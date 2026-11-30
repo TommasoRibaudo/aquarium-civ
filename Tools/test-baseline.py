@@ -60,6 +60,28 @@ def locked():
     return os.path.exists(LOCK)
 
 
+MIN_OPEN_GB = float(os.environ.get("BASELINE_MIN_OPEN_GB", "8"))  # free RAM needed to open the second Editor
+MIN_RUN_GB = float(os.environ.get("BASELINE_MIN_RUN_GB", "3"))    # below this between classes: yield
+
+
+def free_gb():
+    """Free physical memory in GB (Windows). 2026-11-30: the first baseline's second Editor (3.7 GB) plus pt1b's left
+    3.8 GB of 32 free, and Claude Code stopped the run for low memory. None if it can't be read."""
+    try:
+        import ctypes
+
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                        ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
+                        ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        m = MS(); m.dwLength = ctypes.sizeof(MS)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        return m.ullAvailPhys / 2 ** 30
+    except Exception:
+        return None
+
+
 def checkout():
     if not os.path.isdir(WT):
         rc, out = sh(f"git -C {REPO} worktree add --detach {WT} origin/dev")
@@ -233,7 +255,10 @@ def main():
     b["commit"] = commit
     if a.only != "unity":
         run_sim(b, commit); save(b)
-    if a.only != "sim" and not locked():
+    gb = free_gb()
+    if a.only != "sim" and gb is not None and gb < MIN_OPEN_GB:
+        log(f"only {gb:.1f} GB RAM free (need {MIN_OPEN_GB:.0f}): no second Editor tonight; close idle Editors to let it run")
+    elif a.only != "sim" and not locked():
         if not editor("open"):
             log("editor did not open: stopping (see Editor-baseline.log)")
         else:
@@ -248,6 +273,9 @@ def main():
                     log("time budget used up: the rest goes first next night"); break
                 if locked():
                     log("an agent took .agent-editor.lock: yielding"); break
+                gb = free_gb()
+                if gb is not None and gb < MIN_RUN_GB:
+                    log(f"only {gb:.1f} GB RAM free: yielding before the machine runs short"); break
                 t0 = time.time()
                 r, rc, out = run_tests(f"{mode}|{flt}|{ftype}", tag, outdir, 3600 if mode == "editmode" else 1800)
                 took = time.time() - t0
