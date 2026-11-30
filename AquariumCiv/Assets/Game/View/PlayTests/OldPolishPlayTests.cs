@@ -33,7 +33,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f); // #821: a calm moment for the shot, not a condition the test needs
         }
 
         /// <summary>Near enough to a door to count as standing at it, and the reach of a knot in the lane (box units).</summary>
