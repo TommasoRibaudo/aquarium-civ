@@ -11,6 +11,7 @@ Refused (foreground only; run_in_background: true is always allowed, except the 
 Refused always: `unity command test run` / `unity test` without a filter (runs everything, blocks the Editor).
 
 Escape hatch for a real need: put `# allow-wait: <reason>` in the command.
+A Monitor tool script reaches this hook as a plain Bash call: start it with `# monitor` so it counts as background.
 Test: python -I Tools/hooks/no-poll.py --self-test
 """
 import json, re, sys
@@ -47,7 +48,10 @@ def verdict(tool, inp):
     if "allow-wait:" in cmd:
         return None
     cmd = HEREDOC.sub("<<HEREDOC", cmd)  # text fed to python/cat through a heredoc is data, not shell
-    bg = bool(inp.get("run_in_background"))
+    # The Monitor tool's script reaches this hook as a plain Bash call (tool_name "Bash", only command + description:
+    # verified 2026-11-30), so the hook can't tell it from a foreground loop. A Monitor script marks itself with
+    # "# monitor" and then counts as background (a Monitor has its own timeout and streams events).
+    bg = bool(inp.get("run_in_background")) or tool == "Monitor" or "timeout_ms" in inp or "# monitor" in cmd
     for m in UNITY_RUN.finditer(cmd):
         args = (m.group(1) or "") + (m.group(2) or "")
         if not re.search(r"--filter|--assembly|--category|-f\s|--help|-h\b", args) and "status" not in args:
@@ -58,7 +62,8 @@ def verdict(tool, inp):
     if LOOP.search(cmd) and has_wait(cmd):
         return ("A foreground poll loop (a loop that sleeps) is not allowed: agents lost 42 h to them. "
                 "Start the long thing with run_in_background: true and end your turn (you are notified when it exits), "
-                "or use the Monitor tool with an until-condition. One short status check is fine.")
+                "or use the Monitor tool (put `# monitor` in a Monitor script so this hook lets it through). "
+                "One short status check is fine.")
     long = [s for s in sleeps(cmd) if s >= LONG_S]
     if long:
         return (f"A foreground wait of {int(max(long))} s is not allowed. Run the work with run_in_background: true and "
@@ -105,6 +110,9 @@ def self_test():
         ("Bash", {"command": "unity test --help | head"}),
         ("Bash", {"command": "python - <<'EOF'\np='Tools/run-tests.sh'\nx='sleep 60'\nEOF\necho ok"}),
         ("Bash", {"command": "grep -n run-tests.sh docs/tooling.md"}),
+        ("Monitor", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
+        ("Bash", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
+        ("Bash", {"command": "# monitor" + chr(10) + "while true; do sleep 60; wc -c f; done", "description": "x"}),
     ]
     bad = [c for c in deny if verdict(*c) is None] + [c for c in allow if verdict(*c) is not None]
     for c in bad:
@@ -120,7 +128,7 @@ def main():
         data = json.load(sys.stdin)
     except Exception:
         sys.exit(0)  # never break a session over a hook input problem
-    if data.get("tool_name", "") not in ("Bash", "PowerShell"):
+    if data.get("tool_name", "") not in ("Bash", "PowerShell", "Monitor"):
         sys.exit(0)
     reason = verdict(data.get("tool_name"), data.get("tool_input") or {})
     if reason:
