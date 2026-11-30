@@ -54,6 +54,7 @@ namespace AquariumCiv.Life.Tests
             Assert.That(town / (float)camp, Is.InRange(0.4f, 0.6f), "and in the town");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void FortyVillageYears_TheFloorsAndTheSpringRuleHold()
         {

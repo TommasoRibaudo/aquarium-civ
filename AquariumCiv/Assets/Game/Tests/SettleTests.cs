@@ -135,6 +135,7 @@ namespace AquariumCiv.Tests
             return t;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NudgeAnswersLandWithinOneUnit()
         {
@@ -276,6 +277,7 @@ namespace AquariumCiv.Tests
             Assert.Greater(big, families / 2, "most families read as a farmstead of three or more");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AHouseholdKeepsItsHomeWhenNewHomesAreBuilt()
         {
@@ -334,6 +336,7 @@ namespace AquariumCiv.Tests
             foreach (var n in living) Assert.IsNotNull(again.Settlement.HomeOf(n));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AFullBoxRecordsMonthsWithNoGoodLot()
         {
@@ -422,6 +425,7 @@ namespace AquariumCiv.Tests
 
         static readonly (int seed, int preset)[] LayoutRuns = { (7, 0), (11, 1), (1, 2), (1234, 0), (1234, 1), (1234, 2), (777, 0), (777, 1), (777, 2), (42, 0), (99, 1), (5, 2) };
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TownHomesSitInClustersNotRows()
         {
@@ -574,6 +578,7 @@ namespace AquariumCiv.Tests
         }
 
         // ---------- the economy is placement's to read, never the other way round ----------
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheEconomyIsUnchangedByPlacement()
         {

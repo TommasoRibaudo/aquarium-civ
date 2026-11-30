@@ -105,6 +105,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(0f, sim.MessLevel);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void MessIsCappedAndNothingIsLost()
         {
@@ -154,6 +155,7 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(messy.State.chronicle.Any(e => e.kind == "grumble"), "the people never scold the Keeper");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void MessSlowsGrowthOnlySlightly()
         {
@@ -169,6 +171,7 @@ namespace AquariumCiv.Tests
             Assert.Greater(popMessy, popClean * 0.75f, "...but only slightly");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NotablesAgeWithTheCalendarAndDieOnlyOfOldAge()
         {

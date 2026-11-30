@@ -115,6 +115,7 @@ namespace AquariumCiv.Life.Tests
         // After: Village mean 14-15 %, max 62 % / 50 %. Limits sit between (mean 20 %, max 65 %).
         const float HomeMeanLimit = 0.20f, HomeMaxLimit = 0.65f;
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1, 10, Era.Village)]
         [TestCase(6, 10, Era.Village)] // #715: re-seeded from 3: a village of ten sits on the 65 % line (seeds 2, 4, 5, 8, 11 measure 70 %; 3 moved from 60 to 70 when the story stream lost its weather and trait stories)
         [TestCase(1, 10, Era.Town)]

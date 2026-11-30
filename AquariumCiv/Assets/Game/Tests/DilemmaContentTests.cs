@@ -225,6 +225,7 @@ namespace AquariumCiv.Tests
             return null;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryDefIsRaisedInSomeSeedWithin40YearsAndEveryTextResolves()
         {
@@ -286,6 +287,7 @@ namespace AquariumCiv.Tests
 
         static bool SomeoneDied(SimCore sim) => sim.State.notables.Any(n => !n.alive);
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheRememberDilemmaIsNeverAskedWhileNobodyHasDied()
         {

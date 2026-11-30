@@ -33,6 +33,7 @@ namespace AquariumCiv.Tests
 
         // ---------- #714: no leans ----------
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoOptionHasALean_EachDilemmaBothWaysMakesTheSameFoodAndWood()
         {
@@ -440,6 +441,7 @@ namespace AquariumCiv.Tests
         /// <summary>#720: every choice, callback and chronicle line, rendered on both lands over years and eras, never says the old
         /// misfires ("the warmest spot", "chose the camp") or a thing no box has (goat, hens, kitten); LandWords only turns the camp's
         /// huts into tents.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoLineOnEitherLandSaysAGoatOrAPatchedPhrase()
         {
@@ -582,6 +584,7 @@ namespace AquariumCiv.Tests
                 foreach (var w in new[] { "goat", "pies", "sack race", "in the hills" }) StringAssert.DoesNotContain(w, e.text, e.kind);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheStoryStreamTellsNoneOfTheDroppedKinds_A100YearRun()
         {

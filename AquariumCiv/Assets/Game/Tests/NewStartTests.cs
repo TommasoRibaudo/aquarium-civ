@@ -276,6 +276,7 @@ namespace AquariumCiv.Tests
         /// <summary>A living-land camp with no pond, no wood and no animals placed, told stories for decades: never a stream, goats, hens or a
         /// hut; the pond only once there is one; firewood or the woodpile only once a wild tree gives wood. The dice are untouched (the
         /// swap is on the finished line), so a second box with the ecology off tells the old words.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(7)]
         [TestCase(42)]
         [TestCase(1656)]

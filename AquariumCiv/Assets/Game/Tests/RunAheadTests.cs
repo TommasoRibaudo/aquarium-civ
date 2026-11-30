@@ -63,6 +63,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(r.month, Month(later.State), "a longer absence reads the same month");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheTimeMatchesARealCatchUp()
         {
@@ -114,6 +115,7 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(PinnedNearTheEnd(1803, 0.5f, pin: false).RunAhead(Copy).pinnedGone, "not pinned: no word for them");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheSlowTailCountsFourRealHoursToTheSimHour()
         {
@@ -130,6 +132,7 @@ namespace AquariumCiv.Tests
             Assert.Greater(tested, 0, "some box was ready only in the slow tail");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheNextEraAfterAVillageAndThePeakMatchToo()
         {
@@ -224,6 +227,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(RunAheadMiss.AlreadyWaiting, town.RunAhead(Copy).miss);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheCostIsBoundedByTheLongestAbsence()
         {

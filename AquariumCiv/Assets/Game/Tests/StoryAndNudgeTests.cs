@@ -33,6 +33,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(a.State.econRng.state, b.State.econRng.state);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AnEightHourAbsenceHasEnoughStoriesForCards()
         {
@@ -65,6 +66,7 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(n.id, sim.FindNotable(n.partnerId).partnerId, "marriage is mutual");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoTwoLivingPeopleShareAName()
         {
@@ -93,6 +95,7 @@ namespace AquariumCiv.Tests
             for (int i = 1; i < years.Count; i++) Assert.GreaterOrEqual(years[i].buildings, years[i - 1].buildings, "buildings are never lost");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(SimCore.NudgeKind.Rain, BuildingType.Farm)]
         [TestCase(SimCore.NudgeKind.Grove, null)]
         [TestCase(SimCore.NudgeKind.Channel, null)]
@@ -116,6 +119,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(answered, 18, $"{kind}: answered in {answered}/20 seeds");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void RainLeansTheVillageTowardFields()
         {

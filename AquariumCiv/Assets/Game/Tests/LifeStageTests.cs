@@ -111,6 +111,7 @@ namespace AquariumCiv.Tests
 
         /// <summary>The death roll: a notable dies in the year their age reaches the lifespan drawn at birth, and of
         /// nothing else. So every death is of old age, within [lifespanMin, lifespanMax) (plus the year it takes to notice).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NotablesDieOnlyOfOldAgeWithinTheLifespan()
         {

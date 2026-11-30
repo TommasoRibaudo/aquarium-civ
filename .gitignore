@@ -69,3 +69,6 @@ Thumbs.db
 .env
 .env.*
 .agent-editor.lock
+
+# Python bytecode from Tools/*.py (#817)
+__pycache__/

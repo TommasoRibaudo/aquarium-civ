@@ -10,10 +10,12 @@ Design and research docs: `docs/` (start at `docs/README.md`; decisions in `docs
 
 ## Driving the Editor (Unity CLI + Pipeline)
 - Before any scene/prefab/asset edit: `unity status --project-path F:\GameDev\AquariumCiv` → state must be `ready`.
-- **Before taking `.agent-editor.lock`: `bash Tools/editor-health.sh`.** Exit 1 → `bash Tools/restart-editor.sh` first (a reload over 20 s, or 3+ tickets since the last restart). Exit 2 → C: is nearly full: tell the user. A long-lived Editor cost 3.3 h in one run and hid a leak of 81 glass panes.
-- Wait for long Unity runs in the background and end your turn. Never write `until grep`/`while` poll loops; any wait helper has a timeout.
+- **Before taking `.agent-editor.lock`: `bash Tools/editor-health.sh`.** Exit 1 → `bash Tools/restart-editor.sh` first (a reload over 20 s, or 3+ tickets since the last restart). Exit 2 → C: is nearly full: tell the user. A long-lived Editor cost 3.3 h in one run and hid a leak of 81 glass panes. `Tools/run-tests.sh` also restarts it by itself before a run once it has done 120 domain reloads (#818).
+- Wait for long Unity runs in the background and end your turn. A hook (`Tools/hooks/no-poll.py`, #820) refuses
+  foreground poll loops, sleeps of 30 s+, foreground CI watches and foreground test batches: don't work around it.
 - PlayMode UI tests call `GameUiPanel.AcceptInputUnfocused(true)`; UI Toolkit drops taps while Unity isn't the foreground window.
 - Never run a bare `unity command test run` (it runs everything and blocks the Editor): filter by assembly, class or category.
+  The hook refuses it too.
 - **Never hand-edit `.unity` / `.prefab` / `.asset` YAML while an Editor is reachable.** Use `unity command ...` or `eval`.
 - Discover commands with `unity command` / `unity command --tag <tag>`; don't guess names.
 - Full Pipeline command reference: `AquariumCiv/Library/PackageCache/com.unity.pipeline@*/Documentation~/commands/*.md`.
@@ -33,22 +35,41 @@ Design and research docs: `docs/` (start at `docs/README.md`; decisions in `docs
 ## Never let a Unity call hang silently (user rule — super important)
 Every time something runs in Unity (open, recompile, eval, tests, builds, imports, installs):
 - Short calls: pass `--timeout 60` (or less) so they can't block for more than a minute.
-- Anything that may take longer: run it in the background, then **check in after 1 minute**:
-  `unity status --project-path F:\GameDev\AquariumCiv --format json` (state, compiling/importing),
-  `unity command console get --tail 10`, and the Editor log (`unity logs` / `%LOCALAPPDATA%\Unity\Editor\Editor.log`).
+- Anything that may take longer runs in the background with something that **wakes you if it stalls**:
+  - Test runs: `Tools/run-tests.sh` / `Tools/shot.sh`. Their stall guard stops the batch (exit 3, `STALLED` line) when
+    the Editor log goes quiet for `STALL_S` or the Editor restarts, so the notification comes within minutes.
+  - Anything else (open, recompile after a big change, imports, builds): start it in the background and arm the
+    Monitor tool with an until-condition plus a timeout (e.g. state `ready`, or the log line you expect). One check
+    after a minute is fine; **don't post a status every minute** (#820: that cost tokens, not time).
+  - What to look at when it stalls: `unity status --project-path F:\GameDev\AquariumCiv --format json`,
+    `unity command console get --tail 10`, the Editor log (`unity logs` / `%LOCALAPPDATA%\Unity\Editor\Editor.log`).
 - **A stalled call is usually a modal dialog.** Check first:
   `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/unity-dialogs/dismiss-dialogs.ps1` (add `-Click` to answer
   the safe ones; unknown dialogs → see `docs/tooling.md` §1, or ask).
-- Keep checking every minute until it finishes. If it looks stuck (no progress, state not changing, modal dialog,
-  Editor gone), stop and tell the user what is stuck — don't wait silently or retry blindly.
+- If it looks stuck (no progress, state not changing, modal dialog, Editor gone), stop and tell the user what is
+  stuck — don't wait silently or retry blindly.
+
+## Testing (reshaped 2026-11-30, #817; details in docs/workflow.md §6 and docs/tooling.md "How to write a PlayMode test")
+- **Sim/Life change:** `bash Tools/sim-tests.sh` (fast tier, ~1.5 min). `Tools/sim-tests.sh <Name>` for one class.
+  The full suite (`--all`, ~9 min) runs in CI and in the nightly baseline, not by hand.
+- **Unity change:** `python -I Tools/tests-for-change.py` prints the ticket tier (the classes your diff touches, plus
+  smoke). Run exactly that, in the background. Broad types (PeopleView, ...) are covered by the nightly baseline.
+- **Failures are marked NEW or KNOWN** against the nightly dev baseline (`F:/GameDev-baseline/`). NEW = yours: fix it.
+  KNOWN = already fails on dev and has its own "Fails on dev: <Class>" issue: don't hunt it inside your ticket, and
+  don't rerun the base commit to prove it. Rerun only what failed: `bash Tools/run-tests.sh "rerun|<tag>"`.
+- **A flaky test is a bug in the test.** Two runs that disagree → stop rerunning; fix it under the PlayMode test rules
+  (docs/tooling.md), or file it, in its own ticket. Never rerun a class more than twice in one ticket.
+- **Shots and recordings never run as a batch:** `bash Tools/shot.sh Class.Method` reruns only the shot you changed.
+- **New PlayMode tests follow the rules** in docs/tooling.md: build state with the cached boxes and cheats (no long
+  time skips), wait for conditions (`Until` throws), no fixed wait over 1 s, reset what you touch. A logic-only check
+  goes in EditMode or SimTests, not PlayMode.
 
 ## Loop after every C# change
 1. `unity recompile --project-path F:\GameDev\AquariumCiv` → no compile errors.
 2. `unity command console get` → no new errors/warnings.
 3. Visual change? Take a screenshot and look at it. The user is the final judge of look & feel.
-4. Logic change? Add or run tests (`unity test`, exit 8 = real failures). Run only the affected assembly/class;
-   check the test count isn't 0.
-5. Visual, UI, interaction or gameplay change? Run the slice smoke test (`SlicePlaythroughSmoke`) before you finish;
+4. Logic change? Add or run tests: the tier for your change (Testing, above). Check the test count isn't 0.
+5. Visual, UI, interaction or gameplay change? The ticket tier includes the slice smoke test (`SlicePlaythroughSmoke`);
    it builds the real scene with every bootstrap, which per-feature tests don't. Run the **`tester`** sub-agent
    (`.claude/agents/tester.md`) after **6 view tickets or 4 hours of merged Editor work, whichever comes first**, unless
    the user sets another cadence, with a brief: what changed, what to play, what to watch for, a pass list, the fresh-box

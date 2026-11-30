@@ -65,6 +65,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>Sign-off 2026-11-14 (#651/#677, the user's pick): a grass fire is fed (a crouch, an armful pushed in: stirring over
         /// it read as stroking the fire); the camp's hand work is at real things: a bedroll mended at a tent, and once there
         /// are hides, a hide scraped at the rack, still with some mending (a mix, per person and day).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(42)]

@@ -294,6 +294,7 @@ namespace AquariumCiv.Tests
             Assert.IsNull(sim.CurrentTeaser);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(77)]
@@ -398,6 +399,7 @@ namespace AquariumCiv.Tests
         }
 
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(77)]
@@ -420,6 +422,7 @@ namespace AquariumCiv.Tests
 
 
         // ---------- the economy, and saves ----------
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(77)]

@@ -21,6 +21,7 @@ namespace AquariumCiv.View.ShowMe.Tests
 
         /// <summary>The query is the choice TryBuild makes: whenever it says "this would go up" and the town didn't change size
         /// in that step, exactly that building goes up; whenever nothing is wanted, nothing does.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheQueryIsWhatTryBuildThenBuilds()
         {
@@ -126,6 +127,7 @@ namespace AquariumCiv.View.ShowMe.Tests
 
         /// <summary>Over whole runs, no want line names a one-of-a-kind building that's already up or one from a later era, and
         /// every line is allowed at its belief stage.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoWantLineNamesABuildingThatsUpOrFromALaterEra()
         {

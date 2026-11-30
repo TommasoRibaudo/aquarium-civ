@@ -842,6 +842,7 @@ namespace AquariumCiv.View.Cards.Tests
         /// (watched minutes with the director handing moments over, the view staging some and failing to cast others, then an away
         /// through CatchUp + BeginVisit and the peek's Prepare). After every away, the peek and the whole unread stack never hold a line
         /// whose ceremony waits or plays: no wedding, birth or new chief is read before it is watched.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AfterAnyAwayThePeekNeverHoldsACeremonyThatWaitsOrPlays()
         {

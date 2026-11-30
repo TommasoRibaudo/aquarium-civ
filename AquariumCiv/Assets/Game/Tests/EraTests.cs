@@ -32,6 +32,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(Era.Camp, s.years[0].era);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EraAdvancesOnlyThroughAdvanceEra()
         {
@@ -52,6 +53,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(ready, 18, $"only {ready}/20 camps reached the village threshold in 120 years");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void CatchUpOfTwoDaysStopsAtThePlateau()
         {
@@ -132,6 +134,7 @@ namespace AquariumCiv.Tests
             Assert.IsTrue(sim.State.eraReady);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheVillageBuildsVillageThings()
         {
@@ -195,6 +198,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(2216435544u, Fingerprint(before.State)); // #148: a riser carries their crowd name; only the name text moved, dice and economy unchanged.
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ACampAnswersTheKeeperWithCampThings()
         {

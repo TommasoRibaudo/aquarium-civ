@@ -67,6 +67,7 @@ namespace AquariumCiv.Life.Tests
             (SimCore.NudgeKind.Grove, Era.Town, false), (SimCore.NudgeKind.Channel, Era.Town, false),
         };
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EachToolsAnswerIsPlayedAtTheGift()
         {
@@ -131,6 +132,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>A small camp all on the far side of the box (in the woods, at the fire) could not reach a far gift in the
         /// usual come-over, and nobody answered (ShapingPlayTests flaked on it): by day the moment stretches so someone comes
         /// over at the walking pace. These seeds and hours all failed before.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ByDaySomeoneAlwaysComesToAFarGift()
         {
@@ -156,6 +158,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>The walk back into the day after an answer keeps the pace, sampled until everyone has rejoined their day,
         /// also for late-evening starts (view hours run faster after 20h).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheWalkBackAfterAnAnswerKeepsThePace()
         {
@@ -224,6 +227,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         /// <summary>Every walk into, within and out of an answer moment keeps the walking pace (≤ 2x, as the relic moments).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AnswerWalksKeepThePace()
         {

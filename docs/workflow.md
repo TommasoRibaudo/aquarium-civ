@@ -46,7 +46,7 @@ fight over compiles, domain reloads and the open scene.
 
 | Lane | Work | Parallel? | Test with |
 |---|---|---|---|
-| **A: no Unity** (`lane:sim`, `lane:docs`) | Sim logic (`Assets/Game/Sim`, pure C#), research, design docs | **Yes**, 3–4 agents, one worktree each | `dotnet test Tools/SimTests` (seconds, no Editor) |
+| **A: no Unity** (`lane:sim`, `lane:docs`) | Sim logic (`Assets/Game/Sim`, pure C#), research, design docs | **Yes**, 3–4 agents, one worktree each | `bash Tools/sim-tests.sh` (fast tier ~1.5 min, no Editor) |
 | **B: Editor** (`needs:editor`: `lane:view`, `lane:ui`) | Scenes, art, shaders, UI, play mode | **One at a time** (Editor lock) | Unity tests, screenshots, tester agent |
 
 - `Tools/SimTests` compiles the same `Assets/Game/Sim` files plus the pure sim test classes against .NET 8 and NUnit (floats can differ slightly from Unity's Mono: never pin a float-derived hash in both, see tooling.md),
@@ -75,17 +75,43 @@ fight over compiles, domain reloads and the open scene.
    Backlog items whose `Touches` don't overlap, and phase 1 of any `needs:editor` ticket; the user should never have to
    ask what can run in parallel. (b) `ListAgents`, and `TaskStop` anything finished that still looks active.
    (c) at the start of a run, merge `dev` into `vs/slice` first.
-7. **Baseline first:** when a ticket's failures also fail on its base commit, they aren't the ticket's. Merge it, file
-   one issue per failing class, and hunt them as their own ticket with a **90-minute time box** (report at 60). A 4 h 09 m
-   hunt on 2026-10-30 held the Editor and delayed everything behind it.
+7. **Known failures (reshaped 2026-11-30, #818):** the nightly baseline (§6) already knows what fails on dev and files
+   one "Fails on dev: <Class>" issue per class. `run-tests.sh` marks each failure NEW or KNOWN. A ticket fixes its NEW
+   failures and merges with KNOWN ones, which stay on their own issues. **Don't rerun the base commit** to prove a
+   failure was already there (that cost 40–80 min a time). A KNOWN failure is still fixed, never ignored (user rule
+   2026-11-25): it's the next pick for a lane B slot, with a **90-minute time box** (report at 60).
 8. Run the full Unity EditMode suite after every merge of sim work that touches `Assets/`, or at least every 4 hours:
    floats differ under Mono, and an 11 h 47 m gap hid failures.
 - Large fan-outs (several items through implement → review → verify) can use the Workflow tool, only when the user
   says so ("use a workflow"): it's token-heavy.
 
-## 6. Pilot (first run)
-Two lane A items in parallel (M3b: notable jobs and roles; trait-coloured time in office) while lane B is busy
-(Growth Lab holds the Editor). Compare wall-clock and review findings against single-agent work, then adjust this doc.
+## 6. Testing tiers and the nightly baseline (2026-11-30, #817)
+Measured over 54 sessions (2026-10-30 → 11-30): failures already on dev, found mid-ticket, cost ~9 h; flaky PlayMode
+classes ~6.5 h; shot batches rerun for one-line fixes ~5 h; Editor reload buildup ~4 h; foreground poll loops 42 h of
+agent time; the full sim suite had grown to 9 min. The tiers below replace "run everything you can think of".
+
+| Tier | What | When | Time |
+|---|---|---|---|
+| **Fast** | `bash Tools/sim-tests.sh` (SimTests minus `[Category("Slow")]`) | after any sim/Life change, every worker | ~1.5 min |
+| **Ticket** | `python -I Tools/tests-for-change.py` → the EditMode assemblies and PlayMode classes the diff touches, plus smoke | before a ticket's PR | minutes |
+| **Shot** | `bash Tools/shot.sh Class.Method`: one [Explicit] shot | after a visual fix | ~1 min a shot |
+| **Release** | full EditMode suite (all assemblies) + the baseline report clean of NEW failures | before a dev→main PR | ~30 min |
+| **Nightly** | `Tools/test-baseline.py`: full sim suite, every EditMode assembly, PlayMode classes in rotation | every night, 03:00 (Task Scheduler "AquariumCiv nightly baseline") | up to 6 h |
+
+**The nightly baseline** checks out `origin/dev` in its own worktree (`F:/GameDev-wt/baseline`), opens a second Editor
+there (log `Editor-baseline.log`), and runs until its time budget or until someone takes `.agent-editor.lock`; it then
+yields and quits its Editor, and the classes it didn't reach go first the next night. Results: `F:/GameDev-baseline/`
+(`latest.json`, `report.md` with the slowest and failing classes, `baseline.log`). `run-tests.sh` reads `latest.json`.
+Run it by hand with `python -I Tools/test-baseline.py --hours 2` (background), or just the sim part with `--only sim`.
+
+**Rules that go with the tiers**
+- A failure is **NEW** (yours) or **KNOWN** (on dev already, has an issue): §5.7.
+- **Rerun only what failed:** `bash Tools/run-tests.sh "rerun|<tag>"`. Never rerun a whole batch for a one-line fix.
+- **Two runs that disagree = a flaky test** = a bug in the test: stop rerunning, fix it by the PlayMode test rules
+  (tooling.md "How to write a PlayMode test") or file it. At most two runs of a class per ticket.
+- **Waiting is mechanical:** long things run in the background (the no-poll hook refuses foreground waits);
+  `run-tests.sh`'s stall guard wakes you if the Editor hangs, and its restart guard restarts the Editor at 120 reloads.
+- **Shots are not tests:** they never ride in a test batch; `shot.sh` refuses a whole shot class unless `ALL=1`.
 
 ## 7. Two ways to run a batch: pick one per batch (2026-11-04)
 Both follow §4–§5. They differ in **when the Editor sees the work**. Choose before you brief anyone, and write the
@@ -102,7 +128,7 @@ the end.
 
 ### Mode 2: parallel offline workers, then one batched Editor pass
 Every worker runs at once in its own worktree and **never touches the Editor**. Each one compile-checks offline (csc
-against the Unity DLLs, §4 / tooling.md 2026-10-29), runs `dotnet test Tools/SimTests`, commits and reports exactly what
+against the Unity DLLs, §4 / tooling.md 2026-10-29), runs `bash Tools/sim-tests.sh`, commits and reports exactly what
 to verify. The orchestrator merges each branch as it lands and runs the sim suite on the merge. Then it does **one**
 Editor pass:
 1. Recompile and read the console.
@@ -150,11 +176,12 @@ Editor pass:
     `SimDebugPanel.cs` / `SliceDebugPanel.cs`, commit without push, and a final report under 400 words.
   - The report must name the exact Unity checks: classes to run, and what each screenshot should show.
   - Tell each worker what the others are touching right now.
-- **Order of the pass:** merge as branches land, and run `dotnet test` on every merge. When one fails, run the class on
+- **Order of the pass:** merge as branches land, and run `bash Tools/sim-tests.sh` on every merge. When one fails, run the class on
   each branch to find which one moved it. Don't take "it was already there" on trust.
 - **Chains:** sequence workers that share files instead of running them together. For example, removing trash came
   before the tweezers, and the tweezers worker started from the merged branch.
-- **The pass itself** is one test runner loop: start with `--async_tests true`, poll `test status` until `completed`,
+- **The pass itself** is one `Tools/run-tests.sh` batch in the background (the ticket tier of the merged diff, from
+  `Tools/tests-for-change.py`); it starts with `--async_tests true` and polls `test status` until `completed`,
   read the JSON. One assembly per EditMode run.
 - **Never skip the touch play-through** at the end (memory: "playable, not green"). PR #326 skipped it, which was its
   biggest gap.
