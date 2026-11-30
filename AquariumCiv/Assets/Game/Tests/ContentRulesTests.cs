@@ -55,6 +55,7 @@ namespace AquariumCiv.Tests
         }
 
         /// <summary>#652: a box with no water never says "stream"; the slice (always a pond) and a land with water may.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ADryBoxNeverSaysStreamAndAWetOneMay()
         {
@@ -139,6 +140,7 @@ namespace AquariumCiv.Tests
 
         /// <summary>Every chronicle line written over 40 years on both lands (two seeds each, every ritual kept, the eras advanced), checked
         /// as it is written: the rules, and the gated things the box must have right then. The quotes the people say with them too.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryChronicleLineOnBothLandsIsTrueToTheBoxAsItIsWritten()
         {

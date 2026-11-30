@@ -442,6 +442,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>The Editor showed family sitting at a frail elder's door 73 frames while the elder was off minding the babies or
         /// elsewhere. Every minute a visitor sits beside the elder, the elder is on their own stool at that door: the elder's other
         /// doings give way to the spell.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(3)]
         public void EveryMinuteAVisitorSitsBesideTheElderTheElderIsOnTheirStool(int seed)
@@ -519,6 +520,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>#788 tester (polish 2, a village at x8): a visitor sat "with" a frail elder 372 frames while she was never on her stool. Anyone whose
         /// plan says SitWithOld with a frail elder as the partner (the family at the door, and the priest's morning hour with an elder at the
         /// gather) sits there only while that elder is seated in the same place: nobody keeps company with an empty seat.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(3)]
         [TestCase(4242)]

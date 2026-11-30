@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Batched Unity test runner for an open Editor (docs/tooling.md, 2026-11-04 entries).
+# Batched Unity test runner for an open Editor (docs/tooling.md, 2026-11-04 entries; reshaped by #818).
 #
 #   bash Tools/run-tests.sh "mode|filter|filter_type|tag" ["mode|filter|filter_type|tag" ...]
+#   bash Tools/run-tests.sh "rerun|<tag>"        # only the tests that failed in <tag>'s last run, one run each
 #
-#   mode        editmode | playmode
+#   mode        editmode | playmode | rerun
 #   filter      partial test name, an assembly name, or a category (one per run: no "|" or "," lists)
 #   filter_type empty (name), assembly, or category
 #   tag         short name for the output files (defaults to the filter)
@@ -11,16 +12,25 @@
 # Examples:
 #   bash Tools/run-tests.sh "editmode|AquariumCiv.Game.Sim.Tests|assembly|sim"
 #   bash Tools/run-tests.sh "playmode|TelemetryPlayTests||telemetry" "playmode|SmokePlay|category|smoke"
+#   bash Tools/run-tests.sh "rerun|telemetry"
+#
+# ALWAYS start it with run_in_background: true and end your turn (a hook refuses it in the foreground): you are
+# notified when it ends, and the stall guard below wakes you within minutes if the Editor hangs.
 #
 # Per run: waits for `unity status` = ready, starts `test run --async_tests true`, polls `test status` until it
 # has seen `running` and then `completed` (or a status that changed from the one before the run, for a run that
 # ends inside the first poll), and prints the summary plus every failed test. Every wait is bounded:
 # READY_WAIT_S (default 300 s) for the Editor and RUN_LIMIT_S (default 2400 s) per run.
-# EXPLICIT=1 also runs [Explicit] tests (shot classes). A filter that matches 0 tests gives up after 90 s.
+# EXPLICIT=1 also runs [Explicit] tests (shot classes; prefer Tools/shot.sh for one shot). A filter that matches 0 tests
+# gives up after 90 s.
 # Stall guard (2026-11-12: a PlayMode run sat "running" for 76 min while the Editor died and restarted under it):
 # while a run is "running", the Editor log must grow at least once every STALL_S (default 180 s), and the Editor's
-# pid must not change. Either failure stops the WHOLE batch with exit 3 and a STALLED line in summary.txt, so a
-# background run always wakes the caller within a few minutes of anything going wrong.
+# pid must not change. Either failure stops the WHOLE batch with exit 3 and a STALLED line in summary.txt.
+# Restart guard (#818: the Editor stopped answering after 167 and 227 reloads): before each run, if this Editor has
+# done RELOAD_LIMIT (default 120) domain reloads or its last one took over 20 s, it is restarted first
+# (Tools/restart-editor.sh; AUTO_RESTART=0 turns this off). Only do this while you hold .agent-editor.lock.
+# Baseline (#818): every failure is marked NEW (passes on dev's nightly baseline, or never ran there: yours to fix)
+# or KNOWN (already fails on dev: Tools/test-baseline.py filed an issue for it). BASELINE overrides the file.
 # Output: $OUT (default AquariumCiv/Temp/agent/test-runs)/<tag>.status.json, and a line per run in summary.txt.
 set -u
 export UNITY_NO_PAGER=1 UNITY_NO_BANNER=1
@@ -32,7 +42,11 @@ READY_WAIT_S="${READY_WAIT_S:-300}"
 RUN_LIMIT_S="${RUN_LIMIT_S:-2400}"
 POLL_S="${POLL_S:-10}"
 STALL_S="${STALL_S:-180}"
+RELOAD_LIMIT="${RELOAD_LIMIT:-120}"
+AUTO_RESTART="${AUTO_RESTART:-1}"
+BASELINE="${BASELINE:-F:/GameDev-baseline/latest.json}"
 LOG="${EDITOR_LOG:-${LOCALAPPDATA:-}/Unity/Editor/Editor.log}"
+PY="${PY:-python}"
 editor_pid() { timeout 60 unity status --project-path "$PROJ" --format json 2>/dev/null | grep -oE '"pid": *[0-9]+' | head -1 | grep -oE '[0-9]+'; }
 log_size() { wc -c < "$LOG" 2>/dev/null || echo 0; }
 stalled() { echo "== $1: STALLED ($2) - batch stopped" | tee -a "$OUT/summary.txt"; echo "$st" > "$OUT/$1.status.json"; exit 3; }
@@ -49,6 +63,18 @@ wait_ready() {
   echo "!! Editor not ready after ${READY_WAIT_S}s (run Tools/unity-dialogs/dismiss-dialogs.ps1)"; return 1
 }
 
+# Restart guard: count this Editor's domain reloads (the log starts fresh with each Editor) and the last one's time.
+maybe_restart() {
+  [ "$AUTO_RESTART" = 1 ] || return 0
+  local n last
+  n=$(grep -a -c "Domain Reload Profiling:" "$LOG" 2>/dev/null || echo 0)
+  last=$(grep -a "Domain Reload Profiling:" "$LOG" 2>/dev/null | tail -1 | sed -E 's/.*: *([0-9]+)ms.*/\1/')
+  if [ "${n:-0}" -ge "$RELOAD_LIMIT" ] || { [ -n "$last" ] && [ "$last" -gt 20000 ]; }; then
+    echo "== restart guard: $n reloads, last ${last:-?} ms -> restarting the Editor first" | tee -a "$OUT/summary.txt"
+    PROJ="$PROJ" EDITOR_LOG="${EDITOR_LOG:-}" bash "$ROOT/Tools/restart-editor.sh" 2>&1 | tail -2
+  fi
+}
+
 state_of() { grep -oiE '"(state|status)": *"[a-z]+"' | head -1 | sed -E 's/.*: *"([a-z]+)"/\1/I'; }
 
 run_one() {
@@ -56,6 +82,7 @@ run_one() {
   local args=(--mode "$mode" --filter "$filter" --async_tests true)
   [ -n "$ftype" ] && args+=(--filter_type "$ftype")
   [ "${EXPLICIT:-0}" = 1 ] && args+=(--include_explicit true)
+  maybe_restart
   wait_ready || { echo "== $tag: SKIPPED (Editor not ready)" | tee -a "$OUT/summary.txt"; return 1; }
   local before; before=$(timeout 60 unity command test status --format json 2>/dev/null | md5sum | cut -c1-12)
   local started=0
@@ -88,27 +115,63 @@ run_one() {
       if [ "$t" -ge 90 ]; then echo "!! $tag: no run started in 90 s (0 tests matched? [Explicit] needs EXPLICIT=1)"; break; fi
     fi
   done
-  echo "$st" > "$OUT/$tag.status.json"
+  echo "$st" > "$OUT/$tag.status.json"; echo "$mode" > "$OUT/$tag.mode"
   if [ "$t" -ge "$RUN_LIMIT_S" ]; then stalled "$tag" "still '$s' after ${RUN_LIMIT_S}s"; fi
-  python -I - "$OUT/$tag.status.json" "$tag" <<'PY' | tee -a "$OUT/summary.txt"
-import json, sys
-path, tag = sys.argv[1], sys.argv[2]
+  "$PY" -I - "$OUT/$tag.status.json" "$tag" "$BASELINE" <<'PY' | tee -a "$OUT/summary.txt"
+import json, os, sys, time
+path, tag, base = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
     r = json.load(open(path, encoding="utf-8"))["data"]["result"]
 except Exception as e:
     print(f"== {tag}: unreadable status ({e})"); sys.exit()
+known = {}
+note = "no dev baseline yet (Tools/test-baseline.py)"
+try:
+    b = json.load(open(base, encoding="utf-8"))
+    known = b.get("tests", {})
+    note = f"baseline {b.get('commit', '?')[:8]}, {(time.time() - os.path.getmtime(base)) / 3600:.0f} h old"
+except Exception:
+    pass
 s = r.get("summary", {})
-print(f"== {tag}: {r.get('status')} {s}")
+dur = r.get("duration")
+print(f"== {tag}: {r.get('status')} {s}" + (f" in {float(dur):.0f} s" if dur else ""))
+new = 0
 for t in r.get("results", []):
     if t.get("Status") == "Failed":
+        name = t.get("FullName") or ""
+        prev = known.get(name, {}).get("status")
+        mark = "KNOWN" if prev == "Failed" else "NEW"
+        new += mark == "NEW"
         msg = (t.get("Message") or "")[:300].replace("\n", " ")
-        print(f"  FAIL {t.get('FullName')} :: {msg}")
+        extra = f" (issue #{known[name]['issue']})" if mark == "KNOWN" and known[name].get("issue") else ""
+        print(f"  FAIL[{mark}] {name}{extra} :: {msg}")
+if s.get("failed"):
+    print(f"  -> {new} NEW, {s.get('failed', 0) - new} KNOWN ({note}). NEW failures are this change's to fix;"
+          f" rerun only them with: bash Tools/run-tests.sh \"rerun|{tag}\"")
 PY
 }
 
-[ $# -gt 0 ] || { sed -n 2,20p "$0"; exit 2; }
+# "rerun|<tag>": one run per test that failed in <tag>'s last status file, tagged <tag>.r1, <tag>.r2, ...
+rerun_failed() {
+  local tag=$1 i=0
+  local names; names=$("$PY" -I -c "
+import json,sys
+r=json.load(open(sys.argv[1],encoding='utf-8'))['data']['result']
+for t in r.get('results',[]):
+    if t.get('Status')=='Failed': print(t['FullName'].split('(')[0])
+" "$OUT/$tag.status.json" 2>/dev/null | sort -u)
+  [ -n "$names" ] || { echo "== rerun $tag: nothing failed (or no $OUT/$tag.status.json)"; return 0; }
+  local mode; mode=$(cat "$OUT/$tag.mode" 2>/dev/null)
+  while IFS= read -r n; do
+    i=$((i + 1))
+    run_one "${mode:-playmode}" "$n" "" "$tag.r$i"
+  done <<< "$names"
+}
+
+[ $# -gt 0 ] || { sed -n 2,33p "$0"; exit 2; }
 for spec in "$@"; do
   IFS='|' read -r mode filter ftype tag <<< "$spec"
+  if [ "$mode" = rerun ]; then rerun_failed "$filter"; continue; fi
   run_one "$mode" "$filter" "${ftype:-}" "${tag:-$filter}"
 done
 echo ALL-DONE

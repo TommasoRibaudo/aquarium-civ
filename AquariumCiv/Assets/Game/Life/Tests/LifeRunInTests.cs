@@ -46,6 +46,7 @@ namespace AquariumCiv.Life.Tests
             return found.Select(kv => (kv.Key.Item1, kv.Value.Item1, kv.Value.Item2, kv.Value.Item3)).ToList();
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Town, 1, 20)]
         [TestCase(Era.Town, 7, 20)]
         [TestCase(Era.Village, 3, 10)]
@@ -78,6 +79,7 @@ namespace AquariumCiv.Life.Tests
             Assert.LessOrEqual(perPersonDay, 0.35f, "rare enough to stay special");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Town, 1, 20)]
         [TestCase(Era.Town, 7, 20)]
         [TestCase(Era.Village, 3, 10)]
@@ -104,6 +106,7 @@ namespace AquariumCiv.Life.Tests
             if (pairs > 0) Assert.Greater(bickers, 0, "a town with a rival pair sees them bicker");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void HowOftenABoxHasARivalPair()
         {

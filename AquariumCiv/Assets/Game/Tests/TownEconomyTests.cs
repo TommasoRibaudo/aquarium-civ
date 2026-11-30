@@ -23,6 +23,7 @@ namespace AquariumCiv.Tests
             return sim;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ATownBuildsAWorkshopAGuildhallAndShopsWithoutAnyShaping()
         {
@@ -50,6 +51,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(withAll, towns / 2, "most towns have all three");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void MostTownsBuildABakeryAndASimBakerWorksIt()
         {
@@ -78,6 +80,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(Era.Town, BuildingType.EraOf(BuildingType.Bakery));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheTownBuildingsGetLotsOfTheRightKind()
         {

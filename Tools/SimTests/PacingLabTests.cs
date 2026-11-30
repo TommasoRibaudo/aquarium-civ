@@ -247,6 +247,7 @@ namespace AquariumCiv.Tests
         static readonly int[] Eight = { 7, 21, 42, 3, 5, 11, 13, 17 };
         static float Mean(IEnumerable<float> v) => v.Average();
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ActivePlayer_ReachesTheVillage_AtYear25PlusOrMinus3()
         {
@@ -257,6 +258,7 @@ namespace AquariumCiv.Tests
             Assert.That(Mean(runs.Select(r => r.villageHours)), Is.InRange(22f, 29f), "about 25 real hours after starting");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ActivePlayer_EightBoxes_MeanIsYear25PlusOrMinus3_NoBoxIsFarOff()
         {
@@ -267,6 +269,7 @@ namespace AquariumCiv.Tests
             Assert.That(ys.Min(), Is.GreaterThan(17f)); Assert.That(ys.Max(), Is.LessThan(31f));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheUsersHabit_OneVisitEvery4Point5Hours_ComesAFewYearsAfter()
         {
@@ -280,6 +283,7 @@ namespace AquariumCiv.Tests
             Assert.That(Mean(hab.Select(r => r.village)), Is.LessThan(34f));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NeverMisting_IsTheSlowestWay_AndTheVillageIsFarOff()
         {
@@ -291,6 +295,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void Before_TheActivePlayerWasFarPast25()
         {

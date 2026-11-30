@@ -24,6 +24,7 @@ namespace AquariumCiv.Tests
             return string.Join("|", sim.State.notables.Select(n => n.FullName));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoDuplicateNamesOver12Seeds120Years()
         {
@@ -34,6 +35,7 @@ namespace AquariumCiv.Tests
 
         static int NewSimCount(int seed) => Run(seed, false).Split('|').Length;
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NamesAreDeterministic()
         {

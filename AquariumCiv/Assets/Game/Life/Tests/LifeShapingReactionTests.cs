@@ -52,6 +52,7 @@ namespace AquariumCiv.Life.Tests
             return acts.ToDictionary(a => a.who.Key);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EachCampToolGetsAReactionWithinTenSecondsByDay()
         {
@@ -94,6 +95,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>What was missing in the first playthrough (#139): somebody goes and has a look, not just the ones who
         /// happened to stand near. Every tool, at the gift, doing what that tool calls for.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ByDaySomeoneWalksOverForALook()
         {
@@ -149,6 +151,7 @@ namespace AquariumCiv.Life.Tests
             Assert.Greater(onlookers, 0);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NobodyAsleepIsWoken()
         {
@@ -189,6 +192,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         /// <summary>After dark nobody walks over (as with the answers): whoever is up reacts where they stand.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AtNightNobodyWalksOver()
         {
@@ -210,6 +214,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>The view's loop (phase 2): the gift lands in the small hours, the view keeps asking, and the first one up
         /// reacts, once. With the whole box asleep it has to wait.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AtNightItWaitsUntilPeopleGetUp()
         {
@@ -317,6 +322,7 @@ namespace AquariumCiv.Life.Tests
             Assert.Greater(checkedCast, 0);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TwoRunsReactTheSame()
         {
@@ -350,6 +356,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>Out of scope and staying that way: the same box, watched and reacting or not, answers the same gift in the
         /// same month with the same line, and every other thing in the sim is the same too.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheAnswerItsTimingAndItsLineStayTheSame()
         {
@@ -381,6 +388,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         /// <summary>The walk over and the walk back into the day keep the walking pace (≤ 2x, as every moment).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ReactionWalksKeepThePace()
         {

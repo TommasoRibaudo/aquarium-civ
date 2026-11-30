@@ -178,6 +178,7 @@ namespace AquariumCiv.Tests
         }
 
         // ================================================================ kills (spec §4.2, §5.6, B20)
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void Kills_FortyYears_WolvesAndHunters_EveryFloorHolds_NoSpeciesDiesOut()
         {
@@ -199,6 +200,7 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(prey.Contains(LifeSpecies.Fish), "the wolves don't fish");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void Kills_AFewAYear_MoreChasesInWinter_MostFail()
         {
@@ -272,6 +274,7 @@ namespace AquariumCiv.Tests
         }
 
         // ================================================================ boldness (spec §5.6)
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void Boldness_RisesWithScrapsAndLeftKills_FallsWithChasesTakenKillsAndDogs_StaysInItsBounds()
         {

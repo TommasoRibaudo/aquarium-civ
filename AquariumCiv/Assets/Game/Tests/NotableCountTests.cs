@@ -70,6 +70,7 @@ namespace AquariumCiv.Tests
         /// town's births and deaths roll differently. Seed 7 then waits 7 years under the town band (the family room full of
         /// children, so nobody rises), which happens to about 2 % of seeds before and after #60 (seeds 1–200: 5 before, 3
         /// after; seed 7 was not one of them before).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(8)]
         [TestCase(1234)]
@@ -203,6 +204,7 @@ namespace AquariumCiv.Tests
 
         /// <summary>Families with fewer children come first: a childless parent and one with two children, room for one
         /// more child. Over 60 seeds the childless parent should get it clearly more often.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ParentsWithFewerChildrenComeFirst()
         {

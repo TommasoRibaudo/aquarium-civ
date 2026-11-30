@@ -69,6 +69,7 @@ namespace AquariumCiv.Life.Tests
 
         // ---------------------------------------------------------------- #696: at night
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCaseSource(nameof(EveryTrigger))]
         public void A_replan_at_night_keeps_the_sleepers_in_the_tent(string trigger)
         {
@@ -98,6 +99,7 @@ namespace AquariumCiv.Life.Tests
 
         // ---------------------------------------------------------------- #697: by day
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCaseSource(nameof(EveryTrigger))]
         public void A_replan_in_the_middle_of_a_walk_by_day_does_not_turn_the_walkers_round(string trigger)
         {
@@ -131,6 +133,7 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void A_long_session_with_the_sims_own_months_and_other_replans_never_turns_a_walk_round()
         {

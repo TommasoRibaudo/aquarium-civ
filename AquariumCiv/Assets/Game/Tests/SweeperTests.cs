@@ -43,6 +43,7 @@ namespace AquariumCiv.Tests
             return (Copy(town, new SimConfig()), Copy(town, NoSweepers()));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(1234)]
@@ -123,6 +124,7 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(village.State.chronicle.Any(e => e.kind == "sweepers"));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void SweepingIsDeterministic()
         {

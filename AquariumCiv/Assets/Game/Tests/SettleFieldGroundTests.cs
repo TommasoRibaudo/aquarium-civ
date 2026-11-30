@@ -50,6 +50,7 @@ namespace AquariumCiv.Tests
 
         // Before #768 (same three runs, year 120): mean fertility 0.591 / 0.530 / 0.643, mean water distance 1.093 / 0.597 / 0.739,
         // nearest field to the green 1.224 / 1.664 / 1.965 (0.864 at year 45 in the third).
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void FieldsStandOnDampFertileGroundOffTheCentreRing()
         {
@@ -101,6 +102,7 @@ namespace AquariumCiv.Tests
             return sim;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ChurchStandsClearOfTheWoodNearTheVillage([Values(false, true)] bool ecology)
         {
@@ -177,6 +179,7 @@ namespace AquariumCiv.Tests
             return worst;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheEcoWoodNeverSpreadsRoundTheChurch()
         {
@@ -189,6 +192,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TreesAlreadyRoundTheChurchAreClearedWhenItGoesUp()
         {

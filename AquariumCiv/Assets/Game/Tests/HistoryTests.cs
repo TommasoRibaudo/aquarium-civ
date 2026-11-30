@@ -134,6 +134,7 @@ namespace AquariumCiv.Tests
             $"{s.month}|{s.population}|{s.food:0.####}|{s.wood:0.####}|{s.mood:0.####}|{s.rng.state}|{s.econRng.state}|{s.storyRng.state}|" +
             string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" + string.Join(",", s.notables.Select(n => n.FullName + n.alive));
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheEconomyIsTheSameWithTheRecordsOnOrOff()
         {

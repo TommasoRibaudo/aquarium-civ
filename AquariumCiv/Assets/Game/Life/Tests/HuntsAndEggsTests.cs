@@ -56,6 +56,7 @@ namespace AquariumCiv.Life.Tests
 
         static List<Notable> Workers(SimCore sim) => sim.State.notables.Where(n => n.alive && n.age >= 16f && n.age < sim.Config.retireAge).ToList();
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(3)] [TestCase(9)] [TestCase(19)] [TestCase(23)] [TestCase(24)] [TestCase(42)] [TestCase(7)]
         public void ACampWithRabbitsAboveTheFloorHasAHunter_AndHuntsMostWorkingDays(int seed)
         {
