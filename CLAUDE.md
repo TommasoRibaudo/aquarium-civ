@@ -13,6 +13,7 @@ Design and research docs: `docs/` (start at `docs/README.md`; decisions in `docs
 - **Before taking `.agent-editor.lock`: `bash Tools/editor-health.sh`.** Exit 1 → `bash Tools/restart-editor.sh` first (a reload over 20 s, or 3+ tickets since the last restart). Exit 2 → C: is nearly full: tell the user. A long-lived Editor cost 3.3 h in one run and hid a leak of 81 glass panes. `Tools/run-tests.sh` also restarts it by itself before a run once it has done 120 domain reloads (#818).
 - Wait for long Unity runs in the background and end your turn. A hook (`Tools/hooks/no-poll.py`, #820) refuses
   foreground poll loops, sleeps of 30 s+, foreground CI watches and foreground test batches: don't work around it.
+  A Monitor tool script reaches the hook as a plain Bash call: put `# monitor` on its first line.
 - PlayMode UI tests call `GameUiPanel.AcceptInputUnfocused(true)`; UI Toolkit drops taps while Unity isn't the foreground window.
 - Never run a bare `unity command test run` (it runs everything and blocks the Editor): filter by assembly, class or category.
   The hook refuses it too.

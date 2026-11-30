@@ -112,8 +112,7 @@ def self_test():
         ("Bash", {"command": "grep -n run-tests.sh docs/tooling.md"}),
         ("Monitor", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
         ("Bash", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
-        ("Bash", {"command": "# monitor
-while true; do sleep 60; wc -c f; done", "description": "x"}),
+        ("Bash", {"command": "# monitor" + chr(10) + "while true; do sleep 60; wc -c f; done", "description": "x"}),
     ]
     bad = [c for c in deny if verdict(*c) is None] + [c for c in allow if verdict(*c) is not None]
     for c in bad:
