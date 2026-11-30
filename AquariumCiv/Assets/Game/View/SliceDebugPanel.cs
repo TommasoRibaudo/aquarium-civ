@@ -201,6 +201,8 @@ namespace AquariumCiv.View
             EndRow();
             Row(); // #364
             if (Btn("Fish bite now")) last = FishingView.DebugBiteNow();
+            if (Btn("Three fishers now")) { var pvf = PeopleView.Find(); int nf = pvf != null && pvf.Planner != null ? pvf.Planner.DebugFishNow(pvf.Now, 3, 2f) : -1; last = nf < 0 ? "no water to fish (or nobody free)" : nf + " sent to fish the pond (#765: each on their own spot)"; }
+            if (Btn("Fishers chat now")) { var pvc = PeopleView.Find(); int nc = pvc != null && pvc.Planner != null ? pvc.Planner.DebugFishersChat(pvc.Now, 2f) : -1; last = nc < 0 ? "no water to fish (or fewer than two free)" : "two fishers fish side by side as partners (#767: rods stay over the water while they chat)"; } // #767
             EndRow();
             Row(); // #708 (B70): the fish seen from above and through the glass; B39.c the kids' try by hand
             if (Btn("Fish: the shadows")) last = FishView.DebugShadows();
@@ -249,6 +251,7 @@ namespace AquariumCiv.View
             if (Btn("Kids play: chase rabbits")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.ChaseRabbits);
             if (Btn("Toddle")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.Toddle);
             if (Btn("Dance ring now")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.DanceRing);
+            if (Btn("Ball at the glass")) last = KidPlayDirector.DebugBallAtGlass(); // #772: a missed throw bounces off the pane
             if (Btn("Two kids play")) last = KidPlayDirector.DebugTwo(); // fb4 #541
             EndRow();
             Row(); // #365 B9 meals and the fire
@@ -554,6 +557,32 @@ namespace AquariumCiv.View
             if (Btn("Boat: kids play house")) last = CampCheats.BoatHouse(); // B77.b
             if (Btn("Boat: kids shelter in the rain")) last = CampCheats.BoatRain(); // B77.b in rain
             EndRow();
+            // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
+            Row(); // #776 the rule and the raising
+            if (Btn("Statue: raise now")) last = CampCheats.StatueRaiseNow(); // #776 B81.a (the held scene; names the person)
+            if (Btn("Statue: stand it")) last = CampCheats.StatueStand(); // #776 no scene: the setup for the uses
+            if (Btn("Statue: raise (scene again)")) last = CampCheats.StatueRaiseAgain(); // #776 B81.a again, the people the box has
+            if (Btn("Statue: remove")) last = CampCheats.StatueRemove(); // #776 so the raising can be replayed
+            EndRow();
+            Row(); // #776 the people's uses (B81.b-f)
+            if (Btn("Statue: kids climb")) last = CampCheats.StatueClimb(); // #776 B81.b
+            if (Btn("Statue: flowers (anniversary)")) last = CampCheats.StatueFlowers(); // #776 B81.c
+            if (Btn("Statue: sit at its foot")) last = CampCheats.StatueSit(); // #776 B81.d
+            if (Btn("Statue: a nod in passing")) last = CampCheats.StatueNod(); // #776 B81.e
+            if (Btn("Statue: the sweep")) last = CampCheats.StatueSweep(); // #776 B81.f (work)
+            EndRow();
+            Row(); // #776 the rule's own steps
+            if (Btn("Founder: die now")) last = CampCheats.FounderDie(); // #776 the most pinned (else the first notable) dies this month
+            if (Btn("Statue: skip a year")) last = CampCheats.StatueSkipYear(); // #776 the wait after the death is over
+            if (Btn("Statue: skip to the anniversary")) last = CampCheats.StatueSkipToAnniversary(); // #776 today is the death day, a year on, morning
+            EndRow();
+            // #789 Last evening (B82): each sets an elder's death for tonight, clears what plays and the spacing, and jumps to dusk
+            Row(); // #789
+            if (Btn("Last evening: play now")) last = CampCheats.LastEveningPlayNow(); // #789 B82.a (names who)
+            if (Btn("Last evening: elder with no kin")) last = CampCheats.LastEveningNoKin(); // #789 the no-scene path: they just die in the night
+            if (Btn("Last evening: with a dog")) last = CampCheats.LastEveningWithDog(); // #789 a grown dog of their own first (a camp box)
+            if (Btn("Last evening: two elders at once")) last = CampCheats.LastEveningTwo(); // #789 two in their last evening: only one scene
+            EndRow();
         }
 
         void OnGUI()
@@ -710,6 +739,7 @@ namespace AquariumCiv.View
             if (Btn("Line on walker")) last = ShowMeDirector.DebugSayOverWalker();
             if (Btn("Stalls")) last = StallProps.DebugStock();
             if (Btn("Keeper Doll")) last = GlassVoice.DebugPlayMoment(AquariumCiv.Sim.RelicId.KeeperDoll);
+            if (Btn("First-mist line")) last = GlassVoice.DebugFirstMistLine(); // #564
             if (Btn("Start a ritual now")) last = GlassVoice.DebugStartRitual();
             if (Btn("Baby")) last = PeopleView.DebugBaby();
             if (Btn("Bicker")) last = PeopleView.DebugRunIn(true);

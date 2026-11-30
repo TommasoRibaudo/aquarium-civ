@@ -65,7 +65,7 @@ namespace AquariumCiv.View
             }
             LastWhy = null;
             Started++;
-            return new MomentStaging { Done = () => !camp.StoryPlaying(scene), Stop = () => camp.StopStory(scene) };
+            return new MomentStaging { Done = () => !camp.StoryPlaying(scene), Stop = () => camp.StopStory(scene), Focus = () => camp.FocusNow(scene), Cast = into => camp.CastDrawn(scene, into) }; // #783: the camera leans on the scene's thing (this scene's: #776 tester, not the newest use's)
         }
 
         /// <summary>The second stone's spot comes the next frame; a moment waits for it at most <see cref="SpotWaitFor"/> s (real time),
@@ -163,11 +163,13 @@ namespace AquariumCiv.View
             if (!sim.MomentsOn && GameClock.Instance != null) GameClock.Instance.config.moments = true;
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
+            if (CampLife.CheatWaitsFor is string wait) return wait; // #799
             string skipped = ReadyForCheat(sim, pv, SeasonOf(id), NeedsWater(id), id == StoryEvent.TwoMarks ? 16.5f : 9.5f); // the marks: toward dusk after the wedding
             if (NeedsTree(id) && !sim.KeeperTreeGrown) skipped += " | " + CampCheats.GrowTree();
             if (id == StoryEvent.FirstSnow) SnowNow(pv);
             string dry = id == StoryEvent.DrySpell ? " | " + EcoDebug.DrySpell() : ""; // B80.g: the "Dry spell now" cheat first (the grass browns at once)
             ChronicleEntry e; string why;
+            int things = sim.ConsequenceProps.Count;
             sim.DebugCastable = CastFilter(pv);
             try { e = sim.DebugStory(id, out why); }
             finally { sim.DebugCastable = null; }
@@ -178,6 +180,9 @@ namespace AquariumCiv.View
                 ConsequencePropsView.HeldBack.Add(sim.StoryMarks.secondStoneId);
                 ConsequencePropsView.Instance.Settle();
             }
+            // #784: a thing the cheat had to stand (the name stone, the woodpile's roof) is drawn before the scene is cast; the second stone's own
+            // block above settles them all
+            if (id != StoryEvent.SecondStone && things != sim.ConsequenceProps.Count && ConsequencePropsView.Instance != null) ConsequencePropsView.Instance.Settle();
             var m = sim.MomentOfEntry(e.id);
             if (m == null) return $"{e.text} | {pv.Camp.Force(CampLife.UseOfStory(id))}{skipped}{dry}";
             skipped += dry;
@@ -232,6 +237,7 @@ namespace AquariumCiv.View
             if (!sim.MomentsOn && GameClock.Instance != null) GameClock.Instance.config.moments = true;
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
+            if (CampLife.CheatWaitsFor is string wait) return wait; // #799
             string skipped = ReadyForCheat(sim, pv, null, false, 9.5f, MomentKind.Wedding);
             ChronicleEntry e; string why;
             sim.DebugCastable = CastFilter(pv); // a couple the planner can stage now (awake, not hunting, not at a tent)

@@ -45,6 +45,7 @@ namespace AquariumCiv.View
             public List<RitualBubble> bubbles;
             public StagedSign sign; // t1-moments: the wedding's arch and petals
             public readonly HashSet<long> said = new HashSet<long>(); // S-ritual: the beats' lines said (member key, step)
+            public string vowLine; // #764: the Keeper's child's wedding line, said on the caption once the vows begin
         }
 
         static readonly List<Live> lives = new List<Live>();
@@ -114,7 +115,15 @@ namespace AquariumCiv.View
             }
             if (!TryStart(live)) return null; // can't be cast: it waits (a card only after several tries)
             lives.Add(live);
-            return new MomentStaging { Done = () => Done(live), Stop = () => End(live, true) };
+            return new MomentStaging { Done = () => Done(live), Stop = () => End(live, true), Cast = into => CastDrawn(live, into) };
+        }
+
+        /// <summary>#783: where the scene's people are drawn now (the camera leans on their middle); nobody before the scene starts or after it ends.</summary>
+        static void CastDrawn(Live live, List<Vector2> into)
+        {
+            if (live.over || live.scene?.plan == null || live.pv == null) return;
+            foreach (var m in live.scene.plan.members)
+                if (live.pv.DrawnAt(m.key) is Vector2 at) into.Add(at);
         }
 
         /// <summary>S-ritual: a ritual is over before the evening's meal and bed (the work share run lost 7 % of sleep to one staged at dusk);
@@ -151,13 +160,42 @@ namespace AquariumCiv.View
             }
             if (live.moment.kind == MomentKind.Wedding && live.sim.KeeperWeddingLine(live.moment.entryId) is string wed)
             {
-                // #722 (5.2): the Keeper's child's wedding says its line on the caption as it starts, the way the rituals do.
-                LastCaption = wed;
-                ShowMeDirector.Instance?.Say(wed, PersonRef.None, StoryMoment.CaptionSeconds, LineKind.Echo);
+                // #722 (5.2): the Keeper's child's wedding says its line on the caption. #764: not as it is queued or the people gather: when the
+                // vows begin (StepVowLine), the couple at their places.
+                LastCaption = null;
+                live.vowLine = wed;
             }
             LastWhy = null;
             Started++;
             return true;
+        }
+
+        /// <summary>#764: the vows of the wedding staged for <paramref name="sim"/> have begun (the couple are at their places, face to face):
+        /// what the wedding says of the vows (the "I do" bubble, the Keeper's child's line) waits for it. False when no wedding is staged.</summary>
+        public static bool VowsBegun(SimCore sim)
+        {
+            foreach (var l in lives) if (l.scene != null && !l.over && ReferenceEquals(l.sim, sim) && l.scene.kind == MomentKind.Wedding && Begun(l)) return true;
+            return false;
+        }
+
+        /// <summary>The wedding's scene second <paramref name="live"/> is at now, and whether it has reached the vows.</summary>
+        static bool Begun(Live live)
+        {
+            var sc = live.scene;
+            if (live.pv == null || sc == null || sc.plan == null || sc.plan.vowAt < 0f || live.pv.Now.day != sc.day) return false;
+            return LifeClock.RealSecondsBetween(sc.start, live.pv.Now.hour) >= sc.plan.vowAt;
+        }
+
+        /// <summary>#764: each frame (the director's lines step): the Keeper's child's wedding says its line on the caption once the vows begin.</summary>
+        public static void StepVowLine(SimCore sim)
+        {
+            foreach (var l in lives)
+            {
+                if (l.vowLine == null || l.over || l.scene == null || !ReferenceEquals(l.sim, sim) || !Begun(l)) continue;
+                string wed = l.vowLine; l.vowLine = null;
+                LastCaption = wed;
+                ShowMeDirector.Instance?.Say(wed, PersonRef.None, StoryMoment.CaptionSeconds, LineKind.Echo);
+            }
         }
 
         /// <summary>#721: how long a ritual's name stays on the caption (real seconds) [est].</summary>
@@ -294,6 +332,7 @@ namespace AquariumCiv.View
             if (!sim.MomentsOn && GameClock.Instance != null) GameClock.Instance.config.moments = true;
             if (!sim.MomentsOn) return "moments off";
             if (sim.PlayingMoments().Count > 0) return "a moment is playing: wait, or End staged moments";
+            if (CampLife.CheatWaitsFor is string wait) return wait; // #799
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
             string skipped = "";
@@ -322,6 +361,7 @@ namespace AquariumCiv.View
             if (!sim.MomentsOn) return "moments off";
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
+            if (CampLife.CheatWaitsFor is string wait) return wait; // #799
             string skipped = "";
             int ended = HeldMomentStage.DebugEndPlaying(); // #722: the cheat plays now: what plays is ended (its people back to their day)
             if (ended > 0) skipped += $" (ended {ended} moment{(ended == 1 ? "" : "s")})";

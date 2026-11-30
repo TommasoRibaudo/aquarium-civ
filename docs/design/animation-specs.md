@@ -2708,3 +2708,173 @@ Every number is [est] until the clip.
 - the cutting stone stays with the grown-up; the kids watch from 0.16 u behind the carver;
 - nobody climbs: the snow figure's head goes on from the ground, the face log is patted from the ground;
 - the buckets are carried by grown-ups (the event's and the watering uses).
+
+## B81. A statue of the founder (#776, 2026-11-25)
+
+**Status: approved by the user 2026-11-26.** (The four answers are in B81.6.) Built in #776 (no Unity run yet: every number is [est] until the clip). Direction it serves:
+decisions.md 2026-11-25, "lean into watching people age and die" (what a person leaves behind, who carries it on). Source: the first
+outside playtest (private notes; paraphrased): the people could raise a statue of the founder, especially of the one the Keeper
+kept pinned for a long time.
+
+### The one thing, in a sentence
+Some years after the person the Keeper watched longest has died, and the village is grown, the people raise a small stone figure of
+them on the green: they carve it in one morning, the family lay the first flowers, and from then on the figure is a place the people
+use, for the child's climb, the old one's rest and the yearly flowers.
+
+### B81.0 Who, when, who decides (rules, not a beat)
+| | |
+|---|---|
+| **Who it is** | The notable with the **most pinned hours** (`SimCore.PinnedHours`, at least `pinLegendHours` = 24 h, the legend rule of chronicle-and-history.md §4.1). If nobody was pinned that long: **the founder**, the first notable of the box (the lowest notable id of the first generation) [est: open question 1]. Never the Keeper's own doll (the relic stays by the shrine or on the green) |
+| **When it is raised** | all of: that person has **died** (`Notable.alive` false); **at least one game year** has passed since their `diedMonth` (the quiet visit at the Keeper's tree, B32.h, comes first and is not replaced); the box is a **village or a town** (the era has changed, so the green exists) and has **12 or more people** [est: "a grown village"]; the day is a **morning in spring or summer** with no ritual, choice or other held moment playing. If the pinned person is not yet dead when the village is grown, nothing happens until they die (and never before: no statue of the living) |
+| **Who decides** | **The people, by a rule: the sim, no Keeper choice** (one choice per visit; the user's "seen, not read"). The Keeper learns it by seeing it: the held scene plays while watched, or, when away, the book's line and a card ("Show me" plays the scene's echo, the fly-to as usual). The sim only sets `statueFor = notableId` and `statueMonth`; the raising is the view's held Story moment (as B78) |
+| **How often** | **Once per box.** If the pinned person changes later and dies, nothing more is raised (the first stands); a second person's death only gets the anniversary flowers if they were pinned for a day (B81.c uses whoever the statue is for) |
+| **Where** | **On the green**, on open ground, in the ring 0.4–0.9 u from the green's centre (`Settlement.GreenX/GreenZ`), preferring the side that shows from the default camera (toward the front glass, yaw 28°). Footprint **0.14 × 0.14 u**, **kept clear 0.2 u all round** (like `Life/RackSites.cs`: not on a path cell, not within 0.25 u of the well, the fire, a door, the name stone or the Keeper's post; paths and `PlaceOnGround` route round it, nothing grows or is built on those cells). It faces the green's centre; if that points away from the front glass it turns to 45° so its face still shows. If no cell fits, it goes to the nearest open ground within 1.4 u (`ApartSpots.AwayFromGreen`), never on a path |
+| **How it persists** | saved as two numbers in `SimState` (`statueFor`, `statueMonth`); the spot is recomputed from the settlement the same way every load (deterministic), so no cell list is stored. Old saves: none |
+
+### B81.1 What it looks like (code-built style kit, no imported assets)
+`PropKind.FounderStatue`, built by a new `PegDoll.Statue(MeshBuilder mb, Vector3 at, float s, Notable who)` in the way of
+`PegDoll.KeeperDoll`: low-poly boxes, prisms and icos, the **name stone's grey** (`Palette` stone tones), one flat colour per part.
+
+| Part | Build | Size (box units) |
+|---|---|---|
+| Plinth, lower step | `mb.Box`, stone, a little chipped (a corner box missing) | 0.14 × 0.03 × 0.14 |
+| Plinth, upper step | `mb.Box`, stone, a shade lighter | 0.09 × 0.03 × 0.09, on the lower step |
+| The figure | the founder's own peg doll in stone: `mb.Prism` body (6 sides), `mb.Ico` head (as `PegDoll`), **one stone grey for all, no skin or tunic colours**; a doll about **1.3 × a person's height** (0.28 u) so it reads from the camp frame (0.28 u ≈ 70 px at 55 px per 0.213) | feet at the plinth's top (0.06 u up), total height 0.34 u |
+| Its tell | what they were: the job's tool in one hand (`Axe`, `Rod`, `Basket`, `Hoe` from the existing prop kit, carved in the same stone) or, for a chief, the antlers' post's crook; a kind person: the hand held out (palm up); no job: both hands at the sides. Pick by `Notable.job` / `trait` | tool ≥ 0.03 u |
+| Wear (view only) | winter: a snow cap on the head and shoulders (a white `Ico` 0.04 u, a look bit like the woodpile's); autumn: two leaves on the plinth's step; none otherwise | |
+| The raising's stages | three look bits on the same prop: block (a plain box 0.06 × 0.1 × 0.06 on the plinth), rough (the block with the head and shoulders cut in: a prism + ico), carved (the full figure). The carving scene steps through them (`hit` on each) | |
+| Name | none carved on it: the figure's name is on the person's card and in the book, and the tap on the statue (as on any prop with a history) opens that person's card as for a person remembered | |
+
+Closed-world: the stone is "the green's stone"; no outside place or "monument" word in a caption. Caption (held moment, once):
+*"{who} is made of stone now, on the green."* [est; the writing guide wins, docs/research/21].
+
+### B81.2 The raising, the one held scene (staged by CampLife as a `CampScene`, as B78; Story moment)
+Cast: up to 6 free people: a **mason** or the best-fit worker (a stonecutter; else a woodcutter or toolmaker) as the carver; one more
+grown-up as the helper; **the founder's family** if any are alive (the person's partner, children, grandchildren: up to 3, kids too);
+anyone else free at the green watches (at most 3 more). Ends with everyone back in their day. ~26 s of real time at scene speed.
+
+| # | Beats | Props · reuse | Cheat |
+|---|---|---|---|
+| B81.a The raising | **1 Block (0–6 s):** the carver and the helper roll a block onto the plinth (B78.c's roll-in: both crouched at the block, pushing, `Push` loop, a dust puff at the stop, `hit` when it seats); the helper steps away wiping the hands. **2 Carving (6–16 s):** the carver circles the block once (`Walk`, 3 s), stands at the camera-facing side and works with B78.b's cut: three rounds of three strokes (arm x 70, a chip puff each, `hit` per round); at the first `hit` the block becomes the rough form, at the second the head shows, at the third the figure and its tell. The family stand in a half ring on the **camera's side**, 0.3 u back, and look at the block (`Look`); kids peek round the grown-ups' legs (`Peek`). **3 Done (16–20 s):** the carver steps back (1.2 s), looks at it, hands on the hips (`HipsPose`), then at the family; the oldest family member (or the carver) nods slowly (0.8 s). **4 The first flowers (20–26 s):** the nearest kid or the founder's youngest descendant carries a small bunch (`Bunch`, the PickFlowers flower) to the foot, kneels (`KneelPose`), lays it on the lower step (`hit`), stands, touches the plinth with one hand (1.2 s); the others come one by one and put a hand on it; then all step back and the scene ends. Reads: two roll a block, one carves a stone person, the family come close and lay flowers | `FounderStatue` (the 3 stages, stays); R B78.c's roll-in, B78.b's cut, B34.b's kneel, B30.d-style nods, `Bunch`, `Peek`, `HipsPose`. N the three look bits | **"Statue: raise now"** |
+
+### B81.3 How the people use it (each a life use unless marked; all free-time only, D "The work still gets done")
+The statue has **one work use** too (the core rule asks for both): **W** the town's sweepers brush the green round it (B58-style
+sweep, 5 s, on the weekly clean); **L** the rest below. Times are view hours.
+
+| # | When · who · how often | Beats | Props · reuse | Cheat |
+|---|---|---|---|---|
+| B81.b Kids climb the base | a kid (5+), daylight (not winter ice days), **sometimes**; a grown-up within 0.6 u | the kid walks to the plinth's camera-facing side, reaches up (x 170), pulls up onto the lower step (0 → +0.03 u over 0.5 s, a wiggle roll ±10° at 6 Hz), steps onto the upper step (+0.06 u in all, 0.4 s) and stands against the figure's leg with one arm round it (x 90 toward it); looks up at the face (`LookUp`, 1 s), waves to a kid below (`Wave`); hops down (squash, `Bounce`, `Dust`). Max one kid on it at a time; **never on the figure** (feet on the steps only, 0.06 u up). Reads: a small doll hugging a stone doll's leg | R B44.a's climb and `Sit`, `Wave`, `LookUp`; N the two-step climb | **"Statue: kids climb"** |
+| B81.c Flowers on the anniversary | the **calendar day of the person's death**, each year, morning, **once a year**; the nearest living family member or, with no family, the oldest grown-up free; plus up to 2 who come and stand | walks to the foot carrying a bunch (`Bunch`; winter: a fir sprig, `Bunch` tinted dark green); kneels (`KneelPose`), lays it at the foot (`hit`), a hand on the figure's foot (1.4 s, head down), stands; the two others come and stand a step back with the head bowed (z 12°, 3 s), then each lays a hand on the plinth. The bunch stays on the lower step **until night**, then gone. Reads: someone brings flowers to the stone and others stand still | N nothing new (the raising's bunch); R `KneelPose`, `Bunch`, `Visit`-style bow of B32.h's quiet visit | **"Statue: flowers (anniversary)"** |
+| B81.d Sit at its foot | a grown-up, an **old** one first (age ≥ 60 or `job` "elder"), midday or evening, **often**; weather: not in rain or on a snow day | walks to the plinth's side facing the green (not the camera's), turns, sits on the lower step with the back against the plinth (`SitOut` pose, 6–14 s, head up at the figure now and then: `LookUp` 1.2 s, a slow nod once); a second person sometimes sits beside (`Chat` pair, B50.b's meet): they talk, the first points up at the figure (arm x 110, 0.8 s). Then gets up (a hand on the knee) and goes. Reads: an old one rests against the stone and looks up at it | R `Sit`, `SitOut`, `LookUp`, `Chat`, the stump-sit's get-up | **"Statue: sit at its foot"** |
+| B81.e A nod in passing | **any grown-up** whose walk crosses the green within 0.5 u of the statue, **often** (about 1 in 3 crossings; not the first crossing of a day for the same person) | slows to a stop's-worth (walk x 0.6 over 0.6 s), turns the head to it (0.4 s), small nod (head down 15°, 0.5 s, up 0.3 s); someone who **knew them** (alive when the founder was) also touches the plinth in passing (hand out x 70, 0.4 s) and goes on; the others do the nod only; kids who never knew them just run past (they have the climb). Never stops the walk longer than 1.5 s in all. Reads: a small bow to a stone as someone goes by | R the existing head `Look` and nod, `Walk` slowing | **"Statue: a nod in passing"** |
+| B81.f The green's sweep (work) | the weekly clean of the green (B58-style sweepers): the sweeper brushes the plinth's feet last (2 strokes, 3 s) and leaves it clear | R the sweep | with the sweepers' own cheat ("Sweep the green") |
+
+**Not in this spec (to stay small):** a festival wreath on the statue (the festival could hang one: a follow-up row), birds on its head,
+the figure changing with the era. All could be later polish rows.
+
+### B81.4 Debug cheats (the "Statue (#776)" block in `View/SliceDebugPanel.cs`, one block, tagged `// #776`)
+- **"Statue: raise now"**: jumps to a village box if the box is smaller (like "Jump: a village box"), picks the person
+  (most-pinned, else the founder; if both are alive it marks the pinned one dead a year back), clears busy moments
+  (`HeldMomentStage.DebugEndPlaying`), and starts B81.a on the green now. Names the person in the result line.
+- **"Statue: stand it"**: puts the finished statue on the green with no scene (the setup for the cheats below).
+- **"Statue: kids climb"**, **"Statue: flowers (anniversary)"**, **"Statue: sit at its foot"**, **"Statue: a nod in passing"**: each makes
+  sure the statue stands, then starts that use now with the people nearest the camera's centre (an old person for the sit, a living
+  family member for the flowers).
+- **"Statue: skip to the anniversary"**: advances the box to the person's death day, morning.
+- **"Founder: die now"**: kills the most-pinned (or founder) notable so the rule can fire (with "skip a year" below).
+- **"Statue: skip a year"**: moves `diedMonth` a year back so the rule's wait is over.
+- **"Statue: remove"**: clears it (the reset), so the raising can be replayed.
+
+### B81.5 Assets, safety, tests
+- **Assets needed:** none imported. `FounderStatue` (plinth, three stages, figure with a tell) built in code, house style; the bunch and tools are existing props.
+- **Kids safe:** climbing only the two steps (0.06 u), never the figure, one at a time, a grown-up within 0.6 u; the carver's cutting stone stays with the grown-up, kids watch from 0.3 u back.
+- **Tests (when built):** pure: the rule (`StatueRules.Who`, `.Ready`: most-pinned over founder, a year after death, village and 12 people, never while alive), the spot finder (never on a path, 0.2 u clear ring, same spot every load); PlayMode: the raising scene plays in a village box and leaves the statue, each use plays (`Playing(use)` then free), the work minutes stay within 5 % over 10 view days (D); AnimLab: one clip per beat (`Tools/AnimBench/clips/776-statue-*.json`).
+- **Screenshot check:** a close shot at 750×1334 of the statue and the family at the raising, and of a kid on the base.
+
+### B81.6 Open questions for the user (answered by the user 2026-11-26, all four as the starred option)
+1. **Who is "the founder"** when nobody was pinned a day: **the first notable of the box** (decided).
+2. **Wait after death:** **one game year** (decided).
+3. **The caption's wording:** **kept**: "{who} is made of stone now, on the green." (checked against docs/research/21: closed world, no outside place, no "monument").
+4. **A festival wreath** on the statue every year: **later**, as a follow-up row (not in #776).
+
+## B82. The last evening: a goodbye before an elder dies (#789, 2026-11-26)
+
+**Status: spec approved by the user 2026-11-26 (★ for all three questions: every elder with kin or a friend nearby, the dog at their feet, the one caption). The four new clips still need the user's sign-off before merge.** **Built offline on `vs/789-last-evening` (2026-11-26): the rule `Sim/LastEveningRules.cs` + `SimCore.LastEvening.cs`, the scene `View/Beats/LastEveningScenes.cs`, `CampLife.LastEvening.cs`, the cheats; AnimBench clips `789-hand-on-shoulder`, `789-lean-on-knee`, `789-help-up`, `789-pair-walk`. Not built yet: the fire's 10 % dip, the 0.3 h quiet after, the dog at the door next morning.** No Unity was run. Every number is [est] until the clip. Source:
+`docs/research/23-ageing-and-death.md` §3 B and §4 (chosen 2026-11-26). It pairs with #788 (last days: the elder walks slower and sits
+longer in the final ~2 years, family beside them): this beat is the last evening of that window. Writing rule: closed world, nobody
+says or hints at anything outside the box; no grim, no gore, no lying or fallen pose.
+
+### The one thing, in a sentence
+On the dusk before the night an elder dies, they sit at the fire with their people close round them (a hand on a shoulder, a kid
+against their knee, the dog at their feet), look up at the first stars, and are walked slowly home by the family; the dawn after is
+the existing quiet-visit and mourning chain (B32.h), unchanged.
+
+### B82.0 Rules (not a beat)
+| | |
+|---|---|
+| **Trigger** | **Never a timer and never a countdown.** The sim already decides an elder's death (the existing age roll). This beat only attaches to a death the sim has already set for that night: at dusk of that day `SimCore` stamps `lastEveningFor = notableId` (the death itself is not moved, no number shown). Needs: an elder (age ≥ `Config.elderAge`, 45 today), alive, and **at least one free person who is kin or a friend** (`PersonCardOf` ties: partner, child, grandchild, sibling, or a `friend` link). No such person: no scene, the death happens as today |
+| **How often** | **Only while the Keeper is watching, and at most once per visit.** It is a rare gift, not a rule every death gets: the sim never plays it unseen, and most elder deaths pass without it (the dawn death card and B32.h as today). When the Keeper is watching at dusk and one or more elders are in their last evening, **one** is chosen (the pinned one first, else the one with the most kin or friends free) and the others get nothing. After it has played, no other last evening plays for at least **two game years** [est], so it can never read as a scheduled die-off of the elders one night after another. Never while another held moment, ritual or choice is playing; if one is, it is skipped, not queued (user, 2026-11-26) |
+| **Who decides** | The people, by the rule: no Keeper choice (one choice per visit). The Keeper learns it only by seeing it: **nothing plays or is reported while the Keeper is away** (no return card for it) |
+| **Where: the fire** | **At the fire**, on the elder's own stool/log (the spot #788 gives them). Why: it is where the whole village is, it shows from the default home view with no fly-to, the light is warm and low at dusk, and the family can sit round in a ring (B50-style). Their own door is a hidden doorway in the home view; the Keeper's tree already carries the *after* (B32.h's visit at the next dusk) and must not be used twice. The **door** is only the exit (beat 5) |
+| **Who takes part** | the elder; up to **4 kin/friends** nearest the fire (partner first, then children, grandchildren, then friends; at most 2 kids, each only if a grown kin is also there); **the elder's own dog** if they have one (the dog code's keeper link; else any grown dog lying by the fire). Anyone else free at the fire carries on their evening and may turn to look (`Look`) |
+
+### B82.a The last evening (one held scene; staged by CampLife as a `CampScene`, as B78/B81; ~30 s of real time at scene speed, at dusk)
+| # | Beats | Props · reuse |
+|---|---|---|
+| 1 Gather (0–8 s) | the elder is already sitting on the stool (#788's longer sit; if not, they walk slowly to it, `Walk` x0.5). The kin come from where they are, one by one, 1–2 s apart, and sit on the ground or logs **close** to the elder (0.12–0.2 u, half ring on the camera's side), `SitWithOld` for each; the partner takes the place next to the elder. Nobody speaks; no caption yet. The dog gets up, comes at a walk and lies down across the elder's feet (head on paws, `Lie`) | stool, logs, fire. R `SitWithOld`, `Sit`, `Lie`, B50-style ring. N nothing |
+| 2 The hand (8–16 s) | the partner (or the nearest grown kin), **sitting side by side with the elder (0.11 u), both facing the fire**, puts a hand on the elder's shoulder (new `HandOnShoulder`, **v2**: the near arm out sideways at shoulder height and laid across the elder's near shoulder, z 95 and x 12, eased in 0.8 s and held; the body leans in, roll 10); the elder lifts their own hand and lays it over it (arm up 1 s, `hit` softly when they touch). A kid creeps in and leans a head on the elder's knee (new `LeanOnKnee`: kid sits, head tilted 25 degrees onto the knee); the elder's other hand rests on the kid's head, then strokes once (a slow x 20 wag, 1 s). The dog's tail thumps twice (1.5 Hz). Reads: a small ring of dolls leaning in to one old doll, the fire in the middle | R B7.d's hug family. N `HandOnShoulder`, `LeanOnKnee` |
+| 3 The stars (16–23 s) | the elder looks up at the sky over the fire (`LookUp`, 3 s, slow; **v2**: the whole doll leans well back, lean −32, the head going back with the body, the hands back on the seat, arms x −40), a small slow nod (head x 10, 1 s); the kin look up too, one after the other (0.4 s apart; **v2**: lean −24, the free hands back); the fire's light dips 10 % for the scene (a view tint, like B32.h's glow). The first star comes out (the night sky's existing star pop). A hold (3 s): everyone still, the fire the only motion | R `LookUp`, the fire, the stars, B7.a's nod. N nothing |
+| 4 Rising (23–27 s) | the elder pats the dog (arm down, 0.6 s); the partner and one kin stand and help them up: one on each side (**v2**: 0.11 u off, facing the fire as the elder does), **arms linked**: each helper's near arm down and out under the elder's arm (new `HelpUp`, **v2**: z 60, x 15, leaning in), the elder's arms going out over both helpers' shoulders as they come up (z 75); the elder pushes up from the stool with a small sway, 1.2 s. The kid takes the elder's other hand | N `HelpUp` (a pair pose) |
+| 5 Home (27–30 s + the walk) | the elder walks **at their own slow pace** to their door (tent in a camp, house in a village or town) with the kin on each side (**v2**: 0.1 u off, the arms kept linked the whole way: the elder's over their shoulders, theirs under the elder's) and the kid holding a hand a step behind, the dog a step behind (#788's frail walk, about x0.4 of normal). At the door the elder turns once (`Turn` 0.8 s), waves to the fire (**v2: big and slow**, the arm high over the head, z 150 swung ±25 at 0.6 Hz, 2.4 s; was a small 1 s `Wave`) and goes in. The kin stand at the door (1.5 s, `Look`), then walk back to the fire one by one and sit (`Sit`); the dog lies down at the door. The scene ends; the fire stays quiet for about 0.3 view h (no chatter plans), then the evening goes on | R `Walk` (frail), `Turn`, `Wave`, `Sit`. N the pair-walk pacing |
+
+**v2 (2026-11-27, after the first in-box clips; the user: "all with your default").** From the fire's side the camera saw mostly the tops of heads,
+and four motions did not read: the hand on the shoulder, the helpers' arms, the wave and the look at the stars. What already read stays (the gather
+one by one, sitting close, the caption, the walk home as one huddle, the elder going in, the dog lying down; the rarity). The changes, all [est]
+until the user signs off the clips again:
+- **The hand:** the partner sits side by side with the elder (0.11 u, was 0.085 and turned to them), both facing the fire; the arm goes out
+  sideways at shoulder height across the elder's shoulder (z 95, x 12, was x 60, z 20), the body leaning in (roll 10).
+- **The help up:** the helpers stand 0.11 u off (was 0.08); each near arm under the elder's arm (z 60, x 15, was x 25, z 55); the elder's arms
+  go out over both helpers' shoulders (z 75, new). On the walk home the helpers keep 0.1 u off (was 0.07) and the arms stay linked (the helper's
+  z 60, was x 30, z 40 turned in 10; the elder's z 75 over them); the kid walks a step behind.
+- **The wave:** big and slow: the arm high over the head (z 150 swung ±25 at 0.6 Hz) for 2.4 s (was the small `WaveSmall`, z 115 ±15, 1 s).
+- **The stars:** the elder leans back 32 (was 14) with the hands back on the seat (arms x −40); the kin lean back 24 (was 12). The doll's
+  head is part of its body, so the head goes back with it.
+- **The clips** are filmed from the family's front (the camera beyond the fire, 24–32 degrees up, at most 40 degrees round) and the walk home
+  from in front of them, at portrait phone size. A fifth AnimBench clip, `789-wave`, joins the four.
+
+**Tester fix (2026-11-27, staging only; the motions are unchanged).** From the player's own camera the family's backs showed and the scene was a
+speck: (1) it now takes the #783 lean like every held scene (`HeldMomentLean.BeginScene`; the cheat skips the cooldown so the camera never eases out
+between the scene it ended and this one); (2) the elder sits on the **far side of the fire from the camera**, facing between the fire and the camera,
+the partner side by side, the others at their sides or in front (never behind them); the seat turns round the fire, or goes a little farther out
+(0.28 to 0.45 u), to keep the racks' legs and the front glass's top edge off the family; (3) the wave is on the side of the tent the camera sees.
+In a year-1 camp there is no fire yet (`CampFireStage.None`), so the scene plays in the dusk light: no fire or lantern exists to light it.
+
+### How it ends
+The elder goes in through their own door alive. **Nothing is shown of the death**: in the night the sim removes them (no lying pose, the tent is
+never entered by the camera). At the next dawn the existing chain runs unchanged: the death card, then B32.h's quiet visit at the
+Keeper's tree at the next dusk, and the stool left empty a day (research 23 C, a separate issue). The dog, if any, lies at the door in
+the morning.
+
+### What the player sees from the home view
+The fire at dusk: one old doll on a stool, three or four dolls sitting in close and a small one against the knee, a dog across their
+feet; they all look up; two stand and walk the old one slowly to a tent. On a phone the read is the ring closing in, the look up, and
+the slow walk with people on each side; the hand on the shoulder (a 3 px arm) and the kid on the knee are bonuses.
+
+### Caption
+**One line, only if watched**, at beat 3: *"{who} looks up at the stars with {partner/family}."* [est; the writing guide wins, docs/research/21]. It names no death and no ending.
+
+### Reuse and new
+- **Reused:** `SitWithOld`, `Sit`, `Lie`, `LookUp`, `Look`, `Turn`, `Wave`, `Walk` (the frail speed from #788), B7.a's nod, B7.d's hug family, B50-style rings, the stool, the dog code's keeper link, the night sky, B32.h (after).
+- **New clips (4, small poses):** `HandOnShoulder`, `LeanOnKnee`, `HelpUp` (the pair), the pair-walk pacing. Each gets a clip in AnimLab (`Tools/AnimBench/clips/789-*.json`) before merge; no new prop, no new mesh.
+
+### Debug cheats (one block "Last evening (#789)" in `View/SliceDebugPanel.cs`, tagged `// #789`)
+- **"Last evening: play now"**: picks the oldest elder with kin (else makes one: ages a person to 62 and sets a partner), clears busy moments (`HeldMomentStage.DebugEndPlaying`), jumps to dusk and plays B82.a. The result line names who.
+- **"Last evening: elder with no kin"** (the no-scene path: the elder just dies in the night), **"Last evening: with a dog"** (gives them a grown dog first), **"Last evening: two elders at once"** (two elders in their last evening: only one scene plays).
+
+### Tests (when built)
+Pure: the rule (`LastEveningRules.Ready`: stamped only on a death already set, needs elder + kin or friend, once per death, never two the same night, only while watched, once per visit, two game years apart, never moves the death). PlayMode: the scene plays at the fire and ends with the elder at their door and everyone back in their day; with the Keeper away nothing plays; with two elders ready only one plays; a second one within two game years never plays. AnimLab: one clip per new pose, asserting motion (the arm or head actually moves).
+
+### B82.9 Open questions for the user
+1. **Which elders get it?** Every elder death with kin or a friend nearby (★, it is rare and natural), or only the pinned one (fewer scenes, but unpinned deaths feel flatter)?
+2. **The dog:** include the elder's own dog at their feet (★, the strongest cheap image and it reuses the dog code), or leave dogs out of this beat?
+3. **Caption:** the one line at the stars (★, so the scene is felt even on a muted glance), or none (the scene alone, seen not read)?

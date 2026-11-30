@@ -229,7 +229,7 @@ namespace AquariumCiv.View
             {
                 if (kids.Count < 3) return; // two dancers: their partner dance (the Hop fallback) until more come
                 var sorted = new List<int>(kids); sorted.Sort();
-                Add(new Group { place = place, game = KidGame.Create(PlayGame.DanceRing, PlayGroups.Seed(real.GetHashCode(), viewNow.day, viewNow.hour, 9), time, sorted, Open(new Vector2(px, pz), new Vector2(px, pz))) });
+                Add(new Group { place = place, game = KidGame.Create(PlayGame.DanceRing, PlayGroups.Seed(real.GetHashCode(), viewNow.day, viewNow.hour, 9), time, sorted, OpenRing(new Vector2(px, pz), new Vector2(px, pz), RingGroup.RadiusFor(sorted.Count))) });
                 return;
             }
             bool rabbitsOk = !noRabbitsUntil.TryGetValue(place, out float until) || time > until;
@@ -243,6 +243,7 @@ namespace AquariumCiv.View
             {
                 var centre = new Vector2(p.x, p.z);
                 if (!roomy && pv.MeanDrawn(p.members, out var mean)) centre = mean;
+                if (!roomy && viewNow.hour < SlotSpots.DawnEnds) centre = DawnAway(centre, new Vector2(px, pz)); // #208: at dawn the game is a bit away from the door
                 var game = p.game;
                 if (game is PlayGame.Tag or PlayGame.Ball) { GamesElsewhere(place, inViewBuf); game = PlayGroups.Differ(game, p.members.Length, inViewBuf, roomy); } // #541
                 var site = SiteFor(planner, game, real, ref centre, viewNow); // #359
@@ -278,6 +279,17 @@ namespace AquariumCiv.View
             return pos;
         }
 
+        /// <summary>#208 (user, 2026-11-27: "kids play a bit away"): a game by a home before <see cref="SlotSpots.DawnEnds"/> is centred at
+        /// least <see cref="SlotSpots.DawnOut"/> from the door, out the way the kids already lean, on open ground, so the morning chores at
+        /// the door are not in a knot with it.</summary>
+        Vector2 DawnAway(Vector2 centre, Vector2 door)
+        {
+            var d = centre - door;
+            if (d.magnitude >= SlotSpots.DawnOut) return centre;
+            var dir = d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.down;
+            return Open(door + dir * SlotSpots.DawnOut, door);
+        }
+
         /// <summary>A group's spot moved onto dry, open ground inside the box (toward the place's own spot when it's wet).</summary>
         Vector2 Open(Vector2 p, Vector2 home)
         {
@@ -302,6 +314,19 @@ namespace AquariumCiv.View
                     if (h < bestHits) { bestHits = h; best = q; }
                 }
             return bestHits <= pv.LotHitsNear(p, PlayRingR) ? best : p;
+        }
+
+        /// <summary>#770: a dance ring's centre: on dry open ground where the whole ring (its radius for this many dancers, turning and stepping in)
+        /// keeps off every building's footprint, the nearest such centre to the place's spot (the green or the square).</summary>
+        Vector2 OpenRing(Vector2 p, Vector2 home, float ringR)
+        {
+            p = Open(p, home);
+            var blocked = pv.FootprintBlocked();
+            if (blocked == null) return p;
+            var land = pv.LandForPlay;
+            bool Ok(float x, float z) => Mathf.Abs(x) <= Land.HX - 0.45f && Land.InZ(z, 0.45f) && (land == null || !land.IsWater(x, z));
+            var q = OpenGround.RingCentre(p.x, p.y, ringR, blocked, Ok, 1.6f, home.x - p.x, home.y - p.y);
+            return new Vector2(q.x, q.z);
         }
 
         /// <summary>Batch 2: the ground a play group's game covers round its centre, kept off the lots by <see cref="Open"/>.</summary>
@@ -412,6 +437,8 @@ namespace AquariumCiv.View
                     else g.splashed = false;
                     if (g.flight.landing == Landing.BounceRoll && Arc.LandedBetween(g.flight, g.lastT - g.game.t0, now - g.game.t0))
                         HitFx.Puff(PuffKind.Dust, root.TransformPoint(new Vector3(pos.x, ground, pos.z)), Vector3.up, 0.7f); // B2.b: a small dust where it lands
+                    if (Arc.HitGlassBetween(g.flight, g.lastT - g.game.t0, now - g.game.t0))
+                        AudioDirector.Instance?.Play(AquariumCiv.Audio.CueLibrary.TapGlass, -4f, 0.7f, 0f); // #772: a small thunk off the glass
                 }
                 g.ball.SetActive(true);
                 g.ball.transform.localPosition = pos;
@@ -436,6 +463,9 @@ namespace AquariumCiv.View
             if (!planner.Positions.TryGetPosition(gather, out float gx, out float gz)) return "no gathering place";
             var spot = new Vector2(gx, gz);
             var centre = Open(spot + new Vector2(0.6f, -0.2f), spot);
+            if (glassNext && game == PlayGame.Ball) centre = new Vector2(Land.HX - 0.3f, Land.CZ); // #772: the right pane's side, so a miss meets the glass
+            bool glass = glassNext && game == PlayGame.Ball;
+            glassNext = false;
             Vector2? herd = null;
             if (game == PlayGame.ChaseRabbits)
             {
@@ -476,9 +506,10 @@ namespace AquariumCiv.View
             {
                 place = gather, forced = true, until = now + ForcedLead + ForcedSeconds,
                 game = KidGame.Create(game, (int)PlayGroups.Hash(who[0], (long)(now * 10f), 358) & 0x7fffffff, now + ForcedLead, who,
-                    game == PlayGame.DanceRing || game == PlayGame.Toddle ? Open(spot + new Vector2(0.5f, 0.3f), spot) : centre),
+                    game == PlayGame.DanceRing ? OpenRing(spot + new Vector2(0.5f, 0.3f), spot, RingGroup.RadiusFor(who.Count)) : game == PlayGame.Toddle ? Open(spot + new Vector2(0.5f, 0.3f), spot) : centre), // #770: the ring clear of the buildings
             };
             if (g.game is RabbitChaseGame chase) { var c = centre; chase.HerdAt = cyc => cyc == 0 ? herd : HerdNear(pv.Planner, pv.Now, c); }
+            if (glass && g.game is BallGame bg) bg.GlassAim = true; // #772 cheat
             Add(g);
             return $"{game}: {who.Count} at the gathering place for {ForcedSeconds:0} s";
         }
@@ -519,6 +550,25 @@ namespace AquariumCiv.View
         {
             var pv = PeopleView.Find();
             return pv == null ? "no people view" : pv.KidPlay.ForceTwo();
+        }
+
+        bool glassNext;
+        /// <summary>#772 cheat: the ball game, played 0.5 u from the right-hand pane (the land's middle in z), so the missed throws bounce off the glass.</summary>
+        /// <summary>#772 media/test: the ball object of the cheat's (forced) ball game, or null.</summary>
+        public static GameObject DebugForcedBall()
+        {
+            var pv = PeopleView.Find();
+            if (pv == null) return null;
+            foreach (var g in pv.KidPlay.groups) if (g.forced && g.game is BallGame && g.ball != null && g.ball.activeInHierarchy) return g.ball;
+            return null;
+        }
+
+        public static string DebugBallAtGlass()
+        {
+            var pv = PeopleView.Find();
+            if (pv == null) return "no people view";
+            pv.KidPlay.glassNext = true;
+            return pv.KidPlay.Force(PlayGame.Ball);
         }
 
         public static string Debug(PlayGame game)

@@ -27,7 +27,7 @@ namespace AquariumCiv.View
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(BoxView))]
-    public class PeopleView : MonoBehaviour
+    public partial class PeopleView : MonoBehaviour
     {
         [Tooltip("Dolls drawn at most (life-in-the-box §9 budget: ~60).")]
         public int maxPeople = SimLayout.MaxPeople;
@@ -107,6 +107,10 @@ namespace AquariumCiv.View
             /// <summary>#363: who they last stood talking with, and when (a couple leaving together walks together, see <see cref="Mates"/>).</summary>
             public int mateKey;
             public float mateTime = -999f;
+            /// <summary>#791: walking together, eased: how much of the held hands and the lean is on (0..1), which side they walk on (true: the
+            /// lead, kept until the other is clearly on the other side) and the lean's way (-1..1, eased toward the side).</summary>
+            public float mateHold, mateLean;
+            public bool mateLead;
             /// <summary>#361: when the tip at the stash began (the first frame the doll stood still at the pile): the beat runs from there.</summary>
             public float tipStart;
             /// <summary>#404: at the lookout tower: since when (the first frame they stood still there), and where, how high, facing what, how (ApartGroupsView.TowerUse).</summary>
@@ -146,6 +150,10 @@ namespace AquariumCiv.View
         readonly Dictionary<(Place, SlotSpots.HomeSpot), int> homeRanks = new();
         /// <summary>Where the dolls placed so far this frame stand (rule 6: one doll per spot, also after a slot moved off a lot).</summary>
         readonly List<Vector2> claimed = new();
+        /// <summary>#791: this frame's rack crew stands and where the carriers are (the crew carry it round the fire): a pair's beat keeps a body's width off them.</summary>
+        readonly List<Vector2> rackStands = new();
+        /// <summary>#779: where the people a held scene (a camp use, a staged moment, a life scene) places stand this frame, by key: camp life keeps a body's width off them.</summary>
+        readonly List<(int key, Vector2 at)> heldSpots = new();
         /// <summary>Sign-off 2026-11-14: the laid-out bedrolls (CampBedrolls) taken this frame, one person on each.</summary>
         readonly HashSet<int> restTaken = new();
         /// <summary>Batch 2: where the kids in a play group stand this frame (the still ones keep off them; the game's own members don't push each other).</summary>
@@ -242,10 +250,24 @@ namespace AquariumCiv.View
 #endif
         }
 
+        /// <summary>#791 (tests): the frame time the last <see cref="Tick"/> stepped the dolls by. A test sampling positions from a coroutine
+        /// must divide by this, not by its own clock: a hitch between this frame's tick and the sample splits the frames differently.</summary>
+        public float LastTickDt { get; private set; }
+
+        /// <summary>#791 (tests): the furthest a doll may move in one frame and not be seen to jump: <see cref="JumpStep"/> in a frame of the
+        /// game's resting pace (<see cref="FrameRateDirector.Rest"/> fps, so 3 u/s), and that speed over a longer frame. An Editor hitch carries
+        /// a longer step of the same walk; a teleport moves further than any frame's time explains.</summary>
+        public static float JumpLimit(float dt) => JumpStep * Mathf.Max(1f, dt * FrameRateDirector.Rest);
+        public const float JumpStep = 0.1f;
+        /// <summary>#791 (tests): did a step of <paramref name="step"/> world units in a frame of <paramref name="dt"/> real seconds jump?</summary>
+        public static bool IsJump(float step, float dt) => step > JumpLimit(dt);
+
         /// <summary>One frame: advance the view clock by <paramref name="dt"/> real seconds, replan if due, move and pose
         /// every doll. Public for tests and edit-mode renders.</summary>
+
         public void Tick(float dt)
         {
+            LastTickDt = dt;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var sim = Source != null ? Source.Sim : null;
             if (sim == null || Box == null || Box.Root == null) return;
@@ -316,7 +338,7 @@ namespace AquariumCiv.View
             {
                 var a = acts[i];
                 if (a.moving || a.place.kind != PlaceKind.Home || DollMotion.StyleOf(a.kind) == DollStyle.Hidden || !dolls.TryGetValue(a.who.Key, out var d)) continue;
-                var at = (a.place, SlotSpots.SpotFor(a.kind));
+                var at = (a.place, SlotSpots.SpotFor(a.kind, a.start));
                 homeRanks.TryGetValue(at, out int rank);
                 homeRanks[at] = rank + 1;
                 d.homeRank = rank;
@@ -338,6 +360,7 @@ namespace AquariumCiv.View
                 solids.Add(new Solid(pile.x, pile.z, CampStash.PileExtent));
             }
             solids.AddRange(ExtraSolids); // #694: a sleeping dog
+            if (StatueSolid.HasValue) solids.Add(StatueSolid.Value); // #776: the founder's statue on the green
             // B3 tester fixes: every choice thing standing on the ground is solid (people walked through the woodpile and stood in the pot)
             propSolids.Clear(); propSolidOf.Clear();
             var cpv = ConsequencePropsView.Instance;
@@ -523,10 +546,24 @@ namespace AquariumCiv.View
             meals.DrawPot(peopleRoot, Box.SolidMaterial, camp && planner.FireNow != CampFireStage.None /* #656: no pot by a fire that isn't lit */, (mx, mz) => Box.SurfaceHeight(mx, mz), LifeClock.SeasonOf(now.day) == Season.Winter, sim.StewOn(now.day)); // #676: it simmers, with what the camp has
             seen.Clear();
             claimed.Clear();
+            rackStands.Clear();
             // 2026-11-24 (the ADay test: a doll eating at the market stood on the log-pile sitter's seat): the spots a camp or village use holds
             // this frame are taken before anyone else picks a spot, so a settled doll's slot moves off them (Standable) instead of under a sitter
             for (int i = 0; i < acts.Count; i++)
+            {
                 if (Camp.Busy(acts[i].who.Key) && Camp.TryCue(acts[i].who.Key, time, out var held, out _) && !held.keepSpot) claimed.Add(held.pos);
+                // #791: so is a rack crew's stand (the crew carry it round the fire, past the story's listeners): a listener's spot moves off it
+                else if (acts[i].kind == ActivityKind.MoveRack && !acts[i].moving && !acts[i].enRoute && planner.TryGetRackRole(acts[i].who, now, out var rp, out var rr, out float rs))
+                { rp.Stand(rr, rs, out float rx, out float rz, out _, out _, out _); claimed.Add(new Vector2(rx, rz)); rackStands.Add(new Vector2(rx, rz)); if (dolls.TryGetValue(acts[i].who.Key, out var rd) && rd.placed) rackStands.Add(rd.drawn); }
+            }
+            heldSpots.Clear();
+            for (int i = 0; i < acts.Count; i++)
+            {
+                var ha = acts[i]; int hk = ha.who.Key;
+                if (Camp.Busy(hk) && Camp.TryCue(hk, time, out var hp, out _)) { if (!hp.keepSpot) heldSpots.Add((hk, hp.pos)); continue; }
+                if (StagedSpot != null && !Camp.CheatHolds(hk) && StagedSpot(ha, now, out float hx, out float hz, out _)) heldSpots.Add((hk, new Vector2(hx, hz)));
+                else if (LifeSpot != null && !Camp.CheatHolds(hk) && LifeSpot(ha, now, out hx, out hz, out _)) heldSpots.Add((hk, new Vector2(hx, hz)));
+            }
             restTaken.Clear();
             if (plannerSim != null && plannerSim.EcologyOn) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire
             {
@@ -598,7 +635,7 @@ namespace AquariumCiv.View
             StartCue startCue = default;
             bool started = !hunting && StartHook != null && stage != LifeStage.Baby && !Camp.Busy(a.who.Key) /* #692: a cheat's use takes them from a new-start scene */ && StartHook(a, out startCue);
             if (started) { x = startCue.pos.x; z = startCue.pos.y; huntFace = startCue.face; }
-            bool tenting = !hunting && (started || (a.tent != TentPhase.None && TentSpot(a, out x, out z, out huntFace)) // #284: the planned walk to the frame and the lot
+            bool tenting = !hunting && (started || (a.tent != TentPhase.None && !Camp.LastEveningHolds(a.who.Key) && TentSpot(a, out x, out z, out huntFace)) // #284: the planned walk to the frame and the lot
                 || (StagedSpot != null && !Camp.CheatHolds(a.who.Key) && StagedSpot(a, now, out x, out z, out huntFace)) // #370: a staged moment's own spots (the aisle, the ring, the glass) ride the same path; #695: never over a cheat's use
                 || (LifeSpot != null && !Camp.CheatHolds(a.who.Key) && LifeSpot(a, now, out x, out z, out huntFace)) // #427: a placed-life scene holds them (the dawn drink: stop and watch)
                 || (TellerSpot != null && !Camp.Busy(a.who.Key) && TellerSpot(a, now, out x, out z, out huntFace))); // B76: the teller behind the fire, the listeners round it
@@ -607,11 +644,13 @@ namespace AquariumCiv.View
             if (hidden && stage == LifeStage.Kid && HideReason != null) HideReason($"{a.who} hidden by Drive: kind {a.kind} place {a.place.kind} moving {a.moving} (kind None, or no position for the plan: #698 diagnosis)");
             var spot = new Vector2(x, z);
             var target = spot;
+            int claimedFrom = claimed.Count; // #791: what this doll claims below; replaced by where it ends up standing
             Vector2? face = null;
             if (hunting || tenting)
             {
                 // 2026-11-24 (tester: two listeners 0.008 u apart): a listener's spot round the teller keeps a body's width from the others'
                 if (!hunting && a.kind == ActivityKind.ListenStory) target = Apart(target, claimed);
+                else if (!hunting && !started && a.tent != TentPhase.None) target = ApartFromHeld(Apart(target, claimed, BodySpots.BodyW), a.who.Key); // #779: the raising and the return to a tent's lot share spots with whoever stands there
                 face = huntFace; claimed.Add(target);
             }
             else if (!a.moving && !a.enRoute && !hidden && pins.TryGetValue(a.who.Key, out var pin)) // #224: the choice scene stands them on their own spot
@@ -626,6 +665,7 @@ namespace AquariumCiv.View
                 d.dbgSpot = spot; d.dbgSlot = target;
                 bool yard = a.place.kind == PlaceKind.Home && (target - spot).sqrMagnitude > SlotSpots.AtDoorReach * SlotSpots.AtDoorReach;
                 if (!d.atTower) target = Standable(target, spot, !InField(a.place), yard); // #404: a spot on the ladder or the platform is the tower's own
+                if (!d.atTower) target = SettleSlot(target, spot, a.who.Key, !(a.place.kind == PlaceKind.Fire && a.kind is ActivityKind.Cook or ActivityKind.FeedFire) /* their own spots at the flames, below */); // #779: a place's slots collide (a notable and a crowd extra got the same one at a home): a body's width apart
                 d.dbgStand = target;
                 claimed.Add(target);
                 if (yard && lotOfBuilding.TryGetValue(a.place.buildingId, out var yardLot))
@@ -663,13 +703,13 @@ namespace AquariumCiv.View
             {
                 playing = false;
                 if (campMoves) target = campPart.pos;
-                if (campPart.face != default) face = campPart.face;
+                if (campPart.face != default) face = campPart.face; // #789 tester: and it wins over the planner's chat partner (below)
             }
             // #363 B7: a pair moment has them (hand over, walk together, hug): the pair's shared clock says where they stand and what they face.
             if (hunting && a.hunt == HuntPhase.TakeSpear) HandSpear(d, a, time);
             PairCue pairCue = default; PairEvent pairEv = null;
             bool paired = !hidden && !playing && !tenting && PairStage.TryCue(a.who.Key, time, out pairEv, out pairCue);
-            if (paired) { target = pairCue.pos; face = pairCue.face; }
+            if (paired) { target = pairCue.pos; face = pairCue.face; if (rackStands.Count > 0) target = Apart(target, rackStands, BodySpots.BodyW); } // #791: a hand-over by the fire stood inside the rack crew carrying it round
             d.dbgBy = (playing ? "play " : "") + (camping ? "camp:" + Camp.UseOf(a.who.Key) + " " : "") + (paired ? "pair:" + pairEv : "") + (toddling ? "toddle" : "");
             if (toddling) // 2026-11-06: behind the walking carer, pottering in front of a standing one, sat down where it plopped
             {
@@ -681,6 +721,9 @@ namespace AquariumCiv.View
             // #365 B9.c: someone at the fire gets up and pokes it with a stick
             float pokeSince = 0f; bool pokeBig = false;
             bool poking = !hidden && !paired && !playing && !tenting && !camping && !a.moving && meals.Poking(a.who.Key, time, out pokeSince, out pokeBig);
+            // #779: a camp-life standing spot (a slot, the laundry line's stand, the cook's) inside a held scene's ring moves off it: a body's width from each of the
+            // scene's people (the wedding's guests, a camp use's cast), never on top of one
+            if (!hidden && !hunting && !tenting && !camping && !paired && !a.moving && !a.enRoute && !d.atTower && heldSpots.Count > 0) { var was = target; target = ApartFromHeld(target, a.who.Key); if (was != target) d.dbgBy += " held"; }
             if (a.kind != ActivityKind.Swim && a.kind != ActivityKind.Splash && !(playing && playCue.sink > 0f) /* #359: wading in on purpose */ && land.IsWater(target.x, target.y)
                 && !(playing && BallGame.PondAt != null && !BallGame.PondAt(target)) /* #744 (tester): a dried pond's hollow is dry ground to play in */
                 && !(IceView.Instance != null && IceView.Instance.OnIce(target)) /* #618: on the ice */)
@@ -694,27 +737,28 @@ namespace AquariumCiv.View
             if (drawing) target = DrawStand(land, plannerSim, a.place.kind, spot, target, a.slot, out face);
             // #364: fishing: the fisher stands 0.06 u back from the real water edge facing the water (the water run's spot), so the line's end is on the water
             bool fishing = (a.kind == ActivityKind.Fish || a.kind == ActivityKind.Gather && a.prop == Prop.Basket /* #574: the egg pick at the reeds */) && !a.moving && !a.enRoute && !hidden && !hunting && !tenting && !playing && a.place.kind == PlaceKind.Pond;
-            if (fishing && a.kind == ActivityKind.Fish && IceStand(plannerSim, a.who.Key, out var onIce, out var hole, FishBeats.LineReach * (v != null ? v.scale : 1f) * dollZoomScale)) { target = onIce; face = hole; } // #618: through a hole in the ice, the rod's tip over it
+            if (fishing && a.kind == ActivityKind.Fish && IceStand(plannerSim, a.slot, out var onIce, out var hole, FishBeats.LineReach * (v != null ? v.scale : 1f) * dollZoomScale)) { target = onIce; face = hole; } // #618: through a hole in the ice, the rod's tip over it
             else if (fishing) target = DrawStand(land, plannerSim, PlaceKind.Pond, spot, target, a.slot, out face);
             if (!hunting && !tenting && !a.moving && !drawing && !fishing && !playing /* #359 */ && a.place.kind is PlaceKind.Pond or PlaceKind.Stream) face = land.pond;
             if (!hunting && !tenting && !a.moving && lookAt.Count > 0 && lookAt.TryGetValue(a.who.Key, out var lookTo)) face = lookTo; // #282: turned to the first rabbit
             if (!hunting && !tenting && !a.moving && a.facesGlass && a.place.kind != PlaceKind.Glass) face = target + GlassNormal(planner.GlassSide); // #92: a dance for the sky, a wave; at the glass itself SlotSpot turns each one a little (#190)
             // sign-off 2026-11-14 (ChoreBeats): the feeder kneels close at the fire (the ring's 0.3 is too far to push grass in); the scraper
             // stands at the hide rack facing it
-            if (!hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.FeedFire && a.place.kind == PlaceKind.Fire && planner.FirePoint(out float ffx, out float ffz))
+            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.FeedFire && a.place.kind == PlaceKind.Fire && planner.FirePoint(out float ffx, out float ffz))
             {
                 // between the fire and its grass heap (Pieces.GrassHeapAt), the heap behind them: the gather is a turn round to it
                 var fp = new Vector2(ffx, ffz); var away = new Vector2(Pieces.GrassHeapAt.x, Pieces.GrassHeapAt.z);
                 target = fp + away.normalized * FeedReach; face = fp;
             }
-            if (!hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
+            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
             {
                 var rk = new Vector2(rkx, rkz); var away = target - rk;
                 if (away.sqrMagnitude < 1e-6f) away = Vector2.right;
                 target = rk + away.normalized * ScrapeReach; face = rk;
             }
+            // (#798 statue test: these three work spots never take a doll out of a camp scene that places it; the scene says where)
             // #684: a woodcutter at a living land's tree stands so the axe's blade lands on the trunk at chop height (it struck the ground beside it), the two of a tree on opposite sides
-            if (!hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.Chop && a.place.kind == PlaceKind.Woods && plannerSim != null && plannerSim.EcologyOn)
+            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.Chop && a.place.kind == PlaceKind.Woods && plannerSim != null && plannerSim.EcologyOn)
             {
                 target = DollMotion.ChopStand(spot, Hash01(a.who.Key, 7) * Mathf.PI * 2f + a.slot * Mathf.PI, out var chopFace);
                 face = chopFace;
@@ -738,7 +782,20 @@ namespace AquariumCiv.View
             bool feeding = !hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.FeedFire && a.place.kind == PlaceKind.Fire;
             bool stirring = !hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot;
             d.atFlames = feeding;
-            if (!hidden && !feeding) target = OutOfFire(target, stirring ? CrowdAvoid.FireKeep + 0.01f : FireClear);
+            if (!hidden && !feeding)
+            {
+                var was = target; target = OutOfFire(target, stirring ? CrowdAvoid.FireKeep + 0.01f : FireClear);
+                // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
+                if (was != target) { d.dbgBy += " fire"; if (!stirring && !hunting && !a.moving && !a.enRoute) target = FreeSpot(target, spot, a.who.Key, true, was); }
+            }
+            // #791: the spot claimed is where they stand after every push (a pair's cue, the fire's ring), so the dolls after them keep off it:
+            // a drinker took the spot a pair's cue had just put a woman on
+            if (!hidden && !a.moving && !a.enRoute && claimed.Count > claimedFrom)
+            {
+                claimed.RemoveRange(claimedFrom, claimed.Count - claimedFrom);
+                claimed.Add(target);
+            }
+            else if (!hidden && !a.moving && !a.enRoute && paired) claimed.Add(target);
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
 
@@ -873,8 +930,13 @@ namespace AquariumCiv.View
             else if (walking && !((hunting || tenting) && huntFace.HasValue)) { if (d.velocity.sqrMagnitude > 0.05f * 0.05f) want = Yaw(Vector2.zero, d.velocity); }
             else
             {
-                if (!a.partner.IsNone && dolls.TryGetValue(a.partner.Key, out var p) && p.placed && (p.pos - d.pos).sqrMagnitude < 0.6f * 0.6f && p.pos != d.pos)
+                if (camping && campPart.face != default && face.HasValue) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #789 tester (2026-11-27): a camp scene says what each one faces; the planner's partner turned the seated elder and partner to each other, 89 degrees off the scene's facing
+                else if (!a.partner.IsNone && dolls.TryGetValue(a.partner.Key, out var p) && p.placed && (p.pos - d.pos).sqrMagnitude < 0.6f * 0.6f && p.pos != d.pos)
+                {
                     want = Yaw(d.pos, p.pos);
+                    // #767: a fisher talking keeps the rod over the water: the shoulders turn a little toward the partner, no more (the head is part of the body mesh, so it cannot turn alone)
+                    if (fishNow && face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = FishBeats.ChatYaw(Yaw(d.pos, face.Value), want);
+                }
                 else if (face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value);
             }
             // 2026-11-06: a carer standing near their toddler when it plops turns to it and bends (ToddleFollow.CarerPose below).
@@ -888,7 +950,9 @@ namespace AquariumCiv.View
                 if (toCam.sqrMagnitude > 1e-4f) want = Yaw(d.pos, camPlane);
             }
             d.gaze = dt > 0f ? Mathf.MoveTowards(d.gaze, gazing ? 1f : 0f, dt / 0.8f) : (gazing ? 1f : 0f);
-            float most = walking || a.moving ? Mathf.Lerp(SlowTurn, MostTurn, d.speed / FaceFrom) : MostTurn; // nearly stopped in a crowd, a body doesn't spin
+            // nearly stopped in a crowd, a body doesn't spin. #791: by the slower of the smoothed speed and this frame's: the smoothed one lags, so a
+            // walker slowing to a crawl a few frames into a walk still turned at the walk's 300°/s on the spot
+            float most = walking || a.moving ? Mathf.Lerp(SlowTurn, MostTurn, Mathf.Min(d.speed, inst) / FaceFrom) : MostTurn;
             d.yaw = dt > 0f ? d.yaw + Mathf.Clamp(Mathf.DeltaAngle(d.yaw, want) * (1f - Mathf.Exp(-dt * (gazing ? GazeTurnRate : TurnRate))), -most * dt, most * dt) : want;
 
             // Pose: the apprentice copies the master a beat late (§4).
@@ -961,11 +1025,9 @@ namespace AquariumCiv.View
                 float left = LifeClock.RealSecondsBetween(Mathf.Clamp(now.hour, a.start, a.end), a.end);
                 PairBeats.Talk(ref pose, PairBeats.TalkAt(a.who.Key, a.partner.Key, time, left), Desync.Of(a.who.Key, 363).amp, holds);
             }
-            else if (style == DollStyle.Walk && Mates(d, a, time, out bool mateLead, out var mate))
-            {
-                if (a.who.Key > d.mateKey) d.stride = mate.stride;   // strides in step (a pair is exempt from the neighbours rule)
-                PairBeats.WalkTogether(ref pose, mateLead, time, d.stride, PairBeats.PairSeed(a.who.Key, d.mateKey));
-            }
+            else if (style == DollStyle.Walk && (WalkMates(d, a, time, dt) || d.mateHold > 0f))
+                PairBeats.WalkTogether(ref pose, d.mateLead, time, d.stride, PairBeats.PairSeed(a.who.Key, d.mateKey), Mathf.SmoothStep(0f, 1f, d.mateHold), d.mateLean);
+            else d.mateHold = 0f;
             // #676 (tester): no opaque HitFx puff at each stir any more (it read as a lid or a dumpling at close zoom): the pot's own soft steam rises all the time
             if (d.gaze > 0f && !pose.lying) pose.lean -= GazeHeadUp * d.gaze; // #494: the head tilts up a little more toward the camera
             d.pose = pose;
@@ -999,7 +1061,7 @@ namespace AquariumCiv.View
                 var fwd = Quaternion.Euler(0, d.yaw, 0) * Vector3.back;
                 fishLine = peopleRoot.TransformPoint(new Vector3(ground.x, level, ground.z) + fwd * (FishBeats.LineReach * s * dollZoomScale));
                 // #618: on the ice the line goes down through the fisher's own hole
-                if (a.kind == ActivityKind.Fish && IceView.Instance != null && IceView.Instance.OnIce(new Vector2(ground.x, ground.z)) && IceStand(plannerSim, a.who.Key, out _, out var iceHole, FishBeats.LineReach * s * dollZoomScale) && iceHole.HasValue)
+                if (a.kind == ActivityKind.Fish && IceView.Instance != null && IceView.Instance.OnIce(new Vector2(ground.x, ground.z)) && IceStand(plannerSim, a.slot, out _, out var iceHole, FishBeats.LineReach * s * dollZoomScale) && iceHole.HasValue)
                     fishLine = peopleRoot.TransformPoint(new Vector3(iceHole.Value.x, IceView.Instance.IceY, iceHole.Value.y));
                 Fishing?.Invoke(a.who, v, fishS, fishLeft, fishLine);
             }
@@ -1016,16 +1078,33 @@ namespace AquariumCiv.View
 
         /// <summary>True when this walker and the one they last stood talking with leave together: both walking, near, the same way. <paramref name="lead"/>
         /// is the one whose right side faces the other (the other walks at their right hand).</summary>
-        bool Mates(Doll d, in PersonActivity a, float time, out bool lead, out Doll mate)
+        bool Mates(Doll d, in PersonActivity a, float time, out float side, out Doll mate)
         {
-            lead = false; mate = null;
+            side = 0f; mate = null;
             if (time - d.mateTime > 120f || !dolls.TryGetValue(d.mateKey, out mate) || mate.mateKey != a.who.Key || time - mate.mateTime > 120f) return false;
             if (!mate.placed || !mate.walking || (mate.pos - d.pos).sqrMagnitude > 0.45f * 0.45f) return false;
             if (d.velocity.sqrMagnitude < 0.0025f || mate.velocity.sqrMagnitude < 0.0025f) return false;
             var h = d.velocity.normalized;
             if (Vector2.Dot(h, mate.velocity.normalized) < 0.8f) return false;
-            lead = Vector2.Dot(mate.pos - d.pos, new Vector2(h.y, -h.x)) > 0f;
+            side = Vector2.Dot(mate.pos - d.pos, new Vector2(h.y, -h.x)); // > 0: the mate is at this one's right hand (this one leads)
             return true;
+        }
+
+        /// <summary>#363 walking together, eased (#791): the hold comes on and off over <see cref="MateHoldSeconds"/>, the side is kept until the
+        /// mate is clearly on the other one, the lean follows the side over <see cref="MateLeanSeconds"/>, and the later of the two falls into the
+        /// other's stride by catching up, not by a jump of the legs. True while they walk together.</summary>
+        bool WalkMates(Doll d, in PersonActivity a, float time, float dt)
+        {
+            bool on = Mates(d, a, time, out float side, out var mate);
+            if (on)
+            {
+                if (d.mateHold <= 0f) d.mateLead = side > 0f;
+                else if (d.mateLead ? side < -MateSwapSide : side > MateSwapSide) d.mateLead = !d.mateLead;
+                if (a.who.Key > d.mateKey) // strides in step (a pair is exempt from the neighbours rule): the later one catches up, a step at most
+                    d.stride = Mathf.Repeat(d.stride + Mathf.Clamp(Mathf.DeltaAngle(d.stride * Mathf.Rad2Deg, mate.stride * Mathf.Rad2Deg) * Mathf.Deg2Rad, -Mathf.PI * dt, Mathf.PI * dt), Mathf.PI * 2f);
+            }
+            EaseMates(ref d.mateHold, ref d.mateLean, on, d.mateLead, dt);
+            return on;
         }
 
         /// <summary>A hunter takes the spear (the hunt's TakeSpear step): if a toolmaker is knapping near, they walk it over and hand it across.
@@ -1218,6 +1297,15 @@ namespace AquariumCiv.View
             KeepOutAll(d, ref d.drawn);
         }
 
+        /// <summary>#779: every circle the crowd keeps people out of now (the stash, a sleeping dog, the choices' things, the fires): x, z, radius.
+        /// A story scene keeps its spots clear of them, so nobody is pushed off the spot the scene gave them (and into the next person).</summary>
+        public void SolidCircles(List<Vector3> into)
+        {
+            foreach (var s in solids) into.Add(new Vector3(s.x, s.z, s.r));
+            foreach (var s in propSolids) into.Add(new Vector3(s.x, s.z, s.r));
+            foreach (var s in fireSolids) into.Add(new Vector3(s.x, s.z, s.r));
+        }
+
         /// <summary>B3 tester fixes: out of the solids (the stash, a sleeping dog), out of every choice thing but the one this person's use seats
         /// them on, and last out of the fire (at FireKeep; the feeder at the flames' 0.2), so a thing beside the fire never pushes anyone in.</summary>
         void KeepOutAll(Doll d, ref Vector2 p)
@@ -1343,7 +1431,7 @@ namespace AquariumCiv.View
                 var centre = new Vector2(lot.x, lot.z);
                 var outDir = (spot - centre).sqrMagnitude > 1e-6f ? (spot - centre).normalized : Vector2.down;
                 float baseAng = Mathf.Atan2(outDir.y, outDir.x);
-                var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
+                var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind, a.start), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
                     : SlotSpots.Door(a.slot, baseAng); // a fan outside the door, no two closer than SlotSpots.Gap
                 var at = spot + new Vector2(dx, dz);
                 // #200: at home they look out over the town. Facing their own wall, a sitter or a chopper looks as if they're building it.
@@ -1432,19 +1520,91 @@ namespace AquariumCiv.View
         /// <summary>Batch 2: no still doll (and, with <paramref name="players"/>, no kid at play) within <see cref="Personal"/>.</summary>
         /// <summary>2026-11-24 (tester: two village kids at play fused into one body, 0.000-0.023 u apart for over a second): a spot within a body's
         /// width (<see cref="BodyGap"/>) of one already taken this frame is pushed out to that width, away from it (sideways when they coincide).</summary>
-        static Vector2 Apart(Vector2 t, List<Vector2> taken)
+        static Vector2 Apart(Vector2 t, List<Vector2> taken, float gap = BodyGap)
         {
             for (int pass = 0; pass < 6; pass++)
             {
-                int near = -1; float nd = BodyGap;
+                int near = -1; float nd = gap;
                 for (int i = 0; i < taken.Count; i++) { float d = (taken[i] - t).magnitude; if (d < nd) { nd = d; near = i; } }
                 if (near < 0) return t;
                 var away = t - taken[near];
                 away = away.sqrMagnitude > 1e-8f ? away.normalized : new Vector2(Mathf.Cos(pass * 2.4f), Mathf.Sin(pass * 2.4f));
-                t = taken[near] + away * BodyGap;
+                t = taken[near] + away * gap;
             }
             return t;
         }
+
+        /// <summary>#791 (Village_NobodyStandsInsideAnybody: two drinkers stood on two others' tavern spots, the same pairs every run): a slot's
+        /// spot takes every push it will get this frame before it is claimed: out of a held scene's ring and out of the fire's ring (a tavern by the
+        /// fire has slots inside it), then a body's width from the spots taken. Claimed first and pushed after, it landed on a spot already taken.</summary>
+        Vector2 SettleSlot(Vector2 t, Vector2 from, int self, bool outOfFire)
+        {
+            var t0 = t;
+            for (int pass = 0; pass < 3; pass++)
+            {
+                var was = t;
+                if (heldSpots.Count > 0) t = ApartFromHeld(t, self);
+                if (outOfFire) t = OutOfFire(t, FireClear);
+                t = Apart(t, claimed, BodySpots.BodyW);
+                if ((t - was).sqrMagnitude < 1e-8f) break;
+            }
+            if (!Clear(from, t) && Clear(from, t0)) return FreeSpot(t0, from, self, outOfFire, null); // pushed behind a lot: one it can walk to
+            return FreeSpot(t, from, self, outOfFire, null);
+        }
+
+        /// <summary>#791: <paramref name="t"/> if it is clear (out of the fire's ring when <paramref name="outOfFire"/>, a body's width from every
+        /// spot claimed this frame but <paramref name="ignore"/>, out of every held scene's ring but its own), else the nearest clear spot round it
+        /// (rings a body's width apart). Between a fire's ring and a taken spot the pushes undo each other: one pushes in, the other out onto it.</summary>
+        Vector2 FreeSpot(Vector2 t, Vector2 from, int self, bool outOfFire, Vector2? ignore)
+        {
+            if (SpotClear(t, from, self, outOfFire, ignore, false)) return t; // where it already is: as the slot rules left it
+            for (int ring = 1; ring <= 4; ring++)
+            {
+                bool found = false; Vector2 best = t; float bd = float.MaxValue;
+                for (int k = 0; k < 12; k++)
+                {
+                    float ang = (k * 30f + ring * 15f) * Mathf.Deg2Rad;
+                    var q = t + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (BodySpots.BodyW * ring);
+                    if (outOfFire) q = OutOfFire(q, FireClear);
+                    float dq = (q - t).sqrMagnitude;
+                    if (dq < bd && SpotClear(q, from, self, outOfFire, ignore, true)) { best = q; bd = dq; found = true; }
+                }
+                if (found) return best;
+            }
+            return t;
+        }
+
+        /// <summary>#791: also walkable and reached straight from the place's middle <paramref name="from"/> (a doll that can't reach its spot
+        /// waits at the middle, on whoever else waits there).</summary>
+        bool SpotClear(Vector2 q, Vector2 from, int self, bool outOfFire, Vector2? ignore, bool reach)
+        {
+            var st = plannerSim != null ? plannerSim.Settlement : null;
+            if (reach && st != null) { int cq = SiteMap.CellAt(q.x, q.y); if (cq >= 0 && st.WalkCost(cq) <= 0) return false; }
+            if (reach) foreach (var bk in blockers) if ((bk.c - q).sqrMagnitude < bk.r * bk.r) return false;
+            if (reach && !Clear(from, q)) return false;
+            if (outOfFire) foreach (var f in fireSolids) if ((q - new Vector2(f.x, f.z)).sqrMagnitude < (FireClear - 1e-3f) * (FireClear - 1e-3f)) return false;
+            float g2 = (BodySpots.BodyW - 1e-3f) * (BodySpots.BodyW - 1e-3f);
+            foreach (var c in claimed) if (!(ignore.HasValue && c == ignore.Value) && (c - q).sqrMagnitude < g2) return false;
+            float h2 = (HeldGap - 1e-3f) * (HeldGap - 1e-3f);
+            foreach (var h in heldSpots) if (h.key != self && (h.at - q).sqrMagnitude < h2) return false;
+            return true;
+        }
+
+        /// <summary>#779: <paramref name="t"/> pushed out of a body's width (<see cref="HeldGap"/>) of every held scene person's spot but its own.</summary>
+        Vector2 ApartFromHeld(Vector2 t, int self)
+        {
+            for (int pass = 0; pass < 6; pass++)
+            {
+                int near = -1; float nd = HeldGap;
+                for (int i = 0; i < heldSpots.Count; i++) { if (heldSpots[i].key == self) continue; float dd = (heldSpots[i].at - t).magnitude; if (dd < nd) { nd = dd; near = i; } }
+                if (near < 0) return t;
+                var away = t - heldSpots[near].at;
+                away = away.sqrMagnitude > 1e-8f ? away.normalized : new Vector2(Mathf.Cos(pass * 2.4f + self), Mathf.Sin(pass * 2.4f + self));
+                t = heldSpots[near].at + away * HeldGap;
+            }
+            return t;
+        }
+        const float HeldGap = 0.09f;
 
         /// <summary>The least distance between two people's spots (the ADay test's "one doll per spot" is 0.05).</summary>
         const float BodyGap = 0.055f;
@@ -1503,13 +1663,13 @@ namespace AquariumCiv.View
 
         /// <summary>#618: where an ice fisher sits on a frozen pond big enough (PondIce.FishingSpot, nearest the camp's fire, a hole each by
         /// the person's key) and the hole they face. False when nobody may be on the ice now.</summary>
-        static bool IceStand(SimCore sim, int key, out Vector2 sit, out Vector2? hole, float reach)
+        static bool IceStand(SimCore sim, int slot, out Vector2 sit, out Vector2? hole, float reach)
         {
             sit = default; hole = null;
             var ice = IceView.Instance;
             if (sim == null || ice == null || !ice.PeopleOnIce) return false;
             var g = sim.EcoGround;
-            if (!AquariumCiv.Sim.Eco.PondIce.FishingSpot(sim, g.campX, g.campZ, ((key % 5) + 5) % 5, out float sx, out float sz, out float hx, out float hz)) return false;
+            if (!AquariumCiv.Sim.Eco.PondIce.FishingSpot(sim, g.campX, g.campZ, ((slot % 5) + 5) % 5, out float sx, out float sz, out float hx, out float hz)) return false;
             // the fisher faces the hole, side-on to the camera, the rod's reach from it (so the line drops from the tip into the hole)
             var h = new Vector2(hx, hz);
             var side = new Vector2(sx - hx, sz - hz);
@@ -1691,6 +1851,15 @@ namespace AquariumCiv.View
             return new Vector2(q.x, q.z);
         }
 
+        /// <summary>#770: is a point inside a building's footprint (or the water)? The frozen pond counts as open (the kids slide on it). Null: no settlement.</summary>
+        internal System.Func<float, float, bool> FootprintBlocked()
+        {
+            var raw = LifePlanner.FootprintBlocked(plannerSim);
+            if (raw == null) return null;
+            var ice = IceView.Instance;
+            return (x, z) => raw(x, z) && !(ice != null && ice.OnIce(new Vector2(x, z)));
+        }
+
         internal int LotHitsNear(Vector2 c, float r)
         {
             var st = plannerSim != null ? plannerSim.Settlement : null;
@@ -1778,6 +1947,8 @@ namespace AquariumCiv.View
         public static StagedPoseHook DogPose;
         /// <summary>#694 (B56.e): things people step round this frame (a dog asleep by the fire), filled by CampLife.Dogs.</summary>
         public static readonly List<Solid> ExtraSolids = new();
+        /// <summary>#776 (B81): the founder's statue on the green is solid (people go round it); CampLife sets it while the statue is drawn.</summary>
+        public static Solid? StatueSolid;
         /// <summary>#695: spots kept clear of everyone but the people a use names (B58.c: the bakery door while the kids wait for a crust).</summary>
         public static readonly List<(Solid solid, HashSet<int> cast)> KeepClear = new();
 
@@ -1912,6 +2083,8 @@ namespace AquariumCiv.View
 
         /// <summary>The pose a person's doll was drawn in last (tests).</summary>
         /// <summary>Tests (B76): the move a doll is drawn with now (Stand when it has none).</summary>
+        /// <summary>#791 (tests): a walker's walking-together hold (0..1), so a stride skip says whether a pair was easing in or out.</summary>
+        public float DebugMateHold(int key) => dolls.TryGetValue(key, out var d) ? d.mateHold : 0f;
         public DollStyle StyleOf(int key) => dolls.TryGetValue(key, out var d) && d.placed ? d.drew : DollStyle.Stand;
 
         public bool TryGetDollPose(PersonRef who, out DollPose pose)

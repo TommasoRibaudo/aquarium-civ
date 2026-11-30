@@ -139,34 +139,50 @@ namespace AquariumCiv.View.PlayTests
         /// <summary>#207: how each shown doll moved, frame by frame, while the card opened: the longest step in one frame, the fastest, and the whole way.</summary>
         sealed class DollStepWatch : MonoBehaviour
         {
+            /// <summary>The fastest any doll is driven toward its spot (PeopleView.Drive: the play/pair/camp caps are 0.75 u/s; a walker is the plan's pace plus DrawnSlack).</summary>
+            public const float FastestDrive = 1f;
             PeopleView pv;
             readonly Dictionary<int, Vector3> last = new(), first = new();
-            readonly Dictionary<int, (float step, float speed, float frameDt)> worst = new();
+            readonly Dictionary<int, (float excess, float step, float frameDt)> worst = new();
+            /// <summary>Dolls that were out of sight (indoors, in a tent) in some frame: coming out of a door is no jump, and their before/after distance proves nothing.</summary>
+            public readonly HashSet<int> WentOutOfSight = new();
+            readonly List<string> why = new();
             float started;
             public void Begin(PeopleView view, List<int> ids)
             {
                 pv = view; started = Time.realtimeSinceStartup;
                 foreach (int n in ids) if (pv.TryGetDollFeet(PersonRef.Notable(n), out var w)) { last[n] = w; first[n] = w; }
+                PeopleView.StepWatch = m => { if (why.Count < 6) why.Add(m); };
             }
+            void OnDestroy() { PeopleView.StepWatch = null; }
             void LateUpdate()
             {
                 if (pv == null) return;
                 float dt = Mathf.Max(1e-4f, Time.unscaledDeltaTime);
+                // Unity clamps the frame the dolls are moved by (Time.maximumDeltaTime): a hitch of half a second moves them one clamped frame, never more
+                float moved = Mathf.Min(dt, Time.maximumDeltaTime);
                 foreach (int n in new List<int>(last.Keys))
                 {
-                    if (!pv.TryGetDollFeet(PersonRef.Notable(n), out var w)) continue;
+                    if (!pv.TryGetDollFeet(PersonRef.Notable(n), out var w)) { WentOutOfSight.Add(n); last.Remove(n); continue; }
                     float step = Vector3.Distance(w, last[n]);
                     last[n] = w;
-                    if (!worst.TryGetValue(n, out var had) || step > had.step) worst[n] = (step, step / dt, dt);
+                    // a jump is more than the fastest drive covers in the frame: a long frame (a hitch while the card builds) legitimately takes a long step
+                    float excess = step - FastestDrive * moved;
+                    if (!worst.TryGetValue(n, out var had) || excess > had.excess) worst[n] = (excess, step, dt);
                 }
+                // someone who came back into sight starts a new baseline where they appear
+                foreach (int n in WentOutOfSight)
+                    if (!last.ContainsKey(n) && pv.TryGetDollFeet(PersonRef.Notable(n), out var back)) last[n] = back;
             }
             public float Elapsed => Time.realtimeSinceStartup - started;
-            public float WorstStep { get { float m = 0f; foreach (var v in worst.Values) m = Mathf.Max(m, v.step); return m; } }
+            /// <summary>The biggest step beyond what the fastest drive covers in that frame (0 or less: no doll outran its drive).</summary>
+            public float WorstStep { get { float m = float.NegativeInfinity; foreach (var v in worst.Values) m = Mathf.Max(m, v.excess); return m; } }
             public string Report()
             {
                 var s = new System.Text.StringBuilder($"over {Elapsed:0.00} s: ");
                 foreach (var (n, v) in worst)
-                    if (v.step > 0.002f) s.Append($"doll {n} way {Vector3.Distance(first[n], last[n]):0.000} worst step {v.step:0.000} in {v.frameDt:0.000} s; ");
+                    if (v.step > 0.002f) s.Append($"doll {n} way {(last.TryGetValue(n, out var l) ? Vector3.Distance(first[n], l) : -1f):0.000} worst step {v.step:0.000} in {v.frameDt:0.000} s; ");
+                foreach (var m in why) s.Append("[view: ").Append(m).Append("] ");
                 return s.ToString();
             }
         }
@@ -239,10 +255,10 @@ namespace AquariumCiv.View.PlayTests
                 Assert.AreEqual(knocks, glass.Knocks, "a tap on a person is no knock");
                 // #207: a jump is a long step in one frame. The whole way was never the measure: the window is a second, and a doll gliding into its slot at the
                 // walk's pace with the catch-up covers 0.3 u in it (doll 21: 0.298 u in 1.02 s, longest step 0.071 u in a 0.16 s frame).
-                Assert.Less(watch.WorstStep, 0.12f, "a doll jumped when the card opened: " + watch.Report());
+                Assert.Less(watch.WorstStep, 0.12f, "a doll jumped (a step beyond the fastest drive for that frame) when the card opened: " + watch.Report());
                 foreach (int n in shownIds)
-                    if (before.TryGetValue(n, out var b0) && pv.TryGetDollFeet(PersonRef.Notable(n), out var b1))
-                        Assert.Less(Vector3.Distance(b0, b1), 0.05f + 2f * LifePlanner.RealWalkSpeed * watch.Elapsed, $"doll {n} outran a walk while the card opened; {watch.Report()}");
+                    if (!watch.WentOutOfSight.Contains(n) && before.TryGetValue(n, out var b0) && pv.TryGetDollFeet(PersonRef.Notable(n), out var b1))
+                        Assert.Less(Vector3.Distance(b0, b1), 0.05f + DollStepWatch.FastestDrive * watch.Elapsed, $"doll {n} outran a walk while the card opened; {watch.Report()}");
                 UnityEngine.Object.Destroy(watch.gameObject);
 
                 var card = cards.CardRoot.Q("person-card");
@@ -255,8 +271,8 @@ namespace AquariumCiv.View.PlayTests
                 var scroll = cards.CardRoot.Q<ScrollView>("person-card-body");
                 cards.SetExpanded(true); // #674: the tabs show on the tall card only
                 yield return new WaitForSecondsRealtime(1.0f);
-                yield return TapAt(GameUiPanel.ScreenCenter(cards.CardRoot.Q("person-card-recent")));
-                Assert.AreEqual(CardTab.Recent, cards.Tab, "a tap on Recent");
+                yield return TapAt(GameUiPanel.ScreenCenter(cards.CardRoot.Q("person-card-tab-story")));
+                Assert.AreEqual(CardTab.Story, cards.Tab, "a tap on Story (#774: Recent and Best are its timeline)");
                 yield return null; yield return null;
                 yield return Shot("pc-card-stories");
                 var show = cards.CardRoot.Q<Button>("person-card-story-0-show");
@@ -270,7 +286,7 @@ namespace AquariumCiv.View.PlayTests
                 }
 
                 // lines to the ties: zoom out so their dolls are in view
-                yield return TapAt(GameUiPanel.ScreenCenter(cards.CardRoot.Q("person-card-about")));
+                yield return TapAt(GameUiPanel.ScreenCenter(cards.CardRoot.Q("person-card-tab-family")));
                 cards.SetExpanded(false);
                 cards.Open(id, false);
                 cam.FlyTo(Vector3.zero, 1f, 0.2f);
@@ -285,7 +301,9 @@ namespace AquariumCiv.View.PlayTests
                     CollectionAssert.Contains(cards.LinesTo, n0.friendId);
                 yield return Shot("pc-lines");
 
-                // tap-through to a tie: their card opens
+                // tap-through to a tie: their card opens (#774: a friend is on the Friends tab)
+                cards.ShowTab(CardTab.Friends);
+                yield return new WaitForSecondsRealtime(1.0f);
                 var chip = cards.CardRoot.Q<Button>("person-card-tie-" + n0.friendId);
                 if (chip != null)
                 {
@@ -759,6 +777,105 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(120000)]
         public IEnumerator HoldsTheBoardOnAShortPhone() => HoldsTheBoard(750, 1334);
 
+        /// <summary>#801 (the #774 card shots): with the tall card up, the toast lane sits just above the card, where the person's name tag
+        /// is; "All tidy…" printed over "Hob · cheering" (and over a tie label, "Arne · partner"). A caption plate or a toast over a tag hides it,
+        /// and the tag comes back after; tie labels go round it, or hide when there is no room.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ACaptionOrToastOverTheNameTagHidesIt()
+        {
+            int id = -1;
+            yield return CardUp(750, 1334, i => id = i);
+            GlassCaption plate = null;
+            try
+            {
+                var cards = PersonCardView.Instance;
+                cards.ShowTab(CardTab.Family);
+                cards.SetExpanded(true);
+                yield return new WaitForSecondsRealtime(1.4f);
+                var tree = cards.CardRoot.panel.visualTree;
+                var tag = tree.Q("pc-name-tag");
+                Assert.AreEqual(DisplayStyle.Flex, tag.resolvedStyle.display, "their name tag shows over the tall card");
+                var spot = tag.worldBound;
+
+                // a caption plate laid right over the tag: the tag goes
+                int before = cards.TagsUnderPlate;
+                plate = new GlassCaption("A caption over the tag") { name = "test801-plate", Inline = true };
+                plate.style.position = Position.Absolute;
+                plate.style.left = spot.xMin - 20f; plate.style.top = spot.yMin - 6f;
+                plate.style.width = spot.width + 40f; plate.style.height = spot.height + 12f;
+                tree.Add(plate);
+                yield return null; yield return null; yield return null;
+                Assert.AreEqual(DisplayStyle.None, tag.resolvedStyle.display, "a caption over the name tag hides it");
+                Assert.Greater(cards.TagsUnderPlate, before, "counted as hidden under a plate");
+                plate.RemoveFromHierarchy(); plate = null;
+                yield return null; yield return null; yield return null;
+                Assert.AreEqual(DisplayStyle.Flex, tag.resolvedStyle.display, "the tag comes back once the caption goes");
+
+                // the real case: the toast in its lane over the tall card; no tag shows under it on any frame
+                var hud = GameHud.Instance;
+                hud.Toast("All tidy. Look at that sky!", 4f);
+                int toastFrames = 0;
+                bool shot = false;
+                for (int f = 0; f < 90; f++)
+                {
+                    yield return null;
+                    var toast = tree.Query(className: "kg-toast").ToList().FirstOrDefault(t => t.resolvedStyle.display == DisplayStyle.Flex && t.resolvedStyle.opacity > 0.05f && !t.ClassListContains(GlassMotion.FadeOff));
+                    if (toast == null) continue;
+                    toastFrames++;
+                    foreach (var t in new[] { tag, tree.Q("pc-pin-tag") }.Concat(tree.Query<GlassTag>(className: "kg-tag--tie").ToList()))
+                        if (t != null && t.resolvedStyle.display == DisplayStyle.Flex)
+                            Assert.IsFalse(t.worldBound.Overlaps(toast.worldBound), $"{t.name} shows under the toast ({t.worldBound} / {toast.worldBound})");
+                    if (!shot && toastFrames > 20) { shot = true; yield return Shot("pc801-toast-750"); }
+                }
+                Assert.Greater(toastFrames, 0, "the toast showed");
+                Assert.IsEmpty(errors, string.Join(" | ", errors));
+            }
+            finally { plate?.RemoveFromHierarchy(); Close(); }
+        }
+
+        /// <summary>#803 (tester 2026-11-27): on the Family tab a dead child's name showed as "Bry / n" in the frame the card grew tall. A name
+        /// under a face (and a relation's name) never wraps: on every frame of the growth each is one line, and a short name shows whole.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator FaceNamesNeverBreakWhileTheCardGrows()
+        {
+            int id = -1;
+            yield return CardUp(750, 1334, i => id = i);
+            try
+            {
+                var cards = PersonCardView.Instance;
+                var root = cards.CardRoot;
+                cards.ShowTab(CardTab.Family);
+                yield return null; yield return null;
+                int seen = 0, frames = 0;
+                void Check(string cls, string where)
+                {
+                    foreach (var l in root.Query<Label>(className: cls).ToList())
+                    {
+                        if (l.resolvedStyle.display == DisplayStyle.None || l.worldBound.height <= 1f || string.IsNullOrEmpty(l.text)) continue;
+                        seen++;
+                        Assert.AreEqual(WhiteSpace.NoWrap, l.resolvedStyle.whiteSpace, $"{where}: '{l.text}' may wrap ({string.Join(" ", l.GetClasses())})");
+                        float line = l.MeasureTextSize("Ag", 100000f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).y;
+                        Assert.Less(l.contentRect.height, line * 1.5f, $"{where}: '{l.text}' is on more than one line ({l.contentRect.height:0} px, a line {line:0})");
+                        float wide = l.MeasureTextSize(l.text, 100000f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                        if (l.text.Length <= 6) Assert.LessOrEqual(wide, l.contentRect.width + 1.5f, $"{where}: the short name '{l.text}' shows whole ({wide:0} in {l.contentRect.width:0} px)");
+                    }
+                }
+                cards.SetExpanded(true);
+                for (float t = 0f; t < 1.5f; t += Time.unscaledDeltaTime)
+                {
+                    yield return null;
+                    frames++;
+                    Check("pc-kin-name", $"Family, frame {frames}");
+                }
+                yield return Shot("pc803-family-750");
+                cards.ShowTab(CardTab.Friends);
+                for (int f = 0; f < 8; f++) { yield return null; if (f >= 3) Check("pc-rel-name", "Friends"); } // new rows have their style a frame or two on
+                Assert.Greater(seen, 0, "names under faces were on screen");
+                Assert.IsEmpty(errors, string.Join(" | ", errors));
+            }
+            finally { Close(); }
+        }
+
         /// <summary>#674 (tester): on a short phone a two-line subtitle left room for the quote only; the chips lead now.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator HoldsTheBoardOnAShortPhoneWithATwoLineSubtitle() => HoldsTheBoard(750, 1334, true);
@@ -813,7 +930,7 @@ namespace AquariumCiv.View.PlayTests
         public IEnumerator ThePencilShowsWholeAtTheEndOfTheCardOnAShortPhone() => PencilAtTheEnd(750, 1334);
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator TabsSwitchAndANewPersonStartsOnAbout()
+        public IEnumerator TabsSwitchAndANewPersonStartsOnFamily()
         {
             int id = -1;
             yield return CardUp(1179, 2556, i => id = i);
@@ -822,11 +939,11 @@ namespace AquariumCiv.View.PlayTests
                 var cards = PersonCardView.Instance;
                 var root = cards.CardRoot;
                 var hud = GameHud.Instance;
-                Assert.AreEqual(CardTab.About, cards.Tab, "About first");
+                Assert.AreEqual(CardTab.Family, cards.Tab, "#774: Family first");
                 Assert.AreEqual(hud.Root.Q("hud-history").resolvedStyle.visibility, Visibility.Hidden, "the tools step back");
                 Assert.IsTrue(root.Q("person-card-portrait").resolvedStyle.width > 0f, "the portrait");
-                Assert.IsTrue(root.Q("person-card-about").ClassListContains("kg-tab--on"));
-                Assert.IsNotNull(root.Q("person-card-about-stories"), "question 35: About ends in a story");
+                Assert.IsTrue(root.Q("person-card-tab-family").ClassListContains("kg-tab--on"));
+                Assert.IsTrue(new[] { "person-card-partner", "person-card-parents", "person-card-children", "person-card-siblings", "person-card-family-story" }.Any(n => root.Q(n) != null), "question 35: Family is never half empty (their family, or a story)");
                 Assert.IsNull(root.Q("person-card-stories"), "the story lists wait under their tabs");
                 Assert.AreEqual(DisplayStyle.None, root.Q("person-card-tabs").resolvedStyle.display, "#674: the short card has no tabs");
                 var tabsAt = root.Q("person-card-tabs");
@@ -835,20 +952,21 @@ namespace AquariumCiv.View.PlayTests
                 Assert.AreEqual(DisplayStyle.Flex, tabsAt.resolvedStyle.display, "#674: the tall card shows them");
                 Assert.Greater(tabsAt.worldBound.yMin, root.Q("person-card-sub").worldBound.yMax - 8f, "under the subtitle, where they always stood (pc-tabs tucks up 5.5 px)");
 
-                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-recent"));
-                Assert.AreEqual(CardTab.Recent, cards.Tab);
-                Assert.IsTrue(root.Q("person-card-recent").ClassListContains("kg-tab--on"));
-                Assert.IsNotNull(root.Q("person-card-stories"));
-                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-best"));
-                Assert.IsTrue(cards.ShowingBest);
-                Assert.AreEqual("card tab: About", PersonCardView.DebugNextTab(), "the cheat goes round");
-                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-recent"));
+                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-tab-friends"));
+                Assert.AreEqual(CardTab.Friends, cards.Tab);
+                Assert.IsTrue(root.Q("person-card-tab-friends").ClassListContains("kg-tab--on"));
+                Assert.IsNotNull(root.Q("person-card-friends"));
+                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-tab-story"));
+                Assert.IsTrue(cards.ShowingStory);
+                Assert.IsNotNull(root.Q("person-card-stories"), "#774: one timeline");
+                Assert.AreEqual("card tab: Family", PersonCardView.DebugNextTab(), "the cheat goes round");
+                yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-tab-story"));
                 cards.SetExpanded(false);
                 yield return null;
-                Assert.AreEqual(CardTab.About, cards.Tab, "#674: folding the card goes back to About");
+                Assert.AreEqual(CardTab.Family, cards.Tab, "#674: folding the card goes back to Family");
 
                 // the toast rides above the card, the pin mark shows
-                cards.ShowTab(CardTab.Recent); // #674: expands the card first
+                cards.ShowTab(CardTab.Story); // #674: expands the card first
                 yield return new WaitForSecondsRealtime(1.0f);
                 yield return TapAt(GameUiPanel.ScreenCenter(root, "person-card-pin"));
                 yield return null; yield return null;
@@ -857,12 +975,12 @@ namespace AquariumCiv.View.PlayTests
                 yield return Until(() => toast.resolvedStyle.display == DisplayStyle.Flex, 1f);
                 yield return null; yield return null;
                 Assert.LessOrEqual(toast.worldBound.yMax, root.Q("person-card").worldBound.yMin, "the toast is above the card");
-                Assert.AreEqual(CardTab.Recent, cards.Tab, "pinning stays on the tab");
+                Assert.AreEqual(CardTab.Story, cards.Tab, "pinning stays on the tab");
 
                 int other = GameClock.Instance.Sim.State.notables.First(n => n.alive && n.id != id).id;
                 cards.Open(other, false);
                 yield return null;
-                Assert.AreEqual(CardTab.About, cards.Tab, "a new person starts on About");
+                Assert.AreEqual(CardTab.Family, cards.Tab, "a new person starts on Family");
 
                 cards.Close();
                 yield return null; yield return null;
@@ -882,19 +1000,23 @@ namespace AquariumCiv.View.PlayTests
                 var cards = PersonCardView.Instance;
                 var sim = GameClock.Instance.Sim;
                 yield return new WaitForSecondsRealtime(0.4f);
-                yield return Shot("pc165-about" + at);
-                cards.ShowTab(CardTab.Recent);
+                yield return Shot("pc165-family" + at);
+                cards.ShowTab(CardTab.Family); // #774: the tall card's Family tab
+                cards.SetExpanded(true);
+                yield return new WaitForSecondsRealtime(1.0f);
+                yield return Shot("pc774-family-tall" + at);
+                cards.ShowTab(CardTab.Friends);
                 yield return new WaitForSecondsRealtime(0.2f);
-                yield return Shot("pc165-recent" + at);
-                cards.ShowTab(CardTab.Best);
+                yield return Shot("pc774-friends" + at);
+                cards.ShowTab(CardTab.Story);
                 yield return new WaitForSecondsRealtime(0.2f);
-                yield return Shot("pc165-best" + at);
+                yield return Shot("pc774-story" + at);
                 cards.TogglePin();
                 yield return new WaitForSecondsRealtime(0.3f);
                 yield return Shot("pc165-pinned" + at);
                 cards.TogglePin();
                 yield return new WaitForSecondsRealtime(3.5f);
-                cards.ShowTab(CardTab.About);
+                cards.ShowTab(CardTab.Family);
                 var cam = Camera.main.GetComponent<BoxCamera>();
                 cards.Open(id, false);
                 cam.FlyTo(Vector3.zero, 0.75f, 0.2f);
@@ -914,7 +1036,7 @@ namespace AquariumCiv.View.PlayTests
                     cards.Open(blank, true);
                     yield return new WaitForSecondsRealtime(1.2f);
                     yield return Shot("pc165-no-stories-about" + at);
-                    cards.ShowTab(CardTab.Recent);
+                    cards.ShowTab(CardTab.Story);
                     yield return new WaitForSecondsRealtime(0.2f);
                     yield return Shot("pc165-no-stories" + at);
                     cards.Close();
