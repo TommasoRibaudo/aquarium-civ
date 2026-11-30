@@ -47,7 +47,9 @@ def verdict(tool, inp):
     if "allow-wait:" in cmd:
         return None
     cmd = HEREDOC.sub("<<HEREDOC", cmd)  # text fed to python/cat through a heredoc is data, not shell
-    bg = bool(inp.get("run_in_background"))
+    # The Monitor tool's script also reaches this hook; a Monitor is a sanctioned background watcher (it has its own
+    # timeout_ms), so it counts as background.
+    bg = bool(inp.get("run_in_background")) or tool == "Monitor" or "timeout_ms" in inp
     for m in UNITY_RUN.finditer(cmd):
         args = (m.group(1) or "") + (m.group(2) or "")
         if not re.search(r"--filter|--assembly|--category|-f\s|--help|-h\b", args) and "status" not in args:
@@ -105,6 +107,8 @@ def self_test():
         ("Bash", {"command": "unity test --help | head"}),
         ("Bash", {"command": "python - <<'EOF'\np='Tools/run-tests.sh'\nx='sleep 60'\nEOF\necho ok"}),
         ("Bash", {"command": "grep -n run-tests.sh docs/tooling.md"}),
+        ("Monitor", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
+        ("Bash", {"command": "while true; do sleep 60; wc -c f; done", "description": "x", "timeout_ms": 1800000}),
     ]
     bad = [c for c in deny if verdict(*c) is None] + [c for c in allow if verdict(*c) is not None]
     for c in bad:
@@ -120,7 +124,7 @@ def main():
         data = json.load(sys.stdin)
     except Exception:
         sys.exit(0)  # never break a session over a hook input problem
-    if data.get("tool_name", "") not in ("Bash", "PowerShell"):
+    if data.get("tool_name", "") not in ("Bash", "PowerShell", "Monitor"):
         sys.exit(0)
     reason = verdict(data.get("tool_name"), data.get("tool_input") or {})
     if reason:
