@@ -27,7 +27,7 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.DebugSetHour(hour);
             DayLightDriver.DebugPauseClock(true);
             yield return Frames(4);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             Assert.IsNotNull(DayLightDriver.Instance, "the bootstrap made the driver");
         }
 
@@ -99,7 +99,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Luma(v => clean = v);
             Sim.State.grime = 1f;
             var care = CareView.Instance;
-            yield return Until(() => care.SunFactor < 0.85f, 8f);
+            yield return Until(() => care.SunFactor < 0.85f, 8f, "care.SunFactor < 0.85f");
             Assert.Less(care.SunFactor, 0.9f, "the sun has dimmed");
             Assert.Less(DayLightDriver.Instance.MessAmbient, 0.97f, "and so has the ambient");
             yield return Wait(0.3f);
@@ -119,12 +119,12 @@ namespace AquariumCiv.View.PlayTests
             yield return Wait(0.4f);
             var home = Cam.target; float zoom = Cam.zoom, pitch = Cam.pitch;
             Assert.IsTrue(Cam.NudgeToward(new Vector3(2.6f, 1f, 1.8f), BoxCamera.NudgeZoom, 0.3f), "the nudge moves the camera");
-            yield return Until(() => !Cam.IsFlying, 2f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 2f);
             Assert.Less(Cam.zoom, zoom - 0.1f, "it went in");
             Assert.IsTrue(Cam.GlideArmed);
             yield return Wait(GlideBack.Hold * 0.5f);
             Assert.IsFalse(Cam.Gliding, "it waits");
-            yield return Until(() => !Cam.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f);
+            yield return Until(() => !Cam.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f, "!Cam.GlideArmed");
             Assert.IsFalse(Cam.GlideArmed, "it's back");
             Assert.AreEqual(zoom, Cam.zoom, 1e-3f);
             Assert.AreEqual(0f, (Cam.target - home).magnitude, 1e-3f);
@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
 
             // A touch keeps the camera where it is.
             Assert.IsTrue(Cam.NudgeToward(new Vector3(2.6f, 1f, 1.8f), BoxCamera.NudgeZoom, 0.2f));
-            yield return Until(() => !Cam.IsFlying, 2f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 2f);
             var there = new Vector2(Screen.width * 0.9f, Screen.height * 0.45f);
             BeginTouch(touchId, there, queueEventOnly: true);
             yield return Frames(3);
@@ -162,7 +162,7 @@ namespace AquariumCiv.View.PlayTests
             var who = pv.Activities.Where(a => a.who.IsNotable && pv.TryGetDollPosition(a.who, out _)).Select(a => a.who).FirstOrDefault();
             Assume.That(who.IsNotable, "a notable has a doll");
             Assert.IsTrue(PersonCardView.Instance.Open(who.notableId));
-            yield return Until(() => !Cam.IsFlying, 2f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 2f);
             Assert.Less(Cam.zoom, zoom - 0.1f, "the card flew in");
             yield return Wait(GlideBack.Hold + 0.8f);
             Assert.Less(Cam.zoom, zoom - 0.1f, "still there while the card is up");
@@ -178,12 +178,12 @@ namespace AquariumCiv.View.PlayTests
             }
             Assert.IsFalse(cards.AnyOpen, "closed by " + how);
             Assert.IsTrue(Cam.GlideArmed, "the close keeps the way home: " + how);
-            yield return Until(() => !Cam.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f);
+            yield return WaitAtMost(() => !Cam.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f);
             Assert.AreEqual(zoom, Cam.zoom, 1e-3f, "closed: it glides back, " + how);
 
             // A real drag with the card up is the player taking the camera: no way home after that.
             Assert.IsTrue(cards.Open(who.notableId));
-            yield return Until(() => !Cam.IsFlying, 2f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 2f);
             Assert.IsTrue(Cam.GlideArmed);
             Assert.IsTrue(FreeSpot(true, out var from), "a clear spot to drag from");
             yield return Drag(new[] { from, from + new Vector2(0f, Screen.height * 0.2f) }, 20f);
@@ -247,8 +247,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Wait(0.4f);
             watch.Reset();
             Assert.IsTrue(rig.NudgeToward(new Vector3(2.6f, 1f, 1.8f), BoxCamera.NudgeZoom, 0.3f));
-            yield return Until(() => !rig.IsFlying, 2f);
-            yield return Until(() => !rig.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f);
+            yield return WaitAtMost(() => !rig.IsFlying, 2f);
+            yield return WaitAtMost(() => !rig.GlideArmed, GlideBack.Hold + GlideBack.Duration + 1f);
             rig.GoHome(0.2f);
             yield return Wait(0.4f);
             Assert.Greater(watch.Frames, 10);
@@ -342,7 +342,7 @@ namespace AquariumCiv.View.PlayTests
             watch.Reset();
             MomentPlayer.DebugHurry(6f);
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => !mp.Playing, 60f);
+            yield return Until(() => !mp.Playing, 60f, "!mp.Playing");
             MomentPlayer.DebugHoldHurry = false;
             Assert.IsFalse(mp.Playing, "the moment ends");
             Debug.Log($"[light] moment: {watch.Frames} frames, {watch.Faults} cut, {watch.OffScreen} off screen; closest {watch.Worst}");

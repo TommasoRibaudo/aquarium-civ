@@ -92,7 +92,7 @@ namespace AquariumCiv.View.PlayTests
                 var pv = PeopleView.Find();
                 PlacePairInMeadow(); // #419: the first rabbits are a placed pair
                 bool pointed = false;
-                yield return Until(() => rv.SignsPlayed > 0, 10f);
+                yield return Until(() => rv.SignsPlayed > 0, 10f, "rv.SignsPlayed > 0");
                 Assert.AreEqual(1, rv.SignsPlayed, "the sign started");
                 Assert.IsFalse(Sim.EcoRabbitArrivalPending, "and it is acknowledged");
                 Assert.IsFalse(rv.LastPointer.IsNone, "someone is standing near enough to point");
@@ -104,7 +104,7 @@ namespace AquariumCiv.View.PlayTests
                     yield return null;
                 }
                 Assert.IsTrue(pointed, "the person nearest the rabbit points");
-                yield return Until(() => !rv.SignPlaying, 20f); // SignSeconds of unscaled time, capped at 0.1 s a frame: a slow Editor stretches it
+                yield return Until(() => !rv.SignPlaying, 20f, "!rv.SignPlaying"); // SignSeconds of unscaled time, capped at 0.1 s a frame: a slow Editor stretches it
                 Assert.IsFalse(rv.SignPlaying, "the sign ends");
                 Assert.AreEqual(2, rv.Shown, "the founding pair is on screen (#419: \"+1\" on an empty box places the pair)");
                 Assert.AreEqual(1, rv.SignsPlayed, "once");
@@ -217,10 +217,10 @@ namespace AquariumCiv.View.PlayTests
                 PlacePairInMeadow();
                 EcoDebug.AddRabbits(4);
                 yield return Frames(30);
-                yield return Until(() => rv.SignsPlayed > 0, 10f);
-                yield return Until(() => !rv.SignPlaying, 10f);
+                yield return Until(() => rv.SignsPlayed > 0, 10f, "rv.SignsPlayed > 0");
+                yield return WaitAtMost(() => !rv.SignPlaying, 10f);
                 // #424: the arrival's people (a kid runs over, two or three watch) go back to their day before the knock
-                yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f);
+                yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f);
                 yield return new WaitForSecondsRealtime(5f);
                 // and the camera has glided back from the arrival's lean (a stale knock spot misses the rabbit)
                 { var camT = Camera.main.transform; var last = camT.position; float still = 0f, waited = 0f;
@@ -326,8 +326,8 @@ namespace AquariumCiv.View.PlayTests
                 PlacePairInMeadow();
                 EcoDebug.AddRabbits(4);
                 yield return Frames(30);
-                yield return Until(() => rv.SignsPlayed > 0, 10f);
-                yield return Until(() => !rv.SignPlaying, 20f);
+                yield return Until(() => rv.SignsPlayed > 0, 10f, "rv.SignsPlayed > 0");
+                yield return WaitAtMost(() => !rv.SignPlaying, 20f);
                 EcoDebug.SkipSeasons(4);   // a year on
                 yield return Frames(30);
                 Assert.Greater(Sim.EcoRabbitCount, 0, "rabbits still live");
@@ -387,8 +387,8 @@ namespace AquariumCiv.View.PlayTests
                 PlacePairInMeadow();
                 EcoDebug.AddRabbits(4);
                 yield return Frames(30);
-                yield return Until(() => rv.SignsPlayed > 0, 10f);
-                yield return Until(() => !rv.SignPlaying, 10f);
+                yield return Until(() => rv.SignsPlayed > 0, 10f, "rv.SignsPlayed > 0");
+                yield return WaitAtMost(() => !rv.SignPlaying, 10f);
                 yield return new WaitForSecondsRealtime(2f);
                 Assert.AreEqual(6, rv.Shown);
                 yield return Shot("rabbit_06_herd_1080");

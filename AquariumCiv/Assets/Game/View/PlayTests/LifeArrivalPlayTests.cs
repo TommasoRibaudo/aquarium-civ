@@ -51,7 +51,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(la, "the arrivals view");
             Assert.AreEqual(played0 + 1, la.PlayedOf(s), $"{s}: the arrival started on the placing");
             float t0 = Time.unscaledTime;
-            yield return Until(() => la.LastReactAt >= 0f, 2f);
+            yield return Until(() => la.LastReactAt >= 0f, 2f, "la.LastReactAt >= 0f");
             Assert.GreaterOrEqual(la.LastReactAt, 0f, $"{s}: the people reacted");
             Assert.LessOrEqual(la.LastReactAt - la.LastStartAt, 1f, $"{s}: within about a second");
             Assert.Greater(la.LastTurned, 0, $"{s}: someone near turned to look ({la.Status()})");
@@ -64,7 +64,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return new WaitForSecondsRealtime(Mathf.Max(0f, at - (Time.unscaledTime - t0)));
                 yield return Shot($"{shot}-{at:0.0}s");
             }
-            yield return Until(() => la.LastLine == LifeArrivalView.Lines[(int)s], len + 6f);
+            yield return Until(() => la.LastLine == LifeArrivalView.Lines[(int)s], len + 6f, "la.LastLine == LifeArrivalView.Lines[(int)s]");
             Assert.AreEqual(LifeArrivalView.Lines[(int)s], la.LastLine, $"{s}: its line after the end beat");
             string kind = "life_" + s.ToString().ToLowerInvariant();
             Assert.IsTrue(Sim.State.chronicle.Any(e => e.kind == kind), $"{s}: the history line {kind}");
@@ -107,7 +107,7 @@ namespace AquariumCiv.View.PlayTests
                     // tester 2026-11-08: the pair drops at the chosen spot, and never inside the thicket's bushes
                     int home = Sim.LifePlacedCell(LifeSpecies.Rabbits);
                     var rv = RabbitView.Instance;
-                    yield return Until(() => rv.TryGetDropSpot(out _), 2f);
+                    yield return Until(() => rv.TryGetDropSpot(out _), 2f, "rv.TryGetDropSpot(out _)");
                     Assert.IsTrue(rv.TryGetDropSpot(out var drop), "the pair drops");
                     var c0 = new Vector2(AquariumCiv.Sim.Settle.SiteMap.CXc(home), AquariumCiv.Sim.Settle.SiteMap.CZc(home));
                     Assert.Less((drop - c0).magnitude, 0.08f, $"the pair lands at the placed spot ({drop} vs {c0})");
@@ -119,7 +119,7 @@ namespace AquariumCiv.View.PlayTests
                     }
                 }
                 yield return AssertArrival(s, played0, "p9-arr-" + s.ToString().ToLowerInvariant() + (tapped ? "-tap" : "-dbg"));
-                yield return Until(() => !la.Playing(s), 20f);
+                yield return WaitAtMost(() => !la.Playing(s), 20f);
                 yield return CameraSettled();
             }
             Assert.GreaterOrEqual(byTap, 4, "most species placed by the real tap");
@@ -139,16 +139,16 @@ namespace AquariumCiv.View.PlayTests
                 yield return null;
                 Assert.AreEqual(played0 + 1, la.PlayedOf(s), $"{s}: the arrival plays from the debug place");
                 Assert.IsFalse(Sim.LifeArrivalPending(s), $"{s}: and is acknowledged");
-                yield return Until(() => la.LastReactAt >= 0f, 2f);
+                yield return Until(() => la.LastReactAt >= 0f, 2f, "la.LastReactAt >= 0f");
                 Assert.LessOrEqual(la.LastReactAt - la.LastStartAt, 1f, $"{s}: the people react within about a second");
-                yield return Until(() => !la.Playing(s), 20f);
+                yield return WaitAtMost(() => !la.Playing(s), 20f);
             }
             // the panel's replay plays one again, with no change to the sim
             int r0 = la.PlayedOf(LifeSpecies.Ducks), ducks = Sim.EcoDucks;
             StringAssert.Contains("replayed", la.Replay(LifeSpecies.Ducks));
             Assert.AreEqual(r0 + 1, la.PlayedOf(LifeSpecies.Ducks), "replay");
             Assert.AreEqual(ducks, Sim.EcoDucks, "a replay places nothing");
-            yield return Until(() => !la.Playing(LifeSpecies.Ducks), 10f);
+            yield return WaitAtMost(() => !la.Playing(LifeSpecies.Ducks), 10f);
             StringAssert.Contains("howl", la.DebugHowl());
             Assert.AreEqual(1, la.Howls, "the wolves' howl");
             Assert.AreEqual(1, la.HowlsVoiced, "the cheat's howl is heard");
@@ -159,7 +159,7 @@ namespace AquariumCiv.View.PlayTests
         static BoxCamera Cam => Camera.main.GetComponent<BoxCamera>();
 
         /// <summary>Waits until no lean holds the camera and it has glided home (between species).</summary>
-        static IEnumerator CameraSettled() { yield return Until(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); } // capped frame time: slow frames stretch the glide
+        static IEnumerator CameraSettled() { yield return WaitAtMost(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); } // capped frame time: slow frames stretch the glide
 
         /// <summary>User 2026-11-08, "the camera leans in": the ghost and the arrival are seen close (the group reads at phone size), the camera
         /// stays through the arrival and then eases back to where the player had it. Shots: p9-lean-*.png.</summary>
@@ -182,7 +182,7 @@ namespace AquariumCiv.View.PlayTests
                 int n0 = la.Nudges;
                 yield return TapAt(lpv.ScreenOf(cell));
                 yield return new WaitForSecondsRealtime(0.3f);
-                yield return Until(() => !Cam.IsFlying, 8f); // the flight runs on capped frame time: slow Editor frames stretch it
+                yield return WaitAtMost(() => !Cam.IsFlying, 8f); // the flight runs on capped frame time: slow Editor frames stretch it
                 Assert.IsTrue(lpv.GhostShown, $"{s}: the ghost");
                 Assert.Greater(la.Nudges, n0, $"{s}: the camera leaned in on the ghost");
                 Assert.IsTrue(Cam.Leaning, $"{s}: and holds there while the ghost waits");
@@ -226,7 +226,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.GreaterOrEqual(cell, 0, "a glowing spot");
             yield return TapAt(lpv.ScreenOf(cell));
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Cam.IsFlying, 8f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 8f);
             Assert.IsTrue(Cam.Leaning, "leaning on the ghost");
             int c0 = Cam.LeanCancels;
             // two fingers move up the screen (a tilt now, #587)
@@ -261,7 +261,7 @@ namespace AquariumCiv.View.PlayTests
             yield return LivingLand();
             Assert.AreEqual(GameHud.KitTool.None, GameHud.Instance.Hand, "no tool in hand");
             Assert.IsTrue(Cam.LeanIn(new Vector3(0.2f, 0f, 0.1f), 0.3f, () => true), "the camera leans in");
-            yield return Until(() => !Cam.IsFlying, 8f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 8f);
             Assert.IsTrue(Cam.Leaning, "leaning");
             int c0 = Cam.LeanCancels;
             var a = new Vector2(Screen.width * 0.5f, Screen.height * 0.45f);
@@ -462,7 +462,7 @@ namespace AquariumCiv.View.PlayTests
             yield return LivingLand();
             var la = LifeArrivalView.Instance;
             Assert.GreaterOrEqual(Sim.DebugPlaceWolves(), 0, "wolves");
-            yield return Until(() => !la.Playing(LifeSpecies.Wolves), 20f);
+            yield return WaitAtMost(() => !la.Playing(LifeSpecies.Wolves), 20f);
             la.NewVisit();
             int v0 = la.HowlsVoiced, s0 = la.HowlsSilent;
             Assert.IsTrue(la.VoiceHowl(), "the first dusk howl of a visit is heard");
@@ -474,7 +474,7 @@ namespace AquariumCiv.View.PlayTests
             var wv = WolfView.Instance;
             Assert.IsNotNull(wv, "the wolves' view");
             int d0 = wv.DuskHowls;
-            yield return Until(() => wv.DuskHowls > d0, 60f);
+            yield return WaitAtMost(() => wv.DuskHowls > d0, 60f);
             Debug.Log($"[p9-howl] dusk howls {wv.DuskHowls - d0}, heard {la.HowlsVoiced - v0}, silent {la.HowlsSilent - s0}");
             Assert.AreEqual(v0 + 1, la.HowlsVoiced, "no second howl heard this visit");
             la.NewVisit();

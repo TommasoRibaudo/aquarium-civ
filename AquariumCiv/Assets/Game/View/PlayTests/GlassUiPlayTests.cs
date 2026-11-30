@@ -409,7 +409,7 @@ namespace AquariumCiv.View.PlayTests
             GameClock.DebugAway(6f);
             yield return Frames(6);
             var stack = CardStackView.Instance;
-            yield return Until(() => stack.Model.Mode == CardStackMode.Peek, 2f);
+            yield return Until(() => stack.Model.Mode == CardStackMode.Peek, 2f, "stack.Model.Mode == CardStackMode.Peek");
             Assume.That(stack.Model.Mode, Is.EqualTo(CardStackMode.Peek), "needs a return with stories");
             yield return TapAt(GameUiPanel.ScreenCenter(stack.Root, "cards-peek"));
             yield return Frames(4);
@@ -666,7 +666,7 @@ namespace AquariumCiv.View.PlayTests
             var stack = CardStackView.Instance;
             CardStackView.DebugClearRead();
             CardStackView.DebugReturn(3);
-            yield return Until(() => stack.Model.Mode == CardStackMode.Peek, 2f);
+            yield return WaitAtMost(() => stack.Model.Mode == CardStackMode.Peek, 2f);
             yield return Pic(at + "cards-peek");
             yield return TapAt(GameUiPanel.ScreenCenter(stack.Root, "cards-peek"));
             yield return Frames(6);

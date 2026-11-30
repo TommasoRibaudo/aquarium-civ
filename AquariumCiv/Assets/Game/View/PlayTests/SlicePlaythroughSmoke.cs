@@ -86,7 +86,7 @@ namespace AquariumCiv.View.PlayTests
         {
             Assert.IsTrue(Run.Active, "a fresh box starts the first run");
             var care = CareView.Instance;
-            yield return Until(() => Run.Step == FirstRunStep.Wipe, 6f);
+            yield return Until(() => Run.Step == FirstRunStep.Wipe, 6f, "Run.Step == FirstRunStep.Wipe");
             var rows = RowStrokes(care);
             for (int round = 0; round < 5 && Run.Step == FirstRunStep.Wipe; round++)
                 foreach (var row in rows)
@@ -126,9 +126,9 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(10);
             Assert.AreEqual(FirstRunStep.Year, Run.Step, "the rain placed by touch moves on to the year");
 
-            yield return Until(() => Run.Step == FirstRunStep.Card, 35f);
+            yield return Until(() => Run.Step == FirstRunStep.Card, 35f, "Run.Step == FirstRunStep.Card");
             Assert.AreEqual(FirstRunStep.Card, Run.Step, "the year ends on the card");
-            yield return Until(() => Run.CardOpen, 3f);
+            yield return Until(() => Run.CardOpen, 3f, "Run.CardOpen");
             Assert.IsTrue(Run.CardOpen);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return TapAt(GameUiPanel.ScreenCenter(Run.Root, "firstrun-card-done"));
@@ -199,7 +199,7 @@ namespace AquariumCiv.View.PlayTests
                 var s = Camera.main.WorldToScreenPoint((top + feet) * 0.5f);
                 if (cards.Pick(s) <= 0) continue;
                 yield return TapAt(s);
-                yield return Until(() => cards.IsOpen, 2f);
+                yield return WaitAtMost(() => cards.IsOpen, 2f);
                 if (opened = cards.IsOpen) break;
             }
             pv.timeScale = 1f;
@@ -278,9 +278,9 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(mp.Playing, "a tap on Watch starts the moment");
             MomentPlayer.DebugHurry(6f);
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => mp.Director.Time >= 8f, 20f);
+            yield return Until(() => mp.Director.Time >= 8f, 20f, "mp.Director.Time >= 8f");
             yield return Shot("smoke_moment_close");
-            yield return Until(() => !mp.Playing, 60f);
+            yield return Until(() => !mp.Playing, 60f, "!mp.Playing");
             MomentPlayer.DebugHoldHurry = false;
             Assert.IsFalse(mp.Playing, "the moment ends");
             Assert.AreNotEqual(era, Sim.State.era, "the era moved");
@@ -307,7 +307,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(tl.Active);
             Assert.IsTrue(GameClock.Instance.Held, "the clock holds while replaying");
             var m = screen.Model;
-            yield return Until(() => m.Layout.Width > 0f, 2f);
+            yield return Until(() => m.Layout.Width > 0f, 2f, "m.Layout.Width > 0f");
             yield return Drag(new[] { screen.ScreenPointAtBarX(m.Layout.XOf(m.Clock.End) - 2f), screen.ScreenPointAtBarX(m.Layout.XOf(m.Clock.End * 0.5f)) }, 20f);
             Assert.Less(m.Position, m.Clock.End - 0.5f, "a drag by touch moves the playhead");
             yield return Shot("smoke_timelapse");
@@ -339,7 +339,7 @@ namespace AquariumCiv.View.PlayTests
             var hud = GameHud.Instance;
             bool hadHud = hud.IsVisible;
             Assert.IsTrue(talk.Begin(), "the evening talk starts");
-            yield return Until(() => talk.Step == AquariumCiv.View.Moments.CloseStep.Rest, 10f);
+            yield return Until(() => talk.Step == AquariumCiv.View.Moments.CloseStep.Rest, 10f, "talk.Step == AquariumCiv.View.Moments.CloseStep.Rest");
             Assert.That(talk.Line, Is.Not.Empty, "it ends on a line");
             yield return Shot("smoke_close");
             yield return TapAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
@@ -363,12 +363,12 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(c.Playing, "a tap on Finish starts the last moment");
             c.Director.HurryFactor = 4f;
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => c.PickerOpen, 240f); // the moment runs on capped frame time (0.1 s): a slow Editor stretches it
+            yield return Until(() => c.PickerOpen, 240f, "c.PickerOpen"); // the moment runs on capped frame time (0.1 s): a slow Editor stretches it
             Assert.IsTrue(c.PickerOpen, "the moment asks for the next box");
             yield return Shot("smoke_last_moment");
             yield return Frames(4);
             yield return TapAt(GameUiPanel.ScreenCenter(c.GetComponent<UIDocument>().rootVisualElement, "picker-begin"));
-            yield return Until(() => !c.Playing, 100f);
+            yield return Until(() => !c.Playing, 100f, "!c.Playing");
             MomentPlayer.DebugHoldHurry = false;
             yield return Frames(20);
             Assert.IsFalse(c.Playing, "the last moment ends");
@@ -405,7 +405,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(EcoMistView.Instance, "the mist view bootstrapped");
                 Assert.IsTrue(Run.Active, "a fresh box starts the first run");
                 var care = CareView.Instance;
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 6f);
+                yield return Until(() => Run.Step == FirstRunStep.Wipe, 6f, "Run.Step == FirstRunStep.Wipe");
                 yield return Shot("smoke_eco_misted_glass");
                 var rows = RowStrokes(care);
                 for (int round = 0; round < 5 && Run.Step == FirstRunStep.Wipe; round++)

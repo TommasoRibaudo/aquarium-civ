@@ -180,7 +180,7 @@ namespace AquariumCiv.View.PlayTests
             yield return TapAt(Sv.ScreenOf(x + 0.3f, z));
             yield return Frames(4);
             Assert.AreEqual(2, Sim.State.nudges.Count, Sv.LastResult);
-            yield return Until(() => Sv.Chips().Count == 2, 14f);
+            yield return Until(() => Sv.Chips().Count == 2, 14f, "Sv.Chips().Count == 2");
             yield return Frames(3);
             var chips = Sv.Chips();
             Assert.AreEqual(2, chips.Count, "both show");
@@ -208,7 +208,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(1, Sim.State.nudges.Count, Sv.LastResult);
             Assert.AreEqual(2f, Sim.ShapingCharges, 1e-3f);
             var chip = Ui.Q("shaping-takeback-0");
-            yield return Until(() => Shown(chip), 12f); // the arrival is seen first
+            yield return Until(() => Shown(chip), 12f, "Shown(chip)"); // the arrival is seen first
             Assert.IsTrue(Shown(chip), "the chip shows outside shape mode");
             yield return Shot("84_chip");
             yield return TapAt(GameUiPanel.ScreenCenter(chip));
@@ -286,7 +286,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(0, Sim.State.nudges.Count, "a drag places nothing");
             Assert.AreEqual(K.Rain, Sv.Tool, "the tool stays in hand");
             Assert.Greater(Mathf.Abs(Cam.yaw - yaw), 1f, "and the camera orbited");
-            yield return Until(() => Cam.GestureMoved == false, 2f);
+            yield return WaitAtMost(() => Cam.GestureMoved == false, 2f);
 
             yield return TapAt(Sv.ScreenOf(x, z));
             yield return Frames(6);
@@ -332,7 +332,7 @@ namespace AquariumCiv.View.PlayTests
             yield return TapAt(Sv.ScreenOf(x, z));
             yield return Frames(4);
             var chip = Ui.Q("shaping-takeback-0");
-            yield return Until(() => Shown(chip), 12f);
+            yield return Until(() => Shown(chip), 12f, "Shown(chip)");
             Assert.IsTrue(Shown(chip));
             Assert.AreEqual(1f, chip.style.opacity.value, 1e-3f, "whole while there's time");
             ShapingView.DebugChipLeft(ShapingTuning.ChipFadeSeconds / 2f);
@@ -417,7 +417,7 @@ namespace AquariumCiv.View.PlayTests
             var (x, z) = Spot(1.3f, 0.6f, false);
             yield return TapAt(Sv.ScreenOf(x, z));
             var chip = Ui.Q("shaping-takeback-0");
-            yield return Until(() => Shown(chip), 12f);
+            yield return WaitAtMost(() => Shown(chip), 12f);
             yield return Frames(2);
             yield return Shot(tag + "placed_chip");
             ShapingView.DebugChipLeft(2f);

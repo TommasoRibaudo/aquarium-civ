@@ -29,7 +29,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Wait(0.3f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         void Look(Vector2 box, float zoom)
@@ -50,7 +50,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Grown(w, h, 10f, count > 6 ? 90f : 14f);
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(count));
-            yield return Until(() => People.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= count, 24f);
+            yield return WaitAtMost(() => People.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= count, 24f);
             yield return Wait(3f);
             Debug.Log($"[shots] glass{count} at {w}: {People.Activities.Count(a => a.place.kind == PlaceKind.Glass)} people");
             Look(GroupMiddle(PlaceKind.Glass), 0.5f);

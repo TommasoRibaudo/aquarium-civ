@@ -38,7 +38,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Frames(4);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             for (int calm = 0, f = 0; calm < 120 && f < 1200; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             PeopleView.DebugSetHour(hour);
             yield return Frames(4);
@@ -82,7 +82,7 @@ namespace AquariumCiv.View.PlayTests
                 if (bedtime) Assert.Greater(bed, 12f, "a kid has a bedtime");
                 float hour = bedtime ? bed - 0.9f : 14f; // an hour or so before bed: the plan's walk to the tent is next
                 PeopleView.DebugSetHour(hour);
-                yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 15f);
+                yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 15f, "!rv.SignPlaying && rv.Shown >= 1");
                 Assert.GreaterOrEqual(rv.Shown, 1, "rabbits on view to chase");
                 string said = KidPlayDirector.Debug(PlayGame.ChaseRabbits);
                 Debug.Log("[698] " + said + $" (hour {hour:0.00}, bed {bed:0.00})");
@@ -179,7 +179,7 @@ namespace AquariumCiv.View.PlayTests
                 while (chases < 8 && Time.realtimeSinceStartup < deadline)
                 {
                     Debug.Log("[698 long] " + EcoDebug.AddRabbits(3));
-                    yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 10f);
+                    yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 1, 10f);
                     string said = KidPlayDirector.Debug(PlayGame.ChaseRabbits);
                     if (!said.StartsWith("ChaseRabbits")) { Debug.Log("[698 long] no chase: " + said); for (int i = 0; i < 120; i++) yield return null; continue; }
                     chases++; hours.Add((int)pv.Now.hour);

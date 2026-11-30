@@ -64,12 +64,12 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(mp.Playing, "a tap on Watch starts the moment");
             MomentPlayer.DebugHurry(3f);
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => mp.Director.Time >= 4f, 20f);
+            yield return WaitAtMost(() => mp.Director.Time >= 4f, 20f);
             yield return Shot("small_moment_early");
-            yield return Until(() => mp.Director.Time >= 8f, 20f);
+            yield return WaitAtMost(() => mp.Director.Time >= 8f, 20f);
             yield return Shot("small_moment");
             MomentPlayer.DebugHurry(6f);
-            yield return Until(() => !mp.Playing, 60f);
+            yield return WaitAtMost(() => !mp.Playing, 60f);
             MomentPlayer.DebugHoldHurry = false;
             yield return Frames(6);
             sim = GameClock.Instance.ActiveSim;

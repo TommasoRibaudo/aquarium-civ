@@ -91,8 +91,8 @@ namespace AquariumCiv.View.PlayTests
             CampFrameView.Auto = true;
             int before = view.Framed;
             Debug.Log("[b7] " + GameClock.DebugAway(hours));
-            yield return Until(() => view.Framed > before, 15f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => view.Framed > before, 15f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1.2f);
             Debug.Log($"[b7] {tag} {Screen.width}x{Screen.height}: framed {view.Framed} ({view.LastWhy}) {CampFrameView.Status()} | zoom {rig.zoom:0.000} | {DollPx()} | {Glass()} | moments {MomentStates()} | held {HeldMomentStage.Instance?.LastWhy}");
         }
@@ -110,21 +110,21 @@ namespace AquariumCiv.View.PlayTests
             yield return Calm(); // the away brought a ceremony (the welcome itself); stop it for a quiet greeting
             yield return new WaitForSecondsRealtime(2f);
             Debug.Log("[b7] greeting cheat: " + HeldMomentStage.DebugWelcomeNow());
-            yield return Until(() => HeldMomentStage.Instance.LastGreeting != null, 20f);
+            yield return WaitAtMost(() => HeldMomentStage.Instance.LastGreeting != null, 20f);
             Debug.Log($"[b7] greeting after {Time.realtimeSinceStartup - t0:0}s: {HeldMomentStage.Instance?.LastWhy}; greeting {HeldMomentStage.Instance.LastGreeting?.kind} playing {StagedMoments.Playing}");
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot(Dir + "a2_greeting_3s");
             yield return new WaitForSecondsRealtime(4f);
             yield return Shot(Dir + "a3_greeting_7s");
-            yield return Until(() => StagedMoments.Playing == 0, 60f);
+            yield return WaitAtMost(() => StagedMoments.Playing == 0, 60f);
             yield return Calm();
             var rig = Rig; var view = CampFrameView.Instance;
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             float zBefore = rig.zoom; int fBefore = view.Framed;
             SetSize(1080, 1920);
             yield return Frames(5);
-            yield return Until(() => view.Framed > fBefore, 15f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => view.Framed > fBefore, 15f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1.2f);
             Debug.Log($"[b7] resize 1179x2556 -> {Screen.width}x{Screen.height}: framed {fBefore}->{view.Framed} ({view.LastWhy}) zoom {zBefore:0.000}->{rig.zoom:0.000} | {DollPx()} | {Glass()}");
             yield return Shot(Dir + "a4_resized_1080x1920");
@@ -160,7 +160,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(d, "a choice can be raised");
             Debug.Log($"[b7] raised {d.defId}");
             yield return AwayAndFrame(2, "choice away+2h");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 90f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Waiting, 90f);
             Debug.Log($"[b7] choice: {ChoiceSceneView.DebugStatus()} | held {HeldMomentStage.Instance?.LastWhy}");
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot(Dir + "c1_choice_staged");
@@ -179,7 +179,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot(Dir + "c3_touch_answered");
             }
             else Debug.Log("[b7] option 0 not on screen");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
             yield return Calm();
 
             // A live choice.
@@ -189,10 +189,10 @@ namespace AquariumCiv.View.PlayTests
             for (int i = 0; i < 4 && d2 == null; i++) { d2 = Raise(); if (d2 == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; } }
             Assert.IsNotNull(d2, "a second choice can be raised");
             Sim.DebugHoldChoiceForOpen();
-            yield return Until(() => Model.PeekIs(d2.entryId), 10f);
+            yield return WaitAtMost(() => Model.PeekIs(d2.entryId), 10f);
             Debug.Log($"[b7] live {d2.defId}: peek is it {Model.PeekIs(d2.entryId)}, ? {CardStackView.Instance.Root.Q("cards-peek")?.ClassListContains("kg-peek--choice")}");
             yield return Shot(Dir + "c4_live_peek");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 60f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Waiting, 60f);
             yield return new WaitForSecondsRealtime(2f);
             Debug.Log($"[b7] live staged: {Choice.State} in box {Choice.InBox}");
             yield return Shot(Dir + "c5_live_staged");
@@ -208,7 +208,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find(); var rv = RabbitView.Instance; var cam = Camera.main;
             PeopleView.DebugSetHour(9f);
             yield return Frames(30);
-            yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+            yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
             EcoDebug.ForceHunt(true);
             Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts");
             var who = plan.hunter;

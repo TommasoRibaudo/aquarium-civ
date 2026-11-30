@@ -87,18 +87,18 @@ namespace AquariumCiv.View.PlayTests
             CampFrameView.Auto = true;
             int before = view.Framed;
             Debug.Log("[b5] " + GameClock.DebugAway(1));
-            yield return Until(() => view.Framed > before, 8f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => view.Framed > before, 8f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1.2f);
             Debug.Log($"[b5] {w}x{h} away+1h: {CampFrameView.Status()} | zoom {rig.zoom:0.000} | {DollPx(out _)} | {Glass()}");
             Debug.Log("[b5] moments after away: " + MomentStates());
             yield return Shot(Dir + $"cam_{w}x{h}_framed");
             Debug.Log("[b5] " + CampFrameView.DebugWholeBox());
-            yield return Until(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
             Debug.Log($"[b5] {w}x{h} whole: zoom {rig.zoom:0.000} | {DollPx(out _)} | {Glass()}");
             yield return Shot(Dir + $"cam_{w}x{h}_whole");
             Debug.Log("[b5] " + CampFrameView.DebugCampFrame());
-            yield return Until(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
             Debug.Log($"[b5] {w}x{h} back: zoom {rig.zoom:0.000} | {DollPx(out _)} | {Glass()}");
             yield return Shot(Dir + $"cam_{w}x{h}_back");
         }
@@ -119,7 +119,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Calm();
                 Debug.Log("[b5] moments after calm: " + MomentStates());
                 Debug.Log("[b5] " + CampFrameView.DebugCampFrame());
-                yield return Until(() => !rig.IsFlying, 4f);
+                yield return WaitAtMost(() => !rig.IsFlying, 4f);
                 yield return new WaitForSecondsRealtime(3f);
                 var kinds = pv.Activities.GroupBy(a => a.kind).Select(g => $"{g.Key}x{g.Count()}");
                 Debug.Log($"[b5] camp at {hr:0.00}: {string.Join(" ", kinds)}");
@@ -138,7 +138,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Calm();
             Debug.Log("[b5] moments after calm: " + MomentStates());
             Debug.Log("[b5] " + CampFrameView.DebugCampFrame());
-            yield return Until(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f); yield return new WaitForSecondsRealtime(1f);
             Debug.Log("[b5] puffs: " + HitFxCheats.PuffRow());
             yield return Frames(4); yield return Shot(Dir + "puffs_0");
             yield return Frames(6); yield return Shot(Dir + "puffs_1");
@@ -151,7 +151,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find(); var rv = RabbitView.Instance; var rig = Rig; var cam = Camera.main;
             PeopleView.DebugSetHour(9f);
             yield return Frames(30);
-            yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+            yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
             EcoDebug.ForceHunt(true);
             Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts");
             var who = plan.hunter;

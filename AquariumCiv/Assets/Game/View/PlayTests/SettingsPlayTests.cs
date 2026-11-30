@@ -72,7 +72,7 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator OpenSettings()
         {
             yield return Tap(Root, "hud-settings");
-            yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f);
+            yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f, "Hud.OpenSheet == GameHud.Settings");
             yield return new WaitForSecondsRealtime(0.4f); // the slide
         }
 
@@ -231,7 +231,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Reveal("settings-rename");
             StringAssert.Contains(was, Root.Q<GlassRowButton>("settings-rename").Label, "the row names the box");
             yield return Tap(Root, "settings-rename");
-            yield return Until(() => Hud.OpenSheet == SettingsSheets.Rename, 1f);
+            yield return Until(() => Hud.OpenSheet == SettingsSheets.Rename, 1f, "Hud.OpenSheet == SettingsSheets.Rename");
             yield return new WaitForSecondsRealtime(0.4f);
             var field = Root.Q<TextField>("rename-field");
             Assert.AreEqual(was, field.value);
@@ -282,7 +282,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return OpenSettings();
                 yield return Reveal("settings-reset");
                 yield return Tap(Root, "settings-reset");
-                yield return Until(() => Hud.OpenSheet == SettingsSheets.Reset, 1f);
+                yield return Until(() => Hud.OpenSheet == SettingsSheets.Reset, 1f, "Hud.OpenSheet == SettingsSheets.Reset");
                 yield return new WaitForSecondsRealtime(0.4f);
             }
 
@@ -326,7 +326,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(750, 1334, seed: 9506);
             var fb = FeedbackUI.Instance;
             yield return Tap(FeedbackUI.Instance.PillRoot, "hud-feedback");
-            yield return Until(() => fb.IsOpen, 3f);
+            yield return Until(() => fb.IsOpen, 3f, "fb.IsOpen");
             yield return new WaitForSecondsRealtime(0.5f);
             var sheet = fb.Root.Q("fb-sheet");
             float h = fb.Root.worldBound.height;
@@ -489,7 +489,7 @@ namespace AquariumCiv.View.PlayTests
 
             var fb = FeedbackUI.Instance;
             yield return Tap(FeedbackUI.Instance.PillRoot, "hud-feedback");
-            yield return Until(() => fb.IsOpen, 3f);
+            yield return WaitAtMost(() => fb.IsOpen, 3f);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot(at + "feedback-empty");
             yield return Tap(fb.Root, "fb-kind-bug");
@@ -504,7 +504,7 @@ namespace AquariumCiv.View.PlayTests
             fb.Close();
             yield return new WaitForSecondsRealtime(0.4f);
             Hud.Toast("Thanks! Sent to the team.", 6f);
-            yield return Until(() => Root.Q("hud-toast").resolvedStyle.opacity > 0.9f, 2f);
+            yield return WaitAtMost(() => Root.Q("hud-toast").resolvedStyle.opacity > 0.9f, 2f);
             yield return Frames(3);
             yield return Shot(at + "feedback-sent");
             MomentPlayer.DebugNotifyAsk();

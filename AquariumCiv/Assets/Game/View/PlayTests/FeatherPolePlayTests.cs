@@ -65,7 +65,7 @@ namespace AquariumCiv.View.PlayTests
             // and the visit ends: nobody is still praying a game day on
             PeopleView.DebugSetHour(pv.Now.hour + 6f);
             pv.timeScale = 8f;
-            yield return Until(() => !pv.Activities.Any(a => a.kind == ActivityKind.Pray), 40f);
+            yield return Until(() => !pv.Activities.Any(a => a.kind == ActivityKind.Pray), 40f, "!pv.Activities.Any(a => a.kind == ActivityKind.Pray)");
             pv.timeScale = 1f;
             Assert.IsFalse(pv.Activities.Any(a => a.kind == ActivityKind.Pray), "the visit ends");
             Assert.AreEqual(1, PolesInScene(), "still one pole");
@@ -120,7 +120,7 @@ namespace AquariumCiv.View.PlayTests
 
             Debug.Log("[pole] " + ConsequenceCheats.PrayNow());
             pv.timeScale = 2f;
-            yield return Until(() => pv.Activities.Count(a => a.kind == ActivityKind.Pray && !pv.IsWalking(a.who)) >= 1, 120f);
+            yield return WaitAtMost(() => pv.Activities.Count(a => a.kind == ActivityKind.Pray && !pv.IsWalking(a.who)) >= 1, 120f);
             Debug.Log($"[pole] praying now: {pv.Activities.Count(a => a.kind == ActivityKind.Pray)}, standing {pv.Activities.Count(a => a.kind == ActivityKind.Pray && !pv.IsWalking(a.who))}");
             pv.timeScale = 1f;
             Look(pole, 0.07f, 30f, 0f);
@@ -136,7 +136,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Wait(1f);
             Debug.Log("[pole] " + ConsequenceCheats.PrayNow());
             pv.timeScale = 4f;
-            yield return Until(() => pv.Activities.Count(a => a.kind == ActivityKind.Pray && !pv.IsWalking(a.who)) >= 2, 120f);
+            yield return WaitAtMost(() => pv.Activities.Count(a => a.kind == ActivityKind.Pray && !pv.IsWalking(a.who)) >= 2, 120f);
             Debug.Log($"[pole] dusk praying: {pv.Activities.Count(a => a.kind == ActivityKind.Pray)}");
             pv.timeScale = 1f;
             Look(pole, 0.25f, 42f, 20f);

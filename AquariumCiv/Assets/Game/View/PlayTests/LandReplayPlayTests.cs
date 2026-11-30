@@ -51,7 +51,7 @@ namespace AquariumCiv.View.PlayTests
                 var hud = GameHud.Instance;
                 yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-history"));
                 var tl = TimeLapseView.Find();
-                yield return Until(() => tl != null && tl.Active, 3f);
+                yield return Until(() => tl != null && tl.Active, 3f, "tl != null && tl.Active");
                 Assert.IsTrue(tl.Active, "History opened the replay");
                 yield return Frames(4);
 

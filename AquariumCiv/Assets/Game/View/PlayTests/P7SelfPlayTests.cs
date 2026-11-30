@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(DilemmaPath.Box, d2.path);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("p7self-2-reaction-1170x2532");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 15f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Idle, 15f);
             yield return Frames(10);
             if (Model.Mode == CardStackMode.Open) Model.Close();
             yield return Frames(8);

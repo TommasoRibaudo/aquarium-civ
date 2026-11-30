@@ -75,7 +75,7 @@ namespace AquariumCiv.View.PlayTests
             yield return ToSeason(Season.Summer, 11f);
             Debug.Log("[FishNest] shadows: " + r);
             Assert.Greater(Sim.EcoFish, 0, r);
-            yield return Until(() => fv.ShadowsShown > 0, 20f);
+            yield return Until(() => fv.ShadowsShown > 0, 20f, "fv.ShadowsShown > 0");
             Assert.Greater(fv.ShadowsShown, 0, "shadows on the water after the arrival");
             for (int i = 0; i < 60; i++) { Budget(fv); yield return null; }
             FishView.DebugShadows();
@@ -106,7 +106,7 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("FishGrab", k);
             darts = fv.School.Darts;
             FishView.DebugShadows();
-            yield return Until(() => fv.School.Darts > darts, 25f);
+            yield return Until(() => fv.School.Darts > darts, 25f, "fv.School.Darts > darts");
             Assert.Greater(fv.School.Darts, darts, "the grab's splash makes the fish dart");
             Assert.AreEqual(stock, Sim.EcoFish, "they never catch one");
             yield return Shot("708/kid-edge");
@@ -130,11 +130,11 @@ namespace AquariumCiv.View.PlayTests
             if (!Sim.NestStands) Assert.IsFalse(nv.NestShown, "no nest before one is built");
             int bush = Sim.DebugNestPlace();
             Assert.GreaterOrEqual(bush, 0, "a nest in a thicket");
-            yield return Until(() => nv.BirdShown, 10f);
+            yield return Until(() => nv.BirdShown, 10f, "nv.BirdShown");
             Debug.Log("[FishNest] " + NestView.DebugLook());
-            yield return Until(() => nv.TripsDone >= 1, 10f);
+            yield return Until(() => nv.TripsDone >= 1, 10f, "nv.TripsDone >= 1");
             Assert.That(nv.NestGrowth, Is.EqualTo(0.6f).Within(0.01f), "the first twig: 0.6");
-            yield return Until(() => nv.TripsDone >= NestView.Trips && nv.Bird == NestView.BirdState.Perch, 25f);
+            yield return Until(() => nv.TripsDone >= NestView.Trips && nv.Bird == NestView.BirdState.Perch, 25f, "nv.TripsDone >= NestView.Trips && nv.Bird == NestView.BirdState.Perch");
             Assert.AreEqual(NestView.Trips, nv.TripsDone, "three trips");
             Assert.That(nv.NestGrowth, Is.EqualTo(1f).Within(0.01f));
             yield return new WaitForSecondsRealtime(0.6f);
@@ -142,7 +142,7 @@ namespace AquariumCiv.View.PlayTests
 
             int laid = Sim.DebugNestLay();
             Assert.Greater(laid, 0);
-            yield return Until(() => nv.EggsShown == Sim.NestEggs, 10f);
+            yield return Until(() => nv.EggsShown == Sim.NestEggs, 10f, "nv.EggsShown == Sim.NestEggs");
             Assert.AreEqual(Sim.NestEggs, nv.EggsShown, "the eggs come in one by one");
             Assert.AreEqual(NestView.BirdState.Sit, nv.Bird, "the bird sits on them");
             yield return Shot("709/nest-eggs-sitting");
@@ -151,14 +151,14 @@ namespace AquariumCiv.View.PlayTests
             int eggs = Sim.NestEggs;
             Assert.IsTrue(pv.Planner.DebugStartNestVisit(pv.Now, true, out var gp), "a gatherer goes");
             pv.timeScale = 3f;
-            yield return Until(() => pv.Now.hour >= gp.pickStart, 30f);
-            yield return Until(() => nv.Bird == NestView.BirdState.Circle, 10f);
+            yield return Until(() => pv.Now.hour >= gp.pickStart, 30f, "pv.Now.hour >= gp.pickStart");
+            yield return Until(() => nv.Bird == NestView.BirdState.Circle, 10f, "nv.Bird == NestView.BirdState.Circle");
             Assert.AreEqual(NestView.BirdState.Circle, nv.Bird, "the bird is off the nest for the take");
-            yield return Until(() => Sim.NestEggsTakenThisSpring > 0, 30f);
+            yield return Until(() => Sim.NestEggsTakenThisSpring > 0, 30f, "Sim.NestEggsTakenThisSpring > 0");
             Assert.AreEqual(eggs - 1, Sim.NestEggs, "one egg taken");
             yield return Frames(3);
             Assert.AreEqual(Sim.NestEggs, nv.EggsShown, "the drawn eggs follow");
-            yield return Until(() => nv.Scolds > 0, 6f);
+            yield return Until(() => nv.Scolds > 0, 6f, "nv.Scolds > 0");
             Assert.Greater(nv.Scolds, 0, "the bird scolds her");
             pv.timeScale = 1f;
 
@@ -166,13 +166,13 @@ namespace AquariumCiv.View.PlayTests
             int looks = Sim.NestLooks;
             Assert.IsTrue(pv.Planner.DebugStartNestVisit(pv.Now, false, out var lp), "kids go");
             pv.timeScale = 3f;
-            yield return Until(() => Sim.NestLooks > looks, 40f);
+            yield return Until(() => Sim.NestLooks > looks, 40f, "Sim.NestLooks > looks");
             Assert.Greater(Sim.NestLooks, looks, "they looked");
             pv.timeScale = 1f;
 
             int eggsLeft = Sim.NestEggs;
             Assert.Greater(Sim.DebugNestHatch(), 0);
-            yield return Until(() => nv.ChicksShown == Sim.NestChicks, 5f);
+            yield return Until(() => nv.ChicksShown == Sim.NestChicks, 5f, "nv.ChicksShown == Sim.NestChicks");
             Assert.AreEqual(Mathf.Min(2, eggsLeft), Sim.NestChicks, "two chicks (Q5), or one if one egg was left");
             Assert.AreEqual(Sim.NestChicks, nv.ChicksShown, "the drawn chicks follow");
             Assert.AreEqual(0, nv.EggsShown);
@@ -181,7 +181,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("709/nest-chicks");
 
             Assert.IsTrue(Sim.DebugNestFlyOff());
-            yield return Until(() => nv.Bird == NestView.BirdState.Away && nv.ChicksShown == 0, 10f);
+            yield return Until(() => nv.Bird == NestView.BirdState.Away && nv.ChicksShown == 0, 10f, "nv.Bird == NestView.BirdState.Away && nv.ChicksShown == 0");
             Assert.IsTrue(nv.NestShown, "the empty nest stays");
             yield return Shot("709/nest-empty-spring");
 

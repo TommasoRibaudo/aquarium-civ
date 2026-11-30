@@ -40,7 +40,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.DebugGrowFarWood();
             yield return Frames(20);
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Deer), 0, "deer placed");
-            yield return Until(() => !LifeArrivalView.Instance.Playing(LifeSpecies.Deer), 30f);
+            yield return WaitAtMost(() => !LifeArrivalView.Instance.Playing(LifeSpecies.Deer), 30f);
             Sim.DebugDeerToCap();
             for (int calm = 0, f = 0; calm < 60 && f < 900; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             PeopleView.Find().Planner.ClearLive();
@@ -57,7 +57,7 @@ namespace AquariumCiv.View.PlayTests
 
         static IEnumerator UntilHour(DeerHuntPlan p, float hour, float limit = 120f)
         {
-            yield return Until(() => Now.day != p.day || Now.hour >= hour, limit);
+            yield return Until(() => Now.day != p.day || Now.hour >= hour, limit, "Now.day != p.day || Now.hour >= hour");
             Assert.IsTrue(Now.day == p.day && Now.hour >= hour, $"reached {hour:0.00} h (now {Now.hour:0.00})");
         }
 
@@ -177,18 +177,18 @@ namespace AquariumCiv.View.PlayTests
             Assert.Greater(scenes, 0, "deer hunts with a scene in the next 40 days");
             // the feast
             StringAssert.Contains("feast", stage.DebugFeastNow());
-            yield return Until(() => stage.FeastShown, 10f);
+            yield return Until(() => stage.FeastShown, 10f, "stage.FeastShown");
             Assert.IsTrue(stage.FeastShown, "the big fire and the spit");
             yield return LookAt(Sim.EcoGround.campX, Sim.EcoGround.campZ, 0.24f);
             yield return new WaitForSecondsRealtime(1f);
             yield return Shot("p9-deer-feast-1-fire");
-            yield return Until(() => Now.hour >= DeerHuntStage.RingAt + 0.15f, 90f);
+            yield return WaitAtMost(() => Now.hour >= DeerHuntStage.RingAt + 0.15f, 90f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Shot("p9-deer-feast-2-ring");
             // the antlers over the chief's door
             StringAssert.Contains("antlers", stage.DebugAntlersNow());
             PeopleView.DebugSetHour(10f);
-            yield return Until(() => stage.AntlersShown, 10f);
+            yield return Until(() => stage.AntlersShown, 10f, "stage.AntlersShown");
             Assert.IsTrue(stage.AntlersShown, "the antlers hang over the chief's door: " + stage.Status());
             var ant = GameObject.Find("Antlers");
             if (ant != null) { Cam.FlyTo(ant.transform.position, 0.2f, 0f); yield return Frames(3); }

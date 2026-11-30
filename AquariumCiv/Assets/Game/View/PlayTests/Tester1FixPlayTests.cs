@@ -66,7 +66,7 @@ namespace AquariumCiv.View.PlayTests
                 var run = FirstRunView.Instance;
                 Assert.IsNotNull(run);
                 Debug.Log("[t1] " + FirstRunView.DebugSkipTo(FirstRunStep.Rain));
-                yield return Until(() => run.Step == FirstRunStep.Rain, 5f);
+                yield return Until(() => run.Step == FirstRunStep.Rain, 5f, "run.Step == FirstRunStep.Rain");
                 Assert.AreEqual(FirstRunStep.Rain, run.Step);
                 yield return new WaitForSecondsRealtime(2f);
                 yield return Shot("t1_first_mist_before");
@@ -160,7 +160,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot("t1_puddles_default");
                 var rig = Camera.main.GetComponent<BoxCamera>();
                 rig.FlyTo(Object.FindAnyObjectByType<BoxView>().transform.TransformPoint(Object.FindAnyObjectByType<BoxView>().land.OnGround(x, z)), Mathf.Max(rig.minZoom * 1.2f, 0.3f), 0.4f);
-                yield return Until(() => !rig.IsFlying, 4f);
+                yield return WaitAtMost(() => !rig.IsFlying, 4f);
                 yield return Frames(10);
                 yield return Shot("t1_puddles_close");
                 Assert.Less(Max(ms), FrameBudgetMs, "no long frame on the first spray or when the first puddles form");

@@ -26,29 +26,22 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Village()
         {
-            yield return OpenSlice(seed: Seed);
+            yield return OpenBox(BoxStage.Village, Seed); // #821: grown once a run, then loaded
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(14f);
-            yield return Frames(3);
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         IEnumerator Town()
         {
-            yield return Village();
-            MomentPlayer.DebugGrowVillage(30f);
-            yield return Frames(3);
-            Sim.ForceNextEra();
-            yield return Frames(3);
-            SimLayoutSource.DebugSkipYears(10f);
-            yield return Frames(6);
+            yield return OpenBox(BoxStage.Town, Seed); // #821: the town recipe, grown once a run, then loaded
+            ShowMeDirector.BubblesOn = false;
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         static bool Clear(Vector2 p) => p.x > 40f && p.x < Screen.width - 40f && p.y > Screen.height * 0.25f && p.y < Screen.height * 0.8f && !UiInput.Over(p);

@@ -70,7 +70,7 @@ namespace AquariumCiv.View.PlayTests
             return best;
         }
 
-        IEnumerator Settled() { yield return Until(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); }
+        IEnumerator Settled() { yield return WaitAtMost(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); }
 
         IEnumerator PlaceByTouch(LifeSpecies s)
         {
@@ -83,7 +83,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.Greater(lpv.GlowCells, 0, $"{s}: the water glows");
             // #542: taking the water tool frames the whole pond at once (before any tap)
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Cam.IsFlying, 10f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 10f);
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.Less(Cam.zoom, 0.65f, $"{s}: the camera came in on the pond (zoom {Cam.zoom:0.00})");
             Assert.GreaterOrEqual(Cam.zoom, 0.29f, $"{s}: and shows the whole pond, not a speck (zoom {Cam.zoom:0.00})");
@@ -97,7 +97,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             Assert.IsTrue(lpv.GhostShown, $"{s}: a tap on the water shows the ghost ({lpv.Last})");
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Cam.IsFlying, 10f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 10f);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot(Dir + tag + "-2-ghost");
             // tap 2: on the ghost as it is drawn (its silhouettes stand on the water)

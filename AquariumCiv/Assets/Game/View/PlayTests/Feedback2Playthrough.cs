@@ -185,7 +185,7 @@ namespace AquariumCiv.View.PlayTests
                 var audio = AudioDirector.Instance;
                 int gusts0 = audio != null ? audio.SandGustsPlayed : 0;
                 float tOpen = Time.realtimeSinceStartup;
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+                yield return WaitAtMost(() => Run.Step == FirstRunStep.Wipe, 8f);
 
                 // ---- 1. wipe by touch, mist by a held finger, name by tapping the plate
                 float spacing = care.wipeRadius * Screen.height * 1.1f;
@@ -220,7 +220,7 @@ namespace AquariumCiv.View.PlayTests
                 if (audio != null)
                 {
                     float left = 60f - (Time.realtimeSinceStartup - tOpen);
-                    if (audio.SandGustsPlayed <= gusts0 && left > 0f) yield return Until(() => audio.SandGustsPlayed > gusts0, left);
+                    if (audio.SandGustsPlayed <= gusts0 && left > 0f) yield return WaitAtMost(() => audio.SandGustsPlayed > gusts0, left);
                     Debug.Log($"[f2] 6 sand gusts: {gusts0} -> {audio.SandGustsPlayed} over {Time.realtimeSinceStartup - tOpen:0} s real");
                     if (audio.SandGustsPlayed <= gusts0) Debug.LogWarning("[f2] 6 no sand gust within a minute (optional beat)");
                     yield return Shot("f2_02_sand_gust_box");
@@ -265,7 +265,7 @@ namespace AquariumCiv.View.PlayTests
                     Assert.AreEqual(GameHud.KitTool.Mister, hud.Hand, "the mister in hand");
                     for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 3f; ) { Assert.IsFalse(recall.IsOpen, "never with a tool in hand"); yield return null; }
                     yield return PutDownTool(hud);
-                    yield return Until(() => recall.IsOpen, 10f);
+                    yield return WaitAtMost(() => recall.IsOpen, 10f);
                     yield return Shot("f2_04c_question_when_calm");
                     Debug.Log($"[f2] 5b recall: open after calm = {recall.IsOpen}");
                     Assert.IsTrue(recall.IsOpen, "once the kit is down and nothing is touched, the question shows");
@@ -348,7 +348,7 @@ namespace AquariumCiv.View.PlayTests
                 if (Sim.EcoRabbitCount > 0 && rv.Shown > 0)
                 {
                     PeopleView.DebugSetHour(11f);
-                    yield return Until(() => !rv.SignPlaying, 10f);
+                    yield return WaitAtMost(() => !rv.SignPlaying, 10f);
                     yield return Frames(30);
                     int count0 = Sim.EcoRabbitCount, hides0 = Sim.HidesTotal;
                     int r0 = rv.Field.Alive[0];

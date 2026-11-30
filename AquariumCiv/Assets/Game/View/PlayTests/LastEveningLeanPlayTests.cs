@@ -83,7 +83,7 @@ namespace AquariumCiv.View.PlayTests
             int leans0 = HeldMomentLean.Leans;
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789 lean] " + r);
-            yield return Until(() => pv.Camp.LastEveningScene != null, 20f);
+            yield return Until(() => pv.Camp.LastEveningScene != null, 20f, "pv.Camp.LastEveningScene != null");
             var sc = pv.Camp.LastEveningScene;
             Assert.IsNotNull(sc, $"it plays ({r}; why: {pv.Camp.LastEveningWhy})");
             int elder = sc.keys[0];
@@ -178,13 +178,13 @@ namespace AquariumCiv.View.PlayTests
             {
                 int l0 = HeldMomentLean.Leans;
                 first = s();
-                yield return Until(() => HeldMomentLean.Leans > l0, 10f);
+                yield return WaitAtMost(() => HeldMomentLean.Leans > l0, 10f);
                 if (HeldMomentLean.Leans > l0) break;
                 HeldMomentStage.DebugEndPlaying();
                 yield return new WaitForSeconds(1f);
             }
             if (!HeldMomentLean.Holding) Assert.Inconclusive("no held scene leaned in this box: " + first + "; " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             float leaned = rig.zoom;
             Debug.Log($"[789 lean] a held scene leaned: {first}; zoom {home:0.00} -> {leaned:0.00}");
             int leans = HeldMomentLean.Leans;

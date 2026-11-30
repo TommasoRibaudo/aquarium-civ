@@ -69,17 +69,17 @@ namespace AquariumCiv.View.PlayTests
 
         static IEnumerator Calm()
         {
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
             for (int calm = 0, f = 0; calm < 90 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
         }
 
         IEnumerator CalmHud()
         {
             var hud = Hud;
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (hud.SheetOpen) { hud.CloseSheet(); yield return Frames(10); }
             if (hud.Hand != GameHud.KitTool.None || hud.CleanMode) { yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean")); yield return Frames(10); }
-            yield return Until(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
+            yield return WaitAtMost(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
         }
 
         /// <summary>A fresh living-land box (seed 4242, first run skipped), the meadow misted in, a pond, in the camp era with a log fire and its stock set down.</summary>
@@ -236,11 +236,11 @@ namespace AquariumCiv.View.PlayTests
             yield return CalmHud();
             yield return KeeperPlaces(LifeSpecies.Deer); // Kit, chooser, glow, ghost, ghost: by touch
             Assert.IsTrue(LastPlaced, "the deer are placed by touch");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
             yield return Calm();
             var dv = DeerView.Instance;
             Assert.IsNotNull(dv, "the deer view");
-            yield return Until(() => { var l = new List<Vector3>(); dv.WorldPositions(l); return l.Count > 0; }, 20f);
+            yield return WaitAtMost(() => { var l = new List<Vector3>(); dv.WorldPositions(l); return l.Count > 0; }, 20f);
             var all = new List<Vector3>(); dv.WorldPositions(all);
             Assert.Greater(all.Count, 0, "deer are shown");
             Assert.IsTrue(Pv.Planner.FirePoint(out float fx, out float fz), "the camp has a fire");
@@ -344,7 +344,7 @@ namespace AquariumCiv.View.PlayTests
                 var lpv = LifePlaceView.Instance;
                 yield return Frames(6);
                 Assert.Greater(lpv.GlowCells, 0, "the water glows");
-                yield return Until(() => !Rig.IsFlying, 10f);
+                yield return WaitAtMost(() => !Rig.IsFlying, 10f);
                 yield return Settle(0.5f);
                 var ground = new List<int>(); Sim.LifeGround(LifeSpecies.Ducks, ground);
                 int cell = -1; float bd = float.MaxValue;
@@ -361,7 +361,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Frames(4);
                 Assert.IsTrue(lpv.GhostShown, "the first tap shows the ghost: " + lpv.Last);
                 yield return Settle(0.4f);
-                yield return Until(() => !Rig.IsFlying, 10f);
+                yield return WaitAtMost(() => !Rig.IsFlying, 10f);
                 yield return Snap("03d_ducks_ghost");
                 int far = -1; float farD = 0f; var g = lpv.GhostScreen;
                 foreach (int c in ground)
@@ -414,7 +414,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return LivedInCamp(10f);
             Cheat("fish", $"{Sim.DebugJarsReady()} jars opened; fish at {Sim.DebugPlaceNearCamp(LifeSpecies.Ducks)} / {Sim.DebugPlaceNearCamp(LifeSpecies.Fish)}");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
             yield return Calm();
             var pv = Pv;
             PeopleView.DebugSetHour(10f);
@@ -482,7 +482,7 @@ namespace AquariumCiv.View.PlayTests
             Cheat("rabbits", EcoDebug.AddRabbits(6));
             var kids = pv.Planner.People.Where(w => pv.Planner.StageOf(w) == LifeStage.Kid).ToList();
             Assert.GreaterOrEqual(kids.Count, 2, "kids in the box");
-            yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 15f);
+            yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 1, 15f);
             Assert.GreaterOrEqual(rv.Shown, 1, "rabbits on view to chase");
             string said = KidPlayDirector.Debug(PlayGame.ChaseRabbits);
             Cheat("kids chase rabbits", said);
@@ -585,7 +585,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(90);
             SimLayoutSource.DebugSkipYears(1f); // the box has a year 3 behind these
             yield return Frames(30);
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
             yield return Calm();
             PeopleView.DebugSetHour(10f);
             Look(box.transform.TransformPoint(box.land.OnGround(Sim.EcoGround.campX, Sim.EcoGround.campZ)), 0.8f, 52f);
@@ -601,9 +601,9 @@ namespace AquariumCiv.View.PlayTests
             yield return CalmHud();
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-history"));
             var screen = TimeLapseScreenView.Ensure();
-            yield return Until(() => screen.IsOpen, 4f);
+            yield return WaitAtMost(() => screen.IsOpen, 4f);
             Assert.IsTrue(screen.IsOpen, "the History tool opens the time-lapse");
-            yield return Until(() => screen.Model.Layout.Width > 0f, 3f);
+            yield return WaitAtMost(() => screen.Model.Layout.Width > 0f, 3f);
             yield return Frames(6);
             var m = screen.Model;
             Assert.IsTrue(m.AtNow, "opens at the present");
@@ -679,7 +679,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(pill, FindPill(pill.panel.Pick(panelPt)), $"{what}: the pill is what a touch at its place reaches");
             if (shot != null) yield return Snap(shot);
             yield return TapAt(at);
-            yield return Until(() => fb.IsOpen, 4f);
+            yield return WaitAtMost(() => fb.IsOpen, 4f);
             Assert.IsTrue(fb.IsOpen, $"{what}: tapping Feedback opens the sheet");
             if (shot != null) yield return Snap(shot + "_sheet");
             fb.Close();
@@ -714,7 +714,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(hud.LifeRowOpen);
                 yield return TapPillOpensSheet("the life chooser", "07c_pill_chooser");
                 yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-settings"));
-                yield return Until(() => hud.OpenSheet == GameHud.Settings, 4f);
+                yield return WaitAtMost(() => hud.OpenSheet == GameHud.Settings, 4f);
                 yield return Settle(0.6f);
                 yield return TapPillOpensSheet("the settings sheet", "07d_pill_settings");
                 var who = Sim.State.notables.First(n => n.alive).id;
@@ -743,7 +743,7 @@ namespace AquariumCiv.View.PlayTests
                 hud.SetCameraMode(false);
                 yield return Frames(6);
                 StringAssert.StartsWith("asking", PulseQuestionView.DebugAsk("know"));
-                yield return Until(() => PulseQuestionView.Instance.IsOpen, 5f);
+                yield return WaitAtMost(() => PulseQuestionView.Instance.IsOpen, 5f);
                 Assert.IsTrue(PulseQuestionView.Instance.IsOpen, "the quick question is up");
                 yield return Settle(0.8f);
                 yield return TapPillOpensSheet("the quick-question sheet", "07h_pill_question");
@@ -793,7 +793,7 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.DebugSetHour(12f);
             yield return Settle(1.6f);
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-settings"));
-            yield return Until(() => hud.OpenSheet == GameHud.Settings, 4f);
+            yield return WaitAtMost(() => hud.OpenSheet == GameHud.Settings, 4f);
             Assert.AreEqual(GameHud.Settings, hud.OpenSheet, "the gear opens Settings");
             yield return Settle(0.8f);
             OneLook("settings sheet");
@@ -939,7 +939,7 @@ namespace AquariumCiv.View.PlayTests
             yield return LivedInCamp(17.8f);
             Cheat("camp props", ConsequenceCheats.ShowCampProps());
             Cheat("fish placed", $"{Sim.DebugJarsReady()} jars; {Sim.DebugPlaceNearCamp(LifeSpecies.Ducks)} / {Sim.DebugPlaceNearCamp(LifeSpecies.Fish)}");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
             yield return Calm();
             var pv = Pv;
             foreach (var kind in new[] { StewKind.Fish, StewKind.Rabbit })
@@ -1013,11 +1013,11 @@ namespace AquariumCiv.View.PlayTests
             yield return TapCard("cards-showme");
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "Show me stages the choice scene");
             var pv = Pv;
-            yield return Until(() => Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.06f), 45f);
+            yield return WaitAtMost(() => Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.06f), 45f);
             yield return Settle(1.2f);
             Assert.IsNotNull(Choice.Stage);
             Assert.AreEqual("Touch one: take them in, or camp apart.", Choice.AskLine);
-            yield return Until(() => Choice.TagAt(0, out _) && Choice.TagAt(1, out _), 10f);
+            yield return WaitAtMost(() => Choice.TagAt(0, out _) && Choice.TagAt(1, out _), 10f);
             var expect = new[] { "take them in", "camp apart" };
             for (int i = 0; i < 2; i++)
             {
@@ -1032,11 +1032,11 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(3);
             Assert.AreEqual(DilemmaState.Answered, d.state, "a real touch answers");
             Assert.AreEqual(DilemmaPath.Box, d.path);
-            yield return Until(() => !Shown(Choice.UiRoot.Q("choice-tag-0")) && !Shown(Choice.UiRoot.Q("choice-tag-1")), 3f);
+            yield return WaitAtMost(() => !Shown(Choice.UiRoot.Q("choice-tag-0")) && !Shown(Choice.UiRoot.Q("choice-tag-1")), 3f);
             Assert.IsFalse(Shown(Choice.UiRoot.Q("choice-tag-0")) || Shown(Choice.UiRoot.Q("choice-tag-1")), "the tags go once it is answered");
             yield return Settle(1f);
             yield return Snap("11c_answered_the_marks_go");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 6f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 6f);
             Note("11 choice", $"answered by touch on option 0 ('{expect[Choice.Stage != null ? 0 : 0]}'); bar said: Touch one: take them in, or camp apart.");
             AssertNoErrors("a marked choice");
         }
@@ -1052,7 +1052,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(23.5f); // indoors: nobody between the finger and the roof
             yield return Settle(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             var cards = PersonCardView.Instance;
             var cam = Camera.main; var box = Box;
             int id = -1; Vector2 at = default;
@@ -1090,7 +1090,7 @@ namespace AquariumCiv.View.PlayTests
             Cheat("rungs placed, then every jar shut", $"thicket {Sim.DebugPlaceNearCamp(LifeSpecies.Thicket)}, rabbits {Sim.DebugPlaceNearCamp(LifeSpecies.Rabbits)}");
             Cheat("a Keeper's tree and a few wild trees", EcoDebug.PlantHere() + " / " + EcoDebug.TreeStage(4) + " / " + EcoDebug.WildTrees(false));
             Cheat("lock jars", $"{Sim.DebugLockJars()} jars shut");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 30f);
             yield return Calm();
             Note("12b deer jar", $"wood {Sim.EcoWoodTrees} trees in company; jar {Sim.JarStateOf(LifeSpecies.Deer)}; need '{Sim.JarNeed(LifeSpecies.Deer)}'");
             Look(World(Sim.EcoGround.campX, Sim.EcoGround.campZ), 1.2f, 50f);
@@ -1142,7 +1142,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Snap("12c_skip_all_no_dot");
             yield return TapAt(GameUiPanel.ScreenCenter(Hud.Root, "hud-history"));
             var tl = TimeLapseView.Find();
-            yield return Until(() => tl != null && tl.Active, 3f);
+            yield return WaitAtMost(() => tl != null && tl.Active, 3f);
             Assert.IsTrue(tl != null && tl.Active, "History opens the time-lapse, not the stack");
             Note("12c skip all", "Skip all cleared the dot; History opened the time-lapse");
             AssertNoErrors("skip all");

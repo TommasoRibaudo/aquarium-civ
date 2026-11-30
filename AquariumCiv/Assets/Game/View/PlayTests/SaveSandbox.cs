@@ -28,13 +28,19 @@ namespace AquariumCiv.View.PlayTests
             GameClock.EcologyPref = false;
             pulseWas = PulseQuestionView.On; // #636: a quick question popping up after 20 calm seconds would cover what a test taps;
             PulseQuestionView.On = false;    // its own tests ask on purpose (DebugAsk)
+            Active = true;
+            TestStatics.Snapshot(); // #821: the static switches as the run starts (with the sandbox's own settings above); restored after every test
         }
+
+        /// <summary>True while the sandbox is in force (the run's play tests).</summary>
+        public static bool Active { get; private set; }
 
         bool ecologyWas, pulseWas;
 
         [OneTimeTearDown]
         public void Leave()
         {
+            Active = false;
             GameClock.SaveFolderOverride = null;
             GameClock.EcologyPref = ecologyWas; // the Editor's own switch (debug panel) comes back after the run
             PulseQuestionView.On = pulseWas;

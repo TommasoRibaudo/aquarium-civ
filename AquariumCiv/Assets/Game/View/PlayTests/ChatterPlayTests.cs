@@ -38,14 +38,14 @@ namespace AquariumCiv.View.PlayTests
             GlassVoice.DebugGather(10);
             Cam.EaseTo(Vector3.up, Cam.yaw, 45f, zoom, 0.05f);
             yield return new WaitForSecondsRealtime(3f);
-            yield return Until(() => View.Groups.Count > 0, 6f);
+            yield return Until(() => View.Groups.Count > 0, 6f, "View.Groups.Count > 0");
             Assert.IsNotEmpty(View.Groups, "people stand together");
         }
 
         IEnumerator UntilMarks(float seconds = 7f)
         {
             View.DebugForceChat();
-            yield return Until(() => View.MarksDrawn > 0, seconds);
+            yield return Until(() => View.MarksDrawn > 0, seconds, "View.MarksDrawn > 0");
         }
 
         [UnityTest, Timeout(60000)]
@@ -133,7 +133,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.Greater(View.Plan.BabbleVolume(View.Zoom01), 0.9f, "a person's fly-to is close enough");
             View.DebugForceChat();
-            yield return Until(() => View.Babbles > before, 8f);
+            yield return Until(() => View.Babbles > before, 8f, "View.Babbles > before");
             Assert.Greater(View.Babbles, before, "heard close up");
             Assert.IsEmpty(AudioDirector.Instance.CheckClips().Where(c => c.StartsWith("proc:babble")), "the 48 clips");
             AssertNoErrors("babble");
