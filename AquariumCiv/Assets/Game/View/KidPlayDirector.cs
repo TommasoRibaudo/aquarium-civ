@@ -243,6 +243,7 @@ namespace AquariumCiv.View
             {
                 var centre = new Vector2(p.x, p.z);
                 if (!roomy && pv.MeanDrawn(p.members, out var mean)) centre = mean;
+                if (!roomy && viewNow.hour < SlotSpots.DawnEnds) centre = DawnAway(centre, new Vector2(px, pz)); // #208: at dawn the game is a bit away from the door
                 var game = p.game;
                 if (game is PlayGame.Tag or PlayGame.Ball) { GamesElsewhere(place, inViewBuf); game = PlayGroups.Differ(game, p.members.Length, inViewBuf, roomy); } // #541
                 var site = SiteFor(planner, game, real, ref centre, viewNow); // #359
@@ -276,6 +277,17 @@ namespace AquariumCiv.View
                     if (viewNow.hour > h.start - 0.5f && viewNow.hour < h.resolveHour + 0.5f) return null;
                 }
             return pos;
+        }
+
+        /// <summary>#208 (user, 2026-11-27: "kids play a bit away"): a game by a home before <see cref="SlotSpots.DawnEnds"/> is centred at
+        /// least <see cref="SlotSpots.DawnOut"/> from the door, out the way the kids already lean, on open ground, so the morning chores at
+        /// the door are not in a knot with it.</summary>
+        Vector2 DawnAway(Vector2 centre, Vector2 door)
+        {
+            var d = centre - door;
+            if (d.magnitude >= SlotSpots.DawnOut) return centre;
+            var dir = d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.down;
+            return Open(door + dir * SlotSpots.DawnOut, door);
         }
 
         /// <summary>A group's spot moved onto dry, open ground inside the box (toward the place's own spot when it's wet).</summary>
