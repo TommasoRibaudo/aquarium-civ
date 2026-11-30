@@ -26,6 +26,8 @@
 # Stall guard (2026-11-12: a PlayMode run sat "running" for 76 min while the Editor died and restarted under it):
 # while a run is "running", the Editor log must grow at least once every STALL_S (default 180 s), and the Editor's
 # pid must not change. Either failure stops the WHOLE batch with exit 3 and a STALLED line in summary.txt.
+# EditMode runs get STALL_EDIT_S (default 1800 s) instead: an EditMode assembly writes nothing to the log until it ends
+# (2026-11-30: Life.Tests was stopped as "stalled" after 420 s while it was still running fine).
 # Restart guard (#818: the Editor stopped answering after 167 and 227 reloads): before each run, if this Editor has
 # done RELOAD_LIMIT (default 120) domain reloads or its last one took over 20 s, it is restarted first
 # (Tools/restart-editor.sh; AUTO_RESTART=0 turns this off). Only do this while you hold .agent-editor.lock.
@@ -42,6 +44,7 @@ READY_WAIT_S="${READY_WAIT_S:-300}"
 RUN_LIMIT_S="${RUN_LIMIT_S:-2400}"
 POLL_S="${POLL_S:-10}"
 STALL_S="${STALL_S:-180}"
+STALL_EDIT_S="${STALL_EDIT_S:-1800}"  # EditMode assemblies log nothing until they end (Life.Tests: minutes): a longer quiet window
 RELOAD_LIMIT="${RELOAD_LIMIT:-120}"
 AUTO_RESTART="${AUTO_RESTART:-1}"
 BASELINE="${BASELINE:-F:/GameDev-baseline/latest.json}"
@@ -104,7 +107,8 @@ run_one() {
     if [ -n "$pid0" ] && [ -n "$pid" ] && [ "$pid" != "$pid0" ]; then stalled "$tag" "Editor restarted: pid $pid0 -> $pid after ${t}s"; fi
     local nsz; nsz=$(log_size)
     if [ "$nsz" != "$lsz" ]; then lsz=$nsz; lmove=$t; fi
-    if [ "$s" = "running" ] && [ $((t - lmove)) -ge "$STALL_S" ]; then
+    local quiet=$STALL_S; [ "$mode" = editmode ] && quiet=$STALL_EDIT_S
+    if [ "$s" = "running" ] && [ $((t - lmove)) -ge "$quiet" ]; then
       stalled "$tag" "Editor log silent for $((t - lmove))s while running; check dialogs: Tools/unity-dialogs/dismiss-dialogs.ps1"
     fi
     if echo "$s" | grep -qiE '^(completed|finished|done)$'; then
