@@ -159,21 +159,7 @@ namespace AquariumCiv.View.Tests
         }
 
         // ---------------- the live box ----------------
-        static GameObject NewBox(int seed, float years, out BoxView box, out PeopleView people)
-        {
-            var go = new GameObject("TestPeopleBox");
-            go.SetActive(false);
-            box = go.AddComponent<BoxView>();
-            box.bakeAO = false;
-            box.logRebuilds = false;
-            var src = go.AddComponent<SimLayoutSource>();
-            src.previewSeed = seed;
-            src.previewYears = years;
-            people = go.AddComponent<PeopleView>();
-            go.SetActive(true);
-            people.Tick(0f);
-            return go;
-        }
+        static GameObject NewBox(int seed, float years, out BoxView box, out PeopleView people) => HeadlessBox.New(seed, years, out box, out people);
 
         [Test]
         public void ThePlanner_DrivesOneDollPerPerson_AndTheLayoutsStandersAreGone()
