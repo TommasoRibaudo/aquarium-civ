@@ -151,7 +151,7 @@ namespace AquariumCiv.View.PlayTests
                 var p = (Vector2)cam.WorldToScreenPoint((top + feet) * 0.5f);
                 if (p.x < 40 || p.y < 200 || p.x > Screen.width - 40 || p.y > Screen.height - 200) continue;
                 yield return TapAt(p);
-                yield return Until(() => cards.IsOpen, 1.5f);
+                yield return WaitAtMost(() => cards.IsOpen, 1.5f);
                 if (cards.IsOpen) { opened = true; break; }
             }
             Assert.IsTrue(opened, "a tap on a doll opens a card on the mountain");

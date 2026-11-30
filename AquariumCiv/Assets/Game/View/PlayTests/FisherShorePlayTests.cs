@@ -60,10 +60,10 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("broke the surface", EcoDebug.WaterBreaksNow());
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Ducks), 0, "the ducks placed");
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Fish), 0, "the fish placed");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             // the first-water moment sends everyone to look ("Inspect") for ~40 s and outranks the cheat's fishers (fb5 pass: all five Inspect at 10.4 h)
-            yield return Until(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 90f);
+            yield return WaitAtMost(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 90f);
             PeopleView.DebugSetHour(10f);
             Assert.IsTrue(Sim.FishingWater);
 

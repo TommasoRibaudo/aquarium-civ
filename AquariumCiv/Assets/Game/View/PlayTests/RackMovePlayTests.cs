@@ -53,7 +53,7 @@ namespace AquariumCiv.View.PlayTests
             var rv = RackMoveView.Ensure(box);
             var fr = FishRackView.Ensure(box);
             Assert.IsNotNull(rv); Assert.IsNotNull(fr);
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
             planner.ClearLive();
@@ -77,12 +77,12 @@ namespace AquariumCiv.View.PlayTests
 
             // the cheat: two people, now
             StringAssert.Contains("take the rack down", SimDebugPanel.DoRackMoveNow());
-            yield return Until(() => planner.RackMoveRunning, 10f);
+            yield return Until(() => planner.RackMoveRunning, 10f, "planner.RackMoveRunning");
             Assert.IsTrue(planner.RackMoveRunning, "a rack beat is planned: " + planner.RackMoveWhy);
             planner.FirePoint(out fx, out fz);
             var oldAt = World(box, fx + Mathf.Cos(oldAngle) * FishRackSpot.Distance, fz + Mathf.Sin(oldAngle) * FishRackSpot.Distance);
             Look(oldAt + Vector3.up * 0.05f, 0.26f, 42f);
-            yield return Until(() => rv.Drawing, 60f);
+            yield return Until(() => rv.Drawing, 60f, "rv.Drawing");
             Assert.IsTrue(rv.Drawing, "the beat plays");
             Assert.IsFalse(fr.Visible, "the regular rack view stays away while it plays");
             yield return Png("700_1_antic");

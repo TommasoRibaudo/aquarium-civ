@@ -30,7 +30,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Wait(0.3f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             ShowMeDirector.BubblesOn = false;
         }
 
@@ -67,7 +67,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot("bundle2-185-carried");
             }
             var props = GlassVoice.Instance.GetComponent<RelicProps>();
-            yield return Until(() => props.Made.ContainsKey(RelicId.KeeperDoll), 30f);
+            yield return WaitAtMost(() => props.Made.ContainsKey(RelicId.KeeperDoll), 30f);
             Assert.IsTrue(props.Made.ContainsKey(RelicId.KeeperDoll), "the post");
             var post = props.Made[RelicId.KeeperDoll].localPosition;
             Cam.CancelFlight();

@@ -32,8 +32,8 @@ namespace AquariumCiv.View.PlayTests
                 EcoDebug.SkipSeasons(2);
                 EcoDebug.AddRabbits(5);
                 yield return Frames(30);
-                yield return Until(() => rv.SignsPlayed > 0, 10f);
-                yield return Until(() => !rv.SignPlaying, 10f);
+                yield return WaitAtMost(() => rv.SignsPlayed > 0, 10f);
+                yield return WaitAtMost(() => !rv.SignPlaying, 10f);
                 yield return Frames(30);
                 // a rabbit with nothing standing near it (the tent hid the first one's freeze)
                 int r0 = rv.Field.Alive[0]; float bestClear = -1f;

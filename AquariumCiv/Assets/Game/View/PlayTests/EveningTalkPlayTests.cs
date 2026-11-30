@@ -45,7 +45,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Talk.Begin(line));
             Assert.IsFalse(GameHud.Instance.IsVisible, "the HUD steps away");
 
-            yield return Until(() => Talk.Step == CloseStep.Speak, 5f);
+            yield return Until(() => Talk.Step == CloseStep.Speak, 5f, "Talk.Step == CloseStep.Speak");
             yield return Frames(3);
             Assert.AreEqual(line, MomentRoot.Q("moment-caption").Q<Label>(className: "kg-caption-line").text);
             Assert.IsTrue(CaptionUp);
@@ -54,8 +54,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(DisplayStyle.Flex, tag.resolvedStyle.display, "the speaker's name");
             Assert.Greater(Sim.State.threads.Count, threads);
 
-            yield return Until(() => Talk.Step == CloseStep.Rest, 6f);
-            yield return Until(() => !cam.IsFlying, 2f);
+            yield return Until(() => Talk.Step == CloseStep.Rest, 6f, "Talk.Step == CloseStep.Rest");
+            yield return WaitAtMost(() => !cam.IsFlying, 2f);
             Assert.AreEqual(cam.maxZoom, cam.zoom, 0.01f, "the camera eased out to the shelf");
             Assert.IsTrue(CaptionUp, "the last line stays");
             Assert.AreEqual(DisplayStyle.None, tag.resolvedStyle.display);
@@ -77,7 +77,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Quiet();
             int threads = Sim.State.threads.Count;
             Assert.IsTrue(Talk.Begin());
-            yield return Until(() => Talk.Step == CloseStep.Gather, 3f);
+            yield return Until(() => Talk.Step == CloseStep.Gather, 3f, "Talk.Step == CloseStep.Gather");
             yield return TapAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
             yield return Frames(10);
             Assert.IsFalse(Talk.Open);
@@ -108,7 +108,7 @@ namespace AquariumCiv.View.PlayTests
                 EndTouch(id, at, delta: Vector2.zero, queueEventOnly: true);
                 yield return Frames(4);
                 Assert.IsFalse(Talk.Open, "the touch left");
-                yield return Until(() => !cam.IsFlying, 4f);
+                yield return Until(() => !cam.IsFlying, 4f, "!cam.IsFlying");
                 Assert.IsFalse(cam.IsFlying, "the way home landed");
                 Assert.AreEqual(zoom, cam.zoom, 0.02f, "zoom came home, held " + held);
                 Assert.Less((cam.target - target).magnitude, 0.03f, "target came home, held " + held);
@@ -126,7 +126,7 @@ namespace AquariumCiv.View.PlayTests
             a.rivalId = b.id; b.rivalId = a.id;
             string line = Sim.DebugForceTeaser(ThreadSource.Rivalry);
             Assert.IsTrue(Talk.Begin(line));
-            yield return Until(() => Talk.Step == CloseStep.Rest, 10f);
+            yield return Until(() => Talk.Step == CloseStep.Rest, 10f, "Talk.Step == CloseStep.Rest");
             Talk.Leave();
             yield return Frames(6);
 
@@ -155,22 +155,22 @@ namespace AquariumCiv.View.PlayTests
             int threads = Sim.State.threads.Count;
             yield return Frames(4);
             Assert.IsTrue(Talk.Begin());
-            yield return Until(() => Talk.Step == CloseStep.Speak, 5f);
+            yield return Until(() => Talk.Step == CloseStep.Speak, 5f, "Talk.Step == CloseStep.Speak");
             yield return Frames(3);
             Assert.AreEqual(EraWaiting.CloseLine, Talk.Line);
             Assert.AreEqual(threads, Sim.State.threads.Count, "no teaser while an era waits");
-            yield return Until(() => Talk.Step == CloseStep.Shelf, 5f);
+            yield return Until(() => Talk.Step == CloseStep.Shelf, 5f, "Talk.Step == CloseStep.Shelf");
             yield return Frames(3);
             Assert.IsTrue(MomentPlayer.Instance.NotifyAskUp, "the first time, the notification ask");
             Assert.IsFalse(GameHud.Instance.IsVisible, "the HUD stays down");
-            yield return Until(() => Talk.Step == CloseStep.Rest, 5f);
+            yield return Until(() => Talk.Step == CloseStep.Rest, 5f, "Talk.Step == CloseStep.Rest");
             yield return TapAt(GameUiPanel.ScreenCenter(MomentRoot.Q("moment-notify-no")));
             yield return Frames(10);
             Assert.IsFalse(Talk.Open, "the answer ends it");
             Assert.IsTrue(GameHud.Instance.IsVisible);
 
             Assert.IsTrue(Talk.Begin());
-            yield return Until(() => Talk.Step == CloseStep.Rest, 10f);
+            yield return Until(() => Talk.Step == CloseStep.Rest, 10f, "Talk.Step == CloseStep.Rest");
             Assert.IsFalse(MomentPlayer.Instance.NotifyAskUp, "asked once");
             Talk.Leave();
             AssertNoErrors("the era close");
@@ -203,7 +203,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 string said = EveningTalkView.DebugTeaser(kind);
                 Assert.IsTrue(Talk.Open, kind + ": " + said);
-                yield return Until(() => Talk.Step == CloseStep.Speak, 5f);
+                yield return Until(() => Talk.Step == CloseStep.Speak, 5f, "Talk.Step == CloseStep.Speak");
                 Assert.AreEqual(said, Talk.Line);
                 Talk.Leave();
                 yield return Frames(6);

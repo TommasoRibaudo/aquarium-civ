@@ -60,7 +60,7 @@ namespace AquariumCiv.View.PlayTests
             var la = LifeArrivalView.Instance;
             int cell = Sim.DebugPlaceNearCamp(LifeSpecies.Deer);
             Assert.GreaterOrEqual(cell, 0, "the deer placed");
-            yield return Until(() => !la.Playing(LifeSpecies.Deer), 30f);
+            yield return WaitAtMost(() => !la.Playing(LifeSpecies.Deer), 30f);
             yield return Frames(5);
             var dv = DeerView.Instance;
             Assert.IsNotNull(dv, "the deer view");
@@ -90,11 +90,11 @@ namespace AquariumCiv.View.PlayTests
             Assert.LessOrEqual(mesh, 3 * 8 + DeerView.MaxFawns * 8, "about 8 parts a deer");
             // a person comes near: heads up, then they walk off a little
             dv.Scarers.Add(new Vector2(d0.x + 0.2f, d0.z));
-            yield return Until(() => dv.Alerted > 0, 3f);
+            yield return Until(() => dv.Alerted > 0, 3f, "dv.Alerted > 0");
             Assert.Greater(dv.Alerted, 0, "heads up at a person");
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Look(d0, 0.3f, "p9-quad-deer-alert");
-            yield return Until(() => dv.WalkedOff > 0, 4f);
+            yield return Until(() => dv.WalkedOff > 0, 4f, "dv.WalkedOff > 0");
             Assert.Greater(dv.WalkedOff, 0, "then they walk off");
             dv.Scarers.Clear();
             yield return new WaitForSecondsRealtime(1f);
@@ -125,7 +125,7 @@ namespace AquariumCiv.View.PlayTests
             int den = Sim.DebugPlaceWolves();
             Assert.GreaterOrEqual(den, 0, "the wolves placed");
             Assert.IsTrue(Sim.WolfFirstHowlDue, "their first howl waits for dusk");
-            yield return Until(() => !la.Playing(LifeSpecies.Wolves), 30f);
+            yield return WaitAtMost(() => !la.Playing(LifeSpecies.Wolves), 30f);
             yield return Frames(5);
             var wv = WolfView.Instance;
             Assert.IsNotNull(wv, "the wolf view");
@@ -170,7 +170,7 @@ namespace AquariumCiv.View.PlayTests
             // dusk: the first howl plays by itself, once, and is saved
             int h0 = la.FirstHowls;
             PeopleView.DebugSetHour(19f);
-            yield return Until(() => la.FirstHowls > h0, 5f);
+            yield return Until(() => la.FirstHowls > h0, 5f, "la.FirstHowls > h0");
             Assert.AreEqual(h0 + 1, la.FirstHowls, "the first dusk's howl");
             Assert.IsFalse(Sim.WolfFirstHowlDue, "saved: never twice");
             Assert.IsTrue(Sim.State.eco.firstHowlHeard, "in the save");

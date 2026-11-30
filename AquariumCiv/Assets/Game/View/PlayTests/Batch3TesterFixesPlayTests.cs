@@ -38,11 +38,11 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.DebugSetHour(10f);
         }
 
-        IEnumerator Settled() { yield return Until(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 40f); }
+        IEnumerator Settled() { yield return WaitAtMost(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 40f); }
 
         IEnumerator Returned(CampFrameView view, int framedBefore)
         {
-            yield return Until(() => view.Framed > framedBefore, 10f);
+            yield return Until(() => view.Framed > framedBefore, 10f, "view.Framed > framedBefore");
             Assert.Greater(view.Framed, framedBefore, "the return framed the camp: " + view.LastWhy);
         }
 
@@ -54,17 +54,17 @@ namespace AquariumCiv.View.PlayTests
             yield return LivingBox(int.Parse(wh[0]), int.Parse(wh[1]), skipFirstRun: false);
             var fr = FirstRunView.Instance;
             Assert.IsTrue(fr.Active, "the first run");
-            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f);
+            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f, "fr.Step == FirstRunStep.Wipe");
             bool bubblesWere = ShowMeDirector.BubblesOn;
             ShowMeDirector.BubblesOn = false; // the people's own lines wait: the first green's line has the word
             fr.Run.DebugSkipTo(FirstRunStep.Rain); // the P8 order: wipe, patch, rain (the mist), then the name with the first green's line
             yield return Frames(4);
             fr.Run.SkipStep();
             Assert.AreEqual(FirstRunStep.Name, fr.Step, "at the name step");
-            yield return Until(() => fr.ShownReward.Length > 0, 4f);
+            yield return Until(() => fr.ShownReward.Length > 0, 4f, "fr.ShownReward.Length > 0");
             var bubble = fr.Root.Q("firstrun-bubble");
             var skip = fr.Root.Q("firstrun-skip-row");
-            yield return Until(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f); // it waits for whoever has the word
+            yield return Until(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f, "bubble.resolvedStyle.display == DisplayStyle.Flex"); // it waits for whoever has the word
             var hud0 = GameHud.Instance; var holder = GameUiPanel.Bubbles.Holder;
             Debug.Log($"[b3fix] {size}: step {fr.Step}, reward '{fr.ShownReward}', hud visible {hud0.IsVisible}, camera mode {hud0.CameraMode}, sheet {hud0.SheetOpen}, bubble holder {(holder != null ? holder.rank.ToString() : "none")}, bubble {bubble.resolvedStyle.display}");
             yield return Frames(6);
@@ -85,13 +85,13 @@ namespace AquariumCiv.View.PlayTests
             var hud = GameHud.Instance; var lp = LifePlaceView.Instance;
             hud.TakeLife(s);
             yield return new WaitForSecondsRealtime(0.4f);
-            yield return Until(() => !Cam.IsFlying, 6f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 6f);
             yield return new WaitForSecondsRealtime(0.3f);
             int cell = GlowingCellOnScreen(Sim, s);
             Assert.GreaterOrEqual(cell, 0, $"{s}: a glowing spot on screen");
             lp.TapAt(Sim, s, lp.ScreenOf(cell));
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Cam.IsFlying, 6f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 6f);
             lp.TapAt(Sim, s, lp.ScreenOf(lp.GhostCell));
             yield return Frames(5);
             Assert.IsTrue(Sim.LifeIsPlaced(s), $"{s} placed: {lp.Last}");
@@ -141,7 +141,7 @@ namespace AquariumCiv.View.PlayTests
             bool hold = true;
             var spot = Object.FindAnyObjectByType<BoxView>().transform.TransformPoint(new Vector3(1.2f, 1f, 1.5f));
             Assert.IsTrue(Cam.LeanIn(spot, 0.2f, () => hold), "a lean");
-            yield return Until(() => !Cam.IsFlying, 4f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 4f);
             int framed = view.Framed;
             Debug.Log("[b3fix] " + GameClock.DebugAway(8));
             yield return Returned(view, framed);
@@ -158,7 +158,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Settled();
             framed = view.Framed;
             Debug.Log("[b3fix] " + GameClock.DebugAway(8));
-            yield return Until(() => view.Framed > framed, 10f);
+            yield return Until(() => view.Framed > framed, 10f, "view.Framed > framed");
             Assert.IsTrue(Cam.IsFlying, "the camp frame is easing in");
             hold = true;
             Assert.IsTrue(Cam.LeanIn(spot, 0.2f, () => hold), "a lean mid-ease");

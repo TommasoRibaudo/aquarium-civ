@@ -54,7 +54,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(pill, FindPill(pill.panel.Pick(panelPt)), $"{what}: the pill is what a touch at its place reaches");
             if (shot != null) yield return Snap(shot);
             yield return TapAt(at);
-            yield return Until(() => fb.IsOpen, 4f);
+            yield return Until(() => fb.IsOpen, 4f, "fb.IsOpen");
             Assert.IsTrue(fb.IsOpen, $"{what}: tapping Feedback opens the sheet");
             fb.Close();
             yield return Frames(4);
@@ -128,7 +128,7 @@ namespace AquariumCiv.View.PlayTests
 
                 // the quick question
                 StringAssert.StartsWith("asking", PulseQuestionView.DebugAsk("know"));
-                yield return Until(() => PulseQuestionView.Instance.IsOpen, 5f);
+                yield return Until(() => PulseQuestionView.Instance.IsOpen, 5f, "PulseQuestionView.Instance.IsOpen");
                 Assert.IsTrue(PulseQuestionView.Instance.IsOpen, "the quick question is up");
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return TapPillOpensSheet("the quick-question sheet", "question");

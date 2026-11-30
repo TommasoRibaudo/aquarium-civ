@@ -48,7 +48,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log($"[783] {tag}: {r}");
             Assert.IsFalse(r.StartsWith("not now") || r.StartsWith("no "), $"{tag}: the cheat does not refuse: {r}");
             var pv = Pv;
-            yield return Until(() => pv.Camp.Playing(LeanUse), 20f);
+            yield return Until(() => pv.Camp.Playing(LeanUse), 20f, "pv.Camp.Playing(LeanUse)");
             Assert.IsTrue(pv.Camp.Playing(LeanUse), $"{tag}: the scene plays ({r}; {StoryMoment.LastWhy})");
         }
 
@@ -56,7 +56,7 @@ namespace AquariumCiv.View.PlayTests
         {
             var pv = Pv;
             HeldMomentStage.DebugEndPlaying();
-            yield return Until(() => !pv.Camp.Playing(LeanUse), 20f);
+            yield return WaitAtMost(() => !pv.Camp.Playing(LeanUse), 20f);
             HeldMomentLean.DebugForget();
         }
 
@@ -81,12 +81,12 @@ namespace AquariumCiv.View.PlayTests
             HeldMomentLean.DebugForget();
             int leans = HeldMomentLean.Leans;
             yield return PlayLeanStory(tag + " after");
-            yield return Until(() => HeldMomentLean.Leans > leans, 8f);
+            yield return Until(() => HeldMomentLean.Leans > leans, 8f, "HeldMomentLean.Leans > leans");
             Assert.Greater(HeldMomentLean.Leans, leans, tag + ": the camera leaned in: " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             float want = StoryLean.ScenePx(Screen.height);
             // the cast walks in: the lean frames all of it first, then tightens as it gathers (a few seconds)
-            yield return Until(() => FocusPx() >= want * 0.8f || rig.zoom <= rig.minZoom + 0.015f, 20f);
+            yield return Until(() => FocusPx() >= want * 0.8f || rig.zoom <= rig.minZoom + 0.015f, 20f, "FocusPx() >= want * 0.8f || rig.zoom <= rig.minZoom + 0.015f");
             yield return new WaitForSecondsRealtime(1.5f);
             float after = FocusPx();
             Debug.Log($"[783] {tag}: aim doll {HeldMomentLean.LastDollPx:0} px, cast extent {HeldMomentLean.LastExtX:0.00} x {HeldMomentLean.LastExtY:0.00}, zoomTo {HeldMomentLean.LastZoomTo:0.00}");
@@ -103,9 +103,9 @@ namespace AquariumCiv.View.PlayTests
             else
                 Assert.GreaterOrEqual(after, want * 0.55f, tag + ": at the player's floor a person is still well over 3 % of the screen's height");
             // the return: the scene ends, the camera glides back to the saved pose
-            yield return Until(() => !Pv.Camp.Playing(LeanUse), 120f);
+            yield return Until(() => !Pv.Camp.Playing(LeanUse), 120f, "!Pv.Camp.Playing(LeanUse)");
             Assert.IsFalse(Pv.Camp.Playing(LeanUse), tag + ": the scene ends");
-            yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+            yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot($"783/{tag}_return");
             AssertBack(home, tag + " return");
@@ -130,7 +130,7 @@ namespace AquariumCiv.View.PlayTests
             HeldMomentLean.DebugForget();
             // zoomed in on the fire (somebody else), well past the lean's own target
             rig.EaseTo(new Vector3(0f, 1f, Land.CZ), rig.yaw, 40f, 0.24f, 0f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return Frames(5);
             var mine = PoseOf(rig);
             float minZoomSeen = 9f, maxZoomSeen = 0f;
@@ -142,8 +142,8 @@ namespace AquariumCiv.View.PlayTests
             }
             Assert.LessOrEqual(maxZoomSeen, mine.zoom + 0.02f, "the camera never zoomed out (it only panned over)");
             Assert.AreEqual(rig.yaw, mine.yaw, 0.5f, "yaw is never touched");
-            yield return Until(() => !pv.Camp.Playing(LeanUse), 120f);
-            yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+            yield return WaitAtMost(() => !pv.Camp.Playing(LeanUse), 120f);
+            yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
             AssertBack(mine, "zoomed in, the return");
             AssertNoErrors("zoomed in");
             CloseSlice();
@@ -159,9 +159,9 @@ namespace AquariumCiv.View.PlayTests
             HeldMomentLean.DebugForget();
             int leans = HeldMomentLean.Leans, cancels = rig.LeanCancels;
             yield return PlayLeanStory("cancel");
-            yield return Until(() => HeldMomentLean.Leans > leans, 8f);
+            yield return Until(() => HeldMomentLean.Leans > leans, 8f, "HeldMomentLean.Leans > leans");
             Assert.Greater(HeldMomentLean.Leans, leans, "it leaned: " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             var c = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             var off = new Vector2(Screen.width * 0.1f, 0f);
             BeginTouch(931, c - off, queueEventOnly: true);
@@ -180,7 +180,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(1, HeldMomentLean.Cancelled, "the scene's lean knows the player took the camera");
             var theirs = PoseOf(rig);
             int after = HeldMomentLean.Leans;
-            yield return Until(() => !pv.Camp.Playing(LeanUse), 120f);
+            yield return WaitAtMost(() => !pv.Camp.Playing(LeanUse), 120f);
             yield return new WaitForSecondsRealtime(4f); // longer than the glide's wait and ease
             Assert.IsFalse(rig.GlideArmed, "nothing returns the camera: the player has taken it");
             Assert.AreEqual(after, HeldMomentLean.Leans, "no second lean for that scene");
@@ -222,19 +222,19 @@ namespace AquariumCiv.View.PlayTests
             var home = PoseOf(rig);
             int leans = HeldMomentLean.Leans;
             yield return PlayLeanStory("first");
-            yield return Until(() => HeldMomentLean.Leans > leans, 8f);
+            yield return Until(() => HeldMomentLean.Leans > leans, 8f, "HeldMomentLean.Leans > leans");
             Assert.Greater(HeldMomentLean.Leans, leans, "the first leaned: " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             // the first ends and the second starts in the same breath (the stage plays one at a time)
             HeldMomentStage.DebugEndPlaying();
             string r = StoryMoment.DebugPlayNow(StoryEvent.GardenerFlowers);
             Debug.Log("[783] second: " + r);
             Assert.IsFalse(r.StartsWith("not now") || r.StartsWith("no "), "the second scene starts: " + r);
-            yield return Until(() => pv.Camp.Playing(CampUse.GardenerFlowers), 20f);
+            yield return Until(() => pv.Camp.Playing(CampUse.GardenerFlowers), 20f, "pv.Camp.Playing(CampUse.GardenerFlowers)");
             yield return new WaitForSecondsRealtime(3f);
             Assert.IsFalse(rig.Gliding, "the camera did not bounce back to the player's view between the two scenes");
-            yield return Until(() => !pv.Camp.Playing(CampUse.GardenerFlowers), 120f);
-            yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+            yield return WaitAtMost(() => !pv.Camp.Playing(CampUse.GardenerFlowers), 120f);
+            yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
             AssertBack(home, "two scenes: the one way home");
             AssertNoErrors("two scenes");
             CloseSlice();
@@ -348,7 +348,7 @@ namespace AquariumCiv.View.PlayTests
             if (campFrame)
             {   // the game's own default view on a lived camp: the camp frame (this compact camp's is at the player's zoom floor: the lean pans)
                 Debug.Log("[783] every " + tag + ": " + CampFrameView.DebugCampFrame());
-                yield return Until(() => !rig.IsFlying, 6f);
+                yield return WaitAtMost(() => !rig.IsFlying, 6f);
                 yield return Frames(5);
             }
             // else the whole box the tests open on: the player zoomed out wide, the one big move
@@ -360,14 +360,14 @@ namespace AquariumCiv.View.PlayTests
             foreach (var (name, start) in EveryHeld)
             {
                 HeldMomentStage.DebugEndPlaying();
-                yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+                yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
                 HeldMomentLean.DebugForget();
                 PeopleView.DebugSetHour(10f);
                 yield return new WaitForSecondsRealtime(1f);
                 int leans = HeldMomentLean.Leans, framed = HeldMomentLean.Framed;
                 string r = start();
                 Debug.Log($"[783] every {tag} {name}: {r}");
-                yield return Until(() => HeldMomentLean.Leans > leans || HeldMomentLean.Framed > framed, 10f);
+                yield return WaitAtMost(() => HeldMomentLean.Leans > leans || HeldMomentLean.Framed > framed, 10f);
                 bool framedAlready = HeldMomentLean.Leans == leans && HeldMomentLean.Framed > framed; // the spec: a scene already framed moves nothing
                 if (HeldMomentLean.Leans == leans && !framedAlready)
                 {
@@ -376,11 +376,11 @@ namespace AquariumCiv.View.PlayTests
                 }
                 yield return Shot($"783/every_{tag}_{name}_before");
                 float before = SceneNow(out var m0) ? PersonPx(rig, Box, m0) : 0f;
-                yield return Until(() => !rig.IsFlying, 6f);
+                yield return WaitAtMost(() => !rig.IsFlying, 6f);
                 // the cast may still be gathering: the lean tightens as it does (re-looked every second)
-                yield return Until(() => !SceneNow(out var mm) || PersonPx(rig, Box, mm) >= want * 0.8f || rig.zoom <= rig.minZoom + 0.015f, 12f);
+                yield return WaitAtMost(() => !SceneNow(out var mm) || PersonPx(rig, Box, mm) >= want * 0.8f || rig.zoom <= rig.minZoom + 0.015f, 12f);
                 // a lead still walking in from far is followed (the scene's thing pulled toward them) until the cast has gathered on screen
-                yield return Until(() => !SceneNow(out _) || OnScreen() >= Mathf.CeilToInt(leanCast.Count * 0.75f), 15f);
+                yield return WaitAtMost(() => !SceneNow(out _) || OnScreen() >= Mathf.CeilToInt(leanCast.Count * 0.75f), 15f);
                 yield return new WaitForSecondsRealtime(1.2f);
                 if (!SceneNow(out var mid)) { failed.Add($"{name}: the scene ended before it was framed"); continue; }
                 float after = PersonPx(rig, Box, mid);
@@ -427,7 +427,7 @@ namespace AquariumCiv.View.PlayTests
                 if (on < Mathf.CeilToInt(leanCast.Count * 0.5f)) failed.Add($"{name}: only {on} of {leanCast.Count} of its cast on screen");
                 // the end: the camera glides back to the default view
                 HeldMomentStage.DebugEndPlaying();
-                yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+                yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
                 yield return new WaitForSecondsRealtime(0.3f);
                 if (Mathf.Abs(rig.zoom - home.zoom) > 0.03f || Vector3.Distance(rig.target, home.target) > 0.1f) failed.Add($"{name}: did not come back to the default view (zoom {rig.zoom:0.00}, target off {Vector3.Distance(rig.target, home.target):0.00})");
             }

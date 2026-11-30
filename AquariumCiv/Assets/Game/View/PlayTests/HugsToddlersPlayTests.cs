@@ -54,7 +54,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Frames(4);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             // Batch 4: the year skips queue #370 staged moments (a wedding, a new chief) whose live blocks take every adult, so no carer
             // has free hands and no parent is free to hug. Stop them until none starts for 2 s (docs/tooling.md, batch-2 trap 4).
             for (int calm = 0, f = 0; calm < 120 && f < 1200; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
@@ -129,7 +129,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (var (x, z) in new[] { (-1.6f, 0.6f), (-1.0f, -0.8f), (-2.0f, -0.2f), (1.6f, 0.9f) }) EcoDebug.MistBig(x, z); // green for them to live on
             Debug.Log("[tumble] " + EcoDebug.AddRabbits(6));
             PeopleView.DebugSetHour(14f);
-            yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 15f);
+            yield return Until(() => !rv.SignPlaying && rv.Shown >= 1, 15f, "!rv.SignPlaying && rv.Shown >= 1");
             Assert.GreaterOrEqual(rv.Shown, 1, "rabbits on view to chase");
             string said = KidPlayDirector.DebugTumble();
             Debug.Log("[tumble] " + said);

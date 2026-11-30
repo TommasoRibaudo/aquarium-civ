@@ -42,7 +42,7 @@ namespace AquariumCiv.View.PlayTests
             S.DebugJarsReady(); // a full row: the groups beside the seed
             var hud = GameHud.Instance;
             hud.SetHand(GameHud.KitTool.None);
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (hud.SheetOpen) hud.CloseSheet();
             yield return new WaitForSecondsRealtime(1f);
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean"));
@@ -52,7 +52,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(hud.LifeRowOpen, "the jar's chooser is open");
             yield return Snap($"675_jar_row_{w}x{h}");
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "kit-life-seed"));
-            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.SeedHint, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == GameHud.SeedHint, 6f);
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.AreEqual(GameHud.SeedHint, GameUiPanel.Toasts.Current, "the seed's hint");
             yield return Snap($"675_seed_hint_{w}x{h}");

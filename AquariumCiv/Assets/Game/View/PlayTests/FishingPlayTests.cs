@@ -29,7 +29,7 @@ namespace AquariumCiv.View.PlayTests
             EcoDebug.Table(0.3f);
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Ducks), 0, "the ducks placed");
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Fish), 0, "the fish placed");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f); // the arrivals and the people's reaction pass
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f); // the arrivals and the people's reaction pass
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
             var fv = FishingView.Ensure();
@@ -37,16 +37,16 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.Find().Planner.ClearLive(); // the arrivals' reactions and any hint scene end: the cheat's fishers are free
             string said = FishingView.DebugBiteNow();
             Assert.IsTrue(said.Contains("sent to fish") || said.Contains(" fishing: the next catch"), said); // somebody may already be at the pond at 10:00: the cheat hurries their bite instead
-            yield return Until(() => fv.FishersShown > 0, 30f);
+            yield return Until(() => fv.FishersShown > 0, 30f, "fv.FishersShown > 0");
             { var pv0 = PeopleView.Find(); int fishing = 0, walking = 0; foreach (var a in pv0.Activities) if (a.kind == AquariumCiv.Life.ActivityKind.Fish) { fishing++; if (a.moving || a.enRoute) walking++; } string plans = string.Join(", ", System.Linq.Enumerable.Select(pv0.Planner.DebugFisherKeys, k => pv0.Planner.Plan(k > 0 ? PersonRef.Notable(k) : PersonRef.Crowd(-k - 1), pv0.Now).kind.ToString())); Debug.Log($"[fishing] plans {plans}; said {said}; Fish activities {fishing} (walking {walking}), pond cells {Sim.EcoPondCells}, fish {Sim.EcoFish}, open {Sim.FishingOpen}, arrivals {LifeArrivalView.Instance?.Status()}"); }
             Assert.Greater(fv.FishersShown, 0, "somebody stands fishing");
-            yield return Until(() => fv.NibblesSeen > 0, 20f);
+            yield return Until(() => fv.NibblesSeen > 0, 20f, "fv.NibblesSeen > 0");
             yield return Shot("fish_nibble");
-            yield return Until(() => fv.CatchesLaunched > 0, 20f);
+            yield return Until(() => fv.CatchesLaunched > 0, 20f, "fv.CatchesLaunched > 0");
             Assert.Greater(fv.CatchesLaunched, 0, "the yank sent a fish up");
             yield return Frames(8);
             yield return Shot("fish_flip");
-            yield return Until(() => fv.Landed > 0, 5f);
+            yield return Until(() => fv.Landed > 0, 5f, "fv.Landed > 0");
             Assert.Greater(fv.Landed, 0, "the fish came down");
             var pv = PeopleView.Find();
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
@@ -70,7 +70,7 @@ namespace AquariumCiv.View.PlayTests
             EcoDebug.FrogsNow();
             var pl = PondLife.Instance;
             Assert.IsNotNull(pl);
-            yield return Until(() => pl.FrogsSitting > 0, 20f);
+            yield return Until(() => pl.FrogsSitting > 0, 20f, "pl.FrogsSitting > 0");
             var spots = new List<Vector3>();
             pl.FrogSpots(spots);
             Assert.IsNotEmpty(spots, "a frog sits on the bank");

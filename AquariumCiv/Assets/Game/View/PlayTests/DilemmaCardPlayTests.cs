@@ -156,7 +156,7 @@ namespace AquariumCiv.View.PlayTests
             var d = Sim.DebugRaiseDilemma();
             Assert.IsNotNull(d, "a dilemma holds in this box");
             float t0 = Time.realtimeSinceStartup;
-            yield return Until(() => Model.Mode == CardStackMode.Peek, 1f);
+            yield return Until(() => Model.Mode == CardStackMode.Peek, 1f, "Model.Mode == CardStackMode.Peek");
             float took = Time.realtimeSinceStartup - t0;
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, $"the peek is up {took:0.00} s after a live raise");
             Assert.LessOrEqual(took, 1.05f, "within a second");
@@ -196,11 +196,11 @@ namespace AquariumCiv.View.PlayTests
                 foreach (var c in all.cards.Concat(all.also)) Sim.MarkCardRead(c);
             }
             // worked out again at the next month (5 s at x60); a story the box writes meanwhile is read too
-            yield return Until(() => { ReadAll(); return !Model.HistoryDot; }, 12f);
+            yield return Until(() => { ReadAll(); return !Model.HistoryDot; }, 12f, "{ ReadAll(); return !Model.HistoryDot; }");
             Assert.IsFalse(Model.HistoryDot, "all read: no dot");
             var who = Sim.State.notables.Find(n => n.alive);
             Sim.Chronicle("story", who.FullName + " found a way across the stream.", 0.9f, who.id);
-            yield return Until(() => Model.HistoryDot, 12f);
+            yield return Until(() => Model.HistoryDot, 12f, "Model.HistoryDot");
             Assert.IsTrue(Model.HistoryDot, "a new story lights the dot without a return");
             Assert.AreEqual(CardStackMode.Hidden, Model.Mode, "a story raised live gets no peek: only a dilemma does");
             AssertNoErrors("dot");
@@ -220,7 +220,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(CardStackMode.Hidden, Model.Mode, "no peek over the building card");
             Assert.AreEqual(d.entryId, View.LivePending, "it waits");
             cards.CloseBuilding();
-            yield return Until(() => Model.Mode == CardStackMode.Peek, 2f);
+            yield return Until(() => Model.Mode == CardStackMode.Peek, 2f, "Model.Mode == CardStackMode.Peek");
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, "the peek comes once the card closes");
             yield return Frames(10);
             yield return Shot("238-live-peek-after-card-750x1334");

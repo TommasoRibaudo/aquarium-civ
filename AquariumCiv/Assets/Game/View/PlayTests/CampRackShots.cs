@@ -67,7 +67,7 @@ namespace AquariumCiv.View.PlayTests
             Look(fire, 0.3f);
             PeopleView.DebugSetHour(17.4f);
             yield return Wait(5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
             yield return Jpg("332_fire_sitters_late_afternoon");
         }
     }

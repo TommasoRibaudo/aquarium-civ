@@ -59,7 +59,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             pv.timeScale = 3f;
             var sc = StagedMoments.LastScene;
-            yield return Until(() => pv.Now.hour >= (sc.start + sc.end) * 0.5f, 25f);
+            yield return WaitAtMost(() => pv.Now.hour >= (sc.start + sc.end) * 0.5f, 25f);
             pv.timeScale = 1f;
             ShowMeDirector.DebugBubble(); // the ritual's own line on the caption
             yield return new WaitForSecondsRealtime(1.2f);
@@ -149,16 +149,16 @@ namespace AquariumCiv.View.PlayTests
                 Debug.Log($"[WritingShots] boat to fire: {Vector2.Distance(new Vector2(ffx, ffz), new Vector2(t.localPosition.x, t.localPosition.z)):0.00} u");
             yield return new WaitForSecondsRealtime(1.5f); // the tidy-up's own camera move first
             Cam.FlyTo(t.position, 0.08f, 0.3f);
-            yield return Until(() => !Cam.IsFlying, 3f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 3f);
             yield return new WaitForSecondsRealtime(0.8f);
             Debug.Log($"[WritingShots] close zoom {Cam.zoom:0.000}");
             yield return Shot("714/boat-apart-close");
             Cam.FlyTo(t.position, 0.3f, 0.3f);
-            yield return Until(() => !Cam.IsFlying, 3f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 3f);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("714/boat-apart-mid");
             Cam.EaseTo(t.position, 20f, 75f, 0.2f, 0.3f);
-            yield return Until(() => !Cam.IsFlying, 3f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 3f);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("714/boat-apart-top");
             Assert.IsEmpty(errors, string.Join(" | ", errors));
@@ -173,8 +173,8 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             int teller = Sim.State.storyTellerId;
             Assert.GreaterOrEqual(teller, 0, r);
-            yield return Until(() => pv.Now.hour >= LifePlanner.TellFrom + 0.05f, 20f);
-            yield return Until(() => pv.Planner.Plan(PersonRef.Notable(teller), pv.Now).kind == ActivityKind.StoryTell, 20f);
+            yield return WaitAtMost(() => pv.Now.hour >= LifePlanner.TellFrom + 0.05f, 20f);
+            yield return WaitAtMost(() => pv.Planner.Plan(PersonRef.Notable(teller), pv.Now).kind == ActivityKind.StoryTell, 20f);
             Assert.AreEqual(ActivityKind.StoryTell, pv.Planner.Plan(PersonRef.Notable(teller), pv.Now).kind, "the pick tells it");
             Cam.FlyToPerson(PersonRef.Notable(teller), 0.28f, 0.3f);
             yield return new WaitForSecondsRealtime(1f);

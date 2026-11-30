@@ -55,7 +55,7 @@ namespace AquariumCiv.View.PlayTests
                 for (int calm = 0, f = 0; calm < 120 && f < 1200; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
                 PeopleView.DebugSetHour(9f);
                 yield return Frames(30);
-                yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+                yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
                 var cam = Camera.main;
                 cam.GetComponent<BoxCamera>().zoom = 1f;
                 EcoDebug.ForceHunt(true);

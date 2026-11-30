@@ -32,7 +32,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenSlice(seed: 7531);
             GlassMotion.Instant = false;
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 8f);
         }
 
         IEnumerator Tap(string name) => TapAt(GameUiPanel.ScreenCenter(GameHud.Instance.Root, name));
@@ -86,14 +86,14 @@ namespace AquariumCiv.View.PlayTests
                     for (float want = 0.24f; want <= 0.3401f; want += 0.005f)
                     {
                         yield return Tap("hud-settings");
-                        yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f);
+                        yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f, "hud.OpenSheet == GameHud.Settings");
                         yield return Wait(0.4f);
                         yield return Tap("settings-close");
-                        yield return Until(() => hud.OpenSheet == null, 1f);
+                        yield return Until(() => hud.OpenSheet == null, 1f, "hud.OpenSheet == null");
                         while (Now < closedAt + want - lead) yield return null;
                         float pressed = Now;
                         yield return Tap("hud-settings");
-                        yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f);
+                        yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f, "hud.OpenSheet == GameHud.Settings");
                         lead = Mathf.Lerp(lead, openedAt - pressed, 0.5f);
                         float gap = openedAt - closedAt;
                         gaps.Add(gap);
@@ -130,7 +130,7 @@ namespace AquariumCiv.View.PlayTests
             int seen = 0;
             for (float after = 0.44f; after <= 0.5201f; after += 0.005f)
             {
-                yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+                yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
                 yield return Wait(0.3f);
                 string first = $"First {after:0.000}", second = $"Second {after:0.000}";
                 float start = Now;
@@ -138,7 +138,7 @@ namespace AquariumCiv.View.PlayTests
                 while (Now - start < after) yield return null;
                 float posted = Now - start;
                 hud.Toast(second, 0.7f);
-                yield return Until(() => GameUiPanel.Toasts.Current == second, 0.5f);
+                yield return WaitAtMost(() => GameUiPanel.Toasts.Current == second, 0.5f);
                 yield return Wait(0.3f);
                 if (GameUiPanel.Toasts.Current != second) continue; // the game said something of its own
                 seen++;
@@ -165,12 +165,12 @@ namespace AquariumCiv.View.PlayTests
                 foreach (float gap in new[] { 0.04f, 0.12f, 0.2f })
                 {
                     yield return Tap("hud-settings");
-                    yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f);
+                    yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f, "hud.OpenSheet == GameHud.Settings");
                     yield return Wait(0.45f);
                     Assert.AreEqual(GameHud.Settings, hud.OpenSheet, "the sheet is up");
                     var closeAt = GameUiPanel.ScreenCenter(hud.Root, "settings-close");
                     yield return TapAt(closeAt);
-                    yield return Until(() => hud.OpenSheet == null, 1f);
+                    yield return Until(() => hud.OpenSheet == null, 1f, "hud.OpenSheet == null");
                     Assert.IsNull(hud.OpenSheet, "Close took the tap; under it: " + UnderTheFinger(closeAt));
                     while (Now < closedAt + gap) yield return null;
                     float at = Now - closedAt;
@@ -186,7 +186,7 @@ namespace AquariumCiv.View.PlayTests
 
             // and the sheet takes taps again the next time it's up
             yield return Tap("hud-settings");
-            yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f);
+            yield return Until(() => hud.OpenSheet == GameHud.Settings, 1f, "hud.OpenSheet == GameHud.Settings");
             yield return Wait(0.45f);
             bool sound = GameSettings.Sound;
             yield return Tap("settings-sound");
@@ -253,7 +253,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(2);
             Assert.IsTrue(hud.CleanMode);
             yield return Tap("hud-shape");
-            yield return Until(() => hud.OpenSheet == GameHud.Shaping, 1f);
+            yield return Until(() => hud.OpenSheet == GameHud.Shaping, 1f, "hud.OpenSheet == GameHud.Shaping");
             Assert.IsFalse(hud.CleanMode, "the tray ends clean mode");
             Assert.AreEqual("Clean", hud.Root.Q<GlassButton>("hud-clean").text);
             yield return Wait(0.4f);

@@ -403,7 +403,7 @@ namespace AquariumCiv.View.PlayTests
             yield return VillageBox(hour, town);
             var pv = Pv;
             Debug.Log("[776 shots] " + CampCheats.StatueStand());
-            yield return Until(() => pv.Camp.StatueDrawn, 8f);
+            yield return WaitAtMost(() => pv.Camp.StatueDrawn, 8f);
             Assert.IsTrue(pv.Camp.StatueDrawn, "the statue stands");
             PeopleView.DebugSetHour(hour);
             yield return new WaitForSeconds(1.5f);
@@ -441,7 +441,7 @@ namespace AquariumCiv.View.PlayTests
             int started = StoryMoment.Started;
             string r = CampCheats.StatueRaiseNow();
             Debug.Log("[776 shots] a-raising: " + r);
-            yield return Until(() => pv.Camp.Playing(CampUse.StatueRaise), 25f);
+            yield return WaitAtMost(() => pv.Camp.Playing(CampUse.StatueRaise), 25f);
             Assert.IsTrue(pv.Camp.Playing(CampUse.StatueRaise), $"the raising plays ({r}; {StoryMoment.LastWhy})");
             Assert.Greater(StoryMoment.Started, started);
             var who = sim.StatueNotable;
@@ -485,14 +485,14 @@ namespace AquariumCiv.View.PlayTests
             yield return VillageBox(10f, false);
             var pv = Pv;
             Debug.Log("[776 shots] " + CampCheats.StatueStand());
-            yield return Until(() => pv.Camp.StatueDrawn, 8f);
+            yield return WaitAtMost(() => pv.Camp.StatueDrawn, 8f);
             foreach (var season in new[] { Season.Spring, Season.Summer, Season.Autumn, Season.Winter })
             {
                 Debug.Log("[776 shots] season: " + CampCheats.ToSeason(season));
                 yield return null;
                 PeopleView.DebugSetHour(11f); // the view's day follows the sim's month (its season with it)
                 yield return new WaitForSeconds(2f);
-                yield return Until(() => pv.Camp.StatueDrawn, 8f);
+                yield return WaitAtMost(() => pv.Camp.StatueDrawn, 8f);
                 Assert.IsTrue(pv.Camp.StatueDrawn, season + ": the statue stands");
                 yield return StillOnStatue("season", $"{(int)LifeClock.SeasonOf(pv.Now.day)}-{LifeClock.SeasonOf(pv.Now.day)}-{pv.Camp.StatueWearDrawn}");
             }

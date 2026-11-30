@@ -147,7 +147,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("cards_skip_no_dot");
             yield return TapAt(GameUiPanel.ScreenCenter(GameHud.Instance.Root, "hud-history"));
             var tl = TimeLapseView.Find();
-            yield return Until(() => tl != null && tl.Active, 3f);
+            yield return Until(() => tl != null && tl.Active, 3f, "tl != null && tl.Active");
             Assert.IsTrue(tl != null && tl.Active, "History opens the time-lapse, not the stack");
             Assert.AreEqual(CardStackMode.Hidden, Model.Mode);
             AssertNoErrors("skip all");
@@ -201,7 +201,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Tap("cards-showme");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.IsFalse(Shown(sheet));
-            yield return Until(() => Shown(sheet), 60f);
+            yield return Until(() => Shown(sheet), 60f, "Shown(sheet)");
             Assert.IsTrue(Shown(sheet), "the card comes back when the echo ends");
             Assert.IsTrue(ShowMeDirector.Instance.Settled);
             yield return new WaitForSecondsRealtime(0.5f);

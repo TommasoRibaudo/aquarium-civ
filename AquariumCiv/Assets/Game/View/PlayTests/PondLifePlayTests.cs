@@ -55,7 +55,7 @@ namespace AquariumCiv.View.PlayTests
             Sfx.LastAsked.Clear();
             StringAssert.Contains("broke the surface", EcoDebug.WaterBreaksNow());
             Assert.Greater(Sim.EcoPondCells, 0, "water stands");
-            yield return Until(() => fw.Playing && fw.SparklesShown > 0, 10f);
+            yield return Until(() => fw.Playing && fw.SparklesShown > 0, 10f, "fw.Playing && fw.SparklesShown > 0");
             Assert.AreEqual(1, fw.FullPlays, "the moment began");
             Assert.Greater(fw.SparklesShown, 3, "sparkles on the new water");
             CollectionAssert.Contains(Sfx.LastAsked, CueLibrary.FirstWaterDrop, "a soft water sound");
@@ -63,14 +63,14 @@ namespace AquariumCiv.View.PlayTests
             int before = PeopleNear(pv, px, pz, 0.9f);
             yield return Shot("pond_first_water_start");
             pv.timeScale = 3f;
-            yield return Until(() => fw.PeopleSent > 0, 5f);
-            yield return Until(() => PeopleNear(pv, px, pz, 0.9f) > before, 14f);
+            yield return Until(() => fw.PeopleSent > 0, 5f, "fw.PeopleSent > 0");
+            yield return Until(() => PeopleNear(pv, px, pz, 0.9f) > before, 14f, "PeopleNear(pv, px, pz, 0.9f) > before");
             Assert.Greater(PeopleNear(pv, px, pz, 0.9f), before, "people walked over to look");
             yield return Shot("pond_first_water_people");
-            yield return Until(() => !string.IsNullOrEmpty(fw.LastLine), 12f);
+            yield return Until(() => !string.IsNullOrEmpty(fw.LastLine), 12f, "!string.IsNullOrEmpty(fw.LastLine)");
             Assert.IsNotEmpty(fw.LastLine, "the glass voice gave a line");
             Assert.GreaterOrEqual(fw.Leans, 1, "the camera leaned in");
-            yield return Until(() => !fw.Playing, 40f);
+            yield return WaitAtMost(() => !fw.Playing, 40f);
             Assert.AreEqual(0, fw.SparklesShown, "the sparkles are gone");
             pv.timeScale = 1f;
             EcoDebug.SkipSeasons(3);
@@ -91,12 +91,12 @@ namespace AquariumCiv.View.PlayTests
             int n = 0;
             while (Sim.EcoPondCells == 0 && n++ < 40) GameClock.DebugAway(48);
             Assert.Greater(Sim.EcoPondCells, 0, $"water came while away (after {n} catch-ups of 48 h)");
-            yield return Until(() => fw.AwayPlays > 0, 5f);
+            yield return Until(() => fw.AwayPlays > 0, 5f, "fw.AwayPlays > 0");
             Assert.AreEqual(1, fw.AwayPlays, "the short version on return");
             Assert.AreEqual(0, fw.FullPlays, "not the full one");
-            yield return Until(() => fw.SparklesShown > 0, 5f);
+            yield return Until(() => fw.SparklesShown > 0, 5f, "fw.SparklesShown > 0");
             Assert.Greater(fw.SparklesShown, 0);
-            yield return Until(() => !string.IsNullOrEmpty(fw.LastLine), 12f);
+            yield return Until(() => !string.IsNullOrEmpty(fw.LastLine), 12f, "!string.IsNullOrEmpty(fw.LastLine)");
             CollectionAssert.Contains(FirstWaterView.AwayLines, fw.LastLine);
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
@@ -114,12 +114,12 @@ namespace AquariumCiv.View.PlayTests
             for (int i = 0; i < 8 && LifeClock.SeasonOf(Sim.State.month) == Season.Winter; i++) EcoDebug.SkipSeasons(1); // frogs sleep in winter
             PeopleView.DebugSetHour(12f);
             yield return Frames(40);
-            yield return Until(() => pl.FrogsSitting > 0, 15f);
+            yield return Until(() => pl.FrogsSitting > 0, 15f, "pl.FrogsSitting > 0");
             int day = pl.FrogsSitting;
             Assert.Greater(day, 0, "a frog by day");
             PeopleView.DebugSetHour(21f);
             yield return Frames(30);
-            yield return Until(() => pl.FrogsSitting > day, 30f);
+            yield return Until(() => pl.FrogsSitting > day, 30f, "pl.FrogsSitting > day");
             int night = pl.FrogsSitting;
             Assert.Greater(night, day, $"more frogs at night ({night}) than by day ({day}); pond {cells} cells");
             Assert.Greater(pl.PadsShown, 0, "lily pads on the pond");
@@ -130,7 +130,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("pond_frogs_night");
             int hops = pl.FrogHops;
             pl.Scarers.Add(new Vector2(s0.x + 0.05f, s0.z)); // someone comes close
-            yield return Until(() => pl.FrogHops > hops, 5f);
+            yield return Until(() => pl.FrogHops > hops, 5f, "pl.FrogHops > hops");
             Assert.Greater(pl.FrogHops, hops, "a frog hopped into the water when someone came near");
             pl.Scarers.Clear();
 
@@ -138,15 +138,15 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(0, pl.WantedDucks, $"no ducks before they are placed ({cells} cells)");
             EcoDebug.Table(0.3f);
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Ducks), 0, "the ducks placed");
-            yield return Until(() => pl.WantedDucks > 0, 8f); // after their arrival plays
+            yield return Until(() => pl.WantedDucks > 0, 8f, "pl.WantedDucks > 0"); // after their arrival plays
             Assert.AreEqual(Mathf.Min(PondLife.MaxDucks, Sim.EcoDucksShown()), pl.WantedDucks, "the placed ducks");
             // tester 2026-11-08: a grown flock (8 after a ten-year jump) is drawn whole, not 2
             Sim.State.eco.ducks = 8;
-            yield return Until(() => pl.DucksShown >= Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), 5f);
+            yield return Until(() => pl.DucksShown >= Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), 5f, "pl.DucksShown >= Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks)");
             Assert.AreEqual(Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), pl.WantedDucks, "the pond wants the whole wild flock the budget allows (#658: the 6 x 6 box holds fewer animals)");
             Assert.AreEqual(Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), pl.DucksShown, "and shows it");
             string msg = EcoDebug.DucksNow();
-            yield return Until(() => pl.DucksShown > 0, 5f);
+            yield return Until(() => pl.DucksShown > 0, 5f, "pl.DucksShown > 0");
             Assert.Greater(pl.DucksShown, 0, msg);
             var ds = new List<Vector2>();
             pl.DuckSpots(ds);

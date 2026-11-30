@@ -97,6 +97,27 @@ A native dialog in the Editor blocks the main thread, so every `unity command` t
 - Never run two test runs or poll loops at once: back-to-back runs can wedge the runner. Fix: `test cancel`,
   `console clear`, rerun; if it wedges again, restart the Editor. [inherited]
 
+### How to write a PlayMode test (2026-11-30, #821)
+PlayMode classes failed in batches but passed alone, and were slow. The rules (`PlayTestRulesTests` guards the numbers):
+- **Derive from `PlayTestBase`** (Assets/Game/View/PlayTests). It opens Slice the real way (`OpenSlice`), saves in a
+  sandbox, checks for leaks, and puts things back after every test.
+- **Start grown with `OpenBox(BoxStage.Village / Town / Camp, seed)`**, not with long skips (`DebugSkipYears(30)`,
+  `SkipSeasons(20)`, `DebugGrowVillage` + `ForceNextEra`). The box is grown once a run, then loaded from its save. A load
+  restores the sim (people, era, year, buildings, land), not the view's hour, live plans or anything playing: set the
+  hour you need. New long skips fail the ratchet.
+- **Wait for a condition, never a fixed time over 1 s.** `Until(cond, seconds, "what")` fails the test when it times
+  out. `WaitAtMost(cond, seconds)` carries on: use it only when "maybe" is the point (a calmer camera, toasts gone).
+  A new file with a `WaitForSeconds(Realtime)` over 1 s fails `PlayTestRulesTests`; the old total may only go down.
+- **Statics are put back for you**: after each test, `TestStatics` restores every static switch a test changed
+  (logged `[statics] restored X a -> b`) and empties the shared queues (toasts, bubbles). Still set what you need in
+  your own test, and never rely on the order classes run in. A game reset marked
+  `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` must be safe to call again: TestStatics calls them between tests.
+- **Assert what the player sees**, with the tolerance the view promises (a pixel band, a second of easing), not exact
+  frames. A check of logic only (numbers, plans, the sim) goes to EditMode or SimTests: it runs in milliseconds.
+- **Shots are not tests**: mark them `[Explicit]` and run one with `bash Tools/shot.sh Class.Method`.
+- **One `[Category]` per feature** ("Stalls", "FirstRun"), not per ticket, so `tests-for-change` finds them.
+- The eleven older classes that derive from `InputTestFixture` directly call `TestStatics.Restore()` in their TearDown.
+
 ## 6. Editor memory and hangs
 
 - The Editor grows with every PlayMode run (several GB after a few dozen). If RAM gets low or background commands get

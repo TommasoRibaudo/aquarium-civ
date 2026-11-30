@@ -25,14 +25,12 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Grown()
         {
-            yield return OpenSlice(seed: Seed);
+            yield return OpenBox(BoxStage.Village, Seed); // #821: grown once a run, then loaded
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(14f);
-            yield return Frames(3);
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.4f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         /// <summary>The screen point of a building no doll stands by, over its roof, in the clear of the HUD.</summary>

@@ -226,7 +226,7 @@ namespace AquariumCiv.View.PlayTests
             GlassMotion.Instant = false; // real time
             string r = cheat();
             Debug.Log("[789 shots] " + clip + ": " + r);
-            yield return Until(() => pv.Camp.LastEveningScene != null, 20f);
+            yield return WaitAtMost(() => pv.Camp.LastEveningScene != null, 20f);
             var sc = pv.Camp.LastEveningScene;
             Assert.IsNotNull(sc, $"it plays ({r}; why: {pv.Camp.LastEveningWhy})");
             if (clip.Contains("dog"))

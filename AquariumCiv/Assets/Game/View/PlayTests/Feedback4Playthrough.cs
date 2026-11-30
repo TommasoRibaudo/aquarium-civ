@@ -71,7 +71,7 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator CalmHud(GameHud hud)
         {
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (PersonCardView.Instance != null && PersonCardView.Instance.AnyOpen) { yield return TapAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.93f)); yield return Frames(10); }
             if (hud.SheetOpen) { hud.CloseSheet(); yield return Frames(10); }
         }
@@ -251,7 +251,7 @@ namespace AquariumCiv.View.PlayTests
             if (!Sim.JarReady(s)) { Soft("d", $"{s}: jar not ready"); yield break; }
             yield return PutDownTool(hud);
             yield return CalmHud(hud);
-            yield return Until(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
+            yield return WaitAtMost(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean")); taps++; // Kit
             yield return new WaitForSecondsRealtime(0.5f);
             Check("d", hud.OpenSheet == GameHud.Kit && hud.LifeSlotShown, $"{s}: Kit opens with the life slot");
@@ -265,7 +265,7 @@ namespace AquariumCiv.View.PlayTests
             }
             Check("d", hud.Hand == GameHud.KitTool.Life && hud.HeldLife == s, $"{s}: in hand ({hud.Hand}, {hud.HeldLife})");
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Rig.IsFlying, 10f);
+            yield return WaitAtMost(() => !Rig.IsFlying, 10f);
             yield return new WaitForSecondsRealtime(0.4f);
             Log($"d {s}: camera zoom after taking the tool {Rig.zoom:0.00}");
             Check("d", Rig.zoom < 0.65f && Rig.zoom >= 0.29f, $"{s}: the camera frames the whole pond (zoom {Rig.zoom:0.00})");
@@ -276,7 +276,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             Check("d", lpv.GhostShown, $"{s}: a tap on the water shows the ghost ({lpv.Last})");
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !Rig.IsFlying, 10f);
+            yield return WaitAtMost(() => !Rig.IsFlying, 10f);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot($"f4/d_{tag}_2_ghost");
             var g = lpv.GhostScreen; int far = -1; float farD = 0f;
@@ -352,7 +352,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Frames(20);
                 pv.Planner.ClearLive();
                 Cheat("fishers sent", FishingView.DebugBiteNow());
-                yield return Until(() => Fishers(pv, feet) > 0, 30f);
+                yield return WaitAtMost(() => Fishers(pv, feet) > 0, 30f);
                 yield return Frames(30);
                 int n = Fishers(pv, feet);
                 int dry = 0; float worstD = 0f;
@@ -427,7 +427,7 @@ namespace AquariumCiv.View.PlayTests
                 sim.DebugPlaceNearCamp(LifeSpecies.Ducks); sim.DebugPlaceNearCamp(LifeSpecies.Fish);
                 Cheat("ducks and fish", "re-placed near the camp; fishing water " + sim.FishingWater);
             }
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
             pv.Planner.ClearLive();
@@ -438,7 +438,7 @@ namespace AquariumCiv.View.PlayTests
             // 1. a real catch lands in the basket
             int kept0 = fv.FishKept;
             Cheat("fishers sent", FishingView.DebugBiteNow());
-            yield return Until(() => fv.FishKept > kept0, 60f);
+            yield return WaitAtMost(() => fv.FishKept > kept0, 60f);
             Log($"g catch: kept {fv.FishKept - kept0}, in basket {sim.FishInBasket}");
             Check("g", fv.FishKept > kept0 && sim.FishInBasket > 0, "a catch lands in the fish basket");
             yield return Frames(30);
@@ -476,11 +476,11 @@ namespace AquariumCiv.View.PlayTests
             // 3. dry fish go to the pile
             pv.Planner.ClearLive();
             Cheat("dry fish on the rack", FishRackView.DebugRack());
-            yield return Until(() => rv.DryShown >= 6, 5f);
+            yield return WaitAtMost(() => rv.DryShown >= 6, 5f);
             Look(rackAt, 0.2f, 40f);
             yield return Frames(6);
             yield return Shot("f4/g_5_rack_dry");
-            yield return Until(() => sim.FishInPile >= 6, 90f);
+            yield return WaitAtMost(() => sim.FishInPile >= 6, 90f);
             Log($"g pile: {sim.FishInPile} fish in the pile, {sim.FishOnRack} on the rack, pile shows {props.FishShown}");
             Check("g", sim.FishInPile >= 6 && sim.FishOnRack == 0, "the dry fish reached the pile");
             Check("g", props.FishShown > 0, "the pile shows the fish");

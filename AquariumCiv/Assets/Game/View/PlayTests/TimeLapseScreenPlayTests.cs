@@ -46,7 +46,7 @@ namespace AquariumCiv.View.PlayTests
             var view = TimeLapseView.Find();
             Assert.IsNotNull(view, "the replay view exists");
             Assert.IsTrue(screen.Open(), "opens with a past to show");
-            yield return Until(() => screen.Model.Layout.Width > 0f, 2f);
+            yield return Until(() => screen.Model.Layout.Width > 0f, 2f, "screen.Model.Layout.Width > 0f");
             yield return Frames(3);
             Assert.IsTrue(view.Active);
             Assert.IsTrue(GameClock.Instance.Held, "the live sim is held while the screen is open");
@@ -101,7 +101,7 @@ namespace AquariumCiv.View.PlayTests
             // play, then pause
             yield return TapName("tl-play");
             Assert.IsTrue(m.Playing);
-            yield return Until(() => m.Position > g.Year + 1f, 5f);
+            yield return Until(() => m.Position > g.Year + 1f, 5f, "m.Position > g.Year + 1f");
             Assert.Greater(m.Position, g.Year);
             Assert.AreEqual(m.Position, view.Position, 0.5f, "the box follows the clock without being ticked twice");
             yield return TapName("tl-play");
@@ -130,7 +130,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Grow(45);
             var screen = TimeLapseScreenView.Ensure();
             Assert.IsTrue(screen.Open());
-            yield return Until(() => screen.Model.Layout.Width > 0f, 2f);
+            yield return Until(() => screen.Model.Layout.Width > 0f, 2f, "screen.Model.Layout.Width > 0f");
             yield return Frames(4);
             var m = screen.Model;
             var vt = screen.Root.panel.visualTree.worldBound;
@@ -152,7 +152,7 @@ namespace AquariumCiv.View.PlayTests
                 var who = screen.Root.Q("tl-cap-person");
                 Assert.AreNotEqual(UnityEngine.UIElements.DisplayStyle.None, who.resolvedStyle.display, "Who shows for a person's story");
                 yield return TapAt(GameUiPanel.ScreenCenter(who));
-                yield return Until(() => PersonCardView.Instance.IsOpen, 2f);
+                yield return Until(() => PersonCardView.Instance.IsOpen, 2f, "PersonCardView.Instance.IsOpen");
                 Assert.IsTrue(PersonCardView.Instance.IsOpen, "Who opens the person card");
                 yield return Shot("tl-who");
                 PersonCardView.Instance.Close();
@@ -166,7 +166,7 @@ namespace AquariumCiv.View.PlayTests
             m.GoNow();
             yield return Frames(4);
             yield return TapName("tl-snapshot");
-            yield return Until(() => System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(folder, "*.png").Length > 0, 6f);
+            yield return Until(() => System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(folder, "*.png").Length > 0, 6f, "System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(...");
             var files = System.IO.Directory.Exists(folder) ? System.IO.Directory.GetFiles(folder, "*.png") : new string[0];
             Assert.AreEqual(1, files.Length, "Snapshot saved one PNG");
             Assert.Greater(new System.IO.FileInfo(files[0]).Length, 20000, "the PNG has a picture in it");
@@ -175,7 +175,7 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("year-", System.IO.Path.GetFileName(files[0]));
 
             // The word comes in the shared toast, above the panel
-            yield return Until(() => GameHud.Instance.Root.Q("hud-toast").resolvedStyle.display == DisplayStyle.Flex, 2f);
+            yield return Until(() => GameHud.Instance.Root.Q("hud-toast").resolvedStyle.display == DisplayStyle.Flex, 2f, "GameHud.Instance.Root.Q(\"hud-toast\").resolvedStyle.display == Displ...");
             var toast = GameHud.Instance.Root.Q<Label>("hud-toast");
             StringAssert.StartsWith("Saved: ", toast.text);
             Assert.LessOrEqual(toast.worldBound.yMax, screen.Root.Q("tl-panel").worldBound.yMin, "the toast rides above the panel");
@@ -201,7 +201,7 @@ namespace AquariumCiv.View.PlayTests
 
             var screen = TimeLapseScreenView.Ensure();
             Assert.IsTrue(screen.Open());
-            yield return Until(() => screen.Model.Layout.Width > 0f, 2f);
+            yield return Until(() => screen.Model.Layout.Width > 0f, 2f, "screen.Model.Layout.Width > 0f");
             yield return Frames(4);
             var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
             var m = screen.Model;
@@ -228,7 +228,7 @@ namespace AquariumCiv.View.PlayTests
             string folder = TimeLapseSnapshot.Folder;
             if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
             yield return TapName("tl-snapshot");
-            yield return Until(() => System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(folder, "*.png").Length > 0, 6f);
+            yield return Until(() => System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(folder, "*.png").Length > 0, 6f, "System.IO.Directory.Exists(folder) && System.IO.Directory.GetFiles(...");
             var files = System.IO.Directory.GetFiles(folder, "*.png");
             Assert.AreEqual(1, files.Length);
             System.IO.File.Copy(files[0], Shots + "tl-196-snapshot.png", true);

@@ -97,7 +97,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(Sim.EcologyOn, "a barren box");
                 var care = CareView.Instance;
                 var hud = GameHud.Instance;
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f, "Run.Step == FirstRunStep.Wipe");
                 yield return Shot("phone_01_misted_glass");
 
                 // ---- 1. Wipe, as a player does: whole-screen strokes, a few passes
@@ -239,7 +239,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.AreEqual(0, Sim.EcoRabbitCount, "a ready jar waits for the Keeper");
                 yield return KeeperPlaces(AquariumCiv.Sim.Eco.LifeSpecies.Rabbits, "phone_10c_life_rabbits");
                 if (!LastPlaced) Miss("the rabbits placed");
-                yield return Until(() => rabbits.TracksShown, 5f);
+                yield return WaitAtMost(() => rabbits.TracksShown, 5f);
                 yield return new WaitForSecondsRealtime(1f);
                 yield return Shot("phone_11_rabbit_tracks");
                 if (!rabbits.TracksShown) Miss("rabbit tracks with the placed pair");
@@ -322,7 +322,7 @@ namespace AquariumCiv.View.PlayTests
                     for (int i = 0; i < 8 && AquariumCiv.Life.LifeClock.SeasonOf(Sim.State.month) != AquariumCiv.Life.Season.Summer; i++) EcoDebug.SkipSeasons(1);
                     PeopleView.DebugSetHour(8.5f);
                     yield return Frames(40);
-                    yield return Until(() => bushes.DotsShown > 0, 3f);
+                    yield return WaitAtMost(() => bushes.DotsShown > 0, 3f);
                     yield return Shot("phone_18_berries_summer");
                     int picks10 = bushes.PicksDone, pickCell10 = -1;
                     bool carried10 = false, shot10 = false;
@@ -357,13 +357,13 @@ namespace AquariumCiv.View.PlayTests
                 {
                     PeopleView.DebugSetHour(10f);
                     yield return Frames(30);
-                    yield return Until(() => fw11.FullPlays > 0 && fw11.SparklesShown > 0, 10f);
+                    yield return WaitAtMost(() => fw11.FullPlays > 0 && fw11.SparklesShown > 0, 10f);
                     yield return Frames(60);
                     yield return Shot("phone_20_pond_first_water");
-                    yield return Until(() => !fw11.Playing, 40f);
+                    yield return WaitAtMost(() => !fw11.Playing, 40f);
                     PeopleView.DebugSetHour(20.5f);
                     yield return Frames(30);
-                    yield return Until(() => pond11.FrogsSitting > 0, 30f);
+                    yield return WaitAtMost(() => pond11.FrogsSitting > 0, 30f);
                     if (pond11.FrogsSitting == 0) Miss("frogs at the pond");
                     yield return Shot("phone_21_frogs_dusk");
                 }
@@ -374,7 +374,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return PutDownMister(hud);
                 yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-history"));
                 var tlH = TimeLapseView.Find();
-                yield return Until(() => tlH != null && tlH.Active, 3f);
+                yield return Until(() => tlH != null && tlH.Active, 3f, "tlH != null && tlH.Active");
                 Assert.IsTrue(tlH.Active, "History opened by touch");
                 yield return new WaitForSecondsRealtime(1f);
                 var screenH = TimeLapseScreenView.Instance;

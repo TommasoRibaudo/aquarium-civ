@@ -31,10 +31,10 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(eco, Sim.EcologyOn);
             var care = CareView.Instance;
             var rig = Camera.main.GetComponent<BoxCamera>();
-            yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+            yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f, "Run.Step == FirstRunStep.Wipe");
             Assert.AreEqual(FirstRunStep.Wipe, Run.Step);
             Assert.IsTrue(CareView.WipeAnywhere, "the wipe step: one finger wipes anywhere");
-            yield return Until(() => Run.GlassMadeReachable, 4f);
+            yield return Until(() => Run.GlassMadeReachable, 4f, "Run.GlassMadeReachable");
             yield return new WaitForSecondsRealtime(0.5f);
             float yaw0 = rig.yaw, pitch0 = rig.pitch, zoom0 = rig.zoom;
             string tag = $"{(eco ? "eco" : "old")}_{w}x{h}";
@@ -187,14 +187,14 @@ namespace AquariumCiv.View.PlayTests
                 yield return new WaitForSecondsRealtime(1f);
                 yield return Shot("t2fix_newgrass_fade0");
                 EcoSurface.FadeSpeed = 45f;
-                yield return Until(() => surf.LandSeconds >= EcoSeen.FadeSeconds * 0.5f, 8f);
+                yield return Until(() => surf.LandSeconds >= EcoSeen.FadeSeconds * 0.5f, 8f, "surf.LandSeconds >= EcoSeen.FadeSeconds * 0.5f");
                 EcoSurface.FadeSpeed = 0f;
                 yield return Frames(20);
                 yield return Compare(overlay, res);
                 Debug.Log($"[t2fix-newgrass] mid fade: overlay lum {res[0]:0.0000} land lum {res[1]:0.0000} over {res[2]:0} px");
                 yield return Shot("t2fix_newgrass_fade_mid");
                 EcoSurface.FadeSpeed = 45f;
-                yield return Until(() => Sim.LandNewCellCount == 0 && surf.NewGrassCells == 0, 15f);
+                yield return Until(() => Sim.LandNewCellCount == 0 && surf.NewGrassCells == 0, 15f, "Sim.LandNewCellCount == 0 && surf.NewGrassCells == 0");
                 Debug.Log($"[t2fix-newgrass] end: new {Sim.LandNewCellCount} overlay cells {surf.NewGrassCells} land s {surf.LandSeconds:0}");
                 Assert.AreEqual(0, Sim.LandNewCellCount, "the fade ended and the mask committed");
                 Assert.AreEqual(0, surf.NewGrassCells, "faded to the normal colouring");
@@ -218,7 +218,7 @@ namespace AquariumCiv.View.PlayTests
                 Sim.State.grime = Mathf.Max(Sim.State.grime, 0.4f);
                 yield return Frames(5);
                 hud.SetCleanMode(true);
-                yield return Until(() => GameUiPanel.Toasts.Current == "Drag across the glass to wipe it.", 6f);
+                yield return Until(() => GameUiPanel.Toasts.Current == "Drag across the glass to wipe it.", 6f, "GameUiPanel.Toasts.Current == \"Drag across the glass to wipe it.\"");
                 Assert.AreEqual("Drag across the glass to wipe it.", GameUiPanel.Toasts.Current, "a living land has no junk or weeds to flick");
                 hud.SetCleanMode(false);
                 yield return Frames(5);

@@ -44,7 +44,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(fb);
 
                 yield return Tap(fb.PillRoot, "hud-feedback");
-                yield return Until(() => fb.IsOpen, 3f);
+                yield return Until(() => fb.IsOpen, 3f, "fb.IsOpen");
                 Assert.IsTrue(fb.IsOpen, "the HUD button opens the sheet");
                 yield return Shot("feedback_sheet_open");
 
@@ -55,7 +55,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Frames(3);
                 Assert.IsTrue(send.Available, "Send is ready");
                 yield return Tap(fb.Root, "fb-send");
-                yield return Until(() => !fb.IsOpen, 3f);
+                yield return Until(() => !fb.IsOpen, 3f, "!fb.IsOpen");
                 Assert.IsFalse(fb.IsOpen, "the sheet closes after Send");
                 yield return Frames(10);
                 yield return Shot("feedback_sheet_sent");

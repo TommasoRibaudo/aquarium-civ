@@ -173,7 +173,7 @@ namespace AquariumCiv.View.PlayTests
                 for (int calm = 0, f = 0; calm < 120 && f < 1200; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
                 PeopleView.DebugSetHour(9f);
                 yield return Frames(30);
-                yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+                yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f, "!rv.SignPlaying && rv.Shown >= 3");
                 Assert.GreaterOrEqual(rv.Shown, 3, "rabbits in the meadow");
                 Camera.main.GetComponent<BoxCamera>().zoom = 1f;
                 yield return OneHunt(pv, rv, true, "catch");

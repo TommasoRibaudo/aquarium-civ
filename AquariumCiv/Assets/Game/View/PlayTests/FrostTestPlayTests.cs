@@ -156,7 +156,7 @@ namespace AquariumCiv.View.PlayTests
 
             yield return Tap("frost-auto");
             Assert.IsTrue(panel.AutoRunning);
-            yield return Until(() => !panel.AutoRunning, 20f);
+            yield return Until(() => !panel.AutoRunning, 20f, "!panel.AutoRunning");
             Assert.IsFalse(panel.AutoRunning, "the run ends by itself");
             Assert.AreEqual(FrostMode.Off, panel.Mode, "and ends on off");
             Assert.IsFalse(FrostBackdrop.Active);

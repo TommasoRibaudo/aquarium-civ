@@ -131,7 +131,7 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator CalmHud(GameHud hud)
         {
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (PersonCardView.Instance != null && PersonCardView.Instance.AnyOpen) { yield return TapAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.93f)); yield return Frames(10); }
             if (hud.SheetOpen) { hud.CloseSheet(); yield return Frames(10); }
         }
@@ -213,7 +213,7 @@ namespace AquariumCiv.View.PlayTests
             var rig = Camera.main.GetComponent<BoxCamera>();
             rig.FlyTo(box.transform.TransformPoint(local), Mathf.Max(rig.minZoom * zoomMul, 0.25f), 0.4f);
             yield return new WaitForSecondsRealtime(0.2f);
-            yield return Until(() => !rig.IsFlying, 10f);
+            yield return WaitAtMost(() => !rig.IsFlying, 10f);
             yield return Frames(10);
         }
 
@@ -246,8 +246,8 @@ namespace AquariumCiv.View.PlayTests
             Check(lpv.GhostShown, $"{s}: the first tap shows the ghost ({lpv.Last})");
             var bc = Camera.main.GetComponent<BoxCamera>();
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !bc.IsFlying, 8f);
-            yield return Until(() => GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(s), 3f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(s), 3f);
             Check(GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(s), $"{s}: the hint names the group ('{GameUiPanel.Toasts.Current}')");
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot($"f3_f_{tag}_ghost");
@@ -275,7 +275,7 @@ namespace AquariumCiv.View.PlayTests
                 var hud = GameHud.Instance;
                 var box = Object.FindAnyObjectByType<BoxView>();
                 var pv = PeopleView.Find();
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+                yield return WaitAtMost(() => Run.Step == FirstRunStep.Wipe, 8f);
                 yield return Shot("f3_a1_dirty");
 
                 // ---- a) first run: wipe by touch, mist by a held finger, name by the plate
