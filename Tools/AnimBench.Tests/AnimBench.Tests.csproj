@@ -29,6 +29,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/View/Tests/SpearBeatsTests.cs" /><!-- #429 spearing, the line's rate, the rack's smoke -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Tests/LastEveningScenesTests.cs" /><!-- #789 the last evening timeline -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Tests/TumbleToddleTests.cs" /><!-- 2026-11-06 tumble, toddle -->
+    <Compile Include="../../AquariumCiv/Assets/Game/View/Tests/DuckBeatsTests.cs" /><!-- #428 the ducks -->
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../AnimBench/AnimBench.csproj" />

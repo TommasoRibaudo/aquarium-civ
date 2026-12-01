@@ -83,6 +83,7 @@ namespace AnimBench
             if (root["toddle"] is JsonObject td) c.Toddle = ToddleSpec.Parse(td); // 2026-11-06
             if (root["meal"] is JsonObject ml) c.Meal = MealSpec.Parse(ml); // #365
             if (root["moment"] is JsonObject mo) c.Moment = MomentClip.Expand(c, mo, root["duration"] == null); // #370: the dolls from the game's staged-moment plan
+            if (root["duckScene"] is JsonObject dk) DuckClip.Expand(c, dk, root["duration"] == null); // #428: the dolls and the ducks from the game's B15 timelines
             if (c.Dolls.Count == 0 && c.Objects.Count == 0) throw new ClipException("a clip needs at least one doll or object");
             var ids = new HashSet<string>();
             foreach (var d in c.Dolls) if (!ids.Add(d.Id)) throw new ClipException($"duplicate id '{d.Id}'");
@@ -442,6 +443,8 @@ namespace AnimBench
         public string Follows;
         /// <summary>#430 (B17.b): a "songbird" flies <see cref="BerryRabbitScenes.BirdAt"/> from its perch at <see cref="Pos"/>, its clock zero at this clip time.</summary>
         public float BirdT0;
+        /// <summary>#428: a "duck" or "duckling" posed by the game's B15 timeline (DuckClip).</summary>
+        public Func<float, AquariumCiv.View.DuckFrame> Duck;
 
         static float DefaultRadius(string kind) => kind switch
         {

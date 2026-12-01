@@ -1865,7 +1865,7 @@ namespace AquariumCiv.View
                 LifeProp.Axe => PropKind.Axe,
                 LifeProp.Spear => PropKind.Spear,
                 LifeProp.Rabbit => PropKind.Rabbit, // #283
-                LifeProp.Bow => PropKind.Bow, // #426
+                LifeProp.Bow => PondLife.ArrowsWhite ? PropKind.BowFletched : PropKind.Bow, // #426; #428 (B15.b): white-tipped arrows at the grip from the day after the feathers
                 LifeProp.Pole => PropKind.Pole,
                 LifeProp.Pots or LifeProp.Honey => PropKind.Pot,
                 LifeProp.Hoe or LifeProp.Scythe => PropKind.Hoe,

@@ -88,7 +88,7 @@ namespace AquariumCiv.View
 
         public void Reset()
         {
-            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetBerries();
+            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetBerries(); ResetDucks();
             fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
         }
 
@@ -124,6 +124,7 @@ namespace AquariumCiv.View
             StepTree(acts, time); // #692 part 2: the Keeper's tree visits (no fire needed)
             StepLand(acts, time); // #692 part 3: grass, saplings, rocks, fallen branches
             StepAnimals(acts, time); // #692 part 4: frogs, deer, a rabbit kit, the ducks
+            StepDucks(acts, time); // #428: the egg run, the feathers, the ducklings' line
             StepCamp(acts, time); // #692 part 5: the rest of the camp
             StepDogs(acts, time); // #694: the dogs and the wolves in the people's day
             bool fire = meals.HasFire && planner.FireNow != CampFireStage.None;
@@ -998,7 +999,7 @@ namespace AquariumCiv.View
             int before = scenes.Count;
             forcing = true;
             string r;
-            try { r = IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
+            try { r = IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
             finally { forcing = false; }
             if (scenes.Count > before) forced = scenes[^1];
             return r + ended;
