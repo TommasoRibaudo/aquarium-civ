@@ -259,6 +259,11 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[newstart] " + w);
             yield return Frames(10);
             Assume.That(Sim.DeadfallTreeCount, Is.GreaterThan(0), "a wild tree stands by the Keeper's: " + w);
+            // #844: a month passes, as in NewStartPlanTests.TheDeadfall_IsGatheredUnderTheTree_NeverChopped: the wild tree is the camp's first
+            // wood then and the fire becomes a log fire; until it does, the deadfall isn't in the people's work
+            Sim.Step();
+            yield return Frames(10);
+            Assert.AreEqual(CampFireStage.Logs, Sim.FireStage, "the deadfall is the first wild wood: the log fire");
             pv.Planner.Invalidate();
             PeopleView.DebugSetHour(9.5f); // #844: the tinder and hunger checks ran the clock into the evening, when nobody works
             yield return Frames(5);
