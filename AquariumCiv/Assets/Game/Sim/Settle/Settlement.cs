@@ -82,7 +82,67 @@ namespace AquariumCiv.Sim.Settle
             placer = new Placer(this);
             cluster = new ClusterPlacer(this, placer);
             if (fresh) Found();
+            else Migrate();
             AssignHomes();
+        }
+
+        // ---------------- settle migrations (#862) ----------------
+        /// <summary>One step of a saved box's settlement up to <see cref="SettleState.Version"/>: a step only adds (lots are saved and never
+        /// re-placed, decisions.md 2026-10-29). #861 appends its church square here as the step to 3.</summary>
+        static readonly (int to, Action<Settlement> step)[] MigrationSteps =
+        {
+            (2, s => s.EnsurePlaza()), // #862 (B84.0): a town with a market hall and no plaza gets its plaza once
+        };
+
+        /// <summary>Run each migration step the saved settlement is older than, once, in order (B84.0's "a settle migration").</summary>
+        void Migrate()
+        {
+            foreach (var (to, step) in MigrationSteps)
+            {
+                if (St.version >= to) continue;
+                step(this);
+                St.version = to;
+            }
+            if (St.version < SettleState.Version) St.version = SettleState.Version;
+        }
+
+        /// <summary>#862: add one open lot of <paramref name="kind"/> (no economy building) where the round-1 placer finds room, unless one
+        /// stands already. Reusable by any "add a missing open lot once" step (#861's church square). Null when there is no room: nothing
+        /// else moves either way.</summary>
+        public Lot AddOpenLot(LotKind kind)
+        {
+            if (Has(kind)) return null;
+            var spec = Encyclopedia.Of(kind);
+            int id = St.nextLotId;
+            var site = new Lot
+            {
+                id = id, kind = kind, foundedMonth = S.month,
+                w = spec.wMin + (spec.wMax - spec.wMin) * Terrain.Hash3(Seed, id, 11),
+                d = spec.dMin + (spec.dMax - spec.dMin) * Terrain.Hash3(Seed, id, 12),
+            };
+            MarkProps();
+            if (!placer.Place(site, null)) return null; // the id is only taken when it stands (a failed try leaves no gap)
+            St.nextLotId++;
+            ClearWoodRound(site);
+            return site;
+        }
+
+        /// <summary>#862 (B84.0): does this box want its market plaza now? A standing market hall and no plaza yet. The plaza's ground is
+        /// laid out with the hall (village, pop 15), because by the time the box is a town the ground round the hall is all built on
+        /// (seeds 7, 11 and 1: no free spot within 1.4 u of the hall's door at year 60); it is drawn and used as the plaza, stalls and
+        /// all, once the box is a town (SimLayout, LifePlanner), which is when the spec has it appear.</summary>
+        public bool WantsPlaza() => S.era >= Era.Village && Has(LotKind.Market) && !Has(LotKind.Plaza);
+
+        /// <summary>#862 (B84.0): the market plaza, beside the market hall, when the hall gets its lot (also the migration of an older
+        /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
+        /// the green's rim and the planner shops there).</summary>
+        public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+
+        /// <summary>#862: the market plaza standing now, or null.</summary>
+        public Lot Plaza()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.Plaza && !l.retired) return l;
+            return null;
         }
 
         /// <summary>A new box, or a save from before placement (slots only): reserve the commons, find a spot for every
@@ -209,12 +269,14 @@ namespace AquariumCiv.Sim.Settle
         {
             if (S.era >= Era.Village)
                 foreach (var l in Lots) if (l.kind == LotKind.Camp) l.retired = true;
+            EnsurePlaza(); // #862 (B84.0): the town's market moves its stalls to a plaza of their own
             Outbuildings();
         }
 
         void Yearly()
         {
             ClearKeptOffWood(); // #865
+            EnsurePlaza(); // #862: no ground fitted the plaza: the land changes, try again once a year
             // Builds that found no lot try again once a year (the land changes: rings released, woods cut back).
             if (Waiting() > 0)
                 foreach (var b in S.buildings)
@@ -314,6 +376,7 @@ namespace AquariumCiv.Sim.Settle
             }
             if (lot == null) return false;
             ClearWoodRound(lot);
+            if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;
             if (answer != null) answer.lotId = lot.id;
@@ -750,7 +813,7 @@ namespace AquariumCiv.Sim.Settle
         static float WoodMarginOf(LotKind k)
         {
             float m = Encyclopedia.Of(k).woodMargin;
-            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well ? GatherWoodMargin : 0f;
+            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza ? GatherWoodMargin : 0f; // #862: the plaza too
         }
 
         /// <summary>#865: once a year, trees grown on a kept-off cell before the rule (an old box) are cleared, as at a church's raising.</summary>
@@ -828,6 +891,15 @@ namespace AquariumCiv.Sim.Settle
             foreach (var l in Lots)
                 if (l.kind == LotKind.Market && !l.retired) { x = l.doorX; z = l.doorZ; return; }
             x = Map.greenX; z = Map.greenZ;
+        }
+
+        /// <summary>#862 (B84.0): where the town shops: the plaza's middle once it stands, else the market's centre (<see cref="MarketCentre"/>).</summary>
+        public bool PlazaCentre(out float x, out float z)
+        {
+            var p = Plaza();
+            if (p == null) { MarketCentre(out x, out z); return false; }
+            x = p.x; z = p.z;
+            return true;
         }
 
         /// <summary>The homes (people live there) standing now.</summary>

@@ -364,7 +364,7 @@ namespace AquariumCiv.Life
                     return W(bakeryB != null ? PlaceOf(bakeryB) : p.home, ActivityKind.Knead, Prop.Loaves, Prop.Loaves, Store(Prop.Loaves), 0.25f);
                 case JobType.Stallholder:
                 {
-                    var site = !jb.IsNone ? jb : marketB != null ? PlaceOf(marketB) : gather;
+                    var site = PlazaStands ? Place.Land(PlaceKind.Plaza) : !jb.IsNone ? jb : marketB != null ? PlaceOf(marketB) : gather; // #862: behind the plaza's counters
                     w = W(site, ActivityKind.MindStall, Prop.Goods, Prop.Goods, site, 0.15f);
                     w.keepsRestDay = true;
                     return Fetch(w, windmillB != null ? PlaceOf(windmillB) : p.home);
@@ -414,7 +414,7 @@ namespace AquariumCiv.Life
             if (campHelp.HasValue) return campHelp.Value;
             w = W(p.home, ActivityKind.SweepStep, Prop.Broom, marketB != null ? Prop.Basket : Prop.Buckets, p.home, 0.3f);
             w.chores = true;
-            return Fetch(w, marketB != null ? PlaceOf(marketB) : WaterPlace);
+            return Fetch(w, marketB != null ? ShopPlace : WaterPlace); // #862: the shopping from the plaza once it stands
         }
 
         /// <summary>Where a sweeper sweeps the streets today: the door of one of the homes (hashed per person and day), so the

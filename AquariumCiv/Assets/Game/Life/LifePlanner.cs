@@ -558,7 +558,7 @@ namespace AquariumCiv.Life
             foreach (var f in farms) Slots(f, 1, era == Era.Camp ? 2 : 3, era == Era.Camp ? JobType.Gatherer : JobType.Farmer);
             if (lumberB != null) Slots(lumberB, 2, era == Era.Camp ? 1 : 2, era == Era.Camp ? CrowdSplitter : CrowdSawyer);
             if (windmillB != null) Slots(windmillB, 3, 1, CrowdMillhand);
-            if (marketB != null) Slots(marketB, 4, 2, JobType.Stallholder);
+            if (marketB != null) Slots(marketB, 4, StallholderSlots(), JobType.Stallholder); // #862: one more per plaza stall past the third
             if (tavernB != null) Slots(tavernB, 5, 1, CrowdServer);
             foreach (var w in workshops) Slots(w, 6, 2, JobType.Weaver);
             if (era == Era.Town) Slots(null, 7, sim.CrowdSweepers, JobType.Sweeper); // the sim's crowd sweepers (#60): 1 per 12 people

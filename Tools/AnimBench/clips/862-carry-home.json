@@ -1,0 +1,28 @@
+{
+  "name": "862-carry-home",
+  "notes": "#862 B84.d carrying it home, with the 1-in-3 meeting: the shopper walks home with the full basket on the arm (held lower, a heavier walk, the bob x 0.8), meets a neighbour, lifts the basket to show (x 100, 1 s) while the other leans in and nods, a word, then on to the home door (the tent stands in for the house). Every number [est] until the owner signs off the clip.",
+  "duration": 9.5, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.3, 0.1], "span": 1.4, "yaw": 28, "pitch": 30 },
+  "sheet": { "from": 0.2, "to": 9.3, "frames": 24, "columns": 6 },
+  "objects": [ { "id": "home", "kind": "tent", "pos": [0.85, 0.55] } ],
+  "dolls": [
+    { "id": "shopper", "seed": 8626, "prop": "FoodBasket", "slot": "Arms",
+      "timeline": [
+        { "t": 0, "dur": 2.4, "from": [-0.25, -0.2], "to": [0.2, 0.0], "style": "Stand", "pose": "CarryFull", "label": "the full basket" },
+        { "t": 2.4, "dur": 1.2, "pos": [0.2, 0.0], "face": [0.3, 0.02], "style": "Stand", "pose": "ShowBasket", "label": "look!" },
+        { "t": 3.6, "dur": 0.5, "pos": [0.2, 0.0], "face": [0.3, 0.02], "style": "Talk" },
+        { "t": 4.1, "dur": 0.3, "pos": [0.2, 0.0], "face": [0.3, 0.02], "style": "Stand", "pose": "NodOnce", "prop": "FoodBasket", "endBeat": true, "label": "a nod: off home" },
+        { "t": 4.4, "dur": 3.6, "from": [0.2, 0.0], "to": [0.78, 0.38], "style": "Stand", "pose": "CarryFull" },
+        { "t": 8.0, "pos": [0.78, 0.38], "face": [0.85, 0.55], "style": "Stand", "prop": "Basket", "endBeat": true, "label": "put away" }
+      ] },
+    { "id": "neighbour", "seed": 8627,
+      "timeline": [
+        { "t": 0, "dur": 2.4, "from": [0.6, 0.2], "to": [0.3, 0.02], "style": "Stand", "face": [0.2, 0] },
+        { "t": 2.4, "dur": 1.2, "pos": [0.3, 0.02], "face": [0.2, 0.0], "style": "Stand", "pose": "LeanInNod", "label": "leans in, nods" },
+        { "t": 3.6, "dur": 0.5, "pos": [0.3, 0.02], "face": [0.2, 0.0], "style": "Talk" },
+        { "t": 4.1, "dur": 0.3, "pos": [0.3, 0.02], "face": [0.2, 0.0], "style": "Stand", "pose": "NodOnce", "endBeat": true },
+        { "t": 4.4, "dur": 3.0, "from": [0.3, 0.02], "to": [-0.2, 0.3], "style": "Stand" },
+        { "t": 7.4, "pos": [-0.2, 0.3], "style": "Stand" }
+      ] }
+  ]
+}

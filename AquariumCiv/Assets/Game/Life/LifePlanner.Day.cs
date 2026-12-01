@@ -902,7 +902,8 @@ namespace AquariumCiv.Life
                 if (bcur != work.site || !work.fetchFirst) Move(ActivityKind.Walk, work.site, Math.Max(sh.start, bt + WalkHours(bcur, work.site)), Prop.None, TripType.HomeToWork);
 
                 if (p.mentor != null) CopyMaster(p, 7f, 9f); // a young apprentice still learns from the master first
-                WorkBlocks(p, d, work, sh.start, sh.lunch, 10, false);
+                if (!(MorningShopper(p, d, work) && MorningWithShopping(p, d, work, sh))) // #862 (B84.1): the home's morning shopper
+                    WorkBlocks(p, d, work, sh.start, sh.lunch, 10, false);
                 bool nap = p.hints.napChance > 0f && R(k, day, 4) < p.hints.napChance; // the lazy, after lunch
                 // After lunch they walk to the afternoon's work: a role holder's morning duty (the master builder at the
                 // mill) may differ from the job they go back to (sweeping the streets, #109).
@@ -929,7 +930,7 @@ namespace AquariumCiv.Life
             if (HomeChoreTurn(p, d, 6.7f, 8.5f, 5) < 8.5f - 0.01f) At(ActivityKind.Indoors, 8.5f, p.home); // #208: housemates take turns
             if (churchB != null) At(ActivityKind.Listen, 10.5f, PlaceOf(churchB), Prop.None, default, TripType.Errand); // the service
             else At(ActivityKind.Chat, 10.5f, gather, Prop.None, Ref(p.friend), TripType.HomeToGreen);
-            if (marketB != null && R(k, day, 6) < 0.5f) { At(ActivityKind.Shop, 11.5f, PlaceOf(marketB), Prop.Basket, default, TripType.HomeToMarket); }
+            if (marketB != null) RestDayShopping(p, d); // #862: to the plaza once it stands, and the goods home after
             At(ActivityKind.SitOut, 12f, gather);
             At(ActivityKind.Eat, 12.9f, MealPlace(p, d), Prop.None, Ref(p.partner));
             if (p.hints.napChance > 0f && R(k, day, 7) < p.hints.napChance) At(ActivityKind.Nap, 14.5f, gather);

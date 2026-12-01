@@ -133,6 +133,9 @@ namespace AquariumCiv.Life
         /// <summary>Sign-off 2026-11-14: the camp's hide rack (index -1 = where someone stands to scrape, 1 = the rack's middle;
         /// LifePlanner.HideFrame). Appended last.</summary>
         HideRack,
+        /// <summary>#862 (B84.0): the town's market plaza (land; its middle, or its open side's door for a walk's end; the market's centre
+        /// while no plaza stands). Appended last.</summary>
+        Plaza,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

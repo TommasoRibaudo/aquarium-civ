@@ -41,6 +41,10 @@ namespace AquariumCiv.Sim.Settle
     {
         public static readonly KindSpec[] Specs = Build();
 
+        /// <summary>#862 (B84.0) [est]: the plaza's size (across its open front, back from it), its slope limit, and the band of distance
+        /// from the green's middle its centre keeps (off the green, near the town's centre).</summary>
+        public const float PlazaW = 0.72f, PlazaD = 0.62f, PlazaMaxSlope = 0.3f, PlazaGreenMin = 0.6f, PlazaGreenMax = 1.2f;
+
         public static KindSpec Of(LotKind k) => Specs[(int)k];
         public static bool IsHome(LotKind k) => Of(k).home;
 
@@ -162,9 +166,18 @@ namespace AquariumCiv.Sim.Settle
             dyer.nearKinds = new[] { LotKind.Watermill, LotKind.Dyer, LotKind.Smithy };
             dyer.W(Term.Water, 1.3f).W(Term.Edge, 0.6f).W(Term.NearKind, 0.7f).W(Term.Access, 0.8f).W(Term.Slope, 0.6f).W(Term.Nudge, 4.0f);
 
+            // #862 (B84.0): shops face the market plaza, no longer the green's rim (the square is the town's gathering place, B83);
+            // without a plaza they stand near the market hall, off the green.
             var stall = S(LotKind.Shop, 0.36f, 0.4f, 0.34f, 0.38f);
-            stall.home = true; stall.greenNear = 0.2f; stall.greenFar = 0.5f; stall.nearKinds = new[] { LotKind.Market };
-            stall.W(Term.Green, 1.5f).W(Term.Busy, 1.0f).W(Term.NearKind, 0.8f).W(Term.Access, 0.6f);
+            stall.home = true; stall.greenNear = 0.55f; stall.greenFar = 1.3f; stall.nearKinds = new[] { LotKind.Plaza, LotKind.Market };
+            stall.W(Term.NearKind, 2.0f).W(Term.Green, 0.8f).W(Term.Busy, 1.0f).W(Term.Access, 0.6f).W(Term.Slope, 0.4f);
+
+            // #862 (B84.0): the market plaza: an open square beside the market hall's door, off the green, flat. Placed by
+            // Settlement.EnsurePlaza (Placer: candidates round the hall only), never for an economy building.
+            var plaza = S(LotKind.Plaza, PlazaW, PlazaW, PlazaD, PlazaD);
+            plaza.maxSlope = PlazaMaxSlope; plaza.trips = TripGroup.Gathering; plaza.greenNear = PlazaGreenMin; plaza.greenFar = PlazaGreenMax;
+            plaza.nearKinds = new[] { LotKind.Market };
+            plaza.W(Term.NearKind, 2.5f).W(Term.Green, 1.0f).W(Term.Slope, 0.8f).W(Term.Access, 1.0f).W(Term.Forest, 0.6f);
 
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);

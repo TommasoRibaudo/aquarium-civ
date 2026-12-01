@@ -14,6 +14,9 @@ namespace AquariumCiv.Sim.Settle
         Outbuilding,
         Pasture, Orchard, Jetty, Quarry, Kiln, TimberYard,
         Bakery,
+        /// <summary>#862 (B84.0): the town's market plaza, an open square beside the market hall where the stalls stand. No economy
+        /// building (buildingId 0); it claims its cells so homes and fields go round it. Appended last so the saved ints stay.</summary>
+        Plaza,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
@@ -91,7 +94,9 @@ namespace AquariumCiv.Sim.Settle
     [Serializable]
     public class SettleState
     {
-        public const int Version = 1;
+        /// <summary>1: placement (2026-10-29). 2 (#862): a town with a market hall gets its plaza once on load (<see cref="Settlement"/>'s
+        /// migration steps, which only add).</summary>
+        public const int Version = 2;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset

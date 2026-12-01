@@ -67,8 +67,10 @@ namespace AquariumCiv.View.Tests
                 Assert.IsTrue(Draw(k, Era.Town).lamps.Any(l => l.x > 0.5f && l.x < 1.5f), $"{k} has lamp windows");
         }
 
+        /// <summary>#862 (B84.0): a town's stalls stand round its market plaza (3 to 5, counters facing in, the open side free), none on the
+        /// green; a town whose hall found no room for a plaza keeps them on the green's square as before (#34).</summary>
         [Test]
-        public void TownWithAMarket_HasStallsOnTheSquare()
+        public void TownWithAMarket_HasStallsOnItsPlaza()
         {
             var cfg = new SimConfig();
             var sim = new SimCore(cfg, SimCore.NewWorld(20261029, cfg));
@@ -79,11 +81,28 @@ namespace AquariumCiv.View.Tests
             SimLayout.Fill(L, sim);
             var green = new Vector2(sim.Settlement.GreenX, sim.Settlement.GreenZ);
             var stalls = L.pieces.Where(p => p.kind == PieceKind.Stall).ToList();
-            Assert.That(stalls.Count, Is.InRange(1, SimLayout.TownStalls));
-            foreach (var s in stalls)
+            var plaza = sim.Settlement.Plaza();
+            if (plaza == null)
             {
-                Assert.AreEqual(Era.Town, s.era);
-                Assert.Less(Vector2.Distance(s.Pos, green), SiteMap.GreenR, "on the square");
+                Assert.That(stalls.Count, Is.InRange(1, SimLayout.TownStalls));
+                foreach (var s in stalls) Assert.Less(Vector2.Distance(s.Pos, green), SiteMap.GreenR, "no plaza: on the square");
+            }
+            else
+            {
+                Assert.AreEqual(SimLayout.StallsFor(sim.State.population), stalls.Count, "3 to 5 stalls on the plaza");
+                var c = new Vector2(plaza.x, plaza.z);
+                plaza.Front(out float fx, out float fz);
+                var open = new Vector2(fx, fz);
+                foreach (var s in stalls)
+                {
+                    Assert.AreEqual(Era.Town, s.era);
+                    Assert.Greater(Vector2.Distance(s.Pos, green), SiteMap.GreenR, "no stall on the green");
+                    Assert.Less(Vector2.Distance(s.Pos, c), 0.5f * Mathf.Sqrt(plaza.w * plaza.w + plaza.d * plaza.d), "on the plaza");
+                    var front = new Vector2(-Mathf.Sin(s.yaw * Mathf.Deg2Rad), -Mathf.Cos(s.yaw * Mathf.Deg2Rad));
+                    Assert.Greater(Vector2.Dot(front, c - s.Pos), 0f, "the counter faces in");
+                    Assert.Less(Vector2.Dot(s.Pos - c, open), plaza.d * 0.5f - 0.08f, "the open side is free of stalls");
+                }
+                Assert.IsTrue(L.clearings.Any(k => k.kind == ClearingKind.Cobble && Vector2.Distance(k.centre, c) < 0.01f), "the plaza's cobbled middle");
             }
             Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Cobble), "the square is cobbled");
 

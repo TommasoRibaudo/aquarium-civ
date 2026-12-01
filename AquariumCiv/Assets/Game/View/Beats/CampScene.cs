@@ -328,6 +328,19 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #862 the market plaza (View/Beats/MarketScenes.cs, View/CampLife.Market.cs). Appended: keep these last.
+        /// <summary>B84.a: a stallholder carries the crate out and sets out the goods (morning).</summary>
+        StallSetOut,
+        /// <summary>B84.a: the same backwards at 16 h: the goods into the crate, the crate to the hall.</summary>
+        StallPackUp,
+        /// <summary>B84.b: a shopper looks over the goods at a stall or two.</summary>
+        StallBrowse,
+        /// <summary>B84.c: a buy (point, hand over, pay, into the basket, a nod each; 1 in 4 haggled first).</summary>
+        StallBuy,
+        /// <summary>B84.d: the shopping carried home (1 trip in 3 shown to someone met on the way).</summary>
+        ShopCarry,
+        /// <summary>B84.e: kids hang about the fruit stall; one reaches and is shooed off, or given one to share.</summary>
+        StallKids,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

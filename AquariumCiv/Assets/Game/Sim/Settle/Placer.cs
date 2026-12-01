@@ -12,7 +12,7 @@ namespace AquariumCiv.Sim.Settle
         public string reject;
         public float score;               // Σ wᵢ·fᵢ (only meaningful when valid)
         public int yard;                  // ClusterPlacer: joins this yard (> 0), founds one (-2), a lone house (-3), none (0)
-        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 green ring, 6 infill, 9 row, 10 join, 11 found
+        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862)
     }
 
     /// <summary>
@@ -69,7 +69,7 @@ namespace AquariumCiv.Sim.Settle
             foreach (int i in order)
             {
                 var c = cands[i];
-                if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, site.kind == LotKind.Shop))
+                if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, false)) // #862: no lot takes the green any more (shops face the plaza)
                 {
                     if (relaxed && spec.woodMargin > 0f)
                     {   // #769: no clear ground to be had: the trees round it are cleared as it is built
@@ -88,16 +88,26 @@ namespace AquariumCiv.Sim.Settle
         {
             var map = w.Map;
             float lw = site.w, ld = site.d;
+            if (site.kind == LotKind.Plaza)
+            {
+                PlazaCandidates(lw, ld, into);
+                return;
+            }
             if (site.kind == LotKind.Shop)
             {
-                // Market stalls harden into shops: on the green's rim, facing in (encroachment, research 08 §1.2).
-                for (int a = 0; a < 32; a++)
+                // Market stalls harden into shops (research 08 §1.2). #862 (B84.0): round the market plaza, facing it; the green's rim
+                // is no longer offered (the square is the town's gathering place). The frontage below is the fallback.
+                foreach (var o in w.Lots)
                 {
-                    float ang = a / 32f * MathF.PI * 2f, r = SiteMap.GreenR - ld / 2f + 0.06f;
-                    float x = map.greenX + MathF.Cos(ang) * r, z = map.greenZ + MathF.Sin(ang) * r;
-                    into.Add(Facing(x, z, map.greenX, map.greenZ, lw, ld, 5));
+                    if (o.retired || o.kind != LotKind.Plaza) continue;
+                    float r0 = 0.5f * MathF.Sqrt(o.w * o.w + o.d * o.d) + ld / 2f + Gap;
+                    for (int a = 0; a < 24; a++)
+                        for (float r = r0 - 0.08f; r <= r0 + 0.17f; r += 0.08f)
+                        {
+                            float ang = a / 24f * MathF.PI * 2f;
+                            into.Add(Facing(o.x + MathF.Cos(ang) * r, o.z + MathF.Sin(ang) * r, o.x, o.z, lw, ld, 5));
+                        }
                 }
-                return;
             }
 
             // A: frontage along the network (both sides of every edge cell, at a setback, facing it).
@@ -228,6 +238,73 @@ namespace AquariumCiv.Sim.Settle
                 }
         }
 
+        /// <summary>#862 (B84.0): spots for the market plaza: beside each standing market hall (its front in line with the hall's, so the
+        /// hall is one side of it), in front of it to either side, and on rings round its door facing it; only those whose centre lies
+        /// <see cref="Encyclopedia.PlazaGreenMin"/>–<see cref="Encyclopedia.PlazaGreenMax"/> from the green's middle.</summary>
+        void PlazaCandidates(float lw, float ld, List<Candidate> into)
+        {
+            var map = w.Map;
+            void Add(Candidate c)
+            {
+                float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
+                if (dg >= Encyclopedia.PlazaGreenMin && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+            }
+            foreach (var m in w.Lots)
+            {
+                if (m.retired || m.kind != LotKind.Market) continue;
+                m.Front(out float fx, out float fz);
+                float rx = -fz, rz = fx;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // beside: fronts in line, the hall's side wall the plaza's side
+                    float side = m.w / 2f + Gap + lw / 2f;
+                    for (float back = -0.1f; back <= 0.101f; back += 0.05f)
+                    {
+                        float bx = m.x + rx * side * s - fx * ((ld - m.d) / 2f + back), bz = m.z + rz * side * s - fz * ((ld - m.d) / 2f + back);
+                        Add(new Candidate { x = bx, z = bz, yaw = m.yaw, w = lw, d = ld, source = 12 });
+                        // turned a quarter: its open side toward the hall's front path
+                        Add(new Candidate { x = bx, z = bz, yaw = m.yaw + 90f * s, w = ld, d = lw, source = 12 });
+                    }
+                    // in front, off to one side of the door's path, facing across it
+                    for (float o = 0.35f; o <= 0.75f; o += 0.1f)
+                    {
+                        float cx = m.doorX + rx * s * o + fx * (ld / 2f + 0.05f), cz = m.doorZ + rz * s * o + fz * (ld / 2f + 0.05f);
+                        var c = Facing(cx, cz, m.doorX, m.doorZ, lw, ld, 12);
+                        Add(c);
+                    }
+                }
+                // rings round the door, facing it
+                for (int a = 0; a < 24; a++)
+                    for (float r = 0.5f; r <= 1.0f; r += 0.1f)
+                    {
+                        float ang = a / 24f * MathF.PI * 2f;
+                        Add(Facing(m.doorX + MathF.Cos(ang) * r, m.doorZ + MathF.Sin(ang) * r, m.doorX, m.doorZ, lw, ld, 12));
+                    }
+                // a grown town is full round its hall: any free ground near it, its open side to the nearest way, at full size or a
+                // little smaller (B84.0 "about 0.7 x 0.6"), the score keeps it close to the hall
+                for (float gz = -PlazaSearch; gz <= PlazaSearch + 1e-3f; gz += 0.1f)
+                    for (float gx = -PlazaSearch; gx <= PlazaSearch + 1e-3f; gx += 0.1f)
+                    {
+                        if (gx * gx + gz * gz > PlazaSearch * PlazaSearch) continue;
+                        float x = m.doorX + gx, z = m.doorZ + gz;
+                        float dg = Terrain.Dist(x, z, map.greenX, map.greenZ);
+                        if (dg < Encyclopedia.PlazaGreenMin || dg > Encyclopedia.PlazaGreenMax) continue;
+                        int near = NearestNetwork(x, z);
+                        float tx = near >= 0 ? SiteMap.CXc(near) : m.doorX, tz = near >= 0 ? SiteMap.CZc(near) : m.doorZ;
+                        for (int size = 0; size < 2; size++)
+                        {
+                            float sw = size == 0 ? lw : lw * PlazaSmall, sd = size == 0 ? ld : ld * PlazaSmall;
+                            var c = Facing(x, z, tx, tz, sw, sd, 12);
+                            into.Add(c);
+                            into.Add(new Candidate { x = x, z = z, yaw = c.yaw + 90f, w = sd, d = sw, source = 12 });
+                        }
+                    }
+            }
+        }
+
+        /// <summary>#862 [est]: how far from the hall's door the plaza looks for free ground, and the smaller plaza's share of the full size.</summary>
+        public const float PlazaSearch = 1.4f, PlazaSmall = 0.85f;
+
         int NearestNetwork(float x, float z)
         {
             int best = -1; float bd = float.MaxValue;
@@ -347,7 +424,7 @@ namespace AquariumCiv.Sim.Settle
                 if (map.CommonsAt(k) || map.YardAt(k)) return "commons";
                 if (map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
                 if (map.lot[k] != 0) return "lot";
-                if (map.Green(k) && site.kind != LotKind.Shop) return "green";
+                if (map.Green(k)) return "green"; // #862 (B84.0): shops too, now
                 if (map.Laid(k) || map.tier[k] >= PathNet.PathTier) return "path";
                 if (map.Rock(k)) return "rock";
                 slope += map.slope[k];

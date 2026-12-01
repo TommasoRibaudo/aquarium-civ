@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u); // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u); // #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -428,6 +428,7 @@ namespace AquariumCiv.View
             foreach (var a in acts)
                 if (byKey.TryGetValue(a.who.Key, out var sc3) && IsVillageUse(sc3.use) && sc3 != forced && HeldElsewhere(a)) { int m = sc3.IndexOf(a.who.Key); if (m >= 0) sc3.parts[m].Clear(); }
             Index();
+            KeepMarket(acts, time); // #862: the stalls' day and a browse's buy, cheats too
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
@@ -447,6 +448,7 @@ namespace AquariumCiv.View
                 if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
                 triedAt[u] = clock; return true;
             }
+            if (town && TryMarket(acts, time, h)) return; // #862: the market plaza (B84.a-e)
             // B57.c: the harvest dance, the last harvest day (calendar month 10 [est]), late afternoon
             if (cal == 10 && h >= 15f && h < 17f && Go(CampUse.HarvestDance, 1f, 0) && Tried(CampUse.HarvestDance, TryHarvestDance(acts, time, false))) return;
             // B58.c: kids at the bakery door in the morning, after breakfast (often)
@@ -1033,6 +1035,7 @@ namespace AquariumCiv.View
                 CampUse.StatueSit => TryStatueSit(acts, time, true),
                 CampUse.StatueNod => TryStatueNod(acts, time, true),
                 CampUse.StatueSweep => TryStatueSweep(acts, time, true),
+                _ when IsMarketUse(use) => ForceMarket(use), // #862
                 _ => "not a village use: " + use,
             };
             return r ?? use + ": started (" + VillageCast() + ")";
@@ -1287,6 +1290,7 @@ namespace AquariumCiv.View
             {
                 if (!IsVillageUse(s.use)) continue;
                 float u = time - s.t0;
+                if (IsMarketUse(s.use)) { DrawMarket(root, material, ref used, s, u, G3, V, Hand); continue; } // #862
                 switch (s.use)
                 {
                     case CampUse.Scarecrow:

@@ -22,6 +22,11 @@ namespace AquariumCiv.Sim
     public static class TownStalls
     {
         public const int MaxLevel = 3;
+
+        /// <summary>#862 (B84.0) [est]: the plaza's stalls: <see cref="BaseStalls"/>, one more at <see cref="FourthAt"/> people and one more at
+        /// <see cref="FifthAt"/> (3 to 5). Each stall past the third brings one more stallholder (B84.1).</summary>
+        public const int BaseStalls = 3, FourthAt = 34, FifthAt = 46;
+        public static int PlazaStalls(int population) => BaseStalls + (population >= FourthAt ? 1 : 0) + (population >= FifthAt ? 1 : 0);
         /// <summary>Food per head at which the stalls are full (the sim's cap is 20 + 6 a head; a town sits well below it) and wood at which the goods are heaped.</summary>
         public const float FullFoodPerHead = 4f, FullWood = 300f;
 

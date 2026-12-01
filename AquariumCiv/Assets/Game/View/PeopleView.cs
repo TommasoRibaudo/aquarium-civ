@@ -1374,6 +1374,9 @@ namespace AquariumCiv.View
         public bool AtFlames(int key) => dolls.TryGetValue(key, out var d) && d.atFlames;
 
         /// <summary>Where in the place this person stands (rule 6: one doll per slot) and what they face there.</summary>
+        /// <summary>#862: the town's market plaza standing now (null: none, or no settlement).</summary>
+        AquariumCiv.Sim.Settle.Lot PlazaLot() => plannerSim != null && plannerSim.Settlement != null ? plannerSim.Settlement.Plaza() : null;
+
         Vector2 SlotSpot(Doll d, PersonActivity a, Vector2 spot, out Vector2? face)
         {
             face = null;
@@ -1417,6 +1420,24 @@ namespace AquariumCiv.View
                     float ang = Mathf.Atan2(toCam.y, toCam.x) + off;
                     face = spot;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * PrayR;
+                }
+                case PlaceKind.Plaza: // #862 (B84.0): the stallholders behind their counters, the shoppers inside the U looking at the goods
+                {
+                    var plz = PlazaLot();
+                    if (plz == null) goto case PlaceKind.Market;
+                    var stalls = SimLayout.PlazaStallSpots(plz, AquariumCiv.Sim.TownStalls.PlazaStalls(plannerSim.State.population));
+                    var stl = stalls[Mathf.Abs(a.slot) % stalls.Count];
+                    var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
+                    if (a.kind == ActivityKind.MindStall)
+                    {
+                        face = stl.at + front;
+                        return stl.at - front * MarketScenes.BehindCounter;
+                    }
+                    // a shopper: before a counter (the stall for this slot), a little to one side when two share it
+                    int row = Mathf.Abs(a.slot) / stalls.Count;
+                    var side = new Vector2(-front.y, front.x);
+                    face = stl.at;
+                    return stl.at + front * (MarketScenes.BeforeCounter + row * 0.06f) + side * ((row & 1) == 1 ? 0.07f : 0f);
                 }
                 case PlaceKind.Relic:
                 case PlaceKind.Prop: // #371: round the thing a choice left, the same ring

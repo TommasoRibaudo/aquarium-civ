@@ -252,6 +252,13 @@ namespace AquariumCiv.Life
                 case PlaceKind.Market:
                     st.MarketCentre(out x, out z);
                     return true;
+                case PlaceKind.Plaza: // #862: the plaza's middle (a walk ends at its open side), else the market's centre
+                {
+                    var pl = st.Plaza();
+                    if (pl == null) { st.MarketCentre(out x, out z); return true; }
+                    if (door) { x = pl.doorX; z = pl.doorZ; } else { x = pl.x; z = pl.z; }
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;

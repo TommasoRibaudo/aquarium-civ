@@ -381,6 +381,15 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
+                    case LotKind.Plaza: // #862 (B84.0): packed earth, a cobbled middle, the stalls round three sides facing in
+                    {
+                        if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town
+                        var c = new Vector2(l.x, l.z);
+                        L.Clearing(c, Mathf.Min(l.w, l.d) * 0.5f, ClearingKind.Dirt);
+                        L.Clearing(c, Mathf.Min(l.w, l.d) * PlazaCobble, ClearingKind.Cobble);
+                        PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
+                        break;
+                    }
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -416,7 +425,7 @@ namespace AquariumCiv.View
             }
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
-            if (greenEra == Era.Town) MarketStalls(L, st, green, seed);
+            if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
 
             // ---- dug channels: canal cells joined to their canal or pond neighbours ----
             for (int c = 0; c < SiteMap.N; c++)
@@ -531,8 +540,55 @@ namespace AquariumCiv.View
         static readonly List<Yard> NoYards = new();
         static readonly List<Feature> NoFeatures = new();
 
-        /// <summary>Stalls the town's square holds (#34).</summary>
+        /// <summary>Stalls the town's square holds (#34); #862: the plaza's first three.</summary>
         public const int TownStalls = 3;
+
+        /// <summary>#862: the cobbled middle's radius as a share of the plaza's shorter side.</summary>
+        public const float PlazaCobble = 0.3f;
+        /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
+        public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
+
+        /// <summary>#862 (B84.0): stalls a plaza holds at this population (Sim.TownStalls.PlazaStalls: 3 to 5).</summary>
+        public static int StallsFor(int population) => AquariumCiv.Sim.TownStalls.PlazaStalls(population);
+
+        /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
+        /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter
+        /// is 0.26 u across, Pieces.MarketStall). Each counter faces the middle. World (position, yaw, width).</summary>
+        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
+        {
+            var r = new List<(Vector2, float, float)>();
+            n = Mathf.Clamp(n, 1, 5);
+            float hw = plaza.w * 0.5f, hd = plaza.d * 0.5f;
+            float sx = hw - StallD * 0.5f - StallInset, bz = hd - StallD * 0.5f - StallInset;
+            var local = new List<Vector2>();
+            int perSide = n >= 5 ? 2 : n >= 2 ? 1 : 0, back = n - 2 * perSide;
+            if (n == 2) { perSide = 0; back = 2; }
+            for (int k = 0; k < perSide; k++) local.Add(new Vector2(-sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            for (int i = 0; i < back; i++) local.Add(new Vector2((i - (back - 1) * 0.5f) * 0.3f, bz));
+            for (int k = 0; k < perSide; k++) local.Add(new Vector2(sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
+            var c = new Vector2(plaza.x, plaza.z);
+            foreach (var p in local)
+            {
+                var wp = rot * new Vector3(p.x, 0f, p.y);
+                var at = c + new Vector2(wp.x, wp.z);
+                // the counter faces straight across the plaza (its own wall's normal), not the exact middle
+                var inward = rot * new Vector3(Mathf.Abs(p.x) > hw * 0.6f ? -Mathf.Sign(p.x) : 0f, 0f, Mathf.Abs(p.x) > hw * 0.6f ? 0f : -1f);
+                r.Add((at, Face(at, at + new Vector2(inward.x, inward.z)), StallW));
+            }
+            return r;
+        }
+
+        /// <summary>#862 (B84.0): the plaza's stalls, counters facing in (the customer side, local −z, toward the middle).</summary>
+        static void PlazaStalls(BoxLayout L, Lot plaza, int n, int seed)
+        {
+            int placed = 0;
+            foreach (var (at, yaw, w) in PlazaStallSpots(plaza, n))
+            {
+                L.Add(PieceKind.Stall, at.x, at.y, yaw, w, StallD, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
+                placed++;
+            }
+        }
 
         /// <summary>
         /// The town's busiest main path (user 2026-10-30, #90: cobbles only on the busiest path, not every main path): of
