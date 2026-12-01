@@ -130,7 +130,9 @@ namespace AquariumCiv.View.PlayTests
             if (!Sim.NestStands) Assert.IsFalse(nv.NestShown, "no nest before one is built");
             int bush = Sim.DebugNestPlace();
             Assert.GreaterOrEqual(bush, 0, "a nest in a thicket");
-            yield return Until(() => nv.BirdShown, 10f, "nv.BirdShown");
+            // the new thicket's bird sign plays first (BushView, 12.6 s) and the nest bird waits for it (NestView.StepBird): the old silent
+            // 10 s ran out and the next wait absorbed it
+            yield return Until(() => nv.BirdShown, 10f + BushView.SignSeconds, "nv.BirdShown (after the bush's sign)");
             Debug.Log("[FishNest] " + NestView.DebugLook());
             yield return Until(() => nv.TripsDone >= 1, 10f, "nv.TripsDone >= 1");
             Assert.That(nv.NestGrowth, Is.EqualTo(0.6f).Within(0.01f), "the first twig: 0.6");
