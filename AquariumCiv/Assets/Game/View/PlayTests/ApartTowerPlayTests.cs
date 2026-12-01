@@ -171,10 +171,11 @@ namespace AquariumCiv.View.PlayTests
             int most = 0;
             try
             {
-                // #831: the people apart light the lamp 18:12-19:06 and the ladder is theirs then (ApartGroupsView.LightWalk..LightDone):
-                // the townsfolk climb after it, until they go home to bed. Watch the whole evening.
+                // #831: a tower evening runs from the chore's end (17:54) to bed (LifePlanner OtherEvening), and while the people apart
+                // light the lamp (18:12-19:06, ApartGroupsView.LightWalk..LightDone) the ladder is theirs: the townsfolk climb before
+                // and after it. Watch the whole evening, not only the lighting.
                 float mostAt = 19.3f;
-                yield return RunHours(18.2f, 21f, h => { pv.TowerClimbers(up); if (up.Count > most) { most = up.Count; mostAt = h; } }, speed: 3f, budget: 60f);
+                yield return RunHours(17.8f, 21f, h => { pv.TowerClimbers(up); if (up.Count > most) { most = up.Count; mostAt = h; } }, speed: 3f, budget: 60f);
                 Debug.Log($"[tower] most townsfolk up the tower at once: {most}, at {mostAt:0.00}");
                 PeopleView.DebugSetHour(mostAt);
                 yield return Frames(3);

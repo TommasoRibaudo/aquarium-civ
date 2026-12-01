@@ -74,6 +74,7 @@ namespace AquariumCiv.View.PlayTests
                 pv.timeScale = 3f;
                 yield return Until(() => bv.SignsPlayed > 0, 10f, "bv.SignsPlayed > 0");
                 Assert.AreEqual(1, bv.SignsPlayed, "the sign started");
+                Debug.Log("[bush] at the sign: " + string.Join(" | ", System.Linq.Enumerable.Select(pv.Activities, a => $"{a.who} {a.kind}/{a.source} at {a.place.kind}#{a.place.index} moving {a.moving}")));
                 Assert.AreEqual(first, bv.BirdCell);
                 Assert.IsFalse(bv.LastPointer.IsNone, "someone near enough to point");
                 bool looked = false, pointed = false, landed = false, shot = false;

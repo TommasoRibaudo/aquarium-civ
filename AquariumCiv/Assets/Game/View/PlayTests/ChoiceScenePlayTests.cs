@@ -47,6 +47,10 @@ namespace AquariumCiv.View.PlayTests
             SimLayoutSource.DebugSkipYears(8f);
             yield return null;
             Sim.CleanAll();
+            // the eight years' ceremonies wait for the Keeper: each open would play one (about 40 s) before any choice. Read as cards.
+            foreach (var m in Sim.WaitingMoments()) Sim.DebugCardMoment(m.entryId);
+            foreach (var m in Sim.PlayingMoments()) Sim.FinishMoment(m.id, true);
+            Debug.Log("[753] the camp's moments: " + Sim.MomentQueueStatus());
             yield return Frames(3);
         }
 
@@ -118,16 +122,22 @@ namespace AquariumCiv.View.PlayTests
             Assert.Greater(Choice.HaloAlpha(1), 0.5f, when + ": a halo on the second");
         }
 
-        /// <summary>Everyone the scene pinned stands within <paramref name="tol"/> of their spot (box units), with what they do when not.</summary>
+        /// <summary>#753: what the player sees of the cast: everyone the scene pinned stands within <paramref name="tol"/> of their spot
+        /// (box units; the float slack is the box-to-world round trip), or is still walking in to it (the view's
+        /// <see cref="ChoiceSceneView.SettleMaxSeconds"/>: a doll held up on the way never hides its side). At least one stands on a spot.</summary>
         static void AssertOnSpots(PeopleView pv, string when, float tol)
         {
+            int standing = 0;
             foreach (var p in Choice.Stage.Pins())
             {
                 Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at), when + ": " + p.who + " is out");
                 var act = pv.Activities.FirstOrDefault(a => a.who == p.who);
-                Assert.Less((at - new Vector2(p.x, p.z)).magnitude, tol, when + ": " + p.who + " stands on their spot"
+                float off = (at - new Vector2(p.x, p.z)).magnitude;
+                if (off <= tol + 1e-3f) { standing++; continue; }
+                Assert.IsTrue(act.moving && pv.IsWalking(p.who), when + ": " + p.who + $" stands on their spot ({off:0.000} off) or walks in to it"
                     + $" (doing {act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, enRoute {act.enRoute}, walking {pv.IsWalking(p.who)}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}), pins {pv.PinCount}, hour {pv.ViewHour:0.00})");
             }
+            Assert.Greater(standing, 0, when + ": someone stands on their spot");
         }
 
         /// <summary>Both choices on screen, clearly apart (more than two 44 pt targets between them) and above the bar.</summary>
