@@ -121,8 +121,11 @@ namespace AquariumCiv.View
             HideGhost();
             box.Refresh();
             GameClock.Instance?.Save();
-            hud?.SetHand(GameHud.KitTool.None);
-            if (!keepers) hud?.Toast(sim.SeedsInPouch > 0 ? $"The seed is in the ground. It will grow into a tree. {sim.SeedsInPouch} more in the life jar." : "The seed is in the ground. It will grow into a tree.", 4f);
+            // #855 (feedback: with more seeds waiting, let me place the next straight away): an earned seed with more in the pouch keeps
+            // the next in hand; the last one, or the Keeper's tree, puts the hand down
+            int left = keepers ? 0 : sim.SeedsInPouch;
+            if (left <= 0) hud?.SetHand(GameHud.KitTool.None);
+            if (!keepers) hud?.Toast(left > 0 ? $"The seed is in the ground. {(left == 1 ? "1 more seed" : left + " more seeds")} in hand: tap where the next one goes." : "The seed is in the ground. It will grow into a tree.", 4f);
             else hud?.Toast(shifted ? "The seed went in a little way from the glass, where a tree has room. Mist it, and keep its weeds back." : "The seed is in the ground. Mist it, and keep its weeds back.", 4f);
             var pv = PeopleView.Find();
             if (pv != null && pv.Planner != null) pv.Planner.ReactAt(AquariumCiv.Life.KeeperGesture.Rain, pv.Now, x, z, 1.4f);

@@ -14,6 +14,9 @@ namespace AquariumCiv.View
         const int Sides = 32, RingQueue = 3005;
         /// <summary>Inside clear, the bright line, outside clear (box units), how far over the ground, and how long it takes to fade (real seconds).</summary>
         const float Inner = 0.075f, Mid = 0.125f, Outer = 0.18f, Lift = 0.025f, FadeSeconds = 0.18f, Peak = 0.8f;
+        /// <summary>#849 (feedback: the ring showed only its near half): the depth-tested far half sits this much higher than the near one, so
+        /// grass tufts and a slope don't cut it; a doll's body (taller) still hides it.</summary>
+        const float FarLift = 0.045f;
 
         GameObject go, back;
         Mesh mesh, backMesh;
@@ -66,6 +69,7 @@ namespace AquariumCiv.View
             block = new MaterialPropertyBlock();
             back = new GameObject("SpeakerRing (far half)") { hideFlags = HideFlags.DontSave };
             back.transform.SetParent(go.transform, false);
+            back.transform.localPosition = new Vector3(0f, FarLift, 0f); // #849: over the grass and small slopes, still under the body
             backMesh = RingMesh("SpeakerRingFar", Inner, Mid, Outer, new Color(1f, 0.95f, 0.78f), Peak, Mathf.PI);
             back.AddComponent<MeshFilter>().sharedMesh = backMesh;
             backRenderer = back.AddComponent<MeshRenderer>();

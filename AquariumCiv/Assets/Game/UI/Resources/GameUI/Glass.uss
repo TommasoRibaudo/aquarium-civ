@@ -161,8 +161,8 @@
 
 .kg-pin {
     height: var(--drawn); max-width: 605px; margin: 0; padding: 0 38.5px 0 2.75px; flex-direction: row; align-items: center; flex-shrink: 1;
-    border-width: var(--hairline); border-color: var(--edge); border-radius: var(--radius-pin);
-    background-color: var(--flat-tint);
+    border-width: 0; border-radius: var(--radius-pin);
+    background-color: rgba(0, 0, 0, 0);
     transition: scale 80ms ease-out;
 }
 .kg-pin:active { scale: 0.97 0.97; }
@@ -174,10 +174,24 @@
 }
 .kg-stories {
     height: var(--drawn); margin: 0 0 0 auto; padding: 0 38.5px 0 33px; flex-direction: row; align-items: center; flex-shrink: 0;
-    border-width: var(--hairline); border-color: var(--edge); border-radius: var(--radius-pin);
-    background-color: var(--flat-tint);
+    border-width: 0; border-radius: var(--radius-pin);
+    background-color: rgba(0, 0, 0, 0);
     transition: scale 80ms ease-out;
 }
+/* #851 (feedback: the Stories chip was flat beside the tools): the chips over the bar (pin, Stories, shelf) draw the tools' layers
+   (ChipDepth): a soft shadow, a darker lip under the face, the face with its edge. Smaller than a tool's: they are pills. */
+.kg-chip-shade {
+    position: absolute; left: -22px; right: -22px; top: -4px; bottom: -36px;
+    background-image: url("GlassShadow.png"); -unity-background-image-tint-color: rgba(46, 42, 39, 0.34);
+    -unity-slice-left: 200; -unity-slice-right: 200; -unity-slice-top: 200; -unity-slice-bottom: 200; -unity-slice-scale: 0.3px;
+}
+.kg-chip-lip { position: absolute; left: 0; right: 0; top: 5.5px; bottom: -5.5px; border-radius: var(--radius-pin); background-color: rgba(106, 75, 54, 0.22); }
+.kg-chip-face {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: var(--radius-pin);
+    background-image: url("ToolFace.png"); -unity-background-scale-mode: stretch-to-fill;
+    border-width: 2.75px; border-color: var(--edge);
+}
+.kg-pin:active > .kg-chip-face, .kg-stories:active > .kg-chip-face { -unity-background-image-tint-color: var(--pressed-fill); }
 .kg-stories:active { scale: 0.97 0.97; }
 .kg-stories-word {
     margin: 0 0 0 var(--space-8); padding: 0;
@@ -740,7 +754,7 @@
 }
 .hud-ledge--away { display: none; }
 
-.hud-pins { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 264px; height: var(--drawn); flex-direction: row; align-items: center; }
+.hud-pins { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 294px; /* #851: a clear gap over the tools' lip and shadow (was 264) */ height: var(--drawn); flex-direction: row; align-items: center; }
 
 /* camera mode's way back */
 .kg-way-back {

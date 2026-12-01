@@ -29,6 +29,20 @@ namespace AquariumCiv.View.PlayTests
             return best;
         }
 
+        static Vector2 NearestWaterPoint(SimCore sim, float x, float z)
+        {
+            float best = float.MaxValue; var at = new Vector2(x, z);
+            for (int c = 0; c < EcoLand.N; c++)
+                if (sim.EcoCoverAt(c) == EcoCover.Water)
+                {
+                    float d = AquariumCiv.Sim.Settle.Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), x, z);
+                    if (d < best) { best = d; at = new Vector2(SiteMap.CXc(c), SiteMap.CZc(c)); }
+                }
+            return at;
+        }
+
+        static string DebugFacingOf(PeopleView pv, PersonRef who) => pv.DebugSpotOf(who);
+
         static int Fishers(PeopleView pv, List<Vector2> feet)
         {
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
@@ -82,6 +96,15 @@ namespace AquariumCiv.View.PlayTests
                 }
                 var doing = string.Join(" ", System.Linq.Enumerable.Select(pv.Activities, q => q.kind.ToString() + (q.moving ? ">" : "") + (q.enRoute ? "r" : "")));
                 Assert.Greater(Fishers(pv, feet), 0, "step " + step + ": somebody fishes (" + Sim.EcoPondCells + " cells; hour " + pv.Now.hour.ToString("0.0") + "; FishingWater " + Sim.FishingWater + "; doing: " + doing + ")");
+                // #858 (feedback: a fisher faced away from the pond): every fisher on the shore faces the water (within 90 degrees of it)
+                foreach (var a in pv.Activities)
+                {
+                    if (a.kind != ActivityKind.Fish || a.moving || a.enRoute || !pv.TryGetDollPosition(a.who, out var at) || !pv.TryGetDollFacing(a.who, out var fwd)) continue;
+                    var toWater = NearestWaterPoint(Sim, at.x, at.y) - at;
+                    if (toWater.sqrMagnitude < 1e-6f) continue;
+                    float ang = Vector2.Angle(fwd, toWater);
+                    Assert.Less(ang, 90f, $"step {step}: {a.who} fishing at ({at.x:0.00},{at.y:0.00}) faces {ang:0} degrees off the water ({DebugFacingOf(pv, a.who)})");
+                }
                 foreach (var f in feet)
                 {
                     Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground");
