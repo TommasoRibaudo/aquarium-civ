@@ -118,10 +118,13 @@ namespace AquariumCiv.Sim
         HeldMoment QueueMoment(MomentKind kind, ChronicleEntry e, int a, int b, bool cheat = false)
         {
             var p = MomentPacing;
+            // #853: rare first from a village on: the same kind lately ranks lower, the first of its kind higher
+            int lately = Moments.Count(x => x.kind == kind && State.month - x.month <= MomentRules.RarityMonths);
+            bool first = !Moments.Any(x => x.kind == kind);
             var m = new HeldMoment
             {
                 id = p.nextId++, kind = kind, entryId = e?.id ?? -1, personA = a, personB = b, month = State.month,
-                clockHours = Math.Round(State.clockHours, 6), priority = (e?.salience ?? 0.5f) + MomentRules.KindBonus(kind), cheat = cheat,
+                clockHours = Math.Round(State.clockHours, 6), priority = (e?.salience ?? 0.5f) + MomentRules.KindBonus(kind) + MomentRules.RarityBonus(MomentSize, lately, first), cheat = cheat,
             };
             Moments.Add(m);
             TrimMomentQueue();

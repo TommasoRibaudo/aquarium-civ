@@ -214,5 +214,38 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(0, left, $"seed {seed}: the trees round the church are cleared");
             }
         }
+            /// <summary>#865 (feedback: a town's wedding at the market was hidden by trees): wood grown round a market (an old box, before the
+        /// rule) is cleared within a year, and none comes back by the market's margin.</summary>
+        [Category("Slow")]
+        [Test]
+        public void TheWoodIsKeptOffTheMarketWhereTheTownGathers()
+        {
+            foreach (var (seed, preset) in new[] { (7, 0), (11, 1) })
+            {
+                var cfg = new SimConfig { terrainPreset = preset, settle = true, buildingSlots = 40, ecology = true };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                void Month() { sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours; if (sim.State.eraReady) sim.AdvanceEra(); }
+                while (sim.State.month < 30 * 12L) Month();
+                for (int slot = 0; slot < cfg.buildingSlots && sim.AddBuildingAt(BuildingType.Market, slot) == null; slot++) { }
+                Month();
+                Lot market = null;
+                foreach (var l in sim.Settlement.Lots) if (!l.retired && l.kind == LotKind.Market) market = l;
+                Assert.IsNotNull(market, $"seed {seed}: a market stands");
+                var cells = new List<int>(); var cover = sim.State.eco.cover; var map = sim.Settlement.Map;
+                SiteMap.RectCells(market.x, market.z, market.yaw, market.w, market.d, Settlement.GatherWoodMargin, cells);
+                int grown = 0;
+                foreach (int k in cells) if (map.lot[k] == 0 && !map.Water(k) && cover[k] != (byte)AquariumCiv.Sim.Eco.EcoCover.Water) { cover[k] = (byte)AquariumCiv.Sim.Eco.EcoCover.Tree; grown++; }
+                Assume.That(grown, Is.GreaterThan(0), $"seed {seed}: room round the market to grow trees on");
+                for (int i = 0; i < 13; i++) Month();
+                int left = 0;
+                foreach (int k in cells)
+                {
+                    var cv = (AquariumCiv.Sim.Eco.EcoCover)sim.State.eco.cover[k];
+                    if (k != sim.State.eco.treeCell && (cv == AquariumCiv.Sim.Eco.EcoCover.Seedling || cv == AquariumCiv.Sim.Eco.EcoCover.Young || cv == AquariumCiv.Sim.Eco.EcoCover.Tree)) left++;
+                }
+                Log($"seed {seed}: {grown} trees grown round the market, {left} left a year on");
+                Assert.AreEqual(0, left, $"seed {seed}: the wood round the market is cleared within a year");
+            }
+        }
     }
 }

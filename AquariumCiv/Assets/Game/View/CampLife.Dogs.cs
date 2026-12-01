@@ -574,7 +574,9 @@ namespace AquariumCiv.View
 
         void DrawDogs(Transform root, Material material, float time, System.Func<float, float, float> groundAt)
         {
-            if (sim == null || meals == null || planner == null || sim.State.era != Era.Camp || !sim.EcologyOn)
+            // #864 (feedback: "I've never seen the dogs": a tamed pup grew up in a village, and the dogs were drawn in the camp only):
+            // the dogs are drawn in every era
+            if (sim == null || meals == null || planner == null || !sim.EcologyOn)
             {
                 foreach (var a in dogActors.Values) a.doll?.SetActive(false);
                 wolfDoll?.SetActive(false); if (stickT != null) stickT.gameObject.SetActive(false);
@@ -712,6 +714,13 @@ namespace AquariumCiv.View
                     {
                         target = FireSpot(idx, st == DogStage.Old ? DogGeo.FireSleep + 0.03f : DogGeo.FireSleep);
                         act = night ? QuadAct.Sleep : QuadAct.Lie; face = target + Rotate(fire - target, 90f); speed = DogGeo.DogWalk;
+                    }
+                    else if (sim.State.era != Era.Camp && keeper is Vector2 k3)
+                    {
+                        // #864: in a village or town the dog keeps to its person by day, where the people are (and the Keeper looks)
+                        target = k3 - a.keeperHeading * DogGeo.PupBehind * 1.4f + new Vector2(-a.keeperHeading.y, a.keeperHeading.x) * (0.04f * (idx % 2 == 0 ? 1 : -1));
+                        speed = (target - a.pos).magnitude > 0.3f ? DogGeo.DogRun : DogGeo.DogTrot;
+                        act = a.keeperStill > 6f ? QuadAct.Lie : a.keeperStill > 2f ? QuadAct.Sit : QuadAct.Wag; face = k3;
                     }
                     else { target = SunSpot(d, idx); act = QuadAct.Lie; speed = DogGeo.DogWalk; face = target + CameraAcross(); }
                 }

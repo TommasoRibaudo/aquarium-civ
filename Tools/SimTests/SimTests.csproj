@@ -136,7 +136,7 @@
     <Compile Include="BarnLab.cs" /><!-- #791: how often a village has no barn -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
-    <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->
+    <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
