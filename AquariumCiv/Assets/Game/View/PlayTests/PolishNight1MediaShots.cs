@@ -143,7 +143,7 @@ namespace AquariumCiv.View.PlayTests
             if (fish)
             {
                 Debug.Log("[pn1 media] ducks at " + Sim.DebugPlaceNearCamp(LifeSpecies.Ducks) + ", fish at " + Sim.DebugPlaceNearCamp(LifeSpecies.Fish));
-                yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+                yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             }
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             if (fish) { int have = Sim.State.notables.Count(n => n.alive && n.age >= SimCore.AdultAge); if (have < grownUps) Sim.DebugAddKids(grownUps - have, 21f); Pv.Planner.Invalidate(); yield return new WaitForSecondsRealtime(8f); }
@@ -191,8 +191,8 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[pn1 media] 765 sent " + n);
             Assert.AreEqual(3, n, "three fishers sent");
             for (int i = 0; i < 12; i++) { yield return new WaitForSecondsRealtime(2f); Debug.Log($"[pn1 media] 765 t{i}: fishers {Fishers(false).Count} (still {Fishers(true).Count}), any activity {Where_(a => true).Count}, hour {Pv.Now.hour:0.0}"); }
-            yield return Until(() => Fishers(false).Count >= 3 && Fishers(true).Count >= 2, 60f);
-            yield return Until(() => Fishers(true).Count >= 3, 20f);
+            yield return WaitAtMost(() => Fishers(false).Count >= 3 && Fishers(true).Count >= 2, 60f);
+            yield return WaitAtMost(() => Fishers(true).Count >= 3, 20f);
             yield return new WaitForSecondsRealtime(3f);
             var f = Fishers(false);
             Debug.Log($"[pn1 media] 765 fishers {f.Count}, gaps{Gaps(f)}");
@@ -211,7 +211,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Box_(4242, 6, pond: true, hour: 10f, fish: true);
             int n = Pv.Planner.DebugFishersChat(Pv.Now, 3f);
             Assert.AreEqual(2, n, "two fishers sent");
-            yield return Until(() => Fishers(true).Count >= 2, 90f);
+            yield return WaitAtMost(() => Fishers(true).Count >= 2, 90f);
             yield return Settle(() => Fishers(false), 110f, 48f, frames: 40);
             Debug.Log($"[pn1 media] 767 fishers {Fishers(false).Count}, gaps{Gaps(Fishers(false))}");
             yield return Still("767", "chat_start");
@@ -234,7 +234,7 @@ namespace AquariumCiv.View.PlayTests
             string fr = StagedMoments.DebugPlayNow(MomentKind.Festival);
             Debug.Log("[pn1 media] 770 " + fr + " ring " + (FestivalLayout.Ring.HasValue ? $"({FestivalLayout.Ring.Value.x:0.00},{FestivalLayout.Ring.Value.z:0.00}) r {FestivalLayout.Ring.Value.r:0.00}" : "none"));
             Assert.IsTrue(Sim.FestivalOn, "the festival is on");
-            yield return Until(() => Where_(a => a.kind == ActivityKind.Dance && !a.moving).Count >= 3, 90f);
+            yield return WaitAtMost(() => Where_(a => a.kind == ActivityKind.Dance && !a.moving).Count >= 3, 90f);
             var d = Where_(a => a.kind == ActivityKind.Dance);
             Debug.Log($"[pn1 media] 770 dancers {d.Count}, era {Sim.State.era}, gaps{Gaps(d)}");
             Assert.GreaterOrEqual(d.Count, 3, "a dance ring");
@@ -380,7 +380,7 @@ namespace AquariumCiv.View.PlayTests
             sim.State.food = Mathf.Max(sim.State.food, 4f * sim.State.notables.Count(n => n.alive));
             CampLife.OnlyCheats = true;
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = HeldMomentStage.DebugEndPlaying() == 0 ? calm + 1 : 0; yield return null; }
-            yield return Until(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 60f);
+            yield return WaitAtMost(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 60f);
             PeopleView.DebugSetHour(hour);
             yield return new WaitForSecondsRealtime(2f);
             GlassMotion.Instant = false;
@@ -439,7 +439,7 @@ namespace AquariumCiv.View.PlayTests
                 for (int i = 0; i < 30 && !shot; i++) { yield return new WaitForSecondsRealtime(0.1f); if (d != null && d.ShownCaption == GlassVoice.FirstMistLine) { shot = true; yield return new WaitForSecondsRealtime(0.6f); yield return Still("564", "first_mist_caption_cheat"); } }
             }
             // let the caption go, then a second mist: nothing is said
-            yield return Until(() => d == null || d.ShownCaption != GlassVoice.FirstMistLine, 15f);
+            yield return WaitAtMost(() => d == null || d.ShownCaption != GlassVoice.FirstMistLine, 15f);
             yield return new WaitForSecondsRealtime(1f);
             string lastBefore = d != null ? d.LastLine : "";
             Debug.Log("[pn1 media] 564 second mist " + EcoDebug.MistAt(1.6f, 0.9f, 4f));

@@ -72,7 +72,7 @@ namespace AquariumCiv.View.PlayTests
                 int first = Sim.FirstBushCell;
                 Assert.GreaterOrEqual(first, 0, "the first bush stands");
                 pv.timeScale = 3f;
-                yield return Until(() => bv.SignsPlayed > 0, 10f);
+                yield return Until(() => bv.SignsPlayed > 0, 10f, "bv.SignsPlayed > 0");
                 Assert.AreEqual(1, bv.SignsPlayed, "the sign started");
                 Assert.AreEqual(first, bv.BirdCell);
                 Assert.IsFalse(bv.LastPointer.IsNone, "someone near enough to point");
@@ -176,11 +176,11 @@ namespace AquariumCiv.View.PlayTests
                 // ---- winter: bare; next spring: flowers again
                 ToSeason(Season.Winter);
                 yield return TurnDay(pv);
-                yield return Until(() => bv.DotsShown == 0, 3f);
+                yield return Until(() => bv.DotsShown == 0, 3f, "bv.DotsShown == 0");
                 Assert.AreEqual(0, bv.DotsShown, $"bare in winter (month {Sim.State.month}, sim season {LifeClock.SeasonOf(Sim.State.month)}, view day {pv.Now.day}, state {Sim.BerryStateOf((int)LifeClock.SeasonOf(Sim.State.month))})");
                 ToSeason(Season.Spring);
                 yield return TurnDay(pv);
-                yield return Until(() => bv.DotsShown > 0, 3f);
+                yield return Until(() => bv.DotsShown > 0, 3f, "bv.DotsShown > 0");
                 Assert.Greater(bv.DotsShown, 0, "flowers in spring");
             }
             finally { if (pv != null) pv.timeScale = 1f; GameClock.EcologyPref = prefWas; }

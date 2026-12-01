@@ -43,7 +43,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Phase("rest", 3f);
             int restTarget = Application.targetFrameRate;
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root.Q("hud-settings")));
-            yield return Until(() => hud.OpenSheet == GameHud.Settings, 2f);
+            yield return WaitAtMost(() => hud.OpenSheet == GameHud.Settings, 2f);
             yield return Phase("sheet", 2f);
             int sheetTarget = Application.targetFrameRate;
             // the flick: a quick finger-up drag through the list, then the glide, grabbed
@@ -55,7 +55,7 @@ namespace AquariumCiv.View.PlayTests
             yield return flick;
             yield return Phase("glide", 2.5f, true);
             hud.CloseSheet();
-            yield return Until(() => hud.OpenSheet == null, 2f);
+            yield return WaitAtMost(() => hud.OpenSheet == null, 2f);
             yield return Phase("closed", 3f);
             int afterTarget = Application.targetFrameRate;
             File.WriteAllText(Path.Combine(Dir, "frames.tsv"), log.ToString());

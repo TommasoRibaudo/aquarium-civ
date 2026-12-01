@@ -57,7 +57,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Ducks), 0, "the ducks placed");
             Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Fish), 0, "the fish placed");
             Assert.IsTrue(sim.FishingWater, "fishing stands on open water");
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
             pv.Planner.ClearLive();
@@ -70,7 +70,7 @@ namespace AquariumCiv.View.PlayTests
 
             // 1. a catch lands in the fish basket: the sim's basket count goes up, the basket beside the fisher shows it
             { string said = FishingView.DebugBiteNow(); Assert.IsTrue(said.Contains("sent to fish") || said.Contains(" fishing: the next catch"), said); } // a fisher may already be at the pond
-            yield return Until(() => fv.FishKept > 0, 60f);
+            yield return Until(() => fv.FishKept > 0, 60f, "fv.FishKept > 0");
             Assert.Greater(fv.FishKept, 0, "a catch was kept");
             Assert.Greater(sim.FishInBasket, 0, "it is in the fish basket");
             yield return Frames(30);
@@ -117,12 +117,12 @@ namespace AquariumCiv.View.PlayTests
             // 3. a day on they are dry: someone takes them down and carries them to the pile
             pv.Planner.ClearLive();
             StringAssert.Contains("dry fish on the rack", FishRackView.DebugRack()); // sets the rack to exactly six dry fish
-            yield return Until(() => rv.DryShown == 6, 5f);
+            yield return Until(() => rv.DryShown == 6, 5f, "rv.DryShown == 6");
             Assert.AreEqual(6, rv.DryShown, "dry fish hang on the rack");
             Look(rackAt, 0.2f, 40f);
             yield return Frames(6);
             yield return Png("543_5_rack_dry_close");
-            yield return Until(() => sim.FishInPile >= 6, 90f);
+            yield return Until(() => sim.FishInPile >= 6, 90f, "sim.FishInPile >= 6");
             Assert.GreaterOrEqual(sim.FishInPile, 6, "the dry fish reached the pile");
             Assert.AreEqual(0, sim.FishOnRack, "and left the rack");
             yield return Frames(10);

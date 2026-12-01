@@ -97,6 +97,27 @@ A native dialog in the Editor blocks the main thread, so every `unity command` t
 - Never run two test runs or poll loops at once: back-to-back runs can wedge the runner. Fix: `test cancel`,
   `console clear`, rerun; if it wedges again, restart the Editor. [inherited]
 
+### How to write a PlayMode test (2026-11-30, #821)
+PlayMode classes failed in batches but passed alone, and were slow. The rules (`PlayTestRulesTests` guards the numbers):
+- **Derive from `PlayTestBase`** (Assets/Game/View/PlayTests). It opens Slice the real way (`OpenSlice`), saves in a
+  sandbox, checks for leaks, and puts things back after every test.
+- **Start grown with `OpenBox(BoxStage.Village / Town / Camp, seed)`**, not with long skips (`DebugSkipYears(30)`,
+  `SkipSeasons(20)`, `DebugGrowVillage` + `ForceNextEra`). The box is grown once a run, then loaded from its save. A load
+  restores the sim (people, era, year, buildings, land), not the view's hour, live plans or anything playing: set the
+  hour you need. New long skips fail the ratchet.
+- **Wait for a condition, never a fixed time over 1 s.** `Until(cond, seconds, "what")` fails the test when it times
+  out. `WaitAtMost(cond, seconds)` carries on: use it only when "maybe" is the point (a calmer camera, toasts gone).
+  A new file with a `WaitForSeconds(Realtime)` over 1 s fails `PlayTestRulesTests`; the old total may only go down.
+- **Statics are put back for you**: after each test, `TestStatics` restores every static switch a test changed
+  (logged `[statics] restored X a -> b`) and empties the shared queues (toasts, bubbles). Still set what you need in
+  your own test, and never rely on the order classes run in. A game reset marked
+  `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` must be safe to call again: TestStatics calls them between tests.
+- **Assert what the player sees**, with the tolerance the view promises (a pixel band, a second of easing), not exact
+  frames. A check of logic only (numbers, plans, the sim) goes to EditMode or SimTests: it runs in milliseconds.
+- **Shots are not tests**: mark them `[Explicit]` and run one with `bash Tools/shot.sh Class.Method`.
+- **One `[Category]` per feature** ("Stalls", "FirstRun"), not per ticket, so `tests-for-change` finds them.
+- The eleven older classes that derive from `InputTestFixture` directly call `TestStatics.Restore()` in their TearDown.
+
 ## 6. Editor memory and hangs
 
 - The Editor grows with every PlayMode run (several GB after a few dozen). If RAM gets low or background commands get
@@ -1096,3 +1117,10 @@ Batch-3 clips (`Tools/animlab/clips/69x-*`, `714-*`, `721-*`) carry a `"live"` s
 - **2026-11-27 · Polish batch 1127 (#799-#803): three notes.** [verified] (1) A UI Toolkit element built this frame (a card tab's rows after `ShowTab`) reports `resolvedStyle` defaults (`whiteSpace` Normal) for a frame or two even with a laid-out `worldBound`: wait 3 frames before asserting a USS-set style. (2) The HUD toast, the scene captions and `PersonCardView`'s overlay share one panel (`GameUiPanel.Settings`), so `panel.visualTree.Query(className: "kg-toast" / "kg-caption")` from the overlay finds them in the same coordinates (`PersonCardView.PlatesOn`). (3) `CampLife.LastEveningNow` can't be ended by `HeldMomentStage.DebugEndPlaying` or `CutForCheat` (it is story-held): a test that plays several held-scene cheats in one box puts the last-evening ones last (`StatuePlayTests.TwoHeldCheatsBackToBack`). Long `run-tests.sh` batches go through a Monitor (Bash background jobs die at 600 s).
 - **2026-11-27 · Bisecting a PlayMode failure in a borrowed worktree.** [verified] (1) An untracked test file in the Editor's worktree (pt1b's `TesterPolishNight1.cs`) calls newer APIs, so any older commit checked out there fails to compile: the bisect floor is the commit that added them, or test an old change by reverting it on top of the tip. (2) After a `test cancel` (or a run killed mid-way, or a run sent right after `recompile`) the next run can wedge in `running` with "Too many instant steps in test execution mode: ExitPlayModeTask" and no log growth: `test cancel`, `console clear`, wait ~15 s after `recompile`, then start the run. (3) `console get` keeps compile errors from an earlier checkout until `console clear`: clear before reading it as the verdict on a new commit.
 - **2026-11-27 · A frozen Editor and the scene-backup dialog.** [verified] A PlayMode test hung the main thread (a full core busy, no log, every Pipeline call timing out with 504); `restart-editor.sh` can't quit it, so with the user's OK the process was ended (`Stop-Process -Id <Editor pid>`; its untitled worker processes went with it). On reopen Unity asks "Recovering Scene Backups" (Yes / No). Yes is the safe answer: it only copies the backups into the untracked `Assets/_Recovery/` (never commit it). The buttons don't support UIA Invoke: post BM_CLICK (0x00F5) to the button's NativeWindowHandle.
+- **2026-11-25 · Tester #722 story-events pass (pt1b) notes.** [verified] (1) A sequence of all 16 "Stories (#722)" cheats in one lived-in box fits one `[UnityTest]` (~12 min at 750x1334, ~15 min at 1179x2556); log each cheat's return line: "queued: ... (<why>)" means it did not start, and `StoryMoment.LastWhy` names what holds the queue. (2) The story asks answer by touch exactly like other dilemmas: `CardStackView.Root.Q("cards-dil-answer-0/1")` after `DebugAskNow` (it opens the card itself, mode Open). (3) A per-frame "feet closer than 0.03 u for over 1 s" watch over every standing doll (not only the cast) catches watchers crowding into the scene's people; confirm with a full-size crop, the sheet tiles are too small. (4) Copy `Temp/agent/<run>` to the scratchpad before deleting the throwaway folder; the `_AgentPlaytest` save sandbox needs its own `[SetUpFixture]` (`GameClock.SaveFolderOverride`).
+- **2026-11-30 · Test workflow reshape (#817): five tooling facts learned on the way.** [verified]
+  1. **A Monitor tool script reaches PreToolUse hooks as a plain `Bash` call** (tool_name "Bash", tool_input only command + description; no timeout field, and the transcript doesn't have the call yet when the hook runs). The no-poll hook can't tell it from a foreground loop, so a Monitor script starts with `# monitor`.
+  2. **EditMode assemblies write nothing to Editor.log until they end** (Life.Tests: ~13 min of silence). The stall guard gives EditMode runs `STALL_EDIT_S` (1800 s); a 420 s window stopped a healthy run.
+  3. **Two Editors at once (pt1b + the baseline's, 3.7 GB) left 3.8 GB of 32 GB free** and Claude Code killed the background baseline for low memory. `test-baseline.py` needs 8 GB free to open its Editor and yields below 3 GB.
+  4. **A fresh `OpenSlice` could load the previous test's box:** the old scene lives until the new one has loaded, and its first run saves at every step after OpenSlice deleted the save (Bundle5 seed 7531 "loaded ... year 0"). Each fresh OpenSlice now gets its own save folder.
+  5. **Seeding a new worktree's `Library` with a copy of another worktree's (same Unity version, near commit) skips the first full import:** 2.7 GB copied in a few minutes; the Editor opened in ~2 min.

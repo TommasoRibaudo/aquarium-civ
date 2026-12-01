@@ -56,7 +56,7 @@ namespace AquariumCiv.View.PlayTests
             int started = StoryMoment.Started;
             string r = CampCheats.StatueRaiseNow();
             Debug.Log("[776] " + r);
-            yield return Until(() => pv.Camp.Playing(CampUse.StatueRaise), 25f); // the stage looks every second
+            yield return Until(() => pv.Camp.Playing(CampUse.StatueRaise), 25f, "pv.Camp.Playing(CampUse.StatueRaise)"); // the stage looks every second
             Assert.IsTrue(pv.Camp.Playing(CampUse.StatueRaise), $"the raising plays ({r}; story: {StoryMoment.LastWhy}; camp: {pv.Camp.LastStoryWhy}; stage: {HeldMomentStage.Instance?.LastWhy}; " +
                 $"playing: {string.Join(", ", sim.PlayingMoments().Select(m => m.kind + "#" + m.id))}; queue: {sim.MomentQueueStatus()})");
             Assert.Greater(StoryMoment.Started, started, "its held moment started");
@@ -68,7 +68,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.Greater(sc.keys.Count, 1, "a carver and a helper at least");
             Assert.Less(sc.Length, LifePlanner.StorySeconds, "the scene fits the story moment's time");
             // the stages step on at the three hits; the plinth stands from the start
-            yield return Until(() => pv.Camp.StatueDrawn, 5f);
+            yield return Until(() => pv.Camp.StatueDrawn, 5f, "pv.Camp.StatueDrawn");
             Assert.IsTrue(pv.Camp.StatueDrawn, "the plinth is drawn from the start");
             var seen = new HashSet<StatueStage>();
             float t0 = Time.time;
@@ -140,8 +140,8 @@ namespace AquariumCiv.View.PlayTests
                     yield return new WaitForSeconds(1.5f);
                 }
                 string r1 = first();
-                yield return Until(() => HeldNow(sim, pv).Count > 0, 25f);
-                if (HeldNow(sim, pv).Count == 0) { yield return new WaitForSeconds(3f); r1 += " | again: " + first(); yield return Until(() => HeldNow(sim, pv).Count > 0, 25f); } // its people were busy: once more
+                yield return WaitAtMost(() => HeldNow(sim, pv).Count > 0, 25f);
+                if (HeldNow(sim, pv).Count == 0) { yield return new WaitForSeconds(3f); r1 += " | again: " + first(); yield return WaitAtMost(() => HeldNow(sim, pv).Count > 0, 25f); } // its people were busy: once more
                 var was = HeldNow(sim, pv);
                 if (was.Count == 0) { fails.Add($"{name}: the first did not start ({r1})"); continue; }
                 yield return new WaitForSeconds(2f);
@@ -173,18 +173,18 @@ namespace AquariumCiv.View.PlayTests
             var sim = Sim; var pv = Pv;
             var rig = Camera.main.GetComponent<BoxCamera>(); var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
             HeldMomentLean.Enabled = true; HeldMomentLean.DebugForget();
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             var homeTarget = rig.target; float homeZoom = rig.zoom;
             int leans = HeldMomentLean.Leans;
             string r = CampCheats.StatueRaiseNow();
             Debug.Log("[776 lean] " + r);
-            yield return Until(() => pv.Camp.Playing(CampUse.StatueRaise), 25f);
+            yield return Until(() => pv.Camp.Playing(CampUse.StatueRaise), 25f, "pv.Camp.Playing(CampUse.StatueRaise)");
             Assert.IsTrue(pv.Camp.Playing(CampUse.StatueRaise), $"the raising plays ({r}; {StoryMoment.LastWhy}; {pv.Camp.LastStoryWhy})");
             var sc = pv.Camp.Scenes.Last(s => s.use == CampUse.StatueRaise);
             float start = Time.time;
-            yield return Until(() => HeldMomentLean.Leans > leans, 8f);
+            yield return Until(() => HeldMomentLean.Leans > leans, 8f, "HeldMomentLean.Leans > leans");
             Assert.Greater(HeldMomentLean.Leans, leans, "the camera leaned in: " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             yield return new WaitForSeconds(1f);
             Vector3 Vp(Vector2 at) => Camera.main.WorldToViewportPoint(box.Root.TransformPoint(new Vector3(at.x, box.SurfaceHeight(at.x, at.y) + 0.06f, at.y)));
             bool Mid(Vector3 v) => v.z > 0f && v.x >= 0.2f && v.x <= 0.8f && v.y >= 0.2f && v.y <= 0.8f;
@@ -214,7 +214,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(0, askable, "#797: the playtest question waits while a held scene plays");
             Assert.LessOrEqual(plinthOff, frames / 20, "the plinth stays in the middle 60 % (" + firstOff + ")");
             Assert.LessOrEqual(carverOff, frames / 10, "the carver stays in the middle 60 % (" + firstOff + ")");
-            yield return Until(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
+            yield return WaitAtMost(() => !rig.GlideArmed && !rig.Leaning && !rig.IsFlying, 15f);
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(homeZoom, rig.zoom, 0.03f, "back at the player's zoom after the raising");
             Assert.Less(Vector3.Distance(homeTarget, rig.target), 0.1f, "back at the player's view after the raising");
@@ -228,7 +228,7 @@ namespace AquariumCiv.View.PlayTests
             yield return VillageBox(10f, town: true);
             var sim = Sim; var pv = Pv;
             Debug.Log("[776] " + CampCheats.StatueStand());
-            yield return Until(() => pv.Camp.StatueDrawn, 8f);
+            yield return Until(() => pv.Camp.StatueDrawn, 8f, "pv.Camp.StatueDrawn");
             Assert.IsTrue(pv.Camp.StatueDrawn, "the statue stands");
             var misses = new List<string>();
             foreach (var (use, cheat, hour) in new (CampUse, Func<string>, float)[]
@@ -240,7 +240,7 @@ namespace AquariumCiv.View.PlayTests
                 if (Mathf.Abs(pv.Now.hour - hour) > 0.5f) { PeopleView.DebugSetHour(hour); yield return new WaitForSeconds(1f); }
                 string r = cheat();
                 Debug.Log($"[776] {use}: {r}");
-                yield return Until(() => pv.Camp.Playing(use), 3f);
+                yield return Until(() => pv.Camp.Playing(use), 3f, "pv.Camp.Playing(use)");
                 if (!pv.Camp.Playing(use)) { misses.Add($"{use} did not start ({r})"); continue; }
                 var s = pv.Camp.Scenes.Last(x => x.use == use);
                 Assert.Less(s.Length, 40f, use + " is a short scene");

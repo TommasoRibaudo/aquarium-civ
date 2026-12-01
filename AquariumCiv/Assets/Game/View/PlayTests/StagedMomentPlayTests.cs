@@ -53,7 +53,7 @@ namespace AquariumCiv.View.PlayTests
 
             Sim.DebugMomentDueNow();
             HeldMomentStage.Instance.Check(); // the director may have started it on its own look already
-            yield return Until(() => m.state == HeldMomentState.Playing, 5f);
+            yield return Until(() => m.state == HeldMomentState.Playing, 5f, "m.state == HeldMomentState.Playing");
             Assert.AreEqual(HeldMomentState.Playing, m.state, "the wedding starts: " + HeldMomentStage.Instance.LastWhy);
             Assert.AreEqual(started + 1, StagedMoments.Started);
             var sc = StagedMoments.LastScene;
@@ -62,7 +62,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(HeldMomentState.Playing, m.state);
 
             // Mid-dance: the dancers stand on the plan's ring.
-            yield return Until(() => pv.Planner.HeldMomentAt(Ref(sc.plan.ringKeys[0]), pv.Now, out _, out _, out _, out float s) && s > sc.plan.ringT0 + 3f, 60f);
+            yield return Until(() => pv.Planner.HeldMomentAt(Ref(sc.plan.ringKeys[0]), pv.Now, out _, out _, out _, out float s) && s > sc.plan.ringT0 + 3f, 60f, "pv.Planner.HeldMomentAt(Ref(sc.plan.ringKeys[0]), pv.Now, out _, ou...");
             int near = 0;
             foreach (int key in sc.plan.ringKeys)
             {
@@ -72,7 +72,7 @@ namespace AquariumCiv.View.PlayTests
             }
             Assert.GreaterOrEqual(near, sc.plan.ringKeys.Count / 2, "the ring stands where the plan puts it");
 
-            yield return Until(() => m.state != HeldMomentState.Playing, 60f);
+            yield return Until(() => m.state != HeldMomentState.Playing, 60f, "m.state != HeldMomentState.Playing");
             pv.timeScale = 1f;
             Assert.AreEqual(HeldMomentState.Played, m.state, "the director heard it end: FinishMoment(played)");
             Assert.AreEqual(finished + 1, StagedMoments.Finished);
@@ -119,7 +119,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(1, StagedMoments.StopAll());
             Assert.AreEqual(0, StagedMoments.Playing);
             Assert.IsFalse(sc.plan.members.Any(x => pv.Planner.HeldMomentAt(Ref(x.key), pv.Now, out _, out _, out _, out _)), "everyone let go at once");
-            yield return Until(() => Sim.PlayingMoments().Count == 0, 5f);
+            yield return Until(() => Sim.PlayingMoments().Count == 0, 5f, "Sim.PlayingMoments().Count == 0");
             Assert.AreEqual(0, Sim.PlayingMoments().Count, "the director closes it");
 
             foreach (var k in new[] { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader })
@@ -129,7 +129,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.AreEqual(k, StagedMoments.LastScene?.kind, $"{k}: {r}");
                 yield return Frames(30);
                 StagedMoments.StopAll();
-                yield return Until(() => Sim.PlayingMoments().Count == 0, 5f);
+                yield return WaitAtMost(() => Sim.PlayingMoments().Count == 0, 5f);
             }
             pv.timeScale = 1f;
             AssertNoErrors("the cheats");
@@ -178,7 +178,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(pv.TryGetDollPosition(Ref(key), out var at));
                 Assert.Less((MomentBeats.Spot(sc.plan, mem, i, secs, out _) - at).magnitude, 0.25f, $"{key} stands at their place");
             }
-            yield return Until(() => Sim.PlayingMoments().Count == 0, 90f);
+            yield return WaitAtMost(() => Sim.PlayingMoments().Count == 0, 90f);
             pv.timeScale = 1f;
             AssertNoErrors("the wedding's line");
         }

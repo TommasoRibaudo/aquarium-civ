@@ -98,6 +98,27 @@ namespace AquariumCiv.View.PlayTests
             while ((Screen.width != w || Screen.height != h) && waited < 4f) { waited += 0.1f; yield return new WaitForSecondsRealtime(0.1f); }
             // after the resize: a Game view resize can blur the window, and the last test's GameClock saves its box on that focus loss
             // (OnApplicationFocus), which the new scene then loaded (tester fixes 2026-11-08: a 1640x2360 test left its ready jars behind)
+            if (pendingBox != null)
+            {
+                // #821 OpenBox: the cached save goes into a folder of its own, so the last test's clock (still alive until the load, and
+                // saving on focus loss or its autosave) can't write over it. CloseSlice points the clock back at the sandbox.
+                GameClock.SaveFolderOverride = System.IO.Path.Combine(SaveSandbox.Folder, "box-" + (++boxLoads));
+                Directory.CreateDirectory(GameClock.SaveFolderOverride);
+                savePath = GameClock.DefaultSavePath;
+                WriteBoxSave(savePath, pendingBox);
+                pendingBox = null;
+                freshSave = false;
+            }
+            else if (freshSave && SaveSandbox.Active)
+            {
+                // #821 (Editor pass): a fresh box gets a folder of its own too. The last test's scene lives until the load below, and
+                // its clock still saves (FirstRunView.OnStep saves at every step, plus autosave and focus loss): Bundle5's first run
+                // with seed 7531 loaded the 1234 test's box, written after the delete. A reload in the same test (freshSave: false)
+                // keeps the folder; CloseSlice points the clock back at the sandbox.
+                GameClock.SaveFolderOverride = System.IO.Path.Combine(SaveSandbox.Folder, "fresh-" + (++boxLoads));
+                Directory.CreateDirectory(GameClock.SaveFolderOverride);
+                savePath = GameClock.DefaultSavePath;
+            }
             if (freshSave)
                 foreach (var ext in new[] { "", ".bak" })
                     if (File.Exists(savePath + ext)) File.Delete(savePath + ext);
@@ -117,6 +138,86 @@ namespace AquariumCiv.View.PlayTests
             Application.logMessageReceived += OnLog;
         }
 
+        // ---------------- #821: cached grown boxes ----------------
+        /// <summary>The grown states tests start from. Fresh: a new box (the old slice opens as a camp). Camp: a lived-in camp (the living
+        /// land: CampCheats.StageCamp at 10 h, no kids; on the old slice, the same as Fresh). Village: MomentPlayer.DebugGrowVillage(14 years,
+        /// or <c>villageYears</c>) (living land: CampCheats.StageVillage). Town: the recipe copied into nine classes: a 14-year village,
+        /// DebugGrowVillage(30), ForceNextEra, DebugSkipYears(10) (living land: StageVillage(town: true)).</summary>
+        public enum BoxStage { Fresh, Camp, Village, Town }
+
+        /// <summary>Box saves by (stage, seed, living land, village years), for the whole run (a new play session starts empty).</summary>
+        static readonly Dictionary<string, string> BoxCache = new();
+        static int boxLoads;
+        string pendingBox;
+
+        /// <summary>
+        /// Opens Slice on a grown box without growing it again: the first call for a (stage, seed, living land) in a run builds it the way
+        /// the tests did (see <see cref="BoxStage"/>), saves it, and keeps the save in memory; every call (the first too, so they all start
+        /// alike) then writes that save to a folder of its own and loads it with <see cref="OpenSlice"/>(freshSave: false).
+        /// What a load restores: everything in the save (SimState: people, notables, era, year and month, buildings and lots, the land,
+        /// mess, stock, the RNGs) and the box's view rebuilt from it; the time stamp is set to now, so the catch-up is a few milliseconds.
+        /// What it does NOT restore (none of it is in a save): the view's hour (set it), the people's live plans and where they stand (the
+        /// planner starts the day fresh), moments, staged scenes, toasts and the era wave that the live growth left playing, ShowMe's bubbles
+        /// switch, CampLife.OnlyCheats and every other static switch the build set (they are put back as they were before the call). A load
+        /// is an open (Session.newWorld false): CampFrameView frames it if its Auto is on, and SimCore.BeginVisit counts a visit (it may
+        /// raise a held choice when dilemmas are on; they are off in the Editor).
+        /// </summary>
+        protected IEnumerator OpenBox(BoxStage stage, int seed = 7, bool livingLand = false, int w = 1179, int h = 2556, float villageYears = 14f)
+        {
+            UseLivingLand(livingLand);
+            if (stage == BoxStage.Fresh || (stage == BoxStage.Camp && !livingLand)) { yield return OpenSlice(w, h, seed); yield break; }
+            string key = $"{stage}/{seed}/{(livingLand ? "living" : "old")}/{(stage == BoxStage.Village ? villageYears : 14f):0.##}";
+            if (!BoxCache.TryGetValue(key, out var json))
+            {
+                var before = TestStatics.Capture(); // the build's switches (bubbles off, only cheats ...) must not outlive it
+                yield return OpenSlice(w, h, seed);
+                yield return GrowBox(stage, livingLand, villageYears);
+                var clock = GameClock.Instance;
+                Assert.IsNotNull(clock, "OpenBox: a clock to save the grown box");
+                Assert.IsTrue(clock.Save(), "OpenBox: the grown box saved");
+                json = File.ReadAllText(clock.SavePath);
+                BoxCache[key] = json;
+                Debug.Log($"[OpenBox] built {key}: year {clock.ActiveSim.State.Year:0.0}, {clock.ActiveSim.State.era}, pop {clock.ActiveSim.State.population}");
+                TestStatics.Put(before);
+                UseLivingLand(livingLand);
+            }
+            pendingBox = json;
+            yield return OpenSlice(w, h, seed, freshSave: false);
+            var sim = GameClock.Instance != null ? GameClock.Instance.ActiveSim : null;
+            Assert.IsNotNull(sim, "OpenBox: the box loaded");
+            Assert.IsFalse(GameClock.Instance.Session.newWorld, "OpenBox: the cached box loaded, not a new one (" + key + ")");
+        }
+
+        static IEnumerator GrowBox(BoxStage stage, bool livingLand, float villageYears)
+        {
+            var sim = GameClock.Instance.ActiveSim;
+            if (livingLand)
+            {
+                if (stage == BoxStage.Camp) Debug.Log("[OpenBox] " + CampCheats.StageCamp(10f, 0, onlyCheats: false));
+                else Debug.Log("[OpenBox] " + CampCheats.StageVillage(10f, stage == BoxStage.Town, 0, onlyCheats: false));
+                yield return Frames(6);
+                yield break;
+            }
+            Debug.Log("[OpenBox] " + MomentPlayer.DebugGrowVillage(stage == BoxStage.Village ? villageYears : 14f));
+            yield return Frames(3);
+            if (stage != BoxStage.Town) yield break;
+            MomentPlayer.DebugGrowVillage(30f);
+            yield return Frames(3);
+            sim.ForceNextEra();
+            yield return Frames(3);
+            SimLayoutSource.DebugSkipYears(10f);
+            yield return Frames(6);
+            Assert.AreEqual(AquariumCiv.Sim.Era.Town, sim.State.era, "OpenBox: the town recipe made a town");
+        }
+
+        /// <summary>Writes a cached box save with its time stamp set to now (no catch-up for the time it sat in the cache).</summary>
+        static void WriteBoxSave(string path, string json)
+        {
+            var e = JsonUtility.FromJson<AquariumCiv.Game.SaveStore.Envelope>(json);
+            e.lastSeenUtc = DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+            File.WriteAllText(path, JsonUtility.ToJson(e));
+        }
+
         /// <summary>Puts the settings back. Safe to call twice.</summary>
         protected void CloseSlice()
         {
@@ -129,6 +230,10 @@ namespace AquariumCiv.View.PlayTests
             HeldMomentLean.Enabled = true;
             HeldMomentLean.DebugForget();
             NewStartView.AutoArrival = true;
+            EveningTalkView.AutoStart = true; // #821: OpenSlice turns it off; it was never put back
+            if (SaveSandbox.Active) GameClock.SaveFolderOverride = SaveSandbox.Folder; // #821: an OpenBox load had its own folder
+            // (OpenSlice's other settings: LogAssert.ignoreFailingMessages is per test (a new LogScope each test), the InputSystem settings
+            // are restored by InputTestFixture.TearDown, and the static switches below come back with TestStatics.Restore.)
             if (!opened) return;
             opened = false;
             GameSettings.Sound = soundWas;
@@ -140,6 +245,7 @@ namespace AquariumCiv.View.PlayTests
         public override void Setup()
         {
             base.Setup();
+            TestStatics.Snapshot(); // #821: normally taken already by SaveSandbox, before the first test of the run
             GameClock.EcologyPref = false;
         }
 
@@ -151,8 +257,15 @@ namespace AquariumCiv.View.PlayTests
         {
             GameClock.EcologyPref = false; // #298: never left on for the next class
             CloseSlice();
-            base.TearDown();
-            LeakCheck.AssertClean();
+            try
+            {
+                base.TearDown();
+                LeakCheck.AssertClean();
+            }
+            finally
+            {
+                TestStatics.Restore(); // #821: every static switch a test set comes back (logged), shared queues are emptied
+            }
         }
 
         // ---------------- helpers ----------------
@@ -202,7 +315,24 @@ namespace AquariumCiv.View.PlayTests
             yield return null; yield return null;
         }
 
-        protected static IEnumerator Until(Func<bool> done, float seconds)
+        /// <summary>Waits (unscaled time) until <paramref name="done"/>, and FAILS the test if it isn't true after
+        /// <paramref name="seconds"/> (#821: a silent timeout failed later with a misleading message, or not at all). Name the
+        /// condition in <paramref name="what"/>. For a wait where "maybe it happens" is the point, use <see cref="WaitAtMost"/>.</summary>
+        protected static IEnumerator Until(Func<bool> done, float seconds, string what = null)
+        {
+            float t = 0f;
+            while (!done())
+            {
+                if (t >= seconds) { Assert.Fail($"timed out after {seconds} s waiting for {what ?? "the condition"}"); yield break; }
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        /// <summary>Waits (unscaled time) until <paramref name="done"/> or <paramref name="seconds"/> pass, whichever comes first, and
+        /// carries on either way: for a nicer moment (a calm camera, the toasts gone) or a thing that may not happen. Returns nothing:
+        /// a test that needs the condition uses <see cref="Until"/>.</summary>
+        protected static IEnumerator WaitAtMost(Func<bool> done, float seconds)
         {
             float t = 0f;
             while (!done() && t < seconds) { t += Time.unscaledDeltaTime; yield return null; }
@@ -246,7 +376,7 @@ namespace AquariumCiv.View.PlayTests
             LastPlaced = false;
             if (sim == null || hud == null || !sim.JarReady(s)) yield break;
             GameUiPanel.AcceptInputUnfocused(true);
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (hud.SheetOpen) { hud.CloseSheet(); yield return Frames(10); }
             if (hud.Hand != GameHud.KitTool.None || hud.CleanMode) { yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean")); yield return Frames(10); }
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean"));
@@ -273,7 +403,7 @@ namespace AquariumCiv.View.PlayTests
             // the camera leans in on the ghost (user 2026-11-08): tap it where it is on screen once the lean has landed
             var bc = Camera.main != null ? Camera.main.GetComponent<BoxCamera>() : null;
             yield return new WaitForSecondsRealtime(0.2f);
-            if (bc != null) yield return Until(() => !bc.IsFlying, 8f);
+            if (bc != null) yield return WaitAtMost(() => !bc.IsFlying, 8f);
             if (shotPrefix != null) { yield return new WaitForSecondsRealtime(0.4f); yield return Shot(shotPrefix + "_ghost"); }
             p = lpv.ScreenOf(lpv.GhostCell);
             yield return TapAt(p);

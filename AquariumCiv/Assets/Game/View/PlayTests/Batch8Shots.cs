@@ -66,8 +66,8 @@ namespace AquariumCiv.View.PlayTests
             CampFrameView.Auto = true;
             int before = view.Framed;
             Debug.Log("[b8] " + GameClock.DebugAway(hours));
-            yield return Until(() => view.Framed > before, 15f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => view.Framed > before, 15f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1.2f);
             Debug.Log($"[b8] {tag}: hour {PeopleView.Find().Now.hour:0.00} zoom {rig.zoom:0.000} | moments {MomentStates()} | held {HeldMomentStage.Instance?.LastWhy}");
         }
@@ -103,8 +103,8 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator StageAndShoot(Dilemma d, string name, int touchSide)
         {
             Debug.Log($"[b8] {name}: {d.defId} | {HeldMomentStage.DebugStageHeldChoice()}");
-            yield return Until(() => Choice.State != ChoiceSceneView.Phase.Idle, 30f);
-            if (Choice.State == ChoiceSceneView.Phase.Idle) { Debug.Log("[b8] not staged by the held path; " + DilemmaCheats.StageInBox()); yield return Until(() => Choice.State != ChoiceSceneView.Phase.Idle, 10f); }
+            yield return WaitAtMost(() => Choice.State != ChoiceSceneView.Phase.Idle, 30f);
+            if (Choice.State == ChoiceSceneView.Phase.Idle) { Debug.Log("[b8] not staged by the held path; " + DilemmaCheats.StageInBox()); yield return WaitAtMost(() => Choice.State != ChoiceSceneView.Phase.Idle, 10f); }
             float t0 = Time.realtimeSinceStartup;
             yield return new WaitForSecondsRealtime(0.5f);
             Debug.Log($"[b8] {name} 0.5s:{Tags()} | {ChoiceSceneView.DebugStatus()}");
@@ -112,7 +112,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(Mathf.Max(0f, 2f - (Time.realtimeSinceStartup - t0)));
             Debug.Log($"[b8] {name} 2s:{Tags()}");
             yield return Shot(Dir + name + "_2s");
-            yield return Until(() => Choice.Settled(0) && Choice.Settled(1), 6f);
+            yield return WaitAtMost(() => Choice.Settled(0) && Choice.Settled(1), 6f);
             yield return new WaitForSecondsRealtime(1f);
             Debug.Log($"[b8] {name} settled {Time.realtimeSinceStartup - t0:0.0}s:{Tags()} answerable {Choice.Answerable}");
             yield return Shot(Dir + name + "_settled");
@@ -142,7 +142,7 @@ namespace AquariumCiv.View.PlayTests
             for (int i = 0; i < 4 && d == null; i++) { d = Raise(); if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; } }
             Assert.IsNotNull(d, "a choice can be raised");
             yield return StageAndShoot(d, "a_big", 1);
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
+            yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
             yield return Calm();
             Debug.Log("[b8] supper: " + DilemmaCheats.EverydaySmallNow(SmallChoices.Supper));
             var s = Sim.OpenDilemma;
@@ -189,7 +189,7 @@ namespace AquariumCiv.View.PlayTests
             int started = StagedMoments.Started;
             PeopleView.DebugSetHour(6.3f);
             Sim.DebugMomentDueNow();
-            yield return Until(() => StagedMoments.Playing > 0 || StagedMoments.Started > started, 60f);
+            yield return WaitAtMost(() => StagedMoments.Playing > 0 || StagedMoments.Started > started, 60f);
             Debug.Log($"[b8] dawn: hour {PeopleView.Find().Now.hour:0.00} playing {StagedMoments.Playing} started {started}->{StagedMoments.Started} | moments {MomentStates()} | held {HeldMomentStage.Instance?.LastWhy}");
             yield return new WaitForSecondsRealtime(6f);
             yield return Shot(Dir + "b_dawn_plays");
@@ -223,7 +223,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find(); var rv = RabbitView.Instance; var cam = Camera.main;
             PeopleView.DebugSetHour(9f);
             yield return Frames(30);
-            yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+            yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
             EcoDebug.ForceHunt(true);
             Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts");
             var who = plan.hunter;

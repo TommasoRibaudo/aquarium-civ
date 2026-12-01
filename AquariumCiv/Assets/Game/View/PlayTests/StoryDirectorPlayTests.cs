@@ -51,7 +51,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Box(StoryDensity.Normal);
             var d = StoryDirectorView.Instance;
             float t0 = Time.realtimeSinceStartup;
-            yield return Until(() => d.Director != null && d.InViewCount > 0, 22f);
+            yield return Until(() => d.Director != null && d.InViewCount > 0, 22f, "d.Director != null && d.InViewCount > 0");
             Assert.Greater(d.InViewCount, 0, $"no story in view after {Time.realtimeSinceStartup - t0:0} s: {d.Status()}");
             AssertNoErrors("the director's first looks");
         }
@@ -64,7 +64,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Box(StoryDensity.High, 18.5f);
             var d = StoryDirectorView.Instance;
             var pv = PeopleView.Find();
-            yield return Until(() => d.Director != null && d.Director.Started > 0, 30f);
+            yield return Until(() => d.Director != null && d.Director.Started > 0, 30f, "d.Director != null && d.Director.Started > 0");
             Assert.Greater(d.Director?.Started ?? 0, 0, "the director started a story (pop " + Sim.State.population + "): " + d.Status()
                 + $"; staged moments playing {StagedMoments.Playing}; people: " + string.Join(", ", System.Linq.Enumerable.Select(pv.Activities, a => $"{a.who}:{a.kind}/{a.source}{(a.moving ? "/moving" : "")}")));
             var plan = d.LastPlan;

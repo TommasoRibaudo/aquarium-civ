@@ -94,7 +94,7 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator CalmHud()
         {
             var hud = Hud;
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (PersonCardView.Instance != null && PersonCardView.Instance.AnyOpen) { yield return TapAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.93f)); yield return Frames(10); }
             if (hud.SheetOpen) { hud.CloseSheet(); yield return Frames(10); }
             if (hud.Hand != GameHud.KitTool.None || hud.CleanMode) { yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean")); yield return Frames(10); }
@@ -183,7 +183,7 @@ namespace AquariumCiv.View.PlayTests
             var hud = Hud;
             Cheat("lock all jars", $"{Sim.DebugLockJars()} jars shut"); // SimDebugPanel's #570 button: a played box has opened them by now
             yield return CalmHud();
-            yield return Until(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
+            yield return WaitAtMost(() => !Rig.Leaning && !Rig.Gliding && !Rig.GlideArmed && !Rig.IsFlying, 30f);
             var shut = new List<LifeSpecies>(); Sim.LockedJars(shut);
             Check("b", shut.Count > 0, $"{shut.Count} jars are shut");
             if (shut.Count == 0) yield break;
@@ -325,7 +325,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(10);
             Cheat("start a hunt", EcoDebug.StartHunt());
             bool stalk = false; Vector2 at = default;
-            yield return Until(() =>
+            yield return WaitAtMost(() =>
             {
                 foreach (var a in pv.Activities)
                     if (a.kind == ActivityKind.Stalk && pv.TryGetDollPosition(a.who, out at)) { stalk = true; return true; }
@@ -355,7 +355,7 @@ namespace AquariumCiv.View.PlayTests
                 if (!sim.JarReady(LifeSpecies.Ducks)) sim.DebugJarsReady();
                 Cheat("ducks placed", $"near the camp ({sim.DebugPlaceNearCamp(LifeSpecies.Ducks)})");
             }
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             Cheat("grow the flock", EcoDebug.SkipSeasons(8)); // ducks above their floor, or no egg is taken; the season comes round
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             PeopleView.DebugSetHour(10f);
@@ -365,7 +365,7 @@ namespace AquariumCiv.View.PlayTests
             bool basket = false; Vector2 gp = default; float nearest = float.MaxValue; int baskets = 0;
             pv.timeScale = 3f; // the walk to the reeds takes view hours
             var diag = new Dictionary<int, string>();
-            yield return Until(() =>
+            yield return WaitAtMost(() =>
             {
                 foreach (var q in pv.Activities)
                     if (q.place.kind == PlaceKind.Pond || q.from.kind == PlaceKind.Pond)
@@ -462,18 +462,18 @@ namespace AquariumCiv.View.PlayTests
             int loads0 = g1.woodLoads;
             yield return Settle(1.0f);
             yield return Snap("f_3_carry_lift");
-            yield return Until(() => g1.woodLoads > loads0, 25f);
+            yield return WaitAtMost(() => g1.woodLoads > loads0, 25f);
             Check("f", g1.woodLoads > loads0, "the load reached their pile");
             yield return Snap("f_4_carry_pile");
             int roots0 = ApartRoots();
             Check("f", roots0 > 0, "their camp is drawn before they go");
             Cheat("travellers join now", ApartGroupsView.DebugJoinNow()); // SliceDebugPanel's #578 button
             Rig.GoHome(0.01f, true);
-            yield return Until(() => g1.joinState == 2, 30f);
+            yield return WaitAtMost(() => g1.joinState == 2, 30f);
             Check("f", g1.joinState == 2, "at a calm moment they pack up and walk");
             yield return Settle(1.5f);
             yield return Snap("f_5_walk");
-            yield return Until(() => !sim.ApartGroups.Any(x => x.id == id), 60f);
+            yield return WaitAtMost(() => !sim.ApartGroups.Any(x => x.id == id), 60f);
             Check("f", !sim.ApartGroups.Any(x => x.id == id), "they have walked in: the camp group is gone");
             yield return Settle(1.0f);
             int left = ApartRoots();

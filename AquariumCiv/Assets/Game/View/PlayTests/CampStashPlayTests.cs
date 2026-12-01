@@ -93,7 +93,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             pv.timeScale = 8f;
             PersonRef who = PersonRef.None;
-            yield return Until(() =>
+            yield return WaitAtMost(() =>
             {
                 foreach (var a in pv.Activities) if (a.prop == prop && pv.TryGetDollPosition(a.who, out _)) { who = a.who; return true; }
                 return false;
@@ -115,7 +115,7 @@ namespace AquariumCiv.View.PlayTests
             var sim = GameClock.Instance.ActiveSim;
             int id = sim.State.nudges[sim.State.nudges.Count - 1].id;
             var reactions = new System.Collections.Generic.List<RelicMomentInfo>();
-            yield return Until(() => pv.Planner.ActiveShapingReactions(pv.Now, reactions) > 0, 8f);
+            yield return WaitAtMost(() => pv.Planner.ActiveShapingReactions(pv.Now, reactions) > 0, 8f);
             float left = reactions.Count > 0 ? LifeClock.RealSecondsBetween(pv.Now.hour, reactions[0].end) : wait;
             TestContext.WriteLine($"{kind}: the reaction has {left:0.0} s left, cast {reactions.FirstOrDefault()?.cast.Count}");
             yield return new WaitForSecondsRealtime(Mathf.Max(0f, left - 2.5f)); // near its end: whoever walks over is there

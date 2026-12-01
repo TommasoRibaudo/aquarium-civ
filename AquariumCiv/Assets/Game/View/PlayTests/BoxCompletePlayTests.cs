@@ -24,6 +24,9 @@ namespace AquariumCiv.View.PlayTests
     [Category("BoxCompletePlay")]
     public class BoxCompletePlayTests : InputTestFixture
     {
+        /// <summary>#821: the static switches a test set come back after it (this class doesn't derive from PlayTestBase).</summary>
+        public override void TearDown() { try { base.TearDown(); } finally { TestStatics.Restore(); } }
+
         const string ScenePath = "Assets/Game/Scenes/Slice.unity";
         static readonly string Shots = UnityEngine.Application.dataPath + "/../Temp/agent/";
         string savePath, backup;

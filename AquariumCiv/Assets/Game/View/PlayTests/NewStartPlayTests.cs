@@ -106,14 +106,14 @@ namespace AquariumCiv.View.PlayTests
             Assert.Contains(PropKind.FoodBasket, props, "one carries the basket of food");
             Assert.Contains(PropKind.StickBundle, props, "one carries the bundle of sticks");
 
-            yield return Until(() => Sim.StockSetDown, 45f);
+            yield return Until(() => Sim.StockSetDown, 45f, "Sim.StockSetDown");
             Assert.IsTrue(Sim.StockSetDown, "the walk-in ends with the set-down");
             yield return Frames(5);
             Assert.IsTrue(Stash.Visible && Stash.CarriedShown, "from the set-down: the pile, the basket and the bundle");
-            yield return Until(() => !View.ArrivalPlaying, 10f);
+            yield return Until(() => !View.ArrivalPlaying, 10f, "!View.ArrivalPlaying");
             Assert.IsFalse(View.ArrivalPlaying, "then they go about their day");
             Assert.Greater(CampView.Instance.FounderRaisings, raisedBefore, "after the set-down the founders raise their tent");
-            yield return Until(() => huts.All(h => SimLayout.BuildingGrow(h) >= 1f), 60f);
+            yield return Until(() => huts.All(h => SimLayout.BuildingGrow(h) >= 1f), 60f, "huts.All(h => SimLayout.BuildingGrow(h) >= 1f)");
             Debug.Log($"[newstart] tents: started {CampView.Instance.RaisingsStarted}, gave up {CampView.Instance.GaveUp}");
             foreach (int h in huts) Assert.AreEqual(1f, SimLayout.BuildingGrow(h), 1e-3f, "then it stands");
             StringAssert.DoesNotContain("wood", View.LastLine.ToLowerInvariant(), "the sticks are never called wood");
@@ -162,25 +162,25 @@ namespace AquariumCiv.View.PlayTests
             EcoDebug.FirstBushNow();
             PeopleView.DebugSetHour(10.5f);
             yield return new WaitForSecondsRealtime(2f);
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f); // the bushes' arrival and its lean are over
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f); // the bushes' arrival and its lean are over
             yield return new WaitForSecondsRealtime(6f);
             Assert.AreEqual(SimLayout.GrassFireVariant, FireVariant());
             string r = NewStartView.DebugFirstWildWoodNow();
             Debug.Log("[newstart] " + r);
             Assert.IsTrue(Sim.FirstWildWoodReached, r);
-            yield return Until(() => View.FirstWoodPlaying, 5f);
+            yield return Until(() => View.FirstWoodPlaying, 5f, "View.FirstWoodPlaying");
             Assert.IsTrue(View.FirstWoodPlaying, "the first logs are carried home, watched");
             Assert.AreEqual(SimLayout.GrassFireVariant, FireVariant(), "the grass fire burns till the logs are on the pile");
             Assert.IsTrue(StashProps.HoldLogs, "the pile holds its logs back till they are set on it");
             var carriers = View.HeldPeople.ToList();
             Assert.That(carriers.Count, Is.InRange(1, 2), "one or two grown-ups fetch them");
             // the shot of the carry home: once a log is on a shoulder
-            yield return Until(() => carriers.Any(w => View.Holds(w, out var k) && k == PropKind.Log), 30f);
+            yield return Until(() => carriers.Any(w => View.Holds(w, out var k) && k == PropKind.Log), 30f, "carriers.Any(w => View.Holds(w, out var k) && k == PropKind.Log)");
             yield return new WaitForSecondsRealtime(1.2f);
             Look(Doll(carriers[0]), 0.3f);
             yield return new WaitForSecondsRealtime(0.6f);
             yield return Png("newstart_08_first_wood_beat");
-            yield return Until(() => !View.FirstWoodPlaying, 45f);
+            yield return Until(() => !View.FirstWoodPlaying, 45f, "!View.FirstWoodPlaying");
             Assert.IsFalse(View.FirstWoodPlaying, "the beat is short");
             Assert.AreEqual(1, View.FirstWoodPlayed, "once");
             Assert.IsFalse(Sim.FirstWildWoodPending, "seen");
@@ -295,7 +295,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsFalse(Sim.JarReady(AquariumCiv.Sim.Eco.LifeSpecies.Thicket), "a bare box: the bushes' jar is not ready");
             Sim.DebugEmptyBasket();
             View.DebugNewVisit();
-            yield return Until(() => View.HungerLinesSaid > 0, 20f);
+            yield return Until(() => View.HungerLinesSaid > 0, 20f, "View.HungerLinesSaid > 0");
             Assert.AreEqual(1, View.HungerLinesSaid, "a hunger line, once");
             CollectionAssert.Contains(NewStartView.HungryLandLines, View.LastHungerLine, "no jar ready: the line looks to the land greening");
             yield return new WaitForSecondsRealtime(8f);
@@ -304,7 +304,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.DebugJarsReady();
             Assert.IsTrue(Sim.JarReady(AquariumCiv.Sim.Eco.LifeSpecies.Thicket));
             View.DebugNewVisit();
-            yield return Until(() => View.HungerLinesSaid > 1, 20f);
+            yield return Until(() => View.HungerLinesSaid > 1, 20f, "View.HungerLinesSaid > 1");
             Assert.AreEqual(2, View.HungerLinesSaid, "the next visit says it again");
             CollectionAssert.Contains(NewStartView.HungryJarLines, View.LastHungerLine, "the jar is ready: they want something that grows food");
             yield return Frames(10);
@@ -321,7 +321,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenNewBox(4677);
             EcoDebug.FirstBushNow();
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 15f);
             string m = StagedMoments.DebugPlayNow(MomentKind.Wedding);
             Debug.Log("[newstart] " + m);
             yield return Frames(30);
@@ -331,10 +331,10 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Sim.FirstWildWoodPending);
             Assert.AreEqual(0, Stash.LogsShown, "no logs on the pile before they are carried home");
             if (moment) Assert.IsFalse(View.FirstWoodPlaying, "the first logs wait while the wedding plays");
-            yield return Until(() => View.FirstWoodPlaying, 120f);
+            yield return Until(() => View.FirstWoodPlaying, 120f, "View.FirstWoodPlaying");
             Assert.IsTrue(View.FirstWoodPlaying, "then they come");
             Assert.AreEqual(0, Stash.LogsShown, "still none on the pile while they are carried");
-            yield return Until(() => !View.FirstWoodPlaying, 45f);
+            yield return WaitAtMost(() => !View.FirstWoodPlaying, 45f);
             Assert.That(Stash.LogsShown, Is.GreaterThan(0), "set down: on the pile");
             AssertNoErrors("the queued first wood");
         }

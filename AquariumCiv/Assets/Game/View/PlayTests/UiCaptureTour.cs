@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             yield return Cap("3.1-clean-on", hud.CleanMode);
             CareView.Instance.idleExitSeconds = 0f;
-            yield return Until(() => !hud.CleanMode, 3f);
+            yield return WaitAtMost(() => !hud.CleanMode, 3f);
             yield return Frames(4);
             yield return Cap("3.1-clean-auto-off", !hud.CleanMode);
             CareView.Instance.idleExitSeconds = 30f;
@@ -207,7 +207,7 @@ namespace AquariumCiv.View.PlayTests
             CareView.Instance.Cheer(Sim, true);
             yield return Frames(10);
             yield return Cap("3.4-cleanmode-spotless", hud.CleanMode, CareView.Instance.LastCheer);
-            yield return Until(() => !hud.CleanMode, 6f);
+            yield return WaitAtMost(() => !hud.CleanMode, 6f);
             yield return Frames(3);
             AssertNoErrors("dirty, night");
         }
@@ -254,7 +254,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
             yield return Cap("3.4-shapingmode-placed", !Sv.ShapeMode, Sv.LastResult);
             var chip = ui.Q("shaping-takeback-0");
-            yield return Until(() => Shown(chip), 12f);
+            yield return WaitAtMost(() => Shown(chip), 12f);
             yield return Frames(2);
             yield return Cap("3.2-takeback-visible", Shown(chip));
             hud.Open(GameHud.Shaping);
@@ -278,7 +278,7 @@ namespace AquariumCiv.View.PlayTests
             string said = ShowMeDirector.DebugBubble();
             yield return Frames(4);
             var el = d.GetComponentInChildren<UIDocument>().rootVisualElement.Q("showme-caption"); // #327 Option B: the people's lines are on the caption
-            yield return Until(() => Shown(el), 8f);
+            yield return WaitAtMost(() => Shown(el), 8f);
             yield return Cap("3.2-bubble-shown", Shown(el), said);
             AssertNoErrors("bubble");
         }
@@ -451,7 +451,7 @@ namespace AquariumCiv.View.PlayTests
             Cards.Open(id, false);
             cam.FlyTo(Vector3.zero, 1f, 0.2f);
             yield return new WaitForSecondsRealtime(0.6f);
-            yield return Until(() => Cards.LinesDrawn > 0, 2f);
+            yield return WaitAtMost(() => Cards.LinesDrawn > 0, 2f);
             yield return Cap("3.2-tie-lines", Cards.LinesDrawn > 0, Cards.LinesDrawn + " lines");
             Cards.Close();
             yield return Frames(3);
@@ -497,7 +497,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Grown(45f);
             var screen = TimeLapseScreenView.Ensure();
             Assert.IsTrue(screen.Open());
-            yield return Until(() => screen.Model.Layout.Width > 0f, 2f);
+            yield return WaitAtMost(() => screen.Model.Layout.Width > 0f, 2f);
             yield return Frames(6);
             var m = screen.Model;
             yield return Cap("3.5-timelapse-paused", !m.Playing, m.YearLabel);
@@ -508,7 +508,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             m.Play();
             var card = screen.Root.Q("tl-era-card");
-            yield return Until(() => Shown(card), 10f);
+            yield return WaitAtMost(() => Shown(card), 10f);
             yield return Cap("3.5-eracard-shown", Shown(card), card.Q<Label>()?.text);
             yield return Cap("3.5-timelapse-playing", m.Playing, m.YearLabel);
             m.Pause();
@@ -535,7 +535,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             yield return TapAt(GameUiPanel.ScreenCenter(screen.Root.Q("tl-snapshot")));
             string fresh = null;
-            yield return Until(() => { fresh = Directory.Exists(folderShots) ? Directory.GetFiles(folderShots, "*.png").FirstOrDefault(f => !before.Contains(f)) : null; return fresh != null; }, 6f);
+            yield return WaitAtMost(() => { fresh = Directory.Exists(folderShots) ? Directory.GetFiles(folderShots, "*.png").FirstOrDefault(f => !before.Contains(f)) : null; return fresh != null; }, 6f);
             yield return Frames(4);
             yield return Cap("3.5-snapshot-toast", fresh != null, GameHud.Instance.Root.Q<Label>("hud-toast")?.text);
             if (fresh != null)
@@ -597,23 +597,23 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(3);
             sim.State.grime = 0f;
             var hint = ui.Q("moment-hint"); var bubble = ui.Q("moment-bubble"); var caption = ui.Q("moment-caption");
-            yield return Until(() => Shown(hint), 8f);
+            yield return WaitAtMost(() => Shown(hint), 8f);
             yield return Frames(3);
             yield return Cap("3.6-moment-hint", Shown(hint));
             yield return Cap("3.1-hud-hidden", !Hud.IsVisible);
             MomentPlayer.DebugHurry(3f);
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => Shown(bubble) || !mp.Playing, 60f);
+            yield return WaitAtMost(() => Shown(bubble) || !mp.Playing, 60f);
             MomentPlayer.DebugHoldHurry = false;
             yield return Frames(3);
             yield return Cap("3.6-moment-bubble", Shown(bubble));
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => Shown(caption) || !mp.Playing, 60f);
+            yield return WaitAtMost(() => Shown(caption) || !mp.Playing, 60f);
             MomentPlayer.DebugHoldHurry = false;
             yield return Frames(3);
             yield return Cap("3.6-moment-caption", Shown(caption), caption.Q<Label>()?.text ?? (caption as TextElement)?.text);
             MomentPlayer.DebugHoldHurry = true;
-            yield return Until(() => !mp.Playing, 90f);
+            yield return WaitAtMost(() => !mp.Playing, 90f);
             MomentPlayer.DebugHoldHurry = false;
             yield return Frames(8);
             var ask = ui.Q("moment-notify");
@@ -643,7 +643,7 @@ namespace AquariumCiv.View.PlayTests
             yield return TapAt(GameUiPanel.ScreenCenter(prompt));
             Assert.IsTrue(c.Playing, "the last moment starts");
             var hint = ui.Q("boxcomplete-hint"); var bubble = ui.Q("boxcomplete-bubble"); var caption = ui.Q("boxcomplete-caption"); var roll = ui.Q("boxcomplete-roll");
-            yield return Until(() => Shown(hint), 8f);
+            yield return WaitAtMost(() => Shown(hint), 8f);
             yield return Frames(3);
             yield return Cap("3.6-last-hint", Shown(hint));
             c.Director.HurryFactor = 3f;
@@ -659,9 +659,9 @@ namespace AquariumCiv.View.PlayTests
                 if (!gotRoll && Shown(roll)) { gotRoll = true; yield return Frames(6); yield return Cap("3.6-last-roll-call", Shown(roll), (roll as TextElement)?.text); }
                 yield return null;
             }
-            yield return Until(() => c.PickerOpen || !c.Playing, 200f);
+            yield return WaitAtMost(() => c.PickerOpen || !c.Playing, 200f);
             if (c.PickerOpen) yield return Tap(ui, "picker-begin");
-            yield return Until(() => !c.Playing, 200f);
+            yield return WaitAtMost(() => !c.Playing, 200f);
             MomentPlayer.DebugHoldHurry = false;
             File.AppendAllText(Manifest, $"log\tlast\t\tbubble {gotBubble} caption {gotCaption} roll {gotRoll} committed {c.Committed} boxes {clock.Shelf.boxes.Count}\n");
             yield return Frames(30);
@@ -689,7 +689,7 @@ namespace AquariumCiv.View.PlayTests
             var run = FirstRunView.Instance;
             var hud = Hud;
             var sim = Sim;
-            yield return Until(() => run.Step == FirstRunStep.Wipe, 6f);
+            yield return WaitAtMost(() => run.Step == FirstRunStep.Wipe, 6f);
             yield return new WaitForSecondsRealtime(2f);
             yield return Cap("3.7-hints-wipe", run.ShownHintId == "wipe", run.ShownHintText);
             yield return Cap("3.7-skip-row", Shown(run.Root.Q("firstrun-skip-row")));
@@ -737,8 +737,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(10);
             yield return new WaitForSecondsRealtime(4f);
             yield return Cap("3.7-firstyear-running", run.Step == FirstRunStep.Year, "");
-            yield return Until(() => run.Step == FirstRunStep.Card, 35f);
-            yield return Until(() => run.CardOpen, 4f);
+            yield return WaitAtMost(() => run.Step == FirstRunStep.Card, 35f);
+            yield return WaitAtMost(() => run.CardOpen, 4f);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Cap("3.7-firstcard-shown", run.CardOpen, (run.Root.Q("firstrun-card-also") as TextElement)?.text);
             if (Shown(run.Root.Q("firstrun-card-showme")))
@@ -746,7 +746,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Tap(run.Root, "firstrun-card-showme");
                 yield return new WaitForSecondsRealtime(3f);
                 yield return Cap("3.7-firstcard-showme", true, ShowMeDirector.Status());
-                yield return Until(() => run.CardOpen, 12f);
+                yield return WaitAtMost(() => run.CardOpen, 12f);
             }
             yield return Tap(run.Root, "firstrun-card-done");
             yield return Frames(20);
@@ -766,7 +766,7 @@ namespace AquariumCiv.View.PlayTests
             typeof(FeedbackSender).GetField("token", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(sender, ""); // never reaches GitHub
             var fb = FeedbackUI.Instance;
             yield return Tap(FeedbackUI.Instance.PillRoot, "hud-feedback");
-            yield return Until(() => fb.IsOpen, 3f);
+            yield return WaitAtMost(() => fb.IsOpen, 3f);
             yield return Frames(6);
             yield return Cap("3.8-feedback-empty", fb.IsOpen);
             yield return Tap(fb.Root, "fb-kind-bug");
@@ -774,10 +774,10 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             yield return Cap("3.8-feedback-filled", ((GlassButton)fb.Root.Q("fb-send")).Available);
             yield return Tap(fb.Root, "fb-send");
-            yield return Until(() => !fb.IsOpen, 3f);
+            yield return WaitAtMost(() => !fb.IsOpen, 3f);
             yield return Frames(6);
             var toast = Hud.Root.Q<Label>("hud-toast");
-            yield return Until(() => Shown(toast), 3f);
+            yield return WaitAtMost(() => Shown(toast), 3f);
             yield return Cap("3.8-feedback-queued", !fb.IsOpen, toast.text);
             Hud.Toast("Thanks! Sent to the team.", 3.5f);
             yield return Frames(4);
@@ -836,7 +836,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Calm();
             var screen = TimeLapseScreenView.Ensure();
             Assert.IsTrue(screen.Open());
-            yield return Until(() => screen.Model.Layout.Width > 0f, 2f);
+            yield return WaitAtMost(() => screen.Model.Layout.Width > 0f, 2f);
             yield return Frames(6);
             yield return Cap("3.5-timelapse-paused", !screen.Model.Playing);
             var m = screen.Model;

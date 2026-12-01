@@ -39,7 +39,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log($"[fb8] pond cells {Sim.EcoPondCells}, big enough {PondIce.BigEnough(Sim)}, inner {PondIce.InnerCount(Sim)}");
             Assert.IsTrue(PondIce.BigEnough(Sim), "the staged pond must be big enough for people on the ice");
             Debug.Log("[fb8] ducks at " + Sim.DebugPlaceNearCamp(LifeSpecies.Ducks) + ", fish at " + Sim.DebugPlaceNearCamp(LifeSpecies.Fish));
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             var pv = PeopleView.Find();
             for (int k = 0; k < 3; k++) { var kid = Sim.DebugBirth(); if (kid != null) kid.age = 7f + k; } // kids for the slide

@@ -36,7 +36,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Frames(4);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         static Vector2 FirePoint()
@@ -106,7 +106,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(6));
             var pv = People;
-            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 4, 30f);
+            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 4, 30f, "pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.movi...");
             yield return new WaitForSecondsRealtime(3.5f); // the glide from the spot into each one's stand
             var at = pv.Activities.Where(a => a.place.kind == PlaceKind.Glass && !a.moving).ToList();
             Assert.GreaterOrEqual(at.Count, 4, "they came");
@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(6));
             var pv = People;
             var rig = Camera.main.GetComponent<BoxCamera>();
-            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving && PeopleView.GazesAtCamera(a.kind, a.place.kind)) >= 3, 30f);
+            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving && PeopleView.GazesAtCamera(a.kind, a.place.kind)) >= 3, 30f, "pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.movi...");
             foreach (float yaw in new[] { -15f, 40f })
             {
                 rig.EaseTo(rig.target, yaw, rig.pitch, rig.zoom, 0.3f);
@@ -226,7 +226,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(2);
             yield return new WaitForSecondsRealtime(1f);
             Assert.AreSame(b, sm.ShownBubble, "it finishes");
-            yield return Until(() => sm.ShownBubble == null, b.seconds + 2f);
+            yield return Until(() => sm.ShownBubble == null, b.seconds + 2f, "sm.ShownBubble == null");
             Assert.GreaterOrEqual(Time.realtimeSinceStartup - start, b.seconds - 1.2f, "at its own time");
             Assert.IsTrue(GameUiPanel.Bubbles.Free(BubbleHost.Rank.World), "the word is free again");
             AssertNoErrors("speaker indoors");
@@ -299,7 +299,7 @@ namespace AquariumCiv.View.PlayTests
         public IEnumerator AToolHintStillWaitingGoesWithTheTool()
         {
             yield return OpenSlice(seed: Seed);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             var hud = GameHud.Instance;
             hud.Toast("Something else", 3f);
             ShapingView.Instance.SetTool(SimCore.NudgeKind.Rain);

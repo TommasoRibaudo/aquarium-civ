@@ -39,14 +39,12 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Village()
         {
-            yield return OpenSlice(1179, 2556, Seed);
+            yield return OpenBox(BoxStage.Village, Seed, villageYears: 30f); // #821: grown once a run, then loaded
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(30f);
-            yield return Frames(3);
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             for (int calm = 0, f = 0; calm < 60 && f < 900; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
         }
 
@@ -114,7 +112,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Director.CaptionUp);
             Assert.IsTrue(Director.SpeakerRingUp, "ring");
             Assert.IsTrue(Director.SpeechMarkUp, "mark");
-            yield return Until(() => !Director.CaptionUp, 4f);
+            yield return Until(() => !Director.CaptionUp, 4f, "!Director.CaptionUp");
             Assert.IsFalse(Director.CaptionUp, "the line reads its time and goes");
             yield return new WaitForSecondsRealtime(0.4f); // the fades
             Assert.IsFalse(Director.SpeakerRingUp, "the ring goes with it");
@@ -135,7 +133,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(1, Director.WaitingLines);
             yield return Frames(3);
             Assert.AreEqual("Did you hear that? Up there.", Director.ShownCaption, "the first isn't cut");
-            yield return Until(() => Director.ShownCaption == "Hush. Listen again.", 5f);
+            yield return Until(() => Director.ShownCaption == "Hush. Listen again.", 5f, "Director.ShownCaption == \"Hush. Listen again.\"");
             Assert.AreEqual("Hush. Listen again.", Director.ShownCaption, "then the second");
             Assert.AreEqual(0, Director.WaitingLines);
             Assert.AreEqual(0, Director.LinesLetGo);
@@ -154,14 +152,14 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Director.Say("Rain on the east field.", who, 1.5f, LineKind.Echo));
             yield return Frames(2);
             Assert.IsFalse(GameUiPanel.Bubbles.Ask(firstRun), "a first-run line waits while the caption is up");
-            yield return Until(() => !Director.CaptionUp, 4f);
+            yield return Until(() => !Director.CaptionUp, 4f, "!Director.CaptionUp");
             Assert.IsTrue(GameUiPanel.Bubbles.Ask(firstRun), "and gets the word when it's gone");
             Assert.IsFalse(Director.SayOrWait("Did you hear that?", who, 1.5f, LineKind.Relic), "a relic's line waits while the first run speaks");
             yield return Frames(3);
             Assert.IsFalse(Director.CaptionUp, "no caption over the first run's line");
             Assert.AreEqual(1, Director.WaitingLines);
             GameUiPanel.Bubbles.Done(firstRun);
-            yield return Until(() => Director.CaptionUp, 2f);
+            yield return Until(() => Director.CaptionUp, 2f, "Director.CaptionUp");
             Assert.AreEqual("Did you hear that?", Director.ShownCaption, "then it's said");
             AssertNoErrors("stacking");
         }
@@ -174,7 +172,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(1179, 2556, Seed, skipFirstRun: false);
             var fr = FirstRunView.Instance;
             Assert.IsTrue(fr.Active, "the first run");
-            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f);
+            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f, "fr.Step == FirstRunStep.Wipe");
             fr.Run.DebugSkipTo(FirstRunStep.Name);
             yield return Frames(6);
             var who = PersonRef.Notable(Sim.State.notables.First(n => n.alive).id);
@@ -188,8 +186,8 @@ namespace AquariumCiv.View.PlayTests
                 if (Director.CaptionUp && bubble.resolvedStyle.display == DisplayStyle.Flex) stacked = true;
             }
             Assert.IsFalse(stacked, "the wish never shows under a caption");
-            yield return Until(() => !Director.CaptionUp, 5f);
-            yield return Until(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f);
+            yield return WaitAtMost(() => !Director.CaptionUp, 5f);
+            yield return WaitAtMost(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f); // maybe: the Assume below makes a box without the wish Inconclusive
             Assume.That(bubble.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "the rain wish shows in this box");
             Assert.IsInstanceOf<GlassBubble>(bubble, "the first run's wish is a bubble with a tail");
             Assert.IsFalse(Director.CaptionUp, "and nothing on the caption with it");

@@ -55,7 +55,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(seed: 4242);
             Sim.ForceNextEra(); yield return Frames(3);
             Sim.ForceNextEra(); yield return Frames(3);
-            yield return Until(() => MomentPlayerIdle(), 90f);
+            yield return WaitAtMost(() => MomentPlayerIdle(), 90f);
             yield return Watch(9f, "day");
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
@@ -68,7 +68,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(seed: 4242);
             Sim.ForceNextEra(); yield return Frames(3);
             Sim.ForceNextEra(); yield return Frames(3);
-            yield return Until(() => MomentPlayerIdle(), 90f);
+            yield return WaitAtMost(() => MomentPlayerIdle(), 90f);
             yield return Watch(15.4f, "late");
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
@@ -77,7 +77,7 @@ namespace AquariumCiv.View.PlayTests
         public IEnumerator EveryHomesLineStandsClearOfThePaths()
         {
             yield return OpenSlice(seed: 4242);
-            for (int i = 0; i < 3; i++) { Sim.ForceNextEra(); yield return Frames(3); yield return Until(() => MomentPlayerIdle(), 90f); }
+            for (int i = 0; i < 3; i++) { Sim.ForceNextEra(); yield return Frames(3); yield return WaitAtMost(() => MomentPlayerIdle(), 90f); }
             for (int m = 0; m < 24; m++) Sim.Step();
             PeopleView.DebugSetHour(9f);
             yield return Frames(30);

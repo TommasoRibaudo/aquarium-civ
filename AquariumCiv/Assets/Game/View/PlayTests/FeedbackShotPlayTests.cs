@@ -34,7 +34,7 @@ namespace AquariumCiv.View.PlayTests
             var hud = GameHud.Instance;
             var fb = FeedbackUI.Instance;
             yield return TapAt(GameUiPanel.ScreenCenter(FeedbackUI.Instance.PillRoot, "hud-feedback"));
-            yield return Until(() => fb.IsOpen, 3f);
+            yield return Until(() => fb.IsOpen, 3f, "fb.IsOpen");
             Assert.IsTrue(fb.IsOpen);
             Assert.IsTrue(hud.IsVisible, "the HUD never left");
             var jpg = fb.LastShot;
@@ -79,7 +79,7 @@ namespace AquariumCiv.View.PlayTests
             var ring = MeanOf(screen, new Rect(icon.x + 44f, icon.y + 40f, 12f, 12f)); // a corner of the pressed disc, clear of the glyph
             Object.Destroy(screen);
             yield return TapAt(icon);
-            yield return Until(() => fb.IsOpen, 3f);
+            yield return Until(() => fb.IsOpen, 3f, "fb.IsOpen");
             Assert.IsTrue(fb.IsOpen);
             var jpg = new Texture2D(2, 2);
             Assert.IsTrue(jpg.LoadImage(fb.LastShot));

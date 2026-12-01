@@ -68,7 +68,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (float gap in Gaps)
             {
                 yield return TapAt(GameUiPanel.ScreenCenter(Hud.Root, "hud-settings"));
-                yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f);
+                yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f, "Hud.OpenSheet == GameHud.Settings");
                 yield return Wait(0.45f);
                 int knocks = GlassVoice.Instance.Knocks;
                 yield return DoubleTap(GameUiPanel.ScreenCenter(Hud.Root, "settings-close"), gap);
@@ -104,7 +104,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (float gap in Gaps)
             {
                 yield return TapAt(GameUiPanel.ScreenCenter(FeedbackUI.Instance.PillRoot, "hud-feedback"));
-                yield return Until(() => fb.IsOpen, 3f);
+                yield return Until(() => fb.IsOpen, 3f, "fb.IsOpen");
                 Assert.IsTrue(fb.IsOpen);
                 yield return Wait(0.5f);
                 yield return DoubleTap(GameUiPanel.ScreenCenter(fb.Root, "fb-cancel"), gap);
@@ -168,7 +168,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenWithMotion(skipFirstRun: false);
             var first = FirstRunView.Instance;
             first.Run.DebugSkipTo(FirstRunStep.Card);
-            yield return Until(() => first.CardOpen, 6f);
+            yield return Until(() => first.CardOpen, 6f, "first.CardOpen");
             Assert.IsTrue(first.CardOpen, "the card");
             yield return Wait(0.6f);
             yield return DoubleTap(GameUiPanel.ScreenCenter(first.Root, "firstrun-card-done"), 0.03f);
@@ -246,7 +246,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (float gap in Gaps)
             {
                 yield return TapAt(GameUiPanel.ScreenCenter(Hud.Root, "hud-settings"));
-                yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f);
+                yield return Until(() => Hud.OpenSheet == GameHud.Settings, 1f, "Hud.OpenSheet == GameHud.Settings");
                 yield return Wait(0.45f);
                 var close = GameUiPanel.ScreenCenter(Hud.Root, "settings-close");
                 var clean = GameUiPanel.ScreenCenter(Hud.Root, "hud-clean");
@@ -292,7 +292,7 @@ namespace AquariumCiv.View.PlayTests
             MomentPlayer.DebugHurry(8f);
             MomentPlayer.DebugHoldHurry = true;
             Assert.IsTrue(mp.Watch(true), "the moment starts");
-            yield return Until(() => !mp.Playing, 60f);
+            yield return Until(() => !mp.Playing, 60f, "!mp.Playing");
             MomentPlayer.DebugHoldHurry = false;
             Assert.IsFalse(mp.Playing, "the moment ended");
         }
@@ -390,7 +390,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(knocks, glass.Knocks, "a second finger joining spoils the tap");
             // And a fresh single tap still knocks, at once.
             yield return TapAt(a);
-            yield return Until(() => glass.Knocks > knocks, 3f);
+            yield return Until(() => glass.Knocks > knocks, 3f, "glass.Knocks > knocks");
             Assert.AreEqual(knocks + 1, glass.Knocks, "a single tap still knocks");
             AssertNoErrors("pinch knock");
         }

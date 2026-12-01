@@ -39,7 +39,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(4f); // the first water's moment passes
         }
 
-        static IEnumerator CameraSettled() { yield return Until(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); }
+        static IEnumerator CameraSettled() { yield return WaitAtMost(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f); }
 
         [UnityTest, Timeout(900000)]
         public IEnumerator GhostAfterLean_InTheMiddleBand_NoCaption([Values(1080, 1179)] int w)
@@ -68,7 +68,7 @@ namespace AquariumCiv.View.PlayTests
                 if (cell < 0) { Debug.Log($"[tfix] {s}: no glowing spot on screen"); hud.SetHand(GameHud.KitTool.None); continue; }
                 yield return TapAt(lpv.ScreenOf(cell));
                 yield return new WaitForSecondsRealtime(0.3f);
-                yield return Until(() => !Cam.IsFlying, 8f);
+                yield return WaitAtMost(() => !Cam.IsFlying, 8f);
                 yield return new WaitForSecondsRealtime(0.5f);
                 Assert.IsTrue(lpv.GhostShown, $"{s}: the ghost ({lpv.Last})");
                 // a line said now waits too
@@ -84,9 +84,9 @@ namespace AquariumCiv.View.PlayTests
                 framed++;
                 // the tool put away: the waiting lines get their turn
                 hud.SetHand(GameHud.KitTool.None);
-                yield return Until(() => show.CaptionUp, 3f);
+                yield return Until(() => show.CaptionUp, 3f, "show.CaptionUp");
                 Assert.IsTrue(show.CaptionUp, $"{s}: the waiting line shows once the tool is down");
-                yield return Until(() => !show.CaptionUp && show.WaitingLines == 0, 30f);
+                yield return WaitAtMost(() => !show.CaptionUp && show.WaitingLines == 0, 30f);
             }
             Assert.GreaterOrEqual(framed, 2, "at least two species framed by the lean");
             // the seed in hand keeps the people quiet too
@@ -95,7 +95,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(show.QuietReason(), "the seed in hand: the talk pauses");
             Assert.IsFalse(show.Say("A line with the seed in hand.", PersonRef.None, 5f, LineKind.Echo), "a scene line waits while the seed is in hand");
             hud.SetHand(GameHud.KitTool.None);
-            yield return Until(() => show.CaptionUp, 3f);
+            yield return Until(() => show.CaptionUp, 3f, "show.CaptionUp");
             Assert.IsTrue(show.CaptionUp, "and shows after");
             AssertNoErrors("ghost frame");
         }

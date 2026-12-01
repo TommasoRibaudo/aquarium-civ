@@ -85,7 +85,7 @@ namespace AquariumCiv.View.PlayTests
             CampLife.OnlyCheats = true; // a clip shows its one scene: no natural use starts over it
             // the skips leave staged moments (a wedding, a new chief, the newborns) holding people: end them until none comes for 2 s
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = HeldMomentStage.DebugEndPlaying() == 0 ? calm + 1 : 0; yield return null; }
-            if (pond) yield return Until(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 60f);
+            if (pond) yield return WaitAtMost(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 60f);
             PeopleView.DebugSetHour(hour);
             yield return new WaitForSecondsRealtime(2f);
             int people = sim.State.notables.Count(n => n.alive);
@@ -316,7 +316,7 @@ namespace AquariumCiv.View.PlayTests
             var sim = Sim; var pv = Pv;
             var p = sim.State.consequenceProps?.FirstOrDefault(x => x.kind == kind && x.placed);
             Assert.IsNotNull(p, kind + " is placed");
-            yield return Until(() => pv.Camp.PropStands(p.id), 8f);
+            yield return Until(() => pv.Camp.PropStands(p.id), 8f, "pv.Camp.PropStands(p.id)");
             Assert.IsTrue(pv.Camp.PropStands(p.id), kind + " stands in the box");
         }
 
@@ -343,7 +343,7 @@ namespace AquariumCiv.View.PlayTests
             string r = StoryMoment.DebugPlayNow(id);
             Debug.Log($"[722 shots] {ev}: {r}");
             var pv = Pv;
-            yield return Until(() => pv.Camp.Playing(use), 15f); // the stage looks every second (a welcome greeting, 10 s, goes first)
+            yield return Until(() => pv.Camp.Playing(use), 15f, "pv.Camp.Playing(use)"); // the stage looks every second (a welcome greeting, 10 s, goes first)
             Assert.IsTrue(pv.Camp.Playing(use), $"{ev}: the scene plays ({r}; {StoryMoment.LastWhy})");
             Assert.Greater(StoryMoment.Started, started, ev + ": its held moment started");
             var e = LineOf(id);
@@ -423,7 +423,7 @@ namespace AquariumCiv.View.PlayTests
             var fails = new List<string>();
             int started = StoryMoment.Started;
             Debug.Log("[722 lived] snow: " + StoryMoment.DebugPlayNow(StoryEvent.FirstSnow));
-            yield return Until(() => StoryMoment.Started > started, 20f);
+            yield return WaitAtMost(() => StoryMoment.Started > started, 20f);
             if (StoryMoment.Started == started) fails.Add("the first snow: " + StoryMoment.LastWhy);
             for (int calm = 0, f = 0; calm < 60 && f < 3000; f++) { calm = HeldMomentStage.DebugEndPlaying() == 0 ? calm + 1 : 0; yield return null; }
             Pv.Planner.ForcedWeather = null;
@@ -447,12 +447,12 @@ namespace AquariumCiv.View.PlayTests
                 foreach (var x in sim.PlayingMoments()) if (sim.StoryOfEntry(x.entryId) == StoryEvent.SecondStone) return true;
                 return false;
             }
-            if (natural) yield return Until(() => !StoneMomentLeft(), MaxScene + 60f);
-            else yield return Until(() => StoryMoment.Started > started, 20f);
+            if (natural) yield return WaitAtMost(() => !StoneMomentLeft(), MaxScene + 60f);
+            else yield return WaitAtMost(() => StoryMoment.Started > started, 20f);
             if (natural ? StoneMomentLeft() : StoryMoment.Started == started) fails.Add("the second stone: " + StoryMoment.LastWhy);
             else
             {
-                yield return Until(() => sim.PlayingMoments().Count == 0, MaxScene);
+                yield return WaitAtMost(() => sim.PlayingMoments().Count == 0, MaxScene);
                 yield return new WaitForSecondsRealtime(3f);
                 Assert.IsFalse(ConsequencePropsView.HeldBack.Contains(sim.StoryMarks.secondStoneId), "not left hidden: " + Pv.Camp.StoneHoldWhy);
                 yield return new WaitForSecondsRealtime(2f);
@@ -485,14 +485,14 @@ namespace AquariumCiv.View.PlayTests
                 string r = StoryMoment.DebugPlayNow(id);
                 Debug.Log($"[722 turn] {id}: {r}");
                 if (r.StartsWith("not now")) continue; // a gate this box lacks (the cheat says which step comes first)
-                yield return Until(() => StoryMoment.Started > started, 20f);
+                yield return WaitAtMost(() => StoryMoment.Started > started, 20f);
                 if (StoryMoment.Started == started) { fails.Add($"{id}: {StoryMoment.LastWhy}"); continue; }
-                yield return Until(() => sim.PlayingMoments().Count == 0, MaxScene);
+                yield return WaitAtMost(() => sim.PlayingMoments().Count == 0, MaxScene);
                 yield return new WaitForSecondsRealtime(2f);
             }
             int before = StoryMoment.Started;
             Debug.Log("[722 turn] snow: " + StoryMoment.DebugPlayNow(StoryEvent.FirstSnow));
-            yield return Until(() => StoryMoment.Started > before, 20f);
+            yield return WaitAtMost(() => StoryMoment.Started > before, 20f);
             if (StoryMoment.Started == before) fails.Add("first_snow (last): " + StoryMoment.LastWhy);
             Assert.IsEmpty(fails, "every queued story starts in an ordinary box: " + string.Join(" | ", fails));
         }
@@ -546,7 +546,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log($"[784] {ev}: {r}");
             Assert.IsFalse(r.StartsWith("not now") || r.StartsWith("no "), $"{ev}: the cheat does not refuse: {r}");
             after(sim);
-            yield return Until(() => pv.Camp.Playing(use), 15f); // the stage looks every second
+            yield return Until(() => pv.Camp.Playing(use), 15f, "pv.Camp.Playing(use)"); // the stage looks every second
             Assert.IsTrue(pv.Camp.Playing(use), $"{ev}: the scene plays ({r}; {StoryMoment.LastWhy})");
             CloseSlice();
         }
@@ -595,16 +595,16 @@ namespace AquariumCiv.View.PlayTests
                 string r0 = StoryMoment.DebugPlayNow(after);
                 var u0 = CampLife.UseOfStory(after);
                 Debug.Log($"[722 shots] {ev}: first {r0}");
-                yield return Until(() => pv.Camp.Playing(u0), 15f);
+                yield return Until(() => pv.Camp.Playing(u0), 15f, "pv.Camp.Playing(u0)");
                 Assert.IsTrue(pv.Camp.Playing(u0), $"{ev}: {after} plays first ({r0}; {StoryMoment.LastWhy})");
-                yield return Until(() => !pv.Camp.Playing(u0), MaxScene);
+                yield return WaitAtMost(() => !pv.Camp.Playing(u0), MaxScene);
                 yield return new WaitForSecondsRealtime(1f);
             }
             PeopleView.DebugSetHour(hour);
             yield return new WaitForSecondsRealtime(1f);
             string r = cheat();
             Debug.Log($"[722 shots] {ev}: {r}");
-            yield return Until(() => pv.Camp.Playing(use), 3f);
+            yield return Until(() => pv.Camp.Playing(use), 3f, "pv.Camp.Playing(use)");
             Assert.IsTrue(pv.Camp.Playing(use), $"{ev}: the use plays ({r})");
             var sc = SceneOf(use);
             Debug.Log($"[722 shots] {ev}: cast {string.Join(",", sc.keys)}");

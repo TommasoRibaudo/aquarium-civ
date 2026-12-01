@@ -114,7 +114,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(DilemmaState.Answered, d2.state);
             Assert.AreEqual(DilemmaPath.Box, d2.path);
             Debug.Log("[DilemmaCheats] " + DilemmaCheats.LeaveBox());
-            yield return Until(() => ChoiceSceneView.Instance.State == ChoiceSceneView.Phase.Idle, 12f);
+            yield return WaitAtMost(() => ChoiceSceneView.Instance.State == ChoiceSceneView.Phase.Idle, 12f);
             if (Model.Mode == CardStackMode.Open) Model.Close();
             yield return Frames(4);
 

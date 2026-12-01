@@ -47,11 +47,11 @@ namespace AquariumCiv.View.PlayTests
             if (pond) Debug.Log("[fb5pass] " + EcoDebug.WaterBreaksNow());
             // the season skips leave staged moments (a wedding, a new chief) holding the adults: stop them until none comes for 2 s
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
-            if (pond) yield return Until(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 90f);
+            if (pond) yield return WaitAtMost(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 90f);
             PeopleView.DebugSetHour(hour);
             yield return Frames(30);
             var rv = RabbitView.Instance;
-            if (rv != null) yield return Until(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
+            if (rv != null) yield return WaitAtMost(() => !rv.SignPlaying && rv.Shown >= 3, 15f);
             Debug.Log($"[fb5pass] staged: era {Sim.State.era}, people {Sim.State.notables.Count(n => n.alive)}, rabbits {Sim.EcoRabbitCount} shown {(rv != null ? rv.Shown : -1)}, meadow {Sim.EcoMeadowShare:0.00}");
             yield return new WaitForSecondsRealtime(1f);
         }
@@ -251,7 +251,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[fb5pass] pond cells " + Sim.EcoPondCells);
             // ducks above the floor, or the cheat refuses (an egg is never taken at the floor): place the pair, let the flock grow
             Debug.Log("[fb5pass] ducks placed at cell " + Sim.DebugPlaceNearCamp(LifeSpecies.Ducks));
-            yield return Until(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             EcoDebug.SkipSeasons(8);
             Debug.Log($"[fb5pass] ducks {Sim.EcoDucks}");
             for (int calm = 0, f = 0; calm < 120 && f < 1500; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }

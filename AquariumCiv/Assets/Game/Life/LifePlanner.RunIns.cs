@@ -195,15 +195,22 @@ namespace AquariumCiv.Life
                 for (float t = w.s.start + dur * 0.2f; t <= hi; t += 0.05f)
                 {
                     w.poly.At((t - w.s.start) / dur, out float mx, out float mz);
+                    // #823: whether the goer walks over is decided by where their plan has them AT the beat (t). Deciding it
+                    // from where they set off (t0) let a goer who had passed close earlier stand 0.7 u away all through the
+                    // chat (RunInViewTests.ATownsRunInsPlayClean, day 624). t0 only times the walk.
+                    if (!PlanPos(goer, t, out float tx, out float tz)) continue;
+                    float dAtBeat = (float)Math.Sqrt((tx - mx) * (tx - mx) + (tz - mz) * (tz - mz));
+                    bool walk = dAtBeat > NearUnits;
                     float t0 = t;
-                    float d = 0f;
-                    for (int it = 0; it < 2; it++) // where they are when they set off, which depends on how far they have to come
+                    float d = dAtBeat;
+                    for (int it = 0; walk && it < 2; it++) // where they are when they set off, which depends on how far they have to come
                     {
+                        t0 = t - d / WalkSpeed;
                         if (!PlanPos(goer, t0, out float gx, out float gz)) { d = float.MaxValue; break; }
-                        d = (float)Math.Sqrt((gx - mx) * (gx - mx) + (gz - mz) * (gz - mz));
-                        t0 = t - (d > NearUnits ? d / WalkSpeed : 0f);
+                        d = Math.Max(NearUnits, (float)Math.Sqrt((gx - mx) * (gx - mx) + (gz - mz) * (gz - mz)));
                     }
-                    if (d > InterceptUnits) continue;
+                    if (walk) t0 = t - d / WalkSpeed;
+                    if (d > InterceptUnits || dAtBeat > InterceptUnits) continue;
                     var g0 = gsegs[Find(gsegs, t0)];
                     var g1 = gsegs[Find(gsegs, t)];
                     if (g0.src != ActivitySource.Schedule || g1.src != ActivitySource.Schedule || g0.kind == ActivityKind.Sleep || g1.kind == ActivityKind.Sleep || Carrying(g0) || Carrying(g1)) continue;
@@ -213,7 +220,7 @@ namespace AquariumCiv.Life
                     PlanPos(goer, t0, out float fx, out float fz);
                     StopShort(fx, fz, ref mx, ref mz);
                     Add(stopper, goer, kind, t, tEnd + 0.02f);
-                    Add(goer, stopper, kind, d > NearUnits ? t0 : t, tEnd, d > NearUnits, mx, mz);
+                    Add(goer, stopper, kind, walk ? t0 : t, tEnd, walk, mx, mz);
                     return true;
                 }
             }
