@@ -57,6 +57,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox("ChoiceCamp", Seed, GrowCamp, w: w, h: h);
             GameUiPanel.AcceptInputUnfocused(true);
             PeopleView.DebugSetHour(10f);
+            Sim.GreetingDrop(); // the load is an open: its welcome greeting would play before any choice (AHeldChoice... waits for it, as a player does)
             yield return Frames(3);
             Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
         }
@@ -67,6 +68,7 @@ namespace AquariumCiv.View.PlayTests
             if (Model.Mode == CardStackMode.Open) { Model.Close(); yield return Frames(10); }
             var d = Raise(def);
             GameClock.DebugAway(24);
+            Sim.GreetingDrop(); // #753: the open's welcome greeting is AHeldChoice...'s to wait for; here the choice is the point
             yield return Frames(6);
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, def + ": the peek");
             yield return Tap("cards-peek");
@@ -90,18 +92,26 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, when + ": Show me stages the choice scene");
             Assert.IsTrue(Cards.ShowingChoice, when + ": the sheet slides off, the bar keeps the ask");
             var pv = PeopleView.Find();
-            yield return Until(() => Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.06f), 45f, "Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollP...");
+            // #753: what the view promises: each side settles (its people at their spots, or the scene's SettleMaxSeconds), then its tag shows
+            yield return Until(() => Choice.Stage != null && Choice.Settled(0) && Choice.Settled(1), 20f, when + ": both sides settle");
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 6f);
             yield return WaitAtMost(() => Choice.HaloAlpha(0) >= 1f && Choice.HaloAlpha(1) >= 1f, 3f); // the halos fade in
             Assert.IsNotNull(Choice.Stage, when);
+            AssertOnSpots(pv, when, ChoiceSceneView.SettleDistance);
+            Assert.Greater(Choice.HaloAlpha(0), 0.5f, when + ": a halo on the first");
+            Assert.Greater(Choice.HaloAlpha(1), 0.5f, when + ": a halo on the second");
+        }
+
+        /// <summary>Everyone the scene pinned stands within <paramref name="tol"/> of their spot (box units), with what they do when not.</summary>
+        static void AssertOnSpots(PeopleView pv, string when, float tol)
+        {
             foreach (var p in Choice.Stage.Pins())
             {
                 Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at), when + ": " + p.who + " is out");
                 var act = pv.Activities.FirstOrDefault(a => a.who == p.who);
-                Assert.Less((at - new Vector2(p.x, p.z)).magnitude, 0.06f, when + ": " + p.who + " stands on their spot"
-                    + $" (doing {act.kind}/{act.source}, moving {act.moving}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}))");
+                Assert.Less((at - new Vector2(p.x, p.z)).magnitude, tol, when + ": " + p.who + " stands on their spot"
+                    + $" (doing {act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, enRoute {act.enRoute}, walking {pv.IsWalking(p.who)}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}), pins {pv.PinCount}, hour {pv.ViewHour:0.00})");
             }
-            Assert.Greater(Choice.HaloAlpha(0), 0.5f, when + ": a halo on the first");
-            Assert.Greater(Choice.HaloAlpha(1), 0.5f, when + ": a halo on the second");
         }
 
         /// <summary>Both choices on screen, clearly apart (more than two 44 pt targets between them) and above the bar.</summary>
@@ -364,8 +374,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "3 s later the people still wait: " + ChoiceSceneView.DebugStatus());
             Assert.IsTrue(Choice.Answerable, "a touch answers");
             var pv = PeopleView.Find();
-            foreach (var p in Choice.Stage.Pins())
-                Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.08f, p.who + " is still at the spot");
+            AssertOnSpots(pv, "3 s later", 0.08f);
             Assert.IsTrue(Choice.BoxBarUp, "the bar invites the touch without opening the card");
             var bar = Choice.UiRoot.Q("choice-bar");
             Assert.IsTrue(Shown(bar), "choice-bar on screen");
@@ -413,6 +422,7 @@ namespace AquariumCiv.View.PlayTests
             DilemmaCheats.Toggle(true);
             var d = Raise("camp_fire");
             GameClock.DebugAway(24);
+            Sim.GreetingDrop(); // #753: the open's welcome greeting is AHeldChoice...'s to wait for; here the choice is the point
             yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp, 90f, "Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp");
             yield return Frames(20);
             var hud = GameHud.Instance;
