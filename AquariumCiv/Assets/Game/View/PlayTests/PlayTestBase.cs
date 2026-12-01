@@ -109,6 +109,16 @@ namespace AquariumCiv.View.PlayTests
                 pendingBox = null;
                 freshSave = false;
             }
+            else if (freshSave && SaveSandbox.Active)
+            {
+                // #821 (Editor pass): a fresh box gets a folder of its own too. The last test's scene lives until the load below, and
+                // its clock still saves (FirstRunView.OnStep saves at every step, plus autosave and focus loss): Bundle5's first run
+                // with seed 7531 loaded the 1234 test's box, written after the delete. A reload in the same test (freshSave: false)
+                // keeps the folder; CloseSlice points the clock back at the sandbox.
+                GameClock.SaveFolderOverride = System.IO.Path.Combine(SaveSandbox.Folder, "fresh-" + (++boxLoads));
+                Directory.CreateDirectory(GameClock.SaveFolderOverride);
+                savePath = GameClock.DefaultSavePath;
+            }
             if (freshSave)
                 foreach (var ext in new[] { "", ".bak" })
                     if (File.Exists(savePath + ext)) File.Delete(savePath + ext);

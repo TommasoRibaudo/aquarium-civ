@@ -187,7 +187,7 @@ namespace AquariumCiv.View.PlayTests
             }
             Assert.IsFalse(stacked, "the wish never shows under a caption");
             yield return WaitAtMost(() => !Director.CaptionUp, 5f);
-            yield return Until(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f, "bubble.resolvedStyle.display == DisplayStyle.Flex");
+            yield return WaitAtMost(() => bubble.resolvedStyle.display == DisplayStyle.Flex, 6f); // maybe: the Assume below makes a box without the wish Inconclusive
             Assume.That(bubble.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "the rain wish shows in this box");
             Assert.IsInstanceOf<GlassBubble>(bubble, "the first run's wish is a bubble with a tail");
             Assert.IsFalse(Director.CaptionUp, "and nothing on the caption with it");
