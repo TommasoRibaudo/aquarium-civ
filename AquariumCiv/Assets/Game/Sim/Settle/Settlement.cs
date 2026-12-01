@@ -113,7 +113,9 @@ namespace AquariumCiv.Sim.Settle
         {
             if (Has(kind)) return null;
             var spec = Encyclopedia.Of(kind);
-            int id = St.nextLotId;
+            // its own id space: an added open lot never takes a number from the lots that come after it, whose sizes and jitter hash from
+            // their ids (taking nextLotId re-rolled every later lot and moved the town's church and festival ground, 2026-12-01)
+            int id = OpenLotIdBase + (int)kind;
             var site = new Lot
             {
                 id = id, kind = kind, foundedMonth = S.month,
@@ -121,11 +123,13 @@ namespace AquariumCiv.Sim.Settle
                 d = spec.dMin + (spec.dMax - spec.dMin) * Terrain.Hash3(Seed, id, 12),
             };
             MarkProps();
-            if (!placer.Place(site, null)) return null; // the id is only taken when it stands (a failed try leaves no gap)
-            St.nextLotId++;
+            if (!placer.Place(site, null)) return null;
             ClearWoodRound(site);
             return site;
         }
+
+        /// <summary>#862: added open lots (<see cref="AddOpenLot"/>) are numbered from here plus their kind: one of each kind per box.</summary>
+        public const int OpenLotIdBase = 1 << 20;
 
         /// <summary>#862 (B84.0): does this box want its market plaza now? A standing market hall and no plaza yet. The plaza's ground is
         /// laid out with the hall (village, pop 15), because by the time the box is a town the ground round the hall is all built on

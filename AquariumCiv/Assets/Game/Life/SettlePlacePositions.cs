@@ -252,11 +252,11 @@ namespace AquariumCiv.Life
                 case PlaceKind.Market:
                     st.MarketCentre(out x, out z);
                     return true;
-                case PlaceKind.Plaza: // #862: the plaza's middle (a walk ends at its open side), else the market's centre
+                case PlaceKind.Plaza: // #862: the plaza's open side, where the way meets it (the view stands people at the stalls), else the market's centre
                 {
                     var pl = st.Plaza();
                     if (pl == null) { st.MarketCentre(out x, out z); return true; }
-                    if (door) { x = pl.doorX; z = pl.doorZ; } else { x = pl.x; z = pl.z; }
+                    x = pl.doorX; z = pl.doorZ; // one point for the walk and the place, so a walk's time is the route's (LifeWiringTests)
                     return true;
                 }
                 case PlaceKind.BushCell: // P8 #288

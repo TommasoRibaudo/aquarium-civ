@@ -244,14 +244,18 @@ namespace AquariumCiv.Sim.Settle
         void PlazaCandidates(float lw, float ld, List<Candidate> into)
         {
             var map = w.Map;
+            float hallDg = 0f;
             void Add(Candidate c)
             {
+                // on the hall's far side from the green (2026-12-01: on its near side it took the ground the festival's tables and a church
+                // by the green want), within the band
                 float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
-                if (dg >= Encyclopedia.PlazaGreenMin && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+                if (dg >= Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall) && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
             }
             foreach (var m in w.Lots)
             {
                 if (m.retired || m.kind != LotKind.Market) continue;
+                hallDg = Terrain.Dist(m.x, m.z, map.greenX, map.greenZ);
                 m.Front(out float fx, out float fz);
                 float rx = -fz, rz = fx;
                 for (int s = -1; s <= 1; s += 2)
@@ -294,9 +298,14 @@ namespace AquariumCiv.Sim.Settle
                         for (int size = 0; size < 2; size++)
                         {
                             float sw = size == 0 ? lw : lw * PlazaSmall, sd = size == 0 ? ld : ld * PlazaSmall;
-                            var c = Facing(x, z, tx, tz, sw, sd, 12);
-                            into.Add(c);
-                            into.Add(new Candidate { x = x, z = z, yaw = c.yaw + 90f, w = sd, d = sw, source = 12 });
+                            // squared with the hall (a tidy square beside it, not a diamond across the lane), its open side toward the way
+                            float face = Placer.FacingYaw(x, z, tx, tz);
+                            for (int q = 0; q < 4; q++)
+                            {
+                                float yaw = m.yaw + 90f * q;
+                                if (MathF.Abs(MathF.IEEERemainder(yaw - face, 360f)) > 45.01f) continue;
+                                Add(new Candidate { x = x, z = z, yaw = yaw, w = sw, d = sd, source = 12 });
+                            }
                         }
                     }
             }
@@ -304,6 +313,8 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>#862 [est]: how far from the hall's door the plaza looks for free ground, and the smaller plaza's share of the full size.</summary>
         public const float PlazaSearch = 1.4f, PlazaSmall = 0.85f;
+        /// <summary>#862 [est]: the plaza's centre keeps at least this much farther from the green's middle than the hall's.</summary>
+        public const float PlazaBeyondHall = 0.15f;
 
         int NearestNetwork(float x, float z)
         {
@@ -441,7 +452,7 @@ namespace AquariumCiv.Sim.Settle
                 if (o.open || o.retired) continue;
                 float dx = o.x - c.x, dz = o.z - c.z, rr = 0.5f * (MathF.Sqrt(o.w * o.w + o.d * o.d) + MathF.Sqrt(c.w * c.w + c.d * c.d)) + Gap;
                 if (dx * dx + dz * dz > rr * rr) continue;
-                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "overlap";
+                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < (o.kind == LotKind.Plaza || site.kind == LotKind.Plaza ? 0.01f : Gap)) return "overlap"; // #862: buildings may line the open square
             }
             if (spec.trips == TripGroup.Field)
                 foreach (var k in w.KeepClear) // #762: a field keeps clear of the drying racks
