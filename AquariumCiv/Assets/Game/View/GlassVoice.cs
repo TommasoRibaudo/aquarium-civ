@@ -328,6 +328,7 @@ namespace AquariumCiv.View
             Sfx.Play(CueLibrary.TapGlass); // #96: a knuckle on glass
             RabbitView.Instance?.KnockAtScreen(pressPos); // #333: the rabbits close to the knocked spot startle and run (a tap on a rabbit does nothing)
             DeerView.Instance?.KnockAtScreen(pressPos);   // #425: and the deer look up, then bolt
+            WolfView.Instance?.KnockAtScreen(pressPos);   // #441 (B21.c): wolves within 2 u look toward the glass, then melt into the trees
         }
 
         void FinishKnock()

@@ -261,7 +261,7 @@ namespace AquariumCiv.View
             }
             if (st.faceGlass) face = at + glass;
             else if (st.hasFace) face = new Vector2(st.faceX, st.faceZ);
-            if (st.Moves && st.beat != StageBeat.Vow && st.beat != StageBeat.Speech) face = null; // walking: they face the way they go
+            if (st.Moves && st.beat != StageBeat.Vow && st.beat != StageBeat.Speech && st.beat != StageBeat.PiggyRide) face = null; // walking: they face the way they go (#441: the kid lifted onto a back keeps looking at the wolf)
             return at;
         }
 
@@ -287,6 +287,8 @@ namespace AquariumCiv.View
                 case StageBeat.GoldPop: return GoldPop;
                 case StageBeat.SetDown: return SetDown;
                 case StageBeat.TossWind: case StageBeat.Toss: return Toss;
+                case StageBeat.PiggyLift: return HowlBeats.CarryLift; // #441 (B21.d)
+                case StageBeat.PiggyRide: return HowlBeats.RideUp;
                 default: return null;
             }
         }

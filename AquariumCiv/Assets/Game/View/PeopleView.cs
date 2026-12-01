@@ -1924,6 +1924,8 @@ namespace AquariumCiv.View
         internal BoxView BoxForPlay => Box; // #359
         internal PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
         /// <summary>#692: where a person's doll is drawn now (box x, z), if it is on view.</summary>
+        /// <summary>#441: the way a placed doll faces now (degrees, before its pose's own turn); null when it isn't drawn.</summary>
+        internal float? DrawnYaw(int key) => dolls.TryGetValue(key, out var d) && d.placed ? d.yaw : (float?)null;
         internal Vector2? DrawnAt(int key) => dolls.TryGetValue(key, out var d) && d.placed && d.view != null && d.view.gameObject.activeInHierarchy && !d.pose.hidden ? d.drawn : (Vector2?)null;
         // ---------------------------------------------------------------- #692: the camp's things used (CampLife)
         CampLife camp;

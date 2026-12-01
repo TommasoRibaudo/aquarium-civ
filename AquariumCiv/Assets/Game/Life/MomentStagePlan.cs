@@ -39,6 +39,8 @@ namespace AquariumCiv.Life
         LiftOffering, CarryCareful, KidCarry, KneelSet, Still, LookBack, TurnHead,
         /// <summary>A short laugh (B73's fumble, B72's hands).</summary>
         Laugh,
+        /// <summary>#441 (B21.d): a grown-up lifts a kid onto the back (0.6 s) and holds it there; the kid rides up (keep these last).</summary>
+        PiggyLift, PiggyRide,
     }
 
     /// <summary>#370: one step of one member: what, when (real seconds from the moment's start), where (box x, z; a straight move
@@ -129,6 +131,8 @@ namespace AquariumCiv.Life
         /// <summary>S-ritual (B72-B75): the ritual's own targets, filled by the view (<c>LifePlanner.RitualSpots</c>). None: the festival's
         /// gathering stands in (the spec's "where a ritual has no target").</summary>
         public RitualSpots spots;
+        /// <summary>#441 (B21.d): the high ground at the wood's edge where the white wolf stands (box x, z); none: the white wolf can't be staged.</summary>
+        public bool hasRidge; public float ridgeX, ridgeZ;
     }
 
     /// <summary>S-ritual: where a ritual plays (box x, z) and how this year's goes. A field with no "has" is not there.</summary>
@@ -274,7 +278,7 @@ namespace AquariumCiv.Life
                 MomentKind.NewLeader => plan.Chief(cast),
                 MomentKind.Festival => plan.Festival(cast),
                 MomentKind.Ruling => plan.Festival(cast), // #422: a gathering at the fire, the ruling notable speaking (its own beats: a view ticket)
-                MomentKind.WhiteWolf => plan.Festival(cast), // #437: the camp gathers to watch the white wolf (B21.d; its own beats: #441)
+                MomentKind.WhiteWolf => plan.WhiteWolf(cast), // #441 (B21.d): everyone comes out and looks to the white wolf on the high ground
                 MomentKind.Ritual => plan.Ritual(cast), // S-ritual: each ritual's own plan (B72-B75); the festival's gathering where it has no target
                 _ => plan.Fail("not a staged kind"),
             };

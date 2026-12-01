@@ -663,7 +663,6 @@ namespace AquariumCiv.View
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Meat thief now")) last = Done(sim.DebugMeatThiefNow() ? "a wolf took from the rack" : "no wolves, or the thief is stopped");
                 if (GUILayout.Button("Wolves' kill now")) { var k = sim.DebugWolfKillNow(); last = Done(k == null ? "no prey to spare" : $"{k.Prey} at cell {k.cell}: the ravens circle"); }
-                if (GUILayout.Button("White wolf now")) last = Done(sim.DebugWhiteWolfNow() ? "the white wolf howls" : "no wolves, or it already has");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Lost pup now")) last = Done(sim.DebugLostPupNow() ? "a child found a pup" : "a dog came home already");
@@ -686,6 +685,18 @@ namespace AquariumCiv.View
                     GUILayout.EndHorizontal();
                 }
                 // end #440
+                // #441 (B21): the howl answered, the eyes at the firelight's edge, the white wolf (the knock: tap the glass by a wolf)
+                var wnv = WolfNightView.Instance;
+                if (wnv != null)
+                {
+                    GUILayout.Label(wnv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Howl now (with the kid)")) last = Done(wnv.DebugHowlNow());
+                    if (GUILayout.Button("Eyes now")) last = Done(wnv.DebugEyesNow());
+                    if (GUILayout.Button("White wolf now")) last = Done(wnv.DebugWhiteWolfNow());
+                    GUILayout.EndHorizontal();
+                }
+                // end #441
             }
             // ---- end #437/#438 ----
             if (Section("Fire (#65)"))

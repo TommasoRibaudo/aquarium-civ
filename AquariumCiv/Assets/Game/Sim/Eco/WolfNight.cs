@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using AquariumCiv.Sim.Settle;
+
+namespace AquariumCiv.Sim.Eco
+{
+    /// <summary>
+    /// #441 (animation-specs B21): the howl answered, the eyes at the firelight's edge, the Keeper's knock on the wolves, the white wolf.
+    /// The pure side: the numbers of each beat, who and when by hashes (no dice), and every wolf point the scenes draw, each one checked
+    /// by <see cref="WolfRules"/> (never inside the tent ring, never within 0.3 u of a person, never nearer the fire than its light's edge).
+    /// Every number is [est] until AnimBench and the AnimLab clip.
+    /// </summary>
+    public static class WolfNight
+    {
+        // ------------------------------------------------------------------ B21.a the howl at dusk
+        /// <summary>The chatter bubbles at the fire go off this long when the pack howls; the people stay turned to the wood this long.</summary>
+        public const float HushSeconds = 4f, ListenSeconds = 5f;
+        /// <summary>The others join the first howl 0.4-1.0 s apart.</summary>
+        public const float JoinMin = 0.4f, JoinMax = 1.0f;
+        /// <summary>One evening in three a kid howls back.</summary>
+        public const int KidEvery = 3;
+        /// <summary>The kid's beat, seconds from the pack's first howl: it stands up (0.4 s) once the howl has carried a moment
+        /// (<see cref="KidFrom"/>), cups the hands (0.3 s), howls back (head up, 2 s); a grown-up pulls it down by the arm (0.5 s); 1 s later the
+        /// wolves answer (a short sit-howl, <see cref="AnswerSeconds"/>) and the kid grins.</summary>
+        public const float KidFrom = 1.2f, KidStand = 0.4f, KidCup = 0.3f, KidHowl = 2.0f, PullDown = 0.5f, AnswerAfter = 1.0f, AnswerSeconds = 2.2f, GrinSeconds = 1.6f;
+        public const float KidHowlAt = KidFrom + KidStand + KidCup;
+        public const float PullAt = KidHowlAt + KidHowl;
+        public const float AnswerAt = PullAt + PullDown + AnswerAfter;
+        public const float GrinAt = AnswerAt + 0.3f;
+        public const float KidEnd = GrinAt + GrinSeconds;
+        /// <summary>A sitter turns only the head toward the wood (a peg doll: the body's yaw, at most this far); a stander turns all the way.</summary>
+        public const float SitTurnMax = 50f;
+
+        /// <summary>Does a kid howl back this evening (view day <paramref name="day"/>)? One evening in <see cref="KidEvery"/>, by a hash.</summary>
+        public static bool KidEvening(int seed, long day) => RabbitHerd.H((uint)seed, (uint)(day & 0x7fffffff), 441) % KidEvery == 0;
+
+        /// <summary>When wolf <paramref name="id"/> joins the first howl (seconds after it): the first howler at once, the others 0.4-1.0 s
+        /// after the one before (by a hash).</summary>
+        public static float JoinDelay(int seed, int id)
+        {
+            float t = 0f;
+            for (int k = 1; k <= Math.Max(0, id); k++) t += JoinMin + (JoinMax - JoinMin) * RabbitHerd.F((uint)seed, (uint)k, 442);
+            return t;
+        }
+
+        // ------------------------------------------------------------------ B21.b the eyes and the stick on the fire
+        /// <summary>The stick's arc (P0 Log arc): height 0.1 u, 0.4 s; the thrower's wind-up before the release; the fire's flare.</summary>
+        public const float StickH = 0.1f, StickT = 0.4f, StickWind = 0.35f, FlareScale = 1.3f;
+        /// <summary>The eyes blink out, the wolf backs off 0.3 u (in this long), then goes into the trees.</summary>
+        public const float BlinkSeconds = 0.15f, BackOff = 0.3f, BackSeconds = 1.0f, GoSeconds = 0.6f;
+        /// <summary>The eyes show this long before someone feeds the fire (the natural night) [est].</summary>
+        public const float EyesSeenFor = 2.5f;
+        /// <summary>P0: the eye dots, 0.012 u apart; how far ahead of the wolf's middle and how high the head carries them (an adult wolf, P0's
+        /// 0.16 u body and 0.10 u shoulder) [est].</summary>
+        public const float EyeGap = 0.012f, EyeAhead = 0.115f, EyeUp = 0.105f;
+
+        /// <summary>The eye dots of a wolf standing at (x, z) facing <paramref name="yawRad"/> (atan2(dx, dz), the view's heading): the left and
+        /// the right dot, box x, z.</summary>
+        public static void EyePoints(float x, float z, float yawRad, out float lx, out float lz, out float rx, out float rz)
+        {
+            float fx = MathF.Sin(yawRad), fz = MathF.Cos(yawRad); // forward
+            float sx = fz, sz = -fx;                               // the wolf's right
+            float hx = x + fx * EyeAhead, hz = z + fz * EyeAhead, g = EyeGap * 0.5f;
+            lx = hx - sx * g; lz = hz - sz * g; rx = hx + sx * g; rz = hz + sz * g;
+        }
+
+        /// <summary>Where a watching wolf backs off to: <see cref="BackOff"/> farther from the fire along the fire-to-wolf ray. False when that
+        /// point breaks a rule (it then goes from where it stands).</summary>
+        public static bool BackOffSpot(WolfGround g, float x, float z, IReadOnlyList<float> people, out float bx, out float bz)
+        {
+            float dx = x - g.fireX, dz = z - g.fireZ, len = MathF.Sqrt(dx * dx + dz * dz);
+            if (len < 1e-4f) { dx = 0f; dz = 1f; len = 1f; }
+            bx = x + dx / len * BackOff; bz = z + dz / len * BackOff;
+            if (WolfRules.Allowed(bx, bz, g, people, WolfRules.FirelightEdge)) return true;
+            bx = x; bz = z;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ B21.c the knock
+        /// <summary>The knock reaches wolves within 2 u of the tap; they look toward the glass 0.3 s, then melt into the trees in 1.2 s, and
+        /// stay there a while before they are back at their spots.</summary>
+        public const float KnockReach = 2f, AlertSeconds = 0.3f, BoltSeconds = 1.2f, GoneSeconds = 20f;
+        /// <summary>How far the bolt carries before the trees take it (it fades out over its last 0.4 s) [est].</summary>
+        public const float BoltDistance = 0.9f;
+
+        public static bool KnockReaches(float tapX, float tapZ, float wx, float wz) => Terrain.Dist(tapX, tapZ, wx, wz) <= KnockReach;
+
+        /// <summary>Where a knocked wolf bolts to: away from the glass (<paramref name="glassX"/>, <paramref name="glassZ"/>: the knocked side,
+        /// box x, z), bent toward the den, <see cref="BoltDistance"/> out, kept by <see cref="WolfRules.Keep"/> (the den the anchor). False when
+        /// no safe point (it goes from where it stands).</summary>
+        public static bool BoltSpot(WolfGround g, float wx, float wz, float glassX, float glassZ, float denX, float denZ, IReadOnlyList<float> people, out float bx, out float bz)
+        {
+            float ax = wx - glassX, az = wz - glassZ, al = MathF.Sqrt(ax * ax + az * az);
+            float dx = denX - wx, dz = denZ - wz, dl = MathF.Sqrt(dx * dx + dz * dz);
+            float vx = (al > 1e-4f ? ax / al : 0f) + (dl > 1e-4f ? dx / dl : 0f), vz = (al > 1e-4f ? az / al : 0f) + (dl > 1e-4f ? dz / dl : 0f);
+            float vl = MathF.Sqrt(vx * vx + vz * vz);
+            if (vl < 1e-4f) { vx = dl > 1e-4f ? dx / dl : 0f; vz = dl > 1e-4f ? dz / dl : 1f; vl = 1f; }
+            bx = wx + vx / vl * BoltDistance; bz = wz + vz / vl * BoltDistance;
+            if (WolfRules.Keep(ref bx, ref bz, denX, denZ, g, people, WolfRules.FirelightEdge)) return true;
+            bx = wx; bz = wz;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ B21.d the white wolf
+        /// <summary>The white wolf's scene: its sit-howl (5 s), the pack joins below after <see cref="PackJoin"/>, the kid lifted onto a
+        /// grown-up's back (0.6 s, <see cref="LiftAfter"/> into the howl), then it turns and is gone (<see cref="LeaveSeconds"/>); the people
+        /// stand on, still, a moment more (the end beat: nobody speaks).</summary>
+        public const float WhiteHowl = 5f, PackJoin = 0.8f, LiftAfter = 1.0f, LiftSeconds = 0.6f, LeaveAfter = 0.5f, LeaveSeconds = 1.6f, StillAfter = 2.0f;
+        /// <summary>It stands this long on the high ground before it howls when the people are already out (the gathering's least).</summary>
+        public const float StandFirst = 2.0f;
+        /// <summary>The scene plays at dusk only (view hours); it waits for the evening otherwise.</summary>
+        public const float WhiteFrom = 17f, WhiteTo = 20f;
+        /// <summary>How far from the den the high ground is looked for.</summary>
+        public const float RidgeReach = 1.6f;
+
+        public static bool AtDusk(float hour) => hour >= WhiteFrom && hour < WhiteTo;
+
+        /// <summary>The highest ground at the wood's edge near the den (B21.d): a dry cell that is no tree, beside a tree, within
+        /// <see cref="RidgeReach"/> of the den, on the land, outside the tent ring and past the firelight's edge (+0.3 u). The highest wins
+        /// (heights: the site map's, null all level: the nearest the den). False with no den or no such cell.</summary>
+        public static bool WhiteWolfSpot(byte[] cover, float[] height, WolfGround g, int denCell, out float x, out float z)
+        {
+            x = z = 0f;
+            if (cover == null || g == null || denCell < 0 || denCell >= cover.Length) return false;
+            float denX = SiteMap.CXc(denCell), denZ = SiteMap.CZc(denCell);
+            var nb = new int[8];
+            int best = -1; float bestH = float.MinValue, bestD = float.MaxValue;
+            for (int c = 0; c < cover.Length; c++)
+            {
+                var cv = (EcoCover)cover[c];
+                if (cv == EcoCover.Water || cv == EcoCover.Tree) continue;
+                float cx = SiteMap.CXc(c), cz = SiteMap.CZc(c);
+                float dd = Terrain.Dist(cx, cz, denX, denZ);
+                if (dd > RidgeReach) continue;
+                if (!WolfRules.Allowed(cx, cz, g, null, WolfRules.FirelightEdge + 0.3f)) continue;
+                int n = EcoLand.Neighbours8(c, nb);
+                bool edge = false;
+                for (int k = 0; k < n; k++) if ((EcoCover)cover[nb[k]] == EcoCover.Tree) { edge = true; break; }
+                if (!edge) continue;
+                float h = height != null && c < height.Length ? height[c] : 0f;
+                if (h > bestH + 1e-4f || (MathF.Abs(h - bestH) <= 1e-4f && dd < bestD)) { best = c; bestH = h; bestD = dd; }
+            }
+            if (best < 0) return false;
+            x = SiteMap.CXc(best); z = SiteMap.CZc(best);
+            return true;
+        }
+    }
+}
