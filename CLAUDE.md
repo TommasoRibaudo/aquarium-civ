@@ -65,6 +65,19 @@ Every time something runs in Unity (open, recompile, eval, tests, builds, import
   time skips), wait for conditions (`Until` throws), no fixed wait over 1 s, reset what you touch. A logic-only check
   goes in EditMode or SimTests, not PlayMode.
 
+## Animation work: Editor last (user rule, 2026-11-30)
+Work on motion, timing, poses and beats **without the Editor**; open it only for what offline tools can't show.
+- **People (dolls):** `bash Tools/AnimBench/run.sh <clip.json | name>` steps the game's own `DollMotion` / `View/Beats/**`
+  outside Unity (~5-15 s, any worktree, many at once). Read `out/<clip>/sheet.png`; show the user `clip.mp4`,
+  `clip-0.25x.mp4` or the gifs. `dotnet test Tools/AnimBench.Tests` runs the principle checks. Clip schema and camera:
+  `Tools/AnimBench/README.md`. Iterate here until the user likes the motion.
+- **The Editor only for:** the real look (AnimLab: `bash Tools/animlab.sh queue <clip>` + `render`, once per approved
+  clip), live in-game clips with cheats (`animlab.sh live`), and rigs AnimBench lacks (animals: `QuadDoll`; its
+  `QuadMotion` poses are pure code and could move into AnimBench).
+- **Other offline tools:** `dotnet test Tools/SimTests` (Life/Sim logic), `Tools/offline-csc.py` (compile check without
+  the Editor), Blender 4.5 headless (meshes, model renders), ffmpeg (cuts, frame grids, gifs), headless Chrome (UI mocks).
+  Recipes: `docs/tooling.md`.
+
 ## Loop after every C# change
 1. `unity recompile --project-path F:\GameDev\AquariumCiv` → no compile errors.
 2. `unity command console get` → no new errors/warnings.
