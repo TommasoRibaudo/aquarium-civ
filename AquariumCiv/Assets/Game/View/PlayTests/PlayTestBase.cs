@@ -167,11 +167,25 @@ namespace AquariumCiv.View.PlayTests
             UseLivingLand(livingLand);
             if (stage == BoxStage.Fresh || (stage == BoxStage.Camp && !livingLand)) { yield return OpenSlice(w, h, seed); yield break; }
             string key = $"{stage}/{seed}/{(livingLand ? "living" : "old")}/{(stage == BoxStage.Village ? villageYears : 14f):0.##}";
+            yield return OpenCachedBox(key, seed, livingLand, w, h, () => GrowBox(stage, livingLand, villageYears));
+        }
+
+        /// <summary>#753: a box made for one class. <paramref name="grow"/> runs once a run on a fresh box (seed, living land); the result
+        /// is saved and cached under <paramref name="recipe"/>, and every call (the first too) loads that save exactly as the stage
+        /// overload does. Use it when the shared stages don't hold what the class needs (an old camp leader, a lumbermill).</summary>
+        protected IEnumerator OpenBox(string recipe, int seed, Func<IEnumerator> grow, bool livingLand = false, int w = 1179, int h = 2556)
+        {
+            UseLivingLand(livingLand);
+            yield return OpenCachedBox($"{recipe}/{seed}/{(livingLand ? "living" : "old")}", seed, livingLand, w, h, grow);
+        }
+
+        IEnumerator OpenCachedBox(string key, int seed, bool livingLand, int w, int h, Func<IEnumerator> grow)
+        {
             if (!BoxCache.TryGetValue(key, out var json))
             {
                 var before = TestStatics.Capture(); // the build's switches (bubbles off, only cheats ...) must not outlive it
                 yield return OpenSlice(w, h, seed);
-                yield return GrowBox(stage, livingLand, villageYears);
+                yield return grow();
                 var clock = GameClock.Instance;
                 Assert.IsNotNull(clock, "OpenBox: a clock to save the grown box");
                 Assert.IsTrue(clock.Save(), "OpenBox: the grown box saved");

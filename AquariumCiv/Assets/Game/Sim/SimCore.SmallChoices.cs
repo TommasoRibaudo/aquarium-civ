@@ -79,9 +79,9 @@ namespace AquariumCiv.Sim
             letDone = "Supper was {n}.",
             options = new[]
             {
-                new DilemmaOptionDef { label = "the stew kept going", hint = "One pot by the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper.",
+                new DilemmaOptionDef { touch = "the stew", label = "the stew kept going", hint = "One pot by the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper.",
                     prop = ConsequenceKind.StewPot, propAt = PropAnchor.Fire },
-                new DilemmaOptionDef { label = "a fresh one each time", hint = "Each family has its own, new each evening, at home.", done = "The Keeper asked for a fresh supper each time.",
+                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "Each family has its own, new each evening, at home.", done = "The Keeper asked for a fresh supper each time.",
                     prop = ConsequenceKind.Baskets, propAt = PropAnchor.Fire },
             },
         };

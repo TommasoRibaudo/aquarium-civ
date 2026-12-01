@@ -39,29 +39,33 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
         }
 
-        IEnumerator OpenBox(int w, int h)
+        /// <summary>#753: the camp these choices are asked in, grown once a run and loaded from its save by every test: eight years on
+        /// (the leader is old enough for "who leads next", the lumbermill is up for the winter one), clean. Every test then starts from
+        /// the same box at the same hour, alone or in a batch.</summary>
+        static IEnumerator GrowCamp()
         {
-            ChoiceSceneView.DebugWatch = false;
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(w, h, seed: Seed);
-            GameUiPanel.AcceptInputUnfocused(true);
             SimLayoutSource.DebugSkipYears(8f);
             yield return null;
             Sim.CleanAll();
+            yield return Frames(3);
+        }
+
+        /// <summary>The camp, loaded, at a working morning (a load doesn't restore the view's hour: tooling.md, #821).</summary>
+        IEnumerator OpenCamp(int w, int h)
+        {
+            ChoiceSceneView.DebugWatch = false;
+            yield return OpenBox("ChoiceCamp", Seed, GrowCamp, w: w, h: h);
+            GameUiPanel.AcceptInputUnfocused(true);
+            PeopleView.DebugSetHour(10f);
+            yield return Frames(3);
             Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
         }
 
-        /// <summary>This dilemma raised (a year more at a time until it holds), the stack open on its card.</summary>
+        /// <summary>This dilemma raised in the camp (it must hold there: no skipping on to make it), the stack open on its card.</summary>
         IEnumerator ToTheCard(string def)
         {
             if (Model.Mode == CardStackMode.Open) { Model.Close(); yield return Frames(10); }
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma(def);
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d, def + " can be raised in this box");
+            var d = Raise(def);
             GameClock.DebugAway(24);
             yield return Frames(6);
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, def + ": the peek");
@@ -72,6 +76,13 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
         }
 
+        static Dilemma Raise(string def)
+        {
+            var d = Sim.DebugRaiseDilemma(def);
+            Assert.IsNotNull(d, def + " can be raised in the camp: " + Sim.DilemmaWhyNot(def));
+            return d;
+        }
+
         /// <summary>Show me on the card: the scene is staged and the people have walked to their spots, the camera landed.</summary>
         IEnumerator ShowTheChoice(string when)
         {
@@ -80,7 +91,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Cards.ShowingChoice, when + ": the sheet slides off, the bar keeps the ask");
             var pv = PeopleView.Find();
             yield return Until(() => Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.06f), 45f, "Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollP...");
-            yield return new WaitForSecondsRealtime(1.2f); // the halos fade in, the camera lands
+            yield return WaitAtMost(() => Choice.HaloAlpha(0) >= 1f && Choice.HaloAlpha(1) >= 1f, 3f); // the halos fade in
             Assert.IsNotNull(Choice.Stage, when);
             foreach (var p in Choice.Stage.Pins())
             {
@@ -159,7 +170,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator ShowMeThenATouchOnTheLeftPersonAnswersInTheBox()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             yield return ToTheCard("camp_fire");
             var roots = RootNames(); int renderers = Renderers(); var rendererNames = RendererNames();
             var d = Sim.OpenDilemma;
@@ -175,10 +186,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(left, d.option, "the left one");
             Assert.AreEqual(leftWho.notableId, d.PersonOf(d.option));
             Assert.AreEqual(ChoiceSceneView.Phase.Reacting, Choice.State);
-            yield return new WaitForSecondsRealtime(ChoiceScenes.ReactSeconds * 0.5f);
             var pv = PeopleView.Find();
-            var act = pv.Activities.FirstOrDefault(a => a.who == leftWho);
-            Assert.AreEqual(ActivityKind.Cheer, act.kind, "the chosen one cheers");
+            yield return Until(() => pv.Activities.FirstOrDefault(a => a.who == leftWho).kind == ActivityKind.Cheer, ChoiceScenes.ReactSeconds * 0.5f, "the chosen one cheers");
             yield return Shot("224-who-reaction-1170x2532");
             yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 4f, "Choice.State == ChoiceSceneView.Phase.Idle");
             Assert.AreEqual(ChoiceSceneView.Phase.Idle, Choice.State, "the reaction ends");
@@ -197,7 +206,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator LeavingWithoutATouchKeepsItOpenAndThePeopleDriftBack()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             yield return ToTheCard("camp_remember");
             var roots = RootNames(); int renderers = Renderers(); var rendererNames = RendererNames();
             var d = Sim.OpenDilemma;
@@ -229,7 +238,7 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator EveryKindAt(int w, int h)
         {
-            yield return OpenBox(w, h);
+            yield return OpenCamp(w, h);
             foreach (var (def, name) in Kinds)
             {
                 yield return ToTheCard(def);
@@ -261,7 +270,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator ATapBetweenTheSidesOpensNothingAndDoesNotAnswer()
         {
-            yield return OpenBox(750, 1334);
+            yield return OpenCamp(750, 1334);
             yield return ToTheCard("camp_fire");
             foreach (var n in new[] { "cards-dil-answer-0", "cards-dil-answer-1" })
                 Assert.GreaterOrEqual(Pt(Cards.Root.Q(n)), 44f, n + " is 44 pt or more at 750x1334");
@@ -316,7 +325,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator AnOpenBuildingCardHoldsTheDilemmaCardBack()
         {
-            yield return OpenBox(750, 1334);
+            yield return OpenCamp(750, 1334);
             yield return ToTheCard("camp_fire");
             var sheet = Cards.Root.Q<GlassSheet>("cards-sheet");
             Assert.IsTrue(sheet.IsOpen, "the dilemma card is up");
@@ -338,15 +347,9 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator AHeldChoiceIsStagedInTheBoxOnTheOpenWithoutShowMe()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             DilemmaCheats.Toggle(true); // batch 5: dilemmas are off in the Editor (tooling 2026-11-06), and then BeginVisit never holds the choice for the open
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             GameClock.DebugAway(24); // away a day and back: an open with the choice waiting
             yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 90f, "Choice.State == ChoiceSceneView.Phase.Waiting");
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"staged in the box on the open, no Show me tapped (batch 5: why {HeldMomentStage.Instance?.LastWhy}, due {Sim.ChoiceStageDue}, moment first {Sim.MomentBeforeChoice()}, busy {HeldMomentStage.BusyReason()}, open {Sim.OpenDilemma?.id})");
@@ -357,8 +360,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("t1-held-choice-staged-on-open");
 
             // t3-choice (tester run 2 A): it holds while the player looks at the box; it went Drifting after 1.5 s before.
-            yield return new WaitForSecondsRealtime(10f);
-            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "10 s later the people still wait: " + ChoiceSceneView.DebugStatus());
+            yield return WaitAtMost(() => Choice.State != ChoiceSceneView.Phase.Waiting, 3f);
+            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "3 s later the people still wait: " + ChoiceSceneView.DebugStatus());
             Assert.IsTrue(Choice.Answerable, "a touch answers");
             var pv = PeopleView.Find();
             foreach (var p in Choice.Stage.Pins())
@@ -406,15 +409,9 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator ToastOverChoice(int w, int h)
         {
-            yield return OpenBox(w, h);
+            yield return OpenCamp(w, h);
             DilemmaCheats.Toggle(true);
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             GameClock.DebugAway(24);
             yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp, 90f, "Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp");
             yield return Frames(20);
@@ -440,17 +437,11 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator AChoiceRaisedLiveTakesThePeekAndIsStaged()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             DilemmaCheats.Toggle(true);
             Assert.IsTrue(Model.DebugPrepare(3), "a return's peek with older stories");
             yield return Frames(4);
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             Sim.DebugHoldChoiceForOpen(); // what a live raise does (TryRaiseDilemma); the cheat raises around it
             yield return Until(() => Model.PeekIs(d.entryId), 10f, "Model.PeekIs(d.entryId)");
             Assert.IsTrue(Model.PeekIs(d.entryId), "the peek switched to the new choice");
@@ -476,7 +467,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator EachOptionIsMarkedWithWhatTouchingItDoesAndTheMarksGoOnAnAnswer()
         {
-            yield return OpenBox(1179, 2556);
+            yield return OpenCamp(1179, 2556);
             yield return ToTheCard("camp_travellers");
             var d = Sim.OpenDilemma;
             yield return ShowTheChoice("newcomers");
@@ -513,7 +504,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(900000)]
         public IEnumerator EveryTouchChoiceIsMarked()
         {
-            yield return OpenBox(1179, 2556);
+            yield return OpenCamp(1179, 2556);
             DilemmaCheats.Toggle(true);
             var all = new[] { "camp_fire", "camp_winter", "camp_remember", "village_headman", "village_spring", "village_harvest", "village_hill_family",
                               "small_naming", "small_story", "small_supper" };
