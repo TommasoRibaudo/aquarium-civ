@@ -174,7 +174,8 @@ namespace AquariumCiv.View.PlayTests
         /// so on a box where the first chop lands inside the window it is a lazy one-off too, never a leak of the choice scene.
         static bool Counted(MeshRenderer r) => r != null && r.gameObject.scene.IsValid() && r.GetComponentInParent<PegDollView>() == null
                         && System.Array.IndexOf(LazyRoots, r.transform.root.name) < 0 && !r.name.StartsWith("Consequence_")
-                        && !r.name.StartsWith("ChopLog") && !IsUnder(r.transform, "FishingPieces");
+                        && !r.name.StartsWith("ChopLog") && !IsUnder(r.transform, "FishingPieces")
+                        && r.name != "Play Ball"; // #753: a kids' ball game's ball (KidPlayDirector), made when a game starts: theirs, not the scene's
         static bool IsUnder(Transform t, string name)
         {
             for (; t != null; t = t.parent) if (t.name == name) return true;

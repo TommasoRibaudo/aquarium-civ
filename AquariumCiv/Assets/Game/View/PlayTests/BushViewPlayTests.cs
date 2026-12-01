@@ -63,10 +63,12 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(bv, "the bush view is on the box");
                 pv = PeopleView.Find();
                 ToSeason(Season.Spring);
-                PeopleView.DebugSetHour(7.5f);
-                // #833: the open's welcome greeting was staged at the open's hour, so with the clock turned back to 07:30 its cast (the
-                // looker among them) was still walking to it when the bird came. The bush sign is the point here: no greeting.
+                // #833: the open's welcome greeting is staged at the open's hour (about 10:00) and stays on that day's plan, so with the
+                // clock turned back to 07:30 its cast (the looker among them) walked to the fire for it while the bird sat on the bush.
+                // The first bush is a morning after the greeting: start just after it.
                 Sim.GreetingDrop();
+                var greet = pv.Planner?.LastGreeting;
+                PeopleView.DebugSetHour(greet != null && greet.day == pv.Now.day ? Mathf.Max(7.5f, greet.end + 0.05f) : 7.5f);
                 pv.Planner?.Invalidate();
                 yield return Frames(30);
                 Assert.AreEqual(0, bv.DotsShown, "no bushes, no berries");
