@@ -1005,7 +1005,8 @@ namespace AquariumCiv.Life
 
         /// <summary>#705 (B28.e): no washing on a wet day, in winter, or so late the line would stand past 17:00: the day's chore is the step swept
         /// (in winter, a sit at the door). Same swap as <see cref="WithWood"/>.</summary>
-        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || Laundry.ChoreFits(d.season, d.weather, bt) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
+        /// #847 (feedback: washing hung during the opening): none while the first run plays either.
+        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
 
         /// <summary>#651 (playtest): no kindling to chop before the land has wood (a grown wild wood, the woodcutter's own rule, #285/#573):
         /// that chore turns into sitting out, so nobody swings an axe at nothing.</summary>

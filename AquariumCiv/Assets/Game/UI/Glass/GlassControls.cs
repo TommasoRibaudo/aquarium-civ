@@ -268,6 +268,7 @@ namespace AquariumCiv.GameUI
         {
             RemoveFromClassList(ussClassName);
             AddToClassList("kg-pin");
+            ChipDepth.AddTo(this);
             portrait = new GlassPortrait("") { };
             portrait.AddToClassList("kg-portrait--chip");
             Add(portrait);
@@ -287,6 +288,22 @@ namespace AquariumCiv.GameUI
         }
     }
 
+    /// <summary>#851 (feedback: the Stories chip was flat while the tools have depth): the chips over the bar (the pin, Stories, the
+    /// shelf) draw the tools' layers (a soft shadow, a darker lip under the face, the face), behind their content.</summary>
+    public static class ChipDepth
+    {
+        public static void AddTo(VisualElement chip)
+        {
+            int i = 0;
+            foreach (var layer in new[] { "kg-chip-shade", "kg-chip-lip", "kg-chip-face" })
+            {
+                var e = new VisualElement { pickingMode = PickingMode.Ignore };
+                e.AddToClassList(layer);
+                chip.Insert(i++, e);
+            }
+        }
+    }
+
     /// <summary>Stories wait (D1): a dot and the word, never a number. Moved here from the History button, which only ever opens the time-lapse.</summary>
     [UxmlElement]
     public partial class StoriesChip : Button
@@ -296,6 +313,7 @@ namespace AquariumCiv.GameUI
         {
             RemoveFromClassList(ussClassName);
             AddToClassList("kg-stories");
+            ChipDepth.AddTo(this);
             Add(new GlassDot());
             var word = new Label("Stories") { pickingMode = PickingMode.Ignore };
             word.AddToClassList("kg-stories-word");
@@ -317,6 +335,7 @@ namespace AquariumCiv.GameUI
             RemoveFromClassList(ussClassName);
             AddToClassList("kg-stories");
             AddToClassList("shelf-chip");
+            ChipDepth.AddTo(this);
             Add(new GlassIcon("shelf", "kg-icon--small"));
             var word = new Label("Shelf") { pickingMode = PickingMode.Ignore };
             word.AddToClassList("kg-stories-word");

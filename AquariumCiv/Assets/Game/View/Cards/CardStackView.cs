@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AquariumCiv.Audio;
 using AquariumCiv.Game;
 using AquariumCiv.GameUI;
@@ -699,7 +700,12 @@ namespace AquariumCiv.View
                     if (id >= 0 && book != null && book.OpenAtLegend(id, model.PersonClosed)) break;
                     var cards = PersonCardView.Instance;
                     if (id >= 0 && cards != null) personOpen = cards.Open(id, true, false);
-                    if (!personOpen) model.PersonClosed();
+                    if (personOpen) break;
+                    // #866 (feedback: Remember on a death opened nothing): neither their page nor their card would open. Never nothing: the
+                    // book (where the dead are kept), and the log says who and why, so a report shows it.
+                    Debug.LogWarning($"[Cards] Remember: nothing to open for notable {id} (book {(book != null)}, page {(book != null && id >= 0 && GameClock.Instance?.ActiveSim?.BookPages().Any(pg => pg.key == AquariumCiv.Sim.SimCore.BookLegendKey(id)) == true)}, person card {(GameClock.Instance?.ActiveSim?.PersonCardOf(id) != null)}): the book instead");
+                    if (book != null && book.Open(null, null, model.PersonClosed)) break;
+                    model.PersonClosed();
                     break;
                 case CardAction.Watch:
                     if (model.Watch()) MomentPlayer.Instance?.Watch();

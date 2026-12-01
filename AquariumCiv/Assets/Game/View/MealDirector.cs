@@ -27,6 +27,9 @@ namespace AquariumCiv.View
         public const float PotTop = 0.12f;
 
         public bool HasFire { get; private set; }
+        /// <summary>#848: a fire burns at the fire place (a new box's camp has none until its first wood or grass). Set by the view before
+        /// <see cref="Step"/>; while false, people planned at the fire place don't make it a fire: nobody tends it, sits by it or eats at it.</summary>
+        public bool Lit { get; set; } = true;
         public Vector2 Fire { get; private set; }
         /// <summary>The pot's middle now: on its cooking stones beside the fire, or where #692 (B30) has it (cold and set out, carried).</summary>
         public Vector2 Pot => PotAt ?? PotHotSpot;
@@ -99,7 +102,7 @@ namespace AquariumCiv.View
             {
                 var a = acts[i];
                 if (a.place.kind != PlaceKind.Fire) continue;
-                if (!HasFire && placeAt(a.place) is Vector2 f) { Fire = f; fireSeed = a.place.buildingId + 365; HasFire = true; }
+                if (!HasFire && Lit && placeAt(a.place) is Vector2 f) { Fire = f; fireSeed = a.place.buildingId + 365; HasFire = true; }
                 int key = a.who.Key;
                 bool seated = !a.moving && !a.enRoute;
                 if (seated && a.kind == ActivityKind.Cook) CookAtFire = key; // #692 (B30)
@@ -178,7 +181,7 @@ namespace AquariumCiv.View
         public bool PokingNow(int key) => key == pokeKey;
 
         /// <summary>#692: nobody at the fire this frame, but the camp's fire burns: the pot and the uses still know where it is.</summary>
-        public void FireAt(Vector2 at) { if (HasFire) return; Fire = at; HasFire = true; fireSeed = 365; }
+        public void FireAt(Vector2 at) { if (HasFire || !Lit) return; Fire = at; HasFire = true; fireSeed = 365; }
 
         bool forcePoke;
         /// <summary>The debug cheat: the next <see cref="Step"/> that finds a grown-up sitting at the fire makes it poke at once (a big one).</summary>

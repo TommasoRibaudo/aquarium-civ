@@ -84,6 +84,8 @@ namespace AquariumCiv.View
             /// <summary>#189: the planned point (<see cref="pos"/>) stays the plan's; the doll is drawn at <see cref="drawn"/>, eased aside
             /// by <see cref="offset"/> and kept off the solids. <see cref="heading"/> is the way the plan walks, its index this frame's in the crowd.</summary>
             public Vector2 drawn, offset, heading;
+            /// <summary>#858 (tests): the rule that chose the facing this frame and the point it faced.</summary>
+            public string dbgYawBy = ""; public Vector2 dbgFace;
             /// <summary>B3 tester fixes: the choice thing this person may step onto this frame (a use's seat on it: the stump, the rails, the
             /// boat, the table's benches), -1 none, -2 every one (a staged moment's own spot, standing).</summary>
             public int enterProp = -1;
@@ -544,7 +546,8 @@ namespace AquariumCiv.View
             float time = poseClock;
             MScenes.Begin();
             KidPlay.Step(planner, acts, now, time, peopleRoot); // #358: the play groups
-            // #365 B9: the bowls round the fire, who pokes it, the pot beside it
+            // #365 B9: the bowls round the fire, who pokes it, the pot beside it; #848: only once a fire burns there
+            meals.Lit = !camp || planner.FireNow != CampFireStage.None;
             meals.Step(acts, time, pl => planner.Positions.TryGetPosition(pl, out float mx, out float mz) ? new Vector2(mx, mz) : (Vector2?)null, planner.StageOf, planner.JobOf,
                 k => dolls.TryGetValue(k, out var md) && md.placed ? md.pos : (Vector2?)null);
             if (camp && !meals.HasFire && planner.FireNow != CampFireStage.None && planner.FirePoint(out float cfx, out float cfz)) meals.FireAt(new Vector2(cfx, cfz)); // #692: the pot stands by the fire with nobody there
@@ -571,7 +574,8 @@ namespace AquariumCiv.View
                 else if (LifeSpot != null && !Camp.CheatHolds(hk) && LifeSpot(ha, now, out hx, out hz, out _)) heldSpots.Add((hk, new Vector2(hx, hz)));
             }
             restTaken.Clear();
-            if (plannerSim != null && plannerSim.EcologyOn) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era != Era.Camp && CampBedrolls.Count > 0) CampBedrolls.Clear(); // #854: homes now: the pelts are put away
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era == Era.Camp) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire; #854: pelts, camp only
             {
                 CampBedrolls.Bind(plannerSim.State.seed);
                 if (Box != null && Box.Root != null && planner != null && planner.FirePoint(out float cbx, out float cbz)) CampBedrolls.Draw(Box.Root, Box.land, new Vector2(cbx, cbz));
@@ -944,19 +948,23 @@ namespace AquariumCiv.View
             float want = d.yaw;
             if (jump || dt <= 0f) d.velocity = Vector2.zero;
             else d.velocity = Vector2.Lerp(d.velocity, (d.drawn - drawnWas) / dt, 1f - Mathf.Exp(-dt * VelocityRate));
-            if (playing) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #358: the game says what they face, running or not
-            else if (paired && !walking && face.HasValue) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #363
-            else if (walking && !((hunting || tenting) && huntFace.HasValue)) { if (d.velocity.sqrMagnitude > 0.05f * 0.05f) want = Yaw(Vector2.zero, d.velocity); }
+            d.dbgYawBy = "keep"; d.dbgFace = face ?? new Vector2(float.NaN, float.NaN); // #858: which rule turned them, and to what
+            if (playing) { d.dbgYawBy = "play"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #358: the game says what they face, running or not
+            else if (paired && !walking && face.HasValue) { d.dbgYawBy = "pair"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #363
+            // #858 (feedback: a fisher fished facing away from the pond): a doll creeping too slowly for a heading (still "walking" by the
+            // stop/start band) faces what it does, as one standing does; it used to keep whatever way it last faced
+            else if (walking && !((hunting || tenting) && huntFace.HasValue) && d.velocity.sqrMagnitude > 0.05f * 0.05f) { d.dbgYawBy = "walk"; want = Yaw(Vector2.zero, d.velocity); }
             else
             {
-                if (camping && campPart.face != default && face.HasValue) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #789 tester (2026-11-27): a camp scene says what each one faces; the planner's partner turned the seated elder and partner to each other, 89 degrees off the scene's facing
+                if (camping && campPart.face != default && face.HasValue) { d.dbgYawBy = "camp"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #789 tester (2026-11-27): a camp scene says what each one faces; the planner's partner turned the seated elder and partner to each other, 89 degrees off the scene's facing
                 else if (!a.partner.IsNone && dolls.TryGetValue(a.partner.Key, out var p) && p.placed && (p.pos - d.pos).sqrMagnitude < 0.6f * 0.6f && p.pos != d.pos)
                 {
+                    d.dbgYawBy = "partner " + a.partner.Key;
                     want = Yaw(d.pos, p.pos);
                     // #767: a fisher talking keeps the rod over the water: the shoulders turn a little toward the partner, no more (the head is part of the body mesh, so it cannot turn alone)
                     if (fishNow && face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = FishBeats.ChatYaw(Yaw(d.pos, face.Value), want);
                 }
-                else if (face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value);
+                else if (face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) { d.dbgYawBy = "face"; want = Yaw(d.pos, face.Value); }
             }
             // 2026-11-06: a carer standing near their toddler when it plops turns to it and bends (ToddleFollow.CarerPose below).
             Vector2? bendTo = null;
@@ -995,7 +1003,7 @@ namespace AquariumCiv.View
             var pose = playing ? playGame.PoseOf(playIx, time, phase, d.stride, d.speed, out _) : DollMotion.Evaluate(style, phase, style == DollStyle.Chop ? a.pace * (0.9f + 0.2f * Hash01(a.who.Key, 6)) : a.pace /* #573: each chopper has their own tempo, so two at one tree never strike together */, a.step, steps, babyArms ? PropSlot.Arms : slot, holds || babyArms, d.speed, a.progress, since, laundryNow ? clothCount : a.count, d.stride); // #358; #705: the line's cloths
             if (rackNow) RackMoveBeats.Apply(ref pose, rackPlan, rackRole, rackSince, d.stride, holds); // #700 (B27)
             // sign-off 2026-11-14 (2nd run): a bedroll mended by the fire is laid out there for the rest of the session
-            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz));
+            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && plannerSim != null && plannerSim.State.era == Era.Camp && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz)); // #854: camp only
             if (style != d.drew)
             {
                 d.blendFrom = d.pose;
@@ -2116,7 +2124,7 @@ namespace AquariumCiv.View
 
         /// <summary>Where a person's doll stands now (box-local x, z), false if they have none.</summary>
         /// <summary>Tests: where this person's plan put them and where their slot at the place did, this frame.</summary>
-        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}]" : "-";
+        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot}" : "-";
 
         /// <summary>#840: the plan's point and the crowd's offset from it (the drawn doll is the two, kept off the solids), for the walk tests.</summary>
         public bool DebugDollPlan(PersonRef who, out Vector2 plan, out Vector2 offset)
