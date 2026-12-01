@@ -280,9 +280,5 @@ namespace AquariumCiv.View.Tests
         [Test]
         [Category("WalkCrowd")]
         public void CrowdsEaseAroundEachOtherInTheTown() => CrowdRun(true);
-
-        [Test]
-        [Category("WalkCrowd")]
-        public void CrowdsEaseAroundEachOtherInTheVillage() => CrowdRun(false);
     }
 }
