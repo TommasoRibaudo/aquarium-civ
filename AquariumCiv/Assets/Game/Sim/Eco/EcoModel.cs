@@ -84,8 +84,25 @@ namespace AquariumCiv.Sim.Eco
         public bool SeedAvailable => true;
 
         /// <summary>Counts of the cover as it is right now (the view and the sound read these).</summary>
+        /// <summary>#655: the cover <see cref="Live"/> last counted. The people's view asks for the pond and the trees several times a person
+        /// a frame (through the planner's checks), and a full count is ~25 us; comparing the bytes, 8 at a step, is a small part of that, and stays right
+        /// whoever wrote the cover (the seasons, the mist, a cheat, a load).</summary>
+        byte[] liveSeen;
+
+        /// <summary>#655: the two covers are equal, 8 bytes at a step (the Editor's Mono compares a byte span one byte at a time).</summary>
+        static bool Same(byte[] a, byte[] b)
+        {
+            var wa = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(a);
+            var wb = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(b);
+            for (int i = 0; i < wa.Length; i++) if (wa[i] != wb[i]) return false;
+            for (int i = wa.Length * 8; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
         public EcoLiveCounts Live()
         {
+            var cov = st.cover;
+            if (liveSeen != null && cov != null && liveSeen.Length == cov.Length && Same(cov, liveSeen)) return live;
             live.Clear();
             for (int c = 0; c < EcoLand.N; c++)
                 switch (Cv(c))
@@ -100,6 +117,11 @@ namespace AquariumCiv.Sim.Eco
                     case EcoCover.Reeds: live.reeds++; break;
                     case EcoCover.Water: live.pond++; break;
                 }
+            if (cov != null)
+            {
+                if (liveSeen == null || liveSeen.Length != cov.Length) liveSeen = new byte[cov.Length];
+                Buffer.BlockCopy(cov, 0, liveSeen, 0, cov.Length);
+            }
             return live;
         }
 
