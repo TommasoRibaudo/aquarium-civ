@@ -167,6 +167,7 @@ Phase C interview (details in [design/game-definition.md](design/game-definition
 | 2026-11-27 | Last evening v2 (#789, B82) | **Signed off:** the v2 spec (bigger arm poses: hand across the shoulder, linked arms each side, big slow wave, lean back at the stars) and the clips filmed from the family's front | The user, 2026-11-27: "good!" |
 | 2026-11-27 | Book X after "See the whole line" (#804) | **Back to the card:** the book's X returns to the card the link was on (Family tab); Show me and the rest leave as before. Overrides the "no extra nav" default for this one path | The user, 2026-11-27: "yes, I should go back to the card it came from" |
 | 2026-11-27 | Kids at the door at dawn (#208) | **Kids play a bit away:** the kids' dawn play at home stands 0.6 u out in front (past the door chores and the front fan), so the doorway stays clear while the grown-ups take their turns; the evening's play at the door (#197) stays | The user, 2026-11-27: "Kids play a bit away" |
+| 2026-11-30 | Hungry start and forest wood (#656, #677) | **Fine as they are:** no more work on the start's food and fire or on where wood comes from; both issues closed. #761 (the second-phase kit) waits until the user picks it up | User, 2026-11-30: "656 is fine 677 is fine as it is. 761 we will take a look at it later, not now." |
 
 ## After launch (parked, 2026-11-14)
 Parked by the user in the 2026-11-14 triage: no issues until after P10 and the playtests.
