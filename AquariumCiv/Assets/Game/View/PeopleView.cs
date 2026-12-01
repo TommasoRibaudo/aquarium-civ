@@ -544,7 +544,8 @@ namespace AquariumCiv.View
             float time = poseClock;
             MScenes.Begin();
             KidPlay.Step(planner, acts, now, time, peopleRoot); // #358: the play groups
-            // #365 B9: the bowls round the fire, who pokes it, the pot beside it
+            // #365 B9: the bowls round the fire, who pokes it, the pot beside it; #848: only once a fire burns there
+            meals.Lit = !camp || planner.FireNow != CampFireStage.None;
             meals.Step(acts, time, pl => planner.Positions.TryGetPosition(pl, out float mx, out float mz) ? new Vector2(mx, mz) : (Vector2?)null, planner.StageOf, planner.JobOf,
                 k => dolls.TryGetValue(k, out var md) && md.placed ? md.pos : (Vector2?)null);
             if (camp && !meals.HasFire && planner.FireNow != CampFireStage.None && planner.FirePoint(out float cfx, out float cfz)) meals.FireAt(new Vector2(cfx, cfz)); // #692: the pot stands by the fire with nobody there

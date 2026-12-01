@@ -14,7 +14,7 @@ namespace AquariumCiv.View
     /// the water: it grows in from the shore over about a minute at the freeze and melts back to the shore at the thaw, pale blue-grey with a
     /// whiter rim, a little patchy cell by cell. Once it is whole, people may stand on it (<see cref="IceTop"/>: BoxView.SurfaceHeight and
     /// PeopleView ask) where the pond is big enough (<see cref="PondIce.OnIce"/>). Every fisher on the ice gets a hole where the line goes
-    /// down (a dark disc with a ring of ice chips), opened over a second as they cut it; the holes stay until the thaw. Code-built, one
+    /// down (a dark disc with a ring of ice chips), opened over a second as they cut it; the holes stay until the thaw starts (#856). Code-built, one
     /// mesh for the sheet (rebuilt only when the frozen share or the pond changes) and pooled holes.
     /// </summary>
     [DefaultExecutionOrder(6)]
@@ -118,7 +118,7 @@ namespace AquariumCiv.View
             int k = unchecked((int)eco.WaterHash() * 31 + step);
             if (k != key) { Build(eco, step / (float)Steps); key = k; }
             if (sheet != null) sheet.SetActive(step > 0);
-            if (!Frozen && amount <= 0f) ClearHoles();
+            if (!Frozen) ClearHoles(); // #856: the holes go when the thaw starts; the sheet takes FreezeSeconds to melt, and they sat over open water
             StepHoles();
         }
 

@@ -48,6 +48,13 @@ namespace AquariumCiv.Sim
                 year = YearNo(BuiltMonthOf(b)),
             };
             c.yearLine = $"Built in year {c.year}.";
+            if (b.type == BuildingType.Camp && State.era == Era.Camp && FireStage == CampFireStage.None)
+            {
+                // #848 (feedback: the fire's card showed before there was a fire): a new box's camp has no fire until the land gives grass
+                c.title = "The camp";
+                c.whatItIs = "Where everyone huddles together. There's no fire yet: the land has nothing to burn.";
+                c.yearLine = $"Here since year {c.year}.";
+            }
             var by = b.builderId > 0 ? FindNotable(b.builderId) : null;
             if (by == null) c.builderLine = "Built by the people, together.";
             else
@@ -56,6 +63,7 @@ namespace AquariumCiv.Sim
                 string role = RoleOf(by);
                 c.builderLine = role != null ? $"Built by {by.FullName}, the {role}." : $"Built by {by.FullName}.";
             }
+            if (b.type == BuildingType.Camp && State.era == Era.Camp && FireStage == CampFireStage.None) { c.builderLine = ""; c.builderId = 0; } // #848: nothing built yet
             return c;
         }
 
