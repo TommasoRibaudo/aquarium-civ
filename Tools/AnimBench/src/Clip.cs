@@ -227,6 +227,8 @@ namespace AnimBench
         public bool Bowl;
         public PropSlot Slot = PropSlot.Hand;
         public float Pace = 1f;
+        /// <summary>#429: the fish's bite rate for a Fish segment (FishBites; 1 = a full pond, 0 = at the floor).</summary>
+        public float Rate = 1f;
         public int? Step;
         public int Steps;
         public int Count;
@@ -353,6 +355,7 @@ namespace AnimBench
                 if (Get("bowl") != null) seg.Bowl = bool.Parse(Get("bowl").ToString().ToLowerInvariant()); // #365
                 if (Get("slot") != null) seg.Slot = Clip.Enum<PropSlot>(Get("slot").ToString(), sw + " slot");
                 seg.Pace = Get("pace") is JsonValue pv ? (float)pv.GetValue<double>() : 1f;
+                seg.Rate = Get("rate") is JsonValue rv ? (float)rv.GetValue<double>() : 1f; // #429
                 if (so["step"] != null) seg.Step = Clip.Int(so, "step", 0);
                 seg.Count = Get("count") is JsonValue cv ? (int)cv.GetValue<double>() : 0;
                 seg.AtRack = Get("atRack")?.ToString(); seg.Role = Get("role")?.ToString();
@@ -402,6 +405,10 @@ namespace AnimBench
         public bool HeldBefore = true;
         /// <summary>#362: from this clip time the object is gone (a spear pulled out of the ground, a berry eaten).</summary>
         public float HideAt = float.MaxValue;
+        /// <summary>#429: not drawn before this (a fish that comes up on the spear at the strike's contact).</summary>
+        public float ShowAt = float.MinValue;
+        /// <summary>#429: shown from <see cref="ShowAt"/> riding its anchor (a fish on the spear): not a throw, the arcs principle skips it.</summary>
+        public bool Rides => ShowAt > float.MinValue;
     }
 
     public sealed class ObjectSpec
@@ -462,7 +469,7 @@ namespace AnimBench
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
             if (o["arc"] is JsonObject a)
             {
-                var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), By = Clip.Str(a, "by") };
+                var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), ShowAt = Clip.Num(a, "showAt", float.MinValue), By = Clip.Str(a, "by") };
                 if (a["from"] is JsonArray) arc.FromPoint = Clip.XYZ(a["from"], w + " arc.from"); else arc.From = Clip.Str(a, "from");
                 if (a["to"] is JsonArray) arc.ToPoint = Clip.XYZ(a["to"], w + " arc.to"); else arc.To = Clip.Str(a, "to");
                 if (arc.T1 <= arc.T0) throw new ClipException($"{w} arc: t1 must be after t0");

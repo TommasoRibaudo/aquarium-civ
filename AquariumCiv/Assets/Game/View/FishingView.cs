@@ -31,6 +31,8 @@ namespace AquariumCiv.View
         sealed class Fisher
         {
             public bool init; public float lastS, seen, left; public int shown;
+            /// <summary>#429: the bite rate this block started with (<see cref="FishBites.Rate"/>), latched so no bite comes or goes while it plays.</summary>
+            public float rate = 1f;
             public Transform basket; public readonly Transform[] fish = new Transform[FishBeats.MaxShown]; public readonly float[] pop = { -1f, -1f };
             public Vector3 top;
         }
@@ -59,6 +61,19 @@ namespace AquariumCiv.View
 
         /// <summary>Fish the basket beside this fisher shows now (tests).</summary>
         public int BasketCount(PersonRef who) => fishers.TryGetValue(who.Key, out var f) && clock - f.seen < 0.25f ? f.shown : 0;
+
+        /// <summary>#429: the catches that took a fish from the pond's stock (<c>SimCore.FishCatch</c>; never below the floor).</summary>
+        public int StockTaken { get; private set; }
+
+        /// <summary>#429: the bite rate of this fisher's block (latched when the block began), else the sim's now: PeopleView poses the bites with it.</summary>
+        public static float RateOf(int key)
+        {
+            if (Instance != null && Instance.fishers.TryGetValue(key, out var f) && f.init && Instance.clock - f.seen < 0.5f) return f.rate;
+            return CurrentRate();
+        }
+
+        /// <summary>#429: how readily the fish bite now (the sim's <c>SimCore.FishBiteRate</c>; 1 with no sim).</summary>
+        public static float CurrentRate() => FishBites.Rate(GameClock.Instance != null ? GameClock.Instance.Sim : null);
 
         /// <summary>The cheat's shift of a fisher's block seconds (PeopleView adds it to the block's own seconds).</summary>
         public static float ShiftOf(int key) => Instance != null && Instance.shift.TryGetValue(key, out var s) ? s : 0f;
@@ -126,13 +141,17 @@ namespace AquariumCiv.View
             if (!fishers.TryGetValue(key, out var st)) fishers[key] = st = new Fisher();
             bool fresh = !st.init || clock - st.seen > 0.5f || s < st.lastS - 0.25f; // a new block (or the first frame we see)
             if (fresh && s < st.lastS - 0.25f) shift.Remove(key); // the cheat's shift belonged to the block that ended
+            if (fresh) st.rate = CurrentRate(); // #429: the bites of this block come at the rate it started with
             st.seen = clock; st.left = left;
-            if (wantBite.Remove(key) && left > FishBeats.BiteSeconds + FishBeats.EndSeconds + 0.5f)
+            if (wantBite.Remove(key) && left > FishBeats.BiteSeconds + FishBeats.EndSeconds + 0.5f && st.rate > 0f)
             {   // "Fish bite now": move this block's clock so the next catch's nibble starts in 0.3 s
-                int k = FishBeats.NextBite(key, s, true);
-                float delta = FishBeats.BiteAt(key, k) - 0.3f - s;
-                shift[key] = (shift.TryGetValue(key, out var old) ? old : 0f) + delta;
-                s += delta;
+                int k = FishBeats.NextBite(key, s, true, st.rate);
+                float delta = FishBeats.BiteAt(key, k, st.rate) - 0.3f - s;
+                if (!float.IsInfinity(delta))
+                {
+                    shift[key] = (shift.TryGetValue(key, out var old) ? old : 0f) + delta;
+                    s += delta;
+                }
             }
             float from = fresh ? s : st.lastS;
             st.lastS = s;
@@ -141,15 +160,15 @@ namespace AquariumCiv.View
             PlaceBasket(st, v);
             if (fresh)
             {   // what the plan says is already in the basket stays there, no Pop
-                st.init = true; st.shown = FishBeats.Shown(key, s, left);
+                st.init = true; st.shown = FishBeats.Shown(key, s, left, st.rate);
                 for (int i = 0; i < st.pop.Length; i++) st.pop[i] = -1f;
             }
             else if (s - from <= 1f)
             {
-                int cur = FishBeats.BiteIndexAt(key, s);
+                int cur = FishBeats.BiteIndexAt(key, s, st.rate);
                 for (int k = Mathf.Max(0, cur - 1); k <= cur; k++) BiteEvents(key, k, from, s, left, st, line, away);
             }
-            int shownNow = FishBeats.Shown(key, s, left);
+            int shownNow = FishBeats.Shown(key, s, left, st.rate);
             if (shownNow > st.shown) st.pop[Mathf.Clamp(shownNow - 1, 0, st.pop.Length - 1)] = 0.0001f;
             st.shown = shownNow;
         }
@@ -157,7 +176,7 @@ namespace AquariumCiv.View
         /// <summary>What happens in the world during (from, to] of bite <paramref name="k"/>: the nibble's rings, the yank (the fish leaves the water).</summary>
         void BiteEvents(int key, int k, float from, float to, float left, Fisher st, Vector3 line, Vector3 away)
         {
-            float b = FishBeats.BiteAt(key, k);
+            float b = FishBeats.BiteAt(key, k, st.rate);
             if (from < b && b - FishSchool.HookSeconds <= to) FishView.Instance?.ToHook(line, FishBeats.ContactAt); // #708 (B16.e): a shadow darts to the hook before the bite
             foreach (float at in FishBeats.NibbleRingAt)
                 if (from < b + at && b + at <= to) { NibblesSeen++; Ring(line, away, 0.5f); }
@@ -207,10 +226,23 @@ namespace AquariumCiv.View
                 {
                     Landed++;
                     if (f.miss) Ring(f.end, f.away, 0.7f); // it drops back: one ring
-                    else if (people != null && people.Planner != null && people.Planner.FishCaught(f.key)) FishKept++; // #543: it is in the fish basket, and the sim's
+                    else
+                    {
+                        if (TakeFromPond()) StockTaken++; // #429: the catch comes out of the pond's stock (never below its floor)
+                        if (people != null && people.Planner != null && people.Planner.FishCaught(f.key)) FishKept++; // #543: it is in the fish basket, and the sim's
+                    }
                     Remove(f, i);
                 }
             }
+        }
+
+        /// <summary>#429: one fish out of the pond's stock for a catch that landed (<c>SimCore.FishCatch</c>: never below the floor; a
+        /// replay moves nothing). The spear's hits take theirs the same way (SpearFishingView).</summary>
+        public static bool TakeFromPond()
+        {
+            if (ReplayGate.Active) return false;
+            var sim = GameClock.Instance != null ? GameClock.Instance.Sim : null;
+            return sim != null && sim.EcologyOn && sim.FishCatch();
         }
 
         void Remove(Flyer f, int i)
@@ -347,9 +379,10 @@ namespace AquariumCiv.View
             var fv = Ensure();
             var pv = PeopleView.Find();
             if (fv == null || pv == null || pv.Planner == null) return "no people";
+            if (CurrentRate() <= 0f) return "the fish are at their floor (or the take pauses): nothing bites"; // #429
             int n = 0;
             foreach (var kv in fv.fishers)
-                if (fv.clock - kv.Value.seen < 0.3f && kv.Value.left > FishBeats.BiteSeconds + FishBeats.EndSeconds + 0.5f) { fv.wantBite.Add(kv.Key); n++; }
+                if (fv.clock - kv.Value.seen < 0.3f && kv.Value.left > FishBeats.BiteSeconds + FishBeats.EndSeconds + 0.5f && kv.Value.rate > 0f) { fv.wantBite.Add(kv.Key); n++; }
             if (n > 0) return $"{n} fishing: the next catch bites in 0.3 s";
             int sent = pv.Planner.DebugFishNow(pv.Now);
             if (sent < 0) return "no water to fish (or nobody free)";

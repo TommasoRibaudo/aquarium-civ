@@ -88,29 +88,35 @@ namespace AquariumCiv.View
         /// <summary>Tugs in group <paramref name="k"/>: 2, 3 or 4. The last one of the group is the bite.</summary>
         public static int TugsIn(int key, int k) => Mathf.Clamp(2 + (int)(BeatHash.U01(key, Salt, 10 + k) * 3f), 2, 4);
 
-        /// <summary>When bite <paramref name="k"/> begins (block seconds): the tug that ends its group of 2 to 4. Bites are 9 to 18 s apart.</summary>
-        public static float BiteAt(int key, int k)
+        /// <summary>When bite <paramref name="k"/> begins (block seconds): the tug that ends its group of 2 to 4. Bites are 9 to 18 s apart with the
+        /// pond full; #429: at a bite <paramref name="rate"/> under 1 only some groups bite (<see cref="FishBites.Bites"/>), so they come about
+        /// 1/rate times further apart near the floor; at 0 never (+infinity).</summary>
+        public static float BiteAt(int key, int k, float rate = 1f)
         {
-            int tugs = 0;
-            for (int g = 0; g <= k; g++) tugs += TugsIn(key, g);
-            return FirstTug(key) + TugCycle * (tugs - 1);
+            int tugs = 0, found = -1;
+            for (int g = 0; g < FishBites.MaxGroups; g++)
+            {
+                tugs += TugsIn(key, g);
+                if (FishBites.Bites(key, g, rate) && ++found == k) return FirstTug(key) + TugCycle * (tugs - 1);
+            }
+            return float.PositiveInfinity;
         }
 
         /// <summary>One in three bites is a miss (the fish only clears the water).</summary>
         public static bool Miss(int key, int k) => BeatHash.U01(key, Salt, 100 + k) < 1f / 3f;
 
         /// <summary>The latest bite that has begun by <paramref name="s"/>, or −1.</summary>
-        public static int BiteIndexAt(int key, float s)
+        public static int BiteIndexAt(int key, float s, float rate = 1f)
         {
             int k = -1;
-            while (BiteAt(key, k + 1) <= s) k++;
+            while (BiteAt(key, k + 1, rate) <= s) k++;
             return k;
         }
 
         /// <summary>The first bite after <paramref name="s"/>, and (with <paramref name="wantCatch"/>) the first of those that is not a miss.</summary>
-        public static int NextBite(int key, float s, bool wantCatch)
+        public static int NextBite(int key, float s, bool wantCatch, float rate = 1f)
         {
-            int k = BiteIndexAt(key, s) + 1;
+            int k = BiteIndexAt(key, s, rate) + 1;
             while (wantCatch && Miss(key, k)) k++;
             return k;
         }
@@ -121,22 +127,22 @@ namespace AquariumCiv.View
         public static float BiteSeconds => CatchBeat.Duration;
 
         /// <summary>Fish landed in the basket by block second <paramref name="s"/> (the misses never land).</summary>
-        public static int CatchesBy(int key, float s)
+        public static int CatchesBy(int key, float s, float rate = 1f)
         {
             int n = 0;
-            for (int k = 0; BiteAt(key, k) + LandAt <= s; k++) if (!Miss(key, k)) n++;
+            for (int k = 0; BiteAt(key, k, rate) + LandAt <= s; k++) if (!Miss(key, k)) n++;
             return n;
         }
 
         /// <summary>Fish the basket shows: the catches so far (at most <see cref="MaxShown"/>), one less while the last is held up.</summary>
-        public static int Shown(int key, float s, float left)
+        public static int Shown(int key, float s, float left, float rate = 1f)
         {
-            int n = CatchesBy(key, s) - (HoldsFish(key, s, left) ? 1 : 0);
+            int n = CatchesBy(key, s, rate) - (HoldsFish(key, s, left, rate) ? 1 : 0);
             return Mathf.Clamp(n, 0, MaxShown);
         }
 
         /// <summary>Is the last catch in the fisher's hand (the end beat, after the line came in)? The prop swaps from the rod to the stick-and-fish.</summary>
-        public static bool HoldsFish(int key, float s, float left) => left <= EndSeconds - FishInHandAt && CatchesBy(key, s) > 0;
+        public static bool HoldsFish(int key, float s, float left, float rate = 1f) => left <= EndSeconds - FishInHandAt && CatchesBy(key, s, rate) > 0;
 
         /// <summary>Is the end beat playing (the block's last <see cref="EndSeconds"/>)?</summary>
         public static bool Ending(float left) => left <= EndSeconds;
@@ -145,46 +151,47 @@ namespace AquariumCiv.View
 
         /// <summary>The fishing laid over the standing rod pose (DollMotion's Fish: rod out, a slow bob). <paramref name="s"/> is the block's seconds,
         /// <paramref name="left"/> the seconds to its end.</summary>
-        public static void Apply(ref DollPose pose, float s, int key, float left)
+        public static void Apply(ref DollPose pose, float s, int key, float left, float rate = 1f)
         {
             if (Ending(left))
             {
                 float rel = EndSeconds - left;
-                bool fish = CatchesBy(key, s) > 0;
+                bool fish = CatchesBy(key, s, rate) > 0;
                 (fish ? EndWithFish : EndEmpty).Apply(ref pose, rel);
                 if (fish && rel > 0.65f) pose.roll += Mathf.Sin((rel - 0.65f) * Mathf.PI * 2f * 0.9f) * 3f; // a proud little sway
                 return;
             }
-            int k = BiteIndexAt(key, s);
+            int k = BiteIndexAt(key, s, rate);
             if (k >= 0)
             {
-                float rel = s - BiteAt(key, k);
+                float rel = s - BiteAt(key, k, rate);
                 var beat = Miss(key, k) ? MissBeat : CatchBeat;
                 if (rel < beat.Duration) { beat.Apply(ref pose, rel); return; }
             }
-            pose.armR.x += Tug(key, s);
+            pose.armR.x += Tug(key, s, rate);
         }
 
         /// <summary>The small tug of the rod (arm x, degrees): a bump 0.6 s wide every 4.5 s, except on the tugs that are bites.</summary>
-        public static float Tug(int key, float s)
+        public static float Tug(int key, float s, float rate = 1f)
         {
             float first = FirstTug(key);
             int n = Mathf.RoundToInt((s - first) / TugCycle);
             if (n < 0) return 0f;
             float u = (s - (first + TugCycle * n) + TugSeconds * 0.5f) / TugSeconds;
-            if (u < 0f || u > 1f || IsBiteTug(key, n)) return 0f;
+            if (u < 0f || u > 1f || IsBiteTug(key, n, rate)) return 0f;
             return Mathf.Sin(u * Mathf.PI) * TugDegrees;
         }
 
-        static bool IsBiteTug(int key, int n)
+        static bool IsBiteTug(int key, int n, float rate)
         {
             int tugs = 0;
-            for (int g = 0; ; g++)
+            for (int g = 0; g < FishBites.MaxGroups; g++)
             {
                 tugs += TugsIn(key, g);
-                if (tugs - 1 == n) return true;
+                if (tugs - 1 == n) return FishBites.Bites(key, g, rate); // #429: a group that does not bite ends in a plain tug
                 if (tugs - 1 > n) return false;
             }
+            return false;
         }
     }
 }
