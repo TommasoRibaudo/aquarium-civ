@@ -52,8 +52,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreNotEqual(AquariumCiv.Sim.Era.Camp, sim.State.era, "a village");
             Debug.Log("[864] " + CampCheats.BigDogNow());
             Debug.Log("[864] " + CampCheats.PupNow());
-            yield return new WaitForSeconds(3f);
             var camp = PeopleView.Find().Camp;
+            yield return Until(() => sim.DogCount > 0 && camp.DogsDrawn == sim.DogCount, 10f, "every dog drawn in the village"); // the rules: a condition, not a fixed wait
             Assert.Greater(sim.DogCount, 0, "dogs in the village");
             Assert.AreEqual(sim.DogCount, camp.DogsDrawn, "every dog drawn in the village: " + camp.DogStatus());
             AssertNoErrors("dogs in a village");

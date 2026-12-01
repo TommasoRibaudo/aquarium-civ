@@ -154,7 +154,7 @@ namespace AquariumCiv.View.Tests
             TimesInOrder(s);
             var sit = s.parts[0].First(p => p.style == DollStyle.Sit);
             Assert.AreEqual(a, sit.pos);
-            Assert.Greater(Pose(sit, 1f, d => d.offset.y + d.lift), 0.04f, "up on the logs"); // the seat height is in lift since the 2026-11-23 climb
+            Assert.Greater(Pose(sit, 1f, d => d.offset.y + d.lift), VillageGeo.PileLow * 0.75f, "up on the logs"); // the seat height is in lift since the 2026-11-23 climb; #860: the lower log pile of design B
             Assert.IsTrue(Enumerable.Range(0, 40).Any(i => Pose(sit, i * 0.2f, d => d.armR.x) > 120f), "a drink from the cup");
 
             Vector2 from = new Vector2(0.5f, 0f), to = new Vector2(0.74f, 0.05f);

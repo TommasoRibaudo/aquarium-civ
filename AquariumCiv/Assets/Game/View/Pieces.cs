@@ -66,9 +66,10 @@ namespace AquariumCiv.View
                     if (camp) { Woodpile(mb, new Vector3(0, 0, -d * 0.1f), 20f); Log(mb, new Vector3(w * 0.2f, 0.03f, d * 0.2f), 0.035f, 0.3f, 70f, Palette.Bark); }
                     else
                     {
-                        Lumbermill(mb, Vector3.zero, w, d);
-                        if (town) SawFrame(mb, new Vector3(w * 0.05f, 0, -d * 0.36f));
-                        if (p.variant == 1) { Woodpile(mb, new Vector3(w * 0.25f, 0, -d * 0.3f), 0f); Woodpile(mb, new Vector3(-w * 0.32f, 0, d * 0.3f), 80f); } // a timber yard
+                        // #860: design B; the town's saw frame takes the hand sawpit's place. The timber yard's two extra woodpiles are gone:
+                        // the yard has its own log pile and plank stack now, and they landed on them
+                        Lumbermill(mb, Vector3.zero, w, d, pit: !town);
+                        if (town) SawFrame(mb, PitSpot(w, d));
                     }
                     break;
                 case PieceKind.Market:
@@ -1106,7 +1107,12 @@ namespace AquariumCiv.View
         /// plank stack at the back right and a chopping stump with an axe. Drawn in the design's own units (a 0.6 x 0.5 yard, lot-local:
         /// +x right, -z the front) and scaled evenly to fit the lot (about 1,500 triangles).
         /// </summary>
-        public static void Lumbermill(MeshBuilder mb, Vector3 at, float w, float d)
+        /// <summary>#860: the middle of design B's sawpit on a lot of w x d (the mill's (-0.07, -0.12) at its scale).</summary>
+        public static Vector3 PitSpot(float w, float d) { float k = Mathf.Min(w / 0.6f, d / 0.5f); return new Vector3(-0.07f * k, 0f, -0.12f * k); }
+
+        /// <summary>#860 (the owner picked design B, 2026-12-01): the village's sawyers' yard. <paramref name="pit"/> false: the town's saw frame
+        /// stands where the hand sawpit was (the caller draws it at <see cref="PitSpot"/>).</summary>
+        public static void Lumbermill(MeshBuilder mb, Vector3 at, float w, float d, bool pit = true)
         {
             var saved = mb.M;
             var yard = saved * Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * Mathf.Min(w / 0.6f, d / 0.5f));
@@ -1183,6 +1189,7 @@ namespace AquariumCiv.View
 
             // ---- the sawpit (front), turned so the saw comes forward and its tiller reads as a T: a timber-lined pit, two bearers,
             // a log half sawn into three boards, the long pit saw upright in the cut, sawdust in the pit and heaped at its lip
+            if (pit)
             {
                 const float pw = 0.32f, pd = 0.11f, lr = 0.04f, ly = 0.089f, cut = 0.075f, bl = 0.1f;
                 mb.M = yard * Matrix4x4.TRS(new Vector3(-0.07f, 0f, -0.12f), Quaternion.Euler(0f, 28f, 0f), Vector3.one);
