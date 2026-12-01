@@ -761,6 +761,11 @@ namespace AquariumCiv.View
             bool fishing = (a.kind == ActivityKind.Fish || a.kind == ActivityKind.Gather && a.prop == Prop.Basket /* #574: the egg pick at the reeds */) && !a.moving && !a.enRoute && !hidden && !hunting && !tenting && !playing && a.place.kind == PlaceKind.Pond;
             if (fishing && a.kind == ActivityKind.Fish && IceStand(plannerSim, a.slot, out var onIce, out var hole, FishBeats.LineReach * (v != null ? v.scale : 1f) * dollZoomScale)) { target = onIce; face = hole; } // #618: through a hole in the ice, the rod's tip over it
             else if (fishing) target = DrawStand(land, plannerSim, PlaceKind.Pond, spot, target, a.slot, out face);
+            if (fishing && a.kind == ActivityKind.Fish && a.prop == LifeProp.Spear && face.HasValue && !(IceView.Instance != null && IceView.Instance.OnIce(target))) // #429 (B16.b): knee-deep in the shallows
+            {
+                target = SpearFishingView.WadeStand(target, face.Value, (v != null ? v.scale : 1f) * dollZoomScale, out var wadeFace);
+                face = wadeFace;
+            }
             if (!hunting && !tenting && !a.moving && !drawing && !fishing && !playing /* #359 */ && a.place.kind is PlaceKind.Pond or PlaceKind.Stream) face = land.pond;
             if (!hunting && !tenting && !a.moving && lookAt.Count > 0 && lookAt.TryGetValue(a.who.Key, out var lookTo)) face = lookTo; // #282: turned to the first rabbit
             if (!hunting && !tenting && !a.moving && a.facesGlass && a.place.kind != PlaceKind.Glass) face = target + GlassNormal(planner.GlassSide); // #92: a dance for the sky, a wave; at the glass itself SlotSpot turns each one a little (#190)
@@ -914,12 +919,16 @@ namespace AquariumCiv.View
             // in the end beat the line is in and the last catch is held up on the stick.
             float fishS = 0f, fishLeft = 99f;
             bool fishNow = style == DollStyle.Fish && a.kind == ActivityKind.Fish && !a.moving && !hidden;
-            if (fishNow)
+            bool spearNow = fishNow && a.prop == LifeProp.Spear; // #429 (B16.b): spearing in the shallows, not the line
+            if (spearNow) fishNow = false;
+            float fishRate = 1f;
+            if (fishNow || spearNow)
             {
                 float at = a.end > a.start ? Mathf.Clamp(now.hour, a.start, a.end) : a.start;
-                fishS = LifeClock.RealSecondsBetween(a.start, at) + FishingView.ShiftOf(a.who.Key);
+                fishS = LifeClock.RealSecondsBetween(a.start, at) + (spearNow ? SpearFishingView.ShiftOf(a.who.Key) : FishingView.ShiftOf(a.who.Key));
                 fishLeft = a.end > a.start ? LifeClock.RealSecondsBetween(at, a.end) : 99f;
-                if (FishBeats.HoldsFish(a.who.Key, fishS, fishLeft)) (kind, slot) = (PropKind.Fish, PropSlot.Hand);
+                fishRate = spearNow ? SpearFishingView.RateOf(a.who.Key) : FishingView.RateOf(a.who.Key); // #429: slower bites near the fish floor
+                if (spearNow ? SpearBeats.HoldsFish(a.who.Key, fishS, fishLeft, fishRate) : FishBeats.HoldsFish(a.who.Key, fishS, fishLeft, fishRate)) (kind, slot) = (PropKind.Fish, PropSlot.Hand);
             }
             if (hunting) (kind, slot) = HuntProp(a, kind, slot);   // #362: the spear leaves the hand; the catch is lifted up
             if (a.kind == ActivityKind.Eat && kind == PropKind.None && !walking && style == DollStyle.EatMeal) (kind, slot) = (PropKind.Bowl, PropSlot.Hand); // #365 B9.a: the meal's bowl (a berry snack at a bush is TasteBerry, not this style)
@@ -1041,7 +1050,9 @@ namespace AquariumCiv.View
                 if (style == DollStyle.DrawWater) WaterBeats.Apply(ref pose, since, a.who.Key, a.slot);
                 else if (style == DollStyle.Walk && a.moving) WaterBeats.Heavy(ref pose, d.stride);
             }
-            if (fishNow) FishBeats.Apply(ref pose, fishS, a.who.Key, fishLeft); // #364
+            if (fishNow) FishBeats.Apply(ref pose, fishS, a.who.Key, fishLeft, fishRate); // #364
+            else if (spearNow) SpearBeats.Apply(ref pose, fishS, a.who.Key, fishLeft, fishRate); // #429 (B16.b)
+            if (a.kind == ActivityKind.HangFish && style == DollStyle.Hang && !a.moving && !hidden) RackSmokeBeats.HangAndFan(ref pose, since); // #429 (B16.c): the fish up one at a time, then the fan
             // #363 B7: the pair beats lie over the pose the loop drew.
             if (paired) PairStage.Apply(pairEv, pairCue.index, time, ref pose, d.stride);
             if (paired && pairCue.index == 0 && PairStage.HeartDue(pairEv, time)) ShowMeDirector.Instance?.Chatter.Heart(a.who.Key, 1.6f); // visit loop: a heart over the carer as the arms close
@@ -1066,6 +1077,7 @@ namespace AquariumCiv.View
             var yawQ = Quaternion.Euler(0, d.yaw + pose.yaw, 0);
             var ground = new Vector3(d.drawn.x, (Box != null ? Box.SurfaceHeight(d.drawn.x, d.drawn.y) : land.Height(d.drawn.x, d.drawn.y)) + (d.atTower ? d.towerLift : 0f), d.drawn.y); // #404: up the tower
             if (playing && playCue.sink > 0f && KidPlay.PondLevel(out float pondY)) ground.y = pondY - playCue.sink; // #359: wading, jumped in
+            if (spearNow && (d.drawn - target).sqrMagnitude < 0.03f * 0.03f && KidPlay.PondLevel(out float spearY)) ground.y = Mathf.Min(ground.y, spearY - SpearBeats.Sink * v.scale * dollZoomScale); // #429: knee-deep
             d.grassHide = Mathf.MoveTowards(d.grassHide, hunting && (a.hunt is HuntPhase.Stalk or HuntPhase.Strike or HuntPhase.ToCatch or HuntPhase.PickUp or HuntPhase.HoldUp or HuntPhase.CarryBack || DeerBeats.Crouched(a.hunt)) ? 1f : 0f, dt / 0.35f);
             // t3-hunt: the catch's phases (walk to it, lift, hold up, carry home) flatten a wider patch than the stalk does
             if (d.grassHide > 0f) GrassHide.Add(peopleRoot.TransformPoint(ground), d.grassHide, hunting && a.hunt is HuntPhase.ToCatch or HuntPhase.PickUp or HuntPhase.HoldUp or HuntPhase.CarryBack ? GrassHide.WideRadius : GrassHide.Radius);
@@ -1082,6 +1094,14 @@ namespace AquariumCiv.View
             v.ApplyArms(pose);
             if (style == DollStyle.TipBasket) BasketTip?.Invoke(a.who, v, tipSince); // #361: every frame of the tip (BerryPickView pours the berries)
             Vector3 fishLine = default;
+            if (spearNow)
+            {   // #429 (B16.b): the spear's point aimed down at the water (up with a catch); the strike lands a reach out, on the water
+                v.AimSpear(SpearBeats.SpearUp(fishS, a.who.Key, fishLeft, fishRate), pose.lean);
+                float level = KidPlay.PondLevel(out float spearLevel) ? spearLevel : Land.WaterY;
+                var yq = Quaternion.Euler(0, d.yaw, 0);
+                fishLine = peopleRoot.TransformPoint(new Vector3(ground.x, level, ground.z) + (yq * Vector3.back * SpearBeats.StrikeReach + yq * Vector3.right * SpearBeats.StrikeSide) * (s * dollZoomScale));
+                Spearing?.Invoke(a.who, v, fishS, fishLeft, fishLine);
+            }
             if (fishNow)
             {   // #364: the line's end, on the water, a rod's reach out along the way the fisher faces: the splash is there and the fish leaves from there
                 float level = KidPlay.PondLevel(out float pondLevel) ? pondLevel : Land.WaterY;
@@ -1096,7 +1116,7 @@ namespace AquariumCiv.View
             {   // #355; #362: a throw's hit is the spear coming down, so the puff is where it lands, not at the hand; #364: a yank's is the line's end
                 var hitAt = hunting && a.hunt == HuntPhase.Strike && huntPlan != null
                     ? peopleRoot.TransformPoint(HuntStage.LandPoint(huntPlan, (hx, hz) => Box.SurfaceHeight(hx, hz)))
-                    : fishNow ? fishLine : WorkHitPoint.HitPoint(v);
+                    : fishNow || spearNow ? fishLine : WorkHitPoint.HitPoint(v);
                 WorkHit?.Invoke(a.who, a.place, poking ? (pokeBig ? DollStyle.PokeFireBig : DollStyle.PokeFire) : style, hitAt); // #365: the poke's sparks
             }
         }
@@ -1970,6 +1990,8 @@ namespace AquariumCiv.View
 
         /// <summary>#364: every frame a fisher stands fishing: who, the doll, the block's seconds so far (with the cheat's shift), the seconds left, and the line's end (world, on the water).</summary>
         public event System.Action<PersonRef, PegDollView, float, float, Vector3> Fishing;
+        /// <summary>#429 (B16.b): one call a frame per spearer standing in the shallows: the block's seconds, the seconds left, where the strike lands on the water.</summary>
+        public event System.Action<PersonRef, PegDollView, float, float, Vector3> Spearing;
         /// <summary>#361: every frame a doll tips its basket onto the stash pile: who, their view, seconds into the tip.</summary>
         public event System.Action<PersonRef, PegDollView, float> BasketTip;
 

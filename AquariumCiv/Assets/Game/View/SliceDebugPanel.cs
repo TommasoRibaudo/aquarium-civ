@@ -318,6 +318,10 @@ namespace AquariumCiv.View
             if (Btn("Fish on the rack")) last = FishRackView.DebugRack();
             if (Btn("Dried fish to pile")) last = FishRackView.DebugToPile();
             EndRow();
+            Row(); // #429: the fish (B16.b spearing, B16.c the smoking rack)
+            if (Btn("Spear a fish now")) last = SpearFishingView.DebugSpearNow(); // #429
+            if (Btn("Smoke the rack now")) last = FishRackView.DebugSmoke(); // #429
+            EndRow();
             Row(); // #705: the washing line
             if (Btn("Laundry now")) last = LaundryCheats.LaundryNow();
             if (Btn("Take in the washing")) last = LaundryCheats.TakeInNow();

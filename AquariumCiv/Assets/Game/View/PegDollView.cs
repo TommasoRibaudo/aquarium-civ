@@ -204,6 +204,17 @@ namespace AquariumCiv.View
             return Quaternion.Euler(e - 90f, 0f, 0f) /* +y (the point) to forward (-z), tipped up e */;
         }
         public const float SpearCarryUp = 30f, SpearAimUp = 12f;
+
+        /// <summary>#429 (B16.b): the spear's point <paramref name="up"/> degrees above level in the doll's frame (down at the water to spear a fish,
+        /// straight up with the catch), in place of <see cref="SpearAim"/>; call after <see cref="ApplyArms"/>. The doll's lean is taken out, as there.</summary>
+        public void AimSpear(float up, float lean)
+        {
+            if (prop != null && propKind == PropKind.Spear && propSlot == PropSlot.Hand && !inLeft)
+                prop.localRotation = Quaternion.Inverse(armR.localRotation) * SpearAt(up, lean);
+        }
+
+        /// <summary>The spear's grip rotation for a point <paramref name="up"/> degrees above level (AnimBench copies it).</summary>
+        public static Quaternion SpearAt(float up, float lean) => Quaternion.Euler(up + lean - 90f, 0f, 0f);
         /// <summary>t4-fixes (tester run 3: the held rabbit read ~10 px): a rabbit held in the hand is drawn this much bigger.</summary>
         public const float HeldRabbitScale = 1.2f;
 

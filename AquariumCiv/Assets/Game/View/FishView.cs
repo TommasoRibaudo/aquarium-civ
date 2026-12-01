@@ -127,7 +127,7 @@ namespace AquariumCiv.View
             if (people != null && people.Planner != null)
             {
                 people.StandingNow(whoBuf, px, pz);
-                for (int i = 0; i < whoBuf.Count; i++) if (eco.WaterCell(SiteMap.CellAt(px[i], pz[i]))) school.PersonIn(new Vector2(px[i], pz[i]));
+                for (int i = 0; i < whoBuf.Count; i++) if (eco.WaterCell(SiteMap.CellAt(px[i], pz[i])) && !SpearFishingView.Wading(whoBuf[i].Key) /* #429: a spearer stands still; the shadows drift close */) school.PersonIn(new Vector2(px[i], pz[i]));
                 school.lures.Clear();
                 people.KidPlay.FishLures(people.PoseClock, school.lures);
             }

@@ -11,7 +11,9 @@ namespace AquariumCiv.View
     /// down. This view also runs the chain: it calls <see cref="LifePlanner.ResolveFishChain"/> every frame (hangs and take-downs whose time has
     /// come move their fish in the sim; catches are counted by <see cref="FishingView"/>). The rack stands once the pond can be fished (or fish
     /// are already on it) and goes with the camp. Code-built in a mesh of its own (<see cref="FishRackPieces"/>), rebuilt only when what hangs
-    /// on it changes. One rack: #429's smoke goes up from this one.
+    /// on it changes. One rack: #429's smoke goes up from this one (B16.c): a small smoky fire under it (<see cref="FishRackPieces.SmokeFire"/>) and a grey
+    /// <c>Steam</c> puff every <see cref="RackSmokeBeats.PuffEvery"/> s while fish hang on it (or the cheat smokes it). The rack is the camp's
+    /// (<c>LifePlanner.FishRackOn</c>): a town has none, so neither the smoke nor the fan assume one there.
     /// </summary>
     [DefaultExecutionOrder(6)]
     public sealed class FishRackView : MonoBehaviour
@@ -25,6 +27,12 @@ namespace AquariumCiv.View
         GameObject rack;
         int key;
         Mesh mesh;
+
+        /// <summary>#429: the smoke's clock, the cheat's smoking until (that clock), and the puffs sent up (tests).</summary>
+        float smokeClock, smokeUntil = -1f;
+        public int SmokePuffs { get; private set; }
+        /// <summary>#429: is the rack smoking now (fish on it, or the cheat)?</summary>
+        public bool Smoking { get; private set; }
 
         /// <summary>What the rack shows now (tests).</summary>
         public int FreshShown { get; private set; }
@@ -93,6 +101,7 @@ namespace AquariumCiv.View
             }
             rack.SetActive(true);
             HideWhy = null;
+            Smoke(look);
             if (!ReplayGate.Active) sim.NoteThing("rack"); // #669: the month it was first seen standing
             FreshShown = look.fresh; DryShown = look.dry;
         }
@@ -100,9 +109,24 @@ namespace AquariumCiv.View
         /// <summary>#692 p5 retakes: why the rack is hidden now (null: shown), for probes.</summary>
         public string HideWhy { get; private set; }
 
+        /// <summary>#429 (B16.c): a grey puff up from the fire under the rack every 0.8 s while fish hang on it (or the cheat's 30 s).</summary>
+        void Smoke(in LifePlanner.FishRackLook look)
+        {
+            float was = smokeClock;
+            smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            Smoking = look.Fish > 0 || smokeClock < smokeUntil;
+            if (!Smoking) return;
+            int n = RackSmokeBeats.PuffsBetween(was, smokeClock);
+            if (n <= 0) return;
+            var at = box.Root.TransformPoint(box.land.OnGround(look.x, look.z) + Vector3.up * FishRackPieces.SmokeFireTop);
+            var o = PuffOptions.Default;
+            for (int i = 0; i < Mathf.Min(n, 2); i++) { SmokePuffs++; if (HitFx.Enabled) HitFx.Puff(PuffKind.Steam, at, Vector3.up, RackSmokeBeats.PuffScale, o); }
+        }
+
         void Hide(string why)
         {
             HideWhy = why;
+            Smoking = false;
             if (rack != null) rack.SetActive(false);
             FreshShown = DryShown = 0;
         }
@@ -125,6 +149,7 @@ namespace AquariumCiv.View
             mb.M = Matrix4x4.TRS(centre, Quaternion.Euler(0f, yaw, 0f), Vector3.one);
             int n = look.Fish;
             FishRackPieces.Rack(mb, n);
+            FishRackPieces.SmokeFire(mb); // #429 (B16.c): the small smoky fire under it
             for (int i = 0; i < n; i++) FishRackPieces.HangingFish(mb, FishRackPieces.HangPoint(i), i < look.dry, i + 1);
             mb.M = Matrix4x4.identity;
             mesh = mb.ToMesh("FishRack");
@@ -155,6 +180,18 @@ namespace AquariumCiv.View
             if (pv == null || pv.Planner == null) return "no PeopleView";
             int n = pv.Planner.DebugRackNow(pv.Now);
             return n < 0 ? "no fish rack (camp on a living land only) or nobody free" : $"{n} dry fish on the rack: someone takes them down to the pile";
+        }
+
+        /// <summary>#429 (B16.c) "Smoke the rack now": the rack smokes for 30 s, and six fish in the basket go up on it: a grown-up hangs them one at
+        /// a time and fans the smoke under it (the hang beat, <see cref="RackSmokeBeats.HangAndFan"/>).</summary>
+        public static string DebugSmoke()
+        {
+            var rv = Instance;
+            var pv = PeopleView.Find();
+            if (rv == null || pv == null || pv.Planner == null) return "no fish rack";
+            rv.smokeUntil = rv.smokeClock + 30f;
+            int n = pv.Planner.DebugFillBasketNow(pv.Now);
+            return n < 0 ? "no fish rack (a camp on a living land only) or nobody free" : $"the rack smokes; {n} fish to hang, then the smoke is fanned";
         }
 
         /// <summary>"Dried fish to pile": the pile holds nine dried fish at once.</summary>

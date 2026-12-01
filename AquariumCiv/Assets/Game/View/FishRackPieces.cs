@@ -81,6 +81,27 @@ namespace AquariumCiv.View
             mb.jitter = sj; mb.sway = ss;
         }
 
+        /// <summary>#429 (B16.c): the top of the small smoky fire under the rack, where the smoke's puffs start (the rack's space).</summary>
+        public const float SmokeFireTop = 0.02f;
+        static readonly Color Stone = new Color(0.52f, 0.50f, 0.47f), Char = new Color(0.16f, 0.13f, 0.11f), Ember = new Color(0.78f, 0.32f, 0.12f);
+
+        /// <summary>#429 (B16.c): the small smoky fire under the rack's middle: a ring of five stones, two charred sticks across and a dull ember
+        /// (low, so the hanging fish clear it). The smoke is FishRackView's.</summary>
+        public static void SmokeFire(MeshBuilder mb)
+        {
+            float sj = mb.jitter; mb.jitter = 0.03f;
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i / 5f * Mathf.PI * 2f + 0.3f;
+                mb.Ico(new Vector3(Mathf.Cos(a) * 0.034f, 0.006f, Mathf.Sin(a) * 0.034f), 0.009f, new Vector3(1.1f, 0.7f, 1f), Stone, 0.03f);
+            }
+            mb.jitter = 0f;
+            mb.Box(new Vector3(0f, 0.008f, 0f), new Vector3(0.05f, 0.006f, 0.007f), Char, Quaternion.Euler(0f, 35f, 8f));
+            mb.Box(new Vector3(0f, 0.011f, 0f), new Vector3(0.05f, 0.006f, 0.007f), Char, Quaternion.Euler(0f, -40f, -8f));
+            mb.Ico(new Vector3(0f, 0.006f, 0f), 0.011f, new Vector3(1f, 0.45f, 1f), Ember, 0.02f);
+            mb.jitter = sj;
+        }
+
         /// <summary>Where the i-th fish hangs from the ridge pole (the cord's top, in the rack's space). Fish are laid out from the middle outwards,
         /// so a few fish hang together in the middle and the rack fills to its ends.</summary>
         public static Vector3 HangPoint(int i)
