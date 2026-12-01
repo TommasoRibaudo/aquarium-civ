@@ -9,6 +9,7 @@ namespace AquariumCiv.View
     /// ground round it, kept for this session only (never saved: a new session, or another box, starts with none), and the people
     /// sitting, napping, eating or listening at the fire take them (<see cref="PeopleView"/> seats them on one, a nap lies down on it).
     /// Box-local spots on a ring round the fire, away from the grass heap or log stack (<see cref="Pieces.GrassHeapAt"/>).
+    /// #854 (the owner, 2026-12-01): they lie as pelts on the ground, and only in the camp: the first homes put them away.
     /// </summary>
     public static class CampBedrolls
     {
@@ -53,12 +54,12 @@ namespace AquariumCiv.View
         {
             if (under != drawnUnder) { Undraw(); drawnUnder = under; }
             if (under == null || land == null) return;
-            if (mesh == null) { var mb = new MeshBuilder(651) { jitter = 0f }; PegDoll.LaidBedroll(mb); mesh = mb.ToMesh("LaidBedroll"); mesh.hideFlags = HideFlags.DontSave; }
+            if (mesh == null) { var mb = new MeshBuilder(651) { jitter = 0f }; PegDoll.LaidPelt(mb); mesh = mb.ToMesh("LaidPelt"); mesh.hideFlags = HideFlags.DontSave; } // #854: pelts, not bedrolls
             var mat = under.GetComponentInParent<BoxView>() is BoxView bv ? bv.SolidMaterial : null;
             while (drawn.Count < laid.Count)
             {
                 var p = laid[drawn.Count];
-                var go = new GameObject("Bedroll " + drawn.Count) { hideFlags = HideFlags.DontSave };
+                var go = new GameObject("Pelt " + drawn.Count) { hideFlags = HideFlags.DontSave };
                 go.transform.SetParent(under, false);
                 go.transform.localPosition = land.OnGround(p.x, p.y);
                 var toFire = fire - p;

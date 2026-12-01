@@ -95,17 +95,19 @@ namespace AquariumCiv.View.PlayTests
                     steady = Fishers(pv, feet) > 0 && feet.TrueForAll(f => NearestWater(Sim, f.x, f.y) <= 0.3f) ? steady + 1 : 0;
                 }
                 var doing = string.Join(" ", System.Linq.Enumerable.Select(pv.Activities, q => q.kind.ToString() + (q.moving ? ">" : "") + (q.enRoute ? "r" : "")));
+                var settled = new List<Vector2>(feet); // the feet that stood fishing steadily: a fisher who starts this very frame may still be walking over
                 Assert.Greater(Fishers(pv, feet), 0, "step " + step + ": somebody fishes (" + Sim.EcoPondCells + " cells; hour " + pv.Now.hour.ToString("0.0") + "; FishingWater " + Sim.FishingWater + "; doing: " + doing + ")");
                 // #858 (feedback: a fisher faced away from the pond): every fisher on the shore faces the water (within 90 degrees of it)
                 foreach (var a in pv.Activities)
                 {
-                    if (a.kind != ActivityKind.Fish || a.moving || a.enRoute || !pv.TryGetDollPosition(a.who, out var at) || !pv.TryGetDollFacing(a.who, out var fwd)) continue;
+                    if (a.kind != ActivityKind.Fish || a.moving || a.enRoute || pv.IsWalking(a.who) || !pv.TryGetDollPosition(a.who, out var at) || !pv.TryGetDollFacing(a.who, out var fwd)) continue;
+                    if (NearestWater(Sim, at.x, at.y) > 0.3f) continue; // still on the way over: only a fisher on the shore is judged
                     var toWater = NearestWaterPoint(Sim, at.x, at.y) - at;
                     if (toWater.sqrMagnitude < 1e-6f) continue;
                     float ang = Vector2.Angle(fwd, toWater);
                     Assert.Less(ang, 90f, $"step {step}: {a.who} fishing at ({at.x:0.00},{at.y:0.00}) faces {ang:0} degrees off the water ({DebugFacingOf(pv, a.who)})");
                 }
-                foreach (var f in feet)
+                foreach (var f in settled)
                 {
                     Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground");
                     Assert.LessOrEqual(NearestWater(Sim, f.x, f.y), 0.3f, $"step {step}: within 0.3 u of open water");

@@ -543,6 +543,29 @@ namespace AquariumCiv.View
             mb.Prism(new Vector3(0.019f, 0.018f, -0.09f), 0.0195f, 0.0195f, 0.006f, 9, Palette.Timber, lie, capTop: true, capBottom: true);
         }
 
+        /// <summary>#854 (the owner, 2026-12-01: "pelts by the fire during camp, gone once there are homes"): a pelt laid flat by the fire to
+        /// sit or lie on: the hide outline, darker rim, fur up, a little bigger than the mending pelt. No roll, seam or awl.</summary>
+        public static void LaidPelt(MeshBuilder mb)
+        {
+            var skin = Color.Lerp(Palette.Hide, Palette.Canvas, 0.45f);
+            var rim = Color.Lerp(skin, Palette.Bark, 0.5f);
+            var fur = Color.Lerp(skin, Palette.Plaster, 0.35f);
+            const float W = 0.075f, D = 0.11f, Y = 0.003f;
+            Vector3 P(Vector2 q, float sc, float y) => new Vector3(q.x * W * sc, y, (0.5f - q.y) * D * sc);
+            void Fan(float sc, float y, Color col)
+            {
+                var c = P(new Vector2(0f, 0.5f), sc, y);
+                var o = Pieces.HideOutline;
+                for (int i = 0; i < o.Length; i++)
+                {
+                    var a = P(o[i], sc, y); var b = P(o[(i + 1) % o.Length], sc, y);
+                    mb.Tri(c, a, b, col); mb.Tri(c, b, a, col);
+                }
+            }
+            Fan(1f, Y, rim);
+            Fan(0.84f, Y + 0.0015f, fur);
+        }
+
         /// <summary>A bedroll unrolled on the ground to be mended (Front slot, before someone seated): the pelt-shaped hide spread flat
         /// (the rack's hide outline, darker rim), its far end still rolled up, a half-sewn seam across it and the bone awl lying on it.</summary>
         public static void Pelt(MeshBuilder mb)

@@ -574,7 +574,8 @@ namespace AquariumCiv.View
                 else if (LifeSpot != null && !Camp.CheatHolds(hk) && LifeSpot(ha, now, out hx, out hz, out _)) heldSpots.Add((hk, new Vector2(hx, hz)));
             }
             restTaken.Clear();
-            if (plannerSim != null && plannerSim.EcologyOn) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era != Era.Camp && CampBedrolls.Count > 0) CampBedrolls.Clear(); // #854: homes now: the pelts are put away
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era == Era.Camp) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire; #854: pelts, camp only
             {
                 CampBedrolls.Bind(plannerSim.State.seed);
                 if (Box != null && Box.Root != null && planner != null && planner.FirePoint(out float cbx, out float cbz)) CampBedrolls.Draw(Box.Root, Box.land, new Vector2(cbx, cbz));
@@ -1002,7 +1003,7 @@ namespace AquariumCiv.View
             var pose = playing ? playGame.PoseOf(playIx, time, phase, d.stride, d.speed, out _) : DollMotion.Evaluate(style, phase, style == DollStyle.Chop ? a.pace * (0.9f + 0.2f * Hash01(a.who.Key, 6)) : a.pace /* #573: each chopper has their own tempo, so two at one tree never strike together */, a.step, steps, babyArms ? PropSlot.Arms : slot, holds || babyArms, d.speed, a.progress, since, laundryNow ? clothCount : a.count, d.stride); // #358; #705: the line's cloths
             if (rackNow) RackMoveBeats.Apply(ref pose, rackPlan, rackRole, rackSince, d.stride, holds); // #700 (B27)
             // sign-off 2026-11-14 (2nd run): a bedroll mended by the fire is laid out there for the rest of the session
-            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz));
+            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && plannerSim != null && plannerSim.State.era == Era.Camp && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz)); // #854: camp only
             if (style != d.drew)
             {
                 d.blendFrom = d.pose;
