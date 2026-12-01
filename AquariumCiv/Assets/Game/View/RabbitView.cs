@@ -26,6 +26,12 @@ namespace AquariumCiv.View
         /// with a bounce and a grass puff, shake off, sit up and look round, then hop off into their day. (Was the first rabbit hopping
         /// in from the meadow's edge while a person pointed, #282; the people's reaction is LifeArrivalView's now.)</summary>
         public const float SignSeconds = 3.4f;
+        /// <summary>The second of the pair lands this much after the first. #850 (feedback: placed rabbits "teleported"): the drop ends only
+        /// when the second's hop into the field has ended too; it ended at <see cref="SignSeconds"/>, the second 0.18 s short of its spot,
+        /// and the field took it the rest of the way (0.31 u) in one frame.</summary>
+        public const float SecondLandsAfter = 0.18f;
+        /// <summary>#850: the drop's last hop into the field goes at this pace (a hop's length over its time) and lasts at most this long.</summary>
+        public const float LastHopSpeed = 2f * RabbitHerd.HopLen / RabbitHerd.HopTime, MaxLastHop = 3f; // twice a stroll: it catches its field pose (which wanders too)
         /// <summary>How far either rabbit of the dropping pair lands from the placed spot's centre (box units).</summary>
         public const float DropApart = 0.035f;
         public const float DropSeconds = 0.5f, DropHeight = 0.4f, BounceSeconds = 0.25f, ShakeSeconds = 0.7f, LookSeconds = 1.2f;
@@ -66,7 +72,7 @@ namespace AquariumCiv.View
         Mesh liveMesh;
         long liveKey = long.MinValue;
         // the first rabbit's sign
-        sealed class Sign { public int id; public float t; public Vector2 from; public PersonRef pointer; public readonly List<int> ids = new(); public readonly Dictionary<int, RabbitPose> at = new(); public bool landed; }
+        sealed class Sign { public readonly HashSet<int> hopping = new(); public int id; public float t; public Vector2 from; public PersonRef pointer; public readonly List<int> ids = new(); public readonly Dictionary<int, RabbitPose> at = new(); public bool landed; }
         Sign sign;
 
         /// <summary>Rabbit dolls shown now, and how many are fleeing, for tests and the debug panel.</summary>
@@ -540,7 +546,9 @@ namespace AquariumCiv.View
                 var basePose = Field.Sample(id, t);
                 RabbitPose p;
                 float roll = 0f;
-                if (sign != null && sign.ids.Contains(id)) p = DropPose(id, basePose, out roll);
+                // #850: the drop's last hop aims at the pose the field will draw after it (people nearby make it keep its distance: the
+                // scare step), and that step keeps running through the drop, so the hand-over is seamless (it jumped 0.25 u to the scared pose)
+                if (sign != null && sign.ids.Contains(id)) p = DropPose(id, s.scare.Step(dt, basePose, px, pz, Field, t), out roll);
                 else
                 {
                     var hunt = hunts != null ? HuntOn(hunts, id, pv.Now.hour) : null;
@@ -582,9 +590,12 @@ namespace AquariumCiv.View
                 if (!sign.landed && sign.t >= DropSeconds)
                 {
                     sign.landed = true;
+                    // #850 (feedback: placed rabbits "had to go to a place", teleporting): they live where they landed: their field home
+                    // is the landing cell from now on (it was elsewhere in the field, often a unit or more away, and they rushed or jumped there)
+                    foreach (int r in sign.ids) if (sign.at.TryGetValue(r, out var home)) Field.Rehome(r, SiteMap.CellAt(home.x, home.z), t);
                     if (HitFx.Enabled) foreach (int r in sign.ids) if (sign.at.TryGetValue(r, out var q)) HitFx.Puff(PuffKind.Grass, box.Root.TransformPoint(box.land.OnGround(q.x, q.z)), Vector3.up, 0.9f, true);
                 }
-                if (sign.t >= SignSeconds || !slots.ContainsKey(sign.id)) EndSign(pv);
+                if (sign.t >= SignSeconds + SecondLandsAfter && sign.hopping.Count == 0 || sign.t >= SignSeconds + MaxLastHop || !slots.ContainsKey(sign.id)) EndSign(pv); // #850: after both have hopped into the field
             }
         }
 
@@ -857,7 +868,7 @@ namespace AquariumCiv.View
             roll = 0f;
             float t = sign.t;
             var p = sign.at.TryGetValue(id, out var landed) ? landed : basePose;
-            if (sign.ids.IndexOf(id) == 1) t -= 0.18f; // the second lands a beat after the first
+            if (sign.ids.IndexOf(id) == 1) t -= SecondLandsAfter; // the second lands a beat after the first
             p.act = RabbitAct.SitUp; p.phase = 0f; p.y = 0f;
             if (t < DropSeconds)
             {
@@ -873,8 +884,12 @@ namespace AquariumCiv.View
             t -= ShakeSeconds;
             if (t < LookSeconds) { p.yaw += Mathf.Sin(t / LookSeconds * Mathf.PI * 2f) * 0.6f; return p; } // sits up, looks round
             t -= LookSeconds;
-            float k = Mathf.Clamp01(t / Mathf.Max(0.05f, SignSeconds - DropSeconds - BounceSeconds - ShakeSeconds - LookSeconds));
             var a = new Vector2(p.x, p.z); var b = new Vector2(basePose.x, basePose.z);
+            // #850: the last hop goes at a rabbit's hopping pace (it had a fixed 0.1-0.2 s, so a rabbit landing far from its field spot
+            // zipped there at 4 u/s); the drop waits for it (EndSign)
+            float hopFor = Mathf.Max(SignSeconds - DropSeconds - BounceSeconds - ShakeSeconds - LookSeconds, (b - a).magnitude / LastHopSpeed);
+            float k = Mathf.Clamp01(t / Mathf.Max(0.05f, hopFor));
+            if (k < 1f) sign.hopping.Add(id); else sign.hopping.Remove(id);
             var q = basePose;
             var at = Vector2.Lerp(a, b, k);
             q.x = at.x; q.z = at.y;
