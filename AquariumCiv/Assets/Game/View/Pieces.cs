@@ -66,9 +66,10 @@ namespace AquariumCiv.View
                     if (camp) { Woodpile(mb, new Vector3(0, 0, -d * 0.1f), 20f); Log(mb, new Vector3(w * 0.2f, 0.03f, d * 0.2f), 0.035f, 0.3f, 70f, Palette.Bark); }
                     else
                     {
-                        Lumbermill(mb, Vector3.zero, w, d);
-                        if (town) SawFrame(mb, new Vector3(w * 0.05f, 0, -d * 0.36f));
-                        if (p.variant == 1) { Woodpile(mb, new Vector3(w * 0.25f, 0, -d * 0.3f), 0f); Woodpile(mb, new Vector3(-w * 0.32f, 0, d * 0.3f), 80f); } // a timber yard
+                        // #860: design B; the town's saw frame takes the hand sawpit's place. The timber yard's two extra woodpiles are gone:
+                        // the yard has its own log pile and plank stack now, and they landed on them
+                        Lumbermill(mb, Vector3.zero, w, d, pit: !town);
+                        if (town) SawFrame(mb, PitSpot(w, d));
                     }
                     break;
                 case PieceKind.Market:
@@ -1099,12 +1100,157 @@ namespace AquariumCiv.View
             mb.sway = 0f;
         }
 
-        public static void Lumbermill(MeshBuilder mb, Vector3 at, float w, float d)
+        /// <summary>
+        /// #860: the village lumber mill, design B (the owner's pick): a sawyers' yard on a trodden dirt patch. A plank shed at the back left
+        /// (open front, board walls, thatch, fresh boards drying inside, a crosscut saw on the gable), an angled sawpit at the front with a
+        /// half-sawn log on its bearers and the long pit saw standing in the cut, a log pile on the right with its pale ends to the camera, a
+        /// plank stack at the back right and a chopping stump with an axe. Drawn in the design's own units (a 0.6 x 0.5 yard, lot-local:
+        /// +x right, -z the front) and scaled evenly to fit the lot (about 1,500 triangles).
+        /// </summary>
+        /// <summary>#860: the middle of design B's sawpit on a lot of w x d (the mill's (-0.07, -0.12) at its scale).</summary>
+        public static Vector3 PitSpot(float w, float d) { float k = Mathf.Min(w / 0.6f, d / 0.5f); return new Vector3(-0.07f * k, 0f, -0.12f * k); }
+
+        /// <summary>#860 (the owner picked design B, 2026-12-01): the village's sawyers' yard. <paramref name="pit"/> false: the town's saw frame
+        /// stands where the hand sawpit was (the caller draws it at <see cref="PitSpot"/>).</summary>
+        public static void Lumbermill(MeshBuilder mb, Vector3 at, float w, float d, bool pit = true)
         {
-            Shed(mb, at + new Vector3(0, 0, d * 0.12f), w * 0.62f, d * 0.5f, 0.2f, Palette.WoodLight, Palette.Timber);
-            Woodpile(mb, at + new Vector3(-w * 0.2f, 0, -d * 0.25f), 90f);
-            Log(mb, at + new Vector3(w * 0.18f, 0.03f, -d * 0.25f), 0.03f, 0.3f, 10f, Palette.Bark);
-            mb.Prism(at + new Vector3(w * 0.3f, 0, d * 0.32f), 0.045f, 0.045f, 0.05f, 7, Palette.Bark, topCol: Palette.WoodLight);
+            var saved = mb.M;
+            var yard = saved * Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * Mathf.Min(w / 0.6f, d / 0.5f));
+            mb.M = yard;
+            var boardDark = Color.Lerp(Palette.WoodLight, Palette.Timber, 0.35f); // the darker boards of the walls
+            var plank = Color.Lerp(Palette.Sand, Palette.WoodLight, 0.15f);       // fresh boards, a shade under Sand
+            // a round log from a to b; its far end (b) is the light cut end, the near end takes the side colour
+            void Round(Vector3 a, Vector3 b, float r, int n, Color side, Color cut)
+            {
+                var dir = b - a;
+                mb.Prism(a, r, r, dir.magnitude, n, side, Quaternion.FromToRotation(Vector3.up, dir.normalized), true, true, cut, mb.Range(0f, 1f));
+            }
+            // a flat patch on the ground (x, z outline), fanned from its middle
+            void Patch(float y, Color col, params Vector2[] pts)
+            {
+                var c = Vector2.zero; float area = 0f;
+                for (int i = 0; i < pts.Length; i++) { var p = pts[i]; var q = pts[(i + 1) % pts.Length]; c += p; area += p.x * q.y - q.x * p.y; }
+                c /= pts.Length;
+                for (int i = 0; i < pts.Length; i++)
+                {
+                    var p = pts[i]; var q = pts[(i + 1) % pts.Length];
+                    if (area < 0f) (p, q) = (q, p);
+                    mb.Tri(new Vector3(c.x, y, c.y), new Vector3(q.x, y, q.y), new Vector3(p.x, y, p.y), col);
+                }
+            }
+
+            // the work yard: a trodden dirt patch over the lot
+            {
+                var pts = new Vector2[14];
+                for (int i = 0; i < 14; i++)
+                {
+                    float a = i / 14f * Mathf.PI * 2f, rr = 1f + 0.05f * Mathf.Sin(i * 2.3f) + 0.03f * Mathf.Cos(i * 5.1f);
+                    pts[i] = new Vector2(Mathf.Cos(a) * 0.31f * rr, Mathf.Sin(a) * 0.26f * rr);
+                }
+                Patch(0.004f, Palette.Path, pts);
+            }
+
+            // ---- the plank shed (back left): open front, board back wall and left wall, thatch roof
+            {
+                const float sx = -0.115f, sz = 0.125f, sw = 0.31f, sd = 0.19f, sh = 0.2f;
+                float x0 = sx - sw / 2f, x1 = sx + sw / 2f, z0 = sz - sd / 2f, z1 = sz + sd / 2f;
+                foreach (float px in new[] { x0, sx, x1 })
+                    foreach (float pz in new[] { z0, z1 })
+                    {
+                        mb.Box(new Vector3(px, 0.012f, pz), new Vector3(0.05f, 0.024f, 0.05f), Palette.Stone);
+                        mb.Box(new Vector3(px, sh / 2f + 0.012f, pz), new Vector3(0.034f, sh, 0.034f), Palette.Timber);
+                    }
+                foreach (float pz in new[] { z0, z1 }) mb.Box(new Vector3(sx, sh + 0.027f, pz), new Vector3(sw + 0.04f, 0.03f, 0.036f), Palette.Timber); // wall plates
+                foreach (float px in new[] { x0, x1 }) mb.Box(new Vector3(px, sh + 0.027f, sz), new Vector3(0.036f, 0.03f, sd + 0.04f), Palette.Timber); // tie beams
+                for (int i = 0; i < 9; i++) // the back wall: upright boards in two tones
+                    mb.Box(new Vector3(x0 + 0.02f + (i + 0.5f) * (sw - 0.04f) / 9f, 0.012f + sh / 2f, z1 + 0.004f), new Vector3((sw - 0.04f) / 9f - 0.004f, sh, 0.014f), i % 2 == 0 ? Palette.WoodLight : boardDark);
+                for (int i = 0; i < 6; i++) // the left wall
+                    mb.Box(new Vector3(x0 - 0.004f, 0.012f + sh / 2f, z0 + 0.02f + (i + 0.5f) * (sd - 0.04f) / 6f), new Vector3(0.014f, sh, (sd - 0.04f) / 6f - 0.004f), i % 2 == 1 ? Palette.WoodLight : boardDark);
+                // the roof: a thatch gable along x with a ridge beam, boarded gable ends
+                float top = sh + 0.042f, rise = 0.12f, ohx = 0.045f, half = sd / 2f + 0.055f;
+                float slope = Mathf.Sqrt(half * half + rise * rise), ang = Mathf.Atan2(rise, half) * Mathf.Rad2Deg;
+                for (int s = -1; s <= 1; s += 2)
+                    mb.Box(new Vector3(sx, top + rise / 2f - 0.004f, sz + s * half / 2f), new Vector3(sw + 2f * ohx, 0.04f, slope), Palette.Thatch, Quaternion.Euler(s * ang, 0, 0), true);
+                mb.Box(new Vector3(sx, top + rise + 0.012f, sz), new Vector3(sw + 2f * ohx + 0.01f, 0.03f, 0.045f), Palette.Timber);
+                foreach (float gx in new[] { x0 - 0.002f, x1 + 0.002f })
+                {
+                    var a = new Vector3(gx, top, z0); var b = new Vector3(gx, top + rise * (sd / 2f) / half, sz); var c = new Vector3(gx, top, z1);
+                    mb.Tri(a, b, c, Palette.WoodLight); mb.Tri(c, b, a, Palette.WoodLight);
+                }
+                // inside: fresh boards drying on bearers, their ends to the front
+                for (int i = 0; i < 3; i++) mb.Box(new Vector3(sx - 0.08f + i * 0.08f, 0.03f, sz + 0.01f), new Vector3(0.05f, 0.016f, sd - 0.05f), Palette.Timber);
+                for (int layer = 0; layer < 4; layer++)
+                    for (int j = 0; j < 4; j++)
+                        mb.Box(new Vector3(sx - 0.105f + j * 0.07f + (layer % 2 == 1 ? 0.01f : 0f), 0.046f + layer * 0.02f, sz + 0.01f), new Vector3(0.06f, 0.014f, sd - 0.06f), (j + layer) % 2 == 1 ? plank : Palette.Sand);
+                // a two-man crosscut saw hanging on the left wall, outside
+                mb.Box(new Vector3(x0 - 0.016f, 0.13f, sz), new Vector3(0.006f, 0.028f, 0.17f), Palette.RockLight);
+                foreach (int s in new[] { -1, 1 }) mb.Box(new Vector3(x0 - 0.018f, 0.13f, sz + s * 0.095f), new Vector3(0.01f, 0.05f, 0.014f), Palette.Timber);
+            }
+
+            // ---- the sawpit (front), turned so the saw comes forward and its tiller reads as a T: a timber-lined pit, two bearers,
+            // a log half sawn into three boards, the long pit saw upright in the cut, sawdust in the pit and heaped at its lip
+            if (pit)
+            {
+                const float pw = 0.32f, pd = 0.11f, lr = 0.04f, ly = 0.089f, cut = 0.075f, bl = 0.1f;
+                mb.M = yard * Matrix4x4.TRS(new Vector3(-0.07f, 0f, -0.12f), Quaternion.Euler(0f, 28f, 0f), Vector3.one);
+                Patch(0.006f, Palette.SoilDark, new Vector2(-pw / 2f, -pd / 2f), new Vector2(pw / 2f, -pd / 2f), new Vector2(pw / 2f, pd / 2f), new Vector2(-pw / 2f, pd / 2f));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    mb.Box(new Vector3(0f, 0.012f, s * (pd / 2f + 0.013f)), new Vector3(pw + 0.052f, 0.024f, 0.026f), Palette.Timber);
+                    mb.Box(new Vector3(s * (pw / 2f + 0.013f), 0.012f, 0f), new Vector3(0.026f, 0.024f, pd), Palette.Timber);
+                }
+                Patch(0.009f, Palette.Straw, new Vector2(-0.07f, -0.03f), new Vector2(0.11f, -0.035f), new Vector2(0.12f, 0.03f), new Vector2(-0.05f, 0.035f));
+                foreach (float bx in new[] { -0.1f, 0.11f }) mb.Box(new Vector3(bx, 0.036f, 0f), new Vector3(0.034f, 0.026f, pd + 0.07f), Palette.WoodLight);
+                Round(new Vector3(cut, ly, 0f), new Vector3(-0.175f, ly, 0f), lr, 8, Palette.Bark, Palette.Sand); // the round end, bark on
+                for (int k = 0; k < 3; k++) // the sawn end: three boards with a kerf between them, pale sawn ends
+                {
+                    float off = (k - 1) * 0.026f, th = (k == 1 ? 0.026f : 0.024f) - 0.004f, hgt = k == 1 ? 0.06f : 0.048f;
+                    mb.Box(new Vector3(cut + 0.004f + bl / 2f, ly - 0.002f, off), new Vector3(bl, hgt, th), k == 1 ? Palette.Sand : Palette.Bark);
+                    mb.Box(new Vector3(cut + 0.005f + bl, ly - 0.002f, off), new Vector3(0.003f, hgt, th), Palette.Sand);
+                }
+                mb.Box(new Vector3(cut + 0.002f, 0.2f, 0f), new Vector3(0.008f, 0.34f, 0.008f), Palette.Timber);     // the saw's back rib
+                mb.Box(new Vector3(cut + 0.024f, 0.2f, 0f), new Vector3(0.04f, 0.32f, 0.006f), Palette.RockLight);  // its blade
+                mb.Box(new Vector3(cut + 0.002f, 0.376f, 0f), new Vector3(0.036f, 0.036f, 0.16f), Palette.WoodLight); // the top sawyer's tiller: thick and light, so it reads as the T's bar, not a loose plank
+                mb.Box(new Vector3(cut + 0.002f, 0.026f, 0f), new Vector3(0.02f, 0.016f, 0.09f), Palette.Timber);    // the box handle down in the pit
+                mb.Prism(new Vector3(cut, 0f, -0.078f), 0.05f, 0.012f, 0.022f, 8, Palette.Straw);                     // sawdust heaped at the lip
+                Patch(0.006f, Palette.Straw, new Vector2(cut - 0.08f, -0.06f), new Vector2(cut + 0.05f, -0.11f), new Vector2(cut + 0.1f, -0.07f), new Vector2(cut + 0.02f, -0.04f));
+                mb.M = yard;
+            }
+
+            // ---- the log pile (right): 4-3-2 logs along z between stakes, their pale cut ends to the front
+            {
+                const float lx = 0.195f, lz = -0.085f, r = 0.027f;
+                for (int row = 0; row < 3; row++)
+                    for (int i = 0; i < 4 - row; i++)
+                    {
+                        float x = lx + (i - (3 - row) / 2f) * 2f * r * 1.02f, y = r + row * r * 1.72f;
+                        float len = 0.19f + mb.Range(-0.02f, 0.02f), z = lz + mb.Range(-0.01f, 0.01f);
+                        Round(new Vector3(x, y, z + len / 2f), new Vector3(x, y, z - len / 2f), r * mb.Range(0.95f, 1.05f), 7, Palette.Bark, Palette.Sand);
+                    }
+                foreach (int s in new[] { -1, 1 })
+                    foreach (float z in new[] { lz - 0.06f, lz + 0.06f })
+                        mb.Box(new Vector3(lx + s * (4f * r + 0.012f), 0.065f, z), new Vector3(0.018f, 0.13f, 0.018f), Palette.Timber, Quaternion.Euler(0f, 0f, s * 6f));
+            }
+
+            // ---- the plank stack (back right): six layers of light boards on dark stickers
+            for (int layer = 0; layer < 6; layer++)
+            {
+                const float ax = 0.195f, az = 0.15f;
+                float y = 0.012f + layer * 0.024f;
+                foreach (int s in new[] { -1, 1 }) mb.Box(new Vector3(ax + s * 0.05f, y, az), new Vector3(0.02f, 0.012f, 0.12f), Palette.Timber);
+                for (int j = 0; j < 3; j++)
+                    mb.Box(new Vector3(ax + (layer % 2 == 1 ? 0.008f : -0.006f), y + 0.012f, az - 0.038f + j * 0.038f), new Vector3(0.17f, 0.012f, 0.034f), (j + layer) % 2 == 1 ? plank : Palette.Sand);
+            }
+
+            // ---- the chopping stump with an axe in it, an offcut lying at its side (the design's loose chips are left out: the front was busy)
+            {
+                const float tx = -0.245f, tz = -0.16f;
+                mb.Prism(new Vector3(tx, 0f, tz), 0.034f, 0.034f, 0.05f, 7, Palette.Bark, topCol: Palette.WoodLight);
+                mb.Box(new Vector3(tx + 0.004f, 0.08f, tz), new Vector3(0.008f, 0.07f, 0.008f), Palette.Timber, Quaternion.Euler(0f, 0f, -25f));
+                mb.Box(new Vector3(tx - 0.006f, 0.054f, tz), new Vector3(0.026f, 0.02f, 0.006f), Palette.Iron, Quaternion.Euler(0f, 0f, -25f));
+                Round(new Vector3(tx - 0.05f, 0.016f, tz + 0.03f), new Vector3(tx - 0.05f, 0.016f, tz - 0.03f), 0.016f, 7, Palette.Bark, Palette.WoodLight);
+            }
+            mb.M = saved;
         }
 
         // ---------------- nature ----------------
