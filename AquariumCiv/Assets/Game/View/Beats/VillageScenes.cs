@@ -39,7 +39,7 @@ namespace AquariumCiv.View
         /// <summary>A field fence's top rail and the gap between its posts (Pieces.Fence); crop rows across (BoxView.FieldMesh).</summary>
         public const float FenceTop = 0.11f, RowGap = 0.08f;
         /// <summary>The lumber mill's woodpile: its low front log's top, the lying log's top and length (Pieces.Lumbermill).</summary>
-        public const float PileLow = 0.054f, LogTop = 0.058f, LogLen = 0.3f;
+        public const float PileLow = 0.042f, /* #860: design B's bottom log (2 x 0.027 x ~0.77) */ LogTop = 0.058f, LogLen = 0.3f;
         /// <summary>B57.c: the ring's radius per dancer [est] and the skip's pace.</summary>
         public const float RingPer = 0.032f, RingPace = 0.3f;
         /// <summary>B57.h: how far out the kids run round the mill's foot [est].</summary>

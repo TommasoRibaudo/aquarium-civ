@@ -43,6 +43,15 @@ namespace AquariumCiv.View.PlayTests
 
         static string DebugFacingOf(PeopleView pv, PersonRef who) => pv.DebugSpotOf(who);
 
+        /// <summary>#867: which fisher stands at <paramref name="at"/>, what they do and where (place, plan, stand, drawn).</summary>
+        static string WhoStandsAt(PeopleView pv, Vector2 at)
+        {
+            foreach (var a in pv.Activities)
+                if (a.kind == ActivityKind.Fish && pv.TryGetDollPosition(a.who, out var p) && (p - at).sqrMagnitude < 0.02f * 0.02f)
+                    return $"{a.who} {a.kind}@{a.place.kind} from {a.from.kind} slot {a.slot} moving {a.moving} walking {pv.IsWalking(a.who)}: {pv.DebugSpotOf(a.who)}";
+            return "nobody found there";
+        }
+
         static int Fishers(PeopleView pv, List<Vector2> feet)
         {
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
@@ -52,7 +61,10 @@ namespace AquariumCiv.View.PlayTests
             {
                 if (a.kind != ActivityKind.Fish || a.moving || a.enRoute) continue;
                 int i = who.FindIndex(w => w.Key == a.who.Key);
-                if (i >= 0) feet.Add(new Vector2(xs[i], zs[i]));
+                if (i < 0) continue;
+                var at = new Vector2(xs[i], zs[i]);
+                if (pv.IsWalking(a.who) && NearestWater(GameClock.Instance.Sim, at.x, at.y) > 0.3f) continue; // #867: one still walking over (from the far woods: 3.6 u, ~15 s) isn't fishing yet
+                feet.Add(at);
             }
             return feet.Count;
         }
@@ -89,7 +101,9 @@ namespace AquariumCiv.View.PlayTests
                 pv.Planner.ClearLive();
                 FishingView.DebugBiteNow(); // sends fishers if none are free
                 int steady = 0;
-                for (int fr = 0; fr < 900 && steady < 10; fr++) // somebody stands fishing, 10 frames running (they settle on their spots)
+                // somebody stands fishing, 10 frames running (they settle on their spots); #867: a fisher may come from the far woods (3.6 u,
+                // ~15 s), so the wait is on the condition, up to 40 s (it was 900 frames)
+                for (float waited = 0f; waited < 40f && steady < 10; waited += Time.unscaledDeltaTime)
                 {
                     yield return null;
                     steady = Fishers(pv, feet) > 0 && feet.TrueForAll(f => NearestWater(Sim, f.x, f.y) <= 0.3f) ? steady + 1 : 0;
@@ -110,7 +124,7 @@ namespace AquariumCiv.View.PlayTests
                 foreach (var f in settled)
                 {
                     Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground");
-                    Assert.LessOrEqual(NearestWater(Sim, f.x, f.y), 0.3f, $"step {step}: within 0.3 u of open water");
+                    Assert.LessOrEqual(NearestWater(Sim, f.x, f.y), 0.3f, $"step {step}: within 0.3 u of open water ({WhoStandsAt(pv, f)}; pond cells {Sim.EcoPondCells})"); // #867
                     checks++;
                 }
                 Assert.GreaterOrEqual(Sim.EcoPondCells, prev, "the pond never shrinks");

@@ -259,7 +259,14 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[newstart] " + w);
             yield return Frames(10);
             Assume.That(Sim.DeadfallTreeCount, Is.GreaterThan(0), "a wild tree stands by the Keeper's: " + w);
+            // #844: a month passes, as in NewStartPlanTests.TheDeadfall_IsGatheredUnderTheTree_NeverChopped: the wild tree is the camp's first
+            // wood then and the fire becomes a log fire; until it does, the deadfall isn't in the people's work
+            Sim.Step();
+            yield return Frames(10);
+            Assert.AreEqual(CampFireStage.Logs, Sim.FireStage, "the deadfall is the first wild wood: the log fire");
             pv.Planner.Invalidate();
+            PeopleView.DebugSetHour(9.5f); // #844: the tinder and hunger checks ran the clock into the evening, when nobody works
+            yield return Frames(5);
             pv.timeScale = 4f;
             PersonRef picker = default; bool carrying = false;
             t0 = Time.unscaledTime;
@@ -274,7 +281,9 @@ namespace AquariumCiv.View.PlayTests
                 yield return null;
             }
             pv.timeScale = 1f;
-            Assert.IsFalse(picker.IsNone, "someone gathers fallen branches under the wild tree");
+            Assert.IsFalse(picker.IsNone, "someone gathers fallen branches under the wild tree (#844: hour " + PeopleView.Find().ViewHour.ToString("0.0") + ", fire " + pv.Planner.FireNow
+                + ", hungry " + Sim.Hungry + ", food " + Sim.State.food + ", wood " + Sim.State.wood + "; doing: "
+                + string.Join("; ", pv.Activities.Select(a => $"{a.who} {a.kind}@{a.place.kind}{(a.moving ? " moving" : "")}")) + ")");
             yield return Frames(3);
             pv.TryGetDollTransform(picker, out var pt);
             var pk = pt.GetComponent<PegDollView>().propKind;

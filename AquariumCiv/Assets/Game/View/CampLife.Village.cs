@@ -246,15 +246,17 @@ namespace AquariumCiv.View
 
         float SailDegPerSec => WindView.Instance != null ? WindDrift.Degrees(WindView.Instance.Wind) : 30f;
 
-        /// <summary>The lumber mill's woodpile (Pieces.Lumbermill: at the lot's (−w·0.2, −d·0.25), logs along the lot's x): two seats on its low
-        /// front log on the side toward the camera, and the way out from it.</summary>
+        /// <summary>The lumber mill's log pile (#860 design B, Pieces.Lumbermill: at (0.195, −0.085) in the mill's units, scaled by
+        /// min(w/0.6, d/0.5); 4-3-2 logs along the lot's z, 0.19 long, their cut ends at both ends): two seats side by side against its bottom
+        /// logs at the end toward the camera, and the way out from it.</summary>
         void PileSeats(PieceData p, out Vector2 a, out Vector2 b, out Vector2 outward)
         {
-            var pile = LotPoint(p, -p.w * 0.2f, -p.d * 0.25f);
+            float k = Mathf.Min(p.w / 0.6f, p.d / 0.5f);
+            var pile = LotPoint(p, 0.195f * k, -0.085f * k);
             var zAxis = LotDir(p, 0f, 1f); var xAxis = LotDir(p, 1f, 0f);
             outward = Vector2.Dot(zAxis, ToCam(pile)) >= 0f ? zAxis : -zAxis;
-            var log = pile + outward * (0.0825f + 0.012f);
-            a = log - xAxis * 0.055f; b = log + xAxis * 0.055f;
+            var edge = pile + outward * ((0.095f + 0.012f) * k);
+            a = edge - xAxis * 0.05f * k; b = edge + xAxis * 0.05f * k;
         }
 
         /// <summary>The lumber mill's lying log (Pieces.Lumbermill: centre (w·0.18, 0.03, −d·0.25), 0.3 long along the lot's z turned 10 deg):
