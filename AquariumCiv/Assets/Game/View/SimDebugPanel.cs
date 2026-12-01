@@ -675,6 +675,17 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Ask: kill")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Kill) != null ? "the kill choice is open" : "no fresh kill (wolves' kill now)");
                 if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open" : "no circling, or no grown dog");
                 GUILayout.EndHorizontal();
+                // #440 (B20): the pack hunt, the kill behind the bush, the ravens
+                var phv = PackHuntView.Instance;
+                if (phv != null)
+                {
+                    GUILayout.Label(phv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Pack hunt now (catch)")) last = Done(phv.DebugHuntNow(true));
+                    if (GUILayout.Button("Pack hunt now (miss)")) last = Done(phv.DebugHuntNow(false));
+                    GUILayout.EndHorizontal();
+                }
+                // end #440
             }
             // ---- end #437/#438 ----
             if (Section("Fire (#65)"))

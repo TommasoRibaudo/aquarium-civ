@@ -578,6 +578,18 @@ namespace AquariumCiv.View
             return Startle(x, z, hit);
         }
 
+        /// <summary>#440 (B20) the pack's test: with <paramref name="bolt"/> false the deer within <paramref name="reach"/> of the herd's middle
+        /// look up at the wolves (the antic, <see cref="AlertSeconds"/>); with it true they bolt away from them now. How many.</summary>
+        public int PackStartle(Vector2 wolves, Vector2 herd, bool bolt, float reach = 1.5f)
+        {
+            var hit = new List<Slot>();
+            foreach (var s in slots.Values) if (s.doll != null && s.doll.go.activeSelf && (new Vector2(s.cur.x, s.cur.z) - herd).magnitude < reach) hit.Add(s);
+            if (bolt) return Startle(wolves.x, wolves.y, hit, 0f);
+            int n = 0;
+            foreach (var s in hit) if (s.boltT < 0f && s.knockT < 0f) { s.alertT = 0f; s.cause = wolves; n++; }
+            return n;
+        }
+
         int Startle(float x, float z, List<Slot> hit, float look = -1f)
         {
             var sim = Sim;

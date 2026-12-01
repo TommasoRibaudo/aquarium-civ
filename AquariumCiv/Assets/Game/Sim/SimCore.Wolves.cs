@@ -576,6 +576,23 @@ namespace AquariumCiv.Sim
             return k;
         }
 
+        /// <summary>#440: the deer have one to spare above their floor for the wolves (B20: no chase is planned when the herd is at its floor).</summary>
+        public bool DeerToSpareForWolves => WolvesPlaced && EcoM.Surplus(LifeSpecies.Deer, LifeTaker.Wolves) > 0;
+
+        /// <summary>#440 debug ("Pack hunt now (catch / miss)"): a chase of the deer now that ends as asked; the kill, as every kill, through
+        /// the floor (EcoModel.TryTake). False when the herd is at its floor or has no hidden spot to fall in (no chase); the kill (null on
+        /// a miss) in <paramref name="kill"/>. The view plays the chase from <see cref="WolfChases"/>.</summary>
+        public bool DebugPackHuntNow(bool catches, out WolfKill kill)
+        {
+            kill = null;
+            if (!DeerToSpareForWolves) return false;
+            int c0 = State.eco.wolfChases;
+            kill = EcoM.Chase(State.month, catches, 0f, WolfBlockedCell()); // roll 0: the deer, first in the prey list while they have one to spare
+            if (State.eco.wolfChases == c0) return false;
+            WolvesTell();
+            return true;
+        }
+
         /// <summary>Debug ("white wolf now"): the white wolf howls now (once per box). False without wolves or when it already has.</summary>
         public bool DebugWhiteWolfNow()
         {
