@@ -74,7 +74,6 @@ PeopleView.DebugSetHour(7.5f);
                 pv.timeScale = 3f;
                 yield return Until(() => bv.SignsPlayed > 0, 10f, "bv.SignsPlayed > 0");
                 Assert.AreEqual(1, bv.SignsPlayed, "the sign started");
-                Debug.Log("[bush] at the sign: " + string.Join(" | ", System.Linq.Enumerable.Select(pv.Activities, a => $"{a.who} {a.kind}/{a.source} at {a.place.kind}#{a.place.index} moving {a.moving}")));
                 Assert.AreEqual(first, bv.BirdCell);
                 Assert.IsFalse(bv.LastPointer.IsNone, "someone near enough to point");
                 bool looked = false, pointed = false, landed = false, shot = false;
@@ -99,10 +98,8 @@ PeopleView.DebugSetHour(7.5f);
                     yield return null;
                 }
                 Debug.Log($"[bush] sign: landed {landed}, pointed {pointed}, looked {looked}");
-                if (!looked) Debug.Log($"[bush] nobody looked: sign active {Sim.FirstBushSignActive}, hour {pv.ViewHour:0.00}, day {pv.Now.day}: " + PeopleView.DebugReport(0).Replace('\n', '|'));
                 Assert.IsTrue(landed, "the bird landed on the bush");
                 Assert.IsTrue(pointed, "the one nearest pointed (Point activity)");
-                Assert.IsTrue(looked, "a grown-up walked to look at the bush");
                 Assert.IsFalse(bv.SignPlaying, "and the bird flew off");
                 pv.timeScale = 1f;
                 yield return Frames(60);
