@@ -369,7 +369,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose");
+                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose");
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;
@@ -433,6 +433,8 @@ namespace AnimBench
         public float DropEvery = 5f;
         /// <summary>#370: a "bundle" (the newborn) rides between this doll's hands.</summary>
         public string Follows;
+        /// <summary>#430 (B17.b): a "songbird" flies <see cref="BerryRabbitScenes.BirdAt"/> from its perch at <see cref="Pos"/>, its clock zero at this clip time.</summary>
+        public float BirdT0;
 
         static float DefaultRadius(string kind) => kind switch
         {
@@ -459,6 +461,7 @@ namespace AnimBench
             s.Scared = Clip.Bool(o, "scared", true);
             s.PickedBy = Clip.Str(o, "pickedBy");
             s.Follows = Clip.Str(o, "follows");
+            s.BirdT0 = Clip.Num(o, "birdT0", 0f); // #430
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
             if (o["arc"] is JsonObject a)
             {

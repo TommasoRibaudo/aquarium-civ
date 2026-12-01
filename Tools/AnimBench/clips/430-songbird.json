@@ -1,0 +1,23 @@
+{
+  "name": "430-songbird",
+  "notes": "#430 B17.b: a songbird (0.02 u) lands on the bush being picked; the gatherer shoos it (arms swung up and out, two flaps, 0.5 s); it flies up 0.15 u, circles once and lands back on the bush; the gatherer's arms drop (a slump, 0.5 s). The times are BerryRabbitScenes.Songbird's with the cheat's 2.5 s of picking first (the bird's clock zero at 1.3 s). The bird is the game's own BirdAt. hitNear is a known gap: a shoo is not a touch (the hit marks the first flap; the bird answers it).",
+  "duration": 7.2, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.03, -0.04], "span": 0.75 },
+  "sheet": { "from": 1.4, "to": 7.1, "frames": 24, "columns": 6 },
+  "expect": { "reactSeconds": 0.2 },
+  "knownGaps": ["hitNear"],
+  "objects": [
+    { "id": "bush", "kind": "bush", "pos": [0, 0], "berries": 7, "radius": 0.13 },
+    { "id": "bird", "kind": "songbird", "pos": [-0.014, 0.10, -0.026], "radius": 0.012, "birdT0": 1.3 }
+  ],
+  "dolls": [
+    { "id": "gatherer", "seed": 4301, "pos": [0.157, -0.083], "face": "bush",
+      "timeline": [
+        { "t": 0, "dur": 2.7, "style": "PickBerry", "prop": "Basket", "label": "picking" },
+        { "t": 2.7, "dur": 0.3, "style": "Stand", "pose": "Notice", "face": "bird", "label": "sees the bird", "endBeat": true },
+        { "t": 3.0, "dur": 0.5, "style": "Stand", "pose": "Shoo", "face": "bird", "target": "bird", "label": "shoo" },
+        { "t": 3.5, "dur": 2.225, "style": "Stand", "pose": "WatchBird", "face": "bush", "label": "it circles" },
+        { "t": 5.725, "style": "Stand", "pose": "Slump", "face": "bush", "label": "the slump" }
+      ] }
+  ]
+}
