@@ -78,6 +78,22 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
         }
 
+        /// <summary>Until the held choice is staged in the box (and <paramref name="more"/>), logging what the stage waits on as it changes.</summary>
+        static IEnumerator UntilStaged(System.Func<bool> more, float seconds)
+        {
+            string last = null;
+            float t = 0f;
+            while (!(Choice.State == ChoiceSceneView.Phase.Waiting && more()))
+            {
+                var why = HeldMomentStage.Instance != null ? HeldMomentStage.Instance.LastWhy : "no stage";
+                if (why != last) { Debug.Log($"[753] {t:0.0} s: the stage waits: {why}"); last = why; }
+                if (t >= seconds) Assert.Fail($"timed out after {seconds} s waiting for the choice to be staged: {why}");
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Debug.Log($"[753] staged after {t:0.0} s");
+        }
+
         static Dilemma Raise(string def)
         {
             var d = Sim.DebugRaiseDilemma(def);
@@ -361,7 +377,9 @@ namespace AquariumCiv.View.PlayTests
             DilemmaCheats.Toggle(true); // batch 5: dilemmas are off in the Editor (tooling 2026-11-06), and then BeginVisit never holds the choice for the open
             var d = Raise("camp_fire");
             GameClock.DebugAway(24); // away a day and back: an open with the choice waiting
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 90f, "Choice.State == ChoiceSceneView.Phase.Waiting");
+            yield return UntilStaged(() => true, 90f);
+            yield return Until(() => Choice.Settled(0) && Choice.Settled(1), 20f, "both sides settle");
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => PeopleView.Find().TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 6f);
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"staged in the box on the open, no Show me tapped (batch 5: why {HeldMomentStage.Instance?.LastWhy}, due {Sim.ChoiceStageDue}, moment first {Sim.MomentBeforeChoice()}, busy {HeldMomentStage.BusyReason()}, open {Sim.OpenDilemma?.id})");
             Assert.IsFalse(Sim.ChoiceStageDue, "once per open");
             Assert.IsNotNull(Choice.Stage);
@@ -423,7 +441,7 @@ namespace AquariumCiv.View.PlayTests
             var d = Raise("camp_fire");
             GameClock.DebugAway(24);
             Sim.GreetingDrop(); // #753: the open's welcome greeting is AHeldChoice...'s to wait for; here the choice is the point
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp, 90f, "Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp");
+            yield return UntilStaged(() => Choice.BoxBarUp, 90f);
             yield return Frames(20);
             var hud = GameHud.Instance;
             var bar = Choice.UiRoot.Q("choice-bar");
@@ -456,7 +474,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => Model.PeekIs(d.entryId), 10f, "Model.PeekIs(d.entryId)");
             Assert.IsTrue(Model.PeekIs(d.entryId), "the peek switched to the new choice");
             Assert.IsTrue(Cards.Root.Q("cards-peek").ClassListContains("kg-peek--choice"), "and wears the ? mark");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 60f, "Choice.State == ChoiceSceneView.Phase.Waiting");
+            yield return UntilStaged(() => true, 60f);
             Assert.IsTrue(Choice.InBox, "staged in the box while watched: " + HeldMomentStage.Instance?.LastWhy);
             yield return Shot("t3-live-choice-peek-and-stage");
             Assert.IsTrue(ChoiceSceneView.DebugRelax().StartsWith("let go"));

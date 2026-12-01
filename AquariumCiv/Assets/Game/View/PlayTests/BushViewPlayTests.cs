@@ -98,6 +98,7 @@ namespace AquariumCiv.View.PlayTests
                     yield return null;
                 }
                 Debug.Log($"[bush] sign: landed {landed}, pointed {pointed}, looked {looked}");
+                if (!looked) Debug.Log($"[bush] nobody looked: sign active {Sim.FirstBushSignActive}, hour {pv.ViewHour:0.00}, day {pv.Now.day}: " + PeopleView.DebugReport(0).Replace('\n', '|'));
                 Assert.IsTrue(landed, "the bird landed on the bush");
                 Assert.IsTrue(pointed, "the one nearest pointed (Point activity)");
                 Assert.IsTrue(looked, "a grown-up walked to look at the bush");

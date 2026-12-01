@@ -98,9 +98,9 @@ namespace AquariumCiv.View.PlayTests
             UnityEngine.Object.Destroy(tex);
         }
 
-        /// <summary>The box's state without its sub-month clocks: simHours, and clockHours (#368: the real hours the box has run, which
-        /// live play adds to every frame, as it does simHours).</summary>
-        static string Stable(SimState st) => System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(st), "\"(simHours|clockHours)\":[0-9.eE+-]+", "");
+        /// <summary>The box's state without its sub-month clocks: simHours, clockHours (#368: the real hours the box has run) and
+        /// momentPacing.watchedMinutes (the minutes it was watched), which live play adds to every frame.</summary>
+        static string Stable(SimState st) => System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(st), "\"(simHours|clockHours|watchedMinutes)\":[0-9.eE+-]+", "");
 
         /// <summary>Where two Stable strings first differ, with some text either side (a failure that names the field).</summary>
         static string FirstDiff(string a, string b)
