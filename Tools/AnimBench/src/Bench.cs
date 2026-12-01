@@ -551,6 +551,15 @@ namespace AnimBench
                     f.Act = live && o.RippleT >= 0f && t - o.RippleT < 0.4f ? "pop " + o.Ripples : "";
                     break;
                 }
+                case "duck": case "duckling":
+                {
+                    // #428: the game's DuckFrame: where, the hop, the facing, the act, the wings, the neck, the tail
+                    if (s.Duck == null) break;
+                    var fr = s.Duck(Mathf.Max(0f, t));
+                    f.Pos = new Vector3(fr.pos.x, fr.hop, fr.pos.y); f.Yaw = fr.yaw; f.Act = fr.act.ToString();
+                    f.State["wing"] = fr.wing; f.State["neck"] = fr.neck; f.State["tail"] = fr.tail; f.State["land"] = fr.onLand ? 1f : 0f;
+                    break;
+                }
                 case "bush":
                 case "root": // #361: a spot of dry ground that gives up a root on each of the digger's hits
                 {

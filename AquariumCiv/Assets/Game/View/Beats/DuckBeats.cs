@@ -259,8 +259,9 @@ namespace AquariumCiv.View
         }
 
         // ================================================================== B15.b feathers to arrows
-        /// <summary>3-4 feathers in 6 s: each a bend (0.35 s, the pop into the hand), up to the light (1 s), into the basket (0.15 s).</summary>
-        public const float PickSeconds = 1.5f, PickBend = 0.35f, HoldLight = 1.0f;
+        /// <summary>3-4 feathers in 6 s: each a bend (0.3 s, the pop into the hand), up to the light (1 s), into the basket (0.1 s); a short
+        /// step along the bank between them.</summary>
+        public const float PickSeconds = 1.4f, PickBend = 0.3f, HoldLight = 1.0f, PickStep = 0.12f;
         public const int Feathers = 4;
 
         /// <summary>Bend to the ground by the bank, the right hand down.</summary>
@@ -269,7 +270,6 @@ namespace AquariumCiv.View
             float k = Bump(t, 0f, len * 2f);
             p.lean += 40f * k;
             p.armR = Lerp(p.armR, new Vector3(55f, 0f, 10f), k);
-            if (t > len - 0.06f) p.hit = 1f; // the feather's pop into the hand
         }
 
         /// <summary>The feather held up to the light (arm x 160), the head tipped back a little.</summary>
@@ -301,7 +301,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < Feathers; i++)
             {
                 var spot = first + across * (0.08f * i);
-                if (i > 0) { s.Part(m, t, t + 0.3f, spot, spot + toWater, DollStyle.Stand, null, PropKind.Basket, 0.3f); t += 0.3f; }
+                if (i > 0) { s.Part(m, t, t + PickStep, spot, spot + toWater, DollStyle.Stand, null, PropKind.Basket, 0.08f / PickStep); t += PickStep; }
                 s.Part(m, t, t + PickBend, spot, spot + toWater, DollStyle.Stand, PickPose, PropKind.Basket);
                 s.Fx(t + PickBend, CampFxKind.WaterDrops, new Vector3(0f, 0.01f, 0f), 0.25f, 0, CampAnchor.Hand, m); // the small white pop
                 s.Part(m, t + PickBend, t + PickBend + HoldLight, spot, spot + toWater, DollStyle.HoldUp, LightPose, PropKind.Feather);
@@ -389,7 +389,10 @@ namespace AquariumCiv.View
             return p;
         }
 
-        /// <summary>The kid copying the waddle: the body rolls ±10° at 2 Hz, the arms out like wings (z ∓60).</summary>
+        /// <summary>The waddle laid over a part that starts <paramref name="since"/> s into the follow (one clock over the many short parts).</summary>
+        public static CampPoseFn Waddle(float since) => (ref DollPose p, float t, float len) => WaddlePose(ref p, t + since, len);
+
+        /// <summary>The kid copying the waddle: the body rolls ±10° at 2 Hz, the arms out like wings (z ∓60); <paramref name="t"/> is seconds into the follow.</summary>
         public static void WaddlePose(ref DollPose p, float t, float len)
         {
             float k = In(t, 0f, 0.3f);
@@ -404,7 +407,6 @@ namespace AquariumCiv.View
             float flap = 0.5f + 0.5f * Mathf.Cos(Mathf.Clamp01(t / 1f) * 2f * 2f * Mathf.PI);
             float z = Mathf.Lerp(20f, WingArms, t < 1f ? flap : 1f);
             p.armL = new Vector3(10f, 0f, -z); p.armR = new Vector3(10f, 0f, z);
-            if (t < 1f && Mathf.Abs(t - 0.25f) < 0.04f) p.hit = 1f;
         }
 
         /// <summary>B15.c's scene: <paramref name="kid"/> walks up behind the line and waddles after it to the edge; <paramref name="laugher"/>
@@ -424,11 +426,11 @@ namespace AquariumCiv.View
             {
                 float b = Mathf.Min(p.kidStop, u + step);
                 var to = p.At(p.Kid(b));
-                var part = s.Part(m, u, b, to, to + p.Dir, DollStyle.Stand, WaddlePose, PropKind.None, Mathf.Max(MotherLand * 1.15f, 0.05f));
+                var part = s.Part(m, u, b, to, to + p.Dir, DollStyle.Stand, Waddle(u - p.kidJoin), PropKind.None, Mathf.Max(MotherLand * 1.15f, 0.05f));
                 part.poseWalking = true;
             }
             var edge = p.At(p.Kid(p.kidStop));
-            s.Part(m, p.kidStop, p.kidStop + 0.4f, edge, p.swimTo, DollStyle.Stand, WaddlePose);
+            s.Part(m, p.kidStop, p.kidStop + 0.4f, edge, p.swimTo, DollStyle.Stand, Waddle(p.kidStop - p.kidJoin));
             s.Part(m, p.kidStop + 0.4f, p.flapEnd, edge, p.swimTo, DollStyle.Stand, FlapPose);
             if (laugher != VillageScenes.Nobody)
             {
