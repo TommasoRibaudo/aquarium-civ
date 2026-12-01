@@ -191,14 +191,15 @@ namespace AquariumCiv.View.PlayTests
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789 lean] cheat during a held scene: " + r);
             float most = rig.zoom;
-            int framed0 = HeldMomentLean.Framed, refused0 = HeldMomentLean.Refused; string seen = ""; var whys = new System.Text.StringBuilder(); // #869: what the lean did
-            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 10f; )
+            string seen = ""; var whys = new StringBuilder(); // #869: what the lean did, for the failure message
+            for (float t0 = Time.realtimeSinceStartup; HeldMomentLean.Leans == leans && Time.realtimeSinceStartup - t0 < 10f; )
             {
                 most = Mathf.Max(most, rig.zoom);
                 if (HeldMomentLean.LastWhy != seen) { seen = HeldMomentLean.LastWhy; whys.Append($" | {Time.realtimeSinceStartup - t0:0.0}s {seen}"); }
                 yield return null;
             }
-            Debug.Log($"[869] after the cheat: leans {HeldMomentLean.Leans - leans}, framed {HeldMomentLean.Framed - framed0}, refused {HeldMomentLean.Refused - refused0}{whys}");
+            yield return WaitAtMost(() => !rig.IsFlying, 3f);
+            most = Mathf.Max(most, rig.zoom);
             Assert.IsNotNull(pv.Camp.LastEveningScene, "the last evening plays: " + pv.Camp.LastEveningWhy);
             Assert.Greater(HeldMomentLean.Leans, leans, "its lean took the camera: " + HeldMomentLean.LastWhy + " (" + whys + ")");
             Assert.IsTrue(HeldMomentLean.Holding, "and holds it");
