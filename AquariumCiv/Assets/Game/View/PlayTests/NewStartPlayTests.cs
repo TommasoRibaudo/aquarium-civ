@@ -260,6 +260,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(10);
             Assume.That(Sim.DeadfallTreeCount, Is.GreaterThan(0), "a wild tree stands by the Keeper's: " + w);
             pv.Planner.Invalidate();
+            PeopleView.DebugSetHour(9.5f); // #844: the tinder and hunger checks ran the clock into the evening, when nobody works
+            yield return Frames(5);
             pv.timeScale = 4f;
             PersonRef picker = default; bool carrying = false;
             t0 = Time.unscaledTime;
@@ -274,7 +276,9 @@ namespace AquariumCiv.View.PlayTests
                 yield return null;
             }
             pv.timeScale = 1f;
-            Assert.IsFalse(picker.IsNone, "someone gathers fallen branches under the wild tree");
+            Assert.IsFalse(picker.IsNone, "someone gathers fallen branches under the wild tree (#844: hour " + PeopleView.Find().ViewHour.ToString("0.0") + ", fire " + pv.Planner.FireNow
+                + ", hungry " + Sim.Hungry + ", food " + Sim.State.food + ", wood " + Sim.State.wood + "; doing: "
+                + string.Join("; ", pv.Activities.Select(a => $"{a.who} {a.kind}@{a.place.kind}{(a.moving ? " moving" : "")}")) + ")");
             yield return Frames(3);
             pv.TryGetDollTransform(picker, out var pt);
             var pk = pt.GetComponent<PegDollView>().propKind;
