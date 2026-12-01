@@ -185,13 +185,14 @@ namespace AquariumCiv.Tests
 
         /// <summary>A view that plays each moment for one watched minute, a box kept at <paramref name="pop"/> people, a queue kept
         /// stocked with several kinds. Returns the batches in release order.</summary>
-        static List<List<HeldMoment>> PlayFor(SimCore sim, int pop, int minutes)
+        static List<List<HeldMoment>> PlayFor(SimCore sim, int pop, int minutes, int visitEvery = 0)
         {
             var batches = new List<List<HeldMoment>>();
             int k = 0;
             for (int t = 0; t < minutes; t++)
             {
                 sim.State.population = pop;
+                if (visitEvery > 0 && t > 0 && t % visitEvery == 0) sim.MomentPacing.visitPlayed = 0; // #853: a village or town visit has at most 2 moments: the rate tests come back every visitEvery minutes
                 foreach (var m in sim.PlayingMoments()) if (sim.MomentPacing.watchedMinutes - m.startedAt >= 1 - 1e-9) sim.FinishMoment(m.id);
                 while (sim.WaitingMoments().Count < 3) // the kind fewer of which wait, so the queue is never all one kind
                 {
@@ -230,24 +231,24 @@ namespace AquariumCiv.Tests
         }
 
         [Test]
-        public void AVillageGetsAboutOneEvery8To10WatchedMinutes()
+        public void AVillageGetsAboutOneEvery10To12WatchedMinutes() // #853: fewer as the box grows (was 8 to 10)
         {
             var sim = Box();
-            var b = PlayFor(sim, 15, 120);
+            var b = PlayFor(sim, 15, 120, visitEvery: 20);
             int n = b.Sum(x => x.Count);
             double interval = MomentRules.IntervalMinutes(15);
-            Assert.That(interval, Is.InRange(8.0, 10.0));
+            Assert.That(interval, Is.InRange(10.0, 12.0));
             Assert.That(n, Is.InRange((int)(120 / System.Math.Ceiling(interval)) - 1, (int)(120 / interval) + 2), $"about 120/{interval:0.0}");
             Assert.IsTrue(b.All(x => x.Count == 1), "no busy days below a town");
         }
 
         [Test]
-        public void ATownGetsAboutOneEvery6To8MinutesWithBusyDaysOfTwoOrThreeKinds()
+        public void ATownGetsAboutOneEvery12To16MinutesWithBusyDaysOfTwoOrThreeKinds() // #853: fewer as the box grows (was 6 to 8)
         {
             var sim = Box();
-            var b = PlayFor(sim, 25, 240);
+            var b = PlayFor(sim, 25, 240, visitEvery: 20);
             double interval = MomentRules.IntervalMinutes(25);
-            Assert.That(interval, Is.InRange(6.0, 8.0));
+            Assert.That(interval, Is.InRange(12.0, 16.0));
             // a view that looks once a watched minute releases on the first whole minute the budget is full
             Assert.That(b.Count, Is.InRange((int)(240 / System.Math.Ceiling(interval)) - 1, (int)(240 / interval) + 2), "batches by the budget");
             foreach (var x in b)
@@ -274,12 +275,12 @@ namespace AquariumCiv.Tests
         public void TheRestHoldsTheNextMomentAfterOneEnds()
         {
             var sim = Box();
-            sim.State.population = 15; // a village: 4 minutes' rest
+            sim.State.population = 15; // a village: 6 minutes' rest (#853: was 4)
             Add(sim, MomentKind.Festival); Add(sim, MomentKind.Callback);
             var first = sim.StartDueMoments().Single();
             WatchMinutes(sim, 1);
             sim.FinishMoment(first.id);
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 5; t++)
             {
                 sim.MomentPacing.credit = 1; sim.State.population = 15;
                 Assert.AreEqual("resting", sim.MomentWaitReason(), $"minute {t} of the rest");
@@ -586,6 +587,37 @@ namespace AquariumCiv.Tests
                     foreach (var d in due) sim.FinishMoment(d.id, true);
                 }
             }
+        }
+            /// <summary>#853 (the owner, 2026-12-01: "scale with town size but prioritize rare first when choosing"): from a village on, a kind that
+        /// came often lately ranks lower and the first of its kind higher; a tribe and a camp stage as before.</summary>
+        [Test]
+        public void RareFirstFromAVillageOn()
+        {
+            Assert.AreEqual(0f, MomentRules.RarityBonus(MomentBoxSize.Camp, 3, true), "a camp: no change");
+            Assert.AreEqual(0f, MomentRules.RarityBonus(MomentBoxSize.Tribe, 0, true));
+            float first = MomentRules.RarityBonus(MomentBoxSize.Town, 0, true), common = MomentRules.RarityBonus(MomentBoxSize.Town, 3, false);
+            Assert.Greater(first, 0f, "the first of its kind ranks higher");
+            Assert.Less(common, 0f, "a kind that came often lately ranks lower");
+            Assert.AreEqual(MomentRules.RarityBonus(MomentBoxSize.Village, MomentRules.RarityMax, false), MomentRules.RarityBonus(MomentBoxSize.Village, 9, false), "capped");
+            Assert.Greater(MomentRules.IntervalMinutes(30), MomentRules.IntervalMinutes(10), "a town waits longer between moments than a camp");
+        }
+
+        [Test]
+        public void AVillageOrTownVisitHasAtMostTwoMoments()
+        {
+            var sim = Box();
+            sim.State.population = 25;
+            for (int i = 0; i < 4; i++) { Add(sim, MomentKind.Festival); Add(sim, MomentKind.Callback); }
+            int played = 0;
+            for (int t = 0; t < 120; t++)
+            {
+                sim.State.population = 25;
+                foreach (var m in sim.PlayingMoments()) if (sim.MomentPacing.watchedMinutes - m.startedAt >= 1 - 1e-9) sim.FinishMoment(m.id);
+                played += sim.StartDueMoments().Count;
+                sim.Advance(1 / 60.0);
+            }
+            Assert.AreEqual(2, played, "two moments in one long visit, whatever waits");
+            StringAssert.Contains("this visit has had its moments", sim.MomentWaitReason() ?? "");
         }
     }
 }

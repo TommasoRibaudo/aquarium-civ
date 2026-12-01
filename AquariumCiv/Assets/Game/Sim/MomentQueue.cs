@@ -74,10 +74,11 @@ namespace AquariumCiv.Sim
         /// <summary>The rows (research 16 §4.2): a tribe up to 6 people, a camp to 10, a village to 22, then a town [est].</summary>
         public const int CampFromPop = 7, VillageFromPop = 10, TownFromPop = 22;
 
-        /// <summary>Watched minutes per moment at these populations, linear between them, flat outside [est]:
-        /// tribe ~1 per 15 min, camp ~1 per 10, village ~1 per 8, town ~1 per 6.</summary>
+        /// <summary>Watched minutes per moment at these populations, linear between them, flat outside [est]: tribe ~1 per 15 min,
+        /// camp ~1 per 10, village ~1 per 12, town ~1 per 16. #853 (the owner, 2026-12-01: "scale with town size but prioritize rare first
+        /// when choosing"): a grown town has always something going on, so fewer of its moments are staged (it was 8 and 6: more, not fewer).</summary>
         static readonly int[] AnchorPop = { 6, 10, 22, 30 };
-        static readonly double[] AnchorMinutes = { 15, 10, 8, 6 };
+        static readonly double[] AnchorMinutes = { 15, 10, 12, 16 };
 
         /// <summary>A moment held longer than this (game months, 8 years ≈ 8 real hours) becomes a card: a long absence never
         /// freezes the world, and no old wedding is staged as new [est].</summary>
@@ -130,17 +131,28 @@ namespace AquariumCiv.Sim
             return atRows[atRows.Length - 1];
         }
 
-        /// <summary>The rest after a moment (watched minutes): 8 / 6 / 4 / 3.</summary>
+        /// <summary>The rest after a moment (watched minutes): 8 / 6 / 6 / 8 (#853: was 4 and 3 for a village and a town).</summary>
         public static double RestMinutes(MomentBoxSize size) => size switch
         {
-            MomentBoxSize.Tribe => 8, MomentBoxSize.Camp => 6, MomentBoxSize.Village => 4, _ => 3,
+            MomentBoxSize.Tribe => 8, MomentBoxSize.Camp => 6, MomentBoxSize.Village => 6, _ => 8,
         };
 
-        /// <summary>At most this many moments a visit: a tribe 2, a camp 3, a village or a town no cap (the rate holds them).</summary>
+        /// <summary>At most this many moments a visit: a tribe 2, a camp 3, a village or a town 2 (#853: they had no cap).</summary>
         public static int VisitCap(MomentBoxSize size) => size switch
         {
-            MomentBoxSize.Tribe => 2, MomentBoxSize.Camp => 3, _ => int.MaxValue,
+            MomentBoxSize.Tribe => 2, MomentBoxSize.Camp => 3, _ => 2,
         };
+
+        /// <summary>#853 "rare first": from a village on, a kind that came often lately ranks lower (each of its moments in the last
+        /// <see cref="RarityMonths"/>, up to <see cref="RarityMax"/>) and the first of its kind ranks higher, so a first wedding, a death's
+        /// ceremony or a new chief is staged and the tenth birth this year becomes a line. A tribe and a camp stage as before.</summary>
+        public const int RarityMonths = 2 * SimConfig.MonthsPerYear, RarityMax = 3;
+        public const float RarityStep = 0.15f, FirstOfKindBonus = 0.2f;
+        public static float RarityBonus(MomentBoxSize size, int sameKindLately, bool firstOfKind)
+        {
+            if (size == MomentBoxSize.Tribe || size == MomentBoxSize.Camp) return 0f;
+            return (firstOfKind ? FirstOfKindBonus : 0f) - RarityStep * System.Math.Min(RarityMax, sameKindLately);
+        }
 
         /// <summary>How many wait at most: 2 / 3 / 4 / 5; the oldest beyond becomes a card.</summary>
         public static int QueueCap(MomentBoxSize size) => size switch
