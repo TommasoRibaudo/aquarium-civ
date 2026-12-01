@@ -175,7 +175,7 @@ namespace AquariumCiv.View.Tests
 
         // ---------------- tester run 9: a Town's crowds ----------------
 
-        /// <summary>What a crowd's walkers came to: hard brakes (a walker on their way loses 0.3 u/s or more in 0.2 s from over 0.4), the body turning at the cap while nearly stopped, and how often they stand in each other.</summary>
+        /// <summary>What a crowd's walkers came to: hard brakes (a walker on their way loses 0.3 u/s or more in 0.2 s from over 0.4 while their plan still walks), the body turning at the cap while nearly stopped, and how often they stand in each other.</summary>
         sealed class Crowd
         {
             public int walkerFrames, brakes, overlap, spins;
@@ -188,7 +188,10 @@ namespace AquariumCiv.View.Tests
 
         const float OverlapUnder = 0.07f;
 
-        sealed class Walked { public readonly List<float> speed = new(); public Vector2 at, face; public bool has; public int lastBrake = -100, moved; }
+        /// <summary>#840: under this the plan has stopped (arrived or held): the doll slowing with it is no brake.</summary>
+        const float ArrivedSpeed = 0.05f;
+
+        sealed class Walked { public readonly List<float> speed = new(), plan = new(); public Vector2 at, face, planAt; public bool has; public int lastBrake = -100, moved; }
 
         static void MeasureCrowd(PeopleView pv, int frames, float dt, Crowd c, Crowd all)
         {
@@ -203,13 +206,15 @@ namespace AquariumCiv.View.Tests
                 foreach (var a in pv.Activities)
                 {
                     if (!seen.TryGetValue(a.who.Key, out var t)) seen[a.who.Key] = t = new Walked();
-                    if (!a.moving || !pv.TryGetDollTop(a.who, out _) || !pv.TryGetDollPosition(a.who, out var p)) { t.has = false; t.speed.Clear(); t.moved = 0; continue; }
+                    if (!a.moving || !pv.TryGetDollTop(a.who, out _) || !pv.TryGetDollPosition(a.who, out var p)) { t.has = false; t.speed.Clear(); t.plan.Clear(); t.moved = 0; continue; }
                     pv.TryGetDollFacing(a.who, out var face);
                     if (t.has)
                     {
                         float v = (p - t.at).magnitude / dt;
-                        if (v > 2.5f) t.speed.Clear(); // a jump of the plan, not a walk
-                        else t.speed.Add(v);
+                        pv.DebugDollPlan(a.who, out var planNow, out var offNow);
+                        float pvv = (planNow - t.planAt).magnitude / dt;
+                        if (v > 2.5f) { t.speed.Clear(); t.plan.Clear(); } // a jump of the plan, not a walk
+                        else { t.speed.Add(v); t.plan.Add(pvv); }
                         c.walkerFrames++; all.walkerFrames++; t.moved++;
                         float near = float.MaxValue; int nearKey = 0;
                         foreach (var o in where) if (o.key != a.who.Key && (o.at - p).magnitude < near) { near = (o.at - p).magnitude; nearKey = o.key; }
@@ -221,12 +226,14 @@ namespace AquariumCiv.View.Tests
                             if (c.events.Count < 40) c.events.Add($"spin f{f} key {a.who.Key} v {v:0.00} rate {rate:0} walked {t.moved} frames, near {near:0.00} ({nearKey}) {a.kind} to {a.place.kind} style {pv.StyleOf(a.who.Key)}"); // #791
                         }
                         int n = t.speed.Count;
-                        if (n >= 7 && t.speed[n - 7] > 0.4f && t.speed[n - 1] < t.speed[n - 7] - 0.3f && f - t.lastBrake > 15)
+                        // #840 (the user, 2026-11-30): a stop where the plan itself stopped is the walk arriving, not a brake
+                        if (n >= 7 && t.speed[n - 7] > 0.4f && t.speed[n - 1] < t.speed[n - 7] - 0.3f && t.plan[n - 1] > ArrivedSpeed && f - t.lastBrake > 15)
                         {
                             t.lastBrake = f; c.brakes++; all.brakes++;
-                            if (c.events.Count < 40) c.events.Add($"f{f} key {a.who.Key} {t.speed[n - 7]:0.00}->{t.speed[n - 1]:0.00} walked {t.moved} frames, near {near:0.00} ({nearKey}) {a.kind} to {a.place.kind}");
+                            if (c.events.Count < 40) c.events.Add($"f{f} key {a.who.Key} {t.speed[n - 7]:0.00}->{t.speed[n - 1]:0.00} (plan {t.plan[n - 7]:0.00}->{t.plan[n - 1]:0.00}, offset {offNow.magnitude:0.00}) walked {t.moved} frames, near {near:0.00} ({nearKey}) {a.kind} to {a.place.kind}");
                         }
                     }
+                    pv.DebugDollPlan(a.who, out t.planAt, out _);
                     t.at = p; t.face = face; t.has = true;
                 }
             }

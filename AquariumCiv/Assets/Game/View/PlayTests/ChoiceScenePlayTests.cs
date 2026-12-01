@@ -63,6 +63,9 @@ namespace AquariumCiv.View.PlayTests
             NoWelcome(); // the load is an open: its welcome would play before any choice (AHeldChoice... waits for it, as a player does)
             yield return Frames(3);
             Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
+            // #838: right after the load the planner may not place the fire yet (StageChoice null → Show me falls back): wait for it
+            var planner = PeopleView.Find()?.Planner;
+            yield return Until(() => planner != null && planner.Positions.TryGetPosition(Place.Land(PlaceKind.Fire), out _, out _), 5f, "the fire has a place in the loaded camp");
         }
 
         /// <summary>This dilemma raised in the camp (it must hold there: no skipping on to make it), the stack open on its card.</summary>
@@ -116,7 +119,7 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator ShowTheChoice(string when)
         {
             yield return Tap("cards-showme");
-            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, when + ": Show me stages the choice scene");
+            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"{when}: Show me stages the choice scene (#838: offer {ChoiceSceneView.LastOfferWhy}, face {Model.Face?.kind}, open {Sim.OpenDilemma?.id})");
             Assert.IsTrue(Cards.ShowingChoice, when + ": the sheet slides off, the bar keeps the ask");
             var pv = PeopleView.Find();
             // #753: what the view promises: each side settles (its people at their spots, or the scene's SettleMaxSeconds), then its tag shows
