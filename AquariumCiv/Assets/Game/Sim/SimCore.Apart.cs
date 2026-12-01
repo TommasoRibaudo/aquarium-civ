@@ -90,6 +90,26 @@ namespace AquariumCiv.Sim
             return ApartSpots.FreeSpot(Settlement?.Map, x, z, out moved, ApartSpots.Footprint, shore, avoid, shore ? 0.1f : ApartSpots.Footprint);
         }
 
+        /// <summary>#863 (feedback: when the village became a town the outside groups' homes all moved to one spot, then back): a camp
+        /// that has to move (the town grew over its spot) also keeps <see cref="ApartSpots.Footprint"/> x 2 clear of the other groups' camps
+        /// (<paramref name="others"/>); it took the nearest free ground on its own, and two pushed camps took the same. A camp on its own
+        /// home spot stays, wherever the others are.</summary>
+        public (float x, float z) ApartCampSpot(float x, float z, string kind, out bool moved, System.Collections.Generic.IReadOnlyList<(float x, float z)> others)
+        {
+            var at = ApartCampSpot(x, z, kind, out moved);
+            if (!moved || others == null || others.Count == 0) return at;
+            bool shore = kind == ApartKind.ShoreHut;
+            var water = FutureWaterMask(shore ? ShorePondMargin : WoodsPondMargin);
+            var mask = water != null ? (bool[])water.Clone() : new bool[SiteMap.N];
+            float keep = ApartSpots.Footprint * 2f;
+            for (int c = 0; c < SiteMap.N && c < mask.Length; c++)
+            {
+                float cx = SiteMap.CXc(c), cz = SiteMap.CZc(c);
+                foreach (var o in others) if ((cx - o.x) * (cx - o.x) + (cz - o.z) * (cz - o.z) < keep * keep) { mask[c] = true; break; }
+            }
+            return ApartSpots.FreeSpot(Settlement?.Map, x, z, out moved, ApartSpots.Footprint, shore, mask, shore ? 0.1f : ApartSpots.Footprint);
+        }
+
         /// <summary>Debug cheat (#539): a couple of strangers settle apart now, as if a dilemma had sent them (no dice).</summary>
         public ApartGroup DebugSettlersArrive(string kind, bool joins = false)
         {
