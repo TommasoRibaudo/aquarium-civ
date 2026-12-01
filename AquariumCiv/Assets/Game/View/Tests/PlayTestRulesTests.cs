@@ -17,9 +17,9 @@ namespace AquariumCiv.View.Tests
     public class PlayTestRulesTests
     {
         /// <summary>new WaitForSecondsRealtime(x) / new WaitForSeconds(x) with a literal x &gt; 1, on 2026-11-30. May only go down.</summary>
-        const int MaxLongFixedWaits = 409;
+        const int MaxLongFixedWaits = 406;
         /// <summary>DebugSkipYears(x) / SkipSeasons(x) with a literal x &gt;= 5, on 2026-11-30. May only go down.</summary>
-        const int MaxLongSkips = 83;
+        const int MaxLongSkips = 79;
 
         static readonly Regex FixedWait = new(@"new\s+WaitForSeconds(?:Realtime)?\(\s*([0-9]*\.?[0-9]+)[fFdD]?\s*\)");
         static readonly Regex LongSkip = new(@"\b(?:DebugSkipYears|SkipSeasons)\(\s*([0-9]*\.?[0-9]+)[fFdD]?\s*\)");

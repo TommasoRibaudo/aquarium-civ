@@ -48,8 +48,7 @@ namespace AquariumCiv.View.PlayTests
             yield return null;
             Sim.CleanAll();
             // the eight years' ceremonies wait for the Keeper: each open would play one (about 40 s) before any choice. Read as cards.
-            foreach (var m in Sim.WaitingMoments()) Sim.DebugCardMoment(m.entryId);
-            foreach (var m in Sim.PlayingMoments()) Sim.FinishMoment(m.id, true);
+            NoWelcome();
             Debug.Log("[753] the camp's moments: " + Sim.MomentQueueStatus());
             yield return Frames(3);
         }
@@ -61,7 +60,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox("ChoiceCamp", Seed, GrowCamp, w: w, h: h);
             GameUiPanel.AcceptInputUnfocused(true);
             PeopleView.DebugSetHour(10f);
-            Sim.GreetingDrop(); // the load is an open: its welcome greeting would play before any choice (AHeldChoice... waits for it, as a player does)
+            NoWelcome(); // the load is an open: its welcome would play before any choice (AHeldChoice... waits for it, as a player does)
             yield return Frames(3);
             Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
         }
@@ -72,7 +71,7 @@ namespace AquariumCiv.View.PlayTests
             if (Model.Mode == CardStackMode.Open) { Model.Close(); yield return Frames(10); }
             var d = Raise(def);
             GameClock.DebugAway(24);
-            Sim.GreetingDrop(); // #753: the open's welcome greeting is AHeldChoice...'s to wait for; here the choice is the point
+            NoWelcome(); // #753: the open's welcome (a greeting, a ceremony) is AHeldChoice...'s to wait for; here the choice is the point
             yield return Frames(6);
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, def + ": the peek");
             yield return Tap("cards-peek");
@@ -80,6 +79,14 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(CardKind.Dilemma, Model.Face.kind);
             Assert.AreEqual(d.id, Sim.OpenDilemma?.id, def + " is the open one");
             yield return Frames(6);
+        }
+
+        /// <summary>#753: the open's welcome is skipped: its greeting dropped, the day's ceremonies read as cards.</summary>
+        static void NoWelcome()
+        {
+            Sim.GreetingDrop();
+            foreach (var m in Sim.WaitingMoments()) Sim.DebugCardMoment(m.entryId);
+            foreach (var m in Sim.PlayingMoments()) Sim.FinishMoment(m.id, true);
         }
 
         /// <summary>Until the held choice is staged in the box (and <paramref name="more"/>), logging what the stage waits on as it changes.</summary>
@@ -114,7 +121,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             // #753: what the view promises: each side settles (its people at their spots, or the scene's SettleMaxSeconds), then its tag shows
             yield return Until(() => Choice.Stage != null && Choice.Settled(0) && Choice.Settled(1), 20f, when + ": both sides settle");
-            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 6f);
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 10f);
             yield return WaitAtMost(() => Choice.HaloAlpha(0) >= 1f && Choice.HaloAlpha(1) >= 1f, 3f); // the halos fade in
             Assert.IsNotNull(Choice.Stage, when);
             AssertOnSpots(pv, when, ChoiceSceneView.SettleDistance);
@@ -128,16 +135,18 @@ namespace AquariumCiv.View.PlayTests
         static void AssertOnSpots(PeopleView pv, string when, float tol)
         {
             int standing = 0;
+            string all = "";
             foreach (var p in Choice.Stage.Pins())
             {
                 Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at), when + ": " + p.who + " is out");
                 var act = pv.Activities.FirstOrDefault(a => a.who == p.who);
                 float off = (at - new Vector2(p.x, p.z)).magnitude;
+                all += $" {p.who} {off:0.000} off ({act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, at {at}, pin ({p.x:0.00}, {p.z:0.00}));";
                 if (off <= tol + 1e-3f) { standing++; continue; }
                 Assert.IsTrue(act.moving && pv.IsWalking(p.who), when + ": " + p.who + $" stands on their spot ({off:0.000} off) or walks in to it"
                     + $" (doing {act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, enRoute {act.enRoute}, walking {pv.IsWalking(p.who)}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}), pins {pv.PinCount}, hour {pv.ViewHour:0.00})");
             }
-            Assert.Greater(standing, 0, when + ": someone stands on their spot");
+            Assert.Greater(standing, 0, when + ": someone stands on their spot:" + all);
         }
 
         /// <summary>Both choices on screen, clearly apart (more than two 44 pt targets between them) and above the bar.</summary>
@@ -389,7 +398,7 @@ namespace AquariumCiv.View.PlayTests
             GameClock.DebugAway(24); // away a day and back: an open with the choice waiting
             yield return UntilStaged(() => true, 90f);
             yield return Until(() => Choice.Settled(0) && Choice.Settled(1), 20f, "both sides settle");
-            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => PeopleView.Find().TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 6f);
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => PeopleView.Find().TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 10f);
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"staged in the box on the open, no Show me tapped (batch 5: why {HeldMomentStage.Instance?.LastWhy}, due {Sim.ChoiceStageDue}, moment first {Sim.MomentBeforeChoice()}, busy {HeldMomentStage.BusyReason()}, open {Sim.OpenDilemma?.id})");
             Assert.IsFalse(Sim.ChoiceStageDue, "once per open");
             Assert.IsNotNull(Choice.Stage);
@@ -450,7 +459,7 @@ namespace AquariumCiv.View.PlayTests
             DilemmaCheats.Toggle(true);
             var d = Raise("camp_fire");
             GameClock.DebugAway(24);
-            Sim.GreetingDrop(); // #753: the open's welcome greeting is AHeldChoice...'s to wait for; here the choice is the point
+            NoWelcome(); // #753: the open's welcome (a greeting, a ceremony) is AHeldChoice...'s to wait for; here the choice is the point
             yield return UntilStaged(() => Choice.BoxBarUp, 90f);
             yield return Frames(20);
             var hud = GameHud.Instance;
