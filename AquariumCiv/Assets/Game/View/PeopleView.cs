@@ -2099,6 +2099,15 @@ namespace AquariumCiv.View
         /// <summary>Tests: where this person's plan put them and where their slot at the place did, this frame.</summary>
         public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}]" : "-";
 
+        /// <summary>#840: the plan's point and the crowd's offset from it (the drawn doll is the two, kept off the solids), for the walk tests.</summary>
+        public bool DebugDollPlan(PersonRef who, out Vector2 plan, out Vector2 offset)
+        {
+            plan = offset = default;
+            if (!dolls.TryGetValue(who.Key, out var d) || !d.placed) return false;
+            plan = d.pos; offset = d.offset;
+            return true;
+        }
+
         public bool TryGetDollPosition(PersonRef who, out Vector2 pos)
         {
             pos = default;
