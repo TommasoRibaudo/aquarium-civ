@@ -98,7 +98,20 @@ namespace AquariumCiv.View.PlayTests
             UnityEngine.Object.Destroy(tex);
         }
 
-        static string Stable(SimState st) => System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(st), "\"simHours\":[0-9.eE+-]+", "");
+        /// <summary>The box's state without its sub-month clocks: simHours, clockHours (#368: the real hours the box has run) and
+        /// momentPacing.watchedMinutes (the minutes it was watched), which live play adds to every frame.</summary>
+        static string Stable(SimState st) => System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(st), "\"(simHours|clockHours|watchedMinutes)\":[0-9.eE+-]+", "");
+
+        /// <summary>Where two Stable strings first differ, with some text either side (a failure that names the field).</summary>
+        static string FirstDiff(string a, string b)
+        {
+            int i = 0, n = System.Math.Min(a.Length, b.Length);
+            while (i < n && a[i] == b[i]) i++;
+            if (i == n && a.Length == b.Length) return "same";
+            int from = System.Math.Max(0, i - 80);
+            string Cut(string s) => s.Substring(from, System.Math.Min(s.Length - from, 200));
+            return $"at {i}: before ...{Cut(a)}... after ...{Cut(b)}...";
+        }
 
         IEnumerator TapAt(Vector2 p)
         {
@@ -233,7 +246,7 @@ namespace AquariumCiv.View.PlayTests
             string box2Before = Stable(clock.ActiveSim.State);
             var bubble = ui.Q("boxcomplete-bubble");
             Assert.IsTrue(Shown(bubble), "the founders' line after the moment");
-            yield return new WaitForSecondsRealtime(5.5f);
+            yield return Until(() => !Shown(bubble), 8f);
             Assert.IsFalse(Shown(bubble), "the founders' line goes away by itself");
 
             yield return Tap(ui, "shelf-open");
@@ -270,7 +283,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(30);
             Assert.IsFalse(clock.Visiting, "a tap on Back returns to box 2");
             Assert.IsTrue(Shown(hudRoot.Q("hud-clean")), "Clean is back on the playing box");
-            Assert.AreEqual(box2Before, Stable(clock.ActiveSim.State), "box 2 is exactly as it was (it lives on in the background; only the sub-month clock moves)");
+            string box2After = Stable(clock.ActiveSim.State);
+            Assert.AreEqual(box2Before, box2After, "box 2 is exactly as it was (it lives on in the background; only the sub-month clocks move): " + FirstDiff(box2Before, box2After));
             Assert.IsTrue(UnityEngine.Object.FindAnyObjectByType<BoxView>().layout.pieces.All(p => p.era == Era.Camp), "back on box 2: the camp");
             yield return Shot("bc_13_back_on_box2");
             Assert.IsEmpty(errors, string.Join("\n", errors));

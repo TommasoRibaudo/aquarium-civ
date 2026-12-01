@@ -75,13 +75,14 @@ namespace AquariumCiv.View.PlayTests
             yield return WithMess();
             var cam = Camera.main.GetComponent<BoxCamera>();
             var start = OnMess();
-            float yaw = cam.yaw;
+            var before = cam.target;
             int pulses = Hud.CleanPulses;
             var path = Enumerable.Range(0, 12).Select(i => start + new Vector2(i * 22f, 0f)).ToArray();
             yield return Drag(path, 30f);
+            float panned = Vector3.Distance(before, cam.target); // as the finger lifts (#587: one finger pans; two turn)
             yield return Frames(3);
             Assert.AreEqual(pulses + 1, Hud.CleanPulses, "the press pulsed");
-            Assert.AreNotEqual(yaw, cam.yaw, "and the drag orbited");
+            Assert.Greater(panned, 0.01f, $"and the drag panned the camera ({before} -> {cam.target})");
             CareView.Instance.TouchHint.Cleaned();
             CareView.Instance.TouchHint.Touch(false, true, Time.unscaledTime + 100f);
             yield return TapAt(OnMess());

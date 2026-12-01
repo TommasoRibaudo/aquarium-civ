@@ -171,13 +171,17 @@ namespace AquariumCiv.View.PlayTests
             int most = 0;
             try
             {
-                yield return RunHours(18.2f, 19.5f, h => { pv.TowerClimbers(up); most = Mathf.Max(most, up.Count); }, speed: 3f, budget: 45f);
-                Debug.Log($"[tower] most townsfolk up the tower at once: {most}");
-                PeopleView.DebugSetHour(18.9f);
+                // #831: a tower evening runs from the chore's end (17:54) to bed (LifePlanner OtherEvening), and while the people apart
+                // light the lamp (18:12-19:06, ApartGroupsView.LightWalk..LightDone) the ladder is theirs: the townsfolk climb before
+                // and after it. Watch the whole evening, not only the lighting.
+                float mostAt = 19.3f;
+                yield return RunHours(17.8f, 21f, h => { pv.TowerClimbers(up); if (up.Count > most) { most = up.Count; mostAt = h; } }, speed: 3f, budget: 60f);
+                Debug.Log($"[tower] most townsfolk up the tower at once: {most}, at {mostAt:0.00}");
+                PeopleView.DebugSetHour(mostAt);
                 yield return Frames(3);
-                Debug.Log("[tower] at 18:54: " + PeopleView.DebugReport(0).Replace('\n', '|'));
+                Debug.Log($"[tower] at {mostAt:0.00}: " + PeopleView.DebugReport(0).Replace('\n', '|'));
                 Assert.Greater(most, 0, "townsfolk climb the tower in the evening");
-                PeopleView.DebugSetHour(18.9f);
+                PeopleView.DebugSetHour(mostAt);
                 PeopleView.DebugSpeed(0f);
                 yield return new WaitForSecondsRealtime(2f);
                 yield return Look("tower-6-townsfolk", 0.3f, true);
