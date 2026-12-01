@@ -156,6 +156,44 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("debug arrivals");
         }
 
+        /// <summary>#850 (feedback: placed rabbits "kinda teleported", jittery, looked at each other, then went): from the drop on, no rabbit
+        /// moves faster than <see cref="RabbitPopSpeed"/> within a frame; the worst speed and turn are logged. The pop it caught was ~19 u/s
+        /// (0.31 u in a frame); the drop's last hop runs at ~2 u/s at its quickest (twice a stroll).</summary>
+        const float RabbitPopSpeed = 4f;
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlacedRabbits_NeverPopOrJitter()
+        {
+            yield return LivingLand();
+            Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Rabbits), 0, "the rabbits placed");
+            var rv = RabbitView.Instance;
+            yield return Until(() => rv != null && rv.Shown > 0, 30f, "the placed rabbits are drawn");
+            var last = new Dictionary<RabbitDoll, (Vector3 p, float yaw)>();
+            float worst = 0f, worstTurn = 0f; string where = ""; int samples = 0;
+            for (float t = 0f; t < 15f; t += Time.deltaTime)
+            {
+                yield return null;
+                foreach (var r in Resources.FindObjectsOfTypeAll<RabbitDoll>()) // the dolls are DontSave: FindObjectsByType skips them
+                {
+                    if (!r.gameObject.activeInHierarchy) { last.Remove(r); continue; }
+                    var p = r.transform.position; float yaw = r.transform.eulerAngles.y;
+                    if (last.TryGetValue(r, out var was))
+                    {
+                        float step = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(was.p.x, was.p.z)) / Mathf.Max(Time.deltaTime, 1f / 120f); // a speed: an Editor frame may be long
+                        float turn = Mathf.Abs(Mathf.DeltaAngle(yaw, was.yaw));
+                        samples++;
+                        if (step > worst) { worst = step; where = $"{r.name} at {t:0.00} s"; }
+                        worstTurn = Mathf.Max(worstTurn, turn);
+                    }
+                    last[r] = (p, yaw);
+                }
+            }
+            Debug.Log($"[850] rabbits: worst speed {worst:0.00} u/s ({where}), worst turn a frame {worstTurn:0} deg, {samples} samples");
+            Assert.Greater(samples, 100, "the rabbits were watched");
+            Assert.Less(worst, RabbitPopSpeed, $"a rabbit popped: {worst:0.00} u/s in a frame ({where})");
+            AssertNoErrors("placed rabbits");
+        }
+
         static BoxCamera Cam => Camera.main.GetComponent<BoxCamera>();
 
         /// <summary>Waits until no lean holds the camera and it has glided home (between species).</summary>

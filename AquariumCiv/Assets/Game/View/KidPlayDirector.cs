@@ -370,6 +370,8 @@ namespace AquariumCiv.View
 
         /// <summary>The ball's radius (root-local units) that makes it <see cref="BallMinPixels"/> across on the main camera at <paramref name="local"/>.</summary>
         public const float HandsReach = 0.07f, HandsWait = 1.5f;
+        /// <summary>#852: how fast a held ball goes to hands still away from it (box units a second): a quick scoop, never a jump.</summary>
+        public const float BallToHands = 0.6f;
 
         static float MinBallRadius(Transform root, Vector3 local)
         {
@@ -411,7 +413,9 @@ namespace AquariumCiv.View
                     if (g.waitedHands >= 0f)
                     {
                         float off = new Vector2(pos.x - g.lastBall.x, pos.z - g.lastBall.z).magnitude;
-                        if (off > HandsReach && g.waitedHands < HandsWait) { g.waitedHands += Time.deltaTime; pos = g.lastBall; }
+                        // #852 (feedback: the ball sat beside the kid's hand): it no longer waits still where it was, it goes to the hands fast
+                        // (never a jump), so a grab ends with the ball in them
+                        if (off > HandsReach && g.waitedHands < HandsWait) { g.waitedHands += Time.deltaTime; pos = Vector3.MoveTowards(g.lastBall, pos, BallToHands * Time.deltaTime); }
                         else g.waitedHands = -1f;
                     }
                 }
