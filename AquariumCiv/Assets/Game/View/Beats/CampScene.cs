@@ -328,6 +328,15 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #430 small scenes for berries and rabbits (View/Beats/BerryRabbitScenes.cs, View/CampLife.Berries.cs). Appended: keep these last.
+        /// <summary>B17.b: a songbird on the bush being picked is shooed, circles once and lands back; the gatherer slumps.</summary>
+        SongbirdShoo,
+        /// <summary>B17.c: the berries tipped and spread on the drying mat by a tent (late summer), or sacked to the stash (autumn).</summary>
+        DryingMat,
+        /// <summary>B17.d: a snare set at dusk at a rabbit run at the meadow's edge.</summary>
+        SnareSet,
+        /// <summary>B17.d: the snare checked the next morning (mostly empty: a shrug, the loop reset; sometimes a rabbit, home as B6).</summary>
+        SnareCheck,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

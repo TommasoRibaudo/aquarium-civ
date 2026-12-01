@@ -559,6 +559,12 @@ namespace AnimBench
                     f.Act = live && o.RippleT >= 0f && t - o.RippleT < 0.4f ? "pop " + o.Ripples : "";
                     break;
                 }
+                case "songbird": // #430 B17.b: the game's own flight (in, the hops, up and round once after the shoo, back, off)
+                {
+                    var off = BerryRabbitScenes.BirdAt(t - s.BirdT0, CampGeo5.HomeToCam, out bool flying, out bool shown);
+                    f.Pos = s.Pos + off; f.Visible = shown; f.Act = flying ? "fly" : "perch";
+                    break;
+                }
                 case "bush":
                 case "root": // #361: a spot of dry ground that gives up a root on each of the digger's hits
                 {

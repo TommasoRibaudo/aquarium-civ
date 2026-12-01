@@ -422,6 +422,14 @@ namespace AquariumCiv.View
             if (Btn("Nap under a tree")) last = CampCheats.TreeNap(); // #692 B44.b
             if (Btn("Chat leaning on a tree")) last = CampCheats.TrunkLean(); // #692 B44.c
             EndRow();
+            // #430 small scenes for berries and rabbits (B17.b-d; B17.a is "Berry kid now" above)
+            Row(); // #430
+            if (Btn("Songbird at the bush now")) last = CampCheats.SongbirdAtBush(); // #430 B17.b
+            if (Btn("Drying mat now")) last = CampCheats.DryingMat(); // #430 B17.c (press again: sacked to the stash; none in a town)
+            if (Btn("Set a snare now")) last = CampCheats.SetSnare(); // #430 B17.d (needs placed rabbits)
+            if (Btn("Check the snare now")) last = CampCheats.CheckSnare(); // #430 B17.d (a rabbit / empty by turns; the floor holds)
+            if (Btn("Berry and snare marks")) last = CampCheats.BerryMarks(); // #430 readout
+            EndRow();
             Row(); // #692
             if (Btn("Skip stones")) last = CampCheats.SkipStones(); // #692 B45.a (alternates: three skips / a kid's plop)
             if (Btn("Leaf boat")) last = CampCheats.LeafBoat(); // #692 B45.b
