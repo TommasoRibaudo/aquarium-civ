@@ -214,6 +214,7 @@ namespace AquariumCiv.Sim.Settle
 
         void Yearly()
         {
+            ClearKeptOffWood(); // #865
             // Builds that found no lot try again once a year (the land changes: rings released, woods cut back).
             if (Waiting() > 0)
                 foreach (var b in S.buildings)
@@ -732,7 +733,7 @@ namespace AquariumCiv.Sim.Settle
                 woodOff = new bool[SiteMap.N];
                 foreach (var l in Lots)
                 {
-                    float m = Encyclopedia.Of(l.kind).woodMargin;
+                    float m = WoodMarginOf(l.kind);
                     if (l.retired || m <= 0f) continue;
                     SiteMap.RectCells(l.x, l.z, l.yaw, l.w, l.d, m, tmpCells);
                     foreach (int k in tmpCells) woodOff[k] = true;
@@ -741,11 +742,38 @@ namespace AquariumCiv.Sim.Settle
             return c >= 0 && c < woodOff.Length && woodOff[c];
         }
 
+        /// <summary>#865 (feedback: a wedding at the market was hidden by trees): the gathering places (the market, where a town holds its
+        /// weddings and festivals, and the well on the green) keep the wood off as the church does (#769), without changing where they're
+        /// placed (that is <see cref="KindSpec.woodMargin"/>'s other job, the church's only).</summary>
+        public const float GatherWoodMargin = 0.25f;
+
+        static float WoodMarginOf(LotKind k)
+        {
+            float m = Encyclopedia.Of(k).woodMargin;
+            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well ? GatherWoodMargin : 0f;
+        }
+
+        /// <summary>#865: once a year, trees grown on a kept-off cell before the rule (an old box) are cleared, as at a church's raising.</summary>
+        void ClearKeptOffWood()
+        {
+            var eco = S.eco;
+            if (eco == null || !eco.on || eco.cover == null) return;
+            woodOff = null;
+            bool any = false;
+            for (int k = 0; k < eco.cover.Length; k++)
+            {
+                if (!WoodKeptOff(k) || k == eco.treeCell) continue;
+                var cv = (Eco.EcoCover)eco.cover[k];
+                if (cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) { eco.cover[k] = (byte)Eco.EcoCover.Grass; any = true; }
+            }
+            if (any) SyncEco();
+        }
+
         /// <summary>#769: a church goes up: the trees already round it (its lot and margin) are cleared from the ecology's land, and no more seed there.</summary>
         void ClearWoodRound(Lot lot)
         {
             woodOff = null;
-            float m = Encyclopedia.Of(lot.kind).woodMargin;
+            float m = WoodMarginOf(lot.kind);
             var eco = S.eco;
             if (m <= 0f || eco == null || !eco.on || eco.cover == null) return;
             SiteMap.RectCells(lot.x, lot.z, lot.yaw, lot.w, lot.d, m, tmpCells);

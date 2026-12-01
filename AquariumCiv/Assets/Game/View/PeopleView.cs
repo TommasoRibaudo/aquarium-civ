@@ -708,7 +708,7 @@ namespace AquariumCiv.View
             if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.place.kind == PlaceKind.Home && a.kind is ActivityKind.HangWashing or ActivityKind.TakeInWashing
                 && LaundryStand(a, out var lineAt, out var lineFace, out clothCount)) { target = lineAt; face = lineFace; laundryNow = true; claimed.Add(target); }
             // #365 B9.d: the cook stands at the pot, facing it
-            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = meals.CookSpot(target); face = meals.Pot; }
+            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.Pot; claimed.Add(target); } // #859: clear of the others there
             // #358: a play group has them: its game says where they stand, what they face and the move (KidPlayDirector).
             PlayCue playCue = default; KidGame playGame = null; int playIx = -1;
             bool playing = !hidden && !hunting && !tenting && KidPlay.TryCue(a.who.Key, time, out playCue, out playGame, out playIx);
@@ -1547,6 +1547,27 @@ namespace AquariumCiv.View
         /// <summary>Batch 2: no still doll (and, with <paramref name="players"/>, no kid at play) within <see cref="Personal"/>.</summary>
         /// <summary>2026-11-24 (tester: two village kids at play fused into one body, 0.000-0.023 u apart for over a second): a spot within a body's
         /// width (<see cref="BodyGap"/>) of one already taken this frame is pushed out to that width, away from it (sideways when they coincide).</summary>
+        /// <summary>#859 (feedback: two people on one spot by the pot): the cook's spot at the pot turns round it (same distance) to the nearest
+        /// angle clear of everyone already standing this frame (<see cref="claimed"/>); it used to take its spot whoever stood there.</summary>
+        Vector2 CookClear(Vector2 want, Vector2 pot, int others)
+        {
+            var off = want - pot;
+            float r = off.magnitude;
+            if (r < 1e-4f) return want;
+            float a0 = Mathf.Atan2(off.y, off.x);
+            for (int k = 0; k <= 8; k++)
+                for (int sgn = 1; sgn >= -1; sgn -= 2)
+                {
+                    if (k == 0 && sgn < 0) continue;
+                    float a = a0 + sgn * k * 0.35f; // ~20 degrees a step, both ways
+                    var p = pot + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    bool free = true;
+                    for (int i = 0; i < others && i < claimed.Count && free; i++) free = (claimed[i] - p).sqrMagnitude >= BodyGap * BodyGap; // the others' claims, not their own
+                    if (free) return p;
+                }
+            return want;
+        }
+
         static Vector2 Apart(Vector2 t, List<Vector2> taken, float gap = BodyGap)
         {
             for (int pass = 0; pass < 6; pass++)
