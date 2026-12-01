@@ -191,9 +191,16 @@ namespace AquariumCiv.View.PlayTests
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789 lean] cheat during a held scene: " + r);
             float most = rig.zoom;
-            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 10f; ) { most = Mathf.Max(most, rig.zoom); yield return null; }
+            int framed0 = HeldMomentLean.Framed, refused0 = HeldMomentLean.Refused; string seen = ""; var whys = new System.Text.StringBuilder(); // #869: what the lean did
+            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 10f; )
+            {
+                most = Mathf.Max(most, rig.zoom);
+                if (HeldMomentLean.LastWhy != seen) { seen = HeldMomentLean.LastWhy; whys.Append($" | {Time.realtimeSinceStartup - t0:0.0}s {seen}"); }
+                yield return null;
+            }
+            Debug.Log($"[869] after the cheat: leans {HeldMomentLean.Leans - leans}, framed {HeldMomentLean.Framed - framed0}, refused {HeldMomentLean.Refused - refused0}{whys}");
             Assert.IsNotNull(pv.Camp.LastEveningScene, "the last evening plays: " + pv.Camp.LastEveningWhy);
-            Assert.Greater(HeldMomentLean.Leans, leans, "its lean took the camera: " + HeldMomentLean.LastWhy);
+            Assert.Greater(HeldMomentLean.Leans, leans, "its lean took the camera: " + HeldMomentLean.LastWhy + " (" + whys + ")");
             Assert.IsTrue(HeldMomentLean.Holding, "and holds it");
             Assert.Less(most, home - 0.2f, $"the camera never eased back out to the whole box (zoom {home:0.00}, leaned {leaned:0.00}, at most {most:0.00} after the cheat)");
             AssertNoErrors("the cheat during a held scene");
