@@ -292,9 +292,9 @@ namespace AquariumCiv.View
             if (replanIn <= 0f || acts.Count == 0)
             {
                 replanIn = replanSeconds;
-                Replan(sim);
+                MReplan.Begin(); Replan(sim); MReplan.End();
             }
-            Animate(sim, dt);
+            MAnimate.Begin(); Animate(sim, dt); MAnimate.End();
             snapAll = false;
             msAvg = msAvg <= 0 ? sw.Elapsed.TotalMilliseconds : msAvg * 0.95 + sw.Elapsed.TotalMilliseconds * 0.05;
             FrameMs = msAvg;
@@ -527,6 +527,11 @@ namespace AquariumCiv.View
         }
 
         // ---------------- dolls ----------------
+        /// <summary>#655: where a frame of the people goes, for the profiler and FrameCostProbe.</summary>
+        static readonly Unity.Profiling.ProfilerMarker MReplan = new("People.Replan"), MAnimate = new("People.Animate"),
+            MScenes = new("People.Scenes"), MDolls = new("People.Dolls"), MLook = new("People.Look"), MPlace = new("People.Place"),
+            MHooks = new("People.Hooks"), MPos = new("People.PositionAt"), MSlot = new("People.Slot");
+
         void Animate(SimCore sim, float dt)
         {
             if (peopleRoot == null)
@@ -537,6 +542,7 @@ namespace AquariumCiv.View
             bool camp = sim.State.era == Era.Camp;
             poseClock += dt;
             float time = poseClock;
+            MScenes.Begin();
             KidPlay.Step(planner, acts, now, time, peopleRoot); // #358: the play groups
             // #365 B9: the bowls round the fire, who pokes it, the pot beside it
             meals.Step(acts, time, pl => planner.Positions.TryGetPosition(pl, out float mx, out float mz) ? new Vector2(mx, mz) : (Vector2?)null, planner.StageOf, planner.JobOf,
@@ -572,6 +578,7 @@ namespace AquariumCiv.View
             }
             if (Box != null && Box.Root != null && planner != null) // #705 (B28): the washing lines, drawn from the planner's day
                 laundryView.Tick(planner.LaundryOn(now.day), now, peopleRoot, Box.SolidMaterial, LineAnchorFor, (lx, lz) => Box.SurfaceHeight(lx, lz), dollZoomScale, poseClock);
+            MScenes.End();
             playSpots.Clear();
             // #189: everyone on view where they were drawn last frame, for the walkers to keep clear of (nobody goes round a sleeper they can't see, #203).
             crowd.Clear();
@@ -579,11 +586,13 @@ namespace AquariumCiv.View
                 if (dolls.TryGetValue(acts[i].who.Key, out var c))
                     c.crowdIndex = AvoidCrowds && c.placed && !c.wasHidden && !c.pose.hidden ? crowd.Add(acts[i].who.Key, c.drawn.x, c.drawn.y, PlanWalks(acts[i]), c.heading.x, c.heading.y) : -1;
             crowd.Build();
+            MDolls.Begin();
             for (int i = 0; i < acts.Count; i++)
             {
                 var a = acts[i];
                 int key = a.who.Key;
                 seen.Add(key);
+                MLook.Begin();
                 var stage = planner.StageOf(a.who);
                 Notable n = null;
                 if (a.who.IsNotable) notables.TryGetValue(a.who.notableId, out n);
@@ -600,8 +609,10 @@ namespace AquariumCiv.View
                     d.sig = sig;
                 }
                 d.act = a;
+                MLook.End();
                 Drive(d, a, stage, dt, time);
             }
+            MDolls.End();
             GrassHide.Flush();
             // #362: the thrown spear flies and stands in the ground
             huntStage.Tick(planner, now, peopleRoot, Box.SolidMaterial,
@@ -615,6 +626,7 @@ namespace AquariumCiv.View
 
         void Drive(Doll d, PersonActivity a, LifeStage stage, float dt, float time)
         {
+            MPlace.Begin();
             var v = d.view;
             var land = Box.land;
             // Babies are drawn on their carer (#192, §4 "Everyone"); 2026-11-06: a walking-age one on its feet toddles after them (ToddleFollow).
@@ -630,6 +642,7 @@ namespace AquariumCiv.View
                 out d.towerAt, out d.towerLift, out d.towerFace, out d.towerStyle);
             float x = 0f, z = 0f;
             Vector2? huntFace = null;
+            MHooks.Begin();
             bool hunting = a.hunt != HuntPhase.None && HuntSpot(a, out x, out z, out huntFace);
             // #656/#677: the new start's own scenes (the arrival with the basket and the bundle, the first logs carried home) hold their cast
             StartCue startCue = default;
@@ -639,8 +652,11 @@ namespace AquariumCiv.View
                 || (StagedSpot != null && !Camp.CheatHolds(a.who.Key) && StagedSpot(a, now, out x, out z, out huntFace)) // #370: a staged moment's own spots (the aisle, the ring, the glass) ride the same path; #695: never over a cheat's use
                 || (LifeSpot != null && !Camp.CheatHolds(a.who.Key) && LifeSpot(a, now, out x, out z, out huntFace)) // #427: a placed-life scene holds them (the dawn drink: stop and watch)
                 || (TellerSpot != null && !Camp.Busy(a.who.Key) && TellerSpot(a, now, out x, out z, out huntFace))); // B76: the teller behind the fire, the listeners round it
+            MHooks.End();
+            MPos.Begin();
             if (hunting || tenting) hidden = false;
             else if (!planner.PositionAt(a.who, now, out x, out z) && !planner.Positions.TryGetPosition(a.place, out x, out z)) hidden = true;
+            MPos.End();
             if (hidden && stage == LifeStage.Kid && HideReason != null) HideReason($"{a.who} hidden by Drive: kind {a.kind} place {a.place.kind} moving {a.moving} (kind None, or no position for the plan: #698 diagnosis)");
             var spot = new Vector2(x, z);
             var target = spot;
@@ -661,12 +677,14 @@ namespace AquariumCiv.View
             }
             else if (!a.moving && !a.enRoute && !hidden) // #197: a run-in stops on the path, it does not take a slot at a place
             {
+                MSlot.Begin();
                 target = SlotSpot(d, a, spot, out face);
                 d.dbgSpot = spot; d.dbgSlot = target;
                 bool yard = a.place.kind == PlaceKind.Home && (target - spot).sqrMagnitude > SlotSpots.AtDoorReach * SlotSpots.AtDoorReach;
                 if (!d.atTower) target = Standable(target, spot, !InField(a.place), yard); // #404: a spot on the ladder or the platform is the tower's own
                 if (!d.atTower) target = SettleSlot(target, spot, a.who.Key, !(a.place.kind == PlaceKind.Fire && a.kind is ActivityKind.Cook or ActivityKind.FeedFire) /* their own spots at the flames, below */); // #779: a place's slots collide (a notable and a crowd extra got the same one at a home): a body's width apart
                 d.dbgStand = target;
+                MSlot.End();
                 claimed.Add(target);
                 if (yard && lotOfBuilding.TryGetValue(a.place.buildingId, out var yardLot))
                 {
@@ -854,6 +872,7 @@ namespace AquariumCiv.View
             // tenth of a second) drew the walk without the seat's lift, so the kid dipped to the ground between climbing up and sitting
             if (camping && !campPart.poseWalking && campPart.style is DollStyle.Sit or DollStyle.SortBasket or DollStyle.EatMeal) d.walking = false;
             bool walking = d.walking && !rackNow && !laundryNow; // #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too
+            MPlace.End();
             var style = DollMotion.StyleOf(a.kind);
             if (style == DollStyle.HangWash && !laundryNow) style = DollStyle.Hang; // #705: no line here (the weaver's cloth at the workshop): the old hanging mime
             // #362: a crouched creep (0.1 u/s) is faster than the walk threshold, but it is a stalk, not a walk
