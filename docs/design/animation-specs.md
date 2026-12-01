@@ -967,8 +967,7 @@ choices' words (W1–W16, approved 2026-11-08). **Missing (the build):** B15.a's
 B15.c's ducklings; B16.b spearing, B16.c's smoke, `FishBiteRate` in the line's bites; B17.b–d; B18–B19 entirely; B20's chase,
 kill and ravens; B21.a's silence and the kid's howl, B21.b's stick on the fire, B21.c's knock on wolves, B21.d's white wolf;
 B22's thief, thorn ring, bone pile and grey wolf; B23's trailing wolf and the drive-off; B26's night and both outcomes; #447's
-sounds (only the howl exists). **None of B15–B26 has been signed off as a beat sheet yet**: the sign-off page of 2026-12-01
-asks for it.
+sounds (only the howl exists). **B15–B26 signed off by the owner 2026-12-01** (all Good; the town's racks go, see B17.c).
 
 ## B15. Ducks: eggs, feathers, ducklings, feeding (#428)
 
@@ -1084,6 +1083,7 @@ asks for it.
 |---|---|
 | Beat | late summer: a hide mat by a tent; a gatherer tips the basket onto it (B5.a's tip), kneels and spreads the berries with both hands (arms x 50 ↔ 70, side to side, 2 s); the berries are a purple patch that darkens over the days |
 | End beat | in autumn the dried berries go into a `Sack` carried to the stash: the winter food |
+| Town | **no mat in the town** (owner, 2026-12-01): the berries dry in the smokehouse's loft; the mat, the fish rack and the hide rack are taken down when the box becomes a town (#878) |
 | 3-s read | "berries spread out to dry on a mat" |
 
 ### B17.d Rabbit snares
@@ -2896,7 +2896,7 @@ Pure: the rule (`LastEveningRules.Ready`: stamped only on a death already set, n
 
 ## B83. Where the town gathers: the green, the square, the church (#861, 2026-12-01)
 
-**Status: spec, waits for the owner's sign-off** (then AnimBench, then the AnimLab clips signed off, then merge). Every number is
+**Status: signed off by the owner 2026-12-01** (with the bigger church square); next AnimBench, then the AnimLab clips signed off, then merge. Every number is
 [est]. The owner's call (decisions.md 2026-12-01, #861): *"the green sometimes, a bigger square as the town grows (the centre
 upgrading, #686; the founder's statue stands there), then the church; the church changes with its rituals (decorations put up,
 people inside and outside, doing things: setting up tables as for the other rituals, dancing outside, waiting outside)."*
@@ -2931,9 +2931,12 @@ come out in front of it, the people go in, wait at its door and dance outside.
   green's 0.42 u (as now); a grown town (pop 34+ [est]), 0.55 u, **only over free cells** (never under a lot, a yard, a path's
   edge or the statue's clear ring), so no building ever moves. Between the paving and the first lots stays a ring of grass: the
   green's edge of the table above. This is the first step of the centre upgrading first (#686); the rest of #686 stays its own issue.
-- A gathering point is never inside a lot or a footprint (as `DanceClearTests` today); the church gatherings stand on the church's
-  **forecourt**: the open ground in front of its door, 0.5 u deep [est], found like the festival's ring (`FestivalLayout`'s
-  blocked-ground test). With no room in front, the church day falls back to the square (the tables and dance there; the going in
+- A gathering point is never inside a lot or a footprint (as `DanceClearTests` today). **The church square (owner, 2026-12-01:
+  "the church needs a bigger plaza"):** the church gets its own paved square in front of its door, **about 1.1 × 0.9 u** [est],
+  room for the long table (0.92 u at 12 boards), the dance ring (r 0.4) and the two waiting rows at once. It is an open lot
+  (`LotKind.ChurchSquare`, appended), placed with the church (`Placer`: the church only goes where its square fits too; homes
+  and fields go round it). Old saves with a church get it once on load (the settle migration of B84.0) where the ground in front
+  of the door is free; where it isn't, the church day falls back to the town square (the tables and dance there; the going in
   still at the door).
 - Nothing new for the camp or the village: they keep their fire and green.
 
@@ -3004,7 +3007,7 @@ The rituals keep their beats (B72–B75, built); what changes is **where they st
 
 ## B84. The market plaza: the stalls get their own square, and the people shop (#862, 2026-12-01)
 
-**Status: spec, waits for the owner's sign-off.** Every number is [est]. The owner's call (decisions.md 2026-12-01, #862): *"the
+**Status: signed off by the owner 2026-12-01.** Every number is [est]. The owner's call (decisions.md 2026-12-01, #862): *"the
 stalls get their own plaza, and the people shop there (browse, buy, carry the goods home, kids hang about)."*
 
 ### The one thing, in a sentence
