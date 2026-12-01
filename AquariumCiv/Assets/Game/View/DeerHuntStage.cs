@@ -42,7 +42,7 @@ namespace AquariumCiv.View
         Transform holder, rootSeen;
         readonly Dictionary<DeerHuntPlan, Live> lives = new();
         readonly List<DeerHuntPlan> plans = new(), drop = new();
-        Mesh arrowMesh, poleMesh, antlerMesh, whiteAntlerMesh, spitMesh, flameMesh, postMesh;
+        Mesh arrowMesh, whiteArrowMesh, poleMesh, antlerMesh, whiteAntlerMesh, spitMesh, flameMesh, postMesh;
         Transform antlers, feast, roast, oldPost; readonly List<Transform> flames = new();
 
         /// <summary>#722 (1.4, B80.b): where the antlers are drawn while their pass plays (CampLife.Stories3 sets it each frame): at the old door
@@ -119,7 +119,7 @@ namespace AquariumCiv.View
 
         void OnDestroy()
         {
-            foreach (var m in new[] { arrowMesh, poleMesh, antlerMesh, whiteAntlerMesh, spitMesh, flameMesh, postMesh }) if (m != null) Destroy(m);
+            foreach (var m in new[] { arrowMesh, whiteArrowMesh, poleMesh, antlerMesh, whiteAntlerMesh, spitMesh, flameMesh, postMesh }) if (m != null) Destroy(m);
         }
 
         Transform Holder()
@@ -218,22 +218,24 @@ namespace AquariumCiv.View
             go.transform.SetParent(Holder(), false);
             var body = new GameObject("Mesh") { hideFlags = HideFlags.DontSave };
             body.transform.SetParent(go.transform, false);
-            body.AddComponent<MeshFilter>().sharedMesh = arrowMesh ??= BuildArrow();
+            body.AddComponent<MeshFilter>().sharedMesh = PondLife.ArrowsWhite ? (whiteArrowMesh ??= BuildArrow(true)) : (arrowMesh ??= BuildArrow(false)); // #428 (B15.b): white fletch from the day after the feathers
             var mr = body.AddComponent<MeshRenderer>(); mr.sharedMaterial = box.SolidMaterial;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go.transform;
         }
 
-        /// <summary>A thin 0.12 u arrow along +z, the tip at the origin, a pale fletch at the back (drawn a little over life to read).</summary>
-        static Mesh BuildArrow()
+        /// <summary>A thin 0.12 u arrow along +z, the tip at the origin, a fletch at the back (drawn a little over life to read): bark-brown
+        /// leaf vanes, or (#428, B15.b) the ducks' white feathers.</summary>
+        static Mesh BuildArrow(bool white)
         {
+            var fletch = white ? new Color(0.98f, 0.97f, 0.93f) : Palette.Bark;
             var mb = new MeshBuilder(4260) { jitter = 0f };
             const float s = 1.3f, L = 0.12f * s;
             mb.Box(new Vector3(0f, 0f, -L * 0.5f), new Vector3(0.006f, 0.006f, L), Palette.WoodLight);
             mb.Box(new Vector3(0f, 0f, -0.006f), new Vector3(0.012f, 0.012f, 0.014f), Palette.RockLight);
-            mb.Box(new Vector3(0f, 0f, -L + 0.012f), new Vector3(0.002f, 0.022f, 0.026f), Palette.Plaster);
-            mb.Box(new Vector3(0f, 0f, -L + 0.012f), new Vector3(0.022f, 0.002f, 0.026f), Palette.Plaster);
-            return mb.ToMesh("DeerArrow");
+            mb.Box(new Vector3(0f, 0f, -L + 0.012f), new Vector3(0.002f, 0.022f, 0.026f), fletch);
+            mb.Box(new Vector3(0f, 0f, -L + 0.012f), new Vector3(0.022f, 0.002f, 0.026f), fletch);
+            return mb.ToMesh(white ? "DeerArrowWhite" : "DeerArrow");
         }
 
         // ---------------------------------------------------------------- the deer they took

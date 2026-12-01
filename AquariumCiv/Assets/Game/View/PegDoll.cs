@@ -328,6 +328,18 @@ namespace AquariumCiv.View
                     mb.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.015f, 0.025f, 0.015f), Palette.WoodLight); // the grip
                     break;
                 }
+                case PropKind.BowFletched: // #428 (B15.b): the bow, and three arrows held at its grip, their fletch white (the feathers' upgrade)
+                    BuildProp(mb, PropKind.Bow);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float off = (k - 1) * 0.006f;
+                        mb.Box(new Vector3(0.012f, 0.06f + off, 0.004f * k), new Vector3(0.004f, 0.15f, 0.004f), Palette.WoodLight);
+                        mb.Box(new Vector3(0.012f, 0.0f + off, 0.004f * k), new Vector3(0.016f, 0.03f, 0.003f), new Color(0.98f, 0.97f, 0.93f)); // the white tips
+                    }
+                    break;
+                case PropKind.Egg: // #428 (B15.a): a duck's egg, 0.025 u, white, held up by the fingers (drawn x 1.4 to read)
+                    mb.Ico(new Vector3(0f, 0.012f, 0f), 0.0125f * 1.4f, new Vector3(0.85f, 1.1f, 0.85f), new Color(0.97f, 0.96f, 0.90f), 0.05f);
+                    break;
                 case PropKind.Pole:
                     // #426 (B13.b): the carrying pole, 0.35 u, held near its end
                     mb.Box(new Vector3(0f, 0.1f, 0f), new Vector3(0.012f, 0.35f, 0.012f), Palette.WoodLight);

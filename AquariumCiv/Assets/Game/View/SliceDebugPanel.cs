@@ -395,6 +395,13 @@ namespace AquariumCiv.View
             if (Btn("A kid holds a rabbit kit")) last = CampCheats.KitHold(); // #692 B39.a
             if (Btn("Kids feed the ducks")) last = CampCheats.FeedDucks(); // #692 B15.d (B39.b)
             EndRow();
+            // #428 the ducks (B15.a-c; B15.d is "Kids feed the ducks" above): each places the ducks first if the box has none
+            Row(); // #428
+            if (Btn("Egg run now")) last = CampCheats.EggRun(); // #428 B15.a (3 eggs in the nest, a gatherer wades out, the mother charges)
+            if (Btn("Feathers now")) last = CampCheats.Feathers(); // #428 B15.b (the fletcher's beat now; white-tipped arrows from the next day)
+            if (Btn("Ducklings now")) last = CampCheats.Ducklings(); // #428 B15.c (a line of 4 on the bank, a kid waddles behind)
+            if (Btn("Duck marks")) last = CampCheats.DuckMarks(); // #428 readout
+            EndRow();
             // #692 part 5: the rest of the camp (each finds its thing; "Land: a wild tree and saplings" first for B44 and B53.d)
             Row(); // #692
             if (Btn("Kids peek out of the tents")) last = CampCheats.TentPeek(); // #692 B40.a

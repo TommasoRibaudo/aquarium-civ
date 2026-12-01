@@ -328,6 +328,13 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #428 the ducks (View/Beats/DuckBeats.cs, View/CampLife.Ducks.cs). Appended: keep these last.
+        /// <summary>B15.a: a gatherer wades to the nest, lifts an egg, the mother duck charges, the run out with the egg held high.</summary>
+        EggRun,
+        /// <summary>B15.b: after the moult the fletcher picks up feathers on the bank and holds each up to the light.</summary>
+        FeatherPick,
+        /// <summary>B15.c: the mother with her ducklings in a line, a kid waddling behind them.</summary>
+        DucklingLine,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
