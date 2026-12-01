@@ -109,7 +109,7 @@ namespace AquariumCiv.Sim
             var g = TowerGroup;
             if (g == null) return null;
             int stage = TowerStage(g);
-            string from = g.kind == ApartKind.ShoreHut ? "who live across the pond" : "who live in the far woods";
+            string from = g.kind == ApartKind.ShoreHut ? "who came from the other tank" : "who live in the far woods"; // 2026-12-01: from another tank, not "across the pond"
             int year = (int)((g.towerFrom + (long)TowerStageMonths * (TowerDone - 1)) / SimConfig.MonthsPerYear);
             return new BuildingCardInfo
             {

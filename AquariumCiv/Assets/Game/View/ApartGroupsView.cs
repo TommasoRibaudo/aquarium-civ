@@ -201,7 +201,9 @@ namespace AquariumCiv.View
         {
             c.nextCheck = clock + SpotCheckSeconds;
             var map = sim.Settlement?.Map;
-            var (x, z) = sim.ApartCampSpot(c.home.x, c.home.y, c.kind, out bool moved); // #539: also clear of where the pond will be
+            var others = new List<(float x, float z)>();
+            foreach (var o in camps.Values) if (o != c && o.root != null) others.Add((o.spot.x, o.spot.y)); // #863: a pushed camp keeps clear of the other camps
+            var (x, z) = sim.ApartCampSpot(c.home.x, c.home.y, c.kind, out bool moved, others); // #539: also clear of where the pond will be
             var spot = new Vector2(x, z);
             var land = box.land;
             // never in the water, also without a map

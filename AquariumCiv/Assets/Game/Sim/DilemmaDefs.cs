@@ -483,44 +483,44 @@ namespace AquariumCiv.Sim
         static readonly DilemmaDef VillageHillFamily = new DilemmaDef
         {
             id = "village_hill_family", kind = DilemmaKind.Strangers, minEra = Era.Village, maxEra = Era.Village,
-            question = "The family across the pond asks for a home. Here, or there?",
+            question = "A new family asks for a home. Here, or one of their own?", // 2026-12-01 (the owner): they come from another tank, not "across the pond"
             askedBy = new Dictionary<string, string>
             {
-                ["the kind"] = "The family across the pond wants a home. Where?",
+                ["the kind"] = "The new family wants a home. Where?",
                 ["the stubborn"] = "A family wants a home. Here, or on their own shore?",
-                ["the joker"] = "A family across the pond. Here, or near enough to wave?",
-                ["the loud"] = "A FAMILY! Across the pond! Where do they live?",
-                ["the gossip"] = "I've met the pond family already. Here, or there?",
-                ["the dreamer"] = "The pond family! I dreamt of them. Here, or there?", // round 2: nobody comes from outside the box
+                ["the joker"] = "A new family. Here, or near enough to wave?",
+                ["the loud"] = "A NEW FAMILY! Where do they live?",
+                ["the gossip"] = "I've met the new family already. Here, or there?",
+                ["the dreamer"] = "The new family! I dreamt of them. Here, or there?", // round 2: nobody comes from outside the box
             },
             options = new[]
             {
                 new DilemmaOptionDef
                 {
                     icon = "hill", touch = "a home here", label = "a home here", hint = "New neighbours at the next hearth, and new names in {place}.",
-                    done = "The Keeper gave the pond family a home here. They pulled their boat up by the fire and penned their goat beside it.",
+                    done = "The Keeper gave the new family a home here. They pulled their boat up by the fire and penned their goat beside it.",
                     strangers = 3, custom = "pond:joined",
                     prop = ConsequenceKind.ShoreBoat, propAt = PropAnchor.Fire,
                     prop2 = ConsequenceKind.GoatPen, prop2At = PropAnchor.Fire, // 2026-11-16 "Bring a pen back"
                     favouredBy = new[] { "the kind", "the gossip", "the singer", "the loud", "the joker" },
                     callbacks = new[]
                     {
-                        Cb("hill_joined_songs", "the pond family still sing their shore songs at supper. Half of {place} knows the words now."),
-                        Cb("hill_joined_boat", "the pond family's old boat lies upside down by the fire. The children use it as a house.", minYears: 5),
-                        Cb("hill_joined_goat", "the pond family's goat has chewed the pen's corner again.", minYears: 2, needsProp: ConsequenceKind.GoatPen), // 2026-11-16
+                        Cb("hill_joined_songs", "the family from the other tank still sing their own songs at supper. Half of {place} knows the words now."),
+                        Cb("hill_joined_boat", "the new family's old boat lies upside down by the fire. The children use it as a house.", minYears: 5),
+                        Cb("hill_joined_goat", "the new family's goat has chewed the pen's corner again.", minYears: 2, needsProp: ConsequenceKind.GoatPen), // 2026-11-16
                     },
                 },
                 new DilemmaOptionDef
                 {
-                    icon = "drop", touch = "their own shore", label = "a home across the pond", hint = "They'll keep their own shore, and trade us their catch.",
+                    icon = "drop", touch = "their own shore", label = "a home of their own", hint = "They'll keep their own shore, and trade us their catch.",
                     done = "The Keeper left the family from a far-away tank on their shore. They waved, and sent fish.",
                     custom = "pond:neighbours", strangers = 3, apart = ApartKind.ShoreHut,
                     prop = ConsequenceKind.FishCrate, propAt = PropAnchor.Pond,
                     favouredBy = new[] { "the grump", "the worrier", "the stubborn", "the gardener", "the lazy" },
                     callbacks = new[]
                     {
-                        Cb("hill_neighbours_fish", "the family across the pond still rows over every spring with fish. Far too many fish.",
-                            "the hut across the pond stands empty now, but {place} still leaves a fish on its step each spring.", needsApart: true),
+                        Cb("hill_neighbours_fish", "the family from the other tank still rows over every spring with fish. Far too many fish.",
+                            "the family's hut by the water stands empty now, but {place} still leaves a fish on its step each spring.", needsApart: true),
                         Cb("hill_neighbours_path", "there's a path worn round the pond now, from {place} to the neighbours and back. Nobody built it. Everyone walked it.", minYears: 6),
                     },
                 },

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Eco;
@@ -45,6 +46,32 @@ namespace AquariumCiv.Life.Tests
                 seen++;
             }
             Assert.Greater(seen, 0, "a living-land box with a site map");
+        }
+
+        /// <summary>#863 (feedback: in a town, the outside groups' homes all moved to one spot): two camps pushed off the same spot (the
+        /// town or the water over their home) stand apart, at least two footprints; a camp on a free home spot doesn't move for the others.</summary>
+        [Test]
+        public void TwoPushedCampsNeverShareASpot()
+        {
+            var sim = World(7);
+            Assume.That(sim.Settlement?.Map, Is.Not.Null);
+            var bare = PondShore.FutureWater(sim.EcoGround, 0f);
+            int wet = Enumerable.Range(0, EcoLand.N).First(c => bare[c] && SiteMap.I(c) > 4 && SiteMap.J(c) > 4 && SiteMap.I(c) < SiteMap.NX - 4 && SiteMap.J(c) < SiteMap.NZ - 4);
+            float x = SiteMap.CXc(wet), z = SiteMap.CZc(wet);
+            var first = sim.ApartCampSpot(x, z, ApartKind.WoodsCamp, out bool m1, new List<(float x, float z)>());
+            Assert.IsTrue(m1, "the first camp is pushed off the water");
+            var second = sim.ApartCampSpot(x, z, ApartKind.WoodsCamp, out bool m2, new List<(float x, float z)> { first });
+            Assert.IsTrue(m2);
+            float apart = Terrain.Dist(first.x, first.z, second.x, second.z);
+            Assert.GreaterOrEqual(apart, ApartSpots.Footprint * 2f - 0.02f, $"two pushed camps stand apart ({apart:0.00})");
+            // a camp on its own free home spot stays, even with another camp close by
+            var site = sim.ApartSpotPreview(ApartKind.WoodsCamp);
+            var home = sim.ApartCampSpot(site.x, site.z, ApartKind.WoodsCamp, out _); // a spot the camp rule itself calls free
+            var free = sim.ApartCampSpot(home.x, home.z, ApartKind.WoodsCamp, out bool m3);
+            Assert.IsFalse(m3, "a free spot stays");
+            var kept = sim.ApartCampSpot(home.x, home.z, ApartKind.WoodsCamp, out bool m4, new List<(float x, float z)> { (home.x + 0.1f, home.z) });
+            Assert.IsFalse(m4, "a camp on its free home spot stays");
+            Assert.AreEqual(free, kept);
         }
 
         [Test]
