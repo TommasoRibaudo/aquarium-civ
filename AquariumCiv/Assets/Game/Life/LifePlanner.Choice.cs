@@ -16,6 +16,11 @@ namespace AquariumCiv.Life
         /// <summary>The choice scene staged now (waiting or reacting), or null.</summary>
         public ChoiceStage Choice => choice;
 
+        /// <summary>#838: why the last <see cref="StageChoice"/> returned null ("" when it staged), for tests and the debug panel.</summary>
+        public string ChoiceWhyNot { get; private set; } = "";
+
+        ChoiceStage NoChoice(string why) { ChoiceWhyNot = why; return null; }
+
         /// <summary>
         /// Stage <paramref name="v"/>'s choice scene now for <paramref name="seconds"/> real seconds: the people walk over at the walking
         /// pace and wait looking up at the glass. (<paramref name="rx"/>, <paramref name="rz"/>) is the screen's right on the ground and
@@ -26,7 +31,8 @@ namespace AquariumCiv.Life
         public ChoiceStage StageChoice(DilemmaView v, ViewTime at, float rx, float rz, float tx, float tz, float seconds = ChoiceScenes.WaitSeconds,
             float hx = AquariumCiv.Sim.Settle.Terrain.HX, float hz = AquariumCiv.Sim.Settle.Terrain.HZ, float cz = AquariumCiv.Sim.Settle.Terrain.CZ)
         {
-            if (v?.dilemma == null || v.options == null || v.options.Length < 2) return null;
+            if (v?.dilemma == null || v.options == null || v.options.Length < 2) return NoChoice("no dilemma or fewer than two options");
+            ChoiceWhyNot = "";
             Sync();
             EnsureDay(at.day);
             CutChoice(at); // a scene staged again goes on from where the last left them
@@ -54,12 +60,12 @@ namespace AquariumCiv.Life
                 case DilemmaKind.Who:
                 {
                     var anchor = era == Era.Camp && IsValidPlace(fire) ? fire : SeatOrGather();
-                    if (!Pos(anchor, out var c)) return null;
+                    if (!Pos(anchor, out var c)) return NoChoice("no position for " + anchor.kind + (IsValidPlace(anchor) ? "" : " (not a valid place)"));
                     var (left, right) = ChoiceScenes.Flank(c, r, t, ChoiceScenes.WhoSpread, ChoiceScenes.WhoForward);
                     for (int i = 0; i < 2; i++)
                     {
                         var p = Alive(v.options[i].personId);
-                        if (p == null || p.stage == LifeStage.Baby) return null;
+                        if (p == null || p.stage == LifeStage.Baby) return NoChoice("candidate " + i + (p == null ? " gone" : " is a baby"));
                         var pt = i == 0 ? left : right;
                         Side(st, i, anchor, pt);
                         st.sides[i].people.Add((p.who, pt.x, pt.z));
@@ -78,7 +84,7 @@ namespace AquariumCiv.Life
                     {
                         // A site is missing (or both are one): two stakes either side of whichever stands, else the gathering place.
                         var anchor = !pa.IsNone ? pa : !pb.IsNone ? pb : gather;
-                        if (!Pos(anchor, out var c)) return null;
+                        if (!Pos(anchor, out var c)) return NoChoice("no position for " + anchor.kind + (IsValidPlace(anchor) ? "" : " (not a valid place)"));
                         var (left, right) = ChoiceScenes.Flank(c, r, t, ChoiceScenes.SharedStakeSpread, ChoiceScenes.StakeForward);
                         Side(st, 0, anchor, left);
                         Side(st, 1, anchor, right);
@@ -104,7 +110,7 @@ namespace AquariumCiv.Life
                 case DilemmaKind.Tradition:
                 {
                     var anchor = churchB != null && IsValidPlace(PlaceOf(churchB)) ? PlaceOf(churchB) : gather;
-                    if (!Pos(anchor, out var c)) return null;
+                    if (!Pos(anchor, out var c)) return NoChoice("no position for " + anchor.kind + (IsValidPlace(anchor) ? "" : " (not a valid place)"));
                     var (left, right) = ChoiceScenes.Flank(c, r, t, ChoiceScenes.OfferingSpread, ChoiceScenes.OfferingForward);
                     Side(st, 0, anchor, left);
                     Side(st, 1, anchor, right);
@@ -114,7 +120,7 @@ namespace AquariumCiv.Life
                 default: // strangers: the chief at the fire, the travellers at the box's edge
                 {
                     var anchor = IsValidPlace(fire) ? fire : gather;
-                    if (!Pos(anchor, out var c)) return null;
+                    if (!Pos(anchor, out var c)) return NoChoice("no position for " + anchor.kind + (IsValidPlace(anchor) ? "" : " (not a valid place)"));
                     var edge = ChoiceScenes.EdgePoint(c, r, hx, hz, out _, cz);
                     // #231: when one option keeps them apart in the box, they wait towards the home they would make (far woods, far shore).
                     if (v.def?.options != null)
@@ -155,7 +161,7 @@ namespace AquariumCiv.Life
                 }
             if (!st.asker.IsNone && byKey.TryGetValue(st.asker.Key, out var ap))
                 Assign(stg, ap, RelicCast.Second, WaitSegs(ap, AskerPlace(st), at, seconds, ChoiceScenes.Fidget(ChoiceStand.Asker, true), salt++), new HashSet<int>());
-            if (stg.segs.Count == 0 && st.sides[0].Prop == ChoiceProp.None && st.sides[1].travellers.Count == 0) return null;
+            if (stg.segs.Count == 0 && st.sides[0].Prop == ChoiceProp.None && st.sides[1].travellers.Count == 0) return NoChoice("nobody to stage and no prop");
             if (stg.segs.Count > 0) AddLive(SceneKind.Choice, at, st.end, stg);
             choice = st;
             ReleaseChoiceCastFromHeldMoments(st, at); // batch 3: a moment playing doesn't pull them off their spots

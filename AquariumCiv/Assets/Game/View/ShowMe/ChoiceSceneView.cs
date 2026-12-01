@@ -239,20 +239,27 @@ namespace AquariumCiv.View
 
         // ================================================================== the hook: Show me on a dilemma card
 
+        /// <summary>#838: what the last <see cref="Offer"/> did: "staged", or why it fell back to the normal Show me.</summary>
+        public static string LastOfferWhy { get; private set; } = "";
+
+        static bool OfferNo(string why) { LastOfferWhy = why; Debug.Log("[Choice] Show me not staged: " + why); return false; }
+
         /// <summary>Show me on an open dilemma card: stage its choice scene and fly to it. False (the card falls back to the normal
         /// Show me) when it can't be staged here.</summary>
         public bool Offer(DilemmaView v)
         {
-            if (v?.dilemma == null || v.dilemma.state != DilemmaState.Open || box == null) return false;
+            if (v?.dilemma == null || v.dilemma.state != DilemmaState.Open || box == null)
+                return OfferNo(v?.dilemma == null ? "no dilemma" : box == null ? "no box" : "not open");
             var pv = PeopleView.Find();
             var planner = pv != null ? pv.Planner : null;
             var cam = Cam;
             var c = cam != null ? cam.GetComponent<Camera>() : null;
-            if (planner == null || c == null) return false;
+            if (planner == null || c == null) return OfferNo(planner == null ? "no planner" : "no camera");
             var fwd = box.transform.InverseTransformDirection(c.transform.forward);
             var right = box.transform.InverseTransformDirection(c.transform.right);
             var st = planner.StageChoice(v, pv.Now, right.x, right.z, -fwd.x, -fwd.z, ChoiceScenes.WaitSeconds, Land.HX, Land.HZ, Land.CZ);
-            if (st == null) return false;
+            if (st == null) return OfferNo("not staged: " + planner.ChoiceWhyNot);
+            LastOfferWhy = "staged";
             ClearWorld();
             pv.ClearPins();
             Stage = st;
