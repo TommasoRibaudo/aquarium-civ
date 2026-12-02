@@ -277,7 +277,8 @@ namespace AquariumCiv.View
             }
             else
             {
-                L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town && st.Has(LotKind.Market) ? ClearingKind.Cobble : ClearingKind.Green);
+                L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green); // #861 (B83.0): a town's green centre is its paved square
+                if (greenEra == Era.Town && replay == null) TownSquarePaving(L, sim);
                 // #588: the village keeps the old fire as a stone fire pit on the green (the dance, the story and supper gather there).
                 if (camp != null && greenEra == Era.Village) L.Add(PieceKind.Fire, camp.x, camp.z, 0f, 0.4f, 0.4f, Era.Village, SeedOf(camp));
             }
@@ -390,6 +391,9 @@ namespace AquariumCiv.View
                         PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
                         break;
                     }
+                    case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
+                        ChurchSquarePaving(L, l);
+                        break;
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -545,6 +549,39 @@ namespace AquariumCiv.View
 
         /// <summary>#862: the cobbled middle's radius as a share of the plaza's shorter side.</summary>
         public const float PlazaCobble = 0.3f;
+
+        /// <summary>#861 (B83.0): the grown town's square: the paving widened over free cells only (Sim.TownSquare.GrownCells), a small cobble
+        /// patch per cell, so the paving stops short of every lot, yard, path's edge and the statue's ring.</summary>
+        static void TownSquarePaving(BoxLayout L, SimCore sim)
+        {
+            var st = sim.Settlement;
+            if (st == null) return;
+            (float x, float z)? statue = null;
+            if (sim.State.statueFor >= 0 && sim.FindStatueSite(out float sx, out float sz, out _)) statue = (sx, sz);
+            var cells = new List<int>();
+            AquariumCiv.Sim.TownSquare.GrownCells(st, sim.State.population, statue, cells);
+            foreach (int c in cells) L.Clearing(new Vector2(SiteMap.CXc(c), SiteMap.CZc(c)), SquareCellPatch, ClearingKind.Cobble);
+        }
+
+        /// <summary>#861 [est]: one paved cell's cobble patch (a 0.1 u cell; a little over half its diagonal so the patches join).</summary>
+        public const float SquareCellPatch = 0.075f;
+
+        /// <summary>#861 (B83.0): the church square: cobble patches over its rectangle (clearings are round), edge to edge.</summary>
+        static void ChurchSquarePaving(BoxLayout L, Lot l)
+        {
+            float r = l.yaw * Mathf.Deg2Rad;
+            var across = new Vector2(Mathf.Cos(r), -Mathf.Sin(r)); var front = new Vector2(-Mathf.Sin(r), -Mathf.Cos(r));
+            const float step = 0.16f, patch = 0.13f;
+            int nw = Mathf.Max(1, Mathf.RoundToInt((l.w - 2f * patch * 0.6f) / step) + 1), nd = Mathf.Max(1, Mathf.RoundToInt((l.d - 2f * patch * 0.6f) / step) + 1);
+            var c = new Vector2(l.x, l.z);
+            for (int j = 0; j < nd; j++)
+                for (int i = 0; i < nw; i++)
+                {
+                    float a = nw == 1 ? 0f : (i / (float)(nw - 1) - 0.5f) * (l.w - 2f * patch * 0.6f);
+                    float b = nd == 1 ? 0f : (j / (float)(nd - 1) - 0.5f) * (l.d - 2f * patch * 0.6f);
+                    L.Clearing(c + across * a + front * b, patch, ClearingKind.Cobble);
+                }
+        }
         /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
         public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
 

@@ -129,6 +129,9 @@ namespace AquariumCiv.Life
         /// <summary>S-ritual (B72-B75): the ritual's own targets, filled by the view (<c>LifePlanner.RitualSpots</c>). None: the festival's
         /// gathering stands in (the spec's "where a ritual has no target").</summary>
         public RitualSpots spots;
+        /// <summary>#861 (B83.d): the moment is held on the church square (its middle is fireX, fireZ): the vow and the dance ring stay on it,
+        /// the ring no wider than <see cref="squareR"/>.</summary>
+        public bool onSquare; public float squareR;
     }
 
     /// <summary>S-ritual: where a ritual plays (box x, z) and how this year's goes. A field with no "has" is not there.</summary>
@@ -298,6 +301,15 @@ namespace AquariumCiv.Life
         /// </summary>
         void VowPoint(ref float R, out float x, out float z)
         {
+            if (geo.onSquare)
+            {   // #861 (B83.d): at the church the pair stand in the square's middle and the ring dances round them on it
+                x = geo.fireX; z = geo.fireZ;
+                R = Math.Min(R, Math.Max(0.25f, geo.squareR));
+                if (geo.blocked == null || OpenGround.RingHits(x, z, R, geo.blocked) == 0) return;
+                var sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
+                x = sq.x; z = sq.z; R = sq.r;
+                return;
+            }
             float dist = R + 0.34f, best = float.MaxValue;
             x = geo.fireX + Gx * dist; z = geo.fireZ + Gz * dist;
             ClampIn(ref x, ref z, R + 0.12f);

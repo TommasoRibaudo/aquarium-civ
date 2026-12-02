@@ -17,6 +17,10 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#862 (B84.0): the town's market plaza, an open square beside the market hall where the stalls stand. No economy
         /// building (buildingId 0); it claims its cells so homes and fields go round it. Appended last so the saved ints stay.</summary>
         Plaza,
+        /// <summary>#861 (B83.0): the church's own paved square in front of its door (about 1.1 x 0.9 u): the long table, the dance and the
+        /// waiting rows on a church day. No economy building; it claims its cells (homes and fields go round it) but people walk on it
+        /// (PathNet.Passable). Appended last so the saved ints stay.</summary>
+        ChurchSquare,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
@@ -95,8 +99,9 @@ namespace AquariumCiv.Sim.Settle
     public class SettleState
     {
         /// <summary>1: placement (2026-10-29). 2 (#862): a town with a market hall gets its plaza once on load (<see cref="Settlement"/>'s
-        /// migration steps, which only add).</summary>
-        public const int Version = 2;
+        /// migration steps, which only add). 3 (#861): a box with a church gets its church square once on load, where the ground in
+        /// front of the door is free.</summary>
+        public const int Version = 3;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset

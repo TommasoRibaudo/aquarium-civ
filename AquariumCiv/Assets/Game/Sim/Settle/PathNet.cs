@@ -47,7 +47,7 @@ namespace AquariumCiv.Sim.Settle
 
         public PathNet(SiteMap map) { m = map; }
 
-        public bool Passable(int c) => m.lot[c] == 0 && !m.pond[c];
+        public bool Passable(int c) => (m.lot[c] == 0 || m.lot[c] == Settlement.ChurchSquareLotId) && !m.pond[c]; // #861: people walk across the church square
         /// <summary>#418: stepping into the reserved thicket costs this much more, so no route runs through it.</summary>
         public const float ReservedCost = 4f;
 
@@ -220,7 +220,7 @@ namespace AquariumCiv.Sim.Settle
         public void Wear(List<int> route, float weight)
         {
             float add = WearPerTrip * weight;
-            foreach (int c in route) m.wear[c] += add;
+            foreach (int c in route) if (m.lot[c] != Settlement.ChurchSquareLotId) m.wear[c] += add; // #861: the paved church square never wears into a path
             AddDirection(route, weight);
         }
 

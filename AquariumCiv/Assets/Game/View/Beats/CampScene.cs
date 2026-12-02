@@ -345,6 +345,15 @@ namespace AquariumCiv.View
         StallTag,
         /// <summary>B84.e: two kids crawl under a stall's counter and giggle (B54.s's under-the-table).</summary>
         StallUnder,
+        // #861 the church (View/Beats/ChurchScenes.cs). Appended: keep these last.
+        /// <summary>B83.a: the church dressed for a big day (the garland over the door, the bunting to two poles), and taken down next morning.</summary>
+        ChurchDress, ChurchUndress,
+        /// <summary>B83.b: the service seen from outside: in, the kid who slips out, the stream out and the chat.</summary>
+        ChurchService,
+        /// <summary>B83.c: the long table carried out in two halves, the benches, the bowls; the ones who wait outside.</summary>
+        ChurchTableOut, ChurchWait,
+        /// <summary>B83.d: the wedding at the church: two rows, in, out, petals, the dance.</summary>
+        ChurchWedding,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

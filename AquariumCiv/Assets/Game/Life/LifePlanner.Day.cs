@@ -752,10 +752,10 @@ namespace AquariumCiv.Life
                 return;
             }
             if (R(k, day, 56) < 0.45f) { At(ActivityKind.Play, home, p.home, Prop.Ball, default, TripType.Home); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #197: some play at their own door
-            At(ActivityKind.Play, 18.3f, gather, Prop.Ball, default, TripType.HomeToGreen);
+            At(ActivityKind.Play, 18.3f, SmallGroups(d), Prop.Ball, default, TripType.HomeToGreen); // #861: the kids' games take the grass edge some warm evenings
             if (d.tellerPicked && d.teller != p) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f)); // #717: the whole telling, the kids at the front
             else if (d.teller != null && d.teller != p) At(ActivityKind.ListenStory, Math.Min(home, 19.1f), gather, Prop.None, Ref(d.teller));
-            At(ActivityKind.Play, home, gather);
+            At(ActivityKind.Play, home, SmallGroups(d));
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
 
@@ -840,7 +840,7 @@ namespace AquariumCiv.Life
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
             else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), gather);
-            At(ActivityKind.SitOut, home, gather);
+            At(ActivityKind.SitOut, home, d.tellerPicked ? gather : SmallGroups(d)); // #861: the old on the grass edge some warm evenings
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
 
@@ -1229,7 +1229,7 @@ namespace AquariumCiv.Life
             if (f != null && f.Grown && !EveningBusy(f) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(f, d) == EveningStyle.Gather))
             {
                 bool court = p.Adult && f.Adult && p.n.partnerId < 0 && f.n.partnerId < 0 && p.age <= 50f && f.age <= 50f;
-                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, gather, court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d);
+                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
             }
             var rv = p.rival;
             if (rv != null && rv.Grown && !EveningBusy(rv) && R(PairKey(p, rv), d.day, 60) < 0.35f && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
@@ -1242,7 +1242,7 @@ namespace AquariumCiv.Life
             // Only while they're still on the green: one who heads home before 19:10 doesn't walk back for a moment's sit
             // (home, back to the green and home again in 0.05 h rushed at 7x, #109).
             float sitUntil = EndOfEvening(p, d) - 0.05f;
-            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, gather, Prop.None, ActivitySource.Schedule, sit.who), d);
+            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
         }
 
         // ---------------------------------------------------------------- #717: tonight's story, told by the Keeper's pick

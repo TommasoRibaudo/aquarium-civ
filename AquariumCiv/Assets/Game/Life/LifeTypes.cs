@@ -136,6 +136,9 @@ namespace AquariumCiv.Life
         /// <summary>#862 (B84.0): the town's market plaza (land; the point where the way meets its open side; the market's centre
         /// while no plaza stands). Appended last.</summary>
         Plaza,
+        /// <summary>#861 (B83.0): the church square in front of the church's door (land; its middle). Rituals and weddings at the church in a
+        /// town with one; the town square (<see cref="Green"/>) while no church square stands. Appended last.</summary>
+        ChurchSquare,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

@@ -567,6 +567,22 @@ namespace AquariumCiv.View
             if (Btn("Stalls: pack up")) last = CampCheats.StallsPackUp(); // #862 B84.a at 16 h
             if (Btn("Show the shopping")) last = CampCheats.CarryHomeShow(); // #862 B84.d (the 1-in-3 meeting)
             EndRow();
+            // #861 Where the town gathers (B83): "Jump: a town box" first (a town with a church); the existing "Play {ritual} now" use the church when one stands
+            Row(); // #861 the square and the church square
+            if (Btn("Square: next size")) last = CampCheats.SquareNextSize(); // #861 B83.0/e: the town's paving to the grown size and back
+            if (Btn("Gather: show the spot")) last = CampCheats.GatherShowSpot(); // #861 B83.e: each gathering kind's spot today, drawn 20 s
+            if (Btn("Gather: grass edge")) last = CampCheats.GrassEdgeToggle(); // #861 B83.0: the grass edge every warm evening / never / by the roll
+            if (Btn("Church square now")) last = CampCheats.ChurchSquareNow(); // #861 B83.0: an old box's church gets its square
+            EndRow();
+            Row(); // #861 the church day
+            if (Btn("Church: dress it now")) last = CampCheats.ChurchDressNow(); // #861 B83.a
+            if (Btn("Church: undress")) last = CampCheats.ChurchUndress(); // #861 B83.a (the next morning's taking down)
+            if (Btn("Church: service now")) last = CampCheats.ChurchServiceNow(); // #861 B83.b (the kid slips out and is fetched)
+            if (Btn("Church: table out")) last = CampCheats.ChurchTableOut(); // #861 B83.c's setting up
+            if (Btn("Church: wait outside")) last = CampCheats.ChurchWaitOutside(); // #861 B83.c
+            if (Btn("Ritual at the church now")) last = CampCheats.RitualAtChurchNow(); // #861 B83.c (dressed, the table out, then the feast)
+            if (Btn("Wedding at the church now")) last = CampCheats.WeddingAtChurchNow(); // #861 B83.d
+            EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising
             if (Btn("Statue: raise now")) last = CampCheats.StatueRaiseNow(); // #776 B81.a (the held scene; names the person)

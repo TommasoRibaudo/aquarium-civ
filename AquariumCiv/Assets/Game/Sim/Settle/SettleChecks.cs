@@ -53,7 +53,8 @@ namespace AquariumCiv.Sim.Settle
                         int ni = i + di, nj = j + dj;
                         if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
                         int nc = SiteMap.Index(ni, nj);
-                        if (mark[nc] || m.lot[nc] != 0 || m.tier[nc] < PathNet.Trail) continue;
+                        if (mark[nc]) continue;
+                        if (m.lot[nc] != Settlement.ChurchSquareLotId && (m.lot[nc] != 0 || m.tier[nc] < PathNet.Trail)) continue; // #861: the church square is walked ground
                         mark[nc] = true; q.Enqueue(nc);
                     }
             }

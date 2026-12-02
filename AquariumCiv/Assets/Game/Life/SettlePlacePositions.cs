@@ -259,6 +259,13 @@ namespace AquariumCiv.Life
                     x = pl.doorX; z = pl.doorZ; // one point for the walk and the place, so a walk's time is the route's (LifeWiringTests)
                     return true;
                 }
+                case PlaceKind.ChurchSquare: // #861: the church square's middle (one point for the walk and the place); the town square without one
+                {
+                    var cs = st.ChurchSquare();
+                    if (cs == null) { x = st.GreenX; z = st.GreenZ; return true; }
+                    x = cs.x; z = cs.z;
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;

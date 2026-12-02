@@ -37,6 +37,16 @@ namespace AquariumCiv.View
                 sp.hasTable = true; sp.tableX = table.at.x; sp.tableZ = table.at.y; sp.tableAX = along.x; sp.tableAZ = along.y;
                 sp.boards = TableBoards(s, false); sp.tableLen = TableLength(sp.boards);
             }
+            // #861 (B83.c): in a town with a church and its square, the long table stands on the church square (its long side across the
+            // church's front, the dressed door behind it) and the offering starts at the church door
+            if (planner.HasChurchSquare && ChurchSquareNow(out var csq, out var cdoor, out var cfront))
+            {
+                var across = new Vector2(-cfront.y, cfront.x);
+                var mid = new Vector2(csq.x, csq.z) + cfront * ChurchTableOut;
+                sp.hasTable = true; sp.tableX = mid.x; sp.tableZ = mid.y; sp.tableAX = across.x; sp.tableAZ = across.y;
+                sp.boards = TableBoards(s, false); sp.tableLen = TableLength(sp.boards);
+                if (ritual == RitualKind.Offering) { var st0 = cdoor + cfront * 0.15f; sp.hasStash = true; sp.stashX = st0.x; sp.stashZ = st0.y; }
+            }
             switch (ritual)
             {
                 case RitualKind.Berrying:

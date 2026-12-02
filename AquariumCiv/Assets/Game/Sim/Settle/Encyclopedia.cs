@@ -44,6 +44,8 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#862 (B84.0) [est]: the plaza's size (across its open front, back from it), its slope limit, and the band of distance
         /// from the green's middle its centre keeps (off the green, near the town's centre).</summary>
         public const float PlazaW = 0.72f, PlazaD = 0.62f, PlazaMaxSlope = 0.3f, PlazaGreenMin = 0.6f, PlazaGreenMax = 1.4f;
+        /// <summary>#861 (B83.0) [est]: the church square's size (across the church's front, out from its door).</summary>
+        public const float ChurchSquareW = 1.1f, ChurchSquareD = 0.9f;
 
         public static KindSpec Of(LotKind k) => Specs[(int)k];
         public static bool IsHome(LotKind k) => Of(k).home;
@@ -178,6 +180,12 @@ namespace AquariumCiv.Sim.Settle
             plaza.maxSlope = PlazaMaxSlope; plaza.trips = TripGroup.Gathering; plaza.greenNear = PlazaGreenMin; plaza.greenFar = PlazaGreenMax;
             plaza.nearKinds = new[] { LotKind.Market };
             plaza.W(Term.NearKind, 2.5f).W(Term.Green, 1.0f).W(Term.Slope, 0.8f).W(Term.Access, 1.0f).W(Term.Forest, 0.6f).W(Term.FrontTall, -2.0f);
+
+            // #861 (B83.0): the church square, paved, in front of the church's door (owner 2026-12-01: "the church needs a bigger plaza"):
+            // room for the long table (0.92 u at 12 boards), the dance ring (r 0.4) and the two waiting rows. Placed by Settlement.EnsureChurchSquare
+            // (Placer: only the ground in front of the door), never for an economy building; the church only goes where it fits (Placer.Check).
+            var csq = S(LotKind.ChurchSquare, ChurchSquareW, ChurchSquareW, ChurchSquareD, ChurchSquareD);
+            csq.maxSlope = 0.5f; csq.minWaterDist = 0.05f;
 
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);

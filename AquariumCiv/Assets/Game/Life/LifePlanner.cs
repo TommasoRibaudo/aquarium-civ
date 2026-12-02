@@ -411,7 +411,7 @@ namespace AquariumCiv.Life
             stash = era == Era.Camp && fire.kind == PlaceKind.Fire ? CampStash.Stand : fire; // #150
             gather = era == Era.Camp ? fire
                 : era == Era.Village ? (campB != null ? fire : wellB != null ? PlaceOf(wellB) : fire) // #588: the stone fire pit on the green
-                : marketB != null ? PlaceOf(marketB) : wellB != null ? PlaceOf(wellB) : fire;
+                : TownSquare; // #861 (B83.0): the town gathers on the square (the green's centre, paved), no longer at the market's door
             remembering = Place.Land(PlaceKind.Remembering, churchB != null ? 1 : 0); // a cairn, later the churchyard
 
             nudgeIds.Clear();

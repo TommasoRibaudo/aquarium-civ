@@ -92,6 +92,7 @@ namespace AquariumCiv.Sim.Settle
         static readonly (int to, Action<Settlement> step)[] MigrationSteps =
         {
             (2, s => s.EnsurePlaza()), // #862 (B84.0): a town with a market hall and no plaza gets its plaza once
+            (3, s => s.EnsureChurchSquare()), // #861 (B83.0): a box with a church gets its church square once, where the ground in front is free
         };
 
         /// <summary>Run each migration step the saved settlement is older than, once, in order (B84.0's "a settle migration").</summary>
@@ -141,6 +142,29 @@ namespace AquariumCiv.Sim.Settle
         /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
         /// the green's rim and the planner shops there).</summary>
         public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+
+        /// <summary>#861 (B83.0): the church square's lot id (an added open lot: <see cref="OpenLotIdBase"/> + its kind). Its cells are
+        /// walked on (PathNet.Passable) and never worn into a path.</summary>
+        public const int ChurchSquareLotId = OpenLotIdBase + (int)LotKind.ChurchSquare;
+
+        /// <summary>#861 (B83.0): the church square in front of the church's door, placed with the church (Placer keeps the church to
+        /// spots where it fits) and, for an older box, once on load. Null if it stands already, there is no church, or the ground in
+        /// front of the door is taken (the church day then falls back to the town square).</summary>
+        public Lot EnsureChurchSquare() => Church() != null ? AddOpenLot(LotKind.ChurchSquare) : null;
+
+        /// <summary>#861: the church's lot standing now, or null.</summary>
+        public Lot Church()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.Church && !l.retired) return l;
+            return null;
+        }
+
+        /// <summary>#861: the church square standing now, or null.</summary>
+        public Lot ChurchSquare()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.ChurchSquare && !l.retired) return l;
+            return null;
+        }
 
         /// <summary>#862: the market plaza standing now, or null.</summary>
         public Lot Plaza()
@@ -380,6 +404,7 @@ namespace AquariumCiv.Sim.Settle
             }
             if (lot == null) return false;
             ClearWoodRound(lot);
+            if (lot.kind == LotKind.Church) EnsureChurchSquare(); // #861 (B83.0): the church's square comes with it
             if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;
@@ -817,7 +842,7 @@ namespace AquariumCiv.Sim.Settle
         static float WoodMarginOf(LotKind k)
         {
             float m = Encyclopedia.Of(k).woodMargin;
-            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza ? GatherWoodMargin : 0f; // #862: the plaza too
+            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza || k == LotKind.ChurchSquare ? GatherWoodMargin : 0f; // #862: the plaza too; #861 the church square
         }
 
         /// <summary>#865: once a year, trees grown on a kept-off cell before the rule (an old box) are cleared, as at a church's raising.</summary>

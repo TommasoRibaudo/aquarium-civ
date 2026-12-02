@@ -33,7 +33,7 @@ namespace AquariumCiv.Life
             var sc = new Scene { day = d.day, a = e.notableId, b = e.otherNotableId, chronicleId = e.id, aPartner = -1, aFriend = -1, aParent = -1 };
             switch (e.kind)
             {
-                case "wedding": sc.kind = SceneKind.Wedding; sc.start = 16f; sc.end = 19f; sc.place = churchB != null ? PlaceOf(churchB) : gather; break;
+                case "wedding": sc.kind = SceneKind.Wedding; sc.start = 16f; sc.end = 19f; sc.place = churchB != null ? (HasChurchSquare ? ChurchSquarePlace : PlaceOf(churchB)) : gather; break; // #861: on the church square in a town
                 case "birth":
                 {
                     var child = Alive(e.notableId);
@@ -294,7 +294,7 @@ namespace AquariumCiv.Life
 
         Place DefaultScenePlace(SceneKind kind, int a, int b) => kind switch
         {
-            SceneKind.Wedding => churchB != null ? PlaceOf(churchB) : gather,
+            SceneKind.Wedding => churchB != null ? (HasChurchSquare ? ChurchSquarePlace : PlaceOf(churchB)) : gather, // #861
             SceneKind.Mourning => remembering,
             SceneKind.Reconcile => fire,
             SceneKind.Lost => Place.Land(PlaceKind.Hill),

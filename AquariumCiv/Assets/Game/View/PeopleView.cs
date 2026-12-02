@@ -1452,9 +1452,13 @@ namespace AquariumCiv.View
                 case PlaceKind.Green:
                 case PlaceKind.Remembering:
                 case PlaceKind.Market:
+                case PlaceKind.ChurchSquare: // #861: the church square, a ring on its middle
                 {
                     // A ring facing the middle; more people widen it a little.
                     float r = a.place.kind switch { PlaceKind.Fire => 0.3f, PlaceKind.Remembering => 0.2f, _ => 0.36f } + Mathf.Max(0, count - 8) * 0.015f;
+                    // #861 (B83.0): the green's grass edge, round the town's paving (some warm evenings the small groups sit there)
+                    if (a.place.kind == PlaceKind.Green && a.place.index == AquariumCiv.Life.LifePlanner.GrassEdgeIndex && plannerSim != null)
+                        r = AquariumCiv.Sim.TownSquare.EdgeR(plannerSim.State.population) + Mathf.Max(0, count - 12) * 0.01f;
                     float ang = h + a.slot * Mathf.PI * 2f / Mathf.Max(count, 8); // fixed spacing up to 8, so arrivals don't shift the ring
                     face = spot;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;

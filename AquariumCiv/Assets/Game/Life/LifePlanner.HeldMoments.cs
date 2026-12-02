@@ -157,7 +157,10 @@ namespace AquariumCiv.Life
             if (m == null) return NoHeld("no moment");
             Sync();
             EnsureDay(at.day);
-            var place = m.kind switch
+            // #861 (B83.c/d): in a town with a church the wedding and the feast and offering are held at the church square (the town square
+            // when none could be laid); the berrying and the woodpile keep their own ground (their end at the church's table is the view's).
+            bool atChurch = ChurchDays && (m.kind == MomentKind.Wedding || m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string rk && (rk == RitualKind.Feast || rk == RitualKind.Offering));
+            var place = atChurch ? ChurchDayPlace : m.kind switch
             {
                 MomentKind.Wedding => gather.IsNone ? fire : gather,
                 MomentKind.Newborn => GlassPlace,
@@ -165,10 +168,12 @@ namespace AquariumCiv.Life
             };
             if (place.IsNone) return NoHeld("no place to hold it");
             float fx, fz;
-            if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
+            if (atChurch) { if (!positions.TryGetPosition(place, out fx, out fz)) return NoHeld("no church square on the land"); }
+            else if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
             if (!positions.TryGetPosition(GlassPlace, out float gx, out float gz)) return NoHeld("no glass spot");
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
+            if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; } // #861
             if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string ritual) geo.spots = RitualTargets?.Invoke(sim, m, ritual) ?? new RitualSpots { ritual = ritual };
 
             var cast = new MomentCast();
