@@ -451,13 +451,17 @@ namespace AquariumCiv.View
             string skipped = ended > 0 ? $" (ended {ended} moment{(ended == 1 ? "" : "s")})" : "";
             if (!WolfNight.AtDusk(pv.ViewHour) || pv.ViewHour > 19f) { PeopleView.DebugSetHour(17.4f); skipped += " (skipped to dusk)"; }
             if (!sim.WhiteWolfSpot(out _, out _)) return "no high ground by the den for the white wolf";
-            if (!sim.DebugWhiteWolfAgain()) return "no wolves";
+            // one white wolf waiting at a time: each press raised another, and the spare ones played later in whatever box came next
+            if (!sim.WaitingMoments().Exists(m => m.kind == MomentKind.WhiteWolf) && !sim.DebugWhiteWolfAgain()) return "no wolves";
             pv.Planner.Invalidate();
             sim.DebugMomentDueNow();
             var stage = HeldMomentStage.Instance;
             if (stage == null) return "no moment stage in the scene";
-            var started = stage.Check();
-            if (started.Count == 0) return $"the white wolf waits: {stage.LastWhy}{skipped}";
+            List<HeldMoment> started;
+            sim.DebugOnlyKind = MomentKind.WhiteWolf; // the white wolf's moment only: no Newborn (or any other waiting moment) is released by this
+            try { started = stage.Check(); }
+            finally { sim.DebugOnlyKind = null; }
+            if (started.Count == 0) return $"the white wolf waits: {(string.IsNullOrEmpty(stage.LastWhy) ? sim.MomentWaitReason() : stage.LastWhy)}{skipped}";
             var sc = StagedMoments.LastScene;
             return sc != null && sc.kind == MomentKind.WhiteWolf ? $"the white wolf on the high ground: {sc.CastCount} come out to look, {sc.plan.Duration:0} s{skipped}" : $"started: {StagedMoments.LastWhy}{skipped}";
         }

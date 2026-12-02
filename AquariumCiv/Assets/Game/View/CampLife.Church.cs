@@ -142,6 +142,23 @@ namespace AquariumCiv.View
             right = door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront;
             return true;
         }
+        /// <summary>
+        /// B83.a: where a bunting string meets the tower: on the tower's front face, at the corner on the pole's side (not its middle, so the string
+        /// never runs through the tower), and no higher than <see cref="BuntingMaxSlope"/> over the pole's top allows. With the poles at the square's
+        /// corners one can stand almost under the tower, and a string to the tower's top then ran straight up into the air (the sign-off shots).
+        /// </summary>
+        public static Vector3 BuntingAnchor(Vector3 churchAt, Quaternion churchRot, float churchD, Vector3 poleTop)
+        {
+            var local = Quaternion.Inverse(churchRot) * (poleTop - churchAt);
+            float faceZ = -churchD / 2f + ChurchDressing.TowerIn - ChurchDressing.TowerHalf;
+            var corner = new Vector3((local.x < 0f ? -1f : 1f) * ChurchDressing.TowerHalf * 0.9f, 0f, faceZ);
+            float run = new Vector2(local.x - corner.x, local.z - corner.z).magnitude;
+            corner.y = Mathf.Clamp(local.y + run * BuntingMaxSlope, local.y, ChurchDressing.TowerH - 0.04f);
+            return churchAt + churchRot * corner;
+        }
+        /// <summary>B83.a [est]: the steepest a bunting string climbs from its pole to the tower (rise over run, about 31 degrees).</summary>
+        public const float BuntingMaxSlope = 0.6f;
+
         /// <summary>B83.a [est]: how far in from the square's edges a corner pole stands (on the paving, clear of its rim).</summary>
         public const float PoleInset = 0.06f;
 
@@ -181,7 +198,6 @@ namespace AquariumCiv.View
             }
             if (PoleSpots(out var pl, out var pr))
             {
-                var tower = at + rot * new Vector3(0f, ChurchDressing.TowerH - 0.04f, -church.d / 2f + ChurchDressing.TowerIn);
                 for (int side = 0; side < 2; side++)
                 {
                     float poleUp = side == 0 ? stage.poleL : stage.poleR;
@@ -193,7 +209,10 @@ namespace AquariumCiv.View
                     int q = Mathf.Clamp(Mathf.RoundToInt(share * 10f), 1, 10);
                     int key = church.id * 1000 + side * 100 + q + (Mathf.RoundToInt(foot.x * 100f) * 7 + Mathf.RoundToInt(foot.z * 100f) * 13) * 10000;
                     if (!buntingMeshes.TryGetValue(key, out var bm) || bm == null)
-                        buntingMeshes[key] = bm = ChurchDressing.Bunting(tower, foot + new Vector3(0f, ChurchDressing.PoleH, 0f), q / 10f, side);
+                    {
+                        var top = foot + new Vector3(0f, ChurchDressing.PoleH, 0f);
+                        buntingMeshes[key] = bm = ChurchDressing.Bunting(BuntingAnchor(at, rot, church.d, top), top, q / 10f, side);
+                    }
                     P(bm, Vector3.zero, Quaternion.identity, ref used);
                 }
             }

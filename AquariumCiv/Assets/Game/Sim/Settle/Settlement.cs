@@ -265,6 +265,17 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>Debug and tests (#432): dig a channel from the pond to (x, z) as the Keeper's channel does. False when none can be dug.</summary>
         public bool DebugDigCanal(float x, float z) => DigCanal(x, z);
 
+        /// <summary>Debug (#432 "Build the weir now"): dig a channel from the pond to (x, z), and keep it only if the weir can stand on its mouth
+        /// (<see cref="CanalMouth"/>: not crossed by a path, a bank to stand on). Otherwise the dig is undone and nothing changes: false.</summary>
+        public bool DebugDigCanalWithMouth(float x, float z)
+        {
+            var before = (byte[])Map.flags.Clone();
+            if (DigCanal(x, z) && CanalMouth(out _, out _, out _, out _, out _)) return true;
+            Array.Copy(before, Map.flags, before.Length);
+            Map.RecomputeWaterDist();
+            return false;
+        }
+
         Lot Standing(LotKind k)
         {
             foreach (var l in Lots) if (l.kind == k && !l.retired) return l;

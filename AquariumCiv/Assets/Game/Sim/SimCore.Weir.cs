@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AquariumCiv.Sim.Eco;
 using AquariumCiv.Sim.Settle;
 
@@ -52,17 +53,27 @@ namespace AquariumCiv.Sim
         /// <summary>Monthly, after the pens (no dice): the weir is built once, when it is due and the canal's mouth is free.</summary>
         void WeirStep()
         {
-            if (WeirDue) BuildWeir(false);
+            MendWeirWithoutLot();
+            if (WeirDue) BuildWeir();
         }
 
-        /// <summary>Lay out and build the weir now (once). With <paramref name="force"/> it stands without a lot when no canal flows (the cheat
-        /// in a box with no canal). The lot, or null.</summary>
-        Lot BuildWeir(bool force)
+        /// <summary>A weir never stands without its lot where lots are laid: a save marked "standing" with no weir lot (the cheat before the
+        /// sign-off fix, 2026-12-02) gets its lot on the canal's mouth now, or is not standing after all (built again when it is due).</summary>
+        void MendWeirWithoutLot()
+        {
+            var e = State.eco;
+            if (!EcologyOn || e.weirMonth < 0 || !Config.settle || Settlement == null || Settlement.Weir() != null) return;
+            if (Settlement.AddWeirLot() == null) { e.weirMonth = -1; e.weirBuiltSeen = false; }
+        }
+
+        /// <summary>Lay out and build the weir now (once). Where lots are laid it needs its lot on the canal's mouth: none, nothing is built
+        /// (null). With settling off (sim-only boxes) there are no lots and it stands without one.</summary>
+        Lot BuildWeir()
         {
             var e = State.eco;
             if (e.weirMonth >= 0) return Settlement?.Weir();
             Lot lot = Config.settle && Settlement != null ? Settlement.Weir() ?? Settlement.AddWeirLot() : null;
-            if (lot == null && !force) return null;
+            if (lot == null && Config.settle && Settlement != null) return null;
             e.weirMonth = State.month; e.weirBuiltSeen = false;
             var keeper = PenKeeper();
             string who = keeper != null ? keeper.name : "The people";
@@ -114,32 +125,50 @@ namespace AquariumCiv.Sim
         public string DebugWeirNow()
         {
             if (!EcologyOn) return "the ecology is off";
+            MendWeirWithoutLot();
             if (WeirStands) { State.eco.weirBuiltSeen = false; return "the weir stands already (its build plays again)"; }
+            bool lots = Config.settle && Settlement != null;
+            string pre = "";
+            if (EcoPondCells == 0)
+            {   // no pond to dig a canal from (a dry staged box, seed 4242's village): the water first, as "Water breaks now" does
+                DebugSetTable(EcoFloodLine);
+                int n = 0;
+                while (EcoPondCells == 0 && n < 4) { DebugSkipSeasons(1); n++; }
+                if (EcoPondCells == 0) return "no weir: no pond, and no water after 4 seasons";
+                pre = $"the water raised ({n} season{(n == 1 ? "" : "s")}, {EcoPondCells} pond cells), ";
+            }
+            // its preconditions first, and nothing set if they can't be met: never a weir "standing" with no lot (the sign-off shots, seed 4242)
+            string dug = "";
+            if (lots && !CanalFlows) { if (!DebugDigCanalFromPond()) return pre + "no weir: no canal could be dug from the pond with a free mouth (nothing else changed)"; dug = "a canal dug from the pond, "; }
             if (EcoFish == 0 && DebugPlaceNearCamp(LifeSpecies.Fish) < 0) return "no fish, and no water to place them";
             State.eco.fish = Math.Max(State.eco.fish, (int)EcoModel.Floor(LifeSpecies.Fish) + WeirFishMax + 2);
-            string dug = "";
-            if (Config.settle && Settlement != null && !CanalFlows) dug = DebugDigCanalFromPond() ? "a canal dug from the pond, " : "no canal could be dug, ";
-            var lot = BuildWeir(true);
-            return dug + (lot != null ? $"the weir at ({lot.x:0.00}, {lot.z:0.00}), the bank at ({lot.doorX:0.00}, {lot.doorZ:0.00})" : "the weir (no canal mouth for its lot)");
+            var lot = BuildWeir();
+            if (lot == null && lots) return pre + dug + "no weir: no canal mouth for its lot";
+            return pre + dug + (lot != null ? $"the weir at ({lot.x:0.00}, {lot.z:0.00}), the bank at ({lot.doorX:0.00}, {lot.doorZ:0.00})" : "the weir (no lots in this box)");
         }
 
-        /// <summary>Debug: dig a short canal out of the pond toward the green (a dry free cell about 0.5 u from the water, nearest the green).</summary>
+        /// <summary>Debug: dig a short canal out of the pond, toward a dry free cell 0.35 to 0.9 u from the water, the nearest the green first
+        /// (off its middle), until one gives a mouth the weir can stand on (<see cref="Settlement.DebugDigCanalWithMouth"/>; a failed dig is
+        /// undone). False when none does.</summary>
         public bool DebugDigCanalFromPond()
         {
             var st = Settlement; var map = st.Map;
-            int best = -1; float bd = float.MaxValue;
+            var cands = new List<(float d, int c)>();
             for (int c = 0; c < SiteMap.N; c++)
             {
                 int i = SiteMap.I(c), j = SiteMap.J(c);
                 if (i < 4 || j < 4 || i >= SiteMap.NX - 4 || j >= SiteMap.NZ - 4) continue;
                 if (map.Water(c) || map.lot[c] != 0 || map.Green(c) || map.Laid(c)) continue;
                 float wd = map.waterDist[c];
-                if (wd < 0.45f || wd > 0.65f) continue;
+                if (wd < 0.35f || wd > 0.9f) continue;
                 float d = Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), map.greenX, map.greenZ);
                 if (d < 0.6f) continue; // off the green's middle
-                if (d < bd) { bd = d; best = c; }
+                cands.Add((d + MathF.Abs(wd - 0.55f), c));
             }
-            return best >= 0 && st.DebugDigCanal(SiteMap.CXc(best), SiteMap.CZc(best)) && CanalFlows;
+            cands.Sort((a, b) => a.d.CompareTo(b.d));
+            for (int k = 0; k < cands.Count && k < 60; k += k < 10 ? 1 : 3)
+                if (st.DebugDigCanalWithMouth(SiteMap.CXc(cands[k].c), SiteMap.CZc(cands[k].c))) return CanalFlows;
+            return false;
         }
 
         /// <summary>Debug ("Weir lift now"): forget today's lift so it can be lifted again now.</summary>

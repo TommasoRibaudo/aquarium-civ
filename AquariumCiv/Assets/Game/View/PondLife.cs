@@ -164,7 +164,7 @@ namespace AquariumCiv.View
             var pvNow = PeopleView.Find();
             ArrowsWhite = sim != null && pvNow != null && DuckBeats.ArrowsWhite(sim.ArrowsFletchedMonth, pvNow.Now.day); // #428 (B15.b)
             if (sim == null || !sim.EcologyOn || box == null || box.Root == null || box.layout.eco.pondCells <= 0) { HideAll(); return; }
-            if (rootSeen != box.Root) { holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); ducklings.Clear(); trail.Clear(); rootSeen = box.Root; poolKey = int.MinValue; }
+            DropStalePool();
             var eco = box.layout.eco;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             EnsurePool();
@@ -198,6 +198,18 @@ namespace AquariumCiv.View
             UpdateFrogs(eco, wantF, night, dt);
             UpdateDucks(eco, wantD, dt);
             UpdateDucklings(eco, away || !ReplayGate.Shows(-1) ? 0 : sim.EcoDucklings, dt); // #428 (B15.c)
+        }
+
+        /// <summary>
+        /// The pools hang under the box's root: a rebuilt box (a staged camp, a jump) destroys them before this Update sees the new root, and
+        /// a splash from FishingView in that frame must not touch a destroyed frog (MissingReferenceException in Startle). Drops them at once.
+        /// </summary>
+        void DropStalePool()
+        {
+            bool gone = box == null || rootSeen != box.Root || (frogs.Count + ducks.Count > 0 && holder == null);
+            if (!gone) return;
+            holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); ducklings.Clear(); trail.Clear(); poolKey = int.MinValue;
+            rootSeen = box != null ? box.Root : null;
         }
 
         void HideAll()
@@ -412,6 +424,7 @@ namespace AquariumCiv.View
         public int Startle(Vector3 world, float radius = StartleRadius)
         {
             if (box == null || box.Root == null || !isActiveAndEnabled) return 0;
+            DropStalePool();
             var eco = box.layout.eco;
             if (eco.pondCells <= 0) return 0;
             var l = box.Root.InverseTransformPoint(world);

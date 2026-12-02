@@ -108,10 +108,11 @@ namespace AquariumCiv.View
                 case CampUse.WeirBuild:
                 {
                     string made = sim.DebugWeirNow(); RefreshBox(); planner.Invalidate();
+                    if (sim.Settlement.Weir() == null) return made; // refused: say why (it used to read "'Build the weir now' first")
                     return TryWeirBuild(acts, time, true) ?? "the weir's stakes driven in across the canal (B19): " + made;
                 }
                 case CampUse.WeirLift:
-                    if (!sim.WeirStands) { sim.DebugWeirNow(); planner.Invalidate(); }
+                    if (!sim.WeirStands) { string made = sim.DebugWeirNow(); RefreshBox(); planner.Invalidate(); if (sim.Settlement.Weir() == null) return made; }
                     if (!sim.WeirBuildSeen) { sim.AckWeirBuild(); RefreshBox(); }
                     sim.DebugWeirLiftAgain();
                     return TryWeirLift(acts, time, true) ?? $"the morning lift (B19): {(LastWeirCatch > 0 ? LastWeirCatch + " fish" : "empty")}";

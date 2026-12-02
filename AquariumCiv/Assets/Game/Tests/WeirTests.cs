@@ -178,13 +178,36 @@ namespace AquariumCiv.Tests
             string r = sim.DebugWeirNow();
             TestContext.WriteLine(r);
             Assert.IsTrue(sim.WeirStands, r);
-            Assert.IsTrue(sim.CanalFlows || sim.Settlement.Weir() == null, "a canal dug for it");
+            Assert.IsTrue(sim.CanalFlows, "a canal dug for it");
+            Assert.IsNotNull(sim.Settlement.Weir(), "standing on its lot");
             Assert.Greater(sim.EcoFish, (int)EcoModel.Floor(LifeSpecies.Fish), "fish to catch");
             Assert.IsFalse(sim.WeirBuildSeen, "its build plays");
             sim.AckWeirBuild();
             sim.DebugWeirNow();
             Assert.AreEqual(1, sim.State.chronicle.Count(c => c.kind == "weir"), "still once");
             Assert.IsFalse(sim.WeirBuildSeen, "the cheat replays the build");
+        }
+
+        /// <summary>The sign-off shots (2026-12-02): on seed 4242 the cheat dug no canal yet marked the weir standing with no lot, so the
+        /// build and lift scenes could never be reached. Now it stands on its lot or, refusing, leaves nothing set.</summary>
+        [TestCase(4242), TestCase(1234), TestCase(11), TestCase(3)]
+        public void TheCheat_NeverLeavesAWeirWithoutItsLot(int seed)
+        {
+            var sim = Box(seed, false, false);
+            string r = sim.DebugWeirNow();
+            TestContext.WriteLine($"seed {seed}: {r}");
+            if (sim.WeirStands) Assert.IsNotNull(sim.Settlement.Weir(), $"seed {seed}: standing, so on its lot ({r})");
+            else Assert.AreEqual(0, sim.State.chronicle.Count(c => c.kind == "weir"), $"seed {seed}: refused, nothing told ({r})");
+        }
+
+        [Test]
+        public void AWeirMarkedStandingWithNoLot_IsMendedOrUnset()
+        {
+            var sim = Box(7, true, false);
+            Assume.That(sim.CanalFlows, Is.False);
+            sim.State.eco.weirMonth = sim.State.month; // an old save from the cheat before the fix
+            Months(sim, 1);
+            Assert.IsTrue(!sim.WeirStands || sim.Settlement.Weir() != null, "no weir without its lot");
         }
     }
 }

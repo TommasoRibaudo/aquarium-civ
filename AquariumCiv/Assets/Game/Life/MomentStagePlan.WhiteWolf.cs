@@ -13,6 +13,8 @@ namespace AquariumCiv.Life
         /// <summary>The watchers' rows: across the way to the high ground, this far apart; the kids' row this far ahead of the grown-ups'; the
         /// rows' middle this far out from the fire toward the wolf (at most a third of the way) [est].</summary>
         public const float WatchGap = 0.13f, KidRowAhead = 0.12f, WatchFromFire = 0.35f;
+        /// <summary>No watcher's spot nearer the fire's middle than this (the fire's ring, as the rituals' <see cref="FireClear"/>).</summary>
+        public const float WatchFireClear = 0.32f;
         /// <summary>The kid stands this far beside the grown-up before the lift; on the back it is this far behind their middle.</summary>
         public const float LiftBeside = 0.09f, RideBehind = 0.03f;
 
@@ -41,13 +43,39 @@ namespace AquariumCiv.Life
             if (ul < 1e-3f) { ux = Gx; uz = Gz; ul = 1f; }
             ux /= ul; uz /= ul;
             float px = -uz, pz = ux;
-            float from = Math.Min(WatchFromFire, ul * 0.35f);
+            float from = Math.Max(WatchFireClear, Math.Min(WatchFromFire, ul * 0.35f));
             float cx = fx + ux * from, cz = fz + uz * from;
             centreX = cx; centreZ = cz;
 
             var grown = all.FindAll(p => !p.kid);
             var kids = all.FindAll(p => p.kid);
-            (float x, float z) Row(int i, int n, float ahead) { float o = (i - (n - 1) * 0.5f) * WatchGap; float x = cx + px * o + ux * ahead, z = cz + pz * o + uz * ahead; ClampIn(ref x, ref z, 0.12f); return (x, z); }
+            // the rows' spots, from the middle outward: never on a building's footprint or in the fire's ring, a row's gap from every other
+            // (sign-off shots 2026-12-02: a straight 16-wide row ran through the houses round a village green, and a near ridge put it in
+            // the fire, where the view's push-out stacked several on one point); whoever gets no spot stays home
+            var taken = new List<(float x, float z)>();
+            List<(float x, float z)> Slots(int n, float ahead)
+            {
+                var r = new List<(float x, float z)>();
+                for (int k = 0; r.Count < n && k < 6 * n + 12; k++)
+                {
+                    int sgn = (k & 1) == 1 ? 1 : -1;
+                    float o = (k + 1) / 2 * sgn * WatchGap;
+                    float x = cx + px * o + ux * ahead, z = cz + pz * o + uz * ahead;
+                    ClampIn(ref x, ref z, 0.12f);
+                    if (geo.blocked != null && geo.blocked(x, z)) continue;
+                    if (Dist(x, z, fx, fz) < WatchFireClear) continue;
+                    if (taken.Exists(q => Dist(q.x, q.z, x, z) < WatchGap * 0.9f)) continue;
+                    r.Add((x, z)); taken.Add((x, z));
+                }
+                return r;
+            }
+            var grownAt = Slots(grown.Count, 0f);
+            if (grownAt.Count < grown.Count) grown.RemoveRange(grownAt.Count, grown.Count - grownAt.Count);
+            var kidsAt = Slots(kids.Count, KidRowAhead);
+            // the lift's kid takes no row spot (beside its grown-up), so the last kid's spot is spare when one is lifted
+            if (kidsAt.Count < kids.Count - (grown.Count > 0 && kids.Count > 0 ? 1 : 0)) kids.RemoveRange(kidsAt.Count + (grown.Count > 0 ? 1 : 0), kids.Count - kidsAt.Count - (grown.Count > 0 ? 1 : 0));
+            if (grown.Count + kids.Count == 0) return Fail("no open ground between the fire and the high ground");
+            all = new List<MomentPerson>(grown); all.AddRange(kids);
 
             // the lift: the first kid and the grown-up nearest it; the kid stands beside them, not in the kids' row
             MomentPerson? liftK = null, liftG = null;
@@ -70,7 +98,7 @@ namespace AquariumCiv.Life
             {
                 var g = grown[i];
                 var m = Add(g, c.hasOfficiant && g.key == c.officiant.key ? MomentRole.Leader : MomentRole.Guest);
-                var (x, z) = Row(i, grown.Count, 0f);
+                var (x, z) = grownAt[i];
                 Put(m, Facing(Travel(m, GoAt(m.key, 0f, 1.5f), tH, x, z), geo.ridgeX, geo.ridgeZ));
                 if (liftG.HasValue && g.key == liftG.Value.key)
                 {
@@ -98,7 +126,7 @@ namespace AquariumCiv.Life
             for (int i = 0; i < kids.Count; i++)
             {
                 var m = Add(kids[i], MomentRole.Kid);
-                var (x, z) = Row(i, kids.Count, KidRowAhead);
+                var (x, z) = kidsAt[i];
                 Put(m, Facing(Travel(m, GoAt(m.key, 0f, 1.5f), tH, x, z), geo.ridgeX, geo.ridgeZ));
                 var still = Facing(Here(m, StageBeat.Stand, ActivityKind.Watch, tH, tEnd), geo.ridgeX, geo.ridgeZ); still.endBeat = true;
                 Put(m, still);

@@ -206,6 +206,35 @@ namespace AquariumCiv.Life.Tests
             Assert.IsTrue(carrier.steps.Exists(s => s.beat == StageBeat.PiggyLift));
         }
 
+        /// <summary>Sign-off shots 2026-12-02 (village, seed 4242): the watchers' straight rows ran through a house beside the green's fire,
+        /// and a near ridge put the rows in the fire, where the view's push-out stacked them on one point. Every spot is now off the
+        /// buildings, out of the fire's ring and a row's gap from the others, with a house across the rows and the ridge close.</summary>
+        [Test]
+        public void TheWhiteWolfScene_RowsKeepOffHousesAndTheFire_AndApart()
+        {
+            var cast = new MomentCast();
+            for (int i = 0; i < 9; i++) cast.grown.Add(MomentPerson.Of(10 + i, false, -0.3f + 0.1f * i, -0.2f, 2f));
+            for (int i = 0; i < 6; i++) cast.kids.Add(MomentPerson.Of(30 + i, true, 0.1f * i, 0.3f, 2f));
+            var geo = new MomentGeometry { fireX = 0f, fireZ = 0f, glassX = 0f, glassZ = -1.2f, nx = 0f, nz = -1f, halfX = 3f, halfZ = 1.8f, centreZ = 0f };
+            geo.hasRidge = true; geo.ridgeX = 0f; geo.ridgeZ = 0.6f; // close: the rows' middle would be 0.21 from the fire
+            geo.blocked = (x, z) => x > 0.25f && x < 0.75f && z > -0.1f && z < 0.6f; // a house just right of the fire, across the rows
+            var plan = MomentStagePlan.Build(MomentKind.WhiteWolf, cast, geo, 4411);
+            Assert.IsNotNull(plan, MomentStagePlan.LastWhyNot);
+            Assert.GreaterOrEqual(plan.members.Count, 8, "most still come out");
+            var ends = new List<(int key, float x, float z)>();
+            foreach (var m in plan.members)
+            {
+                if (m.key == plan.liftKid) continue; // on a back
+                var last = m.steps[m.steps.Count - 1];
+                Assert.IsFalse(geo.blocked(last.x1, last.z1), $"{m.key} stands inside the house at ({last.x1:0.00},{last.z1:0.00})");
+                Assert.GreaterOrEqual(Terrain.Dist(last.x1, last.z1, 0f, 0f), 0.3f, $"{m.key} stands in the fire");
+                ends.Add((m.key, last.x1, last.z1));
+            }
+            for (int i = 0; i < ends.Count; i++)
+                for (int j = i + 1; j < ends.Count; j++)
+                    Assert.GreaterOrEqual(Terrain.Dist(ends[i].x, ends[i].z, ends[j].x, ends[j].z), 0.1f, $"{ends[i].key} and {ends[j].key} on one spot");
+        }
+
         [Test]
         public void TheWhiteWolfScene_NeedsItsHighGround()
         {
