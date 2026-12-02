@@ -104,7 +104,7 @@ namespace AquariumCiv.View
                 foreach (var kv in TreeSpots)
                 {
                     bool keepers = kv.Key == ec.treeCell && ec.treeStage >= 4;
-                    if (!keepers && (kv.Key < 0 || kv.Key >= ec.cover.Length || ec.cover[kv.Key] != EcoLayer.Tree)) gone.Add(kv.Key);
+                    if (!keepers && (kv.Key == ec.denCell || kv.Key < 0 || kv.Key >= ec.cover.Length || ec.cover[kv.Key] != EcoLayer.Tree)) gone.Add(kv.Key);
                 }
                 foreach (int c in gone) TreeSpots.Remove(c);
             }
@@ -192,6 +192,7 @@ namespace AquariumCiv.View
                         // A grown crown is two cells across: one per 2 × 2 block, plus a few in between for an uneven edge.
                         bool grown = cv == EcoLayer.Tree;
                         if (grown && ((i | j) & 1) != 0 && H(c, 3) > 0.15f) continue;
+                        if (grown && c == ec.denCell) continue; // #883: the den is a clearing: the pair lies there, not under a crown
                         if (!grown && H(c, 3) > 0.8f) continue; // #569: a young tree was drawn on 45% of its cells, so a misted half's saplings did not read
                         float s = grown ? Mathf.Lerp(0.75f, 1.15f, H(c, 4)) : Mathf.Lerp(0.42f, 0.58f, H(c, 4));
                         if (!Free(p, 0.12f * s, near)) continue;

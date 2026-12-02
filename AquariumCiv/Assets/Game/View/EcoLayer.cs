@@ -26,6 +26,8 @@ namespace AquariumCiv.View
         public float tableY, floodY;
         /// <summary>The Keeper's tree: its cell (-1 = not planted), stage 0–4 and the need it shows (0 none, 1 water, 2 light, 3 weeds).</summary>
         public int treeCell = -1, treeStage, treeNeed;
+        /// <summary>#883: the wolves' den cell (-1 none): a clearing at the wood's edge, no grown tree drawn on it (the pair lies there).</summary>
+        public int denCell = -1;
         public float humidity, droplets;
         /// <summary>#287: while the time-lapse blends two years, each cell's greenness already lerped (null live = Greenness of the cover).</summary>
         [NonSerialized] public float[] greenMix;

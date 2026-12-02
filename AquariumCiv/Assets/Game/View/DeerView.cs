@@ -353,6 +353,7 @@ namespace AquariumCiv.View
                 float step = Mathf.Min(dist, Mathf.Max(speed, day.act == DeerAct.Walk ? DeerHerd.WalkSpeed * 1.2f : speed) * dt);
                 at2 += dv / dist * step;
                 { float sx = at2.x, sz = at2.y; Field.Steer(s.cur.x, s.cur.z, ref sx, ref sz, s.id); at2 = new Vector2(sx, sz); } // #699: round the fire and the tents
+                { float cx = at2.x, cz = at2.y; if (TreeCrowns.Push(box, sim, ref cx, ref cz, 0.005f)) at2 = new Vector2(cx, cz); } // #883: the walk slides round a crown's edge, not under it
                 float want = Mathf.Atan2(dv.x, dv.y) * Mathf.Rad2Deg;
                 s.yaw = Mathf.MoveTowardsAngle(s.yaw, want, (bolting ? 540f : 200f) * dt);
             }

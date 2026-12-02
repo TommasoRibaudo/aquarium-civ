@@ -120,6 +120,7 @@ namespace AquariumCiv.View
             e.droplets = sim.EcoDroplets;
             var t = sim.EcoTree;
             e.treeCell = t.planted ? t.cell : -1;
+            e.denCell = sim.WolfDen; // #883
             e.treeStage = t.stage;
             // One need at a time (keepers-hands §4): thirst first, then weeds, then light.
             e.treeNeed = !t.planted ? 0 : t.water < 0.35f ? 1 : t.weeds > 0.5f ? 3 : t.light < 0.6f ? 2 : 0;

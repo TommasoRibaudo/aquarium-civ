@@ -88,6 +88,7 @@ namespace AquariumCiv.View
             foreach (var kv in buyNext)
             {
                 if (byKey.ContainsKey(kv.Key)) continue;
+                if (ThingBusy(ThingStallBase + kv.Value % stalls.Count)) continue; // #885: one buyer at a stall at a time (two stood on one spot); this one waits its turn
                 done.Add(kv.Key);
                 if (!(At(kv.Key) is Vector2 p)) continue;
                 var (counter, front) = stalls[kv.Value % stalls.Count];

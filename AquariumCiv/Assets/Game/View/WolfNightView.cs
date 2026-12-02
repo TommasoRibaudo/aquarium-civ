@@ -268,7 +268,7 @@ namespace AquariumCiv.View
             long night = hour < WolfPack.NightTo ? pv.Now.day - 1 : pv.Now.day;
             if (stickT0 >= 0f) { StepStick(pv, wv); return; }
             int n = wv.WatchersNow(watchBuf);
-            if (n == 0) { eyesSince = -1f; return; }
+            if (n == 0) { eyesSince = -1f; if (eyesForced) LastWhy = $"eyes at the fire: no wolf watching yet (acts {wv.LastActs})"; return; }
             if (eyesSince < 0f) eyesSince = Now;
             if (WolfView.LentId >= 0 && (pv.Camp == null || pv.Camp.WolfAnsweredNow())) { LastWhy = $"eyes at the fire: wolf {WolfView.LentId} is in a camp scene (#694)"; return; } // CampLife's guard or drive-off has a wolf now (#694)
             if (!eyesForced && stickNight == night) return;

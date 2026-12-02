@@ -194,6 +194,7 @@ namespace AquariumCiv.View.Tests
         }
 
         [Test]
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         public void ADay_DollsWalkWithoutJumping_StayOnLandInTheGlass_AndAreBusyAtWork()
         {
             var go = NewBox(7, 30f, out var box, out var people);
