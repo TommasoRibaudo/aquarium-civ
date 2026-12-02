@@ -93,6 +93,11 @@ namespace AquariumCiv.Sim.Settle
                 PlazaCandidates(lw, ld, into);
                 return;
             }
+            if (site.kind == LotKind.DuckPen || site.kind == LotKind.FishPond)
+            {
+                PenCandidates(lw, ld, into);
+                return;
+            }
             if (site.kind == LotKind.Shop)
             {
                 // Market stalls harden into shops (research 08 §1.2). #862 (B84.0): round the market plaza, facing it; the green's rim
@@ -311,6 +316,44 @@ namespace AquariumCiv.Sim.Settle
             }
         }
 
+        /// <summary>#431 (B18): spots for the duck pen and the fish pond: on the shore's rim, the first dry cells above the flood line next to
+        /// the ground the water can reach (or next to the water itself: the pond with the ecology off, a canal), pushed back from the rim by
+        /// 0 to 0.1 u. Each spot twice: its front (the pen's gate, the pool's cut) toward the water (source 13, preferred: the ducks waddle
+        /// straight out) and toward the land (source 14). Check keeps every cell off the flood line ("flood") and the water.</summary>
+        void PenCandidates(float lw, float ld, List<Candidate> into)
+        {
+            var map = w.Map;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                if (Shore(map, c) || map.lot[c] != 0) continue;
+                int i = SiteMap.I(c), j = SiteMap.J(c);
+                float ax = 0, az = 0;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int ni = i + di, nj = j + dj;
+                        if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
+                        if (Shore(map, SiteMap.Index(ni, nj))) { ax -= di; az -= dj; }
+                    }
+                float len = MathF.Sqrt(ax * ax + az * az);
+                if (len < 0.5f) continue;
+                ax /= len; az /= len; // away from the water
+                for (float back = 0f; back <= 0.101f; back += 0.05f)
+                {
+                    float cx = SiteMap.CXc(c) + ax * (ld / 2f - 0.04f + back), cz = SiteMap.CZc(c) + az * (ld / 2f - 0.04f + back);
+                    into.Add(new Candidate { x = cx, z = cz, yaw = MathF.Atan2(ax, az) * (180f / MathF.PI), w = lw, d = ld, source = 13 });
+                    into.Add(new Candidate { x = cx, z = cz, yaw = MathF.Atan2(-ax, -az) * (180f / MathF.PI), w = lw, d = ld, source = 14 });
+                }
+            }
+        }
+
+        /// <summary>#431: ground the water has or can reach: water (the pond, a canal) or below the ecology's flood line (not the thicket's
+        /// reserve, which is no shore).</summary>
+        static bool Shore(SiteMap map, int c) => map.Water(c) || (map.noBuild != null && map.noBuild[c]);
+
+        /// <summary>#431 [est]: a pen whose gate faces the water scores this much more than one whose gate faces the land.</summary>
+        public const float PenGateToWater = 0.5f;
+
         /// <summary>#862 [est]: how far from the hall's door the plaza looks for free ground, and the smaller plaza's share of the full size.</summary>
         public const float PlazaSearch = 1.4f, PlazaSmall = 0.85f;
         /// <summary>#862 [est]: the plaza's centre keeps at least this much farther from the green's middle than the hall's.</summary>
@@ -391,6 +434,7 @@ namespace AquariumCiv.Sim.Settle
                 sum += spec.w[t] * TermValue((Term)t, w, site.kind, spec, nudge, c.x, c.z, c.yaw, c.w, c.d, c.door, reachField);
             }
             if (nudge == null) sum -= KeepClear(w, c.x, c.z);
+            if (c.source == 13) sum += PenGateToWater; // #431: the pen's gate toward the water
             c.score = sum;
         }
 

@@ -158,6 +158,13 @@ namespace AquariumCiv.Sim.Eco
         public bool duckPen;
         public int penDucks, penGuard;
         public long penCircledMonth = -1;
+        /// <summary>#431 (B18) the village's tame places, at most two (SimCore.Pens.cs): the month the duck pen and the fish pond were built (-1
+        /// not yet; the pen's flag is <see cref="duckPen"/> above), the fish in the fish pond, the notable who keeps them (-1: anyone), the
+        /// pen's eggs and the pond's fish the people took, the last view day of each (one a day), the build scenes the view has played (bit 1
+        /// the pen's, bit 2 the pond's: each once), and the month a pen that found no ground tries again. An old save has none: no pens.</summary>
+        public bool fishPond;
+        public long duckPenMonth = -1, fishPondMonth = -1, penEggDay = -1, pondScoopDay = -1, penRetryMonth = -1;
+        public int pondFish, penKeeper = -1, penEggsTaken, pondFishScooped, pensBuiltSeen;
 
         /// <summary>#438 the dogs (spec §5.7): the lost pup (the spring it was found and by which child; -1 none waiting; the next spring it
         /// can be found again after "leave it"; how many times it was asked), every dog that ever lived (gone ones keep their

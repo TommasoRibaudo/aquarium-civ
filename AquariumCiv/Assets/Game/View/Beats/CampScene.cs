@@ -345,6 +345,11 @@ namespace AquariumCiv.View
         StallTag,
         /// <summary>B84.e: two kids crawl under a stall's counter and giggle (B54.s's under-the-table).</summary>
         StallUnder,
+        // #431 the duck pen and the fish pond (View/Beats/PenScenes.cs, View/CampLife.Pens.cs). Appended: keep these last.
+        /// <summary>B18.a: 2-3 villagers drive the pen's stakes and weave branches between them; the gate.</summary>
+        PenBuild,
+        /// <summary>B18.b: the fish pond dug with the stick, its cut closed with stones, the fish carried over in a basket.</summary>
+        PondDig,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

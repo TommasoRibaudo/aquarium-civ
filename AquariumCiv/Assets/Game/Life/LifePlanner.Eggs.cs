@@ -54,6 +54,9 @@ namespace AquariumCiv.Life
             if (drop != null) foreach (var k in drop) eggDays.Remove(k);
             list = new List<EggPlan>();
             eggDays[day] = list;
+            // #431 (B18.a): once the duck pen stands the eggs come from the pen (the keeper's round, LifePlanner.Pens.cs): nobody wades to the
+            // wild nests, so #428's egg run (staged on this gather) never plays again
+            if (sim.DuckPenStands) return list;
             if (LifeClock.IsRestDay(day) || dayInfo.weather == Weather.Storm || sim.EggSurplus <= 0 || !sim.OpenWater) return list;
             if (R(0, day, 440) >= EggDayChance) return list;
             var plan = MakeEggGather(day, EggFrom + EggSpread * R(0, day, 441));
@@ -112,7 +115,7 @@ namespace AquariumCiv.Life
         {
             plan = null;
             Sync();
-            if (sim == null || !sim.EcologyOn || sim.EcoDucks == 0 || !sim.OpenWater) return false;
+            if (sim == null || !sim.EcologyOn || sim.EcoDucks == 0 || !sim.OpenWater || sim.DuckPenStands) return false; // #431: the pen's eggs, not the reeds'
             EnsureDay(now.day);
             var list = EggGathersOf(now.day);
             if (ReferenceEquals(list, NoEggs)) { list = new List<EggPlan>(); eggDays[now.day] = list; }

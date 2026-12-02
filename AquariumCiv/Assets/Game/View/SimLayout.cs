@@ -381,6 +381,12 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
+                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene has played (CampLife.Pens), then the weave
+                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0 : 1;
+                        break;
+                    case LotKind.FishPond: // #431 (B18.b): the hole only until the dig's scene has played, then the water and the stones
+                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : 1;
+                        break;
                     case LotKind.Plaza: // #862 (B84.0): packed earth, a cobbled middle, the stalls round three sides facing in
                     {
                         if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town

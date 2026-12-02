@@ -142,6 +142,26 @@ namespace AquariumCiv.Sim.Settle
         /// the green's rim and the planner shops there).</summary>
         public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
 
+        /// <summary>#431: the duck pen's lot standing now, or null. Its gate is the lot's door (<see cref="Lot.doorX"/>, <see cref="Lot.doorZ"/>, toward
+        /// the water when the shore allows), the stake ring is <see cref="PenRingRadius"/> round its middle (#446 builds the wolves' night on it).</summary>
+        public Lot DuckPen() => Standing(LotKind.DuckPen);
+        /// <summary>#431: the fish pond's lot standing now, or null (its front, the closed cut, faces the water when the shore allows).</summary>
+        public Lot FishPondLot() => Standing(LotKind.FishPond);
+        /// <summary>#431 (B18.a): the stake ring's radius round the pen's middle.</summary>
+        public const float PenRingRadius = Encyclopedia.PenRing * 0.5f;
+        /// <summary>#431: the pen's gate, just inside the ring on the lot's front side (where the kid herds the ducks through).</summary>
+        public static void PenGate(Lot pen, out float x, out float z)
+        {
+            pen.Front(out float fx, out float fz);
+            x = pen.x + fx * PenRingRadius; z = pen.z + fz * PenRingRadius;
+        }
+
+        Lot Standing(LotKind k)
+        {
+            foreach (var l in Lots) if (l.kind == k && !l.retired) return l;
+            return null;
+        }
+
         /// <summary>#862: the market plaza standing now, or null.</summary>
         public Lot Plaza()
         {

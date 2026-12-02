@@ -45,6 +45,13 @@ namespace AquariumCiv.Sim.Settle
         /// from the green's middle its centre keeps (off the green, near the town's centre).</summary>
         public const float PlazaW = 0.72f, PlazaD = 0.62f, PlazaMaxSlope = 0.3f, PlazaGreenMin = 0.6f, PlazaGreenMax = 1.4f;
 
+        /// <summary>#431 (B18.a) [est]: the duck pen's lot (square): the stake ring is <see cref="PenRing"/> across (0.4 u, the spec), with a
+        /// little room round it for the weave and the gate's swing.</summary>
+        public const float PenLot = 0.5f, PenRing = 0.4f;
+        /// <summary>#431 (B18.b) [est]: the fish pond's lot (across its front toward the water, back from it): a pool about 0.3 x 0.24 u with
+        /// its stone rim.</summary>
+        public const float FishPondW = 0.4f, FishPondD = 0.34f;
+
         public static KindSpec Of(LotKind k) => Specs[(int)k];
         public static bool IsHome(LotKind k) => Of(k).home;
 
@@ -179,6 +186,16 @@ namespace AquariumCiv.Sim.Settle
             plaza.nearKinds = new[] { LotKind.Market };
             plaza.W(Term.NearKind, 2.5f).W(Term.Green, 1.0f).W(Term.Slope, 0.8f).W(Term.Access, 1.0f).W(Term.Forest, 0.6f).W(Term.FrontTall, -2.0f);
 
+            // #431 (B18): the duck pen and the fish pond, by the water but never below the flood line (Placer.PenCandidates: the shore's
+            // rim cells only; Placer.Check's "flood"). Small, wet ground allowed, as close to the water as the flood line lets them.
+            var pen = S(LotKind.DuckPen, PenLot, PenLot, PenLot, PenLot);
+            pen.minWaterDist = 0f; pen.maxSlope = 0.6f; pen.greenNear = 0.6f; pen.greenFar = 2.6f;
+            pen.W(Term.Water, 2.0f).W(Term.Slope, 0.5f).W(Term.Access, 0.6f).W(Term.Green, 0.3f).W(Term.Forest, 0.4f);
+            var fishPond = S(LotKind.FishPond, FishPondW, FishPondW, FishPondD, FishPondD);
+            fishPond.minWaterDist = 0f; fishPond.maxSlope = 0.5f; fishPond.greenNear = 0.6f; fishPond.greenFar = 2.6f;
+            fishPond.nearKinds = new[] { LotKind.DuckPen };
+            fishPond.W(Term.Water, 2.0f).W(Term.Slope, 0.8f).W(Term.Access, 0.5f).W(Term.Green, 0.3f).W(Term.Forest, 0.4f).W(Term.NearKind, 0.3f);
+
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);
             return a;
@@ -194,6 +211,9 @@ namespace AquariumCiv.Sim.Settle
                 case LotKind.Dyer:
                 case LotKind.Kiln:
                     return 1f - Terrain.Clamp01(dWater / 0.6f) * 2f;
+                case LotKind.DuckPen: // #431: as near the water as the flood line lets them
+                case LotKind.FishPond:
+                    return 1f - Terrain.Clamp01(dWater / 0.8f) * 2f;
                 case LotKind.Farm:
                 case LotKind.Orchard:
                     return 1f - Terrain.Clamp01(dWater / 1.5f) * 2f;

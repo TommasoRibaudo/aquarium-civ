@@ -35,6 +35,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/RelicTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/MarketPlazaTests.cs" /><!-- #862 the market plaza -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/PensTests.cs" /><!-- #431 the duck pen and the fish pond -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/BarnRuleTests.cs" /><!-- #791 every village has a barn -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleFieldGroundTests.cs" /><!-- #768 fields on damp fertile ground -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/TroddenGroundTests.cs" /><!-- #523 -->

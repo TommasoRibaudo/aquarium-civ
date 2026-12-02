@@ -259,6 +259,15 @@ namespace AquariumCiv.Life
                     x = pl.doorX; z = pl.doorZ; // one point for the walk and the place, so a walk's time is the route's (LifeWiringTests)
                     return true;
                 }
+                case PlaceKind.DuckPen: // #431: outside the gate (the lot's door) or the pen's middle; before the lot stands, the pond's shore
+                case PlaceKind.FishPond:
+                {
+                    var l = p.kind == PlaceKind.DuckPen ? st.DuckPen() : st.FishPondLot();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;

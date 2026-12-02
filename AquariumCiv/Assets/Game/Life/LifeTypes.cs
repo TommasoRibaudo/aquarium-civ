@@ -136,6 +136,11 @@ namespace AquariumCiv.Life
         /// <summary>#862 (B84.0): the town's market plaza (land; the point where the way meets its open side; the market's centre
         /// while no plaza stands). Appended last.</summary>
         Plaza,
+        /// <summary>#431 (B18.a): the duck pen (land; index -1 = outside its gate, where the keeper feeds and reaches over for the egg;
+        /// 1 = the pen's middle). Appended after the plaza (#861's square, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the fish pond (land; index -1 = at its cut, where the keeper feeds and scoops; 1 = the pool's middle). Appended last.</summary>
+        FishPond,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

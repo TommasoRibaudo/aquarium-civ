@@ -17,6 +17,13 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#862 (B84.0): the town's market plaza, an open square beside the market hall where the stalls stand. No economy
         /// building (buildingId 0); it claims its cells so homes and fields go round it. Appended last so the saved ints stay.</summary>
         Plaza,
+        /// <summary>#431 (B18.a): the village's duck pen, a ring of woven stakes at the pond's edge with a gate toward the water. No economy
+        /// building; a lot of its own above the flood line (Settlement.EnsurePens). Appended after the plaza so the saved ints stay
+        /// (#861's ChurchSquare, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the village's fish pond, a small pool dug beside the pond (or off a canal), its cut closed with stones.
+        /// No economy building; a lot of its own above the flood line. Appended last.</summary>
+        FishPond,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
