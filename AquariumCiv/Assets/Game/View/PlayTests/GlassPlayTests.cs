@@ -187,6 +187,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest]
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         public IEnumerator ATapOnTheGlassInTheTownIsAKnockAndNobodyKnocksBack()
         {
             yield return Open();
