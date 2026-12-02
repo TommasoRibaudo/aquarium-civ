@@ -16,7 +16,7 @@
         { "t": 2.53, "dur": 1.2, "pos": [0.102, -0.095], "style": "Stand", "pose": "TipOnMat", "prop": "Basket", "label": "tip" },
         { "t": 3.73, "dur": 2.0, "pos": [0.102, -0.095], "style": "Stand", "pose": "Spread", "label": "spread" },
         { "t": 5.73, "dur": 0.5, "pos": [0.102, -0.095], "style": "Stand", "pose": "StandUp" },
-        { "t": 6.23, "pos": [0.102, -0.095], "style": "Stand", "pose": "Nod", "endBeat": true, "label": "nod" }
+        { "t": 6.23, "pos": [0.102, -0.095], "style": "Stand", "pose": "BerryRabbit.Nod", "endBeat": true, "label": "nod" }
       ] }
   ]
 }

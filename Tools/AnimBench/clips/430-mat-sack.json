@@ -14,11 +14,11 @@
     { "id": "gatherer", "seed": 4303, "face": "mat",
       "timeline": [
         { "t": 0, "dur": 2.53, "from": [0.5, -0.4], "to": [0.102, -0.095], "style": "Stand", "prop": "Sack", "label": "walk in" },
-        { "t": 2.53, "dur": 2.1, "pos": [0.102, -0.095], "style": "Stand", "pose": "Scoop", "prop": "Sack", "label": "three scoops" },
+        { "t": 2.53, "dur": 2.1, "pos": [0.102, -0.095], "style": "Stand", "pose": "BerryRabbit.Scoop", "prop": "Sack", "label": "three scoops" },
         { "t": 4.63, "dur": 0.5, "pos": [0.102, -0.095], "style": "Stand", "pose": "StandUp", "prop": "Sack", "slot": "Shoulder" },
         { "t": 5.13, "dur": 3.16, "from": [0.102, -0.095], "to": [-0.489, 0.153], "face": "stash", "style": "Stand", "prop": "Sack", "slot": "Shoulder", "label": "to the stash" },
-        { "t": 8.29, "dur": 0.7, "pos": [-0.489, 0.153], "face": "stash", "style": "Stand", "pose": "SetDown", "prop": "Sack", "label": "set down" },
-        { "t": 8.99, "pos": [-0.489, 0.153], "face": "stash", "style": "Stand", "pose": "Nod", "endBeat": true }
+        { "t": 8.29, "dur": 0.7, "pos": [-0.489, 0.153], "face": "stash", "style": "Stand", "pose": "BerryRabbit.SetDown", "prop": "Sack", "label": "set down" },
+        { "t": 8.99, "pos": [-0.489, 0.153], "face": "stash", "style": "Stand", "pose": "BerryRabbit.Nod", "endBeat": true }
       ] }
   ]
 }
