@@ -268,7 +268,7 @@ namespace AquariumCiv.View
             long night = hour < WolfPack.NightTo ? pv.Now.day - 1 : pv.Now.day;
             if (stickT0 >= 0f) { StepStick(pv, wv); return; }
             int n = wv.WatchersNow(watchBuf);
-            if (n == 0) { eyesSince = -1f; if (eyesForced) LastWhy = $"eyes at the fire: no wolf watching yet (acts {wv.LastActs})"; return; }
+            if (n == 0) { eyesSince = -1f; if (eyesForced) LastWhy = $"eyes at the fire: no wolf watching yet (acts {wv.LastActs}; watch re-picks {wv.WatchRepicks}: {wv.WatchNote})"; return; }
             if (eyesSince < 0f) eyesSince = Now;
             if (WolfView.LentId >= 0 && (pv.Camp == null || pv.Camp.WolfAnsweredNow())) { LastWhy = $"eyes at the fire: wolf {WolfView.LentId} is in a camp scene (#694)"; return; } // CampLife's guard or drive-off has a wolf now (#694)
             if (!eyesForced && stickNight == night) return;
@@ -422,6 +422,7 @@ namespace AquariumCiv.View
             bool skip = pv.ViewHour >= WolfPack.NightTo && pv.ViewHour < WolfPack.NightFrom;
             if (skip) PeopleView.DebugSetHour(21f);
             pv.Camp?.EyesTonight(); // the night's drive-off would lend a wolf away and the stick would wait for it (#694)
+            sim.AckFirstHowl(); // 21 h is inside the saved first dusk howl's window (18.5-21.5): it would sit the watchers down to howl over the eyes
             wv.ForceEyes(40f); eyesForced = true; eyesSince = -1f;
             return $"eyes at the firelight's edge{(skip ? " (skipped to the night)" : "")}: someone feeds the fire";
         }

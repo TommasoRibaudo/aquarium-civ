@@ -44,6 +44,9 @@ namespace AquariumCiv.View
             public float scareT = -1f, knockT = -1f, goneUntil = -1f, eyes;
             public Vector2 backFrom, backTo, boltFrom, boltTo, glassAt;
             public long scaredNight = long.MinValue;
+            // #441 (B21.b): the night's watch spot, held while it stays clear (Keep re-picks it from the people every frame, and a person
+            // walking near the plain spot made the goal jump: the watcher trotted to and fro and never counted as watching)
+            public Vector2 watchAt; public long watchNight = long.MinValue;
         }
 
         BoxView box;
@@ -278,6 +281,7 @@ namespace AquariumCiv.View
                 if ((Howling || Answering) && !pup) { pose.act = WolfAct.Howl; pose.visible = true; }
                 else if (pose.act == WolfAct.Howl && pose.visible) duskHowl = true;
                 if (pose.act == WolfAct.Watch && s.scaredNight == nightKey && s.scareT < 0f) { pose.visible = false; pose.act = WolfAct.Hidden; } // #441: it went, for the night
+                if (pose.act == WolfAct.Watch && pose.visible) HoldWatch(s, ref pose);
                 if (s.goneUntil >= 0f)
                 {   // #441 (B21.c): melted into the trees after the knock; back at its spot a while later
                     if (Time.unscaledTime < s.goneUntil) { s.doll.SetActive(false); s.placed = false; acts.Append('G'); continue; }
@@ -291,6 +295,11 @@ namespace AquariumCiv.View
                 }
                 Step(sim, s, pose, dt, (float)t);
                 acts.Append(pose.act.ToString()[0]);
+                if (s.lastAct != pose.act) // drawn as another act (t: trotting there, and how far from its spot)
+                {
+                    acts.Append(char.ToLowerInvariant(s.lastAct.ToString()[0]));
+                    if (pose.act == WolfAct.Watch) acts.Append(Vector2.Distance(new Vector2(s.cur.x, s.cur.z), new Vector2(pose.x, pose.z)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
             if (hand > 0) HandOff.Clear();
             LastActs = acts.ToString();
@@ -299,6 +308,52 @@ namespace AquariumCiv.View
             duskHowlWas = duskHowl;
             DrawEyes();
         }
+
+        /// <summary>#441 (B21.b): a watcher keeps the night's spot while it stays allowed. A new spot is taken only when a person comes within
+        /// the gap, and then with room to spare (<see cref="WatchRoom"/>): Keep's own pick sits right on a person's gap, so a doll's idle sway
+        /// or a walker re-picked it every few frames and the watcher trotted to and fro, never counted as watching.</summary>
+        void HoldWatch(Slot s, ref WolfPose pose)
+        {
+            var g = Field.Ground;
+            if (s.watchNight == nightKey && WolfRules.Allowed(s.watchAt.x, s.watchAt.y, g, people, WolfRules.FirelightEdge))
+            {
+                pose.x = s.watchAt.x; pose.z = s.watchAt.y;
+                pose.yaw = Mathf.Atan2(g.fireX - pose.x, g.fireZ - pose.z);
+                return;
+            }
+            float x = pose.x, z = pose.z;
+            if (Field.Den >= 0 && !Roomy(x, z))
+            {
+                float ax = SiteMap.CXc(Field.Den), az = SiteMap.CZc(Field.Den);
+                bool found = false;
+                for (int k = 1; k <= 16 && !found; k++)
+                {
+                    float f = k / 16f, px = x + (ax - x) * f, pz = z + (az - z) * f;
+                    if (Roomy(px, pz)) { x = px; z = pz; found = true; }
+                }
+                if (found) { pose.x = x; pose.z = z; pose.yaw = Mathf.Atan2(g.fireX - x, g.fireZ - z); }
+            }
+            // out from under a crown once, here: Step's own push is skipped for a held watch (it went back and forth with the people
+            // near the pushed spot, and the watcher trotted between the two, never counted as watching)
+            float cx = pose.x, cz = pose.z;
+            if (TreeCrowns.Push(box, Sim, ref cx, ref cz, 0.06f) && WolfRules.Allowed(cx, cz, g, people, WolfRules.FirelightEdge))
+            { pose.x = cx; pose.z = cz; pose.yaw = Mathf.Atan2(g.fireX - cx, g.fireZ - cz); }
+            if (s.watchNight == nightKey) { WatchRepicks++; WatchNote = $"re-picked ({pose.x:0.00},{pose.z:0.00}), nearest person {NearestPerson(s.watchAt):0.00} from the old spot"; }
+            s.watchAt = new Vector2(pose.x, pose.z); s.watchNight = nightKey;
+        }
+
+        /// <summary>#441: the room a new watch spot keeps past <see cref="WolfRules.PersonGap"/>.</summary>
+        const float WatchRoom = 0.15f;
+        bool Roomy(float x, float z) => WolfRules.Allowed(x, z, Field.Ground, people, WolfRules.FirelightEdge) && !WolfRules.NearPerson(x, z, people, WolfRules.PersonGap + WatchRoom);
+        float NearestPerson(Vector2 at)
+        {
+            float best = float.MaxValue;
+            for (int k = 0; k + 1 < people.Count; k += 2) best = Mathf.Min(best, Vector2.Distance(at, new Vector2(people[k], people[k + 1])));
+            return best;
+        }
+        /// <summary>Tests: how often a watcher had to take a new spot, and the last time why.</summary>
+        public int WatchRepicks { get; private set; }
+        public string WatchNote { get; private set; } = "";
 
         /// <summary>#441: the cheat's watcher: at the night's eyes spot for this wolf (as the sim would place it), kept off the people.</summary>
         void ForcedWatch(int id, long day, ref WolfPose pose)
@@ -388,7 +443,8 @@ namespace AquariumCiv.View
             float lim = pose.act == WolfAct.Watch ? WolfRules.FirelightEdge : minFire;
             float gx = pose.x, gz = pose.z;
             float cx = gx, cz = gz;
-            if (TreeCrowns.Push(box, sim, ref cx, ref cz, s.pup ? 0.04f : 0.06f) && Ok(cx, cz, lim)) { gx = cx; gz = cz; }
+            bool held = pose.act == WolfAct.Watch && s.watchNight == nightKey; // #441: HoldWatch's spot is already off the crowns
+            if (!held && TreeCrowns.Push(box, sim, ref cx, ref cz, s.pup ? 0.04f : 0.06f) && Ok(cx, cz, lim)) { gx = cx; gz = cz; }
             var at2 = new Vector2(s.cur.x, s.cur.z);
             var dv = new Vector2(gx, gz) - at2;
             float dist = dv.magnitude;
@@ -499,7 +555,7 @@ namespace AquariumCiv.View
             var sim = Sim;
             return $"wolves: shown {Shown} ({PupsShown} pups) of sim {(sim != null ? sim.EcoWolfCount : 0)}, den {(sim != null ? sim.WolfDen : -1)}, range {Field.Range.Count}, " +
                    $"acts {LastActs}; rule breaks {RuleBreaks}, detours {Detours}, under crowns {UnderCrownFrames}{(FirstUnder != "" ? " (first " + FirstUnder + ")" : "")}{(Howling ? ", howling" : "")}; " +
-                   $"#441 howls {HowlsStarted}, answers {Answers}, eye frames {EyeFrames} (in the tent ring {EyesInTentRing}), scared {EyesScared}, knocked {Knocked}";
+                   $"#441 watch re-picks {WatchRepicks} ({WatchNote}), howls {HowlsStarted}, answers {Answers}, eye frames {EyeFrames} (in the tent ring {EyesInTentRing}), scared {EyesScared}, knocked {Knocked}";
         }
     }
 }

@@ -203,6 +203,8 @@ namespace AquariumCiv.View
         readonly LaundryView laundryView = new();
         public LaundryView Washing => laundryView;
         readonly List<Lot> standingLots = new();
+        /// <summary>Every lot not retired, open ones (the plaza, the church square, a pen, the weir) and fields too: a washing line keeps off them all.</summary>
+        readonly List<Lot> allLots = new();
         readonly Dictionary<int, Notable> notables = new();
         readonly HashSet<int> seen = new();
         readonly List<int> gone = new();
@@ -385,9 +387,11 @@ namespace AquariumCiv.View
                 blockSideOf.Clear();
                 lineAnchorOf.Clear();
                 standingLots.Clear();
+                allLots.Clear();
                 if (st != null)
                     foreach (var l in st.Lots)
                     {
+                        if (!l.retired) allLots.Add(l);
                         if (!l.retired && !l.open && l.kind != LotKind.Farm && l.kind != LotKind.Pasture && l.kind != LotKind.Orchard) standingLots.Add(l);
                         if (l.buildingId > 0 && (!lotOfBuilding.TryGetValue(l.buildingId, out var old) || (old.retired && !l.retired))) lotOfBuilding[l.buildingId] = l;
                     }
@@ -418,16 +422,19 @@ namespace AquariumCiv.View
         }
 
         /// <summary>The point is on or near another standing building's lot.</summary>
-        bool UnderEaves(Lot own, Vector2 p)
+        bool UnderEaves(Lot own, Vector2 p) => NearLot(standingLots, own, p, EavesReach);
+
+        static bool InLot(Lot l, Vector2 p, float reach)
         {
-            foreach (var l in standingLots)
-            {
-                if (l == own) continue;
-                float r = l.yaw * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
-                float lx = p.x - l.x, lz = p.y - l.z;
-                float u = lx * c - lz * s, v = lx * s + lz * c; // into the lot's own frame
-                if (Mathf.Abs(u) < l.w * 0.5f + EavesReach && Mathf.Abs(v) < l.d * 0.5f + EavesReach) return true;
-            }
+            float r = l.yaw * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
+            float lx = p.x - l.x, lz = p.y - l.z;
+            float u = lx * c - lz * s, v = lx * s + lz * c; // into the lot's own frame
+            return Mathf.Abs(u) < l.w * 0.5f + reach && Mathf.Abs(v) < l.d * 0.5f + reach;
+        }
+
+        static bool NearLot(List<Lot> lots, Lot own, Vector2 p, float reach)
+        {
+            foreach (var l in lots) if (l != own && InLot(l, p, reach)) return true;
             return false;
         }
 
@@ -472,13 +479,17 @@ namespace AquariumCiv.View
             float baseAng = Mathf.Atan2(outDir.y, outDir.x);
             var side = new Vector2(-outDir.y, outDir.x);
             int blockSide = lot != null ? BlockSide(lot, spot, baseAng) : 0; // the chopping block's side: the line takes the other
-            bool Fits(Vector2 centreAt, Vector2 w)
+            var settle = plannerSim != null ? plannerSim.Settlement : null;
+            var own = lot ?? (lotOfBuilding.TryGetValue(home.buildingId, out var ownLot) ? ownLot : null); // a tent's open lot is its own too
+            bool Fits(Vector2 centreAt, Vector2 w, Vector2 o)
             {
                 for (int k = -2; k <= 2; k++)
                     for (int e = 0; e < 2; e++)
                     {
-                        var q = centreAt + w * (k * LaundryLines.Pitch) + outDir * (e * LaundryLines.StandOut);
+                        var q = centreAt + w * (k * LaundryLines.Pitch) + o * (e * LaundryLines.StandOut);
                         if (lot != null && UnderEaves(lot, q)) return false;
+                        if (NearLot(allLots, own, q, 0.02f)) return false; // every other lot, open ones too (the plaza, a pen, the weir, a field)
+                        if (settle != null && (own == null || !InLot(own, q, 0.02f)) && settle.WalkCost(SiteMap.CellAt(q.x, q.y)) == 0) return false; // a closed cell (not the home's own)
                         if (RackSites.PathAt(plannerSim, q.x, q.y)) return false; // #700: never on a path cell
                         if (Box != null && Box.land != null && Box.land.IsWater(q.x, q.y)) return false;
                         foreach (var (bp, br) in blockers) if ((q - bp).sqrMagnitude < (br + 0.02f) * (br + 0.02f)) return false;
@@ -494,10 +505,21 @@ namespace AquariumCiv.View
                 if (sgn == blockSide) continue; // the block stands there
                 var w = side * sgn;
                 var c0 = spot + outDir * SlotSpots.YardOut + w * (SlotSpots.YardSide + 0.12f);
-                if (Fits(c0, w)) { an = new LaundryAnchor { centre = c0, along = w, outDir = outDir }; return true; }
+                if (Fits(c0, w, outDir)) { an = new LaundryAnchor { centre = c0, along = w, outDir = outDir }; return true; }
             }
             var front = spot + outDir * SlotSpots.FrontOut;
-            if (Fits(front, side)) { an = new LaundryAnchor { centre = front, along = side, outDir = outDir }; return true; }
+            if (Fits(front, side, outDir)) { an = new LaundryAnchor { centre = front, along = side, outDir = outDir }; return true; }
+            // the next free spot by the home: rings round it, from the way out round both sides; the cord across the ray, the stand outward
+            foreach (float ringR in new[] { 0.5f, 0.65f, 0.8f, 1.0f })
+                for (int step = 0; step < 16; step++)
+                {
+                    float ringA = baseAng + ((step + 1) / 2) * ((step & 1) == 1 ? 1f : -1f) * (Mathf.PI / 8f);
+                    var ringO = new Vector2(Mathf.Cos(ringA), Mathf.Sin(ringA));
+                    var c1 = spot + ringO * ringR;
+                    if (lot != null && InLot(lot, c1, 0.02f)) continue; // behind the home
+                    var ringW = new Vector2(-ringO.y, ringO.x);
+                    if (Fits(c1, ringW, ringO)) { an = new LaundryAnchor { centre = c1, along = ringW, outDir = ringO }; return true; }
+                }
             var fallback = -blockSide == 0 ? -1 : -blockSide;
             an = new LaundryAnchor { centre = spot + outDir * SlotSpots.YardOut + side * fallback * (SlotSpots.YardSide + 0.12f), along = side * fallback, outDir = outDir };
             return true;
