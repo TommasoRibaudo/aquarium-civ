@@ -17,13 +17,14 @@ namespace AquariumCiv.View
         public const float Walk = 0.22f, Wade = 0.11f;
         /// <summary>B18.a: strikes a stake takes, their beat (s), seconds per woven span, and how far out from the ring a builder stands.</summary>
         public const int StakeStrikes = 3;
-        public const float StrikeEvery = 0.5f, WeaveSpan = 2f, StandOut = 0.07f;
+        public const float StrikeEvery = 0.5f, WeaveSpan = 2f, StandOut = 0.035f;
         /// <summary>B18.a: the pen's ring radius (Settlement.PenRingRadius; 0.4 u across) and its gate's half opening (deg, Pieces.PenGateHalf).</summary>
         public const float RingR = 0.2f, GateHalf = 16f;
         public const int Stakes = 16;
         /// <summary>B18.b: the dig's spots and seconds, the stones across the cut, the fish trips (2 a trip), the wade's sink.</summary>
         public const float DigSeconds = 2.4f, StoneSeconds = 1.1f, ScoopSeconds = 1.4f, TipSeconds = 0.8f, WadeSink = 0.04f;
         public const int DigSpots = 3, CutStones = 3, FishTrips = 2;
+        public const float NodSeconds = 0.5f;
 
         // ================================================================== the geometry
         /// <summary>The way along the ring's right from <paramref name="front"/> (the lot's -z, the gate's side).</summary>
@@ -45,8 +46,8 @@ namespace AquariumCiv.View
         public static CampPoseFn PoseOf(string name) => name switch
         {
             "StakeDrive" => StakeDrivePose, "Weave" => WeavePose, "Dig" => DigPose, "SetStone" => SetStonePose, "Scoop" => ScoopPose,
-            "TipIn" => TipInPose, "Wade" => WadePose, "ReachOver" => ReachOverPose, "Throw" => ThrowPose, "StickOut" => StickOutPose,
-            "StandBack" => StandBackPose,
+            "TipIn" => TipInPose, "ScoopRim" => ScoopRimPose, "Wade" => WadePose, "ReachOver" => ReachOverPose, "Throw" => ThrowPose, "StickOut" => StickOutPose,
+            "StandBack" => StandBackPose, "Nod" => NodPose,
             _ => null,
         };
 
@@ -69,7 +70,7 @@ namespace AquariumCiv.View
             p.armL = new Vector3(70f + 10f * w, 0f, -18f); p.armR = new Vector3(70f - 10f * w, 0f, 18f);
             p.lean += 14f; p.roll += 3f * w;
         }
-        /// <summary>B18.b: digging with the stick: crouched, both hands on it, jabbing down (arm x 70 <-> 40) twice a second, a hit each jab.</summary>
+        /// <summary>B18.b (spare: the build scene digs with the berry kit's DollStyle.DigRoot): digging with the stick: crouched, both hands on it, jabbing down (arm x 70 <-> 40) twice a second, a hit each jab.</summary>
         public static void DigPose(ref DollPose p, float t, float len)
         {
             float d = In(t, 0f, 0.25f);
@@ -97,6 +98,8 @@ namespace AquariumCiv.View
             p.armL = Lerp(new Vector3(50f, 0f, -14f), new Vector3(90f, 0f, -14f), upk); p.armR = Lerp(new Vector3(50f, 0f, 14f), new Vector3(90f, 0f, 14f), upk);
             if (t > len * 0.4f && t < len * 0.5f) p.hit = 1f;
         }
+        /// <summary>B18.b's everyday scoop from the fish pond's rim (no wading): the scoop's dip and lift, standing on the bank.</summary>
+        public static void ScoopRimPose(ref DollPose p, float t, float len) { ScoopPose(ref p, t, len); p.offset.y += WadeSink; }
         /// <summary>B18.b: the basket tipped into the pool (arms x 90 -> 120, lean 20), the hit as the fish slide out.</summary>
         public static void TipInPose(ref DollPose p, float t, float len)
         {
@@ -111,16 +114,18 @@ namespace AquariumCiv.View
             p.armR = Lerp(p.armR, new Vector3(125f, 0f, 6f), b); p.lean += 25f * b;
             if (t > len * 0.45f && t < len * 0.55f) p.hit = 1f;
         }
-        /// <summary>B15.d's throw (the feed, B18.b's feeding): the arm back (x 40) and out (x 110) once a second, the hit on the release.</summary>
+        /// <summary>B15.d's throw (the feed, B18.b's feeding): the arm back (x 40) and out (x 110) once a second (a scatter, no contact: no hit).</summary>
         public static void ThrowPose(ref DollPose p, float t, float len)
         {
             float ph = Mathf.Repeat(t, 1f);
             float k = ph < 0.6f ? -Smooth(ph / 0.6f) : Smooth((ph - 0.6f) / 0.2f) * 2f - 1f;
             p.armR = new Vector3(75f + 35f * k, 0f, 10f); p.armL = Lerp(p.armL, new Vector3(45f, 0f, -20f), 0.8f); // the basket on the other arm
-            if (ph > 0.78f && ph < 0.84f) p.hit = 1f;
+
         }
         /// <summary>B18.a herding: the kid's stick held out low to the side (arm x 60, z 40).</summary>
         public static void StickOutPose(ref DollPose p, float t, float len) { p.armR = Lerp(p.armR, new Vector3(60f, 0f, 40f), In(t, 0f, 0.3f)); }
+        /// <summary>A look into the hole and a nod (each dig's end beat).</summary>
+        public static void NodPose(ref DollPose p, float t, float len) { p.lean += 12f * Bump(t, 0f, Mathf.Min(0.4f, len)); }
         /// <summary>The end beat: stand back, hands on hips (arms z ±70), a nod.</summary>
         public static void StandBackPose(ref DollPose p, float t, float len)
         {
@@ -131,7 +136,7 @@ namespace AquariumCiv.View
 
         // ================================================================== B18.a the pen's build
         /// <summary>B18.a: <paramref name="builders"/> (2-3; from <paramref name="at"/>) drive the ring's stakes round the pen at
-        /// <paramref name="centre"/> (its gate toward <paramref name="front"/>), each taking every n-th stake, then weave the spans the same way
+        /// <paramref name="centre"/> (its gate toward <paramref name="front"/>), each on its own stretch of the ring, then weave the spans the same way
         /// (<see cref="WeaveSpan"/> s each), and the first builder sets the gate's two stakes and stands back. <see cref="CampScene.a"/>: the
         /// last stake driven; <see cref="CampScene.b"/>: the weave done; <see cref="CampScene.c"/>: the gate set.</summary>
         public static CampScene PenBuild(IList<int> builders, IList<Vector2> at, Vector2 centre, Vector2 front, float t0)
@@ -141,10 +146,10 @@ namespace AquariumCiv.View
             int n = Mathf.Clamp(builders.Count, 1, 3);
             var ms = new int[n]; var cur = new Vector2[n]; var t = new float[n];
             for (int b = 0; b < n; b++) { ms[b] = s.Add(builders[b]); cur[b] = at[b]; }
-            // the stakes: builder b drives stakes b, b + n, ...
+            // the stakes: each builder takes its own stretch of the ring (contiguous, so they never crowd each other)
             for (int i = 0; i <= Stakes; i++)
             {
-                int b = i % n, m = ms[b];
+                int b = Mathf.Min(n - 1, i * n / (Stakes + 1)), m = ms[b];
                 var stake = RingPoint(centre, front, StakeAngle(i));
                 var stand = RingPoint(centre, front, StakeAngle(i), RingR + StandOut);
                 float w = WalkTime(cur[b], stand, Walk);
@@ -160,7 +165,7 @@ namespace AquariumCiv.View
             // the weave, span by span: from outside the ring at the span's middle
             for (int i = 0; i < Stakes; i++)
             {
-                int b = i % n, m = ms[b];
+                int b = Mathf.Min(n - 1, i * n / Stakes), m = ms[b];
                 float mid = (StakeAngle(i) + StakeAngle(i + 1)) * 0.5f;
                 var span = RingPoint(centre, front, mid);
                 var stand = RingPoint(centre, front, mid, RingR + StandOut);
@@ -176,7 +181,7 @@ namespace AquariumCiv.View
             foreach (float deg in new[] { -GateHalf, GateHalf })
             {
                 var stake = RingPoint(centre, front, deg);
-                var stand = RingPoint(centre, front, deg, RingR + StandOut);
+                var stand = RingPoint(centre, front, deg, RingR + StandOut * 0.6f);
                 float w = WalkTime(cur[0], stand, Walk);
                 s.Part(g, tg, tg + w, stand, stake, DollStyle.Stand, null, PropKind.Hammer, Walk); tg += w;
                 s.Part(g, tg, tg + StakeStrikes * StrikeEvery, stand, stake, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
@@ -213,20 +218,21 @@ namespace AquariumCiv.View
             for (int i = 0; i < DigSpots; i++)
             {
                 var spot = pool + right * ((i - 1) * 0.07f) - toCut * 0.02f;
-                var stand = spot - toCut * 0.09f + right * 0.02f;
+                var stand = spot - toCut * 0.035f + right * 0.01f;
                 float w = WalkTime(cur, stand, Walk);
                 s.Part(d, t, t + w, stand, spot, DollStyle.Stand, null, PropKind.Stick, Walk); t += w;
-                s.Part(d, t, t + DigSeconds, stand, spot, DollStyle.Stand, DigPose, PropKind.Stick);
+                s.Part(d, t, t + DigSeconds, stand, spot, DollStyle.DigRoot, null, PropKind.Stick);
                 for (int k = 0; k < 4; k++) s.Fx(t + 0.5f + k * 0.5f, CampFxKind.Dust, G(spot, 0.01f), 0.5f, 2);
-                t += DigSeconds; cur = stand;
+                t += DigSeconds;
+                s.Part(d, t, t + NodSeconds, stand, spot, DollStyle.Stand, NodPose, PropKind.Stick); t += NodSeconds; cur = stand;
             }
             s.a = t;
             // the cut, dug toward the pond
             {
-                var stand = cut + right * 0.08f;
+                var stand = cut + right * 0.04f;
                 float w = WalkTime(cur, stand, Walk);
                 s.Part(d, t, t + w, stand, cut, DollStyle.Stand, null, PropKind.Stick, Walk); t += w;
-                s.Part(d, t, t + DigSeconds, stand, cut, DollStyle.Stand, DigPose, PropKind.Stick);
+                s.Part(d, t, t + DigSeconds, stand, cut, DollStyle.DigRoot, null, PropKind.Stick);
                 for (int k = 0; k < 4; k++) s.Fx(t + 0.5f + k * 0.5f, CampFxKind.Dust, G(cut, 0.01f), 0.5f, 2);
                 t += DigSeconds; cur = stand;
             }

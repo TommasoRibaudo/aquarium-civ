@@ -62,6 +62,8 @@ namespace AquariumCiv.View
             LotKind.Jetty => PieceKind.Jetty,
             LotKind.Quarry => PieceKind.Quarry,
             LotKind.Kiln => PieceKind.Kiln,
+            LotKind.DuckPen => PieceKind.DuckPen, // #431
+            LotKind.FishPond => PieceKind.FishPond, // #431
             _ => PieceKind.Home,
         };
 

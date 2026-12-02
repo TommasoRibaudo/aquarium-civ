@@ -44,6 +44,15 @@ namespace AquariumCiv.View
         // ---------- shared helpers (also for `script eval`) ----------
         static SimCore Sim => GameClock.Instance != null ? GameClock.Instance.Sim : SimLayoutSource.Find()?.Sim;
 
+        /// <summary>#431: the keeper's morning round (the feed, the egg over the fence, the scoop) or the evening herding starts now.</summary>
+        static string PenDutyNow(bool herd)
+        {
+            var pv = PeopleView.Find();
+            if (pv == null || pv.Planner == null) return "no PeopleView";
+            if (!pv.Planner.DebugStartPenDuty(pv.Now, herd, out var plan)) return "no duck pen or fish pond ('Duck pen now' first), or nobody to send";
+            return herd ? "a kid walks the pen's ducks in with a stick" : $"the keeper's round: feed{(plan.eggAt > plan.fedAt ? ", an egg over the fence" : "")}{(plan.scoop ? ", a fish scooped" : "")}";
+        }
+
         static string Done(string text)
         {
             if (GameClock.Instance != null && GameClock.Instance.Sim != null) GameClock.Instance.Save();
@@ -677,6 +686,24 @@ namespace AquariumCiv.View
                 GUILayout.EndHorizontal();
             }
             // ---- end #437/#438 ----
+            // ---- #431: the duck pen and the fish pond (B18) ----
+            if (sim.EcologyOn && Section("Duck pen and fish pond (#431)"))
+            {
+                GUILayout.Label($"pen {(sim.DuckPenStands ? "yes" : "no")} (ducks {sim.PenDucks}) · fish pond {(sim.FishPondStands ? "yes" : "no")} (fish {sim.PondFish}) · slots {AquariumCiv.Sim.SimCore.PenSlots(sim.State.era, sim.State.population)}");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Duck pen now")) { last = Done(sim.DebugDuckPenNow()); PeopleView.Find()?.Planner?.Invalidate(); }
+                if (GUILayout.Button("Fish pond now")) { last = Done(sim.DebugFishPondNow()); PeopleView.Find()?.Planner?.Invalidate(); }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Pen build scene")) last = CampCheats.PenBuild();
+                if (GUILayout.Button("Fish pond dig scene")) last = CampCheats.PondDig();
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Keeper's round now")) last = PenDutyNow(false);
+                if (GUILayout.Button("Herding now")) last = PenDutyNow(true);
+                GUILayout.EndHorizontal();
+            }
+            // ---- end #431 ----
             if (Section("Fire (#65)"))
             {
                 GUILayout.BeginHorizontal();

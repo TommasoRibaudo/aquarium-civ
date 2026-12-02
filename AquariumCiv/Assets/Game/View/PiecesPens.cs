@@ -15,9 +15,11 @@ namespace AquariumCiv.View
         /// opening (an angle each side of local -z).</summary>
         public const float PenR = 0.2f, PenStakeH = 0.12f, PenGateHalf = 16f;
         public const int PenStakes = 16;
+        /// <summary>The straw nest inside the ring beside the gate (local; 35 deg off the gate, 0.13 in): the keeper reaches over the fence to it.</summary>
+        public static readonly Vector3 PenNestAt = new(0.075f, 0f, -0.106f);
 
         /// <summary>B18.a: a ring of stakes with branches woven between them, a gate of two taller stakes at the front, its woven leaf swung
-        /// open against the outside, and a straw nest inside at the back. <paramref name="woven"/> (0..1) draws the weave up to that share
+        /// open against the outside, and a straw nest inside beside the gate (the keeper reaches over the fence to it). <paramref name="woven"/> (0..1) draws the weave up to that share
         /// of the spans (the build scene's progress; 1 = finished).</summary>
         public static void DuckPen(MeshBuilder mb, Ground ground, float w, float d, int seed, float woven = 1f)
         {
@@ -31,7 +33,7 @@ namespace AquariumCiv.View
             }
             PenStake(mb, ground, PenPoint(spans[spans.Length - 1].a1), seed, spans.Length, false);
             PenGate(mb, ground, seed);
-            PenStraw(mb, ground, new Vector3(0.05f, 0f, PenR * 0.55f), seed);
+            PenStraw(mb, ground, PenNestAt, seed);
         }
 
         /// <summary>The ring's spans (start and end angle, degrees, 0 = local -z, counter-clockwise seen from above), the gate's gap left out.</summary>

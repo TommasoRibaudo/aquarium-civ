@@ -1,0 +1,133 @@
+{
+ "name": "431-pond-scoop",
+ "knownGaps": [],
+ "notes": "#431 B18.b the everyday fish pond: the keeper throws feed into the pool (B15.d's throw, 2 throws), then scoops one with the basket from the rim: the fish pops up out of the water into the basket (Droplets in game). Every number [est] until the owner signs off the clip.",
+ "duration": 7.94,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "span": 0.9,
+  "yaw": 28,
+  "pitch": 34,
+  "focus": [
+   -0.05,
+   -0.15
+  ]
+ },
+ "sheet": {
+  "from": 0.2,
+  "to": 7.74,
+  "frames": 24,
+  "columns": 6
+ },
+ "objects": [
+  {
+   "id": "pool",
+   "kind": "puddle",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    0.28,
+    0.2
+   ]
+  },
+  {
+   "id": "fish",
+   "kind": "fish",
+   "pos": [
+    0.0,
+    0.0,
+    -0.04
+   ],
+   "arc": {
+    "from": [
+     0.0,
+     0.0,
+     -0.04
+    ],
+    "to": "keeper.hand",
+    "t0": 5.34,
+    "t1": 5.74,
+    "height": 0.06
+   },
+   "hideAt": 5.84
+  }
+ ],
+ "dolls": [
+  {
+   "id": "keeper",
+   "seed": 4317,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 2.74,
+     "from": [
+      -0.45,
+      -0.5
+     ],
+     "to": [
+      0.0,
+      -0.17
+     ],
+     "style": "Stand",
+     "prop": "Basket",
+     "slot": "Arms"
+    },
+    {
+     "t": 2.74,
+     "dur": 2.0,
+     "pos": [
+      0.0,
+      -0.17
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "Throw",
+     "prop": "Basket",
+     "slot": "Arms",
+     "label": "the feed"
+    },
+    {
+     "t": 4.74,
+     "dur": 1.4,
+     "pos": [
+      0.0,
+      -0.17
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "ScoopRim",
+     "prop": "Basket",
+     "slot": "Arms",
+     "target": "fish",
+     "label": "scoop"
+    },
+    {
+     "t": 6.140000000000001,
+     "dur": 1.6,
+     "from": [
+      0.0,
+      -0.17
+     ],
+     "to": [
+      -0.3,
+      -0.5
+     ],
+     "style": "Stand",
+     "prop": "Basket",
+     "slot": "Arms",
+     "endBeat": true
+    }
+   ]
+  }
+ ]
+}
