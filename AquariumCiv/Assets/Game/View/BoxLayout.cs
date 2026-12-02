@@ -80,6 +80,9 @@ namespace AquariumCiv.View
         /// <summary>Laid with cobbles whatever its tier (#34; #90 spreads cobbles along the main path). A town road is
         /// always cobbled; this cobbles a trail or path too, at its own width.</summary>
         public bool cobbled;
+        /// <summary>#861 step 3 (decisions.md 2026-12-02): a road-tier run in the town era, drawn as a paved ribbon like the squares
+        /// (<see cref="PavedRoads"/>) instead of painted on the ground.</summary>
+        public bool paved;
     }
 
     /// <summary>#274: a bridge where a path crosses a canal: centre, the span's direction (unit, x/z), its length across the
@@ -236,11 +239,14 @@ namespace AquariumCiv.View
         public bool reeds = true;
         /// <summary>P8: the living land (cover, the pond, the Keeper's tree). Off = the old static land.</summary>
         public EcoLayer eco = new();
+        /// <summary>#861 step 3 (decisions.md 2026-12-02): the town era: its roads are paved ribbons (<see cref="PathData.paved"/>) and the
+        /// old cobbled stretch on lower tiers (<see cref="PathData.cobbled"/>, kept as data) is drawn as earth.</summary>
+        public bool townPaving;
 
         public void Clear()
         {
             pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
-            autoNature = true; autoTrees = true; eco.on = false;
+            autoNature = true; autoTrees = true; eco.on = false; townPaving = false;
         }
 
         // Builders, so callers can write layout.House(...).Fire(...) without object initialisers.

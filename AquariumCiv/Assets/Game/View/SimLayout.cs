@@ -398,15 +398,13 @@ namespace AquariumCiv.View
                         P(PieceKind.Weir, l.w, l.d).variant = sim.WeirBuildSeen || replay != null ? 0 : bank >= 0f ? 1 : 2;
                         break;
                     }
-                    case LotKind.Plaza: // #862 (B84.0): packed earth, a cobbled middle, the stalls round three sides facing in
+                    case LotKind.Plaza: // #862 (B84.0): the stalls round three sides facing in
                     {
                         if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town
-                        // #861 step 1 (decisions.md 2026-12-02): straight edges matching its lot: the packed-earth floor a slab over the
-                        // whole lot, the cobbled middle a second slab on it (Paving), the worn ring and loose stones round the floor's kerb
-                        var c = new Vector2(l.x, l.z);
-                        L.RectClearing(c, l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Dirt);
-                        var mid = L.RectClearing(c, l.w * PlazaCobble, l.d * PlazaCobble, l.yaw, PlazaCorner, ClearingKind.Cobble);
-                        mid.lift = PlazaMiddleLift;
+                        // #861 step 3 (decisions.md 2026-12-02, owner, overriding B84.0's packed earth round a cobbled middle): the plaza
+                        // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
+                        // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
+                        L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
                         PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
                         break;
                     }
@@ -419,6 +417,7 @@ namespace AquariumCiv.View
             if (now == Era.Town && replay == null) CentrePaving(L, st); // #861 step 2b: nearby squares and the free ground between them as one paving
 
             // ---- paths: the settlement's curves, one run per tier (and per cobbled stretch) ----
+            L.townPaving = now == Era.Town; // #861 step 3: roads paved, the busiest path's cobbles drawn as earth (BoxView)
             bool Cob(PathCurve c, int k)
             {
                 if (now == Era.Town && L.pavings.Count > 0) // #861 step 1: where a road meets a paved square, the town cobbles it
@@ -449,7 +448,9 @@ namespace AquariumCiv.View
                     {
                         var pts = new Vector2[end - start + 1];
                         for (int k = start; k <= end; k++) pts[k - start] = new Vector2(c.x[k], c.z[k]);
-                        L.Path(t0, pts).cobbled = c0;
+                        var run = L.Path(t0, pts);
+                        run.cobbled = c0;
+                        run.paved = now == Era.Town && t0 == PathTier.Road; // #861 step 3: a town's roads are paved like its squares
                     }
                     start = i; t0 = ti; c0 = ci;
                 }
@@ -574,10 +575,8 @@ namespace AquariumCiv.View
         /// <summary>Stalls the town's square holds (#34); #862: the plaza's first three.</summary>
         public const int TownStalls = 3;
 
-        /// <summary>#862: the cobbled middle's size as a share of the plaza's sides (#861 step 1: a half-width per side, square to the lot).</summary>
-        public const float PlazaCobble = 0.3f;
-        /// <summary>#861 step 1 [est]: the plaza's slabs' rounded corners, and how far its cobbled middle stands over the earth floor.</summary>
-        public const float PlazaCorner = AquariumCiv.Sim.SquareCentres.PlazaCorner, PlazaMiddleLift = 0.004f;
+        /// <summary>#861 step 1 [est]: the plaza's slab's rounded corners (step 3: one paved slab, no earth floor, no cobbled middle).</summary>
+        public const float PlazaCorner = AquariumCiv.Sim.SquareCentres.PlazaCorner;
 
         /// <summary>#861 (B83.0): the town's square: the green's paving, widened in a grown town over free cells only (Sim.TownSquare.GrownCells),
         /// so it stops short of every lot and yard. #861 step 1 (decisions.md 2026-12-02): one smooth paving slab over its outline
@@ -609,7 +608,7 @@ namespace AquariumCiv.View
         /// centre): each centre the settlement derived (Sim.SquareCentres, Settlement.Centres) as ONE paving slab over its edge field, its stones
         /// square to the church square (else the plaza). The squares it holds stay clearings (grass, props and paths keep off) but draw no slab of
         /// their own (<see cref="ClearingData.merged"/>: no inner kerb, no worn ring, no loose stones inside); the town square's statue keeps its bare
-        /// base; the plaza's packed-earth floor becomes an inset the centre paints as earth with a soft edge (its cobbled middle and stalls as before).</summary>
+        /// base; step 3: the plaza, paved all over now, is merged like the church square (its stalls stand on the centre's stones).</summary>
         static void CentrePaving(BoxLayout L, Settlement st)
         {
             if (st == null || st.Centres.Count == 0) return;
@@ -633,11 +632,8 @@ namespace AquariumCiv.View
                     }
                     else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Church) && church != null && pv.Rect && pv.kind == ClearingKind.Cobble && At(pv, church.x, church.z))
                         pv.merged = true;
-                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null && pv.Rect && pv.kind == ClearingKind.Dirt && At(pv, plaza.x, plaza.z))
-                    {
-                        pv.inset = true;
-                        f.insets.Add(pv);
-                    }
+                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null && pv.Rect && pv.kind == ClearingKind.Cobble && At(pv, plaza.x, plaza.z))
+                        pv.merged = true; // step 3: the plaza is paved all over, one with the centre (no earth inset any more)
                 }
             }
         }

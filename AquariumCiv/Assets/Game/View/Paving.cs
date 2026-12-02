@@ -257,7 +257,7 @@ namespace AquariumCiv.View
         /// <paramref name="seed"/>: the same every build. A slab lying on another (the plaza's cobbled middle) scatters none; step 2b: nor a square
         /// inside a town centre (only the centre's outer rim gets them).</summary>
         public static void LooseStones(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color light, int seed,
-            IList<ClearingData> others = null)
+            IList<ClearingData> others = null, Func<Vector2, bool> blocked = null)
         {
             if (!Drawn(c) || c.lift > 0f) return;
             var keep = mb.M; mb.M = Matrix4x4.identity;
@@ -294,6 +294,7 @@ namespace AquariumCiv.View
                 float h2 = Land.Hash3(seed, s, 8612);
                 var p = edge + outward * (0.008f + Ring * 0.55f * h2 * h2);
                 if (c.Edge(p) < 0.004f || Covered(others, c, p)) continue; // on the paving (a notch), or under another paving
+                if (blocked != null && blocked(p)) continue; // #861 step 3: on a paved road
                 float size = 0.006f + 0.006f * Land.Hash3(seed, s, 8613), spin = Land.Hash3(seed, s, 8614) * Mathf.PI * 2f;
                 float y = ground(p.x, p.y);
                 var apex = new Vector3(p.x, y + size * 0.7f, p.y);

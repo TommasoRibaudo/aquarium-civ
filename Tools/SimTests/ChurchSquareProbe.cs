@@ -62,7 +62,8 @@ namespace AquariumCiv.Tests
             for (int guard = 0; guard < 12 * 140 && sim.State.era != Era.Town; guard++) Step();
             var st = sim.Settlement;
             while ((st.ChurchSquare() == null || st.Plaza() == null || sim.State.population < TownSquare.GrownAt) && sim.State.month < 110 * 12L) Step();
-            for (int m = 0; m < 24; m++) Step();
+            int extra = int.Parse(Environment.GetEnvironmentVariable("SQUARE_PROBE_EXTRA_YEARS") ?? "0"); // #861 step 3: a grown town's roads
+            for (int m = 0; m < 24 + extra * 12; m++) Step();
             Assume.That(st.ChurchSquare() != null && st.Plaza() != null && sim.State.era == Era.Town, "a town with a church square and a plaza");
             var ci = CultureInfo.InvariantCulture;
             string F(float v) => v.ToString("0.####", ci);
