@@ -54,7 +54,8 @@ namespace AquariumCiv.Sim.Settle
                         if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
                         int nc = SiteMap.Index(ni, nj);
                         if (mark[nc]) continue;
-                        if (m.lot[nc] != Settlement.ChurchSquareLotId && !m.Centre(nc) && (m.lot[nc] != 0 || m.tier[nc] < PathNet.Trail)) continue; // #861: the church square is walked ground; step 2b: the town centre too (it never wears)
+                        bool walked = m.lot[nc] == Settlement.ChurchSquareLotId || m.lot[nc] == Settlement.PlazaLotId && m.square[nc] && !m.stalls[nc] || m.Centre(nc) || m.lot[nc] == 0 && m.Square(nc); // #861: the squares are walked ground (PathNet.OpenSquareLot): the church square, a town's plaza, the town centre and the grown square's ring (they never wear)
+                        if (!walked && (m.lot[nc] != 0 || m.tier[nc] < PathNet.Trail)) continue;
                         mark[nc] = true; q.Enqueue(nc);
                     }
             }

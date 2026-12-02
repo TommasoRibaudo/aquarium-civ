@@ -47,8 +47,13 @@ namespace AquariumCiv.Sim.Settle
 
         public PathNet(SiteMap map) { m = map; }
 
-        /// <summary>#861: people walk across the church square; step 1 (2026-12-02): the plaza too, all but its stall rows.</summary>
-        public bool Passable(int c) => (m.lot[c] == 0 || Settlement.IsSquareLot(m.lot[c]) && !m.stalls[c]) && !m.pond[c];
+        /// <summary>#861: people walk across the church square; step 1 (2026-12-02): the plaza too, all but its stall rows, once it is a
+        /// paved square (a town: <see cref="SiteMap.square"/>). A village's plaza is laid-out grass nobody crosses yet: a door's path laid across
+        /// it would leave a gap no trail fills (preset 100 seed 16: the plaza's own door, 2026-12-02).</summary>
+        public bool Passable(int c) => (m.lot[c] == 0 || OpenSquareLot(c)) && !m.pond[c];
+
+        /// <summary>A square's own lot cell people walk across: the church square always, the plaza once it is marked a square, never a stall.</summary>
+        public bool OpenSquareLot(int c) => m.lot[c] == Settlement.ChurchSquareLotId || m.lot[c] == Settlement.PlazaLotId && m.square[c] && !m.stalls[c];
         /// <summary>#418: stepping into the reserved thicket costs this much more, so no route runs through it.</summary>
         public const float ReservedCost = 4f;
 

@@ -110,6 +110,25 @@ namespace AquariumCiv.Tests
             }
         }
 
+        /// <summary>2026-12-02 (preset 100 seed 16): a village's plaza is laid-out grass, not a square yet: no path is routed across it (a door's
+        /// path cut its corner and left a gap no trail filled, so the plaza's own door was cut off), and every door is reached.</summary>
+        [Test]
+        public void AVillagesPlaza_IsNotWalkedAcross_AndItsDoorIsReached()
+        {
+            var sim = SettleTests.NewBox(16, 100);
+            for (int i = 0; i < 70 * 12; i++)
+            {
+                sim.Step();
+                sim.State.simHours = sim.State.month * sim.Config.StepHours;
+                if (sim.State.eraReady) sim.AdvanceEra();
+            }
+            var st = sim.Settlement;
+            Assume.That(sim.State.era != Era.Town && st.Plaza() != null, "a village with its plaza laid out");
+            for (int c = 0; c < SiteMap.N; c++)
+                if (st.Map.lot[c] == Settlement.PlazaLotId) Assert.IsFalse(st.Net.Passable(c), $"plaza cell {c} is not walked on in a village");
+            Assert.AreEqual(0, SettleChecks.Check(st, sim.State.buildings).unconnected, "every door is reached");
+        }
+
         [Category("Slow")]
         [Test]
         public void ThePlazaIsWalkedAcross_LikeTheChurchSquare()
