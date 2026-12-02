@@ -82,7 +82,6 @@ namespace AquariumCiv.View
         {
             foreach (var k in Kinds) HeldMomentStage.Register(k, Stage);
             PeopleView.StagedSpot = SpotHook;
-            PeopleView.CrowdFireClear = CrowdFireClearHook;
             PeopleView.StagedPose = PoseHook;
             InstallRituals();
         }
@@ -92,7 +91,6 @@ namespace AquariumCiv.View
         {
             foreach (var k in Kinds) HeldMomentStage.Register(k, null);
             PeopleView.StagedSpot = null;
-            PeopleView.CrowdFireClear = null;
             PeopleView.StagedPose = null;
             UninstallRituals();
             StopAll();
@@ -281,7 +279,8 @@ namespace AquariumCiv.View
             Vector2? drawn = live.pv != null ? live.pv.DrawnAt(a.who.Key) : null;
             // polish-p9 Pass 4 (#441): the planner's route to the moment's place ends in the fire (the place is the fire): its last stretch,
             // near the fire, is the moment's own, round the fire to the spot
-            if (st.travel && (a.moving || a.enRoute) && !(atFire && a.place.kind == PlaceKind.Fire && drawn is Vector2 dn && (dn - fire).magnitude < TakeOverNearFire))
+            // Pass 5: at the white wolf whatever the place (live: 0.33 u on a leg into a place that was not the fire)
+            if (st.travel && (a.moving || a.enRoute) && !(atFire && (a.place.kind == PlaceKind.Fire || sc.kind == MomentKind.WhiteWolf) && drawn is Vector2 dn && (dn - fire).magnitude < TakeOverNearFire))
                 return false; // the planner walks them there along the paths
             var at = MomentBeats.Spot(sc.plan, m, i, secs, out face);
             // polish-p9 Pass 4 (#441): the walk to the spot goes round the fire's ring, never through it (the white wolf's crowd crossed it at 0.27 u)
@@ -296,18 +295,6 @@ namespace AquariumCiv.View
 
         /// <summary>polish-p9 Pass 4 (#441): within this of the fire a traveller's walk is the moment's (round the fire), not the planner's route into it.</summary>
         public const float TakeOverNearFire = 1.0f;
-
-        /// <summary>polish-p9 Pass 4 (#441): while the white wolf plays, everyone not in it keeps this far from the fire (2-7 bystanders stood
-        /// 0.28-0.34 u from it: with the watchers' rows the clump on screen). PeopleView reads it through <see cref="PeopleView.CrowdFireClear"/>.</summary>
-        public const float WhiteWolfBystanderClear = 0.45f;
-
-        static float CrowdFireClearHook(ViewTime now)
-        {
-            foreach (var l in lives)
-                if (!l.over && l.scene != null && l.scene.kind == MomentKind.WhiteWolf && now.day == l.scene.day && now.hour >= l.scene.start && now.hour < l.scene.end)
-                    return WhiteWolfBystanderClear;
-            return 0f;
-        }
 
         static void PoseHook(in PersonActivity a, PegDollView view, ref DollPose pose)
         {

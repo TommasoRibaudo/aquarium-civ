@@ -78,17 +78,22 @@ namespace AquariumCiv.Sim.Eco
         }
 
         // ------------------------------------------------------------------ #429 spearing (polish-p9 Pass 4)
-        /// <summary>#429: a spearer's stand and wade point keep this far from the camp's fire; the water under the wade point (its cell and the
-        /// one beyond) is at least <see cref="SpearDepth"/> deep; the spearer wades <see cref="SpearWadeIn"/> out from the stand (SpearBeats.WadeIn
-        /// at the doll's base size).</summary>
-        public const float SpearFireClear = 0.6f, SpearDepth = 0.012f, SpearWadeIn = 0.14f;
+        /// <summary>#429: a spearer's stand and wade point keep this far from the camp's fire; the water the spearer faces (the cell inside the edge
+        /// cell) is at least <see cref="SpearDepth"/> deep; the edge cell waded in is at most <see cref="SpearMaxDepth"/> deep (knee-deep); the
+        /// spearer wades <see cref="SpearWadeIn"/> out from the stand (SpearBeats.WadeIn at the doll's base size); the stand and the wade point keep
+        /// <see cref="SpearGlassClear"/> off the glass.</summary>
+        public const float SpearFireClear = 0.6f, SpearDepth = 0.012f, SpearWadeIn = 0.14f, SpearMaxDepth = 0.08f, SpearGlassClear = 0.15f;
 
         /// <summary>polish-p9 Pass 4 (#429, live: the cheat's spearer "waded" on dry sand 0.27 u from the camp fire, ground 1.029 above the water's
         /// 1.015: the pond place resolved by a stray wet cell beside the fire). The spearer's bank stand on the <b>main</b> water (the largest
-        /// connected body of water cells), where the shallows under the wade point are really under the water (<see cref="SpearDepth"/>, this cell
-        /// and the next one out) and neither the stand nor the wade point is within <see cref="SpearFireClear"/> of the fire. The nearest such point
-        /// to (fromX, fromZ); slots 1, 2... take the next ones at least <see cref="SlotSpacing"/> apart. False: no water fit to spear in (the
-        /// planner plans no spearing, the cheat says why).</summary>
+        /// connected body of water cells): the edge cell waded in is that water (under the level, at most <see cref="SpearMaxDepth"/>), the cell
+        /// beyond it, faced, is at least <see cref="SpearDepth"/> deep and no shallower than the edge (facing deeper water), and neither the stand nor
+        /// the wade point is within <see cref="SpearFireClear"/> of the fire or <see cref="SpearGlassClear"/> of the glass. The nearest such point to
+        /// (fromX, fromZ); slots 1, 2... take the next ones at least <see cref="SlotSpacing"/> apart. False: no water fit to spear in (the planner
+        /// plans no spearing, the cheat says why).
+        /// Pass 5 (live: Table(0.3), a 424-cell pond, 382 cells deep enough, refused): Pass 4 asked the edge cell itself to be
+        /// <see cref="SpearDepth"/> deep, but a pond's rim cells are always its shallowest (the 42 under 0.012 were exactly the rim): no stand
+        /// survived. The wade is in the rim's shallows; the depth is asked of the water faced.</summary>
         public static bool SpearShore(SimCore sim, float fromX, float fromZ, int slot, float fireX, float fireZ, out float x, out float z, out float faceX, out float faceZ)
         {
             x = z = faceX = faceZ = 0f;
@@ -96,24 +101,28 @@ namespace AquariumCiv.Sim.Eco
             var land = sim.EcoGround;
             float level = sim.EcoPondLevel;
             var main = MainWater(sim);
-            // the basin's water stands at the pond's level (or its hollow's fill): the wade point's cells that deep at least (a cell the debug
-            // tools wetted outside a basin has no level to read: its cover is the water)
-            bool Deep(int c) => c >= 0 && main[c] && (level < -999f || !land.InBasin(c) || MathF.Min(level, land.fill[c]) - land.height[c] >= SpearDepth);
+            // the basin's water stands at the pond's level (or its hollow's fill); a cell the debug tools wetted outside a basin has no level to
+            // read: its cover is the water, counted as just deep enough
+            float Depth(int c) => level < -999f || !land.InBasin(c) ? SpearDepth : MathF.Min(level, land.fill[c]) - land.height[c];
             var cands = new System.Collections.Generic.List<(float d, float sx, float sz, float fx, float fz)>();
             for (int c = 0; c < SiteMap.N; c++)
             {
-                if (!Deep(c)) continue;
+                if (!main[c]) continue;
+                float edge = Depth(c);
+                if (edge <= 0f || edge > SpearMaxDepth) continue; // waded in: under the water, knee-deep
                 int ci = c % SiteMap.NX, cj = c / SiteMap.NX;
                 for (int k = 0; k < 4; k++)
                 {
-                    if (!Cell(ci + DI[k], cj + DJ[k], out int o) || sim.EcoCoverAt(o) == EcoCover.Water) continue;
-                    // the next cell out into the water (the wade point lies past this one's middle) must be deep too
-                    if (!Cell(ci - DI[k], cj - DJ[k], out int inner) || !Deep(inner)) continue;
+                    if (!Cell(ci + DI[k], cj + DJ[k], out int o) || sim.EcoCoverAt(o) == EcoCover.Water) continue; // the dry bank this side
+                    // the water faced: the next cell in, main water, deep enough and no shallower than the edge
+                    if (!Cell(ci - DI[k], cj - DJ[k], out int inner) || !main[inner]) continue;
+                    float deep = Depth(inner);
+                    if (deep < SpearDepth || deep < edge - 1e-4f) continue;
                     float ox = DI[k], oz = DJ[k];
                     float ex = SiteMap.CXc(c) + ox * SiteMap.Cell * 0.5f, ez = SiteMap.CZc(c) + oz * SiteMap.Cell * 0.5f;
                     float sx = ex + ox * StandBack, sz = ez + oz * StandBack, wx = sx - ox * SpearWadeIn, wz = sz - oz * SpearWadeIn;
                     if (Terrain.Dist(sx, sz, fireX, fireZ) < SpearFireClear || Terrain.Dist(wx, wz, fireX, fireZ) < SpearFireClear) continue;
-                    if (!Terrain.InBox(sx, sz, 0.12f)) continue;
+                    if (!Terrain.InBox(sx, sz, SpearGlassClear) || !Terrain.InBox(wx, wz, SpearGlassClear)) continue;
                     cands.Add((Terrain.Dist(sx, sz, fromX, fromZ), sx, sz, ex - ox * 0.04f, ez - oz * 0.04f));
                 }
             }

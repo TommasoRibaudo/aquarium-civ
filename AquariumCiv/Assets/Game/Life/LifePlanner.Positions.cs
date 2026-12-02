@@ -25,6 +25,17 @@ namespace AquariumCiv.Life
         /// without positions (<see cref="NoPlacePositions"/>) or when a place has no spot yet.</summary>
         public bool PositionAt(PersonRef who, ViewTime t, out float x, out float z)
         {
+            if (!PositionAtPlanned(who, t, out x, out z)) return false;
+            // polish-p9 Pass 5 (#441): while the white wolf plays, the plan's point is off the fire (the tavern's seats, the kindling, a walk
+            // into the fire place: the view's slot, its fallback and the walk all start from here)
+            float keep = SceneFireKeep(who, t, out float fx, out float fz);
+            if (keep > 0f) PushOut(ref x, ref z, fx, fz, keep);
+            return true;
+        }
+
+        /// <summary>Tests (#441 Pass 5): <see cref="PositionAt"/> without the white wolf's keep off the fire (where the plan alone puts them).</summary>
+        public bool PositionAtPlanned(PersonRef who, ViewTime t, out float x, out float z)
+        {
             x = z = 0f;
             Sync();
             EnsureDay(t.day);

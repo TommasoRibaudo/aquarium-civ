@@ -148,6 +148,59 @@ namespace AquariumCiv.Life.Tests
                     Assert.IsFalse(FishChainTests.Day(planner2, who, d).Any(a => a.kind == ActivityKind.Fish && a.prop == Prop.Spear), "no spearing without water fit for it");
         }
 
+        /// <summary>polish-p9 Pass 5 (#429, live: camp, EcoDebug.Table(0.3), ducks and fish, "Spear a fish now" refused "no shallows to spear in"
+        /// on a 424-cell pond). The box built as the live one: the table raised 0.3 over the flood line, a season on, ducks and fish placed.</summary>
+        internal static SimCore TablePondCamp(int seed)
+        {
+            var cfg = new SimConfig { ecology = true, settle = true };
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            sim.DebugSetTable(sim.EcoFloodLine + 0.3f);
+            sim.DebugSkipSeasons(1);
+            Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(LifeSpecies.Ducks), 0);
+            Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(LifeSpecies.Fish), 0);
+            Assert.Greater(sim.EcoPondCells, 100, "the table's pond");
+            return sim;
+        }
+
+        [TestCase(4242)]
+        public void OnATablePond_TheSpearerWadesTheShallows_KneeDeep_AwayFromFireAndGlass(int seed)
+        {
+            var sim = TablePondCamp(seed);
+            var planner = LifePlanner.Wired(sim);
+            Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
+            var land = sim.EcoGround; float level = sim.EcoPondLevel; var main = PondShore.MainWater(sim);
+            int deep = 0; for (int c = 0; c < SiteMap.N; c++) if (sim.EcoCoverAt(c) == EcoCover.Water && (!land.InBasin(c) || System.MathF.Min(level, land.fill[c]) - land.height[c] >= PondShore.SpearDepth)) deep++;
+            TestContext.WriteLine($"seed {seed}: pond {sim.EcoPondCells} cells, {deep} deep enough, fire ({fx:0.00},{fz:0.00})");
+            Assert.AreEqual(1, planner.DebugSpearNow(new ViewTime(2, 9f)), planner.DebugSpearWhy);
+            for (int slot = 0; slot < 3; slot++)
+            {
+                Assert.IsTrue(planner.SpearSpot(slot, out float sx, out float sz, out float wx, out float wz), $"slot {slot}");
+                float dx = wx - sx, dz = wz - sz, dl = (float)System.Math.Sqrt(dx * dx + dz * dz);
+                float ux = sx + dx / dl * PondShore.SpearWadeIn, uz = sz + dz / dl * PondShore.SpearWadeIn;
+                int uc = SiteMap.CellAt(ux, uz);
+                float depth = level - land.height[uc];
+                float fdx = ux + dx / dl * SiteMap.Cell, fdz = uz + dz / dl * SiteMap.Cell; int fc = SiteMap.CellAt(fdx, fdz);
+                float faced = level - land.height[fc];
+                TestContext.WriteLine($"  slot {slot}: stand ({sx:0.00},{sz:0.00}) wade ({ux:0.00},{uz:0.00}) depth {depth:0.000}, faced {faced:0.000}, fire {Terrain.Dist(ux, uz, fx, fz):0.00}");
+                Assert.AreNotEqual(EcoCover.Water, sim.EcoCoverAt(SiteMap.CellAt(sx, sz)), $"slot {slot}: the stand is on the bank");
+                Assert.IsTrue(main[uc], $"slot {slot}: wading in the main water");
+                Assert.Greater(depth, 0f, $"slot {slot}: the wade point is under the water");
+                Assert.LessOrEqual(depth, PondShore.SpearMaxDepth, $"slot {slot}: knee-deep shallows, not the deep middle");
+                Assert.IsTrue(main[fc], $"slot {slot}: facing the pond");
+                Assert.GreaterOrEqual(faced, PondShore.SpearDepth, $"slot {slot}: facing water deep enough for fish");
+                Assert.GreaterOrEqual(faced, depth - 1e-4f, $"slot {slot}: facing the deeper water");
+                Assert.GreaterOrEqual(Terrain.Dist(sx, sz, fx, fz), PondShore.SpearFireClear, $"slot {slot}: the stand off the fire");
+                Assert.GreaterOrEqual(Terrain.Dist(ux, uz, fx, fz), PondShore.SpearFireClear, $"slot {slot}: the wade point off the fire");
+                Assert.IsTrue(Terrain.InBox(sx, sz, PondShore.SpearGlassClear) && Terrain.InBox(ux, uz, PondShore.SpearGlassClear), $"slot {slot}: not against the glass");
+            }
+            // the planner plans spearing on this pond (the cheat's way and the day's)
+            int spear = 0;
+            for (long d = 0; d < 30; d++)
+                foreach (var who in planner.People)
+                    spear += FishChainTests.Day(planner, who, d).Count(a => a.kind == ActivityKind.Fish && a.prop == Prop.Spear);
+            Assert.Greater(spear, 0, "the camp spears on the table's pond");
+        }
+
         [Test]
         public void TheHangBeatHangsTheFishThenFans()
         {
