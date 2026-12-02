@@ -98,12 +98,29 @@ namespace AquariumCiv.View
                 {
                     if (!PickBench(door, 2, false, out var bench)) return "no church square bench";
                     int kid = VKid(acts, bench.at, force);
+                    if (kid == Nobody && force) kid = BusyKid(acts, bench.at); // the cheat: a town's kids are mostly in some camp use by day
                     if (kid == Nobody) return "no kid free";
                     Add(Thing(ChurchScenes.BenchKid(kid, At(kid).Value, bench, time), ThingChurchBench));
                     return null;
                 }
             }
             return "not a bench use: " + use;
+        }
+
+        /// <summary>The cheat's fallback (2026-12-02 shots: all four kids of seed 7's town were in CrustWait / TentDoorSit at 10 h and 14.5 h, and
+        /// "kid climbs" said "no kid free"): the nearest kid in an ordinary camp use (not a cheat's, a story's, a hunt, a tent or a held spot);
+        /// <see cref="Add"/> takes them out of it.</summary>
+        int BusyKid(IReadOnlyList<PersonActivity> acts, Vector2 near)
+        {
+            int best = Nobody; float bd = float.MaxValue;
+            foreach (var a in acts)
+            {
+                if (!IsKid(a) || a.hunt != HuntPhase.None || a.tent != TentPhase.None || HeldElsewhere(a) || !(At(a.who.Key) is Vector2 p)) continue;
+                if (byKey.TryGetValue(a.who.Key, out var s) && (s == forced || StoryHeld(s))) continue;
+                float d = (p - near).sqrMagnitude;
+                if (d < bd) { bd = d; best = a.who.Key; }
+            }
+            return best;
         }
 
         string ForceChurchBench(CampUse use)

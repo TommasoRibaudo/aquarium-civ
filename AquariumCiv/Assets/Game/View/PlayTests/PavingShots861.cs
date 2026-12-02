@@ -7,6 +7,7 @@
 using System.Collections;
 using AquariumCiv.Game;
 using AquariumCiv.GameUI;
+using AquariumCiv.Life;
 using AquariumCiv.Lighting;
 using AquariumCiv.Sim;
 using AquariumCiv.View.ShowMe;
@@ -56,7 +57,7 @@ namespace AquariumCiv.View.PlayTests
             GameUiPanel.AcceptInputUnfocused(true);
             ShowMeDirector.BubblesOn = false;
             PeopleView.DebugSetHour(11f);
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(1f);
             var s = Sim; var st = s.Settlement;
             Debug.Log($"[paving861] seed {seed}: year {s.State.Year:0.0}, {s.State.era}, pop {s.State.population}, church square {st.ChurchSquare() != null}, plaza {st.Plaza() != null}");
             Assert.AreEqual(Era.Town, s.State.era, "a town");
@@ -84,7 +85,7 @@ namespace AquariumCiv.View.PlayTests
             }
             rig.yaw = yaw; rig.pitch = pitch; rig.zoom = zoom;
             rig.Apply();
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return new WaitForSecondsRealtime(1f);
             rig.Apply();
             yield return null;
         }
@@ -112,7 +113,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Town(seed);
             Debug.Log("[paving861] " + CampCheats.SquareNextSize());
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return new WaitForSecondsRealtime(1f);
             yield return Views(seed, "-grown");
         }
         [UnityTest] public IEnumerator Seed7Grown() { yield return Grown(7); }
@@ -124,9 +125,114 @@ namespace AquariumCiv.View.PlayTests
             yield return Town(7);
             yield return Fb5SeasonShots.ToSeason(3, 2f);
             PeopleView.DebugSetHour(11f);
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return new WaitForSecondsRealtime(1f);
             Debug.Log($"[paving861] winter: season {Shader.GetGlobalVector("_AC_Season")}");
             yield return Views(7, "-winter");
+        }
+
+        // ---- #861 church square dress (tree in a stone ring, benches, lamp; the door step; snow on the setts): paving/dress-*.png
+
+        static Vector2 ChurchSq() { var a = Sim.Settlement.ChurchSquare(); Assert.IsNotNull(a, "a church square"); return new Vector2(a.x, a.z); }
+
+        IEnumerator DressViews(int seed, string suffix = "")
+        {
+            var rig = Rig;
+            float homeZoom = rig.zoom;
+            yield return Aim(null, 28f, 34f, homeZoom);
+            yield return Shot($"paving/dress-{seed}-game{suffix}");
+            yield return Aim(ChurchSq(), 28f, 38f, 0.2f);
+            yield return Shot($"paving/dress-{seed}-square34{suffix}");
+            yield return Aim(ChurchSq(), -60f, 38f, 0.2f);
+            yield return Shot($"paving/dress-{seed}-square34b{suffix}");
+        }
+
+        [UnityTest] public IEnumerator Dress7() { yield return Town(7); yield return DressViews(7); }
+        [UnityTest] public IEnumerator Dress11() { yield return Town(11); yield return DressViews(11); }
+
+        [UnityTest]
+        public IEnumerator Dress7Winter()
+        {
+            yield return Town(7);
+            yield return Fb5SeasonShots.ToSeason(3, 2f);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return DressViews(7, "-winter");
+        }
+
+        static CampPart PartNow(CampScene sc, int m, float clock)
+        {
+            float t = clock - sc.t0;
+            foreach (var p in sc.parts[m]) if (t >= p.from && t < p.to) return p;
+            return null;
+        }
+
+        /// <summary>"Church square now", then each bench cheat, shot when its sitters are on the seat (the kid: walking the seat).</summary>
+        [UnityTest]
+        public IEnumerator DressBenches()
+        {
+            yield return Benches();
+        }
+
+        IEnumerator Benches()
+        {
+            yield return Town(7);
+            Debug.Log("[dress861] " + CampCheats.ChurchSquareNow());
+            var sq = Sim.Settlement.ChurchSquare(); Sim.Settlement.Church().Front(out float cfx, out float cfz);
+            var items = new System.Collections.Generic.List<SquareItem>();
+            ChurchSquareDress.Items(AquariumCiv.Sim.Settle.SquareFurniture.Variant, new Vector2(sq.x, sq.z), new Vector2(cfx, cfz), sq.w * 0.5f, sq.d * 0.5f, items);
+            Debug.Log("[dress861] square " + sq.w.ToString("0.00") + "x" + sq.d.ToString("0.00") + ": " + string.Join(", ", items.ConvertAll(i => i.kind.ToString())));
+            yield return new WaitForSecondsRealtime(1f);
+            var pv = PeopleView.Find();
+            var uses = new[] { (CampUse.ChurchBenchSit, "sit"), (CampUse.ChurchBenchChat, "chat"), (CampUse.ChurchBenchKid, "kid") };
+            foreach (var (use, name) in uses)
+            {
+                // each at its natural hour: a pair cast at 11 h was cut by lunch halfway (CampLife.Village's meal cut), the other left chatting alone
+                PeopleView.DebugSetHour(use == CampUse.ChurchBenchSit ? 11f : use == CampUse.ChurchBenchChat ? 16.9f : 10f);
+                yield return null;
+                string r = use == CampUse.ChurchBenchSit ? CampCheats.ChurchBenchSitNow() : use == CampUse.ChurchBenchChat ? CampCheats.ChurchBenchChatNow() : CampCheats.ChurchBenchKidNow();
+                Debug.Log($"[dress861] {name}: {r}");
+                yield return Until(() => pv.Camp.Playing(use), 10f, name + " plays");
+                var sc = pv.Camp.Scenes[pv.Camp.Scenes.Count - 1];
+                foreach (var s in pv.Camp.Scenes) if (s.use == use) sc = s;
+                bool kid = use == CampUse.ChurchBenchKid;
+                bool On()
+                {
+                    for (int m = 0; m < sc.parts.Count; m++)
+                    {
+                        var p = PartNow(sc, m, pv.Camp.Clock);
+                        if (p == null) return false;
+                        if (kid ? p.pose != (CampPoseFn)ChurchScenes.BenchBalancePose : p.style != DollStyle.Sit || p.pose == (CampPoseFn)ChurchScenes.BenchSitDownPose) return false;
+                    }
+                    return true;
+                }
+                string State()
+                {
+                    var sb = new System.Text.StringBuilder($"playing {pv.Camp.Playing(use)}, in list {System.Linq.Enumerable.Contains(pv.Camp.Scenes, sc)}, t {pv.Camp.Clock - sc.t0:0.0} of {sc.Length:0.0} (a {sc.a:0.0}):");
+                    for (int m = 0; m < sc.parts.Count; m++) { var p = PartNow(sc, m, pv.Camp.Clock); sb.Append($" {sc.keys[m]} {(p == null ? "-" : p.style + "/" + p.from.ToString("0.0") + "-" + p.to.ToString("0.0"))}"); }
+                    return sb.ToString();
+                }
+                Debug.Log($"[dress861] {name}: " + State());
+                float waited = 0f;
+                while (!On() && waited < 40f)
+                {
+                    yield return null; waited += Time.unscaledDeltaTime;
+                    if ((int)(waited / 5f) != (int)((waited - Time.unscaledDeltaTime) / 5f)) Debug.Log($"[dress861] {name} {waited:0}s: " + State());
+                }
+                Assert.IsTrue(On(), $"{name} on the bench: " + State());
+                if (!kid) yield return new WaitForSecondsRealtime(0.8f);
+                for (int m = 0; m < sc.keys.Count; m++)
+                {
+                    int k = sc.keys[m];
+                    var who = k >= 0 ? PersonRef.Notable(k) : PersonRef.Crowd(-k - 1);
+                    pv.TryGetDollFacing(who, out var fwd); pv.TryGetDollPosition(who, out var pos);
+                    Debug.Log($"[dress861] {name}: {k} at ({pos.x:0.000},{pos.y:0.000}) facing ({fwd.x:0.00},{fwd.y:0.00}); bench at ({sc.p0.x:0.000},{sc.p0.y:0.000}) facing ({sc.p1.x:0.00},{sc.p1.y:0.00}), dot {Vector2.Dot(fwd, sc.p1):0.00}");
+                    if (!kid) Assert.Greater(Vector2.Dot(fwd, sc.p1), 0.5f, $"{name}: {k} sits facing the way the bench faces");
+                }
+                yield return Aim(sc.focus, 28f, 30f, 0.1f);
+                yield return Shot($"paving/dress-bench-{name}");
+                yield return Aim(sc.focus, -60f, 30f, 0.1f);
+                yield return Shot($"paving/dress-bench-{name}-b");
+            }
         }
     }
 }

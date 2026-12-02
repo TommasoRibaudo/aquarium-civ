@@ -79,7 +79,9 @@ namespace AquariumCiv.Sim.Settle
                 return At(SquareThing.Bench, du / dl * r, dv / dl * r, -du / dl, -dv / dl, BenchHalf, BenchHalfD);
             }
             SquareSpot Corner(SquareThing k, float su, float sv, float half) => At(k, su * (hw - half - 0.008f), sv * (hd - half - 0.008f), 0f, -1f, half, half); // round things: the footprint square to the square
-            var lamp = At(SquareThing.Lamp, -(hw - LampHalf - 0.025f), -(hd - 0.2f), 1f, 0f, LampHalf, LampHalf);
+            // the lamp on the side edge toward the church, kept clear of the long table's band: on a smaller square (0.8, hd 0.36) -(hd - 0.2)
+            // put it right on the band's edge and Fits dropped it by a float (the 2026-12-02 shots had no lamp)
+            var lamp = At(SquareThing.Lamp, -(hw - LampHalf - 0.025f), Math.Min(-(hd - 0.2f), TableOut - TableHalfD - LampHalf - 0.015f), 1f, 0f, LampHalf, LampHalf);
             var cand = new List<SquareSpot>();
             switch (variant)
             {
