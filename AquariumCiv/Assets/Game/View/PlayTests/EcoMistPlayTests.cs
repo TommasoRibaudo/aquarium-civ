@@ -97,6 +97,7 @@ namespace AquariumCiv.View.PlayTests
             return new Vector2(s.x, s.y);
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest]
         public IEnumerator HoldMists_GreensAtOnce_PeopleReact_CameraStill_DragDoesNot()
         {

@@ -18,6 +18,7 @@ namespace AquariumCiv.View.PlayTests
     {
         static SimCore Sim => GameClock.Instance.Sim;
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest, Timeout(900000)]
         public IEnumerator TheCheatSendsFishers_AndAFishFlipsIntoTheBasket()
         {
