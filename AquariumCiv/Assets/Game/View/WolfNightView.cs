@@ -80,6 +80,8 @@ namespace AquariumCiv.View
         public int ListenFrames { get; private set; }
         public int Sticks { get; private set; }
         public int StickFrames { get; private set; }
+        /// <summary>#441: how far from the fire a grown-up may stand and still throw the stick on it (u). [est] about the camp's ring.</summary>
+        public const float ThrowReach = 1.6f;
         public int WhiteWolves { get; private set; }
         public int WhiteFrames { get; private set; }
         /// <summary>#447: the kid's howls that sounded, and the white wolf's howls that sounded.</summary>
@@ -230,17 +232,23 @@ namespace AquariumCiv.View
         static float Yaw(Vector2 from, Vector2 to) { var d = to - from; return Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg + 180f; }
 
         /// <summary>The turn from where <paramref name="key"/> faces now to the wood (degrees, signed).</summary>
-        float TurnToWood(PeopleView pv, int key)
+        float TurnToWood(PeopleView pv, int key) => TurnTo(pv, key, wood);
+        float TurnTo(PeopleView pv, int key, Vector2 to)
         {
             var at = pv.DrawnAt(key); var yaw = pv.DrawnYaw(key);
             if (!at.HasValue || !yaw.HasValue) return 0f;
-            return Mathf.DeltaAngle(yaw.Value, Yaw(at.Value, wood));
+            return Mathf.DeltaAngle(yaw.Value, Yaw(at.Value, to));
         }
 
         void PoseHook(in PersonActivity a, PegDollView view, ref DollPose pose)
         {
             int key = a.who.Key;
-            if (stickT0 >= 0f && key == throwerKey && !a.moving) { HowlBeats.StickThrow(ref pose, Now - stickT0); StickFrames++; }
+            if (stickT0 >= 0f && key == throwerKey && !a.moving)
+            {   // #441: turned to the fire first (the thrower may stand a few steps off, facing anywhere), then the throw
+                var pv0 = PeopleView.Find();
+                if (pv0 != null) pose.yaw += TurnTo(pv0, key, fire) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Now - stickT0) / 0.3f));
+                HowlBeats.StickThrow(ref pose, Now - stickT0); StickFrames++;
+            }
             if (howlT0 < 0f || a.moving) return;
             float t = Now - howlT0;
             var pv = PeopleView.Find();
@@ -277,7 +285,9 @@ namespace AquariumCiv.View
             pv.StandingNow(whoBuf, xs, zs);
             var moving = new HashSet<int>();
             foreach (var a in pv.Activities) if (a.moving) moving.Add(a.who.Key);
-            int pick = 0; float best = 0.7f;
+            // #441: late at night most are in bed and the few still up stand about the camp, rarely within a step of the fire: the nearest
+            // still grown-up within ThrowReach throws (from where they stand), not only one right at the fire
+            int pick = 0; float best = ThrowReach;
             for (int i = 0; i < whoBuf.Count; i++)
             {
                 int k = whoBuf[i].Key;
@@ -286,7 +296,7 @@ namespace AquariumCiv.View
                 float d = (new Vector2(xs[i], zs[i]) - fire).magnitude;
                 if (d < best) { best = d; pick = k; }
             }
-            if (pick == 0) { LastWhy = "eyes at the fire: nobody by the fire to feed it"; return; }
+            if (pick == 0) { LastWhy = $"eyes at the fire: nobody still within {ThrowReach} u of the fire to feed it ({whoBuf.Count} up)"; return; }
             throwerKey = pick; stickT0 = Now; stickLanded = false; stickNight = night; eyesForced = false;
             LastWhy = $"eyes at the firelight: {pick} throws a stick on the fire";
         }
