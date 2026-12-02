@@ -27,6 +27,40 @@ namespace AquariumCiv.Sim
         /// <see cref="FifthAt"/> (3 to 5). Each stall past the third brings one more stallholder (B84.1).</summary>
         public const int BaseStalls = 3, FourthAt = 34, FifthAt = 46;
         public static int PlazaStalls(int population) => BaseStalls + (population >= FourthAt ? 1 : 0) + (population >= FifthAt ? 1 : 0);
+
+        /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands (SimLayout's).</summary>
+        public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
+
+        /// <summary>#862 (B84.0): where a <paramref name="w"/> × <paramref name="d"/> plaza's <paramref name="n"/> stalls stand, in its own frame (x across,
+        /// z back from the open front at −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and
+        /// one at the back. #861 step 1: here (pure) so the sim keeps the counters as obstacles on the walked plaza; SimLayout turns them.</summary>
+        public static System.Collections.Generic.List<(float x, float z)> PlazaLocalSpots(float w, float d, int n)
+        {
+            var local = new System.Collections.Generic.List<(float x, float z)>();
+            n = Math.Max(1, Math.Min(5, n));
+            float hw = w * 0.5f, hd = d * 0.5f;
+            float sx = hw - StallD * 0.5f - StallInset, bz = hd - StallD * 0.5f - StallInset;
+            int perSide = n >= 5 ? 2 : n >= 2 ? 1 : 0, back = n - 2 * perSide;
+            if (n == 2) { perSide = 0; back = 2; }
+            for (int k = 0; k < perSide; k++) local.Add((-sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            for (int i = 0; i < back; i++) local.Add(((i - (back - 1) * 0.5f) * 0.3f, bz));
+            for (int k = 0; k < perSide; k++) local.Add((sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            return local;
+        }
+
+        /// <summary>#861 step 1: is the plaza-frame point (<paramref name="x"/>, <paramref name="z"/>) under one of the counters?
+        /// A side wall's counter runs along z, a back one along x.</summary>
+        public static bool OnAStall(float w, float d, int n, float x, float z, float margin = 0f)
+        {
+            float hw = w * 0.5f;
+            foreach (var (sx, sz) in PlazaLocalSpots(w, d, n))
+            {
+                bool side = Math.Abs(sx) > hw * 0.6f;
+                float ax = (side ? StallD : StallW) * 0.5f + margin, az = (side ? StallW : StallD) * 0.5f + margin;
+                if (Math.Abs(x - sx) <= ax && Math.Abs(z - sz) <= az) return true;
+            }
+            return false;
+        }
         /// <summary>Food per head at which the stalls are full (the sim's cap is 20 + 6 a head; a town sits well below it) and wood at which the goods are heaped.</summary>
         public const float FullFoodPerHead = 4f, FullWood = 300f;
 

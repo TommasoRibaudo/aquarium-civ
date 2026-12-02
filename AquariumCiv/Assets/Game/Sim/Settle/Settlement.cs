@@ -83,6 +83,7 @@ namespace AquariumCiv.Sim.Settle
             cluster = new ClusterPlacer(this, placer);
             if (fresh) Found();
             else Migrate();
+            RefreshSquares();
             AssignHomes();
         }
 
@@ -151,6 +152,45 @@ namespace AquariumCiv.Sim.Settle
         /// spots where it fits) and, for an older box, once on load. Null if it stands already, there is no church, or the ground in
         /// front of the door is taken (the church day then falls back to the town square).</summary>
         public Lot EnsureChurchSquare() => Church() != null ? AddOpenLot(LotKind.ChurchSquare) : null;
+
+        /// <summary>#861 step 1: the plaza's lot id (an added open lot, as the church square's).</summary>
+        public const int PlazaLotId = OpenLotIdBase + (int)LotKind.Plaza;
+
+        /// <summary>#861 step 1: a paved square's own lot (the church square or the plaza): walked across, never worn.</summary>
+        public static bool IsSquareLot(int lotId) => lotId == ChurchSquareLotId || lotId == PlazaLotId;
+
+        readonly List<int> grownTmp = new List<int>();
+
+        /// <summary>#861 step 1: a world point under one of the town plaza's stall counters (<see cref="TownStalls.OnAStall"/>, as many as the
+        /// population sets up): the plaza is walked across, its stalls are not.</summary>
+        public bool OnAStall(Lot plaza, float x, float z)
+        {
+            float r = plaza.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), dx = x - plaza.x, dz = z - plaza.z;
+            // the plaza's own frame (SimLayout.PlazaStallSpots turns local (x, z) by the yaw: x → (cos, −sin), z → (sin, cos))
+            return TownStalls.OnAStall(plaza.w, plaza.d, TownStalls.PlazaStalls(S.population), dx * cs - dz * sn, dx * sn + dz * cs);
+        }
+
+        /// <summary>#861 step 1 (decisions.md 2026-12-02: the squares join the road network): mark the paved squares' cells on the map
+        /// (<see cref="SiteMap.square"/>): the church square; in a town the plaza (drawn only then: no road leads to bare grass) and the grown
+        /// town square's ring beyond the green (<see cref="TownSquare.GrownCells"/>, without the statue's ring: its cells are inside the square).
+        /// Every wear pass and on load; nothing saved.</summary>
+        public void RefreshSquares()
+        {
+            var sq = Map.square;
+            Array.Clear(sq, 0, sq.Length);
+            Array.Clear(Map.stalls, 0, SiteMap.N);
+            bool town = S.era == Era.Town;
+            var plaza = town ? Plaza() : null;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                int id = Map.lot[c];
+                if (id == ChurchSquareLotId || (town && id == PlazaLotId)) sq[c] = true;
+                if (plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
+            }
+            if (!town) return;
+            TownSquare.GrownCells(this, S.population, null, grownTmp);
+            foreach (int c in grownTmp) sq[c] = true;
+        }
 
         /// <summary>#861: the church's lot standing now, or null.</summary>
         public Lot Church()
@@ -664,7 +704,14 @@ namespace AquariumCiv.Sim.Settle
         void WearPass()
         {
             for (int g = 0; g < 4; g++) groups[g].Clear();
-            for (int c = 0; c < SiteMap.N; c++) if (Map.Green(c) && Map.lot[c] == 0) groups[0].Add(c);
+            RefreshSquares();
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                // #861 step 1: the squares are trip ends: the grown town square with the green (home trips end at its rim), the church
+                // square and the town's plaza with the gathering places (their cells never wear, so the roads stop at their edges)
+                if (Map.Green(c) && Map.lot[c] == 0) groups[0].Add(c);
+                else if (Map.Square(c)) groups[Map.lot[c] == 0 ? 0 : 3].Add(c);
+            }
             homes.Clear();
             foreach (var s in Lots)
             {
@@ -1189,7 +1236,7 @@ namespace AquariumCiv.Sim.Settle
             unchecked
             {
                 int h = 17;
-                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c];
+                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c] + (Map.square[c] ? 7 : 0); // #861 step 1: path ends reach into the squares
                 return h;
             }
         }

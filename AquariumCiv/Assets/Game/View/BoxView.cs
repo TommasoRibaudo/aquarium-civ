@@ -667,10 +667,17 @@ namespace AquariumCiv.View
                 if (ChunkOf(br.centre.x, br.centre.y) == k) Bridges.Build(mb, br, land.Height);
             if (layout.pavings.Count > 0)
             {
-                // #861: the paved squares, in the town square's stone (BoxView.Cobble's colours)
+                // #861: the paved squares, in the town square's stone (BoxView.Cobble's colours); step 1: the plaza's packed-earth floor, and
+                // a few loose stones on the worn ring round each square
                 var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
-                foreach (var pv in layout.pavings)
-                    if (ChunkOf(pv.centre) == k) Paving.Build(mb, pv, land.Height, stone, Color.Lerp(stone, Co.rockDark, 0.55f), Co.rockLight);
+                for (int q = 0; q < layout.pavings.Count; q++)
+                {
+                    var pv = layout.pavings[q];
+                    if (ChunkOf(pv.centre) != k) continue;
+                    var floor = pv.kind == ClearingKind.Dirt ? Color.Lerp(Co.dirt, Co.path, 0.25f) : Color.Lerp(stone, Co.rockDark, 0.55f);
+                    Paving.Build(mb, pv, land.Height, stone, floor, Co.rockLight);
+                    Paving.LooseStones(mb, pv, land.Height, stone, Co.rockLight, seed * 31 + q);
+                }
             }
             Nature(mb, k);
             return mb;
@@ -935,7 +942,16 @@ namespace AquariumCiv.View
             var ice = IceView.Instance; // #618: on a frozen pond big enough, people stand on the ice
             if (ice != null && ice.IceTop(x, z, out float iy) && iy > h) return iy;
             if (layout != null)
-                foreach (var pv in layout.pavings) if (pv.Edge(new Vector2(x, z)) < 0f) return h + Paving.Top; // #861: people stand on the paving
+            {
+                float top = -1f; // #861: people stand on the paving (step 1: on the higher slab where two lie one on the other, the plaza's middle)
+                foreach (var pv in layout.pavings)
+                {
+                    float dx = x - pv.centre.x, dz = z - pv.centre.y;
+                    if (dx * dx + dz * dz > pv.radius * pv.radius + 0.01f) continue;
+                    if (pv.Edge(new Vector2(x, z)) < 0f) top = Mathf.Max(top, (pv.kind == ClearingKind.Dirt ? Paving.BaseLift : Paving.Top) + pv.lift);
+                }
+                if (top >= 0f) return h + top;
+            }
             if (layout != null)
                 foreach (var b in layout.bridges)
                     if ((b.centre - new Vector2(x, z)).sqrMagnitude < 0.36f * 0.36f && Bridges.Deck(b, land.Height, new Vector2(x, z), out float y)) return Mathf.Max(h, y);
@@ -1098,11 +1114,18 @@ namespace AquariumCiv.View
                 if (Eco && Grassy(c.kind)) continue; // P8: the living land's own cover says where it's green
                 float dx = x - c.centre.x, dz = z - c.centre.y, reach = c.radius + 0.2f;
                 if (dx * dx + dz * dz > reach * reach) continue;
-                if (c.Rect)
+                if (c.Rect || c.Outlined)
                 {
-                    // #861: a paved rounded rectangle (the church square) is its own slab (Paving): the ground under it keeps its colour
-                    // (a triangle half out from under the slab shows grass, not a stepped fringe) and only keeps the paths off
-                    if (c.Edge(p) < 0f) painted = paved = true;
+                    // #861: a paved square (the church square; step 1: the plaza, the town square) is its own slab (Paving) and keeps the paths
+                    // off. Step 1 (decisions.md 2026-12-02): the ground round it is worn earth fading into the grass over Paving.Ring, and
+                    // under it the same earth, so a triangle half out from under the slab shows the worn ring, not a stepped fringe
+                    if (c.lift > 0f) continue; // a slab on another slab (the plaza's middle): the floor under it already wore the ground
+                    float sd = c.Edge(p), ring = Paving.Ring + 0.03f * (n - 0.5f);
+                    if (sd >= ring) continue;
+                    float worn = sd < 0f ? 1f : 1f - sd / ring;
+                    col = Color.Lerp(col, Color.Lerp(co.dirt, co.path, 0.3f), 0.7f * worn * worn);
+                    painted = true;
+                    if (sd < 0f) paved = true;
                     continue;
                 }
                 float d = Vector2.Distance(p, c.centre), r = c.radius + 0.08f * (n - 0.5f);

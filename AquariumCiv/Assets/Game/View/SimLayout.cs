@@ -401,9 +401,12 @@ namespace AquariumCiv.View
                     case LotKind.Plaza: // #862 (B84.0): packed earth, a cobbled middle, the stalls round three sides facing in
                     {
                         if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town
+                        // #861 step 1 (decisions.md 2026-12-02): straight edges matching its lot: the packed-earth floor a slab over the
+                        // whole lot, the cobbled middle a second slab on it (Paving), the worn ring and loose stones round the floor's kerb
                         var c = new Vector2(l.x, l.z);
-                        L.Clearing(c, Mathf.Min(l.w, l.d) * 0.5f, ClearingKind.Dirt);
-                        L.Clearing(c, Mathf.Min(l.w, l.d) * PlazaCobble, ClearingKind.Cobble);
+                        L.RectClearing(c, l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Dirt);
+                        var mid = L.RectClearing(c, l.w * PlazaCobble, l.d * PlazaCobble, l.yaw, PlazaCorner, ClearingKind.Cobble);
+                        mid.lift = PlazaMiddleLift;
                         PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
                         break;
                     }
@@ -417,6 +420,13 @@ namespace AquariumCiv.View
             // ---- paths: the settlement's curves, one run per tier (and per cobbled stretch) ----
             bool Cob(PathCurve c, int k)
             {
+                if (now == Era.Town && L.pavings.Count > 0) // #861 step 1: where a road meets a paved square, the town cobbles it
+                {
+                    var q = new Vector2(c.x[k], c.z[k]);
+                    foreach (var pv in L.pavings)
+                        if (pv.kind == ClearingKind.Cobble || pv.kind == ClearingKind.Dirt)
+                            if ((q - pv.centre).magnitude < pv.radius + CobbleNearSquare && pv.Edge(q) < CobbleNearSquare) return true;
+                }
                 if (cobbled == null) return false;
                 int cell = SiteMap.CellAt(c.x[k], c.z[k]);
                 return cell >= 0 && cobbled(cell);
@@ -563,24 +573,28 @@ namespace AquariumCiv.View
         /// <summary>Stalls the town's square holds (#34); #862: the plaza's first three.</summary>
         public const int TownStalls = 3;
 
-        /// <summary>#862: the cobbled middle's radius as a share of the plaza's shorter side.</summary>
+        /// <summary>#862: the cobbled middle's size as a share of the plaza's sides (#861 step 1: a half-width per side, square to the lot).</summary>
         public const float PlazaCobble = 0.3f;
+        /// <summary>#861 step 1 [est]: the plaza's slabs' rounded corners, and how far its cobbled middle stands over the earth floor.</summary>
+        public const float PlazaCorner = 0.04f, PlazaMiddleLift = 0.004f;
 
-        /// <summary>#861 (B83.0): the grown town's square: the paving widened over free cells only (Sim.TownSquare.GrownCells), a small cobble
-        /// patch per cell, so the paving stops short of every lot, yard, path's edge and the statue's ring.</summary>
+        /// <summary>#861 (B83.0): the town's square: the green's paving, widened in a grown town over free cells only (Sim.TownSquare.GrownCells),
+        /// so it stops short of every lot and yard. #861 step 1 (decisions.md 2026-12-02): one smooth paving slab over its outline
+        /// (Sim.TownSquare.Outline) instead of a cobble patch per cell; the statue stands on the bare base (no stones round it).</summary>
         static void TownSquarePaving(BoxLayout L, SimCore sim)
         {
             var st = sim.Settlement;
             if (st == null) return;
-            (float x, float z)? statue = null;
-            if (sim.State.statueFor >= 0 && sim.FindStatueSite(out float sx, out float sz, out _)) statue = (sx, sz);
-            var cells = new List<int>();
-            AquariumCiv.Sim.TownSquare.GrownCells(st, sim.State.population, statue, cells);
-            foreach (int c in cells) L.Clearing(new Vector2(SiteMap.CXc(c), SiteMap.CZc(c)), SquareCellPatch, ClearingKind.Cobble);
+            var sq = L.OutlineClearing(new Vector2(st.GreenX, st.GreenZ), AquariumCiv.Sim.TownSquare.Outline(st, sim.State.population), ClearingKind.Cobble);
+            if (sim.State.statueFor >= 0 && sim.FindStatueSite(out float sx, out float sz, out _))
+            {
+                sq.hole = new Vector2(sx, sz);
+                sq.holeR = StatueSpot.Footprint * 0.7071f + 0.03f; // the plinth and a hand round it
+            }
         }
 
-        /// <summary>#861 [est]: one paved cell's cobble patch (a 0.1 u cell; a little over half its diagonal so the patches join).</summary>
-        public const float SquareCellPatch = 0.075f;
+        /// <summary>#861 step 1: in a town, a path's stretch this close to a paved square's edge is cobbled (the road meets the square in stone).</summary>
+        public const float CobbleNearSquare = 0.15f;
 
         /// <summary>#861 (B83.0): the church square: one paved rounded rectangle over the lot, square to the church's front, in the town
         /// square's stone, drawn by BoxView as its own slab (Paving) with the door's path ending at its edge.</summary>
@@ -591,7 +605,7 @@ namespace AquariumCiv.View
         public const float ChurchSquareCorner = 0.08f;
 
         /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
-        public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
+        public const float StallW = AquariumCiv.Sim.TownStalls.StallW, StallD = AquariumCiv.Sim.TownStalls.StallD, StallInset = AquariumCiv.Sim.TownStalls.StallInset;
 
         /// <summary>#862 (B84.0): stalls a plaza holds at this population (Sim.TownStalls.PlazaStalls: 3 to 5).</summary>
         public static int StallsFor(int population) => AquariumCiv.Sim.TownStalls.PlazaStalls(population);
@@ -602,15 +616,9 @@ namespace AquariumCiv.View
         public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
         {
             var r = new List<(Vector2, float, float)>();
-            n = Mathf.Clamp(n, 1, 5);
-            float hw = plaza.w * 0.5f, hd = plaza.d * 0.5f;
-            float sx = hw - StallD * 0.5f - StallInset, bz = hd - StallD * 0.5f - StallInset;
+            float hw = plaza.w * 0.5f;
             var local = new List<Vector2>();
-            int perSide = n >= 5 ? 2 : n >= 2 ? 1 : 0, back = n - 2 * perSide;
-            if (n == 2) { perSide = 0; back = 2; }
-            for (int k = 0; k < perSide; k++) local.Add(new Vector2(-sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
-            for (int i = 0; i < back; i++) local.Add(new Vector2((i - (back - 1) * 0.5f) * 0.3f, bz));
-            for (int k = 0; k < perSide; k++) local.Add(new Vector2(sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add(new Vector2(lx, lz)); // #861 step 1: shared with the sim
             var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
             var c = new Vector2(plaza.x, plaza.z);
             foreach (var p in local)

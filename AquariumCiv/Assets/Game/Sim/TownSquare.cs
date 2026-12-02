@@ -67,5 +67,69 @@ namespace AquariumCiv.Sim
                 }
             return true;
         }
+
+        /// <summary>#861 step 1: the town square's paving as one smooth outline: radii from the green's centre at <see cref="OutlineSteps"/>
+        /// even angles (the first along +x, counter-clockwise toward +z). A ray is paved while it is on the green's paving
+        /// (<see cref="SiteMap.GreenR"/> + <see cref="GreenPaveOut"/>) or on a grown cell (<see cref="GrownCells"/> without the statue: the paving
+        /// runs under it), and stops <see cref="LotGap"/> short of any building's lot (a house by the green used to stand on its round paving's
+        /// edge). The radii are then smoothed round the ring and kept within <see cref="SmoothOver"/> of the cells they came from (never past
+        /// a lot's stop), so the edge is one smooth line that stops short of every lot and yard. Pure; the view builds the slab from it.</summary>
+        public static float[] Outline(Settlement st, int population)
+        {
+            var r = new float[OutlineSteps];
+            float baseR = SiteMap.GreenR + GreenPaveOut;
+            for (int k = 0; k < OutlineSteps; k++) r[k] = baseR;
+            if (st == null) return r;
+            var cells = new List<int>();
+            GrownCells(st, population, null, cells);
+            var grown = new HashSet<int>(cells);
+            var map = st.Map;
+            float gx = map.greenX, gz = map.greenZ;
+            var lots = new List<Lot>();
+            foreach (var l in st.Lots)
+                if (!l.retired && !l.open && l.kind != LotKind.Camp && !Settlement.IsSquareLot(l.id) && Terrain.Dist(l.x, l.z, gx, gz) < GrownR + l.w + l.d) lots.Add(l);
+            bool OnLot(float x, float z)
+            {
+                foreach (var l in lots)
+                {
+                    float yaw = l.yaw * (MathF.PI / 180f), cs = MathF.Cos(yaw), sn = MathF.Sin(yaw), dx = x - l.x, dz = z - l.z;
+                    if (MathF.Abs(dx * cs - dz * sn) < l.w * 0.5f + LotGap && MathF.Abs(dx * sn + dz * cs) < l.d * 0.5f + LotGap) return true;
+                }
+                return false;
+            }
+            var raw = new float[OutlineSteps];
+            var stopped = new bool[OutlineSteps];
+            for (int k = 0; k < OutlineSteps; k++)
+            {
+                float a = k * 2f * MathF.PI / OutlineSteps, ca = MathF.Cos(a), sa = MathF.Sin(a);
+                float last = 0f;
+                for (float d = 0.01f; d < GrownR + SiteMap.Cell; d += 0.01f)
+                {
+                    float x = gx + ca * d, z = gz + sa * d;
+                    if (OnLot(x, z)) { stopped[k] = true; break; }
+                    if (d > baseR)
+                    {
+                        int c = SiteMap.CellAt(x, z);
+                        if (c < 0 || !(grown.Contains(c) || map.Green(c))) break;
+                    }
+                    last = d;
+                }
+                raw[k] = last;
+            }
+            var t = (float[])raw.Clone();
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var o = (float[])t.Clone();
+                for (int k = 0; k < OutlineSteps; k++)
+                    t[k] = (o[(k + OutlineSteps - 1) % OutlineSteps] + 2f * o[k] + o[(k + 1) % OutlineSteps]) * 0.25f;
+            }
+            for (int k = 0; k < OutlineSteps; k++) r[k] = Math.Min(t[k], raw[k] + (stopped[k] ? 0f : SmoothOver));
+            return r;
+        }
+
+        /// <summary>#861 step 1: the outline's angles; the green's paving reaches this far past <see cref="SiteMap.GreenR"/> (SimLayout's
+        /// town-square clearing); smoothing may round the edge out this far past the cells; the paving stops this far short of a lot.</summary>
+        public const int OutlineSteps = 64;
+        public const float GreenPaveOut = 0.04f, SmoothOver = 0.03f, LotGap = 0.04f;
     }
 }

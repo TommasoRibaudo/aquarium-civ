@@ -39,6 +39,15 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>B3 tester fixes: the ground under a choice's thing and its margin (<see cref="ConsequenceFootprint"/>), set by
         /// <see cref="Settlement.MarkProps"/> before any lot is laid: reserved like the thicket, so no lot, field, yard or path covers a thing.</summary>
         public bool[] propBlock;
+        /// <summary>#861 step 1 (decisions.md 2026-12-02): the paved squares' cells, set by <see cref="Settlement.RefreshSquares"/> (not saved: derived
+        /// from the lots, the era and the population): the church square, the plaza in a town and the grown town square's ring beyond the green.
+        /// They are part of the road network (the planner and the connection paths cross them, trips end at their rim) but never wear into a path.</summary>
+        public readonly bool[] square = new bool[N];
+        /// <summary>#861 step 1: the cells under the town plaza's stall counters (<see cref="Settlement.OnAStall"/>): the plaza is walked across,
+        /// its stalls are not. Set with <see cref="square"/>.</summary>
+        public readonly bool[] stalls = new bool[N];
+        /// <summary>#861 step 1: a paved square's cell that is open ground or the square's own lot (a lot laid over it since the last refresh is not).</summary>
+        public bool Square(int c) => square[c] && (st.lot[c] == 0 || Settle.Settlement.IsSquareLot(st.lot[c]));
         public bool Reserved(int c) => reserved != null && reserved[c] || propBlock != null && propBlock[c];
         /// <summary>The thicket alone (the things' own placing keeps them apart by their footprints, not by this).</summary>
         public bool ThicketReserved(int c) => reserved != null && reserved[c];

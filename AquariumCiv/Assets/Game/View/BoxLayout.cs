@@ -108,10 +108,31 @@ namespace AquariumCiv.View
 
         public bool Rect => halfW > 0f && halfD > 0f;
 
+        /// <summary>#861 step 1: a star-shaped outline round <see cref="centre"/> instead (the grown town square): its radius at
+        /// <c>outlineR.Length</c> even angles, the first along +x, turning toward +z (Sim.TownSquare.Outline). Null = the circle or rectangle.</summary>
+        public float[] outlineR;
+        public bool Outlined => outlineR != null && outlineR.Length >= 3;
+        /// <summary>#861 step 1: the slab's height over the others (the plaza's cobbled middle over its earth floor).</summary>
+        public float lift;
+        /// <summary>#861 step 1: a disc the stones leave out (the statue on the town square stands on the bare base); radius 0 = none.</summary>
+        public Vector2 hole;
+        public float holeR;
+
+        /// <summary>The outline's radius toward the angle <paramref name="a"/> (radians), between its two nearest samples.</summary>
+        public float RadiusAt(float a)
+        {
+            int n = outlineR.Length;
+            float t = a / (2f * Mathf.PI) * n;
+            t -= Mathf.Floor(t / n) * n;
+            int k = (int)t % n;
+            return Mathf.Lerp(outlineR[k], outlineR[(k + 1) % n], t - Mathf.Floor(t));
+        }
+
         /// <summary>Signed distance from <paramref name="p"/> to the clearing's edge: negative inside, 0 on the edge.</summary>
         public float Edge(Vector2 p)
         {
             float dx = p.x - centre.x, dz = p.y - centre.y;
+            if (Outlined) return Mathf.Sqrt(dx * dx + dz * dz) - RadiusAt(Mathf.Atan2(dz, dx)); // radial, near enough to the true distance at the edge
             if (!Rect) return Mathf.Sqrt(dx * dx + dz * dz) - radius;
             float r = yaw * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
             float lx = Mathf.Abs(dx * cs - dz * sn) - (halfW - corner), lz = Mathf.Abs(dx * sn + dz * cs) - (halfD - corner);
@@ -241,6 +262,17 @@ namespace AquariumCiv.View
         {
             corner = Mathf.Clamp(corner, 0f, Mathf.Min(halfW, halfD));
             var c = new ClearingData { centre = centre, radius = Mathf.Sqrt(halfW * halfW + halfD * halfD), kind = kind, halfW = halfW, halfD = halfD, yaw = yaw, corner = corner };
+            clearings.Add(c);
+            pavings.Add(c);
+            return c;
+        }
+
+        /// <summary>#861 step 1: a star-shaped paved clearing (the town square as one smooth outline): see <see cref="ClearingData.outlineR"/>.</summary>
+        public ClearingData OutlineClearing(Vector2 centre, float[] radii, ClearingKind kind)
+        {
+            float max = 0f;
+            foreach (float r in radii) max = Mathf.Max(max, r);
+            var c = new ClearingData { centre = centre, radius = max, kind = kind, outlineR = (float[])radii.Clone() };
             clearings.Add(c);
             pavings.Add(c);
             return c;

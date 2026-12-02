@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AquariumCiv.View
@@ -8,6 +9,9 @@ namespace AquariumCiv.View
     /// a grout-coloured base that follows the terrain (every vertex sampled, lifted <see cref="BaseLift"/>), a short kerb skirt down into the
     /// ground so it never floats on a slope, and staggered stones a few millimetres proud of the grout. About 400 triangles, built into the
     /// ground chunk like a bridge. The <see cref="ClearingData"/> under it only keeps grass, props and paths off.
+    /// #861 step 1 (decisions.md 2026-12-02): the same slab for a star-shaped outline (the town square, <see cref="ClearingData.outlineR"/>) and
+    /// as packed earth with no stones (<see cref="ClearingKind.Dirt"/>: the plaza's market floor, its cobbled middle a second slab on top);
+    /// <see cref="LooseStones"/> scatters a few stones on the worn ring outside the kerb, so the grass meets the paving gradually.
     /// </summary>
     public static class Paving
     {
@@ -15,29 +19,56 @@ namespace AquariumCiv.View
         public const float BaseLift = 0.01f, Top = 0.015f;
         const float Skirt = 0.025f, StoneD = 0.075f, StoneW = 0.1f, Gap = 0.009f, CornerSegs = 5, Rings = 5;
 
-        public static void Build(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color grout, Color light)
-        {
-            if (!c.Rect) return;
-            var keep = mb.M; mb.M = Matrix4x4.identity;
-            float r = c.yaw * Mathf.Deg2Rad;
-            Vector2 a = new(Mathf.Cos(r), -Mathf.Sin(r)), f = new(-Mathf.Sin(r), -Mathf.Cos(r));
-            Vector3 W(float u, float v, float lift)
-            {
-                float x = c.centre.x + a.x * u + f.x * v, z = c.centre.y + a.y * u + f.y * v;
-                return new Vector3(x, ground(x, z) + lift, z);
-            }
-            var down = Vector3.down * 10f;
+        /// <summary>#861 step 1: the worn ring outside a square's kerb (BoxView blends the ground toward worn earth over it) and how far apart
+        /// its loose stones lie along the edge [est].</summary>
+        public const float Ring = 0.08f, LooseEvery = 0.14f;
 
-            // the outline, counter-clockwise in (u, v)
-            float hw = c.halfW, hd = c.halfD, k = c.corner;
-            var outline = new System.Collections.Generic.List<Vector2>();
-            Vector2[] centres = { new(hw - k, hd - k), new(-hw + k, hd - k), new(-hw + k, -hd + k), new(hw - k, -hd + k) };
+        /// <summary>The outline in the slab's own frame (u across, v toward the front; for a star outline u = +x, v = −z).</summary>
+        static List<Vector2> Outline(ClearingData c)
+        {
+            var outline = new List<Vector2>();
+            if (c.Outlined)
+            {
+                int n = c.outlineR.Length;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = k * 2f * Mathf.PI / n;
+                    outline.Add(new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * c.outlineR[k]);
+                }
+                return outline;
+            }
+            float hw = c.halfW, hd = c.halfD, k2 = c.corner;
+            Vector2[] centres = { new(hw - k2, hd - k2), new(-hw + k2, hd - k2), new(-hw + k2, -hd + k2), new(hw - k2, -hd + k2) };
             for (int q = 0; q < 4; q++)
                 for (int s = 0; s <= CornerSegs; s++)
                 {
                     float t = (q + s / (float)CornerSegs) * Mathf.PI * 0.5f;
-                    outline.Add(centres[q] + new Vector2(Mathf.Cos(t), Mathf.Sin(t)) * k);
+                    outline.Add(centres[q] + new Vector2(Mathf.Cos(t), Mathf.Sin(t)) * k2);
                 }
+            return outline;
+        }
+
+        /// <summary>The slab's axes in the world (x, z): <paramref name="a"/> across (u), <paramref name="f"/> toward the front (v).</summary>
+        static void Frame(ClearingData c, out Vector2 a, out Vector2 f)
+        {
+            float r = (c.Outlined ? 0f : c.yaw) * Mathf.Deg2Rad;
+            a = new(Mathf.Cos(r), -Mathf.Sin(r)); f = new(-Mathf.Sin(r), -Mathf.Cos(r));
+        }
+
+        public static void Build(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color grout, Color light)
+        {
+            if (!c.Rect && !c.Outlined) return;
+            var keep = mb.M; mb.M = Matrix4x4.identity;
+            Frame(c, out var a, out var f);
+            Vector2 Wxz(float u, float v) => new(c.centre.x + a.x * u + f.x * v, c.centre.y + a.y * u + f.y * v);
+            Vector3 W(float u, float v, float lift)
+            {
+                var p = Wxz(u, v);
+                return new Vector3(p.x, ground(p.x, p.y) + lift + c.lift, p.y);
+            }
+            var down = Vector3.down * 10f;
+
+            var outline = Outline(c);
             int n = outline.Count;
 
             // the base: rings of the outline scaled in, each vertex on the ground
@@ -55,33 +86,78 @@ namespace AquariumCiv.View
                 mb.QuadOut(e0, e1, e1 + Vector3.down * Skirt, e0 + Vector3.down * Skirt, mid + inward.normalized * 0.05f, grout);
             }
 
-            // the stones: rows across the square, every other row offset half a stone; only whole stones inside the outline
-            int rows = Mathf.FloorToInt(2f * hd / StoneD);
-            float v0 = -rows * StoneD * 0.5f;
-            for (int j = 0; j < rows; j++)
+            // the stones (none on packed earth): rows across the square, every other row offset half a stone; only whole stones inside the outline
+            if (c.kind != ClearingKind.Dirt)
             {
-                float va = v0 + j * StoneD + Gap * 0.5f, vb = v0 + (j + 1) * StoneD - Gap * 0.5f;
-                float off = (j & 1) == 0 ? 0f : StoneW * 0.5f;
-                for (float u = -hw - StoneW + off; u < hw; u += StoneW)
+                float hw = 0f, hd = 0f;
+                foreach (var o in outline) { hw = Mathf.Max(hw, Mathf.Abs(o.x)); hd = Mathf.Max(hd, Mathf.Abs(o.y)); }
+                bool Inside(float u, float v)
                 {
-                    float ua = u + Gap * 0.5f, ub = u + StoneW - Gap * 0.5f;
-                    if (!Inside(c, ua, va) || !Inside(c, ub, va) || !Inside(c, ub, vb) || !Inside(c, ua, vb)) continue;
-                    float h = Land.Hash3(Mathf.RoundToInt(u * 100f), j, 861);
-                    var col = Color.Lerp(stone, light, h * 0.55f);
-                    Vector3 p0 = W(ua, va, Top), p1 = W(ub, va, Top), p2 = W(ub, vb, Top), p3 = W(ua, vb, Top);
-                    mb.QuadOut(p0, p1, p2, p3, (p0 + p2) * 0.5f + down, col);
+                    var p = Wxz(u, v);
+                    if (c.holeR > 0f && (p - c.hole).sqrMagnitude < c.holeR * c.holeR) return false;
+                    return c.Edge(p) < -Gap;
+                }
+                int rows = Mathf.FloorToInt(2f * hd / StoneD);
+                float v0 = -rows * StoneD * 0.5f;
+                for (int j = 0; j < rows; j++)
+                {
+                    float va = v0 + j * StoneD + Gap * 0.5f, vb = v0 + (j + 1) * StoneD - Gap * 0.5f;
+                    float off = (j & 1) == 0 ? 0f : StoneW * 0.5f;
+                    for (float u = -hw - StoneW + off; u < hw; u += StoneW)
+                    {
+                        float ua = u + Gap * 0.5f, ub = u + StoneW - Gap * 0.5f;
+                        if (!Inside(ua, va) || !Inside(ub, va) || !Inside(ub, vb) || !Inside(ua, vb)) continue;
+                        float h = Land.Hash3(Mathf.RoundToInt(u * 100f), j, 861);
+                        var col = Color.Lerp(stone, light, h * 0.55f);
+                        Vector3 p0 = W(ua, va, Top), p1 = W(ub, va, Top), p2 = W(ub, vb, Top), p3 = W(ua, vb, Top);
+                        mb.QuadOut(p0, p1, p2, p3, (p0 + p2) * 0.5f + down, col);
+                    }
                 }
             }
             mb.M = keep;
         }
 
-        /// <summary>A point in the paving's own frame (u across, v toward the front) is a stone's gap or more inside the outline.</summary>
-        static bool Inside(ClearingData c, float u, float v)
+        /// <summary>#861 step 1: a few loose stones on the worn ring just outside the kerb (one per <see cref="LooseEvery"/> of edge, each a
+        /// low three-sided cone 1 to 2 cm across, 3 triangles), so the grass meets the paving gradually. Hashed from the outline and
+        /// <paramref name="seed"/>: the same every build. A slab lying on another (the plaza's cobbled middle) scatters none.</summary>
+        public static void LooseStones(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color light, int seed)
         {
-            float k = c.corner, m = Gap;
-            float qx = Mathf.Abs(u) - (c.halfW - k), qz = Mathf.Abs(v) - (c.halfD - k);
-            float sd = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qz, 0f) * Mathf.Max(qz, 0f)) + Mathf.Min(Mathf.Max(qx, qz), 0f) - k;
-            return sd < -m;
+            if ((!c.Rect && !c.Outlined) || c.lift > 0f) return;
+            var keep = mb.M; mb.M = Matrix4x4.identity;
+            Frame(c, out var a, out var f);
+            Vector2 Wxz(Vector2 o) => new(c.centre.x + a.x * o.x + f.x * o.y, c.centre.y + a.y * o.x + f.y * o.y);
+            var outline = Outline(c);
+            int n = outline.Count;
+            var cum = new float[n + 1];
+            for (int i = 0; i < n; i++) cum[i + 1] = cum[i] + (outline[(i + 1) % n] - outline[i]).magnitude;
+            float per = cum[n];
+            int count = Mathf.Max(4, Mathf.RoundToInt(per / LooseEvery));
+            var v = new Vector3[3];
+            for (int s = 0; s < count; s++)
+            {
+                float at = (s + 0.8f * Land.Hash3(seed, s, 8611)) / count * per;
+                int i = 0;
+                while (i < n - 1 && cum[i + 1] < at) i++;
+                Vector2 o0 = outline[i], o1 = outline[(i + 1) % n];
+                float seg = Mathf.Max(1e-5f, cum[i + 1] - cum[i]);
+                var edge = Wxz(Vector2.Lerp(o0, o1, (at - cum[i]) / seg));
+                var outward = edge - c.centre;
+                outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : Vector2.right;
+                var p = edge + outward * (0.012f + Ring * 0.6f * Land.Hash3(seed, s, 8612));
+                float size = 0.006f + 0.006f * Land.Hash3(seed, s, 8613), spin = Land.Hash3(seed, s, 8614) * Mathf.PI * 2f;
+                float y = ground(p.x, p.y);
+                var apex = new Vector3(p.x, y + size * 0.7f, p.y);
+                for (int k = 0; k < 3; k++)
+                {
+                    float t = spin + k * Mathf.PI * 2f / 3f;
+                    float qx = p.x + Mathf.Cos(t) * size, qz = p.y + Mathf.Sin(t) * size;
+                    v[k] = new Vector3(qx, ground(qx, qz) - 0.002f, qz);
+                }
+                var col = Color.Lerp(stone, light, Land.Hash3(seed, s, 8615) * 0.6f);
+                var inside = new Vector3(p.x, y + size * 0.2f, p.y);
+                for (int k = 0; k < 3; k++) mb.TriOut(v[k], v[(k + 1) % 3], apex, inside, col);
+            }
+            mb.M = keep;
         }
     }
 }
