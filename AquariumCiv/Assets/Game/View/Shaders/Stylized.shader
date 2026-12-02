@@ -116,7 +116,9 @@ Shader "AquariumCiv/View/Stylized"
                 half natural = smoothstep(0.22, 0.38, sat) * (1.0 - smoothstep(0.7, 0.9, sat));
                 half h = VNoise(p.xz * 2.0) * 0.65 + VNoise(p.xz * 5.0) * 0.35; // soft drifts, bilinear value noise
                 half t = 1.0 - _AC_Snow * 0.5;
-                half amt = smoothstep(t, t + 0.22, h) * up * natural;
+                // #861 (owner 2026-12-02): the earth paths take it too, thinner where worn (the more earth, the less snow: trodden and walked)
+                half earth = saturate((c.r - c.g) / max(c.r, 0.02) * 6.0);
+                half amt = smoothstep(t + 0.1 * earth, t + 0.22 + 0.1 * earth, h) * up * natural * (1.0 - 0.35 * earth);
                 col = lerp(col, half3(0.7, 0.76, 0.86), amt * 0.75);
             }
             return col;
@@ -235,7 +237,7 @@ Shader "AquariumCiv/View/Stylized"
         // #861 tweak: paving's stones (MeshBuilder.TriPave): UV1 = (1000 + across, along) in stones; rows along, every other row offset
         // half a stone; a thin grout joint, each stone a shade of its own, a soft bevel. Where a stone is under about two pixels the pattern
         // fades to its average (no shimmer on a phone). The vertex colour is the stone's.
-        half3 PaveStones(half3 c, float2 g)
+        half3 PaveStones(half3 c, float2 g, out half joint)
         {
             float row = floor(g.y);
             float u = g.x + 0.5 * fmod(abs(row), 2.0);
@@ -248,7 +250,23 @@ Shader "AquariumCiv/View/Stylized"
             half3 sc = c * (0.9 + 0.2 * h) * (0.93 + 0.07 * saturate(min(e.x, e.y) * 3.0));
             half3 r = lerp(c * 0.62, sc, (half)(m.x * m.y));
             half fade = saturate(1.6 - max(w.x, w.y) * 3.0);
+            joint = (half)(1.0 - m.x * m.y) * fade;
             return lerp(c * 0.89, r, fade);
+        }
+
+        // #861 (owner 2026-12-02): snow on the paving (squares, the town centre, paved roads, the church door's step). The vertex recolour
+        // (SeasonColour) leaves grey stone bare (its "natural" test), and a slab's faces are too big for vertex patches, so it is laid here per
+        // pixel: the same drifts as the grass's, a little thinner (walked and swept), settling in the joints first.
+        half3 PaveSnow(half3 albedo, float3 p, float3 n, half joint)
+        {
+            if (_SeasonSnow < 0.5 || _AC_Snow < 0.001) return albedo;
+            half up = smoothstep(0.82, 0.96, n.y);
+            half h = VNoise(p.xz * 2.0) * 0.65 + VNoise(p.xz * 5.0) * 0.35;
+            half t = 1.0 - _AC_Snow * 0.42;                       // thinner than on the grass (0.5): walked and swept
+            half lying = smoothstep(t, t + 0.22, h);
+            half inJoints = smoothstep(t - 0.18, t + 0.05, h) * joint; // the joints hold it before the stones do
+            half amt = max(lying * 0.8, inJoints) * up;
+            return lerp(albedo, half3(0.7, 0.76, 0.86), amt * 0.75);
         }
         ENDHLSL
 
@@ -300,7 +318,7 @@ Shader "AquariumCiv/View/Stylized"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 albedo = i.color.rgb;
-                if (i.pave.z > 0.5) albedo = PaveStones(albedo, i.pave.xy);
+                if (i.pave.z > 0.5) { half joint; albedo = PaveStones(albedo, i.pave.xy, joint); albedo = PaveSnow(albedo, i.positionWS, normalize(i.normalWS), joint); }
                 half ao = lerp(1, i.color.a, _AO);
                 float3 n = normalize(i.normalWS);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

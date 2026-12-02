@@ -134,6 +134,8 @@ namespace AquariumCiv.Life
         /// <summary>#861 (B83.d): the moment is held on the church square (its middle is fireX, fireZ): the vow and the dance ring stay on it,
         /// the ring no wider than <see cref="squareR"/>.</summary>
         public bool onSquare; public float squareR;
+        /// <summary>#861 (owner 2026-12-02): the church square's furniture (null: none): the ring steps aside from it a little, never off the square.</summary>
+        public Func<float, float, bool> furniture;
         /// <summary>#441 (B21.d): the high ground at the wood's edge where the white wolf stands (box x, z); none: the white wolf can't be staged.</summary>
         public bool hasRidge; public float ridgeX, ridgeZ;
     }
@@ -309,9 +311,21 @@ namespace AquariumCiv.Life
             {   // #861 (B83.d): at the church the pair stand in the square's middle and the ring dances round them on it
                 x = geo.fireX; z = geo.fireZ;
                 R = Math.Min(R, Math.Max(0.25f, geo.squareR));
-                if (geo.blocked == null || OpenGround.RingHits(x, z, R, geo.blocked) == 0) return;
-                var sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
-                x = sq.x; z = sq.z; R = sq.r;
+                if (geo.blocked != null && OpenGround.RingHits(x, z, R, geo.blocked) > 0)
+                {
+                    var sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
+                    x = sq.x; z = sq.z; R = sq.r;
+                }
+                if (geo.furniture != null)
+                {   // #861: off the benches and the tree too, by a short step or a smaller ring; never farther (a crowded square keeps its ring)
+                    var furn = geo.furniture; var bl = geo.blocked;
+                    Func<float, float, bool> both = (a, b) => furn(a, b) || bl != null && bl(a, b);
+                    if (OpenGround.RingHits(x, z, R, both) > 0)
+                    {
+                        var f = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.8f * R), both, RingOk, 0.2f, Gx, Gz);
+                        if (OpenGround.RingHits(f.x, f.z, f.r, both) == 0) { x = f.x; z = f.z; R = f.r; }
+                    }
+                }
                 return;
             }
             float dist = R + 0.34f, best = float.MaxValue;

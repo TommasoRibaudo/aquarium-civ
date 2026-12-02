@@ -602,6 +602,11 @@ namespace AquariumCiv.View
             if (Btn("Ritual at the church now")) last = CampCheats.RitualAtChurchNow(); // #861 B83.c (dressed, the table out, then the feast)
             if (Btn("Wedding at the church now")) last = CampCheats.WeddingAtChurchNow(); // #861 B83.d
             EndRow();
+            Row(); // #861 the church square's benches (owner 2026-12-02)
+            if (Btn("Church benches: sit now")) last = CampCheats.ChurchBenchSitNow(); // #861: old ones sit as after the service
+            if (Btn("Church benches: chat")) last = CampCheats.ChurchBenchChatNow(); // #861: a pair's evening chat
+            if (Btn("Church benches: kid climbs")) last = CampCheats.ChurchBenchKidNow(); // #861: a kid walks a bench and jumps off
+            EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising
             if (Btn("Statue: raise now")) last = CampCheats.StatueRaiseNow(); // #776 B81.a (the held scene; names the person)

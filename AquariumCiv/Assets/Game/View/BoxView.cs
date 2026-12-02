@@ -680,6 +680,13 @@ namespace AquariumCiv.View
                         ribbons.Count > 0 ? (System.Func<Vector2, bool>)(p => PavedDist(p.x, p.y) < PavedRoads.HalfWidth + 0.01f) : null); // step 3: none on a road
                 }
             }
+            foreach (var (face, front, halfW) in layout.doorSteps)
+            {
+                // #861 (owner 2026-12-02): the church door's stone step down to its square, in the squares' stone
+                if (ChunkOf(face.x, face.y) != k) continue;
+                var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
+                Paving.DoorStep(mb, face, front, halfW, land.Height, layout.pavings, stone, Color.Lerp(stone, Co.rockDark, 0.55f));
+            }
             if (ribbons.Count > 0)
             {
                 // #861 step 3: the town's paved roads, in the squares' stone and grout
@@ -1083,7 +1090,7 @@ namespace AquariumCiv.View
         public static float PieceRadius(PieceData p) => p.kind switch
         {
             PieceKind.Lantern => 0.08f,
-            PieceKind.Crates or PieceKind.Bench or PieceKind.LogSeat => 0.14f,
+            PieceKind.Crates or PieceKind.Bench or PieceKind.LogSeat or PieceKind.SquareFurniture => 0.14f, // #861: the church square's furniture
             PieceKind.Fire => 0.48f,
             PieceKind.Woodpile or PieceKind.DryingRack or PieceKind.Well => 0.2f,
             PieceKind.Jetty => 0.5f * Mathf.Sqrt(p.w * p.w + p.d * p.d) + 0.3f,

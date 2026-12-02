@@ -139,6 +139,7 @@ namespace AquariumCiv.View
                 case PieceKind.DuckPen: DuckPen(mb, ground, w, d, p.seed, p.variant == 1 ? 0f : 1f); break; // #431
                 case PieceKind.FishPond: FishPond(mb, ground, w, d, p.seed, p.variant == 1 ? 0.45f : 1f); break;
                 case PieceKind.Weir: Weir(mb, ground, p.seed, p.variant == 0, p.variant == 2 ? -1 : 1); break; // #432
+                case PieceKind.SquareFurniture: SquareFurniture(mb, (AquariumCiv.Sim.Settle.SquareThing)p.variant, p.seed); break; // #861
             }
         }
 
@@ -893,6 +894,60 @@ namespace AquariumCiv.View
         {
             mb.Box(p + new Vector3(0, 0.05f, 0), new Vector3(0.24f, 0.018f, 0.06f), Palette.WoodLight);
             foreach (int s in new[] { -1, 1 }) mb.Box(p + new Vector3(s * 0.09f, 0.022f, 0), new Vector3(0.02f, 0.045f, 0.05f), Palette.Timber);
+        }
+
+        /// <summary>#861 (owner 2026-12-02): the church square's furniture, standing on the paving (<see cref="Paving.Top"/>): a stone-footed bench
+        /// with a back (its seat at <see cref="PropGeo.BenchTop"/> over the stones, the sitters' height), a small broadleaf in a ring of stones, a
+        /// lamp post (<see cref="Lantern"/>), a low stone planter with flowers. The front (a bench's sitters' side) is local −z.</summary>
+        public static void SquareFurniture(MeshBuilder mb, AquariumCiv.Sim.Settle.SquareThing kind, int seed)
+        {
+            var b = new Vector3(0f, Paving.Top, 0f);
+            switch (kind)
+            {
+                case AquariumCiv.Sim.Settle.SquareThing.Bench:
+                {
+                    float top = PropGeo.BenchTop, hl = ChurchSquareDress.BenchHalf;
+                    mb.Box(b + new Vector3(0f, top - 0.008f, 0f), new Vector3(hl * 2f, 0.016f, 0.062f), Palette.WoodLight);
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        mb.Box(b + new Vector3(s * (hl - 0.03f), (top - 0.016f) * 0.5f, 0.002f), new Vector3(0.034f, top - 0.016f, 0.056f), Palette.Stone, null, true);
+                        mb.Box(b + new Vector3(s * (hl - 0.03f), top + 0.024f, 0.027f), new Vector3(0.014f, 0.05f, 0.012f), Palette.Timber);
+                    }
+                    mb.Box(b + new Vector3(0f, top + 0.04f, 0.029f), new Vector3(hl * 2f - 0.01f, 0.024f, 0.01f), Palette.WoodLight, Quaternion.Euler(-8f, 0f, 0f));
+                    break;
+                }
+                case AquariumCiv.Sim.Settle.SquareThing.Tree:
+                {
+                    float r = ChurchSquareDress.TreeRing;
+                    for (int k = 0; k < 9; k++)
+                    {
+                        float a = k * Mathf.PI * 2f / 9f;
+                        mb.Box(b + new Vector3(Mathf.Cos(a) * r * 0.86f, 0.012f, Mathf.Sin(a) * r * 0.86f), new Vector3(0.034f, 0.026f, 0.024f),
+                            Color.Lerp(Palette.Stone, Palette.RockLight, Land.Hash3(seed, k, 8616) * 0.5f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f), true);
+                    }
+                    mb.Prism(b, r * 0.72f, r * 0.72f, 0.02f, 9, Palette.SoilDark);
+                    Tree(mb, b + Vector3.up * 0.02f, 0.5f, false);
+                    break;
+                }
+                case AquariumCiv.Sim.Settle.SquareThing.Planter:
+                {
+                    float h = ChurchSquareDress.PlanterHalf;
+                    mb.Box(b + new Vector3(0f, 0.022f, 0f), new Vector3(h * 2f, 0.044f, h * 2f), Palette.Stone, null, true);
+                    mb.Box(b + new Vector3(0f, 0.045f, 0f), new Vector3(h * 2f - 0.012f, 0.004f, h * 2f - 0.012f), Palette.SoilDark);
+                    mb.sway = 0.4f;
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float x = (Land.Hash3(seed, k, 8617) - 0.5f) * (h * 1.4f), z = (Land.Hash3(seed, k, 8618) - 0.5f) * (h * 1.4f);
+                        mb.Ico(b + new Vector3(x, 0.056f, z), 0.011f, Vector3.one, Palette.LeafB, 0.15f);
+                        mb.Ico(b + new Vector3(x, 0.066f, z), 0.006f, Vector3.one, Palette.Flowers[(k + seed) & 3], 0.05f);
+                    }
+                    mb.sway = 0f;
+                    break;
+                }
+                default:
+                    Lantern(mb, b, Phase(seed));
+                    break;
+            }
         }
 
         /// <summary>A lantern on a post: dark iron cage round a lamp that lights at night (flickering on, NightLamps).</summary>
