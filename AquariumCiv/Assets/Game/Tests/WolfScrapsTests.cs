@@ -227,6 +227,104 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(WolfScraps.TrailBehind(sim.WolfTrailDistance), WolfScraps.TrailFloor);
         }
 
+        /// <summary>polish-p9 Pass 4 (#443, live: nearest hunter 0.76-0.79 u, a zig-zag to the bundle, the hunt over 0.14 u short of it).
+        /// The whole deer hunt as WolfTrailView plays it, through <see cref="WolfScraps.TrailWalk"/>: three hunters stalk out of the camp at a
+        /// walk, stop at the kill, the pole runner runs back to the fire and out again (0.55 u/s, straight down their way and at the wolf),
+        /// they tie it, and carry it home slowly; the bundle stays at the kill. The wolf trails at 1.0 u and never nearer, waits aside after
+        /// the shot, takes the bundle once they have gone (well before they are home plus 15 s), and its way is smooth (no step turns more than
+        /// the cap allows, no lateral zig-zag).</summary>
+        [Test]
+        public void Trail_Pass4_Smooth_NeverInside1_0_TakesTheBundleAtTheKill()
+        {
+            var g = Camp();
+            var others = new List<float> { 0.35f, 0.1f, -0.3f, -0.15f };
+            const float dt = 1f / 30f, behind = 1.0f, walk = 0.28f, run = 0.55f, carry = 0.2f, denX = 2.4f, denZ = 3.2f;
+            float killX = 0.7f, killZ = 3.0f, fireX = 0f, fireZ = 0.3f;
+            var hx = new float[3]; var hz = new float[3];
+            for (int i = 0; i < 3; i++) { hx[i] = -0.12f + 0.12f * i; hz[i] = 0.45f; }
+            // the script: (phase end in seconds)
+            float tOut = D(0f, 0.45f, killX, killZ) / walk, tStop = tOut + 4f, tRunOut = tStop + D(killX, killZ, fireX, fireZ) / run, tPole = tRunOut + 1f,
+                  tRunBack = tPole + D(killX, killZ, fireX, fireZ) / run, tTie = tRunBack + 3f, tHome = tTie + D(killX, killZ, 0f, 0.55f) / carry, tEnd = tHome + 15f;
+            void Toward(int i, float tx, float tz, float speed)
+            {
+                float dx = tx - hx[i], dz = tz - hz[i], d = MathF.Sqrt(dx * dx + dz * dz), s = MathF.Min(d, speed * dt);
+                if (d > 1e-5f) { hx[i] += dx / d * s; hz[i] += dz / d * s; }
+            }
+            var trace = new List<float>(); var hunters = new List<float>();
+            var w = new WolfScraps.TrailWalk();
+            bool placed = false, aside = false, toBundle = false, taken = false; float toBundleT = -1f, asideX = 0f, asideZ = 0f, takenAt = -1f, lastH = float.NaN;
+            float minTrail = float.MaxValue, minAll = float.MaxValue, maxTurn = 0f; int zig = 0; float segTurn = 0f, prevSeg = 0f, segStart = 0f;
+            int frames = (int)(tEnd / dt);
+            for (int f = 0; f < frames; f++)
+            {
+                float t = f * dt;
+                for (int i = 0; i < 3; i++)
+                {
+                    float jx = 0.04f * MathF.Sin(t * 2.3f + i * 2f), ox = killX - 0.12f + 0.12f * i + jx;
+                    if (t < tOut) Toward(i, ox, killZ, walk);
+                    else if (t < tStop) { }
+                    else if (i == 1 && t < tRunOut) Toward(i, fireX, fireZ, run);
+                    else if (i == 1 && t < tPole) { }
+                    else if (i == 1 && t < tRunBack) Toward(i, killX, killZ - 0.12f, run);
+                    else if (t < tTie) { }
+                    else if (t < tHome) Toward(i, -0.12f + 0.12f * i, 0.55f, carry);
+                }
+                hunters.Clear(); for (int i = 0; i < 3; i++) { hunters.Add(hx[i]); hunters.Add(hz[i]); }
+                float mx = (hx[0] + hx[1] + hx[2]) / 3f, mz = (hz[0] + hz[1] + hz[2]) / 3f;
+                int n = trace.Count / 2;
+                if (!aside && (n == 0 || D(trace[(n - 1) * 2], trace[(n - 1) * 2 + 1], mx, mz) > 0.03f)) { trace.Add(mx); trace.Add(mz); }
+                bool spot = WolfScraps.TrailSpot(trace, g, hunters, behind, others, out float tx, out float tz);
+                if (!placed) { if (!spot) continue; placed = true; w.Place(tx, tz, mx, mz); continue; }
+                if (taken) break;
+                bool bundleDown = t >= tTie;
+                if (!aside && t >= tStop) { aside = true; WolfScraps.TrailAside(g, killX, killZ, fireX, fireZ, w.x, w.z, behind, hunters, others, out asideX, out asideZ); }
+                bool far = true; for (int i = 0; i < 3; i++) if (D(hx[i], hz[i], killX, killZ) < behind + 0.25f) far = false;
+                if (bundleDown && far && !toBundle) { toBundle = true; toBundleT = t; }
+                bool hasAim = spot; float ax = tx, az = tz, cruise = WolfScraps.TrailTrot, gap = behind;
+                if (aside) { hasAim = true; ax = asideX; az = asideZ; }
+                if (toBundle)
+                {
+                    gap = WolfRules.PersonGap;
+                    hasAim = t - toBundleT >= WolfScraps.BundleWait && WolfScraps.BundleSpot(g, killX, killZ, w.x, w.z, hunters, others, out ax, out az);
+                    if (hasAim && D(w.x, w.z, ax, az) < WolfScraps.BundleArrive) { taken = true; takenAt = t; }
+                }
+                float px = w.x, pz = w.z;
+                w.Step(dt, hasAim, ax, az, cruise, gap, g, hunters, others, toBundle ? 0.3f : WolfScraps.TrailSmooth);
+                float near = WolfScraps.NearestPerson(w.x, w.z, hunters, null);
+                if (!toBundle) minTrail = MathF.Min(minTrail, near);
+                minAll = MathF.Min(minAll, WolfScraps.NearestPerson(w.x, w.z, hunters, others));
+                Assert.IsTrue(WolfRules.OnLand(w.x, w.z), $"t {t:0.00}: off the land");
+                Assert.IsFalse(WolfRules.InTentRing(w.x, w.z, g.ring), $"t {t:0.00}: among the tents");
+                if (w.Moved)
+                {
+                    float h = MathF.Atan2(w.x - px, w.z - pz);
+                    if (!float.IsNaN(lastH))
+                    {
+                        float d = h - lastH; while (d > MathF.PI) d -= 2f * MathF.PI; while (d < -MathF.PI) d += 2f * MathF.PI;
+                        maxTurn = MathF.Max(maxTurn, MathF.Abs(d) * 180f / MathF.PI);
+                        // the zig-zag: a turn of 15 degrees or more one way, then 15 or more back, inside a second
+                        if (MathF.Sign(d) != MathF.Sign(segTurn) && MathF.Abs(d) > 1e-4f)
+                        {
+                            if (MathF.Abs(segTurn) * 180f / MathF.PI >= 15f && MathF.Abs(prevSeg) * 180f / MathF.PI >= 15f && t - segStart < 1f) zig++;
+                            if (MathF.Abs(segTurn) * 180f / MathF.PI >= 2f) { prevSeg = segTurn; segStart = t; }
+                            segTurn = 0f;
+                        }
+                        segTurn += d;
+                    }
+                    lastH = h;
+                }
+                else lastH = float.NaN; // it stood (and turned in place): the next step starts a new line
+            }
+            TestContext.WriteLine($"nearest a hunter while trailing {minTrail:0.000}, anyone {minAll:0.000}, max turn a frame {maxTurn:0.0} deg, zig-zags {zig}, bundle taken at {takenAt:0.0} s (they are home at {tHome:0.0} s)");
+            Assert.IsTrue(placed, "it fell in behind them");
+            Assert.GreaterOrEqual(minTrail, behind - 1e-3f, "never nearer a hunter than the trail distance while it trails");
+            Assert.GreaterOrEqual(minAll, WolfRules.PersonGap, "never within 0.3 u of anyone");
+            Assert.LessOrEqual(maxTurn, 2f * WolfScraps.TrailTurn * dt + 0.5f, "no step turns more than the cap (twice the trail's while it gives way)");
+            Assert.LessOrEqual(zig, 1, "no lateral zig-zag");
+            Assert.IsTrue(taken, "it reached the bundle at the kill and took it");
+            Assert.Less(takenAt, tEnd, "in the scene's time");
+        }
+
         // ================================================================ B23.b the ravens' kill: take it
         [Test]
         public void TakeIt_HuntersStop0_6Off_TheWolfBacksOff0_5AndGoes_0_3FromEveryHunterAllTheWay()

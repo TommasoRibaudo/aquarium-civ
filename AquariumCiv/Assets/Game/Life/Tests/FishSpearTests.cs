@@ -1,5 +1,7 @@
 using System.Linq;
 using AquariumCiv.Sim;
+using AquariumCiv.Sim.Eco;
+using AquariumCiv.Sim.Settle;
 using NUnit.Framework;
 
 namespace AquariumCiv.Life.Tests
@@ -104,6 +106,46 @@ namespace AquariumCiv.Life.Tests
             var a = planner.Plan(who, new ViewTime(2, 9.2f));
             Assert.AreEqual(ActivityKind.Fish, a.kind);
             Assert.AreEqual(Prop.Spear, a.prop);
+        }
+
+        /// <summary>polish-p9 Pass 4 (#429, live: the cheat's spearer "waded" on dry sand 0.27 u from the camp fire; the pond place resolved by a
+        /// stray wet cell there). The spear's stand is on the main water, 0.6 u off the fire, and the wade point is over water (its cell and the
+        /// next one out) whatever wet cell lies by the fire; the cheat sends nobody (and says why) when there is no such water.</summary>
+        [Test]
+        public void TheSpearStandsAtTheMainWatersEdge_NeverByTheFire_TheCheatRefusesWithoutIt()
+        {
+            var sim = FishChainTests.FishingCamp();
+            var planner = LifePlanner.Wired(sim);
+            Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
+            // a stray wet cell right by the fire (a hollow the table wetted)
+            int stray = SiteMap.CellAt(fx + 0.25f, fz);
+            sim.State.eco.cover[stray] = (byte)EcoCover.Water;
+            Assert.IsTrue(PondShore.NearestShore(sim, SiteMap.CXc(stray), SiteMap.CZc(stray), 0, out float nx, out float nz, out _, out _));
+            TestContext.WriteLine($"the old stand from the stray cell: {Terrain.Dist(nx, nz, fx, fz):0.00} u from the fire");
+            var main = PondShore.MainWater(sim);
+            Assert.IsFalse(main[stray], "the stray cell is not the main water");
+            for (int slot = 0; slot < 3; slot++)
+            {
+                Assert.IsTrue(PondShore.SpearShore(sim, SiteMap.CXc(stray), SiteMap.CZc(stray), slot, fx, fz, out float sx, out float sz, out float wx, out float wz), $"slot {slot}: a spearing stand");
+                Assert.GreaterOrEqual(Terrain.Dist(sx, sz, fx, fz), PondShore.SpearFireClear, $"slot {slot}: never by the fire");
+                Assert.AreNotEqual(EcoCover.Water, sim.EcoCoverAt(SiteMap.CellAt(sx, sz)), $"slot {slot}: the stand is on the bank");
+                // the wade point (SpearWadeIn out toward the water) is over the main water
+                float dx = wx - sx, dz = wz - sz, dl = (float)System.Math.Sqrt(dx * dx + dz * dz);
+                float ux = sx + dx / dl * PondShore.SpearWadeIn, uz = sz + dz / dl * PondShore.SpearWadeIn;
+                Assert.IsTrue(main[SiteMap.CellAt(ux, uz)], $"slot {slot}: the wade point is in the main water");
+                Assert.GreaterOrEqual(Terrain.Dist(ux, uz, fx, fz), PondShore.SpearFireClear, $"slot {slot}: the wade point too");
+                Assert.IsTrue(planner.SpearSpot(slot, out float px, out float pz, out _, out _));
+                Assert.GreaterOrEqual(Terrain.Dist(px, pz, fx, fz), PondShore.SpearFireClear, $"slot {slot}: the planner's spot (the view's)");
+            }
+            // no main water left (only the stray cell, by the fire): no spearing planned, and the cheat refuses with a reason
+            for (int c = 0; c < SiteMap.N; c++) if (main[c]) sim.State.eco.cover[c] = (byte)EcoCover.Bare;
+            var planner2 = LifePlanner.Wired(sim);
+            Assert.IsFalse(planner2.SpearSpot(0, out _, out _, out _, out _), "the stray cell by the fire is no place to spear");
+            Assert.AreEqual(-1, planner2.DebugSpearNow(new ViewTime(2, 9f)));
+            StringAssert.Contains("shallows", planner2.DebugSpearWhy);
+            for (long d = 0; d < 10; d++)
+                foreach (var who in planner2.People)
+                    Assert.IsFalse(FishChainTests.Day(planner2, who, d).Any(a => a.kind == ActivityKind.Fish && a.prop == Prop.Spear), "no spearing without water fit for it");
         }
 
         [Test]
