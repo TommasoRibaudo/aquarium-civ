@@ -35,8 +35,8 @@ namespace AquariumCiv.View
         public static bool AutoCreate = true;
         public static WolfNightView Instance { get; private set; }
 
-        /// <summary>#447's child's-howl cue (a one-line static call). Set by the audio work when it lands; until then the kid howls in silence (the
-        /// picture reads without it: B21.a "Sound").</summary>
+        /// <summary>#447: called as the kid howls back (tests count it). The sound itself is played here (<see cref="WolfSounds.ChildHowl"/> at
+        /// the kid, then the pack's short answer <see cref="WolfSounds.SoloHowl"/> from the den at <see cref="WolfNight.AnswerAt"/>).</summary>
         public static System.Action KidHowlCue;
 
         BoxView box;
@@ -47,7 +47,8 @@ namespace AquariumCiv.View
         // ---- B21.a
         int seenHowls = -1;
         float howlT0 = -1f, pendingHowlAt = -1f;
-        bool forceKid, kidOn, kidCued;
+        bool forceKid, kidOn, kidCued, answerCued;
+        Vector2 kidSpot;
         int kidKey, adultKey;
         float kidSide = 1f, adultSide = 1f;
         Vector2 fire, wood;
@@ -67,7 +68,7 @@ namespace AquariumCiv.View
         // ---- B21.d
         QuadDoll white;
         HeldMomentScene whiteScene;
-        bool packJoined;
+        bool packJoined, whiteVoiced;
         Vector3 whiteAt; float whiteYaw;
 
         // ---------------------------------------------------------------- for tests and the panel
@@ -81,6 +82,9 @@ namespace AquariumCiv.View
         public int StickFrames { get; private set; }
         public int WhiteWolves { get; private set; }
         public int WhiteFrames { get; private set; }
+        /// <summary>#447: the kid's howls that sounded, and the white wolf's howls that sounded.</summary>
+        public int KidHowlsVoiced { get; private set; }
+        public int WhiteHowlsVoiced { get; private set; }
         /// <summary>Frames the white wolf stood where the rules forbid (inside the tent ring, near a person, nearer the fire than its edge). Must stay 0.</summary>
         public int WhiteRuleBreaks { get; private set; }
         public string LastWhy { get; private set; } = "";
@@ -153,7 +157,8 @@ namespace AquariumCiv.View
             if (howlT0 >= 0f)
             {
                 float t = Now - howlT0;
-                if (kidOn && !kidCued && t >= WolfNight.KidHowlAt) { kidCued = true; KidHowlCue?.Invoke(); } // #447: the child's howl (a one-line hook)
+                if (kidOn && !kidCued && t >= WolfNight.KidHowlAt) { kidCued = true; KidHowlCue?.Invoke(); WolfSounds.ChildHowl(World(kidSpot)); KidHowlsVoiced++; } // #447: the child's howl
+                if (kidOn && kidCued && !answerCued && t >= WolfNight.AnswerAt) { answerCued = true; WolfSounds.SoloHowl(World(wood)); } // #447: the pack's short answer, from the den
                 float end = Mathf.Max(WolfNight.ListenSeconds, kidOn ? WolfNight.KidEnd + 0.5f : 0f);
                 if (t > end) { howlT0 = -1f; kidOn = false; listeners.Clear(); }
             }
@@ -168,7 +173,7 @@ namespace AquariumCiv.View
         // ================================================================== B21.a the howl
         void StartHowl(SimCore sim, PeopleView pv, WolfView wv)
         {
-            listeners.Clear(); kidOn = false; kidCued = false; kidKey = adultKey = 0;
+            listeners.Clear(); kidOn = false; kidCued = false; answerCued = false; kidKey = adultKey = 0;
             if (whiteScene != null) { forceKid = false; LastWhy = "the pack joins the white wolf: the moment's people are already looking"; return; } // B21.d has its own beats
             howlT0 = Now; Howls++;
             ChatterView.Hush(WolfNight.HushSeconds);
@@ -207,7 +212,7 @@ namespace AquariumCiv.View
                 if (d < best) { best = d; adultKey = k; adultAt = new Vector2(xs[i], zs[i]); }
             }
             if (adultKey == 0) { LastWhy = "a howl: no grown-up beside the kid"; return; }
-            kidOn = true; KidHowls++;
+            kidOn = true; KidHowls++; kidSpot = kidAt;
             // which side each reaches: the kid faces the wood; the doll's +x side (its right arm) in the box (PeopleView: yaw = atan2(dx, dz) + 180)
             float kidYaw = Yaw(kidAt, wood) * Mathf.Deg2Rad;
             var kidRight = new Vector2(Mathf.Cos(kidYaw), -Mathf.Sin(kidYaw));
@@ -218,6 +223,9 @@ namespace AquariumCiv.View
             wv.AnswerHowl(WolfNight.AnswerAt);
             LastWhy = $"a howl: {listeners.Count} listen; kid {kidKey} howls back, grown-up {adultKey} pulls them down";
         }
+
+        /// <summary>#447: a ground spot (box x, z) in the world, for a sound's distance.</summary>
+        Vector3 World(Vector2 g) => box != null && box.Root != null && box.land != null ? box.Root.TransformPoint(box.land.OnGround(g.x, g.y)) : new Vector3(g.x, 0f, g.y);
 
         static float Yaw(Vector2 from, Vector2 to) { var d = to - from; return Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg + 180f; }
 
@@ -340,7 +348,7 @@ namespace AquariumCiv.View
             if (sc == null) { HideWhite(); whiteScene = null; return; }
             if (sc != whiteScene)
             {
-                whiteScene = sc; packJoined = false; WhiteWolves++;
+                whiteScene = sc; packJoined = false; whiteVoiced = false; WhiteWolves++;
                 var geo = sc.plan.geo;
                 whiteAt = box.land.OnGround(geo.ridgeX, geo.ridgeZ);
                 whiteYaw = Mathf.Atan2(fire.x - geo.ridgeX, fire.y - geo.ridgeZ) * Mathf.Rad2Deg;
@@ -355,7 +363,9 @@ namespace AquariumCiv.View
             }
             float howl = secs - plan.whiteHowlAt, go = secs - plan.whiteGoAt;
             if (go > WolfNight.LeaveSeconds) { HideWhite(); return; }
-            if (!packJoined && howl >= WolfNight.PackJoin) { packJoined = true; wv.ForceHowl(WolfNight.WhiteHowl - WolfNight.PackJoin + 0.5f); }
+            // #447: the white wolf is a once-a-box moment, so it sounds (the owner's one-a-visit rule is the dusk howls'): it leads, the pack joins
+            if (!whiteVoiced && howl >= 0f && go < 0f) { whiteVoiced = true; WhiteHowlsVoiced++; WolfSounds.SoloHowl(box.Root.TransformPoint(whiteAt)); }
+            if (!packJoined && howl >= WolfNight.PackJoin) { packJoined = true; wv.ForceHowl(WolfNight.WhiteHowl - WolfNight.PackJoin + 0.5f); WolfSounds.Chorus(World(wood)); }
             var at = whiteAt; float yaw = whiteYaw, scale = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(secs / 0.8f)); // out of the trees
             QuadPose p;
             if (go >= 0f)

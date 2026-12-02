@@ -9,9 +9,11 @@ namespace AquariumCiv.View
     /// stay under <see cref="CueLibrary.WildMaxVolume"/> (owner, 2026-12-01: never jump-scare loud); a howl at dusk dips the ambience a
     /// little (AudioDirector's <see cref="HowlDip"/>). The scenes in View/Beats ask through <see cref="CampScene.Sound"/>
     /// (a <see cref="CampFxKind.Sound"/> effect); views call these directly.
-    /// <para>For the scenes still to build: the kid's howl back (#441, B21.a) calls <see cref="ChildHowl"/> at the kid, then the wolves'
-    /// short answer <see cref="SoloHowl"/> (or <see cref="Chorus"/>) at the den 1 s later; the ravens over a kill (#440, B20) call
-    /// <see cref="Ravens"/> at the kill as they come; the lost pup (#444, B24.a) calls <see cref="PupWhine"/> at the pup.</para>
+    /// <para>Wired: the kid's howl back (#441, B21.a: WolfNightView) calls <see cref="ChildHowl"/> at the kid, then the wolves' short answer
+    /// <see cref="SoloHowl"/> at the den; the white wolf (#441, B21.d) leads with <see cref="SoloHowl"/> and the pack's <see cref="Chorus"/>
+    /// joins; the ravens over a kill (#440, B20: PackHuntView) call <see cref="Ravens"/> as they come and every few seconds while on it;
+    /// #443's drive-off (KillTake) barks when the camp has a grown dog. Still to build: the lost pup (#444, B24.a) calls
+    /// <see cref="PupWhine"/> at the pup.</para>
     /// </summary>
     public static class WolfSounds
     {

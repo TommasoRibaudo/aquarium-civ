@@ -39,6 +39,9 @@ namespace AquariumCiv.View
         public const float DayFrom = 7f, DayTo = 18f;
         /// <summary>The ravens roost at night (hidden), and are back at first light.</summary>
         public const float RavensFrom = 5.5f, RavensTo = 20.5f;
+        /// <summary>#447: while the ravens are on a kill, one call every this many seconds or so (jittered up to <see cref="RavenCallJitter"/> more)
+        /// [est]; the first as they come. Quiet while they roost.</summary>
+        public const float RavenCallEvery = 4f, RavenCallJitter = 3f;
         const float GrowIn = 0.6f;
 
         BoxView box;
@@ -61,7 +64,8 @@ namespace AquariumCiv.View
         WolfKill pendingKill;
         // the ravens
         WolfKill ravenKill;
-        float ravenStart, ravenLeave = -1f;
+        float ravenStart, ravenLeave = -1f, ravenCallAt = -1f;
+        int ravenCalls;
         Vector2 ravenAt;
         readonly Dictionary<WolfKill, (bool hidden, float x, float z, float yaw, int cover)> spots = new();
         // people
@@ -81,6 +85,8 @@ namespace AquariumCiv.View
         public int CatchesNoCover { get; private set; }
         public int CoverSways { get; private set; }
         public int RavenArrivals { get; private set; }
+        /// <summary>#447: the ravens' calls played (<see cref="WolfSounds.Ravens"/>).</summary>
+        public int RavenCalls => ravenCalls;
         public int Points { get; private set; }
         public int Turned { get; private set; }
         /// <summary>Frames a hunting wolf stood inside the tent ring, inside the firelight, or within 0.3 u of a person. Must stay 0.</summary>
@@ -424,7 +430,7 @@ namespace AquariumCiv.View
             if ((plan != null && planSimKill == k && !ours) || (pending && pendingKill == k)) { HideRavens(); return; } // after the chase plays
             if (ravenKill != k)
             {
-                ravenKill = k; ravenLeave = -1f;
+                ravenKill = k; ravenLeave = -1f; ravenCallAt = -1f;
                 var s = SpotFor(sim, k);
                 ravenAt = new Vector2(s.x, s.z);
                 // the hunt's own ravens keep its clock; a kill whose chase just played as a miss: they glide in now; found already there: hopping
@@ -434,6 +440,7 @@ namespace AquariumCiv.View
             while (ravens.Count < n) ravens.Add(new RavenDoll(Holder(), box.SolidMaterial));
             float u = Time.unscaledTime - ravenStart;
             int seed = sim.State.eco.seed + k.cell;
+            bool shown = false;
             for (int i = 0; i < ravens.Count; i++)
             {
                 if (i >= n) { ravens[i].SetActive(false); continue; }
@@ -442,6 +449,15 @@ namespace AquariumCiv.View
                 var at = box.land.OnGround(r.x, r.z) + Vector3.up * r.y;
                 float peck = r.flying || r.y > 0.001f ? 0f : Mathf.Max(0f, Mathf.Sin(u * 5f + i * 1.7f)) * (Mathf.Sin(u * 0.9f + i) > 0.2f ? 1f : 0f);
                 ravens[i].Apply(at, r.yaw * Mathf.Rad2Deg, r.flying, r.wing, r.flying ? -14f : 0f, peck);
+                shown = true;
+            }
+            // #447: a call as they come, then one every few seconds while they are on the kill (not every frame)
+            if (shown && Time.unscaledTime >= ravenCallAt)
+            {
+                WolfSounds.Ravens(box.Root.TransformPoint(box.land.OnGround(ravenAt.x, ravenAt.y)));
+                ravenCalls++;
+                float jitter = (((uint)(ravenCalls * 2654435761u + (uint)k.cell) >> 8) & 0xFFFF) / 65535f;
+                ravenCallAt = Time.unscaledTime + RavenCallEvery + RavenCallJitter * jitter;
             }
         }
 

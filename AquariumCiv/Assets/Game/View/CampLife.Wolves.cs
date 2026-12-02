@@ -203,7 +203,11 @@ namespace AquariumCiv.View
                 var from = new List<float>(); foreach (var p in at) { from.Add(p.x); from.Add(p.y); }
                 var plan = WolfScraps.TakeIt(sim.WolfGroundNow(), wolf.x, wolf.y, from, den.x, den.y);
                 if (!plan.ok) return plan.why;
-                Add(WolfScenes.KillTake(who, at, plan, kill, fire, time));
+                var ts = WolfScenes.KillTake(who, at, plan, kill, fire, time);
+                // #447: a grown dog in the camp barks at the wolf as the hunters shout it off (from where the dog is; quieter with the distance)
+                var dog = FirstDog(DogStage.Grown, true);
+                if (dog != null) for (int b = 0; b < 2; b++) ts.Sound(ts.a + 0.1f + b * DogGeo.BarkEvery, WildSound.Bark, DogNow(dog));
+                Add(ts);
                 KillTakes++;
             }
             else
