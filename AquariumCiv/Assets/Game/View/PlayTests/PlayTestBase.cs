@@ -61,6 +61,10 @@ namespace AquariumCiv.View.PlayTests
         protected const string ScenePath = "Assets/Game/Scenes/Slice.unity";
         /// <summary>The running project's own Temp/agent folder (a worktree's shots stay in the worktree).</summary>
         protected static string Shots => Application.dataPath + "/../Temp/agent/";
+        /// <summary>Media to keep (sign-off shots, look passes): outside the project, since Unity empties Temp/ when the Editor quits.
+        /// AC_MEDIA overrides; else the repo's sibling folder GameDev-media/ (F:/GameDev-media/). Pass Media + "..." to <see cref="Shot"/>.</summary>
+        protected static string Media => (System.Environment.GetEnvironmentVariable("AC_MEDIA") is string m && m.Length > 0 ? m.TrimEnd('/', '\\')
+            : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "..", "GameDev-media")).Replace('\\', '/')) + "/";
         protected Touchscreen touch;
         protected int touchId = 1;
         protected readonly List<string> errors = new();
@@ -298,8 +302,9 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
-            Directory.CreateDirectory(Path.GetDirectoryName(Shots + name + ".png")); // a name may carry a folder ("night/...")
-            File.WriteAllBytes(Shots + name + ".png", tex.EncodeToPNG());
+            string file = (Path.IsPathRooted(name) ? name : Shots + name) + ".png"; // a rooted name (Media + "...") goes where it says
+            Directory.CreateDirectory(Path.GetDirectoryName(file)); // a name may carry a folder ("night/...")
+            File.WriteAllBytes(file, tex.EncodeToPNG());
             UnityEngine.Object.Destroy(tex);
         }
 

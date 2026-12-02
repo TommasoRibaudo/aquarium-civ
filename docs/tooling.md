@@ -1150,3 +1150,15 @@ The message string is built when `Until` is called, i.e. when the wait **starts*
 WolfNight test showed "no wolf watching yet" for hours of debugging while the wolves were watching the whole time; the
 real gate was elsewhere (no thrower within reach). Pass a `Func<string>` or read the status after the wait fails
 (`yield return Until(...)` then `Assert.Fail(x.Status())` in the timeout path) when the message must say what's true at the timeout.
+
+### 2026-12-02: media to keep lives in F:/GameDev-media/, never under AquariumCiv/Temp
+Sign-off media under `Temp/agent/signoff-p9` was lost around 16:54. Unity empties `<project>/Temp` whenever the Editor quits
+(`restart-editor.sh`, the 120-reload auto-restart in `run-tests.sh`/`shot.sh`, a crash), and several tools clear their own
+folders there: `SaveSandbox` (`playtest-save`, at the start of every PlayMode batch), `AnimLabLive.Load` (`animlab/save`),
+`animlab.sh` (`out/<clip>/frames`), `QuadReel`, `StoryEventShots`, `PolishNight1MediaShots`, `HeroWishProof`. This time the
+Editor had been up since 15:08 (no restart) and the 15:14-15:24 paving shots in `Temp/agent/paving` survived; no repo code
+deletes `signoff-p9`, and `Temp/agent` itself changed at 16:54:38, 20 s after a GlassPlayTests rerun and 40 s after
+`SaveSandbox` reset `playtest-save`: consistent with a shell `rm -rf`/`mkdir` of the folder by an agent. Either way Temp is
+scratch. Shots, sheets and recordings that the user or a sign-off page needs go to `F:/GameDev-media/<topic>/`: in a play
+test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` overrides) and pass a rooted name to
+`Shot(Media + "paving/x")` (`PavingShots861` does); copy AnimLab/AnimBench output there before you link it.

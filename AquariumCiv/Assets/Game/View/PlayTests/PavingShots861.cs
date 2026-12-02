@@ -3,7 +3,7 @@
 // the way Tools/SimTests/ChurchSquareProbe grew the offline renders (the sim stepped a year at a time, eras advanced when ready, until a town
 // stands with its church square, its plaza and TownSquare.GrownAt people, then two more years), and shoots it at the game's camera
 // (34 degrees), a closer 3/4 on the centre, phone zoom far out, and (one test) in winter.
-// Shots to Temp/agent/paving/<seed>-<view>.png at a portrait phone size (1179x2556). The pictures are judged by looking at them.
+// Shots to GameDev-media/paving/<seed>-<view>.png (PlayTestBase.Media: Temp/ is emptied when the Editor quits) at a portrait phone size (1179x2556). The pictures are judged by looking at them.
 using System.Collections;
 using AquariumCiv.Game;
 using AquariumCiv.GameUI;
@@ -20,6 +20,7 @@ namespace AquariumCiv.View.PlayTests
     [Category("Paving861"), Explicit("shots, #861 paving look")]
     public class PavingShots861 : PlayTestBase
     {
+        static string Out => Media + "paving/";
         static SimCore Sim => GameClock.Instance != null ? GameClock.Instance.ActiveSim : null;
         static BoxCamera Rig => Camera.main.GetComponent<BoxCamera>();
         static BoxView Box => Object.FindAnyObjectByType<BoxView>();
@@ -95,14 +96,14 @@ namespace AquariumCiv.View.PlayTests
             var rig = Rig;
             Vector3 home = rig.target; float homeZoom = rig.zoom;
             yield return Aim(null, 28f, 34f, homeZoom);
-            yield return Shot($"paving/{seed}-game{suffix}");
+            yield return Shot($"{Out}{seed}-game{suffix}");
             yield return Aim(Centre(), 28f, 40f, 0.32f);
-            yield return Shot($"paving/{seed}-close34{suffix}");
+            yield return Shot($"{Out}{seed}-close34{suffix}");
             yield return Aim(Centre(), -20f, 34f, 0.18f);
-            yield return Shot($"paving/{seed}-closer{suffix}");
+            yield return Shot($"{Out}{seed}-closer{suffix}");
             rig.target = home;
             yield return Aim(null, 28f, 34f, CameraReach.MaxZoom);
-            yield return Shot($"paving/{seed}-far{suffix}");
+            yield return Shot($"{Out}{seed}-far{suffix}");
         }
 
         [UnityTest] public IEnumerator Seed7() { yield return Town(7); yield return Views(7); }
@@ -139,11 +140,11 @@ namespace AquariumCiv.View.PlayTests
             var rig = Rig;
             float homeZoom = rig.zoom;
             yield return Aim(null, 28f, 34f, homeZoom);
-            yield return Shot($"paving/dress-{seed}-game{suffix}");
+            yield return Shot($"{Out}dress-{seed}-game{suffix}");
             yield return Aim(ChurchSq(), 28f, 38f, 0.2f);
-            yield return Shot($"paving/dress-{seed}-square34{suffix}");
+            yield return Shot($"{Out}dress-{seed}-square34{suffix}");
             yield return Aim(ChurchSq(), -60f, 38f, 0.2f);
-            yield return Shot($"paving/dress-{seed}-square34b{suffix}");
+            yield return Shot($"{Out}dress-{seed}-square34b{suffix}");
         }
 
         [UnityTest] public IEnumerator Dress7() { yield return Town(7); yield return DressViews(7); }
@@ -229,10 +230,79 @@ namespace AquariumCiv.View.PlayTests
                     if (!kid) Assert.Greater(Vector2.Dot(fwd, sc.p1), 0.5f, $"{name}: {k} sits facing the way the bench faces");
                 }
                 yield return Aim(sc.focus, 28f, 30f, 0.1f);
-                yield return Shot($"paving/dress-bench-{name}");
+                yield return Shot($"{Out}dress-bench-{name}");
                 yield return Aim(sc.focus, -60f, 30f, 0.1f);
-                yield return Shot($"paving/dress-bench-{name}-b");
+                yield return Shot($"{Out}dress-bench-{name}-b");
             }
+        }
+
+        // ---- #861 dress 2: winter on the other settings (sand and bare rock must not whiten: only the ground's earth and grass take
+        // snow), and a village's worn earth (its dirt floor ring round the green) in summer and winter
+
+        static IEnumerator ToEra(Era era)
+        {
+            var src = SimLayoutSource.Find();
+            bool wave = src.waveOnEraChange;
+            src.waveOnEraChange = false;
+            var sim = GameClock.Instance.Sim;
+            for (int guard = 0; guard < 60 && sim.State.era < era; guard++) { SimLayoutSource.DebugSkipYears(10f); yield return null; }
+            while (sim.State.era < era && sim.ForceNextEra()) { }
+            SimLayoutSource.DebugSkipYears(6f);
+            sim.CleanAll();
+            src.GetComponent<BoxView>().Refresh();
+            yield return null;
+            src.waveOnEraChange = wave;
+        }
+
+        IEnumerator SettingWinter(string setting, string tag)
+        {
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            yield return OpenSlice(1179, 2556, 7);
+            Debug.Log("[paving861] " + BoxCompleteController.DebugComplete(setting));
+            yield return Frames(30);
+            if (FirstRunView.Instance != null && FirstRunView.Instance.Active) FirstRunView.DebugSkipAll();
+            yield return Frames(4);
+            Assert.AreEqual(1, GameClock.Instance.ActiveSim.State.boxIndex, "box 2 in " + setting);
+            yield return ToEra(Era.Village);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Aim(null, 28f, 34f, Rig.zoom);
+            yield return Shot($"{Out}{tag}-summer");
+            yield return Fb5SeasonShots.ToSeason(3, 2f);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var st = Sim.Settlement;
+            yield return Aim(null, 28f, 34f, Rig.zoom);
+            yield return Shot($"{Out}{tag}-winter");
+            yield return Aim(new Vector2(st.GreenX, st.GreenZ), 28f, 38f, 0.3f);
+            yield return Shot($"{Out}{tag}-winter-close");
+        }
+
+        [UnityTest] public IEnumerator DesertWinter() { yield return SettingWinter(BoxSetting.DesertOasis, "desert"); }
+        [UnityTest] public IEnumerator MountainWinter() { yield return SettingWinter(BoxSetting.MountainVillage, "mountain"); }
+
+        [UnityTest]
+        public IEnumerator VillageRing()
+        {
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            yield return OpenBox(BoxStage.Village, 7, livingLand: true);
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var st = Sim.Settlement;
+            var green = new Vector2(st.GreenX, st.GreenZ);
+            yield return Aim(null, 28f, 34f, Rig.zoom);
+            yield return Shot($"{Out}village-game");
+            yield return Aim(green, 28f, 38f, 0.25f);
+            yield return Shot($"{Out}village-ring");
+            yield return Fb5SeasonShots.ToSeason(3, 2f);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Aim(green, 28f, 38f, 0.25f);
+            yield return Shot($"{Out}village-ring-winter");
         }
     }
 }
