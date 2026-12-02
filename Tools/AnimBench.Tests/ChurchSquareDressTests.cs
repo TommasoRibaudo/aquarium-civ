@@ -31,7 +31,9 @@ namespace AnimBenchTests
             ChurchSquareDress.Items(variant, c, Front, hw, hd, items);
             string tag = $"variant {variant} ({SquareFurniture.Names[variant]}) at {scale:0.00}";
             Assert.GreaterOrEqual(items.FindAll(i => i.kind == SquareThing.Bench).Count, scale >= 1f ? 2 : 1, tag + ": benches (two on a full square)");
-            TestContext.Progress.WriteLine($"{tag}: {string.Join(", ", items.ConvertAll(i => i.kind.ToString()))}");
+            TestContext.Progress.WriteLine($"{tag}: {string.Join(", ", items.ConvertAll(i => $"{i.kind} ({Local(c, i.at).u:0.000},{Local(c, i.at).v:0.000})"))}");
+            if (variant == 1) // dress 2 (owner 2026-12-02): the pick's tree, two benches and the lamp on the smaller square (0.88 x 0.72) too
+                Assert.AreEqual("Tree, Bench, Bench, Lamp", string.Join(", ", items.ConvertAll(i => i.kind.ToString())), tag);
             // the church door (the lot's doorX: 0.07 out of the church's front; the square starts ChurchSquareGap out of it) and what a big day puts there
             var door = c - Front * (hd + Placer.ChurchSquareGap) + Front * 0.07f;
             var side = new Vector2(-Front.y, Front.x);
@@ -44,9 +46,13 @@ namespace AnimBenchTests
                 foreach (var p in it.Samples())
                 {
                     var (u, v) = Local(c, p);
-                    Assert.LessOrEqual(Mathf.Abs(u), hw + 1e-3f, $"{tag}: the {it.kind} is on the square (across)");
-                    Assert.LessOrEqual(Mathf.Abs(v), hd + 1e-3f, $"{tag}: the {it.kind} is on the square (along)");
-                    Assert.GreaterOrEqual((p - c).magnitude, ring + 0.05f, $"{tag}: the {it.kind} at ({u:0.00},{v:0.00}) keeps out of the ritual's ring (r {ring:0.00})");
+                    // dress 2: in from the kerb and inside the paving's rounded corners (the 2026-12-02 shots had them hanging over)
+                    float inset = SquareFurniture.EdgeIn - 1e-3f, rc = AquariumCiv.Sim.SquareCentres.ChurchCorner;
+                    Assert.LessOrEqual(Mathf.Abs(u), hw - inset, $"{tag}: the {it.kind} is on the square (across)");
+                    Assert.LessOrEqual(Mathf.Abs(v), hd - inset, $"{tag}: the {it.kind} is on the square (along)");
+                    float ou = Mathf.Abs(u) - (hw - rc), ov = Mathf.Abs(v) - (hd - rc);
+                    Assert.IsFalse(ou > 0f && ov > 0f && Mathf.Sqrt(ou * ou + ov * ov) > rc - inset, $"{tag}: the {it.kind} at ({u:0.00},{v:0.00}) is inside the paving's rounded corner");
+                    Assert.GreaterOrEqual((p - c).magnitude, ring + SquareFurniture.RingClear - 1e-3f, $"{tag}: the {it.kind} at ({u:0.00},{v:0.00}) keeps out of the ritual's ring (r {ring:0.00})");
                     var (tu, tv) = Local(tableMid, p);
                     bool onTable = Mathf.Abs(tu) < 0.46f + 0.03f && Mathf.Abs(tv) < PropGeo.BenchOut + 0.06f;
                     Assert.IsFalse(onTable, $"{tag}: the {it.kind} at ({u:0.00},{v:0.00}) keeps off the long table and its benches");

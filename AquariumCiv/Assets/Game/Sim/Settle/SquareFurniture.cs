@@ -40,9 +40,10 @@ namespace AquariumCiv.Sim.Settle
         public static readonly string[] Names = { "three benches and a lamp", "a tree in a stone ring, two benches and a lamp", "two benches, two planters and a lamp" };
 
         /// <summary>A bench's half length and half depth; the tree's stone ring; the planter's half size; the lamp post's footprint.</summary>
-        public const float BenchHalf = 0.09f, BenchHalfD = 0.035f, TreeRing = 0.045f, PlanterHalf = 0.04f, LampHalf = 0.02f;
-        /// <summary>How far outside the ritual's ring the furniture keeps (a dancer's body and a step).</summary>
-        public const float RingClear = 0.05f;
+        public const float BenchHalf = 0.09f, BenchHalfD = 0.035f, TreeRing = 0.048f, PlanterHalf = 0.04f, LampHalf = 0.02f;
+        /// <summary>How far outside the ritual's ring the furniture keeps (a dancer's body; dress 2: 3 cm, was 5, so the smaller square,
+        /// 0.88 × 0.72, keeps a bench in its far corner inside the rounded paving; the planner's ring still steps aside from it).</summary>
+        public const float RingClear = 0.03f;
         /// <summary>The long table's band (B83.c): its middle out from the square's (CampLife.ChurchTableOut), its half length at 12 boards and a
         /// margin, its half depth with its benches (PropGeo.BenchOut + a bench + a sitter).</summary>
         public const float TableOut = 0.05f, TableHalf = 0.49f, TableHalfD = 0.19f;
@@ -52,64 +53,181 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>The ritual ring's radius on a square of half sizes <paramref name="hw"/> × <paramref name="hd"/> (LifePlanner.HeldMoments' squareR).</summary>
         public static float RingR(float hw, float hd) => Math.Min(hw, hd) - 0.04f;
 
+        /// <summary>Dress 2 [est]: how far in from the paving's edge (its kerb and its rounded corners, <see cref="SquareCentres.ChurchCorner"/>)
+        /// a footprint keeps: the 2026-12-02 shots had the corner benches and the tree's ring hanging over the edge.</summary>
+        public const float EdgeIn = 0.012f;
+        /// <summary>Dress 2 [est]: how far a piece may slide (and a bench turn, in 10° steps up to this) from its spot to fit.</summary>
+        public const float Slide = 0.1f, Turn = 30f;
+
         /// <summary>The things on a church square: its middle (<paramref name="cx"/>, <paramref name="cz"/>), the way out of the church door
-        /// (<paramref name="frontX"/>, <paramref name="frontZ"/>, unit), its half sizes across and along it.</summary>
+        /// (<paramref name="frontX"/>, <paramref name="frontZ"/>, unit), its half sizes across and along it. Each piece has its spot; where it
+        /// does not fit (off the paving, in the ring, on the table's band, the rows, a pole or a piece placed before it) it slides and turns a
+        /// little to the nearest place that does (<see cref="Slide"/>, <see cref="Turn"/>), else it is left out. Placed in order of need: variant
+        /// 1's tree first (the owner's pick: dropped last), then the benches, then the lamp.</summary>
         public static void Items(int variant, float cx, float cz, float frontX, float frontZ, float hw, float hd, List<SquareSpot> into)
         {
             into.Clear();
             float fl = MathF.Sqrt(frontX * frontX + frontZ * frontZ);
             if (fl < 1e-6f) { frontX = 0f; frontZ = -1f; } else { frontX /= fl; frontZ /= fl; }
-            float sx = -frontZ, sz = frontX; // across (u)
-            SquareSpot At(SquareThing k, float u, float v, float fu, float fv, float half, float halfD)
+            var key = (variant, cx, cz, frontX, frontZ, hw, hd);
+            lock (cache)
             {
-                float l = MathF.Sqrt(fu * fu + fv * fv); fu /= l; fv /= l;
-                return Spot(k, u, v, fu, fv, half, halfD);
+                if (cache.TryGetValue(key, out var hit)) { into.AddRange(hit); return; }
             }
-            SquareSpot Spot(SquareThing k, float u, float v, float fu, float fv, float half, float halfD) => new SquareSpot
-            {
-                kind = k, x = cx + sx * u + frontX * v, z = cz + sz * u + frontZ * v,
-                fx = sx * fu + frontX * fv, fz = sz * fu + frontZ * fv, halfLong = half, halfDeep = halfD,
-            };
+            float sx = -frontZ, sz = frontX; // across (u)
+            var g = new Frame { cx = cx, cz = cz, sx = sx, sz = sz, frontX = frontX, frontZ = frontZ, hw = hw, hd = hd, ring = RingR(hw, hd) + RingClear };
             // a bench along the far edge in a corner, facing the church; across a corner on the church's side, facing in
-            SquareSpot FarBench(float su) => At(SquareThing.Bench, su * (hw - BenchHalf - 0.012f), hd - BenchHalfD - 0.006f, 0f, -1f, BenchHalf, BenchHalfD);
-            SquareSpot SideBench(float su)
+            Want FarBench(float su) => new Want(SquareThing.Bench, su * (hw - BenchHalf - 0.012f), hd - BenchHalfD - EdgeIn, 0f, -1f, BenchHalf, BenchHalfD);
+            Want SideBench(float su)
             {   // across the near corner on its diagonal, facing the middle, just outside the ring (between the bunting pole and the table)
                 float du = su * hw, dv = -hd, dl = MathF.Sqrt(du * du + dv * dv);
-                float r = RingR(hw, hd) + RingClear + BenchHalfD + 0.006f;
-                return At(SquareThing.Bench, du / dl * r, dv / dl * r, -du / dl, -dv / dl, BenchHalf, BenchHalfD);
+                float r = g.ring + BenchHalfD + 0.006f;
+                return new Want(SquareThing.Bench, du / dl * r, dv / dl * r, -du / dl, -dv / dl, BenchHalf, BenchHalfD);
             }
-            SquareSpot Corner(SquareThing k, float su, float sv, float half) => At(k, su * (hw - half - 0.008f), sv * (hd - half - 0.008f), 0f, -1f, half, half); // round things: the footprint square to the square
-            // the lamp on the side edge toward the church, kept clear of the long table's band: on a smaller square (0.8, hd 0.36) -(hd - 0.2)
-            // put it right on the band's edge and Fits dropped it by a float (the 2026-12-02 shots had no lamp)
-            var lamp = At(SquareThing.Lamp, -(hw - LampHalf - 0.025f), Math.Min(-(hd - 0.2f), TableOut - TableHalfD - LampHalf - 0.015f), 1f, 0f, LampHalf, LampHalf);
-            var cand = new List<SquareSpot>();
+            // a round thing in a corner: on the rounded corner's centre (its widest room)
+            float rc = SquareCentres.ChurchCorner;
+            Want Corner(SquareThing k, float su, float sv, float half) => new Want(k, su * (hw - Math.Max(rc, half + EdgeIn)), sv * (hd - Math.Max(rc, half + EdgeIn)), 0f, -1f, half, half);
+            // the lamp on the side edge toward the church, kept clear of the long table's band
+            var sideLamp = new Want(SquareThing.Lamp, -(hw - LampHalf - 0.025f), Math.Min(-(hd - 0.2f), TableOut - TableHalfD - LampHalf - 0.015f), 1f, 0f, LampHalf, LampHalf);
+            var want = new List<Want>();
             switch (variant)
             {
-                case 0: cand.Add(FarBench(-1f)); cand.Add(FarBench(1f)); cand.Add(SideBench(1f)); cand.Add(lamp); break;
-                case 2: cand.Add(SideBench(-1f)); cand.Add(SideBench(1f)); cand.Add(Corner(SquareThing.Planter, -1f, 1f, PlanterHalf)); cand.Add(Corner(SquareThing.Planter, 1f, 1f, PlanterHalf)); cand.Add(At(SquareThing.Lamp, 0f, hd - LampHalf - 0.01f, 0f, -1f, LampHalf, LampHalf)); break;
-                default: cand.Add(Corner(SquareThing.Tree, -1f, 1f, TreeRing)); cand.Add(FarBench(1f)); cand.Add(SideBench(1f)); cand.Add(lamp); break;
+                case 0: want.Add(FarBench(-1f)); want.Add(FarBench(1f)); want.Add(SideBench(1f)); want.Add(sideLamp); break;
+                case 2: want.Add(SideBench(-1f)); want.Add(SideBench(1f)); want.Add(Corner(SquareThing.Planter, -1f, 1f, PlanterHalf)); want.Add(Corner(SquareThing.Planter, 1f, 1f, PlanterHalf)); want.Add(new Want(SquareThing.Lamp, 0f, hd - LampHalf - EdgeIn - 0.004f, 0f, -1f, LampHalf, LampHalf)); break;
+                default:
+                    // Dress 2 (the 2026-12-02 shots): the tree stood in the far corner, where the houses before the square hid it from the
+                    // usual view, and on the smaller square it hung over the rounded corner. Now it stands on the side edge toward the church,
+                    // beside the door (seen whenever the church is), between the bunting pole and the long table's band; the lamp takes the
+                    // far corner on that side (tall: it shows over the houses), the benches the other two corners
+                    want.Add(new Want(SquareThing.Tree, -(hw - TreeRing - EdgeIn), TableOut - TableHalfD - TreeRing - 0.01f, 0f, -1f, TreeRing, TreeRing));
+                    want.Add(SideBench(1f)); want.Add(FarBench(1f)); var lc = Corner(SquareThing.Lamp, -1f, 1f, LampHalf); want.Add(new Want(SquareThing.Lamp, lc.u, lc.v, -lc.u, -lc.v, LampHalf, LampHalf)); // its lamp arm over the square
+                    break;
             }
-            float ring = RingR(hw, hd) + RingClear;
-            foreach (var it in cand)
-                if (Fits(it, cx, cz, sx, sz, frontX, frontZ, hw, hd, ring)) into.Add(it);
+            var placed = new List<SquareSpot>();
+            foreach (var w in want)
+                if (Place(g, w, placed, out var spot)) placed.Add(spot);
+            Order(into, placed);
+            lock (cache) { if (cache.Count > 64) cache.Clear(); cache[key] = into.ToArray(); }
         }
 
-        static bool Fits(SquareSpot it, float cx, float cz, float sx, float sz, float frontX, float frontZ, float hw, float hd, float ring)
+        static readonly Dictionary<(int, float, float, float, float, float, float), SquareSpot[]> cache = new();
+
+        /// <summary>The placed pieces by kind (the tree, the benches, the planters, the lamp), each kind in placing order.</summary>
+        static void Order(List<SquareSpot> into, List<SquareSpot> placed)
         {
+            foreach (var k in new[] { SquareThing.Tree, SquareThing.Bench, SquareThing.Planter, SquareThing.Lamp })
+                foreach (var sp in placed) if (sp.kind == k) into.Add(sp);
+        }
+
+        struct Frame { public float cx, cz, sx, sz, frontX, frontZ, hw, hd, ring; }
+
+        /// <summary>A piece's spot in the square's frame: u across, v out from the church; its facing (fu, fv) and half sizes.</summary>
+        readonly struct Want
+        {
+            public readonly SquareThing kind; public readonly float u, v, fu, fv, half, halfD;
+            public Want(SquareThing k, float u, float v, float fu, float fv, float half, float halfD)
+            {
+                float l = MathF.Sqrt(fu * fu + fv * fv);
+                kind = k; this.u = u; this.v = v; this.fu = fu / l; this.fv = fv / l; this.half = half; this.halfD = halfD;
+            }
+        }
+
+        static bool Round(SquareThing k) => k == SquareThing.Tree || k == SquareThing.Lamp;
+
+        static SquareSpot ToSpot(Frame g, SquareThing k, float u, float v, float fu, float fv, float half, float halfD) => new SquareSpot
+        {
+            kind = k, x = g.cx + g.sx * u + g.frontX * v, z = g.cz + g.sz * u + g.frontZ * v,
+            fx = g.sx * fu + g.frontX * fv, fz = g.sz * fu + g.frontZ * fv, halfLong = half, halfDeep = halfD,
+        };
+
+        /// <summary>The nearest place to the wanted spot (a slide of up to <see cref="Slide"/>, a bench turned up to <see cref="Turn"/>) where
+        /// the piece fits and keeps clear of the pieces already placed.</summary>
+        static bool Place(Frame g, Want w, List<SquareSpot> placed, out SquareSpot best)
+        {
+            best = default;
+            float bestCost = float.MaxValue;
+            const float Step = 0.006f;
+            int n = (int)(Slide / Step);
+            int turns = w.kind == SquareThing.Bench ? (int)(Turn / 10f) : 0;
+            for (int t = -turns; t <= turns; t++)
+            {
+                float a = t * 10f * MathF.PI / 180f, ca = MathF.Cos(a), sa = MathF.Sin(a);
+                float fu = w.fu * ca - w.fv * sa, fv = w.fu * sa + w.fv * ca;
+                for (int i = -n; i <= n; i++)
+                    for (int j = -n; j <= n; j++)
+                    {
+                        float du = i * Step, dv = j * Step, cost = MathF.Sqrt(du * du + dv * dv) + Math.Abs(t) * 0.01f;
+                        if (cost >= bestCost || cost > Slide) continue;
+                        var sp = ToSpot(g, w.kind, w.u + du, w.v + dv, fu, fv, w.half, w.halfD);
+                        if (!Fits(sp, g) || Overlaps(sp, placed)) continue;
+                        best = sp; bestCost = cost;
+                    }
+            }
+            return bestCost < float.MaxValue;
+        }
+
+        static bool Overlaps(SquareSpot it, List<SquareSpot> placed)
+        {
+            foreach (var o in placed)
+            {
+                float reach = MathF.Sqrt(it.halfLong * it.halfLong + it.halfDeep * it.halfDeep) + MathF.Sqrt(o.halfLong * o.halfLong + o.halfDeep * o.halfDeep);
+                float dx = it.x - o.x, dz = it.z - o.z;
+                if (dx * dx + dz * dz > (reach + 0.03f) * (reach + 0.03f)) continue;
+                foreach (var (px, pz) in Samples(it)) if (o.Covers(px, pz, 0.025f)) return true;
+                foreach (var (px, pz) in Samples(o)) if (it.Covers(px, pz, 0.025f)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The footprint's sample points: a bench's or a planter's corners and edge midpoints; a round thing's rim and middle.</summary>
+        static IEnumerable<(float, float)> Samples(SquareSpot it)
+        {
+            if (Round(it.kind))
+            {
+                yield return (it.x, it.z);
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = k * MathF.PI / 6f;
+                    yield return (it.x + MathF.Cos(a) * it.halfLong, it.z + MathF.Sin(a) * it.halfLong);
+                }
+                yield break;
+            }
             float ax = -it.fz, az = it.fx;
             for (int i = -2; i <= 2; i++)
                 for (int j = -1; j <= 1; j++)
-                {
-                    float px = it.x + ax * it.halfLong * i / 2f + it.fx * it.halfDeep * j, pz = it.z + az * it.halfLong * i / 2f + it.fz * it.halfDeep * j;
-                    float dx = px - cx, dz = pz - cz;
-                    float u = dx * sx + dz * sz, v = dx * frontX + dz * frontZ;
-                    if (Math.Abs(u) > hw - 0.004f || Math.Abs(v) > hd - 0.004f) return false;                 // on the square
-                    if (MathF.Sqrt(dx * dx + dz * dz) < ring) return false;                                     // out of the ring
-                    if (Math.Abs(u) < TableHalf && Math.Abs(v - TableOut) < TableHalfD) return false;        // off the long table
-                    if (Math.Abs(u) < RowsHalf && v < hd * 0.6f) return false;                                // off the wedding rows from the door
-                    float pu = Math.Abs(u) - (hw - PoleInset), pv = v + (hd - PoleInset);
-                    if (pu * pu + pv * pv < 0.03f * 0.03f) return false;                                      // off the bunting poles
-                }
+                    yield return (it.x + ax * it.halfLong * i / 2f + it.fx * it.halfDeep * j, it.z + az * it.halfLong * i / 2f + it.fz * it.halfDeep * j);
+        }
+
+        /// <summary>Where a bench's sitters stand before sitting (ChurchSquareDress: seat gap 0.1, 6 cm before the seat): on the paving.</summary>
+        static IEnumerable<(float, float)> Standing(SquareSpot it)
+        {
+            if (it.kind != SquareThing.Bench) yield break;
+            float ax = -it.fz, az = it.fx;
+            foreach (int s in new[] { -1, 1 })
+                yield return (it.x + ax * 0.05f * s + it.fx * 0.06f, it.z + az * 0.05f * s + it.fz * 0.06f);
+        }
+
+        static bool Fits(SquareSpot it, Frame g)
+        {
+            float hw = g.hw, hd = g.hd, rc = SquareCentres.ChurchCorner;
+            foreach (var (px, pz) in Samples(it))
+            {
+                float dx = px - g.cx, dz = pz - g.cz;
+                float u = dx * g.sx + dz * g.sz, v = dx * g.frontX + dz * g.frontZ;
+                if (Math.Abs(u) > hw - EdgeIn || Math.Abs(v) > hd - EdgeIn) return false;                 // on the square
+                float ou = Math.Abs(u) - (hw - rc), ov = Math.Abs(v) - (hd - rc);
+                if (ou > 0f && ov > 0f && ou * ou + ov * ov > (rc - EdgeIn) * (rc - EdgeIn)) return false; // inside its rounded corner
+                if (MathF.Sqrt(dx * dx + dz * dz) < g.ring) return false;                                 // out of the ring
+                if (Math.Abs(u) < TableHalf && Math.Abs(v - TableOut) < TableHalfD) return false;        // off the long table
+                if (Math.Abs(u) < RowsHalf && v < hd * 0.6f) return false;                                // off the wedding rows from the door
+                float pu = Math.Abs(u) - (hw - PoleInset), pv = v + (hd - PoleInset);
+                if (pu * pu + pv * pv < 0.03f * 0.03f) return false;                                      // off the bunting poles
+            }
+            foreach (var (px, pz) in Standing(it))
+            {
+                float dx = px - g.cx, dz = pz - g.cz;
+                if (Math.Abs(dx * g.sx + dz * g.sz) > hw - EdgeIn || Math.Abs(dx * g.frontX + dz * g.frontZ) > hd - EdgeIn) return false;
+            }
             return true;
         }
 

@@ -21,9 +21,16 @@ namespace AquariumCiv.View
         public Vector2 Seat(int i) => at + Across * ((i - 0.5f * (Seats - 1)) * ChurchSquareDress.SeatGap);
         /// <summary>Where a sitter stands before sitting down (just in front of the seat).</summary>
         public Vector2 Before(int i) => Seat(i) + facing * ChurchSquareDress.StandOff;
-        /// <summary>The footprint's corners and edge midpoints (the clearance checks).</summary>
+        /// <summary>The footprint's corners and edge midpoints (the clearance checks); a round thing's (the tree's ring, the lamp's foot) rim
+        /// and middle, as <see cref="SquareFurniture"/> places them.</summary>
         public IEnumerable<Vector2> Samples()
         {
+            if (kind == SquareThing.Tree || kind == SquareThing.Lamp)
+            {
+                yield return at;
+                for (int k = 0; k < 12; k++) yield return at + new Vector2(Mathf.Cos(k * Mathf.PI / 6f), Mathf.Sin(k * Mathf.PI / 6f)) * halfLong;
+                yield break;
+            }
             var a = Across;
             for (int i = -2; i <= 2; i++)
                 for (int j = -1; j <= 1; j++)

@@ -186,8 +186,8 @@ namespace AquariumCiv.View.PlayTests
             var uses = new[] { (CampUse.ChurchBenchSit, "sit"), (CampUse.ChurchBenchChat, "chat"), (CampUse.ChurchBenchKid, "kid") };
             foreach (var (use, name) in uses)
             {
-                // each at its natural hour: a pair cast at 11 h was cut by lunch halfway (CampLife.Village's meal cut), the other left chatting alone
-                PeopleView.DebugSetHour(use == CampUse.ChurchBenchSit ? 11f : use == CampUse.ChurchBenchChat ? 16.9f : 10f);
+                // each at its natural hour (dress 2: the old ones' sit after the rest-day lunch, CampLife.BenchSitFrom; from 11 h lunch cut one away)
+                PeopleView.DebugSetHour(use == CampUse.ChurchBenchSit ? CampLife.BenchSitFrom : use == CampUse.ChurchBenchChat ? 16.9f : 10f);
                 yield return null;
                 string r = use == CampUse.ChurchBenchSit ? CampCheats.ChurchBenchSitNow() : use == CampUse.ChurchBenchChat ? CampCheats.ChurchBenchChatNow() : CampCheats.ChurchBenchKidNow();
                 Debug.Log($"[dress861] {name}: {r}");
