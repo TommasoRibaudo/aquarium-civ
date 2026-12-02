@@ -402,6 +402,13 @@ namespace AquariumCiv.View
         FeatherPick,
         /// <summary>B15.c: the mother with her ducklings in a line, a kid waddling behind them.</summary>
         DucklingLine,
+        // #861 the church square's benches (owner 2026-12-02; View/Beats/ChurchScenes.cs, View/CampLife.Church.Bench.cs). Appended: keep these last.
+        /// <summary>Old ones sit on a church square bench after the rest-day service, dozing, a word now and then.</summary>
+        ChurchBenchSit,
+        /// <summary>A pair chats on a church square bench in the evening, a laugh halfway.</summary>
+        ChurchBenchChat,
+        /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
+        ChurchBenchKid,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

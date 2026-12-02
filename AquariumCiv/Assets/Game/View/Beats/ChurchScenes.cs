@@ -236,6 +236,10 @@ namespace AquariumCiv.View
             ("WaitShiftC", WaitShiftCPose), ("BabyHip", BabyHipPose), ("SwingOnHand", SwingOnHandPose), ("HalfCarry", HalfCarryPose), ("HalfDown", HalfDownPose),
             ("ArmsCarry", ArmsCarryPose), ("HoldHandL", HoldHandLPose), ("HoldHandR", HoldHandRPose), ("PeekIn", PeekInPose), ("PetalThrow", PetalThrowPose),
             ("Clap", ClapPose), ("PairTurn", PairTurnPose),
+            // the church square's benches (owner 2026-12-02): sitting is the long table's bench sit (#693 SitOn), standing on it B57.j's balance
+            ("BenchSitDown", BenchSitDownPose), ("BenchSit", BenchSitPose), ("BenchNod", BenchNodPose), ("BenchStandUp", BenchStandUpPose),
+            ("BenchChatL", BenchChatLPose), ("BenchChatR", BenchChatRPose), ("BenchLaugh", BenchLaughPose),
+            ("BenchClimb", BenchClimbPose), ("BenchBalance", BenchBalancePose), ("BenchWave", BenchWavePose), ("BenchJump", BenchJumpPose),
             // the kit's own, used here (named so a clip can name them)
             ("ChurchCrouch", CrouchPose), ("ChurchHandAcross", MarketScenes.HandAcrossPose),
         };
@@ -919,6 +923,163 @@ namespace AquariumCiv.View
                 l.AddRange(add);
                 l.Sort((x, y) => x.from.CompareTo(y.from));
             }
+        }
+
+        // ================================================================== the church square's benches (owner 2026-12-02)
+        /// <summary>The sitter's lift on a church square bench (the long table's bench sit, #693's SitOn: on the ground at −0.03, so +0.03).</summary>
+        static float BenchLift => PropGeo.SeatLift(PropGeo.BenchTop) + 0.03f;
+        /// <summary>Sitting down onto the bench (0.5 s): seated, the lift rising to the seat, a little squash as they land (the hit).</summary>
+        public static void BenchSitDownPose(ref DollPose p, float t, float len)
+        {
+            float k = In(t, 0f, len * 0.8f);
+            Seated(ref p); p.lift += BenchLift * k; p.squash -= 0.06f * Bump(t, len * 0.85f, len * 0.3f); p.lean += 10f * (1f - k);
+        }
+        /// <summary>Sitting on the bench: a slow sway, the head turning now and then.</summary>
+        public static void BenchSitPose(ref DollPose p, float t, float len)
+        {
+            Seated(ref p); p.lift += BenchLift; p.lean += 3f * Mathf.Sin(t * 0.7f); p.yaw += 10f * Mathf.Sin(t * 0.35f);
+        }
+        /// <summary>Sitting, a slow nod every 4 s (an old one dozing in the sun after the service).</summary>
+        public static void BenchNodPose(ref DollPose p, float t, float len)
+        {
+            Seated(ref p); p.lift += BenchLift; p.lean += 14f * Bump(Mathf.Repeat(t, 4f), 2.6f, 1.0f);
+            p.armL = Lerp(p.armL, new Vector3(30f, 0f, 25f), 0.8f); p.armR = Lerp(p.armR, new Vector3(30f, 0f, -25f), 0.8f); // hands in the lap
+        }
+        /// <summary>Up from the bench (0.5 s): a hand on the knee, the lift down to the ground, a lean forward.</summary>
+        public static void BenchStandUpPose(ref DollPose p, float t, float len)
+        {
+            float k = In(t, 0f, len);
+            p.lift += BenchLift * (1f - k) - 0.03f * (1f - k); p.lean += 18f * Bump(t, len * 0.4f, len * 0.5f);
+            p.armR = Lerp(p.armR, new Vector3(40f, 0f, 6f), 1f - k);
+        }
+        static void BenchChat(ref DollPose p, float t, float turn)
+        {
+            Seated(ref p); p.lift += BenchLift; p.yaw += turn;
+            // talking in turns of 2.5 s: this one's hand up while it's theirs (the other half of the time they listen, a nod)
+            float phase = Mathf.Repeat(t + (turn > 0f ? 0f : 2.5f), 5f);
+            if (phase < 2.5f) { float g = Mathf.Abs(Mathf.Sin(phase * 2.6f)); p.armR = Lerp(p.armR, new Vector3(55f + 25f * g, 0f, 12f), In(phase, 0f, 0.3f) * (1f - In(phase, 2.2f, 0.3f))); }
+            else p.lean += 6f * Bump(phase, 3.6f, 0.5f);
+        }
+        /// <summary>Chatting on the bench, turned toward the one on the right (+20 deg) / the left (−20 deg); talking in turns.</summary>
+        public static void BenchChatLPose(ref DollPose p, float t, float len) => BenchChat(ref p, t, 20f);
+        public static void BenchChatRPose(ref DollPose p, float t, float len) => BenchChat(ref p, t, -20f);
+        /// <summary>A laugh on the bench (1.2 s): leaning back, shoulders bobbing.</summary>
+        public static void BenchLaughPose(ref DollPose p, float t, float len)
+        {
+            Seated(ref p); p.lift += BenchLift; p.lean -= 12f * Bump(t, len * 0.5f, len * 0.5f); p.offset.y += 0.006f * Mathf.Abs(Mathf.Sin(t * 14f)) * Bump(t, len * 0.5f, len * 0.5f);
+        }
+        /// <summary>A kid climbs onto the bench's end (0.5 s): a knee up, the lift to the seat, arms forward then out.</summary>
+        public static void BenchClimbPose(ref DollPose p, float t, float len)
+        {
+            float k = In(t, 0f, len);
+            p.lift += PropGeo.BenchTop * k; p.lean += 20f * Bump(t, len * 0.4f, len * 0.5f);
+            p.armL = Lerp(new Vector3(70f, 0f, -10f), new Vector3(20f, 0f, -90f), k); p.armR = Lerp(new Vector3(70f, 0f, 10f), new Vector3(20f, 0f, 90f), k);
+        }
+        /// <summary>Walking along the seat, arms out, wobbling (B57.j's log balance: roll ±8 deg at 2 Hz).</summary>
+        public static void BenchBalancePose(ref DollPose p, float t, float len)
+        {
+            p.lift += PropGeo.BenchTop;
+            float w = Mathf.Sin(t * 2f * Mathf.PI * 2f);
+            p.roll += 8f * w; p.armL = new Vector3(20f, 0f, -90f + 14f * w); p.armR = new Vector3(20f, 0f, 90f + 14f * w);
+        }
+        /// <summary>Standing tall on the bench's end, waving both arms over the head ("look at me").</summary>
+        public static void BenchWavePose(ref DollPose p, float t, float len)
+        {
+            p.lift += PropGeo.BenchTop; float w = Mathf.Sin(t * 9f);
+            p.armL = new Vector3(165f, 0f, -20f + 15f * w); p.armR = new Vector3(165f, 0f, 20f - 15f * w); p.offset.y += 0.006f * Mathf.Abs(w);
+        }
+        /// <summary>The jump off (0.45 s): from the seat to the ground in an arc, arms out.</summary>
+        public static void BenchJumpPose(ref DollPose p, float t, float len)
+        {
+            float k = Mathf.Clamp01(t / Mathf.Max(0.05f, len));
+            p.lift += Mathf.Lerp(PropGeo.BenchTop, 0f, k) + 0.06f * Mathf.Sin(k * Mathf.PI);
+            p.armL = new Vector3(60f, 0f, -60f); p.armR = new Vector3(60f, 0f, 60f);
+        }
+
+        /// <summary>
+        /// The church square's benches, sat on (owner 2026-12-02): one or two (old ones after the rest-day service, or a pair in the evening) walk to the
+        /// bench, stand before their seat, turn and sit down; sit <paramref name="seconds"/> (the old ones dozing with a slow nod, now and then a word;
+        /// <paramref name="chat"/>: the pair turned to each other, talking in turns, a laugh halfway); then up (a hand on the knee) and away together.
+        /// <see cref="CampScene.a"/>: seated; <see cref="CampScene.b"/>: up.
+        /// </summary>
+        public static CampScene BenchSit(IReadOnlyList<int> keys, IReadOnlyList<Vector2> at, SquareItem bench, float seconds, float time, bool chat)
+        {
+            int n = Mathf.Min(SquareItem.Seats, Mathf.Min(keys.Count, at.Count));
+            var s = new CampScene(chat ? CampUse.ChurchBenchChat : CampUse.ChurchBenchSit, time, bench.at) { holdFocus = true, p0 = bench.at, p1 = bench.facing };
+            var m = new int[n];
+            float sit = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                m[i] = s.Add(keys[i]);
+                int seat = n == 1 ? (H(keys[i], 0, 31) < 0.5f ? 0 : 1) : i;
+                var before = bench.Before(seat);
+                float w = WalkTime(at[i], before, Walk);
+                Go(s, m[i], 0f, w, before, before + bench.facing, Walk);
+                sit = Mathf.Max(sit, w);
+            }
+            sit += 0.3f;
+            s.a = sit + 0.5f;
+            float up = s.a + Mathf.Max(6f, seconds);
+            s.b = up;
+            for (int i = 0; i < n; i++)
+            {
+                int seat = n == 1 ? (H(keys[i], 0, 31) < 0.5f ? 0 : 1) : i;
+                var seatAt = bench.Seat(seat); var face = seatAt + bench.facing;
+                float arrive = FirstEnd(s, m[i]);
+                s.Part(m[i], arrive, sit, bench.Before(seat), face, DollStyle.Stand); // a moment, turned out
+                s.Part(m[i], sit, s.a, seatAt, face, DollStyle.Sit, BenchSitDownPose, PropKind.None, 0.2f);
+                if (chat)
+                {
+                    float half = s.a + (up - s.a) * 0.5f;
+                    CampPoseFn talk = seat == 0 ? BenchChatLPose : BenchChatRPose;
+                    s.Part(m[i], s.a, half, seatAt, face, DollStyle.Sit, talk);
+                    s.Part(m[i], half, half + 1.2f, seatAt, face, DollStyle.Sit, BenchLaughPose);
+                    s.Part(m[i], half + 1.2f, up, seatAt, face, DollStyle.Sit, talk);
+                }
+                else
+                {
+                    float mid = s.a + (up - s.a) * (0.45f + 0.1f * i);
+                    s.Part(m[i], s.a, mid, seatAt, face, DollStyle.Sit, BenchNodPose);
+                    s.Part(m[i], mid, up, seatAt, face + bench.Across * (seat == 0 ? 0.6f : -0.6f), DollStyle.Sit, BenchSitPose); // a word to the other, or a look round
+                }
+                s.Part(m[i], up, up + 0.5f, bench.Before(seat), face, DollStyle.Stand, BenchStandUpPose, PropKind.None, 0.15f).poseWalking = true;
+                var away = bench.at + bench.facing * 0.35f + bench.Across * (seat == 0 ? -0.06f : 0.06f);
+                Go(s, m[i], up + 0.5f + 0.2f * i, WalkTime(bench.Before(seat), away, Walk), away, away + bench.facing, Walk);
+            }
+            FillGaps(s);
+            return s;
+        }
+
+        /// <summary>
+        /// A kid on the church square's bench (owner 2026-12-02): runs to one end, climbs up (0.5 s), walks the seat to the other end arms out and wobbling
+        /// (B57.j's balance), stands tall and waves both arms (1.2 s), jumps off (a bounce, dust), a laugh and off. <see cref="CampScene.a"/>: up on it;
+        /// <see cref="CampScene.b"/>: the landing.
+        /// </summary>
+        public static CampScene BenchKid(int kid, Vector2 at, SquareItem bench, float time)
+        {
+            var s = new CampScene(CampUse.ChurchBenchKid, time, bench.at) { holdFocus = true, p0 = bench.at, p1 = bench.facing };
+            int m = s.Add(kid);
+            var across = bench.Across;
+            float sideSign = Vector2.Dot(at - bench.at, across) >= 0f ? 1f : -1f; // climb on at the near end
+            var endA = bench.at + across * (sideSign * (bench.halfLong - 0.03f)); var endB = bench.at - across * (sideSign * (bench.halfLong - 0.03f));
+            var foot = endA + across * (sideSign * 0.06f);
+            float t = WalkTime(at, foot, KidWalk);
+            Go(s, m, 0f, t, foot, endA, KidWalk);
+            s.Part(m, t, t + 0.5f, endA, endB, DollStyle.Stand, BenchClimbPose, PropKind.None, 0.15f).poseWalking = true; t += 0.5f;
+            s.a = t;
+            const float Pace = 0.08f;
+            float len = Mathf.Max(1f, (endB - endA).magnitude / Pace);
+            s.Part(m, t, t + len, endB, endB - across * sideSign, DollStyle.Stand, BenchBalancePose, PropKind.None, Pace).poseWalking = true; t += len;
+            s.Part(m, t, t + 1.2f, endB, endB + bench.facing, DollStyle.Stand, BenchWavePose); t += 1.2f;
+            var land = endB + bench.facing * 0.12f;
+            s.Part(m, t, t + 0.45f, land, land + bench.facing, DollStyle.Stand, BenchJumpPose, PropKind.None, 0.3f).poseWalking = true; t += 0.45f;
+            s.b = t;
+            s.Fx(t, CampFxKind.Dust, G(land, 0.005f), 0.4f, 3);
+            s.Part(m, t, t + 0.8f, land, land + bench.facing, DollStyle.Laugh); t += 0.8f;
+            var away = land + bench.facing * 0.3f;
+            Go(s, m, t, WalkTime(land, away, KidRun), away, away + bench.facing, KidRun, true);
+            FillGaps(s);
+            return s;
         }
 
         /// <summary>The end of member <paramref name="m"/>'s first part (their arrival).</summary>

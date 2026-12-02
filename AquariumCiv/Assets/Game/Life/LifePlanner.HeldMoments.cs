@@ -88,6 +88,15 @@ namespace AquariumCiv.Life
             return end.day == at.day && end.hour <= HeldLatest;
         }
 
+        /// <summary>#861 (owner 2026-12-02): is (x, z) on (or within a step of) the church square's furniture (Sim.Settle.SquareFurniture)? Null: none.</summary>
+        public static Func<float, float, bool> SquareFurnitureAt(AquariumCiv.Sim.Settle.Settlement st)
+        {
+            var things = new List<AquariumCiv.Sim.Settle.SquareSpot>();
+            AquariumCiv.Sim.Settle.SquareFurniture.Of(st, things);
+            if (things.Count == 0) return null;
+            return (x, z) => { foreach (var t in things) if (t.Covers(x, z, 0.03f)) return true; return false; };
+        }
+
         /// <summary>#770: is (x, z) inside a building's footprint (a cell nobody can walk: a lot, its wall, the water)? Null when the box has no
         /// settlement layer. The dance rings and the kids' ring dance keep to cells where this is false.</summary>
         public static Func<float, float, bool> FootprintBlocked(SimCore sim)
@@ -174,7 +183,7 @@ namespace AquariumCiv.Life
             if (!positions.TryGetPosition(GlassPlace, out float gx, out float gz)) return NoHeld("no glass spot");
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
-            if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; } // #861
+            if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; geo.furniture = SquareFurnitureAt(sim.Settlement); } // #861
             if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string ritual) geo.spots = RitualTargets?.Invoke(sim, m, ritual) ?? new RitualSpots { ritual = ritual };
             if (m.kind == MomentKind.WhiteWolf && sim.WhiteWolfSpot(out float rwx, out float rwz)) { geo.hasRidge = true; geo.ridgeX = rwx; geo.ridgeZ = rwz; } // #441 (B21.d)
 

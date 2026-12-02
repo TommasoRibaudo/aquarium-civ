@@ -292,6 +292,74 @@ namespace AquariumCiv.View
             mb.M = keep;
         }
 
+        /// <summary>#861 [est]: the door step's raised landing (its depth, how far it stands over the paving), the farthest a landing reaches out to
+        /// meet a square, and how far it tucks under the square's kerb.</summary>
+        public const float StepDepth = 0.045f, StepRise = 0.012f, StepReach = 0.4f, StepTuck = 0.02f;
+
+        /// <summary>The paving a door's landing runs to: along <paramref name="front"/> from <paramref name="face"/>, the first stone paving met
+        /// within <see cref="StepReach"/> and how far out (its edge); null: none (the landing is the step alone).</summary>
+        public static ClearingData StepTarget(IList<ClearingData> pavings, Vector2 face, Vector2 front, out float reach)
+        {
+            reach = StepDepth;
+            if (pavings == null) return null;
+            for (float t = 0f; t <= StepReach; t += 0.005f)
+            {
+                var p = face + front * t;
+                foreach (var c in pavings)
+                {
+                    if (c.kind == ClearingKind.Dirt || !(c.Rect || c.Outlined || c.Fielded) || c.inset) continue;
+                    if (c.merged) continue; // its centre's slab draws it (the centre is in the list too)
+                    if (c.Edge(p) < -0.004f) { reach = Mathf.Max(StepDepth, t + StepTuck); return c; }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>#861 (owner 2026-12-02: "a step at the church door"): a stone landing from the door's face down to its square, in the squares'
+        /// stone: a raised step at the sill (<see cref="StepRise"/> over the paving, <see cref="StepDepth"/> deep), then setts on the paving's own
+        /// stone grid out to the square's edge and a little under its kerb (it bridges the grass strip the lots' clearance leaves), every vertex on
+        /// the ground, a skirt down each side. About 60 triangles.</summary>
+        public static int DoorStep(MeshBuilder mb, Vector2 face, Vector2 front, float halfW, Func<float, float, float> ground, IList<ClearingData> pavings, Color stone, Color grout)
+        {
+            var keep = mb.M; mb.M = Matrix4x4.identity;
+            front = front.sqrMagnitude > 1e-8f ? front.normalized : Vector2.down;
+            var side = new Vector2(-front.y, front.x);
+            var target = StepTarget(pavings, face, front, out float reach);
+            Vector2 Gd(Vector2 p) => target != null ? Grid(target, p) : new Vector2(Vector2.Dot(p - face, side) / StoneW, Vector2.Dot(p - face, front) / StoneD);
+            int tris = 0;
+            var down = Vector3.down * 10f;
+            Vector3 W(Vector2 p, float lift) => new(p.x, ground(p.x, p.y) + Top + lift, p.y);
+            var kerb = Color.Lerp(stone, grout, 0.5f);
+            // a strip from v0 to v1 (out from the face) at a lift, its top in setts, its sides and its open ends skirted down
+            void Strip(float v0, float v1, float lift, bool endSkirt)
+            {
+                int n = Mathf.Max(1, Mathf.CeilToInt((v1 - v0) / 0.03f));
+                for (int k = 0; k < n; k++)
+                {
+                    float a = v0 + (v1 - v0) * k / n, b = v0 + (v1 - v0) * (k + 1) / n;
+                    Vector2 l0 = face + front * a - side * halfW, r0 = face + front * a + side * halfW, l1 = face + front * b - side * halfW, r1 = face + front * b + side * halfW;
+                    Vector3 L0 = W(l0, lift), R0 = W(r0, lift), L1 = W(l1, lift), R1 = W(r1, lift);
+                    var mid = (L0 + R1) * 0.5f;
+                    mb.TriPave(L0, R0, R1, Gd(l0), Gd(r0), Gd(r1), mid + down, stone);
+                    mb.TriPave(L0, R1, L1, Gd(l0), Gd(r1), Gd(l1), mid + down, stone);
+                    var drop = Vector3.down * (Skirt + lift);
+                    mb.QuadOut(L0, L1, L1 + drop, L0 + drop, mid + Vector3.up * 0.001f, kerb);
+                    mb.QuadOut(R0, R1, R1 + drop, R0 + drop, mid + Vector3.up * 0.001f, kerb);
+                    tris += 6;
+                }
+                if (!endSkirt) return;
+                Vector2 le = face + front * v1 - side * halfW, re = face + front * v1 + side * halfW;
+                Vector3 LE = W(le, lift), RE = W(re, lift);
+                var inner = W(face + front * (v1 - 0.01f), lift);
+                mb.QuadOut(LE, RE, RE + Vector3.down * (lift + 0.004f), LE + Vector3.down * (lift + 0.004f), inner, kerb);
+                tris += 2;
+            }
+            Strip(-0.004f, StepDepth, StepRise, true);   // the step at the sill
+            if (reach > StepDepth + 0.005f) Strip(StepDepth, reach, 0f, false); // the walk down to the square
+            mb.M = keep;
+            return tris;
+        }
+
         static bool Covered(IList<ClearingData> pavings, ClearingData self, Vector2 p)
         {
             if (pavings == null) return false;

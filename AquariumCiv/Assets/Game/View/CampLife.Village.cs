@@ -453,6 +453,7 @@ namespace AquariumCiv.View
             }
             if (town && TryMarket(acts, time, h)) return; // #862: the market plaza (B84.a-e)
             if (TryChurch(acts, time, h)) return; // #861: the rest-day service seen (B83.b), the dressing taken down (B83.a)
+            if (TryChurchBench(acts, time, h)) return; // #861 (owner 2026-12-02): the church square's benches: the old ones after the service, a pair's chat, a kid
             // B57.c: the harvest dance, the last harvest day (calendar month 10 [est]), late afternoon
             if (cal == 10 && h >= 15f && h < 17f && Go(CampUse.HarvestDance, 1f, 0) && Tried(CampUse.HarvestDance, TryHarvestDance(acts, time, false))) return;
             // B58.c: kids at the bakery door in the morning, after breakfast (often)

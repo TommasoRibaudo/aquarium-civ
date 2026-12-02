@@ -21,6 +21,9 @@ namespace AquariumCiv.View
         /// <summary>#432 (B19): the weir on the canal's mouth (PiecesWeir.cs; variant 0 built, 1 or 2 = not built yet: the stakes in a bundle on
         /// the bank at local +x or -x, until the build scene plays). Appended last (saved as an int).</summary>
         Weir,
+        /// <summary>#861 (owner 2026-12-02): the church square's furniture (ChurchSquareDress; variant = Sim.Settle.SquareThing: a bench, a tree
+        /// in a stone ring, a lamp post, a flower planter), standing on the paving. Appended last (saved as an int).</summary>
+        SquareFurniture,
     }
 
     public enum RoofStyle { Auto, Thatch, Terracotta, Slate }
@@ -224,6 +227,9 @@ namespace AquariumCiv.View
         public List<ClearingData> clearings = new();
         /// <summary>#861: the rounded-rectangle clearings among <see cref="clearings"/>, each drawn as its own paving slab (BoxView, Paving).</summary>
         public List<ClearingData> pavings = new();
+        /// <summary>#861 (owner 2026-12-02): a stone landing from a door down to its square (the church's): the door's face on the ground, the way
+        /// out of it, the landing's half width. BoxView paves it from the door to the paving's edge in the squares' stone.</summary>
+        [NonSerialized] public List<(Vector2 face, Vector2 front, float halfW)> doorSteps = new();
         public List<TreeData> trees = new();
         public List<BoulderData> boulders = new();
         public List<VillagerData> villagers = new();
@@ -245,7 +251,7 @@ namespace AquariumCiv.View
 
         public void Clear()
         {
-            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
+            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); doorSteps.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
             autoNature = true; autoTrees = true; eco.on = false; townPaving = false;
         }
 

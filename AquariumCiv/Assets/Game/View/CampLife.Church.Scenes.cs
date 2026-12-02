@@ -15,7 +15,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsChurchUse(CampUse u) => u >= CampUse.ChurchDress && u <= CampUse.ChurchWedding;
+        static bool IsChurchUse(CampUse u) => u >= CampUse.ChurchDress && u <= CampUse.ChurchWedding || IsChurchBenchUse(u); // owner 2026-12-02: the benches
         const int ThingChurch = ThingVillageBase + 430;
         /// <summary>B83.b [est]: the share of services a kid slips out of; the view hour the going in is played; the most who go in on screen.</summary>
         public const float KidSlipsShare = 0.5f, ServiceHour = 10.3f;
@@ -26,7 +26,7 @@ namespace AquariumCiv.View
         /// <summary>B83.c [est]: the view hour the long table is carried out on a feast day at the church (after the dressing at 8 h).</summary>
         public const float TableHour = 9f;
 
-        IEnumerable<CampScene> ChurchScenesNow() { foreach (var s in scenes) if (IsChurchUse(s.use)) yield return s; }
+        IEnumerable<CampScene> ChurchScenesNow() { foreach (var s in scenes) if (IsChurchUse(s.use) && !IsChurchBenchUse(s.use)) yield return s; }
 
         static float FxTime(CampScene s, ChurchFx k, float value = -1f)
         {
@@ -157,6 +157,7 @@ namespace AquariumCiv.View
         // ================================================================== the cheats' starts
         string ForceChurch(CampUse use)
         {
+            if (IsChurchBenchUse(use)) return ForceChurchBench(use); // the benches keep the church day's beats going
             if (!ChurchNow(out var church, out var door, out var front)) return "no church ('Jump: a town box' first)";
             var acts = pv.Activities; float time = clock;
             foreach (var s in new List<CampScene>(ChurchScenesNow())) { foreach (int k in s.keys) byKey.Remove(k); scenes.Remove(s); }
