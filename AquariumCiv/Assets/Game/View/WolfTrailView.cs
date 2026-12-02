@@ -33,7 +33,7 @@ namespace AquariumCiv.View
         DeerHuntPlan hunt;
         Phase phase;
         float phaseT, appear;
-        Vector2 pos, bundleAt, awayTo; float yaw; bool bundleDown, bundleHeld, placed;
+        Vector2 pos, bundleAt, awayTo; float yaw, blocked; bool bundleDown, bundleHeld, placed;
         readonly List<float> trace = new();
         readonly List<float> hunters = new(), others = new();
         readonly List<PersonRef> whoBuf = new(); readonly List<float> xs = new(), zs = new();
@@ -115,7 +115,11 @@ namespace AquariumCiv.View
                     if (h.HasScene && hour >= h.start && hour < h.end && !h.white) { TryStart(sim, wv, h); break; }
                 if (hunt == null) return;
             }
-            if (hunt.day != pv.Now.day || hour > hunt.end + 0.6f) { LastWhy = "the hunt is over"; Stop(); return; }
+            if (hunt.day != pv.Now.day || hour > hunt.end + 0.6f)
+            {   // Pass 2 (#443): a wolf in view trots off to the wood rather than vanishing where it stands
+                if (!placed || phase == Phase.Gone || hunt.day != pv.Now.day || hour > hunt.end + 1.2f) { if (phase != Phase.Gone) LastWhy = "the hunt is over"; Stop(); return; }
+                if (phase != Phase.Away) { LastWhy = "the hunt is over: the wolf goes"; var g0 = sim.WolfGroundNow(); Leave(sim.WolfDen >= 0 ? new Vector2(SiteMap.CXc(sim.WolfDen), SiteMap.CZc(sim.WolfDen)) : new Vector2(g0.fireX, g0.fireZ) + Vector2.up * 2f); }
+            }
             Step(sim, pv, hour, dt);
         }
 
@@ -156,9 +160,12 @@ namespace AquariumCiv.View
             others.Clear();
             for (int i = 0; i < whoBuf.Count; i++) { bool h = false; foreach (var w in hunt.hunters) if (w.Key == whoBuf[i].Key) h = true; if (!h) { others.Add(xs[i]); others.Add(zs[i]); } }
             if (any && phase is Phase.Wait or Phase.Trail or Phase.Hold)
-            {
+            {   // Pass 2 (#443): the trace is the hunters' middle, a point every 0.03 u (it was the hunter nearest the fire, which swapped
+                // between hunters every few frames, so the trace zigzagged and "1 u back along it" stayed among them)
+                var mid = Vector2.zero; for (int k = 0; k + 1 < hunters.Count; k += 2) mid += new Vector2(hunters[k], hunters[k + 1]);
+                mid /= hunters.Count / 2;
                 int n = trace.Count / 2;
-                if (n == 0 || (new Vector2(trace[(n - 1) * 2], trace[(n - 1) * 2 + 1]) - last).magnitude > 0.01f) { trace.Add(last.x); trace.Add(last.y); }
+                if (n == 0 || (new Vector2(trace[(n - 1) * 2], trace[(n - 1) * 2 + 1]) - mid).magnitude > 0.03f) { trace.Add(mid.x); trace.Add(mid.y); }
             }
             // the bundle: where the deer lay, from when it goes up on the pole
             var stage = DeerHuntStage.Instance;
@@ -173,38 +180,40 @@ namespace AquariumCiv.View
             switch (phase)
             {
                 case Phase.Wait:
-                {   // it waits at the wood's edge until the trail behind the last hunter is clear of the camp, then falls in
-                    var tp = WolfScraps.TrailPoint(trace, behind);
-                    if (trace.Count >= 4 && WolfScraps.TrailOk(tp.x, tp.z, g, hunters, behind, others))
+                {   // it waits at the wood's edge until a point of the hunters' way is clear (behind every hunter, out of the camp), then falls in
+                    if (WolfScraps.TrailSpot(trace, g, hunters, behind, others, out float tx, out float tz))
                     {
                         if (!placed)
                         {   // out of the trees beside the way, on the den's side
-                            var side = new Vector2(tp.x, tp.z) + Rot(Dir(fire, new Vector2(tp.x, tp.z)), 90f * Mathf.Sign(Cross(Dir(fire, new Vector2(tp.x, tp.z)), den - fire) + 1e-4f)) * 0.35f;
-                            pos = WolfRules.OnLand(side.x, side.y) ? side : new Vector2(tp.x, tp.z);
+                            var tp = new Vector2(tx, tz);
+                            var side = tp + Rot(Dir(fire, tp), 90f * Mathf.Sign(Cross(Dir(fire, tp), den - fire) + 1e-4f)) * 0.35f;
+                            pos = WolfScraps.TrailOk(side.x, side.y, g, hunters, behind, others) ? side : tp;
                             placed = true; appear = 0f;
                         }
                         phase = Phase.Trail; phaseT = 0f;
                     }
+                    else if (hour > hunt.end) { LastWhy = "the hunters' way never cleared: the wolf stayed in the trees"; phase = Phase.Gone; }
                     break;
                 }
                 case Phase.Trail:
                 case Phase.Hold:
                 {
-                    var tp = WolfScraps.TrailPoint(trace, behind);
-                    var tv = new Vector2(tp.x, tp.z);
-                    bool ok = WolfScraps.TrailOk(tv.x, tv.y, g, hunters, behind, others);
-                    target = ok ? tv : pos; // a point it may not stand on: it stops where it is
-                    phase = (tv - pos).magnitude > 0.015f && ok ? Phase.Trail : Phase.Hold;
+                    bool ok = WolfScraps.TrailSpot(trace, g, hunters, behind, others, out float tx, out float tz);
+                    var tv = new Vector2(tx, tz);
+                    target = ok ? tv : pos; // no lawful spot on their way: it stops where it is
+                    phase = ok && (tv - pos).magnitude > 0.015f ? Phase.Trail : Phase.Hold;
                     // after the shot: a hit, once the carry has gone on past the bundle, it goes for it; a miss, it turns back
-                    if (hunt.playsHit && bundleDown && FarFrom(bundleAt, behind + 0.25f)) { phase = Phase.ToBundle; phaseT = 0f; }
+                    if (hunt.playsHit && bundleDown && FarFrom(bundleAt, behind + 0.25f)) { phase = Phase.ToBundle; phaseT = 0f; blocked = 0f; }
                     else if (!hunt.playsHit && hunt.resolved && hour > hunt.resolveHour + 0.4f) { Leave(den); }
                     break;
                 }
                 case Phase.ToBundle:
                     if (phaseT < WolfScraps.BundleWait) { target = pos; break; }
                     target = bundleAt + Dir(bundleAt, pos) * 0.07f;
-                    if (!WolfScraps.TrailOk(target.x, target.y, g, hunters, WolfRules.PersonGap, others)) { target = pos; break; }
-                    if ((target - pos).magnitude < 0.01f) { phase = Phase.Sniff; phaseT = 0f; }
+                    // the bundle in the firelight or among people, or no way to it: it gives it up and goes (it never stands about the camp)
+                    if (!WolfScraps.TrailOk(target.x, target.y, g, hunters, WolfRules.PersonGap, others)) { target = pos; blocked += dt; }
+                    else if ((target - pos).magnitude < 0.01f) { phase = Phase.Sniff; phaseT = 0f; }
+                    if (blocked > 3f) { LastWhy = "the bundle lay where a wolf may not go: it left it"; Leave(den); }
                     break;
                 case Phase.Sniff:
                     target = pos;
@@ -223,19 +232,28 @@ namespace AquariumCiv.View
             }
             DrawBundle(bundleDown && !bundleHeld);
             if (!placed) { if (wolf != null && wolf.go != null) wolf.SetActive(false); return; }
-            // the walk: never a step near anyone (it waits rather)
-            var dv = target - pos; float dist = dv.magnitude; bool moving = dist > 0.01f;
-            if (moving)
-            {
-                var next = pos + dv / dist * Mathf.Min(dist, speed * dt);
-                if (phase == Phase.Away || WolfScraps.TrailOk(next.x, next.y, g, hunters, phase is Phase.Trail or Phase.Hold ? behind : WolfRules.PersonGap, others) || !WolfRules.OnLand(pos.x, pos.y)) pos = next;
-                else moving = false;
-            }
+            // the walk (Pass 2, #443): every step keeps the rules (it stood still while the hunters walked into it: 0.13 u, 532 breaks).
+            // Anyone near and it gives way first: hunters inside the trail distance while it trails, anyone inside 0.5 u at any time.
+            bool trailing = phase is Phase.Trail or Phase.Hold;
+            float gapA = trailing ? behind : WolfRules.PersonGap;
+            var from = pos; bool moving = false, yielding = false;
+            float stepLen = speed * dt;
+            if (!WolfRules.OnLand(pos.x, pos.y)) { var dv0 = target - pos; if (dv0.magnitude > 0.01f) { pos += dv0.normalized * Mathf.Min(dv0.magnitude, stepLen); moving = true; } }
+            else if (stepLen > 0f && ((trailing && WolfScraps.GiveWay(pos.x, pos.y, den.x, den.y, stepLen * 1.4f, g, hunters, null, out float gx, out float gz, behind)
+                                       && !WolfRules.NearPerson(gx, gz, others))
+                                      || WolfScraps.GiveWay(pos.x, pos.y, den.x, den.y, stepLen * 1.4f, g, hunters, others, out gx, out gz)))
+            { pos = new Vector2(gx, gz); moving = yielding = true; }
+            else if ((target - pos).magnitude > 0.01f && stepLen > 0f && WolfScraps.StepToward(pos.x, pos.y, target.x, target.y, stepLen, g, hunters, gapA, others, out float sx, out float sz))
+            { pos = new Vector2(sx, sz); moving = true; }
+            else if (phase == Phase.ToBundle && phaseT >= WolfScraps.BundleWait && (target - pos).magnitude > 0.01f) blocked += dt;
+            else if (phase == Phase.Away && (target - pos).magnitude > 0.02f) { blocked += dt; if (blocked > 3f) phase = Phase.Gone; }
+            var dv = moving ? pos - from : target - pos;
+            if (yielding) { phase = phase is Phase.Trail ? Phase.Hold : phase; }
             // what it faces: its way, or the hunters
             Vector2 face = moving ? dv : (hunters.Count >= 2 && look ? new Vector2(hunters[0], hunters[1]) - pos : dv);
             if (face.sqrMagnitude > 1e-6f) yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg, 240f * Mathf.Max(dt, 0.016f));
             appear = Mathf.MoveTowards(appear, phase == Phase.Away ? Mathf.Clamp01((awayTo - pos).magnitude / 0.4f) : 1f, dt / 0.6f);
-            DrawWolf(moving, speed, hour);
+            DrawWolf(moving, yielding ? speed * 1.4f : speed, hour);
             // the rules, every frame it is drawn
             TrailFrames++;
             if (WolfRules.InTentRing(pos.x, pos.y, g.ring) || WolfRules.NearPerson(pos.x, pos.y, others) || WolfRules.NearPerson(pos.x, pos.y, hunters)) RuleBreaks++;
@@ -250,7 +268,7 @@ namespace AquariumCiv.View
 
         void Leave(Vector2 den)
         {
-            phase = Phase.Away; phaseT = 0f;
+            phase = Phase.Away; phaseT = 0f; blocked = 0f;
             var d = Dir(pos, den);
             awayTo = pos + d * 1.0f;
             for (int t = 0; t < 10 && !WolfRules.OnLand(awayTo.x, awayTo.y); t++) awayTo -= d * 0.08f;

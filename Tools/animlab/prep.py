@@ -117,6 +117,7 @@ def make_lab(clip_path, bench_dir, lab_path):
         slots = slots_for(clip_dolls.get(d["id"], {}))
         f = []
         props = []
+        spear = [r4(v) for v in ch["spearUp"]] if "spearUp" in ch else None  # #429: PegDollView.AimSpear per frame (-999 none)
         for i in range(n):
             off, al, ar = ch["offset"][i], ch["armL"][i], ch["armR"][i]
             tip, hand = ch["tip"][i], ch["handR"][i]
@@ -128,7 +129,7 @@ def make_lab(clip_path, bench_dir, lab_path):
             props.append(f'{ch["prop"][i]}/{slots[min(seg, len(slots) - 1)]}')
         assert len(f) == n * DOLL_STRIDE
         dolls.append({"id": d["id"], "kid": d["kid"], "camp": d["camp"], "seed": d["seed"], "scale": d["scale"],
-                      "f": [r4(v) for v in f], "prop": props})
+                      "f": [r4(v) for v in f], "prop": props, "spearUp": spear or []})
     clip_objs = {o.get("id"): o for o in clip.get("objects", [])}
     objects = []
     for o in track["objects"]:

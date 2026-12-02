@@ -50,6 +50,47 @@ namespace AquariumCiv.Sim.Eco
         public const float BlinkSeconds = 0.15f, BackOff = 0.3f, BackSeconds = 1.0f, GoSeconds = 0.6f;
         /// <summary>The eyes show this long before someone feeds the fire (the natural night) [est].</summary>
         public const float EyesSeenFor = 2.5f;
+
+        /// <summary>polish-p9 Pass 2 (#441): the thrower walks up to the fire and throws from this far off its middle (a short toss seen next
+        /// to the fire; the clip's thrower stood 1.01 u off by a tent under the front glass rim and the stick flew in from off screen). Anyone
+        /// still and grown within <see cref="ThrowReach"/> may be the one; one in view (<see cref="InView"/>) before one under the rim.</summary>
+        public const float ThrowStand = 0.35f, ThrowReach = 2.5f;
+        /// <summary>A person this near the front glass (the camera's side, z = <see cref="Terrain.ZMin"/>) or a side pane stands under the
+        /// glass rim at the game's camera [est].</summary>
+        public const float RimFront = 0.55f, RimSide = 0.35f;
+
+        /// <summary>Is a person at (x, z) in view at the game camera (not under the front or a side pane's rim)?</summary>
+        public static bool InView(float x, float z) => z >= Terrain.ZMin + RimFront && MathF.Abs(x) <= Terrain.HX - RimSide;
+
+        /// <summary>The thrower among the candidates (x, z pairs): the nearest the fire within <see cref="ThrowReach"/> that is in view, else the
+        /// nearest within reach at all. −1: nobody.</summary>
+        public static int PickThrower(float fireX, float fireZ, IReadOnlyList<float> who)
+        {
+            int best = -1; float bd = float.MaxValue; bool bestSeen = false;
+            for (int k = 0; k + 1 < who.Count; k += 2)
+            {
+                float d = Terrain.Dist(who[k], who[k + 1], fireX, fireZ);
+                if (d > ThrowReach) continue;
+                bool seen = InView(who[k], who[k + 1]);
+                if (best < 0 || seen && !bestSeen || seen == bestSeen && d < bd) { best = k / 2; bd = d; bestSeen = seen; }
+            }
+            return best;
+        }
+
+        /// <summary>Where the thrower stands to throw: <see cref="ThrowStand"/> from the fire, on the side they come from (the nearest of 12
+        /// spots round it), in view, and a body's width (0.15 u) from everyone else (x, z pairs). Falls back to their own side's spot.</summary>
+        public static void ThrowSpot(float fireX, float fireZ, float fromX, float fromZ, IReadOnlyList<float> others, out float x, out float z)
+        {
+            float a0 = MathF.Atan2(fromZ - fireZ, fromX - fireX);
+            x = fireX + MathF.Cos(a0) * ThrowStand; z = fireZ + MathF.Sin(a0) * ThrowStand;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * (MathF.PI / 6f);
+                float cx = fireX + MathF.Cos(a) * ThrowStand, cz = fireZ + MathF.Sin(a) * ThrowStand;
+                if (!InView(cx, cz) || WolfRules.NearPerson(cx, cz, others, 0.15f)) continue;
+                x = cx; z = cz; return;
+            }
+        }
         /// <summary>P0: the eye dots, 0.012 u apart; how far ahead of the wolf's middle and how high the head carries them (an adult wolf, P0's
         /// 0.16 u body and 0.10 u shoulder) [est].</summary>
         public const float EyeGap = 0.012f, EyeAhead = 0.115f, EyeUp = 0.105f;

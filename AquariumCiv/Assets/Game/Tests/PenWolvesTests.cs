@@ -211,7 +211,32 @@ namespace AquariumCiv.Tests
             Assert.IsTrue(st.sides[0].props.Contains(AquariumCiv.Life.Prop.Thorns), "an armful of thorny branches");
             foreach (var (_, x, z) in st.sides[1].people)
                 Assert.Greater((x - pen.x) * fx + (z - pen.z) * fz, 0f, "the dogs' side by the gate");
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(WolfNight.InView(st.sides[i].x, st.sides[i].z), $"side {i}'s ring in view, not under the glass rim");
+                foreach (var (_, x, z) in st.sides[i].people) Assert.IsTrue(WolfNight.InView(x, z), $"side {i}: ({x:0.00}, {z:0.00}) in view");
+            }
             Assert.AreEqual(before, UnityEngine.JsonUtility.ToJson(sim.State), "staging never writes the sim");
+        }
+
+        /// <summary>polish-p9 Pass 2 (village, seed 4242: the pen at (-2.41, -0.67) by the left pane): the fence side's ring stood on the
+        /// front glass rim with nobody in it. Whichever way the gate faces, both sides (and the fence pair) are in view, and apart.</summary>
+        [Test]
+        public void TheChoiceSides_ByTheGlass_TurnRoundThePenIntoView()
+        {
+            float px = -2.41f, pz = -0.67f;
+            foreach (var (fx, fz) in new[] { (1f, 0f), (-1f, 0f), (0f, -1f), (0f, 1f), (0.7071f, -0.7071f) })
+            foreach (float cz in new[] { pz, Terrain.ZMin + 0.45f })
+            {
+                Assert.IsTrue(PenWolves.SideSpot(px, cz, fx, fz, 0.36f, 0f, null, null, null, out float dx, out float dz), $"dogs' side, gate ({fx}, {fz}), pen z {cz}");
+                Assert.IsTrue(PenWolves.SideSpot(px, cz, -fx, -fz, 0.42f, 0.16f, null, null, (dx, dz), out float tx, out float tz), $"fence side, gate ({fx}, {fz}), pen z {cz}");
+                Assert.IsTrue(WolfNight.InView(dx, dz) && WolfNight.InView(tx, tz), $"({dx:0.00}, {dz:0.00}) / ({tx:0.00}, {tz:0.00}) in view");
+                Assert.GreaterOrEqual(Terrain.Dist(dx, dz, tx, tz), PenWolves.SidesApart - 1e-4f);
+                Assert.AreEqual(0.42f, Terrain.Dist(tx, tz, px, cz), 1e-4f, "on the prints' ring round the pen");
+            }
+            // the water and the buildings are kept off too
+            Assert.IsTrue(PenWolves.SideSpot(0f, 0f, 1f, 0f, 0.42f, 0.16f, (x, z) => x > 0.2f, (x, z) => z > 0.2f, null, out float wx, out float wz));
+            Assert.LessOrEqual(wx, 0.2f); Assert.LessOrEqual(wz, 0.2f);
         }
     }
 }

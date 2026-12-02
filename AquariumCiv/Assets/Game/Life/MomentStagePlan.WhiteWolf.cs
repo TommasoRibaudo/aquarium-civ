@@ -10,11 +10,18 @@ namespace AquariumCiv.Life
     {
         /// <summary>B21.d: the most people who come out to look.</summary>
         public const int MaxWhiteWolf = 16;
-        /// <summary>The watchers' rows: across the way to the high ground, this far apart; the kids' row this far ahead of the grown-ups'; the
-        /// rows' middle this far out from the fire toward the wolf (at most a third of the way) [est].</summary>
-        public const float WatchGap = 0.13f, KidRowAhead = 0.12f, WatchFromFire = 0.35f;
-        /// <summary>No watcher's spot nearer the fire's middle than this (the fire's ring, as the rituals' <see cref="FireClear"/>).</summary>
-        public const float WatchFireClear = 0.32f;
+        /// <summary>The watchers' rows: across the way to the high ground, this far apart (a row farther out fans a little wider, by
+        /// <see cref="RowFan"/> a row); at most <see cref="PerRow"/> to a row, the rows <see cref="RowGap"/> apart; the kids' rows this far ahead
+        /// of the grown-ups'; the first row this far out from the fire toward the wolf (at most 0.4 of the way) [est]. polish-p9 Pass 2: the
+        /// village clip packed 13-21 dolls within 0.6 u of the fire (the rows' middle 0.35 u out, up to 16 in one row): fewer to a row, more rows,
+        /// farther out.</summary>
+        public const float WatchGap = 0.15f, KidRowAhead = 0.12f, WatchFromFire = 0.55f, RowGap = 0.17f, RowFan = 0.12f;
+        public const int PerRow = 6;
+        /// <summary>No watcher's spot nearer the fire's middle than this: past the view's push-out ring (<see cref="FireClear"/>, 0.3) with a
+        /// margin, so no spot is ever moved by it (the clip: 0.27 u after the push-out and the stacking round it).</summary>
+        public const float WatchFireClear = 0.42f;
+        /// <summary>No watcher nearer the white wolf's spot than this (the 0.3 u rule with a wide margin).</summary>
+        public const float WatchWolfClear = 0.75f;
         /// <summary>The kid stands this far beside the grown-up before the lift; on the back it is this far behind their middle.</summary>
         public const float LiftBeside = 0.09f, RideBehind = 0.03f;
 
@@ -43,7 +50,7 @@ namespace AquariumCiv.Life
             if (ul < 1e-3f) { ux = Gx; uz = Gz; ul = 1f; }
             ux /= ul; uz /= ul;
             float px = -uz, pz = ux;
-            float from = Math.Max(WatchFireClear, Math.Min(WatchFromFire, ul * 0.35f));
+            float from = Math.Max(WatchFireClear, Math.Min(WatchFromFire, ul * 0.4f));
             float cx = fx + ux * from, cz = fz + uz * from;
             centreX = cx; centreZ = cz;
 
@@ -53,25 +60,37 @@ namespace AquariumCiv.Life
             // (sign-off shots 2026-12-02: a straight 16-wide row ran through the houses round a village green, and a near ridge put it in
             // the fire, where the view's push-out stacked several on one point); whoever gets no spot stays home
             var taken = new List<(float x, float z)>();
-            List<(float x, float z)> Slots(int n, float ahead)
+            bool Free(float x, float z) =>
+                !(geo.blocked != null && geo.blocked(x, z)) && Dist(x, z, fx, fz) >= WatchFireClear && Dist(x, z, geo.ridgeX, geo.ridgeZ) >= WatchWolfClear
+                && !taken.Exists(q => Dist(q.x, q.z, x, z) < WatchGap * 0.9f);
+            // the rows outward from the first (toward the wolf), at most PerRow to a row, each fanned a little wider; when the way out is short
+            // (the high ground near), the rows go back past the fire's far side
+            int rowsUsed = 0;
+            List<(float x, float z)> Slots(int n, float ahead0)
             {
                 var r = new List<(float x, float z)>();
-                for (int k = 0; r.Count < n && k < 6 * n + 12; k++)
+                for (int row = 0; r.Count < n && row < 10; row++)
                 {
-                    int sgn = (k & 1) == 1 ? 1 : -1;
-                    float o = (k + 1) / 2 * sgn * WatchGap;
-                    float x = cx + px * o + ux * ahead, z = cz + pz * o + uz * ahead;
-                    ClampIn(ref x, ref z, 0.12f);
-                    if (geo.blocked != null && geo.blocked(x, z)) continue;
-                    if (Dist(x, z, fx, fz) < WatchFireClear) continue;
-                    if (taken.Exists(q => Dist(q.x, q.z, x, z) < WatchGap * 0.9f)) continue;
-                    r.Add((x, z)); taken.Add((x, z));
+                    int ri = row < 4 ? row : 3 - row; // 0, 1, 2, 3, then -1, -2, ...
+                    float ahead = ahead0 + ri * RowGap, gap = WatchGap * (1f + RowFan * Math.Abs(ri));
+                    int inRow = 0;
+                    for (int k = 0; inRow < PerRow && r.Count < n && k < 4 * PerRow; k++)
+                    {
+                        int sgn = (k & 1) == 1 ? 1 : -1;
+                        float o = (k + 1) / 2 * sgn * gap + ((row & 1) == 1 ? gap * 0.5f : 0f); // the rows stagger, so the row behind looks between
+                        float x = cx + px * o + ux * ahead, z = cz + pz * o + uz * ahead;
+                        ClampIn(ref x, ref z, 0.12f);
+                        if (!Free(x, z)) continue;
+                        r.Add((x, z)); taken.Add((x, z)); inRow++;
+                        rowsUsed = Math.Max(rowsUsed, ri + 1);
+                    }
                 }
                 return r;
             }
             var grownAt = Slots(grown.Count, 0f);
             if (grownAt.Count < grown.Count) grown.RemoveRange(grownAt.Count, grown.Count - grownAt.Count);
-            var kidsAt = Slots(kids.Count, KidRowAhead);
+            int grownRows = Math.Max(1, rowsUsed);
+            var kidsAt = Slots(kids.Count, (grownRows - 1) * RowGap + KidRowAhead);
             // the lift's kid takes no row spot (beside its grown-up), so the last kid's spot is spare when one is lifted
             if (kidsAt.Count < kids.Count - (grown.Count > 0 && kids.Count > 0 ? 1 : 0)) kids.RemoveRange(kidsAt.Count + (grown.Count > 0 ? 1 : 0), kids.Count - kidsAt.Count - (grown.Count > 0 ? 1 : 0));
             if (grown.Count + kids.Count == 0) return Fail("no open ground between the fire and the high ground");
@@ -111,6 +130,8 @@ namespace AquariumCiv.Life
                     var km = Add(k, MomentRole.Kid);
                     liftKid = k.key;
                     float bx = x + px * LiftBeside, bz = z + pz * LiftBeside, rx = x - ux * RideBehind, rz = z - uz * RideBehind;
+                    if (Dist(bx, bz, fx, fz) < WatchFireClear || geo.blocked != null && geo.blocked(bx, bz)) { bx = x - px * LiftBeside; bz = z - pz * LiftBeside; } // the other side
+                    if (Dist(rx, rz, fx, fz) < FireClear) { rx = x; rz = z; }
                     Put(km, Facing(Travel(km, GoAt(km.key, 0f, 1.5f), tH, bx, bz), geo.ridgeX, geo.ridgeZ));
                     Put(km, Facing(Here(km, StageBeat.Stand, ActivityKind.Watch, tH, tLift), geo.ridgeX, geo.ridgeZ));
                     Put(km, Facing(Step(StageBeat.PiggyRide, ActivityKind.Watch, tLift, tLifted, bx, bz, rx, rz), geo.ridgeX, geo.ridgeZ));

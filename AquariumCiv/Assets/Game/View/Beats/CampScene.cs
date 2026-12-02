@@ -402,6 +402,9 @@ namespace AquariumCiv.View
         FeatherPick,
         /// <summary>B15.c: the mother with her ducklings in a line, a kid waddling behind them.</summary>
         DucklingLine,
+        // polish-p9 Pass 2. Appended: keep these last.
+        /// <summary>B21.b (#441): eyes at the firelight: the nearest grown-up still up walks to the fire and throws a stick on it (WolfNightView lays the throw).</summary>
+        StickThrow,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

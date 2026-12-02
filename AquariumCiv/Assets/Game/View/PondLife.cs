@@ -206,7 +206,8 @@ namespace AquariumCiv.View
         /// </summary>
         void DropStalePool()
         {
-            bool gone = box == null || rootSeen != box.Root || (frogs.Count + ducks.Count > 0 && holder == null);
+            bool gone = box == null || rootSeen != box.Root || (frogs.Count + ducks.Count > 0 && holder == null)
+                        || frogs.Exists(f => f.go == null) || ducks.Exists(d => d.go == null); // polish-p9 Pass 2: any pooled animal destroyed: rebuild
             if (!gone) return;
             holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); ducklings.Clear(); trail.Clear(); poolKey = int.MinValue;
             rootSeen = box != null ? box.Root : null;
@@ -431,8 +432,9 @@ namespace AquariumCiv.View
             var from = new Vector2(l.x, l.z);
             float r2 = radius * radius;
             int n = 0;
+            // polish-p9 Pass 2: a frog's object can go without its holder (or before this frame's root check): never touch a destroyed one
             foreach (var f in frogs)
-                if (f.state == 1 && !f.claimed && f.go.activeSelf && (new Vector2(f.at.x, f.at.z) - from).sqrMagnitude < r2) { Hop(f, eco); n++; }
+                if (f.go != null && f.root != null && f.state == 1 && !f.claimed && f.go.activeSelf && (new Vector2(f.at.x, f.at.z) - from).sqrMagnitude < r2) { Hop(f, eco); n++; }
             foreach (var d in ducks)
             {
                 if (d.state == 0 || d.state == 3 || d.state == 4 || d.claimed || water.Count == 0 || (d.at - from).sqrMagnitude >= r2) continue;

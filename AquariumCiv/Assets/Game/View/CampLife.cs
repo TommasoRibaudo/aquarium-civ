@@ -153,7 +153,7 @@ namespace AquariumCiv.View
 
         /// <summary>B55.a / B25.b: a wolf at night: the guard and the drive-off are the one use that may keep (or get) a grown-up up past bedtime.
         /// They go back to bed when it ends (their plan is Sleep, so they walk to the tent).</summary>
-        static bool WakesForWolves(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff;
+        static bool WakesForWolves(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.StickThrow;
 
         /// <summary>B3 tester fixes (the tester: camp uses held people through meals and bedtime): whoever's plan has gone to sleep (or a nap)
         /// or to eat leaves the use they are in, as #695's village uses do. Not a cheat's scene; the wolves' guard and drive-off keep their
