@@ -705,6 +705,14 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Grey wolf at the scraps now")) last = Done(CampCheats.GreyWolfNow());
                 GUILayout.EndHorizontal();
                 // end #442
+                // #443 (B23): the wolf trailing the hunters, the ravens' kill choice staged
+                var wtv = WolfTrailView.Instance;
+                if (wtv != null) GUILayout.Label(wtv.Status());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Trail the hunters now")) last = Done(wtv != null ? wtv.DebugTrailNow() : "no trail view");
+                if (GUILayout.Button("Ravens' kill now")) last = Done(CampCheats.RavensKillNow());
+                GUILayout.EndHorizontal();
+                // end #443
             }
             // ---- end #437/#438 ----
             if (Section("Fire (#65)"))
