@@ -56,6 +56,8 @@ namespace AquariumCiv.View.PlayTests
             EcoDebug.Table(0.3f); // a pond deep enough, then the ducks and the fish (#421): no fishing before them
             Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Ducks), 0, "the ducks placed");
             Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Fish), 0, "the fish placed");
+            // #429: a fresh school of 6 bites at the 0.15 floor rate and is fished to its floor in 3 catches: stock the pond to its cap
+            Assert.Greater(sim.DebugFishFull(), 6, "the pond stocked to its cap");
             Assert.IsTrue(sim.FishingWater, "fishing stands on open water");
             yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);

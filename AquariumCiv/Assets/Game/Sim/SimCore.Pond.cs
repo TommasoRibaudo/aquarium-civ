@@ -141,6 +141,19 @@ namespace AquariumCiv.Sim
             return State.eco.ducklings;
         }
 
+        /// <summary>#429 debug ("Pond full of fish"): the placed school grows to the pond's cap now, so the line bites at the full rate (a fresh
+        /// school of 6 in a big pond bites at the 0.15 floor rate and is fished down to its floor in 3 catches). Places the ducks and the fish
+        /// first if there are none. The fish in the pond.</summary>
+        public int DebugFishFull()
+        {
+            if (!EcologyOn) return 0;
+            if (EcoDucks == 0 && DebugPlaceNearCamp(LifeSpecies.Ducks) < 0) return 0;
+            if (EcoFish == 0 && DebugPlaceNearCamp(LifeSpecies.Fish) < 0) return 0;
+            State.eco.fish = Math.Max(State.eco.fish, EcoM.FishCap);
+            EcoTell();
+            return State.eco.fish;
+        }
+
         /// <summary>Debug ("eggs now"): the ducks lay now (a clutch per pair in the nests, whatever the season). Places the pair first if
         /// there are none, and the flock gets one duck above its floor so the eggs can be taken. The eggs in the nests now.</summary>
         public int DebugEggsNow()

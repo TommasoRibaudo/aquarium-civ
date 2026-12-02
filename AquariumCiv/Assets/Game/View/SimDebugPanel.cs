@@ -629,6 +629,7 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Deer to capacity")) last = Done($"{sim.DebugDeerToCap()} deer");
                 if (GUILayout.Button("White stag now")) last = Done(DeerScenesView.Instance != null ? DeerScenesView.Instance.DebugWhiteStagNow() : sim.DebugWhiteStagNow() ? "the white stag shows" : "it already has");
                 if (GUILayout.Button("Eggs now")) last = Done($"{sim.DebugEggsNow()} eggs in the nests");
+                if (GUILayout.Button("Pond full of fish")) last = Done($"{sim.DebugFishFull()} fish (the pond's cap): bites at {sim.FishBiteRate:0.00}"); // #429
                 GUILayout.EndHorizontal();
                 // #426: the deer hunt you watch (bows, the stalk, the arrow, the pole carry), the feast, the antlers
                 var dhs = DeerHuntStage.Instance;
