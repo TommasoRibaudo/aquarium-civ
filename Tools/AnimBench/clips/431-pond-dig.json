@@ -1,0 +1,534 @@
+{
+ "name": "431-pond-dig",
+ "knownGaps": [
+  "react",
+  "hitNear"
+ ],
+ "notes": "#431 B18.b the fish pond (PenScenes.PondDig, abridged to 1 of its 2 fish trips): the digger digs the pool beside the pond with the stick (3 spots, Dust in game), then the short cut toward the pond (DollStyle.DigRoot, the berry kit's dig; its root-lift beat raises the stick once at the third spot: hitNear's known gap); the carrier closes the cut with 3 stones (Jolt), wades out knee-deep, scoops (Rings in game), carries the basket to the pool and tips the fish in; both stand back. Every number [est] until the owner signs off the clip.",
+ "duration": 28.54,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "span": 1.2,
+  "yaw": 28,
+  "pitch": 34,
+  "focus": [
+   0.05,
+   -0.2
+  ]
+ },
+ "sheet": {
+  "from": 0.2,
+  "to": 28.34,
+  "frames": 24,
+  "columns": 6
+ },
+ "objects": [
+  {
+   "id": "spot0",
+   "kind": "earth",
+   "pos": [
+    -0.07,
+    0.02
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "spot1",
+   "kind": "earth",
+   "pos": [
+    0.0,
+    0.02
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "spot2",
+   "kind": "earth",
+   "pos": [
+    0.07,
+    0.02
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "cut",
+   "kind": "earth",
+   "pos": [
+    0,
+    -0.15
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "pond",
+   "kind": "pond",
+   "pos": [
+    0.1,
+    -0.8
+   ],
+   "size": [
+    0.9,
+    0.5
+   ]
+  },
+  {
+   "id": "pool",
+   "kind": "puddle",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    0.28,
+    0.2
+   ]
+  },
+  {
+   "id": "stone0",
+   "kind": "stone",
+   "pos": [
+    -0.018,
+    -0.15
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "stone1",
+   "kind": "stone",
+   "pos": [
+    0.0,
+    -0.15
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "stone2",
+   "kind": "stone",
+   "pos": [
+    0.018,
+    -0.15
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "fish",
+   "kind": "fish",
+   "pos": [
+    0.1,
+    0.0,
+    -0.55
+   ],
+   "arc": {
+    "from": "carrier.hand",
+    "to": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "t0": 26.14,
+    "t1": 26.49,
+    "height": 0.05
+   },
+   "hideAt": 26.94
+  }
+ ],
+ "dolls": [
+  {
+   "id": "digger",
+   "seed": 4315,
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 2.1,
+     "from": [
+      -0.4,
+      0.3
+     ],
+     "to": [
+      -0.06,
+      0.055
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 2.1,
+     "dur": 2.4,
+     "pos": [
+      -0.06,
+      0.055
+     ],
+     "face": [
+      -0.07,
+      0.02
+     ],
+     "style": "DigRoot",
+     "prop": "Stick",
+     "target": "spot0",
+     "label": "dig 1"
+    },
+    {
+     "t": 4.5,
+     "dur": 0.5,
+     "pos": [
+      -0.06,
+      0.055
+     ],
+     "face": [
+      -0.07,
+      0.02
+     ],
+     "style": "Stand",
+     "pose": "Nod",
+     "prop": "Stick",
+     "endBeat": true
+    },
+    {
+     "t": 5.0,
+     "dur": 0.52,
+     "from": [
+      -0.06,
+      0.055
+     ],
+     "to": [
+      0.01,
+      0.055
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 5.52,
+     "dur": 2.4,
+     "pos": [
+      0.01,
+      0.055
+     ],
+     "face": [
+      0.0,
+      0.02
+     ],
+     "style": "DigRoot",
+     "prop": "Stick",
+     "target": "spot1",
+     "label": "dig 2"
+    },
+    {
+     "t": 7.92,
+     "dur": 0.5,
+     "pos": [
+      0.01,
+      0.055
+     ],
+     "face": [
+      0.0,
+      0.02
+     ],
+     "style": "Stand",
+     "pose": "Nod",
+     "prop": "Stick",
+     "endBeat": true
+    },
+    {
+     "t": 8.42,
+     "dur": 0.52,
+     "from": [
+      0.01,
+      0.055
+     ],
+     "to": [
+      0.08,
+      0.055
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 8.94,
+     "dur": 2.4,
+     "pos": [
+      0.08,
+      0.055
+     ],
+     "face": [
+      0.07,
+      0.02
+     ],
+     "style": "DigRoot",
+     "prop": "Stick",
+     "target": "spot2",
+     "label": "dig 3"
+    },
+    {
+     "t": 11.34,
+     "dur": 0.5,
+     "pos": [
+      0.08,
+      0.055
+     ],
+     "face": [
+      0.07,
+      0.02
+     ],
+     "style": "Stand",
+     "pose": "Nod",
+     "prop": "Stick",
+     "endBeat": true
+    },
+    {
+     "t": 11.84,
+     "dur": 1.15,
+     "from": [
+      0.08,
+      0.055
+     ],
+     "to": [
+      0.04,
+      -0.15
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 12.99,
+     "dur": 2.4,
+     "pos": [
+      0.04,
+      -0.15
+     ],
+     "face": [
+      0,
+      -0.15
+     ],
+     "style": "DigRoot",
+     "prop": "Stick",
+     "target": "cut",
+     "label": "the cut"
+    },
+    {
+     "t": 15.39,
+     "dur": 3.0,
+     "pos": [
+      0.04,
+      -0.15
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "StandBack",
+     "endBeat": true
+    }
+   ]
+  },
+  {
+   "id": "carrier",
+   "seed": 4316,
+   "timeline": [
+    {
+     "t": 12.99,
+     "dur": 2.55,
+     "from": [
+      0.45,
+      0.2
+     ],
+     "to": [
+      0.052,
+      -0.13
+     ],
+     "style": "Stand",
+     "prop": "Block",
+     "slot": "Arms"
+    },
+    {
+     "t": 15.54,
+     "dur": 1.1,
+     "pos": [
+      0.052,
+      -0.13
+     ],
+     "face": [
+      -0.018,
+      -0.15
+     ],
+     "style": "Stand",
+     "pose": "SetStone",
+     "prop": "Block",
+     "slot": "Arms",
+     "target": "stone0",
+     "label": "stone 1"
+    },
+    {
+     "t": 16.64,
+     "dur": 0.34,
+     "from": [
+      0.052,
+      -0.13
+     ],
+     "to": [
+      0.082,
+      -0.13
+     ],
+     "style": "Stand",
+     "prop": "Block",
+     "slot": "Arms"
+    },
+    {
+     "t": 16.98,
+     "dur": 1.1,
+     "pos": [
+      0.082,
+      -0.13
+     ],
+     "face": [
+      0.0,
+      -0.15
+     ],
+     "style": "Stand",
+     "pose": "SetStone",
+     "prop": "Block",
+     "slot": "Arms",
+     "target": "stone1",
+     "label": "stone 2"
+    },
+    {
+     "t": 18.08,
+     "dur": 0.34,
+     "from": [
+      0.082,
+      -0.13
+     ],
+     "to": [
+      0.112,
+      -0.13
+     ],
+     "style": "Stand",
+     "prop": "Block",
+     "slot": "Arms"
+    },
+    {
+     "t": 18.42,
+     "dur": 1.1,
+     "pos": [
+      0.112,
+      -0.13
+     ],
+     "face": [
+      0.018,
+      -0.15
+     ],
+     "style": "Stand",
+     "pose": "SetStone",
+     "prop": "Block",
+     "slot": "Arms",
+     "target": "stone2",
+     "label": "stone 3"
+    },
+    {
+     "t": 19.52,
+     "dur": 1.52,
+     "from": [
+      0.112,
+      -0.13
+     ],
+     "to": [
+      0.1,
+      -0.42
+     ],
+     "style": "Stand",
+     "prop": "Basket",
+     "slot": "Arms"
+    },
+    {
+     "t": 21.04,
+     "dur": 0.93,
+     "from": [
+      0.1,
+      -0.42
+     ],
+     "to": [
+      0.1,
+      -0.5
+     ],
+     "face": [
+      0.1,
+      -0.62
+     ],
+     "style": "Stand",
+     "pose": "Wade",
+     "prop": "Basket",
+     "slot": "Arms",
+     "label": "wade"
+    },
+    {
+     "t": 21.97,
+     "dur": 1.4,
+     "pos": [
+      0.1,
+      -0.5
+     ],
+     "face": [
+      0.1,
+      -0.62
+     ],
+     "style": "Stand",
+     "pose": "Scoop",
+     "prop": "Basket",
+     "slot": "Arms",
+     "label": "scoop"
+    },
+    {
+     "t": 23.37,
+     "dur": 2.37,
+     "from": [
+      0.1,
+      -0.5
+     ],
+     "to": [
+      0.18,
+      -0.03
+     ],
+     "style": "Stand",
+     "prop": "Basket",
+     "slot": "Arms",
+     "label": "carry"
+    },
+    {
+     "t": 25.74,
+     "dur": 0.8,
+     "pos": [
+      0.18,
+      -0.03
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "TipIn",
+     "prop": "Basket",
+     "slot": "Arms",
+     "label": "tip in"
+    },
+    {
+     "t": 26.54,
+     "dur": 1.6,
+     "pos": [
+      0.18,
+      -0.03
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "StandBack",
+     "endBeat": true
+    }
+   ]
+  }
+ ]
+}

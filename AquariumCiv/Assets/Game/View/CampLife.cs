@@ -789,7 +789,7 @@ namespace AquariumCiv.View
                 case CampFxKind.Flare: o.fire = true; HitFx.Puff(PuffKind.Sparks, world + Vector3.up * 0.02f * root.lossyScale.y, Vector3.up, f.scale * 1.3f, o); break; // the flare stand-in, as the thrown log's (#370)
                 case CampFxKind.Steam: HitFx.Puff(PuffKind.Steam, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Dust: o.groundY = world.y; HitFx.Puff(PuffKind.Dust, world, Vector3.up, f.scale, o); break;
-                case CampFxKind.Droplets: HitFx.Puff(PuffKind.Droplets, world, Vector3.up, f.scale, o); break;
+                case CampFxKind.Droplets: HitFx.Puff(PuffKind.Droplets, world, s.use == CampUse.WeirLift ? Vector3.down : Vector3.up, f.scale, o); break; // #432 (B19): the lifted trap's water pours down
                 case CampFxKind.Ring: HitFx.Puff(PuffKind.Ring, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Grass: HitFx.Puff(PuffKind.Grass, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Jolt:

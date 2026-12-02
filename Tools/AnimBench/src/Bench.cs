@@ -574,6 +574,7 @@ namespace AnimBench
             if (s.Arc != null) StepArc(o, ref f, t);
             StepBall(o, ref f, t); // #358
             StepSpray(o, ref f, t); // #359
+            if (t < s.ShowAt || t >= s.HideAt) f.Visible = false; // #432: an object shown only for a while
             o.Last = f;
         }
 

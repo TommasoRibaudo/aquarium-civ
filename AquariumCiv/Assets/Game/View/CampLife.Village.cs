@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsChurchUse(u); // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u); // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -430,6 +430,8 @@ namespace AquariumCiv.View
             Index();
             KeepMarket(acts, time); // #862: the stalls' day and a browse's buy, cheats too
             KeepChurch(acts, time); // #861: the church's day (dressed, the door, the lit windows, the table on its square)
+            StepPens(acts, time); // #431: the duck pen's and the fish pond's build scenes (B18), once each
+            StepWeir(acts, time); // #432: the weir's build scene (once) and the morning lift (B19)
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
@@ -1039,6 +1041,8 @@ namespace AquariumCiv.View
                 CampUse.StatueSweep => TryStatueSweep(acts, time, true),
                 _ when IsMarketUse(use) => ForceMarket(use), // #862
                 _ when IsChurchUse(use) => ForceChurch(use), // #861
+                _ when IsPensUse(use) => ForcePens(use), // #431
+                _ when IsWeirUse(use) => ForceWeir(use), // #432
                 _ => "not a village use: " + use,
             };
             return r ?? use + ": started (" + VillageCast() + ")";

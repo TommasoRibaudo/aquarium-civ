@@ -166,6 +166,111 @@ namespace AquariumCiv.Sim.Settle
             return null;
         }
 
+        /// <summary>#431: the duck pen's lot standing now, or null. Its gate is the lot's door (<see cref="Lot.doorX"/>, <see cref="Lot.doorZ"/>, toward
+        /// the water when the shore allows), the stake ring is <see cref="PenRingRadius"/> round its middle (#446 builds the wolves' night on it).</summary>
+        public Lot DuckPen() => Standing(LotKind.DuckPen);
+        /// <summary>#431: the fish pond's lot standing now, or null (its front, the closed cut, faces the water when the shore allows).</summary>
+        public Lot FishPondLot() => Standing(LotKind.FishPond);
+        /// <summary>#431 (B18.a): the stake ring's radius round the pen's middle.</summary>
+        public const float PenRingRadius = Encyclopedia.PenRing * 0.5f;
+        /// <summary>#431: the pen's gate, just inside the ring on the lot's front side (where the kid herds the ducks through).</summary>
+        public static void PenGate(Lot pen, out float x, out float z)
+        {
+            pen.Front(out float fx, out float fz);
+            x = pen.x + fx * PenRingRadius; z = pen.z + fz * PenRingRadius;
+        }
+
+        /// <summary>#432 (B19): the weir standing now, or null. Its front (<see cref="Lot.Front"/>) points down the canal, away from the pond; its
+        /// door (<see cref="Lot.doorX"/>, <see cref="Lot.doorZ"/>) is the dry bank beside it where the catch is tipped out.</summary>
+        public Lot Weir() => Standing(LotKind.Weir);
+
+        /// <summary>#432 [est]: the bank's spot, this far across from the weir's middle (past the fence's end, on dry ground).</summary>
+        public const float WeirBank = 0.15f;
+
+        /// <summary>#432 (B19): where the canal leaves the pond: a canal cell (not the pond, no lot, no path or bridge on it or beside it) with
+        /// the pond's water on one side and the canal going on the other, and dry ground on at least one bank. The first such cell (lowest
+        /// index, so the same in every run). False when no canal flows out of the pond. <paramref name="dx"/>, <paramref name="dz"/>: down the
+        /// canal (unit); <paramref name="sx"/>, <paramref name="sz"/>: toward the dry bank (unit).</summary>
+        public bool CanalMouth(out int cell, out float dx, out float dz, out float sx, out float sz)
+        {
+            cell = -1; dx = dz = sx = sz = 0f;
+            int best = -1, bestScore = -1;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                if (!Map.Canal(c) || Map.pond[c] || Map.lot[c] != 0) continue;
+                int i = SiteMap.I(c), j = SiteMap.J(c);
+                if (i < 1 || j < 1 || i >= SiteMap.NX - 1 || j >= SiteMap.NZ - 1) continue;
+                bool crossed = false;
+                for (int dj = -1; dj <= 1 && !crossed; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int nc = SiteMap.Index(i + di, j + dj);
+                        if (Map.Laid(nc) || Map.tier[nc] >= PathNet.PathTier) { crossed = true; break; }
+                    }
+                if (crossed) continue;
+                for (int k = 0; k < 4; k++)
+                {
+                    int di = k == 0 ? 1 : k == 1 ? -1 : 0, dj = k == 2 ? 1 : k == 3 ? -1 : 0;
+                    if (!Map.pond[SiteMap.Index(i + di, j + dj)]) continue; // the pond on this side: the canal runs the other way
+                    int on = SiteMap.Index(i - di, j - dj);
+                    bool goesOn = Map.Canal(on) && !Map.pond[on];
+                    int side = BankSide(i, j, -di, -dj);
+                    if (side == 0) continue;
+                    int score = goesOn ? 2 : 1;
+                    if (score <= bestScore) continue;
+                    bestScore = score; best = c;
+                    dx = -di; dz = -dj;
+                    sx = side * dj; sz = side * -di; // BankSide's side: (-fj, fi) of the flow (fi, fj) = (-di, -dj), times the side
+                }
+            }
+            if (best < 0) return false;
+            cell = best;
+            return true;
+        }
+
+        /// <summary>#432: which bank of a canal cell flowing (fi, fj) has dry, free ground to stand on: +1 its right, -1 its left, 0 neither.</summary>
+        int BankSide(int i, int j, int fi, int fj)
+        {
+            foreach (int side in new[] { 1, -1 })
+            {
+                int bi = i + side * -fj, bj = j + side * fi;
+                int bi2 = i + side * -fj * 2, bj2 = j + side * fi * 2;
+                if (bi2 < 0 || bj2 < 0 || bi2 >= SiteMap.NX || bj2 >= SiteMap.NZ) continue;
+                int b1 = SiteMap.Index(bi, bj), b2 = SiteMap.Index(bi2, bj2);
+                if (Map.Water(b1) || Map.Water(b2) || Map.lot[b2] != 0) continue;
+                return side;
+            }
+            return 0;
+        }
+
+        /// <summary>#432 (B19): lay the weir on the canal's mouth (<see cref="CanalMouth"/>), unless one stands. An open lot: it claims no cells,
+        /// so nothing else moves, the canal keeps its water and no path is cut. Null when no canal flows out of the pond.</summary>
+        public Lot AddWeirLot()
+        {
+            var had = Weir();
+            if (had != null) return null;
+            if (!CanalMouth(out int c, out float dx, out float dz, out float sx, out float sz)) return null;
+            float x = SiteMap.CXc(c) - dx * 0.03f, z = SiteMap.CZc(c) - dz * 0.03f; // a little up the cell, right where the water leaves the pond
+            var site = new Lot
+            {
+                id = OpenLotIdBase + (int)LotKind.Weir, kind = LotKind.Weir, foundedMonth = S.month, open = true,
+                x = x, z = z, yaw = MathF.Atan2(-dx, -dz) * (180f / MathF.PI), w = Encyclopedia.WeirW, d = Encyclopedia.WeirD,
+                doorX = x + sx * WeirBank, doorZ = z + sz * WeirBank,
+            };
+            site.door = SiteMap.CellAt(site.doorX, site.doorZ);
+            Lots.Add(site);
+            return site;
+        }
+
+        /// <summary>Debug and tests (#432): dig a channel from the pond to (x, z) as the Keeper's channel does. False when none can be dug.</summary>
+        public bool DebugDigCanal(float x, float z) => DigCanal(x, z);
+
+        Lot Standing(LotKind k)
+        {
+            foreach (var l in Lots) if (l.kind == k && !l.retired) return l;
+            return null;
+        }
+
         /// <summary>#862: the market plaza standing now, or null.</summary>
         public Lot Plaza()
         {

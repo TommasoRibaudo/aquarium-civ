@@ -21,6 +21,17 @@ namespace AquariumCiv.Sim.Settle
         /// waiting rows on a church day. No economy building; it claims its cells (homes and fields go round it) but people walk on it
         /// (PathNet.Passable). Appended last so the saved ints stay.</summary>
         ChurchSquare,
+        /// <summary>#431 (B18.a): the village's duck pen, a ring of woven stakes at the pond's edge with a gate toward the water. No economy
+        /// building; a lot of its own above the flood line (Settlement.EnsurePens). Appended after the plaza so the saved ints stay
+        /// (#861's ChurchSquare, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the village's fish pond, a small pool dug beside the pond (or off a canal), its cut closed with stones.
+        /// No economy building; a lot of its own above the flood line. Appended last.</summary>
+        FishPond,
+        /// <summary>#432 (B19): the weir, a fence of stakes across the canal where it leaves the pond, a woven basket trap in its gap. No
+        /// economy building; an open lot on the water (it claims no cells, so the canal still flows and every path still crosses: Settlement.AddWeirLot).
+        /// Appended after the fish pond so the saved ints stay.</summary>
+        Weir,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>

@@ -139,6 +139,13 @@ namespace AquariumCiv.Life
         /// <summary>#861 (B83.0): the church square in front of the church's door (land; its middle). Rituals and weddings at the church in a
         /// town with one; the town square (<see cref="Green"/>) while no church square stands. Appended last.</summary>
         ChurchSquare,
+        /// <summary>#431 (B18.a): the duck pen (land; index -1 = outside its gate, where the keeper feeds and reaches over for the egg;
+        /// 1 = the pen's middle). Appended after the plaza (#861's square, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the fish pond (land; index -1 = at its cut, where the keeper feeds and scoops; 1 = the pool's middle). Appended last.</summary>
+        FishPond,
+        /// <summary>#432 (B19): the weir (index -1 = its bank, where the catch is tipped out; 1 = the trap in the water). Appended after #431's.</summary>
+        Weir,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

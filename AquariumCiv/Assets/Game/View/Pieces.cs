@@ -136,6 +136,9 @@ namespace AquariumCiv.View
                 case PieceKind.Quarry: Quarry(mb, ground, w, d, p.seed); break;
                 case PieceKind.Kiln: Kiln(mb, w, d); break;
                 case PieceKind.Outcrop: Outcrop(mb, ground, Mathf.Max(0.1f, w * 0.5f), p.variant, p.seed); break;
+                case PieceKind.DuckPen: DuckPen(mb, ground, w, d, p.seed, p.variant == 1 ? 0f : 1f); break; // #431
+                case PieceKind.FishPond: FishPond(mb, ground, w, d, p.seed, p.variant == 1 ? 0.45f : 1f); break;
+                case PieceKind.Weir: Weir(mb, ground, p.seed, p.variant == 0, p.variant == 2 ? -1 : 1); break; // #432
             }
         }
 

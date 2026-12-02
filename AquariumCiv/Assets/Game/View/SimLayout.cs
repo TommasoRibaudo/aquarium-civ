@@ -62,6 +62,9 @@ namespace AquariumCiv.View
             LotKind.Jetty => PieceKind.Jetty,
             LotKind.Quarry => PieceKind.Quarry,
             LotKind.Kiln => PieceKind.Kiln,
+            LotKind.DuckPen => PieceKind.DuckPen, // #431
+            LotKind.FishPond => PieceKind.FishPond, // #431
+            LotKind.Weir => PieceKind.Weir, // #432
             _ => PieceKind.Home,
         };
 
@@ -382,6 +385,19 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
+                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene has played (CampLife.Pens), then the weave
+                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0 : 1;
+                        break;
+                    case LotKind.FishPond: // #431 (B18.b): the hole only until the dig's scene has played, then the water and the stones
+                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : 1;
+                        break;
+                    case LotKind.Weir: // #432 (B19): the stakes in a bundle on the bank until the build scene has played, then the fence
+                    {
+                        l.Front(out float wfx, out float wfz);
+                        float bank = (l.doorX - l.x) * -wfz + (l.doorZ - l.z) * wfx; // along the lot's local +x (the right of its front)
+                        P(PieceKind.Weir, l.w, l.d).variant = sim.WeirBuildSeen || replay != null ? 0 : bank >= 0f ? 1 : 2;
+                        break;
+                    }
                     case LotKind.Plaza: // #862 (B84.0): packed earth, a cobbled middle, the stalls round three sides facing in
                     {
                         if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town

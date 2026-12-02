@@ -1,0 +1,206 @@
+{
+ "name": "431-herd",
+ "knownGaps": [],
+ "notes": "#431 B18.a the evening herding: a kid walks to the shore behind the pen's ducks (the grey dots; drawn as plain dots until #428's duck drawing merges), holds the stick out low to the side and walks them slowly in a line (the ducks waddle ahead) to the gate and in, then stands back. Every number [est] until the owner signs off the clip.",
+ "duration": 8.7,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "span": 1.1,
+  "yaw": 28,
+  "pitch": 34,
+  "focus": [
+   0.0,
+   -0.4
+  ]
+ },
+ "sheet": {
+  "from": 0.2,
+  "to": 8.5,
+  "frames": 24,
+  "columns": 6
+ },
+ "objects": [
+  {
+   "id": "gateL",
+   "kind": "stake",
+   "pos": [
+    -0.055,
+    -0.192
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "gateR",
+   "kind": "stake",
+   "pos": [
+    0.055,
+    -0.192
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "pond",
+   "kind": "pond",
+   "pos": [
+    0.1,
+    -0.95
+   ],
+   "size": [
+    0.9,
+    0.4
+   ]
+  },
+  {
+   "id": "duck0",
+   "kind": "duck",
+   "pos": [
+    0.039,
+    0.0,
+    -0.531
+   ],
+   "radius": 0.02,
+   "arc": {
+    "from": [
+     0.039,
+     0.0,
+     -0.531
+    ],
+    "to": [
+     0.038,
+     0.0,
+     0.032
+    ],
+    "t0": 1.76,
+    "t1": 6.7,
+    "height": 0.008
+   }
+  },
+  {
+   "id": "duck1",
+   "kind": "duck",
+   "pos": [
+    0.033,
+    0.0,
+    -0.476
+   ],
+   "radius": 0.02,
+   "arc": {
+    "from": [
+     0.033,
+     0.0,
+     -0.476
+    ],
+    "to": [
+     -0.05,
+     0.0,
+     0.002
+    ],
+    "t0": 1.76,
+    "t1": 6.8,
+    "height": 0.008
+   }
+  },
+  {
+   "id": "duck2",
+   "kind": "duck",
+   "pos": [
+    0.026,
+    0.0,
+    -0.421
+   ],
+   "radius": 0.02,
+   "arc": {
+    "from": [
+     0.026,
+     0.0,
+     -0.421
+    ],
+    "to": [
+     0.035,
+     0.0,
+     -0.035
+    ],
+    "t0": 1.76,
+    "t1": 6.9,
+    "height": 0.008
+   }
+  }
+ ],
+ "dolls": [
+  {
+   "id": "kid",
+   "kid": true,
+   "seed": 4314,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.76,
+     "from": [
+      -0.4,
+      -0.75
+     ],
+     "to": [
+      0.05,
+      -0.62
+     ],
+     "style": "Stand",
+     "prop": "Stick",
+     "label": "to the shore"
+    },
+    {
+     "t": 1.76,
+     "dur": 4.34,
+     "from": [
+      0.05,
+      -0.62
+     ],
+     "to": [
+      0,
+      -0.32
+     ],
+     "face": [
+      0,
+      -0.2
+     ],
+     "style": "Stand",
+     "pose": "StickOut",
+     "prop": "Stick",
+     "label": "walks them in"
+    },
+    {
+     "t": 6.1,
+     "dur": 0.8,
+     "pos": [
+      0,
+      -0.32
+     ],
+     "face": [
+      0,
+      -0.2
+     ],
+     "style": "Stand",
+     "pose": "StickOut",
+     "prop": "Stick",
+     "label": "through the gate"
+    },
+    {
+     "t": 6.9,
+     "dur": 1.6,
+     "pos": [
+      0,
+      -0.32
+     ],
+     "face": [
+      0,
+      -0.2
+     ],
+     "style": "Stand",
+     "pose": "StandBack",
+     "endBeat": true
+    }
+   ]
+  }
+ ]
+}

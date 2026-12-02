@@ -1,0 +1,781 @@
+{
+  "name": "432-weir-lift",
+  "knownGaps": [
+    "react"
+  ],
+  "notes": "#432 B19 the morning lift with fish (WeirScenes.WeirLift, fish 2): two villagers wade knee-deep to either side of the trap, bend (lean 35) and lift it together (arms x 60 -\u003E 120 in 0.8 s, Back; Droplets 10 aimed down in game), look in while 2 fish flap (one flips out and back: the arc), carry it between them to the bank basket and tip it in (the basket squashes in game), carry it back and set it in the gap (Ring), wade out and stand back. Every number [est] until the owner signs off the clip.",
+  "duration": 22.125,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "span": 0.85,
+    "yaw": 28,
+    "pitch": 34,
+    "focus": [
+      0.08,
+      -0.05
+    ]
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 21.925,
+    "frames": 24,
+    "columns": 6
+  },
+  "objects": [
+    {
+      "id": "pond",
+      "kind": "pond",
+      "pos": [
+        0,
+        0,
+        0.32
+      ],
+      "size": [
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "id": "canalA",
+      "kind": "puddle",
+      "pos": [
+        0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canalB",
+      "kind": "puddle",
+      "pos": [
+        -0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canal2",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.09
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal3",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal4",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.30999997
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal5",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.42
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal6",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.53000003
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "stake0",
+      "kind": "stake",
+      "pos": [
+        -0.1,
+        0
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake1",
+      "kind": "stake",
+      "pos": [
+        -0.082,
+        -0.009
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake2",
+      "kind": "stake",
+      "pos": [
+        -0.063,
+        -0.018
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake3",
+      "kind": "stake",
+      "pos": [
+        -0.045,
+        -0.026
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake4",
+      "kind": "stake",
+      "pos": [
+        -0.026,
+        -0.035
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake5",
+      "kind": "stake",
+      "pos": [
+        0.1,
+        0
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake6",
+      "kind": "stake",
+      "pos": [
+        0.082,
+        -0.009
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake7",
+      "kind": "stake",
+      "pos": [
+        0.063,
+        -0.018
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake8",
+      "kind": "stake",
+      "pos": [
+        0.045,
+        -0.026
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake9",
+      "kind": "stake",
+      "pos": [
+        0.026,
+        -0.035
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "trap",
+      "kind": "basket",
+      "pos": [
+        0,
+        0.01,
+        -0.047
+      ],
+      "hideAt": 4.833
+    },
+    {
+      "id": "trapHeld",
+      "kind": "bundle",
+      "follows": "lifterA",
+      "showAt": 4.833,
+      "hideAt": 15.578
+    },
+    {
+      "id": "trapBack",
+      "kind": "basket",
+      "pos": [
+        0,
+        0.01,
+        -0.047
+      ],
+      "showAt": 15.578
+    },
+    {
+      "id": "catch",
+      "kind": "basket",
+      "pos": [
+        0.2,
+        0,
+        0
+      ],
+      "radius": 0.06
+    },
+    {
+      "id": "fish0",
+      "kind": "fish",
+      "showAt": 5.433,
+      "hideAt": 6.333,
+      "arc": {
+        "from": "trapHeld",
+        "to": [
+          0.2,
+          0.03,
+          0
+        ],
+        "t0": 12.355,
+        "t1": 12.655,
+        "height": 0.03
+      }
+    },
+    {
+      "id": "fishFlip",
+      "kind": "fish",
+      "showAt": 6.333,
+      "hideAt": 6.933,
+      "arc": {
+        "from": "trapHeld",
+        "to": "trapHeld",
+        "t0": 6.333,
+        "t1": 6.933,
+        "height": 0.05
+      }
+    },
+    {
+      "id": "fish0b",
+      "kind": "fish",
+      "showAt": 6.933,
+      "hideAt": 12.705,
+      "arc": {
+        "from": "trapHeld",
+        "to": [
+          0.2,
+          0.03,
+          0
+        ],
+        "t0": 12.355,
+        "t1": 12.655,
+        "height": 0.03
+      }
+    },
+    {
+      "id": "fish1",
+      "kind": "fish",
+      "showAt": 5.433,
+      "hideAt": 12.705,
+      "arc": {
+        "from": "trapHeld",
+        "to": [
+          0.2,
+          0.03,
+          0
+        ],
+        "t0": 12.355,
+        "t1": 12.655,
+        "height": 0.03
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "lifterA",
+      "seed": 4320,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.45,
+            -0.3
+          ],
+          "to": [
+            0.06,
+            -0.03
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 2.356,
+          "from": [
+            0.06,
+            -0.03
+          ],
+          "to": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 3.081,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.233,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirBendLift",
+          "target": "canalA",
+          "label": "BendLift"
+        },
+        {
+          "t": 5.633,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 9.133,
+          "from": [
+            0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            -0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirCarryWade",
+          "label": "CarryWade"
+        },
+        {
+          "t": 11.274,
+          "from": [
+            0.06,
+            -0.045
+          ],
+          "to": [
+            0.155,
+            -0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirCarry",
+          "label": "Carry"
+        },
+        {
+          "t": 11.905,
+          "pos": [
+            0.155,
+            -0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirTip",
+          "target": "catch",
+          "label": "Tip"
+        },
+        {
+          "t": 12.805,
+          "from": [
+            0.155,
+            -0.045
+          ],
+          "to": [
+            0.06,
+            -0.045
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirCarry",
+          "label": "Carry"
+        },
+        {
+          "t": 13.437,
+          "from": [
+            0.06,
+            -0.045
+          ],
+          "to": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirCarryWade",
+          "label": "CarryWade"
+        },
+        {
+          "t": 15.578,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirSet",
+          "target": "canalA",
+          "label": "Set"
+        },
+        {
+          "t": 16.578,
+          "from": [
+            0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            -0.03
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 17.303,
+          "from": [
+            0.06,
+            -0.03
+          ],
+          "to": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 17.922,
+          "dur": 3.603,
+          "pos": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    },
+    {
+      "id": "lifterB",
+      "seed": 4327,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.5,
+            0
+          ],
+          "to": [
+            0.06,
+            0.03
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 2.205,
+          "from": [
+            0.06,
+            0.03
+          ],
+          "to": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.233,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirBendLift",
+          "target": "canalB",
+          "label": "BendLift"
+        },
+        {
+          "t": 5.633,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 9.133,
+          "from": [
+            -0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirCarryWade",
+          "label": "CarryWade"
+        },
+        {
+          "t": 11.274,
+          "from": [
+            0.06,
+            0.045
+          ],
+          "to": [
+            0.155,
+            0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirCarry",
+          "label": "Carry"
+        },
+        {
+          "t": 11.905,
+          "pos": [
+            0.155,
+            0.045
+          ],
+          "face": [
+            0.2,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirTip",
+          "target": "catch",
+          "label": "Tip"
+        },
+        {
+          "t": 12.805,
+          "from": [
+            0.155,
+            0.045
+          ],
+          "to": [
+            0.06,
+            0.045
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirCarry",
+          "label": "Carry"
+        },
+        {
+          "t": 13.437,
+          "from": [
+            0.06,
+            0.045
+          ],
+          "to": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirCarryWade",
+          "label": "CarryWade"
+        },
+        {
+          "t": 15.578,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirSet",
+          "target": "canalB",
+          "label": "Set"
+        },
+        {
+          "t": 16.578,
+          "from": [
+            -0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            0.03
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 18.906,
+          "from": [
+            0.06,
+            0.03
+          ],
+          "to": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 19.525,
+          "dur": 2,
+          "pos": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    }
+  ]
+}
