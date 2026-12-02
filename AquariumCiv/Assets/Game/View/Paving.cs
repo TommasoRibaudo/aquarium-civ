@@ -66,9 +66,9 @@ namespace AquariumCiv.View
             a = new(Mathf.Cos(r), -Mathf.Sin(r)); f = new(-Mathf.Sin(r), -Mathf.Cos(r));
         }
 
-        /// <summary>#861 tweak (owner, after the roads renders): a stone's size, about a third of a house door across [est]. The stones are
-        /// drawn by the Stylized shader from each face's stone-grid coordinates (<see cref="MeshBuilder.TriPave"/>), not built.</summary>
-        public const float StoneW = 0.042f, StoneD = 0.032f;
+        /// <summary>#861: a stone's size (owner 2026-12-02: the bigger setts again, 10 x 7.5 cm, after trying 4.2 x 3.2 in the tweak). The stones
+        /// are drawn by the Stylized shader from each face's stone-grid coordinates (<see cref="MeshBuilder.TriPave"/>), not built.</summary>
+        public const float StoneW = 0.1f, StoneD = 0.075f;
 
         /// <summary>A world point's place on the slab's stone grid (in stones: x across, y along its rows' direction), centred on the slab.</summary>
         public static Vector2 Grid(ClearingData c, Vector2 p)

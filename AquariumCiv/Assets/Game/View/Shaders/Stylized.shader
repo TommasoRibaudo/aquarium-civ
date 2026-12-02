@@ -242,7 +242,7 @@ Shader "AquariumCiv/View/Stylized"
             float2 f = float2(frac(u), frac(g.y));
             float2 w = fwidth(float2(u, g.y));
             float2 e = min(f, 1.0 - f);                          // to the nearest joint, in stones
-            float2 jw = float2(0.05, 0.065);                     // half a joint [est]: about 4 mm either way
+            float2 jw = float2(0.045, 0.06);                     // half a joint [est]: about 4.5 mm either way on 10 x 7.5 cm setts
             float2 m = smoothstep(jw - w * 0.75, jw + w * 0.75, e); // 0 in the joint, 1 on the stone
             half h = (half)Hash21(float2(floor(u), row) + 17.0);
             half3 sc = c * (0.9 + 0.2 * h) * (0.93 + 0.07 * saturate(min(e.x, e.y) * 3.0));
