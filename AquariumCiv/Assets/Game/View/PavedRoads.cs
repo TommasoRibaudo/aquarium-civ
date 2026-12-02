@@ -6,16 +6,21 @@ namespace AquariumCiv.View
 {
     /// <summary>
     /// #861 step 3 (decisions.md 2026-12-02, owner): in the town era every road-tier run (<see cref="PathData.paved"/>) is a smooth paved
-    /// ribbon built like a square's slab (<see cref="Paving"/>): the same grout base following the terrain, a thin kerb down its sides, and
-    /// the same stones (rows across the road, every other row offset half a stone) in the same colours. Trails, paths and every road
+    /// ribbon built like a square's slab (<see cref="Paving"/>): a base following the terrain at the stones' top, a thin kerb down its sides,
+    /// and the squares' stones (rows across the road, every other row offset half a stone) in the same colours. Trails, paths and every road
     /// outside the town stay earth, painted on the ground as before.
-    /// <para>Joints: runs whose ends meet with no third road there are joined into one ribbon (a bend, a tier split); where three or more
-    /// meet, each ends flat at the junction and the later ones lie a hair lower with their stones cut a grout's width short of the earlier
-    /// ones. A ribbon runs under a square's or the town centre's slab (the sim's curves reach 0.2 u in); its stones fill up to the
-    /// square's own stones at an even grout joint (<see cref="StoneGrid"/>), so road and square read as one paving: no gap, no doubled
-    /// kerb, no round cap. Over a dug channel the ribbon stops (the town's stone bridge carries the way).</para>
-    /// <para>Cost: about 13 triangles per 0.1 u of road (base 4, kerbs 2, stones ~7 per 0.06 u sample); a grown town's ~10 u of road is
-    /// about 1,300 to 1,600 triangles, built into the chunk of each ribbon's middle.</para>
+    /// <para>#861 tweak (owner, after the roads renders): the stones are setts at the houses' scale (<see cref="Paving.StoneW"/>), painted
+    /// by the Stylized shader from each face's stone-grid coordinates (<see cref="MeshBuilder.TriPave"/>), so a road costs its base only.
+    /// Bends are rounded (<see cref="Round"/>: an arc on every corner, the inner kerb following). Where three or more runs meet, the
+    /// straightest two are one ribbon through the junction and the others end on it under a small patch in its stones (no grout gap).
+    /// Where a road enters a square or the town centre its stones stop at a thin threshold across it, past which it wears the square's own
+    /// stone grid (no stones clashing at an angle). Pieces that would run under a building are clipped round its footprint, and short stubs
+    /// left by that are dropped (the sim's road data is untouched).</para>
+    /// <para>Joints: runs whose ends meet with no third road there are joined into one ribbon (a bend, a tier split). A ribbon runs under a
+    /// square's or the town centre's slab (the sim's curves reach 0.2 u in). Over a dug channel the ribbon stops (the town's stone bridge
+    /// carries the way).</para>
+    /// <para>Cost: 8 triangles per sample (base 4, kerbs 4; 0.06 u, closer on a bend), a few more at a threshold or a junction: a grown
+    /// town's roads are about 1,000 to 1,500 triangles, built into the chunk of each ribbon's middle.</para>
     /// </summary>
     public static class PavedRoads
     {
@@ -25,7 +30,17 @@ namespace AquariumCiv.View
         public const float Sample = 0.06f, Meet = 0.035f, Under = 0.0015f, Layer = 0.0008f;
         /// <summary>Over the worn ground, the ring the ground fades back to grass over outside the kerb (narrower than a square's).</summary>
         public const float Ring = 0.05f;
-        const float Skirt = 0.025f, StoneD = 0.075f, StoneW = 0.1f, Gap = 0.009f;
+        /// <summary>#861 tweak [est]: a bend's radius (less where its legs are short); a stub shorter than this left by a building is dropped;
+        /// the threshold's width.</summary>
+        public const float BendR = 0.25f, MinStub = 0.14f, Threshold = 0.012f;
+        const float Skirt = 0.025f;
+
+        /// <summary>#861 tweak: a junction's patch: a small polygon in <see cref="on"/>'s stones over the end of a ribbon that ends on it.</summary>
+        public sealed class Patch
+        {
+            public Ribbon on;
+            public Vector2[] poly;
+        }
 
         public sealed class Ribbon
         {
@@ -37,6 +52,7 @@ namespace AquariumCiv.View
             public bool kerbStart, kerbEnd;
             public readonly List<Ribbon> under = new();
             public readonly List<StoneGrid> over = new();
+            public readonly List<Patch> patches = new();
             public uint hash;
             public float Length => s[s.Length - 1];
             public Vector2 Mid => At(Length * 0.5f, 0f);
@@ -49,6 +65,32 @@ namespace AquariumCiv.View
                 while (hi - lo > 1) { int m = (lo + hi) >> 1; if (s[m] <= along) lo = m; else hi = m; }
                 float seg = s[hi] - s[lo], u = seg > 1e-6f ? (along - s[lo]) / seg : 0f;
                 return Vector2.Lerp(p[lo], p[hi], u) + Vector2.Lerp(n[lo], n[hi], u) * t;
+            }
+
+            /// <summary>The ribbon's own stone grid at <paramref name="along"/>, <paramref name="t"/> across: a whole number of stones fills
+            /// the width, so the joints meet the kerbs.</summary>
+            public Vector2 Grid(float along, float t)
+            {
+                float sw = 2f * hw / Mathf.Max(2, Mathf.RoundToInt(2f * hw / Paving.StoneW));
+                return new Vector2((t + hw) / sw, along / Paving.StoneD);
+            }
+
+            /// <summary>Where <paramref name="q"/> lies along and across the centreline (from its nearest point).</summary>
+            public void Project(Vector2 q, out float along, out float t)
+            {
+                float best = float.MaxValue;
+                along = 0f; t = 0f;
+                for (int i = 0; i + 1 < p.Length; i++)
+                {
+                    Vector2 a = p[i], ab = p[i + 1] - a;
+                    float u = ab.sqrMagnitude < 1e-10f ? 0f : Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude);
+                    float d = (q - a - ab * u).sqrMagnitude;
+                    if (d >= best) continue;
+                    best = d;
+                    along = s[i] + (s[i + 1] - s[i]) * u;
+                    var nn = Vector2.Lerp(n[i], n[i + 1], u);
+                    t = Vector2.Dot(q - (a + ab * u), nn) / Mathf.Max(1e-4f, nn.sqrMagnitude);
+                }
             }
 
             /// <summary>Distance from <paramref name="q"/> to the centreline.</summary>
@@ -89,74 +131,26 @@ namespace AquariumCiv.View
             public bool Near(Vector2 q, float pad) => q.x > min.x - pad && q.x < max.x + pad && q.y > min.y - pad && q.y < max.y + pad;
         }
 
-        /// <summary>A drawn square's stones, so a road's stones can stop at an even joint with them (<see cref="Covered"/>): Paving.Build's
-        /// laying rule replayed for one point.</summary>
+        /// <summary>A drawn square a road runs under: inside it the road wears its stone grid (<see cref="Paving.Grid"/>). Packed earth or a
+        /// slab on another is <see cref="solid"/>: the road keeps its own stones under it.</summary>
         public sealed class StoneGrid
         {
             public ClearingData c;
-            Vector2 a, f;
-            float hw, hd, v0;
-            int rows;
-            bool solid;
+            public bool solid;
 
             public StoneGrid(ClearingData pv)
             {
                 c = pv;
-                float r = (pv.Outlined ? 0f : pv.yaw) * Mathf.Deg2Rad;
-                a = new(Mathf.Cos(r), -Mathf.Sin(r)); f = new(-Mathf.Sin(r), -Mathf.Cos(r));
-                if (pv.Fielded) hw = hd = pv.radius;
-                else if (pv.Outlined) { foreach (float x in pv.outlineR) hw = Mathf.Max(hw, x); hd = hw; }
-                else { hw = pv.halfW; hd = pv.halfD; }
-                rows = Mathf.FloorToInt(2f * hd / StoneD);
-                v0 = -rows * StoneD * 0.5f;
-                // packed earth, a slab on another, or a centre with the plaza's earth in it: no stone pattern to meet, the slab covers all
-                solid = pv.kind == ClearingKind.Dirt || pv.lift > 0f || (pv.insets != null && pv.insets.Count > 0);
-            }
-
-            bool Inside(float u, float v)
-            {
-                var p = c.centre + a * u + f * v;
-                if (c.holeR > 0f && (p - c.hole).sqrMagnitude < c.holeR * c.holeR) return false;
-                return c.Edge(p) < -Gap;
-            }
-
-            /// <summary>Whether <paramref name="p"/> lies under the slab where a road stone may not go: on one of its stones (grown by
-            /// <paramref name="pad"/>), or deeper in than its rim band (the statue's bare base, a stone-less middle stay the square's).</summary>
-            public bool Covered(Vector2 p, float pad)
-            {
-                float e = c.Edge(p);
-                if (e >= pad) return false;
-                if (solid || e < -0.14f) return true;
-                var d = p - c.centre;
-                float u = Vector2.Dot(d, a), v = Vector2.Dot(d, f);
-                int j0 = Mathf.FloorToInt((v - v0) / StoneD);
-                for (int j = j0 - 1; j <= j0 + 1; j++)
-                {
-                    if (j < 0 || j >= rows) continue;
-                    float va = v0 + j * StoneD + Gap * 0.5f, vb = v0 + (j + 1) * StoneD - Gap * 0.5f;
-                    if (v < va - pad || v > vb + pad) continue;
-                    float off = (j & 1) == 0 ? 0f : StoneW * 0.5f, start = -hw - StoneW + off;
-                    int k0 = Mathf.FloorToInt((u - start) / StoneW);
-                    for (int k = k0 - 1; k <= k0 + 1; k++)
-                    {
-                        float us = start + k * StoneW;
-                        for (int part = 0; part < 3; part++)
-                        {
-                            if (part > 0 && !c.Fielded) break;
-                            float ua = us + (part == 2 ? StoneW * 0.5f : 0f) + Gap * 0.5f, ub = us + (part == 1 ? StoneW * 0.5f : StoneW) - Gap * 0.5f;
-                            if (!Inside(ua, va) || !Inside(ub, va) || !Inside(ub, vb) || !Inside(ua, vb)) continue;
-                            if (u >= ua - pad && u <= ub + pad) return true;
-                            if (part == 0) break; // the whole stone laid: no halves
-                        }
-                    }
-                }
-                return false;
+                solid = pv.kind == ClearingKind.Dirt || pv.lift > 0f;
             }
         }
 
-        /// <summary>The town's paved roads as ribbons: the paved runs joined where two meet, cut where <paramref name="cut"/> says (a channel),
-        /// layered, with the squares over each. <paramref name="pavings"/>: the layout's drawn squares.</summary>
-        public static List<Ribbon> Ribbons(List<PathData> paths, IList<ClearingData> pavings, Func<Vector2, bool> cut = null)
+        /// <summary>The town's paved roads as ribbons: the paved runs joined where two meet (the straightest two where more do), rounded at
+        /// their bends, cut where <paramref name="cut"/> says (a channel) and clipped where <paramref name="building"/> says (a building's
+        /// footprint: a stub shorter than <see cref="MinStub"/> left by that is dropped), layered, with the squares over each.
+        /// <paramref name="pavings"/>: the layout's drawn squares.</summary>
+        public static List<Ribbon> Ribbons(List<PathData> paths, IList<ClearingData> pavings, Func<Vector2, bool> cut = null,
+            Func<Vector2, bool> building = null)
         {
             var lines = new List<List<Vector2>>();
             foreach (var path in paths)
@@ -169,17 +163,44 @@ namespace AquariumCiv.View
                 foreach (var pv in pavings)
                     if (!pv.merged && !pv.inset && (pv.Rect || pv.Outlined || pv.Fielded)) grids.Add(new StoneGrid(pv));
 
-            foreach (var line in lines)
+            bool Blocked(Vector2 q) => (cut != null && cut(q)) || (building != null && building(q));
+            bool ByBuilding(Vector2 q) => building != null && building(q) && !(cut != null && cut(q));
+            void Emit(List<Vector2> piece, bool byBuilding)
             {
-                // over a channel the ribbon stops; each piece on its own
+                if (piece.Count < 2) return;
+                var r = Make(piece);
+                if (r == null || (byBuilding && r.Length < MinStub)) return; // a stub left by a building: dropped
+                result.Add(r);
+            }
+            foreach (var raw in lines)
+            {
+                var line = Densify(Round(Simplify(raw, 0.008f)));
+                // over a channel the ribbon stops and round a building it is clipped (at the crossing); each piece on its own
                 var piece = new List<Vector2>();
-                for (int i = 0; i <= line.Count; i++)
+                bool fromBuilding = false;
+                for (int i = 0; i < line.Count; i++)
                 {
-                    bool end = i == line.Count || (cut != null && cut(line[i]));
-                    if (!end) { piece.Add(line[i]); continue; }
-                    if (piece.Count >= 2) { var r = Make(piece); if (r != null) result.Add(r); }
+                    if (!Blocked(line[i]))
+                    {
+                        if (piece.Count == 0 && i > 0)
+                        {
+                            fromBuilding = ByBuilding(line[i - 1]);
+                            var e = Crossing(line[i], line[i - 1], Blocked);
+                            if ((e - line[i]).sqrMagnitude > 1e-6f) piece.Add(e);
+                        }
+                        piece.Add(line[i]);
+                        continue;
+                    }
+                    if (piece.Count > 0)
+                    {
+                        var e = Crossing(line[i - 1], line[i], Blocked);
+                        if ((e - piece[piece.Count - 1]).sqrMagnitude > 1e-6f) piece.Add(e);
+                    }
+                    Emit(piece, fromBuilding || ByBuilding(line[i]));
                     piece = new List<Vector2>();
+                    fromBuilding = false;
                 }
+                Emit(piece, fromBuilding);
             }
 
             float hwAll = HalfWidth;
@@ -204,27 +225,78 @@ namespace AquariumCiv.View
                         || c.centre.y + c.radius + hwAll < r.min.y || c.centre.y - c.radius - hwAll > r.max.y) continue;
                     r.over.Add(g);
                 }
-                // an end under a square or another road needs no kerb across it
-                r.kerbStart = !EndCovered(r, r.p[0], result);
-                r.kerbEnd = !EndCovered(r, r.p[r.p.Length - 1], result);
+                // an end under a square or another road needs no kerb across it; an end on an earlier road gets a patch in its stones
+                r.kerbStart = !EndCovered(r, k, 0, result);
+                r.kerbEnd = !EndCovered(r, k, r.p.Length - 1, result);
                 uint h = 2166136261u;
                 void Mix(uint v) { unchecked { h = (h ^ v) * 16777619u; } }
                 void MixF(float v) => Mix((uint)BitConverter.SingleToInt32Bits(v));
                 foreach (var q in r.p) { MixF(q.x); MixF(q.y); }
                 MixF(r.lift); Mix(r.kerbStart ? 1u : 2u); Mix(r.kerbEnd ? 3u : 4u);
                 foreach (var o in r.under) Mix(o.hash);
-                foreach (var g in r.over) { MixF(g.c.centre.x); MixF(g.c.centre.y); MixF(g.c.radius); Mix((uint)g.c.kind); MixF(g.c.lift); if (g.c.Fielded) foreach (float v in g.c.field) MixF(v); }
+                foreach (var pt in r.patches) Mix(pt.on.hash);
+                foreach (var g in r.over) { MixF(g.c.centre.x); MixF(g.c.centre.y); MixF(g.c.radius); Mix((uint)g.c.kind); MixF(g.c.lift); MixF(g.c.yaw); if (g.c.Fielded) foreach (float v in g.c.field) MixF(v); }
                 r.hash = h;
             }
             return result;
         }
 
-        static bool EndCovered(Ribbon r, Vector2 e, List<Ribbon> all)
+        /// <summary>The last point from <paramref name="free"/> toward <paramref name="blocked"/> before <paramref name="isBlocked"/> starts.</summary>
+        static Vector2 Crossing(Vector2 free, Vector2 blocked, Func<Vector2, bool> isBlocked)
         {
+            float lo = 0f, hi = 1f;
+            for (int i = 0; i < 10; i++) { float m = (lo + hi) * 0.5f; if (isBlocked(Vector2.Lerp(free, blocked, m))) hi = m; else lo = m; }
+            return Vector2.Lerp(free, blocked, lo);
+        }
+
+        static bool EndCovered(Ribbon r, int index, int end, List<Ribbon> all)
+        {
+            var e = r.p[end];
             foreach (var g in r.over) if (g.c.Edge(e) < 0f) return true;
-            foreach (var o in all)
-                if (o != r && o.Covers(e, -0.01f)) return true;
+            for (int q = 0; q < all.Count; q++)
+            {
+                var o = all[q];
+                if (o == r || !o.Covers(e, -0.01f)) continue;
+                if (q < index) r.patches.Add(new Patch { on = o, poly = PatchPoly(r, end, o) });
+                return true;
+            }
             return false;
+        }
+
+        /// <summary>#861 tweak: a junction's patch: the convex hull of the end's two corners and <paramref name="o"/>'s cross-sections either
+        /// side of where the end lies on it (no grout gap where the runs meet).</summary>
+        static Vector2[] PatchPoly(Ribbon r, int end, Ribbon o)
+        {
+            var e = r.p[end];
+            var pts = new List<Vector2> { e + r.n[end] * r.hw, e - r.n[end] * r.hw };
+            o.Project(e, out float along, out _);
+            foreach (float d in new[] { -r.hw, 0f, r.hw })
+            {
+                pts.Add(o.At(along + d, o.hw * 0.98f));
+                pts.Add(o.At(along + d, -o.hw * 0.98f));
+            }
+            return Hull(pts);
+        }
+
+        static float Cross(Vector2 o, Vector2 a, Vector2 b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+        /// <summary>The convex hull (monotone chain), counter-clockwise.</summary>
+        static Vector2[] Hull(List<Vector2> pts)
+        {
+            pts.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            var h = new List<Vector2>();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int start = h.Count;
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    var q = pts[pass == 0 ? i : pts.Count - 1 - i];
+                    while (h.Count >= start + 2 && Cross(h[h.Count - 2], h[h.Count - 1], q) <= 0f) h.RemoveAt(h.Count - 1);
+                    h.Add(q);
+                }
+                h.RemoveAt(h.Count - 1);
+            }
+            return h.ToArray();
         }
 
         static bool Overlaps(Ribbon r, Ribbon o)
@@ -234,10 +306,24 @@ namespace AquariumCiv.View
             return false;
         }
 
-        /// <summary>Joins runs whose ends meet where no other paved run ends or passes (a bend at a junction of two, a tier split).</summary>
+        /// <summary>The direction a line leaves its end (<paramref name="e"/> 0 the start, 1 the end), from a point a little way in.</summary>
+        static Vector2 Away(List<Vector2> l, int e)
+        {
+            var a = e == 0 ? l[0] : l[l.Count - 1];
+            for (int k = 1; k < l.Count; k++)
+            {
+                var q = e == 0 ? l[k] : l[l.Count - 1 - k];
+                if ((q - a).sqrMagnitude > 0.05f * 0.05f || k == l.Count - 1) return (q - a).normalized;
+            }
+            return Vector2.right;
+        }
+
+        /// <summary>Joins runs whose ends meet: two alone, or where three or more ends meet the straightest two of them (one road through
+        /// the junction, the others ending on it).</summary>
         static void Join(List<List<Vector2>> lines)
         {
             bool joined = true;
+            var ends = new List<(int line, int end)>();
             while (joined)
             {
                 joined = false;
@@ -246,29 +332,113 @@ namespace AquariumCiv.View
                     {
                         var la = lines[a];
                         var pa = ea == 0 ? la[0] : la[la.Count - 1];
-                        int hits = 0, b = -1, eb = -1;
+                        ends.Clear();
+                        ends.Add((a, ea));
                         for (int o = 0; o < lines.Count; o++)
                             for (int e = 0; e < 2; e++)
                             {
                                 if (o == a && e == ea) continue;
                                 var lo = lines[o];
-                                if (((e == 0 ? lo[0] : lo[lo.Count - 1]) - pa).sqrMagnitude < Meet * Meet) { hits++; b = o; eb = e; }
+                                if (((e == 0 ? lo[0] : lo[lo.Count - 1]) - pa).sqrMagnitude < Meet * Meet) ends.Add((o, e));
                             }
-                        if (hits != 1 || b == a) continue;
-                        var lb = lines[b];
-                        // a ⟶ end at pa, then b from pa onward
-                        var first = new List<Vector2>(la); if (ea == 0) first.Reverse();
-                        var second = new List<Vector2>(lb); if (eb == 1) second.Reverse();
+                        if (ends.Count < 2) continue;
+                        // the straightest pair of two different runs (leaving the junction most nearly opposite)
+                        int bi = -1, bj = -1;
+                        float best = float.MaxValue;
+                        for (int i = 0; i < ends.Count; i++)
+                            for (int j = i + 1; j < ends.Count; j++)
+                            {
+                                if (ends[i].line == ends[j].line) continue;
+                                float d = Vector2.Dot(Away(lines[ends[i].line], ends[i].end), Away(lines[ends[j].line], ends[j].end));
+                                if (d < best) { best = d; bi = i; bj = j; }
+                            }
+                        if (bi < 0) continue;
+                        var (A, EA) = ends[bi];
+                        var (B, EB) = ends[bj];
+                        var first = new List<Vector2>(lines[A]); if (EA == 0) first.Reverse();
+                        var second = new List<Vector2>(lines[B]); if (EB == 1) second.Reverse();
                         if ((second[0] - first[first.Count - 1]).sqrMagnitude < 1e-8f) second.RemoveAt(0);
                         first.AddRange(second);
-                        lines[a] = first;
-                        lines.RemoveAt(b);
+                        lines[A] = first;
+                        lines.RemoveAt(B);
                         joined = true;
                     }
             }
         }
 
-        /// <summary>A ribbon from a centreline: resampled about every <see cref="Sample"/>, a mitred normal per point.</summary>
+        /// <summary>Drops points within <paramref name="tol"/> of the line through the points kept either side (Douglas-Peucker), so a
+        /// corner is one corner, not many small turns.</summary>
+        static List<Vector2> Simplify(List<Vector2> line, float tol)
+        {
+            if (line.Count < 3) return line;
+            var keep = new bool[line.Count];
+            keep[0] = keep[line.Count - 1] = true;
+            var stack = new Stack<(int, int)>();
+            stack.Push((0, line.Count - 1));
+            while (stack.Count > 0)
+            {
+                var (a, b) = stack.Pop();
+                float worst = 0f;
+                int at = -1;
+                var ab = line[b] - line[a];
+                for (int i = a + 1; i < b; i++)
+                {
+                    var q = line[i] - line[a];
+                    float t = ab.sqrMagnitude < 1e-10f ? 0f : Mathf.Clamp01(Vector2.Dot(q, ab) / ab.sqrMagnitude);
+                    float d = (q - ab * t).magnitude;
+                    if (d > worst) { worst = d; at = i; }
+                }
+                if (at < 0 || worst <= tol) continue;
+                keep[at] = true;
+                stack.Push((a, at)); stack.Push((at, b));
+            }
+            var r = new List<Vector2>();
+            for (int i = 0; i < line.Count; i++) if (keep[i]) r.Add(line[i]);
+            return r;
+        }
+
+        /// <summary>#861 tweak: every corner turning more than 12° rounded into an arc of about <see cref="BendR"/> (a quadratic curve
+        /// through the corner, its legs at most half of each side and 0.4 u, never straying more than the road's half-width), so a bend's outer kerb is round and its inner one follows.</summary>
+        static List<Vector2> Round(List<Vector2> line)
+        {
+            if (line.Count < 3) return line;
+            var r = new List<Vector2> { line[0] };
+            for (int i = 1; i + 1 < line.Count; i++)
+            {
+                Vector2 a = line[i - 1], c = line[i], b = line[i + 1];
+                float la = (c - a).magnitude, lb = (b - c).magnitude;
+                if (la < 1e-5f || lb < 1e-5f) { r.Add(c); continue; }
+                Vector2 din = (c - a) / la, dout = (b - c) / lb;
+                float turn = Mathf.Acos(Mathf.Clamp(Vector2.Dot(din, dout), -1f, 1f));
+                if (turn < 12f * Mathf.Deg2Rad) { r.Add(c); continue; }
+                // the curve strays at most leg / 4 x |din - dout| from the corner: no further than the road's half-width (people walk the
+                // sim's path, on the paving)
+                float leg = Mathf.Min(BendR * Mathf.Tan(Mathf.Min(turn, 2.6f) * 0.5f), la * 0.5f, lb * 0.5f, 0.4f, 3.8f * HalfWidth / Mathf.Max(0.1f, (din - dout).magnitude));
+                Vector2 p0 = c - din * leg, p2 = c + dout * leg;
+                int segs = Mathf.Clamp(Mathf.CeilToInt(turn / (15f * Mathf.Deg2Rad)), 2, 8);
+                for (int k = 0; k <= segs; k++)
+                {
+                    float t = k / (float)segs, u = 1f - t;
+                    r.Add(p0 * (u * u) + c * (2f * u * t) + p2 * (t * t));
+                }
+            }
+            r.Add(line[line.Count - 1]);
+            return r;
+        }
+
+        /// <summary>A long straight stretch split every <see cref="Sample"/> (the base follows the ground; a building's lot is found on it).</summary>
+        static List<Vector2> Densify(List<Vector2> line)
+        {
+            var dense = new List<Vector2> { line[0] };
+            for (int i = 1; i < line.Count; i++)
+            {
+                int parts = Mathf.Max(1, Mathf.CeilToInt((line[i] - line[i - 1]).magnitude / Sample - 0.01f));
+                for (int k = 1; k <= parts; k++) dense.Add(Vector2.Lerp(line[i - 1], line[i], k / (float)parts));
+            }
+            return dense;
+        }
+
+        /// <summary>A ribbon from a centreline: resampled about every <see cref="Sample"/> (closer on a bend), a mitred normal per point.</summary>
         static Ribbon Make(List<Vector2> line)
         {
             var pts = new List<Vector2> { line[0] };
@@ -276,7 +446,8 @@ namespace AquariumCiv.View
             for (int i = 1; i < line.Count; i++)
             {
                 since += (line[i] - line[i - 1]).magnitude;
-                if (since >= Sample || i == line.Count - 1)
+                bool bend = i + 1 < line.Count && Vector2.Dot((line[i] - line[i - 1]).normalized, (line[i + 1] - line[i]).normalized) < 0.995f;
+                if (since >= Sample * 0.9f || i == line.Count - 1 || (bend && since >= Sample * 0.4f))
                 {
                     if ((line[i] - pts[pts.Count - 1]).sqrMagnitude < 1e-6f) continue;
                     pts.Add(line[i]); since = 0f;
@@ -301,77 +472,95 @@ namespace AquariumCiv.View
             return r;
         }
 
-        /// <summary>Builds one ribbon: the base (left, middle and right on the ground at every sample), the kerbs down both sides (and across
-        /// an open end), the stones. Returns the triangles added.</summary>
+        /// <summary>Which drawn square (not a solid one) a point of the road lies in, or null.</summary>
+        static ClearingData SquareAt(Ribbon r, Vector2 q)
+        {
+            foreach (var g in r.over) if (!g.solid && g.c.Edge(q) < 0f) return g.c;
+            return null;
+        }
+
+        /// <summary>The square a cross-section of the road has reached (either kerb or its middle inside it), or null.</summary>
+        static ClearingData Entered(Ribbon r, float along) =>
+            SquareAt(r, r.At(along, 0f)) ?? SquareAt(r, r.At(along, r.hw)) ?? SquareAt(r, r.At(along, -r.hw));
+
+        /// <summary>Builds one ribbon: the base (left, middle and right on the ground at every cross-section, its stones painted by the
+        /// shader: the road's own grid, a square's once inside one, a thin threshold between), the kerbs down both sides (and across an open
+        /// end), the junction patches on it. Returns the triangles added.</summary>
         public static int Build(MeshBuilder mb, Ribbon r, Func<float, float, float> ground, Color stone, Color grout, Color light)
         {
             var keep = mb.M; mb.M = Matrix4x4.identity;
             int t0 = mb.TriangleCount;
-            int n = r.p.Length;
             float hw = r.hw, lift = r.lift;
             Vector3 W(Vector2 q, float y) => new(q.x, ground(q.x, q.y) + y + lift, q.y);
             var down = Vector3.down * 10f;
-            var L = new Vector3[n]; var C = new Vector3[n]; var R = new Vector3[n];
-            for (int i = 0; i < n; i++)
-            {
-                L[i] = W(r.p[i] + r.n[i] * hw, Paving.BaseLift); C[i] = W(r.p[i], Paving.BaseLift); R[i] = W(r.p[i] - r.n[i] * hw, Paving.BaseLift);
-            }
-            for (int i = 0; i + 1 < n; i++)
-            {
-                mb.QuadOut(L[i], C[i], C[i + 1], L[i + 1], C[i] + down, grout);
-                mb.QuadOut(C[i], R[i], R[i + 1], C[i + 1], C[i] + down, grout);
-                // the kerbs: straight down into the ground from each side
-                var mid = (C[i] + C[i + 1]) * 0.5f;
-                mb.QuadOut(L[i], L[i + 1], L[i + 1] + Vector3.down * Skirt, L[i] + Vector3.down * Skirt, mid, grout);
-                mb.QuadOut(R[i], R[i + 1], R[i + 1] + Vector3.down * Skirt, R[i] + Vector3.down * Skirt, mid, grout);
-            }
-            if (r.kerbStart) mb.QuadOut(L[0], R[0], R[0] + Vector3.down * Skirt, L[0] + Vector3.down * Skirt, C[1], grout);
-            if (r.kerbEnd) mb.QuadOut(L[n - 1], R[n - 1], R[n - 1] + Vector3.down * Skirt, L[n - 1] + Vector3.down * Skirt, C[n - 2], grout);
+            var kerb = Color.Lerp(stone, grout, 0.5f);
 
-            // the stones: rows along the road, as many across as fit (every other row offset half a stone, halves at the sides); each
-            // cut a grout's width short of an earlier road over it, of a square's stones, and of the ribbon's ends
-            float half = Gap * 0.5f, len = r.Length;
-            bool Ok(float s, float t)
+            // the cross-sections: the samples, and every place the road enters or leaves a square (found to a few mm)
+            var at = new List<float>(r.s);
+            if (r.over.Count > 0)
             {
-                if (s < half || s > len - half) return false;
-                var q = r.At(s, t);
-                foreach (var g in r.over) if (g.Covered(q, half)) return false;
-                foreach (var o in r.under) if (o.Covers(q, half)) return false;
-                return true;
-            }
-            bool Cut(float t, float paved, float not, out float v)
-            {
-                float lo = paved, hi = not;
-                for (int i = 0; i < 8; i++) { float m = (lo + hi) * 0.5f; if (Ok(m, t)) lo = m; else hi = m; }
-                v = lo;
-                return true;
-            }
-            bool Span(float t, float sa, float sb, out float a, out float b)
-            {
-                a = sa; b = sb;
-                bool oa = Ok(sa, t), ob = Ok(sb, t);
-                if (oa && ob) return true;
-                if (!oa && !ob) return Ok((sa + sb) * 0.5f, t) && Cut(t, (sa + sb) * 0.5f, sa, out a) && Cut(t, (sa + sb) * 0.5f, sb, out b) && b - a > 0.012f;
-                if (!oa) Cut(t, sb, sa, out a);
-                if (!ob) Cut(t, a, sb, out b);
-                return b - a > 0.012f;
-            }
-            int across = Mathf.Max(2, Mathf.RoundToInt(2f * hw / StoneW));
-            float sw = (2f * hw - Gap) / across, u0 = -hw + half;
-            int rowsN = Mathf.CeilToInt(len / StoneD);
-            for (int j = 0; j < rowsN; j++)
-            {
-                float sa = j * StoneD + half, sb = (j + 1) * StoneD - half;
-                float off = (j & 1) == 0 ? 0f : sw * 0.5f;
-                for (int i = -1; i < across; i++)
+                for (int i = 0; i + 1 < r.s.Length; i++)
                 {
-                    float ua = Mathf.Max(u0, u0 + i * sw + off) + half, ub = Mathf.Min(u0 + across * sw, u0 + (i + 1) * sw + off) - half;
-                    if (ub - ua < sw * 0.3f) continue;
-                    if (!Span(ua, sa, sb, out float a0, out float b0) || !Span(ub, sa, sb, out float a1, out float b1)) continue;
-                    float h = Land.Hash3(i * 31 + 7, j, 863);
-                    var col = Color.Lerp(stone, light, h * 0.55f);
-                    Vector3 p0 = W(r.At(a0, ua), Paving.Top), p1 = W(r.At(a1, ub), Paving.Top), p2 = W(r.At(b1, ub), Paving.Top), p3 = W(r.At(b0, ua), Paving.Top);
-                    mb.QuadOut(p0, p1, p2, p3, (p0 + p2) * 0.5f + down, col);
+                    ClearingData a = Entered(r, r.s[i]), b = Entered(r, r.s[i + 1]);
+                    if (a == b) continue;
+                    float lo = r.s[i], hi = r.s[i + 1];
+                    for (int k = 0; k < 9; k++) { float m = (lo + hi) * 0.5f; if (Entered(r, m) == a) lo = m; else hi = m; }
+                    at.Add((lo + hi) * 0.5f);
+                }
+                at.Sort();
+            }
+            var inSq = new List<ClearingData>(at.Count);
+            for (int i = 0; i + 1 < at.Count; i++) inSq.Add(r.over.Count > 0 ? Entered(r, (at[i] + at[i + 1]) * 0.5f) : null);
+
+            for (int i = 0; i + 1 < at.Count; i++)
+            {
+                float sa = at[i], sb = at[i + 1];
+                if (sb - sa < 1e-5f) continue;
+                var sq = inSq[i];
+                Vector2 G(float along, float t) => sq != null ? Paving.Grid(sq, r.At(along, t)) : r.Grid(along, t);
+                Vector3 L0 = W(r.At(sa, hw), Paving.Top), C0 = W(r.At(sa, 0f), Paving.Top), R0 = W(r.At(sa, -hw), Paving.Top);
+                Vector3 L1 = W(r.At(sb, hw), Paving.Top), C1 = W(r.At(sb, 0f), Paving.Top), R1 = W(r.At(sb, -hw), Paving.Top);
+                var inside = (C0 + C1) * 0.5f + down;
+                mb.TriPave(L0, C0, C1, G(sa, hw), G(sa, 0f), G(sb, 0f), inside, stone);
+                mb.TriPave(L0, C1, L1, G(sa, hw), G(sb, 0f), G(sb, hw), inside, stone);
+                mb.TriPave(C0, R0, R1, G(sa, 0f), G(sa, -hw), G(sb, -hw), inside, stone);
+                mb.TriPave(C0, R1, C1, G(sa, 0f), G(sb, -hw), G(sb, 0f), inside, stone);
+                // the kerbs: straight down into the ground from each side
+                var mid = (C0 + C1) * 0.5f;
+                mb.QuadOut(L0, L1, L1 + Vector3.down * Skirt, L0 + Vector3.down * Skirt, mid, kerb);
+                mb.QuadOut(R0, R1, R1 + Vector3.down * Skirt, R0 + Vector3.down * Skirt, mid, kerb);
+                // the threshold where the road's stones meet a square's: a thin line of kerb stone across the road, a hair proud
+                if (i + 1 < inSq.Count && inSq[i + 1] != sq)
+                {
+                    float h0 = Mathf.Max(0f, sb - Threshold * 0.5f), h1 = Mathf.Min(r.Length, sb + Threshold * 0.5f), y = Paving.Top + 0.0006f;
+                    Vector3 a0 = W(r.At(h0, hw), y), b0 = W(r.At(h0, -hw), y), a1 = W(r.At(h1, hw), y), b1 = W(r.At(h1, -hw), y);
+                    mb.QuadOut(a0, b0, b1, a1, (a0 + b1) * 0.5f + down, kerb);
+                }
+            }
+            int n = r.p.Length;
+            foreach (int e in new[] { 0, n - 1 })
+            {
+                if (e == 0 ? !r.kerbStart : !r.kerbEnd) continue;
+                Vector3 l = W(r.p[e] + r.n[e] * hw, Paving.Top), rr = W(r.p[e] - r.n[e] * hw, Paving.Top);
+                mb.QuadOut(l, rr, rr + Vector3.down * Skirt, l + Vector3.down * Skirt, W(r.p[e == 0 ? 1 : n - 2], 0f), kerb);
+            }
+
+            // the junction patches: in the stones of the road this one ends on, at its height and a hair over it
+            foreach (var pt in r.patches)
+            {
+                var o = pt.on;
+                var poly = pt.poly;
+                if (poly == null || poly.Length < 3) continue;
+                var mid = Vector2.zero;
+                foreach (var q in poly) mid += q;
+                mid /= poly.Length;
+                float y = Paving.Top + o.lift - lift + 0.0003f;
+                Vector2 G(Vector2 q) { o.Project(q, out float al, out float t); return o.Grid(al, t); }
+                var cm = W(mid, y);
+                for (int k = 0; k < poly.Length; k++)
+                {
+                    Vector2 qa = poly[k], qb = poly[(k + 1) % poly.Length];
+                    mb.TriPave(cm, W(qa, y), W(qb, y), G(mid), G(qa), G(qb), cm + down, stone);
                 }
             }
             mb.M = keep;

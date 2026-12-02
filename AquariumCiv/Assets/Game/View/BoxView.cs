@@ -696,6 +696,35 @@ namespace AquariumCiv.View
 
         readonly int[] roadTris = new int[4];
 
+        /// <summary>#861 tweak: the buildings a paved road stops at (their lots, a few cm in from the edge [est]).</summary>
+        static readonly HashSet<PieceKind> RoadStops = new()
+        {
+            PieceKind.Home, PieceKind.Granary, PieceKind.Windmill, PieceKind.Lumbermill, PieceKind.Market, PieceKind.Tavern, PieceKind.Church,
+            PieceKind.Watermill, PieceKind.Smithy, PieceKind.Dyer, PieceKind.Shop, PieceKind.Workshop, PieceKind.Guildhall, PieceKind.Barn,
+            PieceKind.Kiln, PieceKind.Bakery,
+        };
+
+        System.Func<Vector2, bool> UnderBuilding()
+        {
+            var lots = new List<(Vector2 c, Vector2 a, Vector2 f, float hw, float hd)>();
+            foreach (var p in layout.pieces)
+            {
+                if (!RoadStops.Contains(p.kind) || p.grow < 0.5f) continue;
+                float r = p.yaw * Mathf.Deg2Rad;
+                lots.Add((p.Pos, new Vector2(Mathf.Cos(r), -Mathf.Sin(r)), new Vector2(Mathf.Sin(r), Mathf.Cos(r)), p.w * 0.5f - 0.03f, p.d * 0.5f - 0.03f));
+            }
+            if (lots.Count == 0) return null;
+            return q =>
+            {
+                foreach (var l in lots)
+                {
+                    var d = q - l.c;
+                    if (Mathf.Abs(Vector2.Dot(d, l.a)) < l.hw && Mathf.Abs(Vector2.Dot(d, l.f)) < l.hd) return true;
+                }
+                return false;
+            };
+        }
+
         static Rect FieldBox(FieldData f)
         {
             if (f.polygon == null || f.polygon.Length == 0) return Rect.zero;
@@ -906,7 +935,8 @@ namespace AquariumCiv.View
                 for (int i = 0; i + 1 < cn.Length; i++) Stamp(canalField, cn[i], cn[i + 1], CanalRange);
             }
             // #861 step 3: the town's roads as paved ribbons (stopping over a dug channel: the bridge carries the way)
-            ribbons = layout.townPaving ? PavedRoads.Ribbons(layout.paths, layout.pavings, q => CanalDist(q.x, q.y) < 0.1f) : new List<PavedRoads.Ribbon>();
+            // #861 tweak: a road stops at a building's lot (the sim's road data untouched)
+            ribbons = layout.townPaving ? PavedRoads.Ribbons(layout.paths, layout.pavings, q => CanalDist(q.x, q.y) < 0.1f, UnderBuilding()) : new List<PavedRoads.Ribbon>();
             if (ribbons.Count == 0) pavedField = null;
             else
             {

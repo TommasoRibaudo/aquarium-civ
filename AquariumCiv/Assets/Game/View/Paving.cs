@@ -22,7 +22,7 @@ namespace AquariumCiv.View
     {
         /// <summary>The grout's and the stones' height over the ground; people stand on <see cref="Top"/>.</summary>
         public const float BaseLift = 0.01f, Top = 0.015f;
-        const float Skirt = 0.025f, StoneD = 0.075f, StoneW = 0.1f, Gap = 0.009f, CornerSegs = 5, Rings = 5;
+        const float Skirt = 0.025f, CornerSegs = 5, Rings = 5;
 
         /// <summary>#861 step 1: the worn ring outside a square's kerb (BoxView blends the ground toward worn earth over it) and how far apart
         /// its loose stones lie along the edge [est]; step 2a: wider, its stones closer and mostly near the kerb.</summary>
@@ -66,87 +66,61 @@ namespace AquariumCiv.View
             a = new(Mathf.Cos(r), -Mathf.Sin(r)); f = new(-Mathf.Sin(r), -Mathf.Cos(r));
         }
 
-        /// <summary>Builds the slab. <paramref name="earth"/>: a town centre's plaza floor colour (default: the grout's).</summary>
+        /// <summary>#861 tweak (owner, after the roads renders): a stone's size, about a third of a house door across [est]. The stones are
+        /// drawn by the Stylized shader from each face's stone-grid coordinates (<see cref="MeshBuilder.TriPave"/>), not built.</summary>
+        public const float StoneW = 0.042f, StoneD = 0.032f;
+
+        /// <summary>A world point's place on the slab's stone grid (in stones: x across, y along its rows' direction), centred on the slab.</summary>
+        public static Vector2 Grid(ClearingData c, Vector2 p)
+        {
+            Frame(c, out var a, out var f);
+            var d = p - c.centre;
+            return new Vector2(Vector2.Dot(d, a) / StoneW, Vector2.Dot(d, f) / StoneD);
+        }
+
+        /// <summary>Builds the slab. <paramref name="earth"/>: a town centre's plaza floor colour (default: the grout's).
+        /// #861 tweak: a stone slab's top is its base, at <see cref="Top"/>, its stones painted on by the shader (<paramref name="stone"/>
+        /// the vertex colour); packed earth stays at <see cref="BaseLift"/> in <paramref name="grout"/>.</summary>
         public static void Build(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color grout, Color light, Color? earth = null)
         {
             if (!Drawn(c)) return;
             var keep = mb.M; mb.M = Matrix4x4.identity;
+            if (c.Fielded) { FieldSlab(mb, c, ground, stone, grout, earth ?? grout); mb.M = keep; return; }
             Frame(c, out var a, out var f);
+            bool paved = c.kind != ClearingKind.Dirt;
+            float baseLift = paved ? Top : BaseLift;
             Vector2 Wxz(float u, float v) => new(c.centre.x + a.x * u + f.x * v, c.centre.y + a.y * u + f.y * v);
             Vector3 W(float u, float v, float lift)
             {
                 var p = Wxz(u, v);
                 return new Vector3(p.x, ground(p.x, p.y) + lift + c.lift, p.y);
             }
+            Vector2 G(Vector2 o) => new(o.x / StoneW, o.y / StoneD);
             var down = Vector3.down * 10f;
-            float hw = 0f, hd = 0f;
-
-            if (c.Fielded)
+            var outline = Outline(c);
+            int n = outline.Count;
+            // the base: rings of the outline scaled in, each vertex on the ground
+            Vector3 centre = W(0f, 0f, baseLift);
+            void Face(Vector2 o0, Vector2 o1, Vector2 o2)
             {
-                FieldSlab(mb, c, ground, grout, earth ?? grout);
-                hw = hd = c.radius;
+                Vector3 p0 = W(o0.x, o0.y, baseLift), p1 = W(o1.x, o1.y, baseLift), p2 = W(o2.x, o2.y, baseLift);
+                if (paved) mb.TriPave(p0, p1, p2, G(o0), G(o1), G(o2), centre + down, stone);
+                else mb.TriOut(p0, p1, p2, centre + down, grout);
             }
-            else
+            for (int i = 0; i < n; i++)
             {
-                var outline = Outline(c);
-                int n = outline.Count;
-                // the base: rings of the outline scaled in, each vertex on the ground
-                Vector3 centre = W(0f, 0f, BaseLift);
-                for (int i = 0; i < n; i++)
+                Vector2 o0 = outline[i], o1 = outline[(i + 1) % n];
+                Face(Vector2.zero, o0 / Rings, o1 / Rings);
+                for (int ring = 1; ring < Rings; ring++)
                 {
-                    Vector2 o0 = outline[i], o1 = outline[(i + 1) % n];
-                    Vector3 In(Vector2 o, int ring) { float s = ring / (float)Rings; return W(o.x * s, o.y * s, BaseLift); }
-                    mb.TriOut(centre, In(o0, 1), In(o1, 1), centre + down, grout);
-                    for (int ring = 1; ring < Rings; ring++)
-                        mb.QuadOut(In(o0, ring), In(o0, ring + 1), In(o1, ring + 1), In(o1, ring), centre + down, grout);
-                    // the kerb: straight down into the ground from the edge
-                    Vector3 e0 = W(o0.x, o0.y, BaseLift), e1 = W(o1.x, o1.y, BaseLift);
-                    var mid = (e0 + e1) * 0.5f; var inward = centre - mid; inward.y = 0f;
-                    mb.QuadOut(e0, e1, e1 + Vector3.down * Skirt, e0 + Vector3.down * Skirt, mid + inward.normalized * 0.05f, grout);
+                    float s0 = ring / (float)Rings, s1 = (ring + 1) / (float)Rings;
+                    Face(o0 * s0, o0 * s1, o1 * s1);
+                    Face(o0 * s0, o1 * s1, o1 * s0);
                 }
-                foreach (var o in outline) { hw = Mathf.Max(hw, Mathf.Abs(o.x)); hd = Mathf.Max(hd, Mathf.Abs(o.y)); }
-            }
-
-            // the stones (none on packed earth): rows across the square, every other row offset half a stone; only whole stones inside the outline
-            if (c.kind != ClearingKind.Dirt)
-            {
-                bool Inside(float u, float v)
-                {
-                    var p = Wxz(u, v);
-                    if (c.holeR > 0f && (p - c.hole).sqrMagnitude < c.holeR * c.holeR) return false;
-                    return c.Edge(p) < -Gap;
-                }
-                int rows = Mathf.FloorToInt(2f * hd / StoneD);
-                float v0 = -rows * StoneD * 0.5f;
-                for (int j = 0; j < rows; j++)
-                {
-                    float va = v0 + j * StoneD + Gap * 0.5f, vb = v0 + (j + 1) * StoneD - Gap * 0.5f;
-                    float off = (j & 1) == 0 ? 0f : StoneW * 0.5f;
-                    for (float u = -hw - StoneW + off; u < hw; u += StoneW)
-                    for (int part = 0; part < 3; part++)
-                    {
-                        // the whole stone; in a town centre, where it doesn't fit (a narrow stretch, the edge), either half of it
-                        if (part > 0 && !c.Fielded) break;
-                        float ua = u + (part == 2 ? StoneW * 0.5f : 0f) + Gap * 0.5f, ub = u + (part == 1 ? StoneW * 0.5f : StoneW) - Gap * 0.5f;
-                        if (!Inside(ua, va) || !Inside(ub, va) || !Inside(ub, vb) || !Inside(ua, vb)) continue;
-                        if (part == 0) part = 3; // the whole stone laid: no halves
-                        float h = Land.Hash3(Mathf.RoundToInt(u * 100f) + (part == 2 ? 5 : 0), j, 861);
-                        var col = Color.Lerp(stone, light, h * 0.55f);
-                        if (c.insets != null && c.insets.Count > 0)
-                        {
-                            // step 2b: the stones thin out toward the plaza's earth floor, the last ones dusted with its earth (no kerb between)
-                            float d = InsetEdge(c, Wxz((ua + ub) * 0.5f, (va + vb) * 0.5f));
-                            if (d < Soft)
-                            {
-                                float t = Mathf.Clamp01(d / Soft), keepIt = Land.Hash3(Mathf.RoundToInt(u * 100f), j, 8631);
-                                if (d < 0.012f || keepIt > t * 1.15f) continue;
-                                col = Color.Lerp(col, earth ?? grout, (1f - t) * 0.45f);
-                            }
-                        }
-                        Vector3 p0 = W(ua, va, Top), p1 = W(ub, va, Top), p2 = W(ub, vb, Top), p3 = W(ua, vb, Top);
-                        mb.QuadOut(p0, p1, p2, p3, (p0 + p2) * 0.5f + down, col);
-                    }
-                }
+                // the kerb: straight down into the ground from the edge
+                Vector3 e0 = W(o0.x, o0.y, baseLift), e1 = W(o1.x, o1.y, baseLift);
+                var mid = (e0 + e1) * 0.5f; var inward = centre - mid; inward.y = 0f;
+                mb.QuadOut(e0, e1, e1 + Vector3.down * Skirt, e0 + Vector3.down * Skirt, mid + inward.normalized * 0.05f, paved ? Color.Lerp(stone, grout, 0.5f) : grout);
             }
             mb.M = keep;
         }
@@ -197,14 +171,15 @@ namespace AquariumCiv.View
 
         /// <summary>#861 step 2b: a town centre's base and kerb: the paved part of every grid cell, fanned (marching squares: convex pieces), each
         /// vertex on the ground, the plaza's floor painted earth with a soft edge; the kerb down from every edge stretch.</summary>
-        static void FieldSlab(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color grout, Color earth)
+        static void FieldSlab(MeshBuilder mb, ClearingData c, Func<float, float, float> ground, Color stone, Color grout, Color earth)
         {
             FieldGrid(c, out var o, out int mx, out int mz, out var val);
-            Vector3 P(Vector2 p) => new(p.x, ground(p.x, p.y) + BaseLift + c.lift, p.y);
+            bool insets = c.insets != null && c.insets.Count > 0;
+            // #861 tweak: the stones' top; the plaza's earth floor a little lower (the stones stand proud of it)
+            Vector3 P(Vector2 p) => new(p.x, ground(p.x, p.y) + (insets && InsetEdge(c, p) < 0f ? BaseLift : Top) + c.lift, p.y);
             var poly = new List<Vector2>(8);
             var onEdge = new List<bool>(8);
             var down = Vector3.down * 10f;
-            bool insets = c.insets != null && c.insets.Count > 0;
             for (int j = 0; j < mz; j++)
                 for (int i = 0; i < mx; i++)
                 {
@@ -214,14 +189,20 @@ namespace AquariumCiv.View
                     var mid = Vector2.zero;
                     foreach (var q in poly) mid += q;
                     mid /= n;
-                    var col = grout;
+                    var col = stone;
+                    bool bare = false;
                     if (insets)
                     {
+                        // the stones thin out into the plaza's earth floor: dusted with its earth, then bare earth (no kerb between)
                         float d = InsetEdge(c, mid) + 0.025f * (Land.Hash3(i, j, 8632) - 0.5f);
-                        if (d < Soft * 0.5f) col = Color.Lerp(earth, grout, Mathf.Clamp01(d / (Soft * 0.5f)) * 0.7f);
+                        if (d < Soft) col = Color.Lerp(earth, stone, Mathf.Clamp01(d / Soft) * 0.8f + 0.2f);
+                        bare = d < 0.012f;
+                        if (bare) col = earth;
                     }
                     var p0 = P(poly[0]);
-                    for (int k = 1; k + 1 < n; k++) mb.TriOut(p0, P(poly[k]), P(poly[k + 1]), P(mid) + down, col);
+                    for (int k = 1; k + 1 < n; k++)
+                        if (bare) mb.TriOut(p0, P(poly[k]), P(poly[k + 1]), P(mid) + down, col);
+                        else mb.TriPave(p0, P(poly[k]), P(poly[k + 1]), Grid(c, poly[0]), Grid(c, poly[k]), Grid(c, poly[k + 1]), P(mid) + down, col);
                     // the kerb: from each stretch of the edge through this cell, straight down into the ground
                     var inside = P(mid);
                     for (int k = 0; k < n; k++)
@@ -230,7 +211,7 @@ namespace AquariumCiv.View
                         Vector3 e0 = P(poly[k]), e1 = P(poly[(k + 1) % n]);
                         var m = (e0 + e1) * 0.5f; var inward = inside - m; inward.y = 0f;
                         if (inward.sqrMagnitude < 1e-10f) continue;
-                        mb.QuadOut(e0, e1, e1 + Vector3.down * Skirt, e0 + Vector3.down * Skirt, m + inward.normalized * 0.05f, grout);
+                        mb.QuadOut(e0, e1, e1 + Vector3.down * Skirt, e0 + Vector3.down * Skirt, m + inward.normalized * 0.05f, Color.Lerp(stone, grout, 0.5f));
                     }
                 }
         }

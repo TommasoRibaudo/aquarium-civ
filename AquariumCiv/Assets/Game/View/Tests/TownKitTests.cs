@@ -39,7 +39,7 @@ namespace AquariumCiv.View.Tests
             Assert.Greater(ribbons.Count, 0);
             foreach (var p in roads)
                 foreach (var q in p.points)
-                    Assert.IsTrue(ribbons.Any(r => r.Dist(q) < 0.02f), $"the road's point {q} lies on a ribbon");
+                    Assert.IsTrue(ribbons.Any(r => r.Dist(q) < r.hw), $"the road's point {q} lies on a ribbon (its bends rounded)");
             Assert.IsTrue(ribbons.All(r => r.lift < 0f), "the roads lie a hair under the squares (they meet the squares' stones, no doubled kerb)");
             float Ground(float x, float z) => 1f + 0.1f * x + 0.03f * Mathf.Sin(7f * z);
             var mb = new MeshBuilder();
@@ -49,6 +49,21 @@ namespace AquariumCiv.View.Tests
             Debug.Log($"[#861 step 3] town roads: {roads.Count} runs, {ribbons.Count} ribbons, {length:0.0} u, {tris} triangles");
             Assert.Less(tris, 160f * length + 200f, "cheap: about 13 triangles per 0.1 u of road");
             Assert.Less(tris, 9000, "a grown town's roads stay within a few thousand triangles");
+            Assert.Greater(mb.lamps.Count(l => l.x > MeshBuilder.PaveFlag * 0.5f), 0, "the roads' stones are painted by the shader (stone-grid UVs)");
+
+            // #861 tweak: clipped round the buildings' lots, with no stub left under one
+            bool InLot(PieceData p, Vector2 q, float pad)
+            {
+                float a = p.yaw * Mathf.Deg2Rad;
+                var d = q - p.Pos;
+                return Mathf.Abs(Vector2.Dot(d, new Vector2(Mathf.Cos(a), -Mathf.Sin(a)))) < p.w * 0.5f - pad
+                    && Mathf.Abs(Vector2.Dot(d, new Vector2(Mathf.Sin(a), Mathf.Cos(a)))) < p.d * 0.5f - pad;
+            }
+            var homes = L.pieces.Where(p => p.kind == PieceKind.Home).ToList();
+            var clipped = PavedRoads.Ribbons(L.paths, L.pavings, null, q => homes.Any(p => InLot(p, q, 0.03f)));
+            foreach (var r in clipped)
+                foreach (var q in r.p)
+                    Assert.IsFalse(homes.Any(p => InLot(p, q, 0.035f)), $"no paved road under a house ({q})");
 
             // the same town's roads, the settlement's era set back: earth, none paved
             sim.State.era = Era.Village;
@@ -75,16 +90,17 @@ namespace AquariumCiv.View.Tests
             Paving.Build(mb, c, Ground, Color.grey, Color.black, Color.white);
             var mesh = mb.ToMesh("Paving");
             Assert.Less(mesh.triangles.Length / 3, 700, "a few hundred triangles");
-            int stones = 0;
             foreach (var v in mesh.vertices)
             {
                 float over = v.y - Ground(v.x, v.z);
                 Assert.Greater(over, -0.03f, "never sunk further than its kerb");
                 Assert.Less(over, Paving.Top + 0.003f, "never floats");
                 Assert.Less(c.Edge(new Vector2(v.x, v.z)), 0.002f, "inside its outline");
-                if (over > Paving.BaseLift + 0.002f) stones++;
             }
-            Assert.Greater(stones, 4 * 40, "the stones are laid");
+            // #861 tweak: the stones are painted by the shader from the faces' stone-grid UVs (MeshBuilder.TriPave), about 13 x 14 of them
+            var grid = mb.lamps.Where(l => l.x > MeshBuilder.PaveFlag * 0.5f).ToList();
+            Assert.Greater(grid.Count, 3 * 40, "the paved faces carry the stone grid");
+            Assert.Greater(grid.Max(l => l.x) - grid.Min(l => l.x), 0.8f * 2f * 0.55f / Paving.StoneW, "the grid spans the square in stones");
             Object.DestroyImmediate(mesh);
         }
 

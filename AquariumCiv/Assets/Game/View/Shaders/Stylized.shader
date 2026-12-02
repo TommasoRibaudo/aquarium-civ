@@ -1,7 +1,7 @@
 // The box's master material (ported from the style-kit spike, docs/design/spikes/style-kit.md; research 07 §4.1).
 // One shader for every solid thing in the box.
 // Albedo = vertex colour (the palette lives in the meshes), vertex alpha = baked AO, UV0.x = wind sway, UV0.y = emission,
-// UV1 = (lamp flag, lamp phase): lamps (windows, lanterns) light with the global _AC_LampLevel (0 = day, 1 = night,
+// UV1 = (lamp flag, lamp phase) (1000 + x, y: a paved face's stone grid, #861): lamps (windows, lanterns) light with the global _AC_LampLevel (0 = day, 1 = night,
 // set by NightLamps), each at its own moment in the dusk, flickering as it comes on and, rarely, once it is on.
 // Lighting: wrapped diffuse into a soft two-band ramp, shadows tinted cool instead of black, ambient from SH, a height
 // gradient (cooler low, warmer high) to fake bounce light, and a faint rim. No textures, no specular: cheap on phones.
@@ -89,7 +89,7 @@ Shader "AquariumCiv/View/Stylized"
         half3 SeasonColour(half3 c, float3 p, float3 nWS, float sway, float2 lamp)
         {
             half tot = (half)(_AC_Season.x + _AC_Season.y + _AC_Season.z + _AC_Season.w);
-            if (tot < 0.01 || lamp.x > 0.5) return c; // no season set, or a lamp / flame / frame part
+            if (tot < 0.01 || (lamp.x > 0.5 && lamp.x < 500.0)) return c; // no season set, or a lamp / flame / frame part (paving: 1000 up)
             half land = _SeasonSnow;
             half l = dot(c, half3(0.30, 0.59, 0.11));
             half foliage = (sway > 0.01 || land > 0.5) ? saturate((c.g / max(c.r, 0.02) - 0.9) * 3.0) * step(c.b * 1.15, c.g) : 0;
@@ -214,7 +214,7 @@ Shader "AquariumCiv/View/Stylized"
 
         float3 Displace(float3 positionWS, float swayWeight, float2 lamp)
         {
-            if (lamp.x > 1.5)
+            if (lamp.x > 1.5 && lamp.x < 500.0) // a flame (1000 up: a paved face, MeshBuilder.TriPave)
             {
                 float w = saturate(lamp.x - 2.0);
                 float n = FlameNoise(lamp.y);
@@ -230,6 +230,25 @@ Shader "AquariumCiv/View/Stylized"
                 if (_AC_HideCount > 0.5) positionWS = HideNear(positionWS);
             }
             return Shake(Sway(positionWS, swayWeight), swayWeight);
+        }
+
+        // #861 tweak: paving's stones (MeshBuilder.TriPave): UV1 = (1000 + across, along) in stones; rows along, every other row offset
+        // half a stone; a thin grout joint, each stone a shade of its own, a soft bevel. Where a stone is under about two pixels the pattern
+        // fades to its average (no shimmer on a phone). The vertex colour is the stone's.
+        half3 PaveStones(half3 c, float2 g)
+        {
+            float row = floor(g.y);
+            float u = g.x + 0.5 * fmod(abs(row), 2.0);
+            float2 f = float2(frac(u), frac(g.y));
+            float2 w = fwidth(float2(u, g.y));
+            float2 e = min(f, 1.0 - f);                          // to the nearest joint, in stones
+            float2 jw = float2(0.05, 0.065);                     // half a joint [est]: about 4 mm either way
+            float2 m = smoothstep(jw - w * 0.75, jw + w * 0.75, e); // 0 in the joint, 1 on the stone
+            half h = (half)Hash21(float2(floor(u), row) + 17.0);
+            half3 sc = c * (0.9 + 0.2 * h) * (0.93 + 0.07 * saturate(min(e.x, e.y) * 3.0));
+            half3 r = lerp(c * 0.62, sc, (half)(m.x * m.y));
+            half fade = saturate(1.6 - max(w.x, w.y) * 3.0);
+            return lerp(c * 0.89, r, fade);
         }
         ENDHLSL
 
@@ -257,6 +276,7 @@ Shader "AquariumCiv/View/Stylized"
                 half4 color : COLOR;
                 float4 uv : TEXCOORD2; // x sway, y emission, z lamp on, w frame opacity
                 half2 fog : TEXCOORD3; // x fog, y lamp light
+                float3 pave : TEXCOORD4; // #861 tweak: xy the stone grid, z 1 on a paved face
             };
 
             Varyings vert(Attributes v)
@@ -272,6 +292,7 @@ Shader "AquariumCiv/View/Stylized"
                 // wet/snow overlays of the ground behind it (a pale band down the gone corner post when zoomed in)
                 if (opacity < 0.01) o.positionCS = float4(0, 0, 0, 1);
                 o.uv = float4(v.uv, LampOn(v.lamp), opacity);
+                o.pave = v.lamp.x > 500.0 ? float3(v.lamp.x - 1000.0, v.lamp.y, 1.0) : float3(0.0, 0.0, 0.0);
                 o.fog = half2(ComputeFogFactor(o.positionCS.z), LampLight(p, o.normalWS));
                 return o;
             }
@@ -279,6 +300,7 @@ Shader "AquariumCiv/View/Stylized"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 albedo = i.color.rgb;
+                if (i.pave.z > 0.5) albedo = PaveStones(albedo, i.pave.xy);
                 half ao = lerp(1, i.color.a, _AO);
                 float3 n = normalize(i.normalWS);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
