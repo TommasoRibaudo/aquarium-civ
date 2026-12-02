@@ -583,7 +583,7 @@ namespace AquariumCiv.View
                 WolfView.LentId = -1; return;
             }
             var alive = AliveDogs();
-            if (alive.Count == 0 && dogHolder == null && !WolfScenePlaying()) { WolfView.LentId = -1; return; } // nothing to draw: no holder yet
+            if (alive.Count == 0 && dogHolder == null && !WolfScenePlaying() && !PenThingsShown) { WolfView.LentId = -1; return; } // nothing to draw: no holder yet (#446: the pen's torch glows)
             var holder = DogHolder(root);
             float dt = dLast < 0f ? 0f : Mathf.Clamp(time - dLast, 0f, 0.1f); dLast = time;
             var keep = new HashSet<int>();
@@ -710,7 +710,11 @@ namespace AquariumCiv.View
                 else
                 {
                     bool fireTime = night || h >= 19.5f || st == DogStage.Old && h >= 15f || planner.WeatherOn(now.day) is Weather.KeeperRain or Weather.Storm;
-                    if (fireTime && meals.HasFire)
+                    if (night && PenDogBed(d, out var penBed, out var penFace))
+                    {   // #446 (B26, the dogs keep watch): the watch dog sleeps curled outside the duck pen's gate every night
+                        target = penBed; act = QuadAct.Sleep; face = penFace; speed = DogGeo.DogWalk;
+                    }
+                    else if (fireTime && meals.HasFire)
                     {
                         target = FireSpot(idx, st == DogStage.Old ? DogGeo.FireSleep + 0.03f : DogGeo.FireSleep);
                         act = night ? QuadAct.Sleep : QuadAct.Lie; face = target + Rotate(fire - target, 90f); speed = DogGeo.DogWalk;
@@ -999,6 +1003,7 @@ namespace AquariumCiv.View
                 }
             }
             WolfGlows(groundAt); // #442: the torch stake's light at night
+            PenWolfGlows(groundAt); // #446: the pen's torch stake
             if (glPos.Count == 0) { if (glowT != null) glowT.gameObject.SetActive(false); return; }
             var mat = LandBox != null ? LandBox.GlowMaterial : null;
             if (mat == null) return;

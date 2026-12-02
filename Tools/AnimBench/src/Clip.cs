@@ -369,7 +369,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'
+                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;

@@ -377,6 +377,15 @@ namespace AquariumCiv.View
         KillTake,
         /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
         KillLeave,
+        // #446 the wolves at the duck pen (View/Beats/PenWolfScenes.cs, View/CampLife.PenWolves.cs). Appended after #442 / #443's: keep these last.
+        /// <summary>B26 night: two wolves trot once round the duck pen (no people; the ducks huddle).</summary>
+        PenNight,
+        /// <summary>B26 morning: villagers find the paw prints round the pen, crouch to look and point along them.</summary>
+        PenTracks,
+        /// <summary>B26, a thorn fence: villagers lay and weave thorny branches round the pen and drive a torch stake by the gate.</summary>
+        PenThorns,
+        /// <summary>B26, the dogs keep watch (seen once): the dog asleep at the gate wakes, trots out and barks; the wolves turn back.</summary>
+        PenGuard,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

@@ -1,0 +1,365 @@
+{
+ "name": "446-tracks-point",
+ "notes": "#446 B26 morning (PenWolfScenes.Tracks): the wolves circled the duck pen in the night (the ring of stakes, 0.4 u across, gate toward the camera). Three villagers walk to the paw prints 0.2 u outside the fence on their side; the finder kneels over them, a hand out over the prints (PenTrackLook, 2.2 s), stands and points along them round the pen, the body turning with the arm, two jabs at the end: 'all the way round' (PenTrackPoint, 3.2 s), then a nod at the pen; the other two stand by and follow the hand (PenTrackFollow, a slow head shake at the end). The prints and the ducks are drawn in game, not here. Every number [est].",
+ "duration": 9.6,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   -0.15,
+   -0.25
+  ],
+  "span": 1.0
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 9.4,
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "neighbourRadius": 0.6,
+  "reactSeconds": 0.2
+ },
+ "objects": [
+  {
+   "id": "stake0",
+   "kind": "stake",
+   "pos": [
+    0.0551,
+    -0.1923
+   ]
+  },
+  {
+   "id": "stake1",
+   "kind": "stake",
+   "pos": [
+    0.119,
+    -0.1608
+   ]
+  },
+  {
+   "id": "stake2",
+   "kind": "stake",
+   "pos": [
+    0.1677,
+    -0.1089
+   ]
+  },
+  {
+   "id": "stake3",
+   "kind": "stake",
+   "pos": [
+    0.1953,
+    -0.0433
+   ]
+  },
+  {
+   "id": "stake4",
+   "kind": "stake",
+   "pos": [
+    0.1981,
+    0.0278
+   ]
+  },
+  {
+   "id": "stake5",
+   "kind": "stake",
+   "pos": [
+    0.1758,
+    0.0954
+   ]
+  },
+  {
+   "id": "stake6",
+   "kind": "stake",
+   "pos": [
+    0.1312,
+    0.1509
+   ]
+  },
+  {
+   "id": "stake7",
+   "kind": "stake",
+   "pos": [
+    0.07,
+    0.1873
+   ]
+  },
+  {
+   "id": "stake8",
+   "kind": "stake",
+   "pos": [
+    0.0,
+    0.2
+   ]
+  },
+  {
+   "id": "stake9",
+   "kind": "stake",
+   "pos": [
+    -0.07,
+    0.1873
+   ]
+  },
+  {
+   "id": "stake10",
+   "kind": "stake",
+   "pos": [
+    -0.1312,
+    0.1509
+   ]
+  },
+  {
+   "id": "stake11",
+   "kind": "stake",
+   "pos": [
+    -0.1758,
+    0.0954
+   ]
+  },
+  {
+   "id": "stake12",
+   "kind": "stake",
+   "pos": [
+    -0.1981,
+    0.0278
+   ]
+  },
+  {
+   "id": "stake13",
+   "kind": "stake",
+   "pos": [
+    -0.1953,
+    -0.0433
+   ]
+  },
+  {
+   "id": "stake14",
+   "kind": "stake",
+   "pos": [
+    -0.1677,
+    -0.1089
+   ]
+  },
+  {
+   "id": "stake15",
+   "kind": "stake",
+   "pos": [
+    -0.119,
+    -0.1608
+   ]
+  }
+ ],
+ "dolls": [
+  {
+   "id": "finder",
+   "seed": 4461,
+   "face": [
+    -0.24,
+    -0.32
+   ],
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.5,
+     "style": "Walk",
+     "from": [
+      -0.75,
+      -0.85
+     ],
+     "to": [
+      -0.282,
+      -0.376
+     ],
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "to the prints"
+    },
+    {
+     "t": 1.5,
+     "dur": 2.2,
+     "style": "Stand",
+     "pos": [
+      -0.282,
+      -0.376
+     ],
+     "pose": "PenTrackLook",
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "looks at them"
+    },
+    {
+     "t": 3.7,
+     "dur": 3.2,
+     "style": "Stand",
+     "pos": [
+      -0.282,
+      -0.376
+     ],
+     "pose": "PenTrackPoint",
+     "face": [
+      0.0,
+      -0.5
+     ],
+     "label": "points round"
+    },
+    {
+     "t": 6.9,
+     "dur": 2.7,
+     "style": "Stand",
+     "pos": [
+      -0.282,
+      -0.376
+     ],
+     "pose": "Nod",
+     "face": [
+      0,
+      0
+     ],
+     "label": "nods at the pen",
+     "endBeat": true
+    }
+   ]
+  },
+  {
+   "id": "second",
+   "seed": 4462,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.6,
+     "style": "Walk",
+     "from": [
+      -0.45,
+      -0.95
+     ],
+     "to": [
+      -0.234,
+      -0.512
+     ],
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "comes over"
+    },
+    {
+     "t": 1.6,
+     "dur": 2.1,
+     "style": "Stand",
+     "pos": [
+      -0.234,
+      -0.512
+     ],
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "looks down"
+    },
+    {
+     "t": 3.7,
+     "dur": 3.2,
+     "style": "Stand",
+     "pos": [
+      -0.234,
+      -0.512
+     ],
+     "pose": "PenTrackFollow",
+     "face": [
+      0.0,
+      -0.5
+     ],
+     "label": "follows the hand"
+    },
+    {
+     "t": 6.9,
+     "dur": 2.7,
+     "style": "Stand",
+     "pos": [
+      -0.234,
+      -0.512
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "label": "looks at the pen"
+    }
+   ]
+  },
+  {
+   "id": "third",
+   "seed": 4463,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.7,
+     "style": "Walk",
+     "from": [
+      -0.95,
+      -0.55
+     ],
+     "to": [
+      -0.426,
+      -0.368
+     ],
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "comes over"
+    },
+    {
+     "t": 1.7,
+     "dur": 2.0,
+     "style": "Stand",
+     "pos": [
+      -0.426,
+      -0.368
+     ],
+     "face": [
+      -0.24,
+      -0.32
+     ],
+     "label": "looks down"
+    },
+    {
+     "t": 3.7,
+     "dur": 3.2,
+     "style": "Stand",
+     "pos": [
+      -0.426,
+      -0.368
+     ],
+     "pose": "PenTrackFollow",
+     "face": [
+      0.0,
+      -0.5
+     ],
+     "label": "follows the hand"
+    },
+    {
+     "t": 6.9,
+     "dur": 2.7,
+     "style": "Stand",
+     "pos": [
+      -0.426,
+      -0.368
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "label": "looks at the pen"
+    }
+   ]
+  }
+ ]
+}

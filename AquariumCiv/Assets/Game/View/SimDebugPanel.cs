@@ -675,13 +675,19 @@ namespace AquariumCiv.View
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Lost pup now")) last = Done(sim.DebugLostPupNow() ? "a child found a pup" : "a dog came home already");
                 if (GUILayout.Button("Next dog generation")) last = Done($"{sim.DebugNextDogGeneration()} dogs");
-                if (GUILayout.Button("Wolves at the pen now")) last = Done(sim.DebugWolvesAtPenNow() ? "the pack circled the pen" : "no wolves, or it has already");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Ask: thief")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Thief) != null ? "the thief choice is open" : "no theft yet (meat thief now)");
                 if (GUILayout.Button("Ask: kill")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Kill) != null ? "the kill choice is open" : "no fresh kill (wolves' kill now)");
-                if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open" : "no circling, or no grown dog");
                 GUILayout.EndHorizontal();
+                // #446 (B26): the wolves at the duck pen, once: the night, the morning's tracks, the thorn fence or the dogs keep watch
+                GUILayout.Label(CampCheats.PenWolvesStatus());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Wolves at the pen now")) last = Done(CampCheats.PenWolvesNow());
+                if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open (staged at the pen)" : "no circling, or no grown dog, or asked already");
+                if (GUILayout.Button("Pen guard night now")) last = Done(CampCheats.PenGuardNow());
+                GUILayout.EndHorizontal();
+                // end #446
                 // #440 (B20): the pack hunt, the kill behind the bush, the ravens
                 var phv = PackHuntView.Instance;
                 if (phv != null)

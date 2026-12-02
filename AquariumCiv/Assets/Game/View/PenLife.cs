@@ -40,6 +40,11 @@ namespace AquariumCiv.View
         public int DucksShown { get; private set; }
         public int FishShown { get; private set; }
         public bool DucksInside { get; private set; }
+        /// <summary>#446 (B26): how much the pen's ducks huddle in the middle now (0..1), set by CampLife while the wolves are round the pen;
+        /// huddled, they quack (head jabs, each its own beat).</summary>
+        public float Huddle { get; set; }
+        /// <summary>Tests: frames the ducks were drawn huddled (Huddle over a half, inside the pen).</summary>
+        public int HuddleFrames { get; private set; }
 
         SimCore Sim => GameClock.Instance != null ? GameClock.Instance.Sim : null;
 
@@ -172,6 +177,14 @@ namespace AquariumCiv.View
                     float k = Mathf.Clamp01((h - herdGate) / Mathf.Max(0.02f, shut - herdGate) * 1.5f - i * 0.1f);
                     at = Vector2.Lerp(line, inside, k); face = -front; moving = k < 1f;
                 }
+                float hud = DucksInside ? Mathf.Clamp01(Huddle) : 0f;
+                if (hud > 0f)
+                {   // #446: pressed together in the middle, each facing out a little, the line of them wobbling
+                    var tight = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (0.016f + 0.006f * (i % 2));
+                    at = Vector2.Lerp(at, tight, Mathf.SmoothStep(0f, 1f, hud));
+                    face = Vector2.Lerp(face, (tight - centre).sqrMagnitude > 1e-6f ? (tight - centre).normalized : face, hud);
+                    if (hud > 0.5f && i == 0) HuddleFrames++;
+                }
                 var p = OnGround(at);
                 d.root.localPosition = p;
                 float yaw = Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg;
@@ -180,6 +193,7 @@ namespace AquariumCiv.View
                 // the quack: the duck nearest the nest jabs its head twice at the reaching hand (two jabs over the reach), no more
                 float jab = 0f;
                 if (quack && i == 0) { float u = (h - (round.eggAt - LifePlanner.PenEggHours)) / LifePlanner.PenEggHours; jab = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)); }
+                if (hud > 0f) { float c = Mathf.Repeat(Time.time * 1.7f + i * 0.37f, 1f); jab = Mathf.Max(jab, hud * (c < 0.35f ? Mathf.Sin(c / 0.35f * Mathf.PI) : 0f)); } // #446: the quacking jabs
                 d.head.localPosition = PondLife.DuckHeadAt + new Vector3(0f, 0.004f * jab, 0.014f * jab);
                 d.head.localRotation = Quaternion.Euler(-25f * jab, 0f, 0f);
                 DucksShown++;

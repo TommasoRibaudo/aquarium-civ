@@ -67,6 +67,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DeerCampTests.cs" /><!-- #699 -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/WolfPackTests.cs" /><!-- #437 the wolf pack -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/WolfScrapsTests.cs" /><!-- #442/#443 the thief, the scraps, the trail, the kill -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/PenWolvesTests.cs" /><!-- #446 the wolves at the duck pen -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DogLineTests.cs" /><!-- #438 the dog line -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PackHuntTests.cs" /><!-- #440 the pack hunt: the plan, the sight rule, the tent ring -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/WolfContactTests.cs" /><!-- #437 no wolf plan has contact, against the real planner -->
