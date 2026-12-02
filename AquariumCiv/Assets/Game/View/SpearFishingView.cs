@@ -263,7 +263,7 @@ namespace AquariumCiv.View
             foreach (var kv in sv.spearers)
                 if (sv.clock - kv.Value.seen < 0.3f && kv.Value.left > SpearBeats.HitBeat.Duration + FishBeats.EndSeconds + 2f) { sv.wantStrike.Add(kv.Key); n++; }
             if (n > 0) return $"{n} spearing: a strike in 2 s{floor}";
-            if (pv.Planner.DebugSpearNow(pv.Now) < 0) return "no spearing: a camp on a living land with fish placed and water, and a grown-up free";
+            if (pv.Planner.DebugSpearNow(pv.Now) < 0) return "no spearing: " + (string.IsNullOrEmpty(pv.Planner.DebugSpearWhy) ? "a camp on a living land with fish placed and water, and a grown-up free" : pv.Planner.DebugSpearWhy);
             foreach (int k in pv.Planner.DebugFisherKeys) sv.wantStrike.Add(k);
             return $"someone wades in with a spear: a strike on arrival{floor}";
         }

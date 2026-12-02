@@ -281,6 +281,215 @@ namespace AquariumCiv.Sim.Eco
             return false;
         }
 
+        // ------------------------------------------------------------------ B23.a polish-p9 Pass 4: the trailing wolf's own walk
+        /// <summary>Pass 4 (#443, the live check: the nearest hunter at 0.76-0.79 u, the wolf zig-zagging to the bundle and 0.14 u short when
+        /// the hunt ended): the spot it heads for is low-passed over this many seconds (the lawful point on the hunters' way jumps as they
+        /// move); it turns at most <see cref="TrailTurn"/> degrees a second (twice that giving way), speeds up and slows down smoothly, starts
+        /// giving way <see cref="TrailComfort"/> before the trail distance (from where the hunters will be in <see cref="TrailLook"/> s), and
+        /// gives way at up to <see cref="FleeMax"/> u/s (the pole runner runs at ~0.5).</summary>
+        public const float TrailSmooth = 1.2f, TrailTurn = 110f, TrailComfort = 0.4f, TrailLook = 0.9f, TrailAccel = 0.5f, FleeMax = 0.95f;
+        /// <summary>After a hit the wolf waits aside: at least the trail distance plus this from the kill and from the way home (kill to fire).</summary>
+        public const float AsideMargin = 0.35f;
+        /// <summary>It sniffs once this near its spot by the bundle (<see cref="BundleReach"/> from the bundle's middle).</summary>
+        public const float BundleArrive = 0.03f, BundleReach = 0.07f;
+
+        /// <summary>
+        /// Pass 4 (#443): the trailing wolf's walk, pure so SimTests steps it as WolfTrailView does. One <see cref="Step"/> a frame: the aim
+        /// (the lawful trail spot, the spot aside, the bundle) is low-passed; the wolf heads for it at a turn rate it cannot exceed; when a
+        /// hunter is (or will be within <see cref="TrailLook"/> s) inside the trail distance plus <see cref="TrailComfort"/> it steers off
+        /// their way (sideways to a hunter walking at it, never straight back along their line), as fast as needed; every step keeps the
+        /// rules (land, tents, firelight, 0.3 u from everyone; never nearer a hunter inside the trail distance) or slides along them.
+        /// </summary>
+        public sealed class TrailWalk
+        {
+            public float x, z;
+            /// <summary>Radians, atan2(dx, dz): the way it faces and walks.</summary>
+            public float heading, speed;
+            public float aimX, aimZ;
+            public bool aimed;
+            public bool Moved { get; private set; }
+            public bool Fleeing { get; private set; }
+            /// <summary>The hunters' fastest speed (u/s, smoothed).</summary>
+            public float HunterSpeed { get; private set; }
+            readonly List<float> lastH = new List<float>(), vel = new List<float>();
+
+            public void Place(float px, float pz, float faceX, float faceZ)
+            {
+                x = px; z = pz; speed = 0f; aimed = false; lastH.Clear(); vel.Clear(); HunterSpeed = 0f;
+                float fx = faceX - px, fz = faceZ - pz;
+                if (fx * fx + fz * fz > 1e-8f) heading = MathF.Atan2(fx, fz);
+            }
+
+            static float Wrap(float a) { while (a > MathF.PI) a -= 2f * MathF.PI; while (a < -MathF.PI) a += 2f * MathF.PI; return a; }
+
+            static float MinD(float px, float pz, IReadOnlyList<float> list)
+            {
+                float m = float.MaxValue;
+                if (list != null) for (int k = 0; k + 1 < list.Count; k += 2) m = MathF.Min(m, Terrain.Dist(px, pz, list[k], list[k + 1]));
+                return m;
+            }
+
+            bool Legal(float cx, float cz, WolfGround g, IReadOnlyList<float> hunters, float gap, IReadOnlyList<float> others, float hBefore)
+            {
+                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) return false;
+                if (WolfRules.NearPerson(cx, cz, others)) return false;
+                float h = MinD(cx, cz, hunters);
+                return h >= WolfRules.PersonGap && (h >= gap - 1e-3f || h >= hBefore);
+            }
+
+            /// <summary>One frame of <paramref name="dt"/> seconds toward the aim (<paramref name="tx"/>, <paramref name="tz"/>; none: it only
+            /// gives way). <paramref name="cruise"/>: its walking speed; <paramref name="gap"/>: how near a hunter it may come.</summary>
+            public void Step(float dt, bool hasAim, float tx, float tz, float cruise, float gap, WolfGround g, IReadOnlyList<float> hunters,
+                             IReadOnlyList<float> others, float smooth = TrailSmooth)
+            {
+                Moved = false; Fleeing = false;
+                if (dt <= 0f) return;
+                int hn = hunters == null ? 0 : hunters.Count;
+                // the hunters' speeds, from their last frame
+                if (lastH.Count == hn && hn > 0)
+                {
+                    float fastest = 0f;
+                    for (int k = 0; k + 1 < hn; k += 2)
+                    {
+                        float vx = (hunters[k] - lastH[k]) / dt, vz = (hunters[k + 1] - lastH[k + 1]) / dt, v = MathF.Sqrt(vx * vx + vz * vz);
+                        if (v > 2f) { vx = vz = 0f; } // a jump, not a walk
+                        float kk = 1f - MathF.Exp(-dt / 0.25f);
+                        vel[k] += (vx - vel[k]) * kk; vel[k + 1] += (vz - vel[k + 1]) * kk;
+                        fastest = MathF.Max(fastest, MathF.Sqrt(vel[k] * vel[k] + vel[k + 1] * vel[k + 1]));
+                    }
+                    HunterSpeed += (fastest - HunterSpeed) * (1f - MathF.Exp(-dt / 0.4f));
+                }
+                else { vel.Clear(); for (int k = 0; k < hn; k++) vel.Add(0f); }
+                lastH.Clear(); for (int k = 0; k < hn; k++) lastH.Add(hunters[k]);
+
+                // the aim, low-passed
+                if (hasAim)
+                {
+                    if (!aimed) { aimX = tx; aimZ = tz; aimed = true; }
+                    else { float k = smooth <= 0f ? 1f : 1f - MathF.Exp(-dt / smooth); aimX += (tx - aimX) * k; aimZ += (tz - aimZ) * k; }
+                }
+                float sx = 0f, sz = 0f;
+                if (hasAim && aimed)
+                {
+                    float dx = aimX - x, dz = aimZ - z, d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (d > 0.012f) { float s = cruise * MathF.Min(1f, d / 0.3f); sx = dx / d * s; sz = dz / d * s; }
+                }
+                // giving way: from where each hunter is and will be
+                float comfort = gap + TrailComfort, fx = 0f, fz = 0f;
+                for (int k = 0; k + 1 < hn; k += 2)
+                {
+                    float hx = hunters[k], hz = hunters[k + 1], vx = vel.Count > k + 1 ? vel[k] : 0f, vz = vel.Count > k + 1 ? vel[k + 1] : 0f;
+                    float d0 = Terrain.Dist(x, z, hx, hz), d1 = Terrain.Dist(x, z, hx + vx * TrailLook, hz + vz * TrailLook), d = MathF.Min(d0, d1);
+                    if (d >= comfort) continue;
+                    float w = MathF.Min(1.5f, (comfort - d) / TrailComfort);
+                    float ax = x - hx, az = z - hz, al = MathF.Sqrt(ax * ax + az * az);
+                    if (al < 1e-4f) { ax = 1f; az = 0f; al = 1f; }
+                    ax /= al; az /= al;
+                    float v = MathF.Sqrt(vx * vx + vz * vz);
+                    if (v > 0.04f && vx * ax + vz * az > 0f)
+                    {   // walking at it: off their line, to the side it is already on
+                        float px = -vz / v, pz = vx / v;
+                        if (px * ax + pz * az < 0f) { px = -px; pz = -pz; }
+                        ax += px * 0.9f; az += pz * 0.9f; al = MathF.Sqrt(ax * ax + az * az); ax /= al; az /= al;
+                    }
+                    fx += ax * w; fz += az * w;
+                }
+                if (others != null)
+                    for (int k = 0; k + 1 < others.Count; k += 2)
+                    {
+                        float c2 = WolfRules.PersonGap + 0.2f, d = Terrain.Dist(x, z, others[k], others[k + 1]);
+                        if (d >= c2) continue;
+                        float ax = x - others[k], az = z - others[k + 1], al = MathF.Max(1e-4f, MathF.Sqrt(ax * ax + az * az));
+                        float w = MathF.Min(1.5f, (c2 - d) / 0.2f);
+                        fx += ax / al * w; fz += az / al * w;
+                    }
+                float fl = MathF.Sqrt(fx * fx + fz * fz);
+                float wantX = sx, wantZ = sz;
+                if (fl > 0.02f)
+                {
+                    Fleeing = true;
+                    float fleeSpeed = MathF.Min(FleeMax, MathF.Max(cruise * 1.5f, HunterSpeed * 1.3f + 0.05f)), m = MathF.Min(1f, fl);
+                    wantX = sx * (1f - m) + fx / fl * fleeSpeed * m; wantZ = sz * (1f - m) + fz / fl * fleeSpeed * m;
+                }
+                float want = MathF.Sqrt(wantX * wantX + wantZ * wantZ);
+                // where it may go: the lawful heading nearest the one it wants (a step and a look 0.1 u ahead both keep the rules), so it
+                // steers round the firelight, a tent or a hunter's ring before it meets it, never a kink at the edge
+                float target = 0f;
+                if (want > 1e-3f)
+                {
+                    float wh = MathF.Atan2(wantX, wantZ), len0 = MathF.Max(0.004f, want * dt), hB = MinD(x, z, hunters);
+                    float best = float.NaN, bestErr = float.MaxValue, bestStepOnly = float.NaN, stepErr = float.MaxValue;
+                    for (int i = 0; i < 36; i++)
+                    {
+                        float hh = wh + ((i + 1) / 2) * (10f * MathF.PI / 180f) * ((i & 1) == 1 ? 1f : -1f), err = MathF.Abs(Wrap(hh - wh));
+                        float cx = x + MathF.Sin(hh) * len0, cz = z + MathF.Cos(hh) * len0;
+                        if (!Legal(cx, cz, g, hunters, gap, others, hB)) continue;
+                        if (err < stepErr) { stepErr = err; bestStepOnly = hh; }
+                        float qx = x + MathF.Sin(hh) * 0.1f, qz = z + MathF.Cos(hh) * 0.1f;
+                        if (err < bestErr && Legal(qx, qz, g, hunters, gap, others, hB)) { bestErr = err; best = hh; }
+                    }
+                    if (float.IsNaN(best)) best = bestStepOnly;
+                    if (!float.IsNaN(best))
+                    {
+                        float diff = Wrap(best - heading), cap = TrailTurn * (Fleeing ? 2f : 1f) * MathF.PI / 180f * dt;
+                        heading = Wrap(heading + Math.Clamp(diff, -cap, cap));
+                        target = want * MathF.Max(Fleeing ? 0.35f : 0.1f, MathF.Cos(Math.Clamp(Wrap(best - heading), -MathF.PI / 2f, MathF.PI / 2f)));
+                    }
+                }
+                float acc = (target > speed ? TrailAccel : TrailAccel * 2f) * (Fleeing ? 3f : 1f);
+                speed = target > speed ? MathF.Min(target, speed + acc * dt) : MathF.Max(target, speed - acc * dt);
+                if (speed < 1e-4f) { speed = 0f; return; }
+                float len = speed * dt, cx1 = x + MathF.Sin(heading) * len, cz1 = z + MathF.Cos(heading) * len;
+                if (Legal(cx1, cz1, g, hunters, gap, others, MinD(x, z, hunters))) { x = cx1; z = cz1; Moved = true; }
+                else speed = 0f; // it stands and keeps turning toward the way it may go
+            }
+        }
+
+        /// <summary>Pass 4 (#443): after a hit, where the trailing wolf waits for the hunters to go: on rings round the kill
+        /// (<paramref name="killX"/>, <paramref name="killZ"/>) at least <paramref name="behind"/> + <see cref="AsideMargin"/> from the kill and
+        /// from the way home (the kill to <paramref name="homeX"/>/<paramref name="homeZ"/>: the pole runner's run and the carry), every hunter
+        /// <paramref name="behind"/> + 0.2 off, out of the firelight and the tents; the nearest such point to the wolf. False: none.</summary>
+        public static bool TrailAside(WolfGround g, float killX, float killZ, float homeX, float homeZ, float wolfX, float wolfZ, float behind,
+                                      IReadOnlyList<float> hunters, IReadOnlyList<float> others, out float x, out float z)
+        {
+            x = wolfX; z = wolfZ;
+            float keep = behind + AsideMargin, best = float.MaxValue; bool found = false;
+            foreach (float r in new[] { keep + 0.05f, keep + 0.35f, keep + 0.7f, keep + 1.1f })
+                for (int k = 0; k < 24; k++)
+                {
+                    float a = k * MathF.PI / 12f, cx = killX + MathF.Cos(a) * r, cz = killZ + MathF.Sin(a) * r;
+                    if (SegDist(cx, cz, killX, killZ, homeX, homeZ) < keep) continue;
+                    if (!TrailOk(cx, cz, g, hunters, behind + 0.2f, others)) continue;
+                    float d = Terrain.Dist(cx, cz, wolfX, wolfZ);
+                    if (d < best) { best = d; x = cx; z = cz; found = true; }
+                }
+            return found;
+        }
+
+        /// <summary>Pass 4 (#443): the wolf's spot by the bundle, <see cref="BundleReach"/> off it: its own side first, then round the bundle
+        /// in 30° steps, the first lawful one (0.3 u from everyone, out of the firelight and the tents). False: no way to it.</summary>
+        public static bool BundleSpot(WolfGround g, float bx, float bz, float wolfX, float wolfZ, IReadOnlyList<float> hunters, IReadOnlyList<float> others,
+                                      out float x, out float z)
+        {
+            float a0 = MathF.Atan2(wolfZ - bz, wolfX - bx);
+            for (int k = 0; k < 12; k++)
+            {
+                float a = a0 + ((k + 1) / 2) * (MathF.PI / 6f) * ((k & 1) == 1 ? 1f : -1f);
+                x = bx + MathF.Cos(a) * BundleReach; z = bz + MathF.Sin(a) * BundleReach;
+                if (TrailOk(x, z, g, hunters, WolfRules.PersonGap, others)) return true;
+            }
+            x = bx; z = bz;
+            return false;
+        }
+
+        /// <summary>The distance from (px, pz) to the segment (ax, az)-(bx, bz).</summary>
+        public static float SegDist(float px, float pz, float ax, float az, float bx, float bz)
+        {
+            float dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+            float t = l2 < 1e-8f ? 0f : Math.Clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0f, 1f);
+            return Terrain.Dist(px, pz, ax + dx * t, az + dz * t);
+        }
+
         // ------------------------------------------------------------------ B23.b the ravens' kill: take it
         /// <summary>The hunters walk over in a line (this far apart), stop at <see cref="ShoutAt"/> from the wolves and shout and wave; the
         /// wolves back off <see cref="BackOff"/>, stand <see cref="StandSeconds"/>, then trot away <see cref="AwayFar"/>.</summary>

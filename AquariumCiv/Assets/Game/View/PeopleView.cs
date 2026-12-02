@@ -785,8 +785,13 @@ namespace AquariumCiv.View
             else if (fishing) target = DrawStand(land, plannerSim, PlaceKind.Pond, spot, target, a.slot, out face);
             if (fishing && a.kind == ActivityKind.Fish && a.prop == LifeProp.Spear && face.HasValue && !(IceView.Instance != null && IceView.Instance.OnIce(target))) // #429 (B16.b): knee-deep in the shallows
             {
-                target = SpearFishingView.WadeStand(target, face.Value, (v != null ? v.scale : 1f) * dollZoomScale, out var wadeFace);
-                face = wadeFace;
+                // polish-p9 Pass 4 (#429): from the spearing stand (the main pond, the shallows really wet, 0.6 u off the fire), never the nearest
+                // wet cell to the pond place (a stray one by the fire: the spearer "waded" on dry sand 0.27 u from it); none, and it stays on the bank
+                if (planner.SpearSpot(a.slot, out float spx, out float spz, out float sfx, out float sfz))
+                {
+                    target = SpearFishingView.WadeStand(new Vector2(spx, spz), new Vector2(sfx, sfz), (v != null ? v.scale : 1f) * dollZoomScale, out var wadeFace);
+                    face = wadeFace;
+                }
             }
             if (!hunting && !tenting && !a.moving && !drawing && !fishing && !playing /* #359 */ && a.place.kind is PlaceKind.Pond or PlaceKind.Stream) face = land.pond;
             if (!hunting && !tenting && !a.moving && lookAt.Count > 0 && lookAt.TryGetValue(a.who.Key, out var lookTo)) face = lookTo; // #282: turned to the first rabbit
@@ -836,6 +841,20 @@ namespace AquariumCiv.View
                 var was = target; target = OutOfFire(target, stirring ? CrowdAvoid.FireKeep + 0.01f : FireClear);
                 // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
                 if (was != target) { d.dbgBy += " fire"; if (!stirring && !hunting && !a.moving && !a.enRoute) target = FreeSpot(target, spot, a.who.Key, true, was); }
+            }
+            // polish-p9 Pass 4 (#441): while the white wolf plays, whoever is not in it keeps out of the fire's wider ring (the cook and the feeder too)
+            if (!hidden && !hunting && !tenting && CrowdFireClear != null)
+            {
+                float wide = CrowdFireClear(now);
+                if (wide > 0f)
+                {
+                    var was = target; target = OutOfFire(target, wide);
+                    if (was != target)
+                    {
+                        d.dbgBy += " crowd"; d.atFlames = false;
+                        if (!a.moving && !a.enRoute) target = OutOfFire(FreeSpot(target, spot, a.who.Key, true, was), wide);
+                    }
+                }
             }
             // #791: the spot claimed is where they stand after every push (a pair's cue, the fire's ring), so the dolls after them keep off it:
             // a drinker took the spot a pair's cue had just put a woman on
@@ -2051,6 +2070,8 @@ namespace AquariumCiv.View
         public delegate bool StagedSpotHook(in PersonActivity a, ViewTime now, out float x, out float z, out Vector2? face);
         public delegate void StagedPoseHook(in PersonActivity a, PegDollView view, ref DollPose pose);
         public static StagedSpotHook StagedSpot;
+        /// <summary>polish-p9 Pass 4 (#441): how far from a fire's middle everyone not held by a scene keeps now (0: the usual ring). The white wolf's.</summary>
+        public static System.Func<ViewTime, float> CrowdFireClear;
         /// <summary>S-ritual: a ritual's beat says the move and what is in the hands (View/Moments/StagedMoments.Rituals.cs).</summary>
         public delegate bool StagedLookHook(in PersonActivity a, bool walking, ref DollStyle style, ref PropKind kind, ref PropSlot slot);
         public static StagedLookHook StagedLook;

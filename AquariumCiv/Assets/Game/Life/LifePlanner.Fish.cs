@@ -51,12 +51,19 @@ namespace AquariumCiv.Life
         public int DebugSpearNow(ViewTime now, float hours = 1f)
         {
             Sync();
-            if (!FishRackOn) return -1; // the camp's way to fish (a town has no rack, #878)
+            DebugSpearWhy = "";
+            if (!FishRackOn) { DebugSpearWhy = "spearing is the camp's, on a living land"; return -1; } // the camp's way to fish (a town has no rack, #878)
+            // polish-p9 Pass 4 (#429): the cheat's spearer wades where natural spearing does, or nowhere (it waded on dry sand by the fire)
+            if (!SpearSpot(0, out _, out _, out _, out _)) { DebugSpearWhy = "no shallows to spear in: no deep enough water on the pond away from the fire"; return -1; }
             int n = DebugFishNow(now, 1, hours);
+            if (n < 1) DebugSpearWhy = "no fish placed or nobody free";
             if (n < 1) return -1;
             foreach (int k in debugFishers.Keys) debugSpearers.Add(k);
             return 1;
         }
+
+        /// <summary>polish-p9 Pass 4 (#429): why the last <see cref="DebugSpearNow"/> sent nobody ("" when it did).</summary>
+        public string DebugSpearWhy { get; private set; } = "";
 
         /// <summary>Is this person one the cheat sent spearing?</summary>
         public bool DebugSpears(int key) => debugSpearers.Contains(key);
