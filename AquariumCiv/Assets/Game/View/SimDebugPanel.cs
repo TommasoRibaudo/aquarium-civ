@@ -670,9 +670,7 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Wolves bold (1)")) last = Done(sim.DebugWolvesBold() ? "boldness 1" : "no wolves");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Meat thief now")) last = Done(sim.DebugMeatThiefNow() ? "a wolf took from the rack" : "no wolves, or the thief is stopped");
                 if (GUILayout.Button("Wolves' kill now")) { var k = sim.DebugWolfKillNow(); last = Done(k == null ? "no prey to spare" : $"{k.Prey} at cell {k.cell}: the ravens circle"); }
-                if (GUILayout.Button("White wolf now")) last = Done(sim.DebugWhiteWolfNow() ? "the white wolf howls" : "no wolves, or it already has");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Lost pup now")) last = Done(sim.DebugLostPupNow() ? "a child found a pup" : "a dog came home already");
@@ -684,6 +682,46 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Ask: kill")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Kill) != null ? "the kill choice is open" : "no fresh kill (wolves' kill now)");
                 if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open" : "no circling, or no grown dog");
                 GUILayout.EndHorizontal();
+                // #440 (B20): the pack hunt, the kill behind the bush, the ravens
+                var phv = PackHuntView.Instance;
+                if (phv != null)
+                {
+                    GUILayout.Label(phv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Pack hunt now (catch)")) last = Done(phv.DebugHuntNow(true));
+                    if (GUILayout.Button("Pack hunt now (miss)")) last = Done(phv.DebugHuntNow(false));
+                    GUILayout.EndHorizontal();
+                }
+                // end #440
+                // #441 (B21): the howl answered, the eyes at the firelight's edge, the white wolf (the knock: tap the glass by a wolf)
+                var wnv = WolfNightView.Instance;
+                if (wnv != null)
+                {
+                    GUILayout.Label(wnv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Howl now (with the kid)")) last = Done(wnv.DebugHowlNow());
+                    if (GUILayout.Button("Eyes now")) last = Done(wnv.DebugEyesNow());
+                    if (GUILayout.Button("White wolf now")) last = Done(wnv.DebugWhiteWolfNow());
+                    GUILayout.EndHorizontal();
+                }
+                // end #441
+                // #442 (B22): the meat thief, the scraps choice staged, the grey wolf at the bone spot
+                var camp442 = PeopleView.Find()?.Camp;
+                if (camp442 != null) GUILayout.Label(camp442.WolvesStatus());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Meat thief now")) last = Done(CampCheats.MeatThiefNow());
+                if (GUILayout.Button("Thief choice now")) last = Done(CampCheats.ThiefChoiceNow());
+                if (GUILayout.Button("Grey wolf at the scraps now")) last = Done(CampCheats.GreyWolfNow());
+                GUILayout.EndHorizontal();
+                // end #442
+                // #443 (B23): the wolf trailing the hunters, the ravens' kill choice staged
+                var wtv = WolfTrailView.Instance;
+                if (wtv != null) GUILayout.Label(wtv.Status());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Trail the hunters now")) last = Done(wtv != null ? wtv.DebugTrailNow() : "no trail view");
+                if (GUILayout.Button("Ravens' kill now")) last = Done(CampCheats.RavensKillNow());
+                GUILayout.EndHorizontal();
+                // end #443
             }
             // ---- end #437/#438 ----
             // ---- #431: the duck pen and the fish pond (B18) ----

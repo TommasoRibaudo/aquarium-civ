@@ -861,6 +861,16 @@ namespace AquariumCiv.View
                 if (Btn("Check clips")) last = AudioDirector.DebugCheckClips();
                 if (Btn("Bird call")) last = AudioDirector.DebugBirdCall();
                 EndRow();
+                // #447: the wild voices, each at the camera's focus (full level), and the solo howl from the far wood (the distance)
+                Row();
+                for (int i = 0; i < AquariumCiv.Audio.CueLibrary.WildVoices.Length; i++)
+                {
+                    if (i == 4) { EndRow(); Row(); }
+                    var w = AquariumCiv.Audio.CueLibrary.WildVoices[i];
+                    if (Btn("Play: " + w)) last = WolfSounds.DebugPlay(w, false);
+                }
+                if (Btn("Play: far howl")) last = WolfSounds.DebugPlay(AquariumCiv.Audio.CueLibrary.WolfHowlSolo, true);
+                EndRow();
             }
             // A building's card (#188): the next one round the box, and its builder's three wordings.
             Row();

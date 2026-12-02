@@ -181,6 +181,123 @@ namespace AquariumCiv.Audio.Tests
             Assert.That(g.AnyDucking(10f), Is.False);
         }
 
+        // ---------- #447: the wolves', the dogs' and the ravens' voices ----------
+
+        [Test]
+        public void WildVoicesArePresentOnTheWorldBusAndNeverJumpScareLoud()
+        {
+            Assert.That(CueLibrary.WildVoices.Length, Is.EqualTo(8));
+            foreach (var id in CueLibrary.WildVoices)
+            {
+                var c = CueLibrary.Get(id);
+                Assert.That(c, Is.Not.Null, id);
+                Assert.That(c.bus, Is.EqualTo(SoundBus.World), id + ": a voice in the box, not UI or a moment");
+                Assert.That(c.volume, Is.LessThanOrEqualTo(CueLibrary.WildMaxVolume), id + ": never at a jump scare's volume");
+                Assert.That(c.volume * (1f + c.volumeJitter), Is.LessThanOrEqualTo(CueLibrary.WildMaxVolume * 1.1f), id + ": jitter included");
+                Assert.That(c.ducksMusic, Is.False, id + ": the wild voices don't duck the music");
+                Assert.That(c.haptic, Is.EqualTo(HapticKind.None), id + ": no buzz");
+                Assert.That(c.loop, Is.False, id);
+                Assert.That(c.cooldown, Is.GreaterThan(0f), id + ": a scene can't machine-gun it");
+                foreach (var clip in c.clips) Assert.That(clip, Does.StartWith("Sfx/Eco/"), id + ": a recording (assets-log 2026-12-01)");
+            }
+            // the guard bark is the sharper one: a touch louder and above the dog's everyday bark in the mix
+            Assert.That(CueLibrary.Get(CueLibrary.GuardBark).volume, Is.GreaterThan(CueLibrary.Get(CueLibrary.DogBark).volume));
+            Assert.That(CueLibrary.Get(CueLibrary.GuardBark).priority, Is.GreaterThan(CueLibrary.Get(CueLibrary.DogBark).priority));
+            // the child's howl is small: quieter than the wolves'
+            Assert.That(CueLibrary.Get(CueLibrary.ChildHowl).volume, Is.LessThan(CueLibrary.Get(CueLibrary.WolfHowlSolo).volume));
+            Assert.That(CueLibrary.Get(CueLibrary.RavenCall).clips.Count, Is.EqualTo(2), "two takes, never the same twice in a row");
+        }
+
+        [Test]
+        public void TheHowlsDipTheAmbienceTheBarksDoNot()
+        {
+            foreach (var id in new[] { CueLibrary.WolfHowl, CueLibrary.WolfHowlSolo, CueLibrary.ChildHowl })
+                Assert.That(CueLibrary.Get(id).ducksAmbience, Is.True, id);
+            foreach (var id in new[] { CueLibrary.DogBark, CueLibrary.GuardBark, CueLibrary.PupYips, CueLibrary.PupWhine, CueLibrary.RavenCall, CueLibrary.Cheer })
+                Assert.That(CueLibrary.Get(id).ducksAmbience, Is.False, id);
+            var g = new CueGate();
+            g.TryPlay(CueLibrary.DogBark, 0f, out _);
+            Assert.That(g.AnyAmbienceDucking(0.1f), Is.False);
+            g.TryPlay(CueLibrary.WolfHowlSolo, 0f, out _);
+            Assert.That(g.AnyAmbienceDucking(3f), Is.True, "while the howl sounds");
+            Assert.That(g.AnyDucking(3f), Is.False, "the music is left alone");
+            Assert.That(g.AnyAmbienceDucking(8f), Is.False, "gone after it");
+        }
+
+        [Test]
+        public void AHowlDipsTheAmbienceALittleAtDuskOnly()
+        {
+            var d = new HowlDip();
+            for (int i = 0; i < 20; i++) d.Tick(0.1f, true, 12f);
+            Assert.That(d.Gain, Is.EqualTo(1f), "midday: no dip");
+            for (int i = 0; i < 20; i++) d.Tick(0.1f, true, 19f);
+            Assert.That(d.Gain, Is.EqualTo(HowlDip.DipGain).Within(1e-4f), "dusk: down within 2 s");
+            Assert.That(HowlDip.DipGain, Is.InRange(0.6f, 0.85f), "a little (about -1.5 to -4.5 dB), not a hush");
+            d.Tick(0.5f, false, 19f);
+            Assert.That(d.Gain, Is.GreaterThan(HowlDip.DipGain).And.LessThan(1f), "eases back, no cut");
+            for (int i = 0; i < 40; i++) d.Tick(0.1f, false, 19f);
+            Assert.That(d.Gain, Is.EqualTo(1f));
+            Assert.That(HowlDip.IsDusk(18.5f) && HowlDip.IsDusk(21f) && !HowlDip.IsDusk(17f) && !HowlDip.IsDusk(23f), Is.True);
+            // with the bus: the ambience goes down a little, the music not at all
+            var s = AudioSettings.Default;
+            Assert.That(MixLevels.Bus(SoundBus.Ambience, s) * HowlDip.DipGain, Is.GreaterThan(0.5f * MixLevels.Bus(SoundBus.Ambience, s)));
+        }
+
+        [Test]
+        public void TheFarWoodIsQuieterNeverLouderNeverGone()
+        {
+            Assert.That(MixLevels.Distance(0f), Is.EqualTo(1f));
+            Assert.That(MixLevels.Distance(MixLevels.NearDistance), Is.EqualTo(1f));
+            Assert.That(MixLevels.Distance(MixLevels.FarDistance), Is.EqualTo(MixLevels.FarGain).Within(1e-4f));
+            Assert.That(MixLevels.Distance(50f), Is.EqualTo(MixLevels.FarGain).Within(1e-4f), "never gone");
+            Assert.That(MixLevels.Distance(float.NaN), Is.EqualTo(1f));
+            float prev = 1f;
+            for (float d = 0f; d < 7f; d += 0.1f)
+            {
+                float g = MixLevels.Distance(d);
+                Assert.That(g, Is.LessThanOrEqualTo(prev + 1e-6f), "falls with distance at " + d);
+                Assert.That(g, Is.InRange(MixLevels.FarGain - 1e-4f, 1f));
+                prev = g;
+            }
+            Assert.That(MixLevels.Distance(3f), Is.LessThan(0.8f), "the far wood (3 u off) is clearly quieter");
+        }
+
+#if UNITY_2017_1_OR_NEWER // needs UnityEngine.AudioClip data: Unity only, not Tools/SimTests
+        [Test]
+        public void WildVoiceFilesSitAtTheHowlsLoudness()
+        {
+            // #447: every file normalised to the #425 howl's active level (about -18 dB RMS over its loud part), peaks well under full scale
+            float refRms = ActiveRmsDb("Sfx/Eco/wolf_howl", out _);
+            foreach (var id in CueLibrary.WildVoices)
+                foreach (var clip in CueLibrary.Get(id).clips)
+                {
+                    float rms = ActiveRmsDb(clip, out float peak);
+                    Assert.That(peak, Is.LessThan(-3f), clip + ": peak dBFS");
+                    Assert.That(rms, Is.InRange(refRms - 8f, refRms + 1.5f), clip + ": active level against the howl's");
+                }
+        }
+
+        static float ActiveRmsDb(string path, out float peakDb)
+        {
+            var c = UnityEngine.Resources.Load<UnityEngine.AudioClip>(path);
+            Assert.IsNotNull(c, path);
+            c.LoadAudioData();
+            if (c.loadState != UnityEngine.AudioDataLoadState.Loaded) Assert.Inconclusive(path + ": audio data not loaded in this run (" + c.loadState + ")");
+            var data = new float[c.samples * c.channels];
+            Assert.IsTrue(c.GetData(data, 0), path + ": GetData");
+            int hop = c.frequency / 20; var frames = new List<double>(); double peak = 0;
+            for (int i = 0; i + hop <= data.Length; i += hop)
+            {
+                double sum = 0; for (int j = i; j < i + hop; j++) { sum += data[j] * data[j]; peak = Math.Max(peak, Math.Abs(data[j])); }
+                frames.Add(Math.Sqrt(sum / hop));
+            }
+            double max = frames.Max(), keepSum = 0; int n = 0;
+            foreach (var f in frames) if (20 * Math.Log10(f + 1e-12) > 20 * Math.Log10(max) - 20) { keepSum += f * f; n++; }
+            peakDb = (float)(20 * Math.Log10(peak + 1e-12));
+            return (float)(20 * Math.Log10(Math.Sqrt(keepSum / Math.Max(1, n)) + 1e-12));
+        }
+#endif
+
         // ---------- mix and duck ----------
 
         [Test]

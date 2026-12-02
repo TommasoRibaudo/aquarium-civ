@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using AquariumCiv.Sim;
+using AquariumCiv.Sim.Eco;
+using AquariumCiv.Sim.Settle;
+using NUnit.Framework;
+
+namespace AquariumCiv.Life.Tests
+{
+    /// <summary>#441 (animation-specs B21): the howl's timeline and its one evening in three, the eyes' points (never inside the tent ring),
+    /// the back-off and the knock's bolt (always allowed by the hard rules), the white wolf's high ground and its staged plan.</summary>
+    public class WolfNightTests
+    {
+        static SimCore PackSim(int seed = 7)
+        {
+            var cfg = new SimConfig { ecology = true };
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(LifeSpecies.Thicket), 0);
+            Assert.GreaterOrEqual(sim.DebugPlaceNearCamp(LifeSpecies.Rabbits), 0);
+            sim.DebugAddHides(8);
+            Assert.IsTrue(sim.DebugOpenCampGate());
+            Assert.GreaterOrEqual(sim.DebugPlaceWolves(), 0, "a far wood and a den");
+            return sim;
+        }
+
+        [Test]
+        public void TheKidHowlsBack_OneEveningInThree()
+        {
+            int n = 0;
+            for (long d = 0; d < 600; d++) if (WolfNight.KidEvening(1234, d)) n++;
+            Assert.That(n / 600f, Is.InRange(0.26f, 0.41f), "about one evening in three");
+        }
+
+        [Test]
+        public void TheOthersJoin_0p4To1sApart()
+        {
+            Assert.AreEqual(0f, WolfNight.JoinDelay(99, 0));
+            for (int id = 1; id < 6; id++)
+            {
+                float gap = WolfNight.JoinDelay(99, id) - WolfNight.JoinDelay(99, id - 1);
+                Assert.That(gap, Is.InRange(WolfNight.JoinMin, WolfNight.JoinMax), $"wolf {id}");
+            }
+        }
+
+        [Test]
+        public void TheKidsBeat_InTheSpecsOrder()
+        {
+            Assert.AreEqual(2f, WolfNight.KidHowl, 1e-4f, "the howl back, 2 s");
+            Assert.AreEqual(0.5f, WolfNight.PullDown, 1e-4f, "pulled down, 0.5 s");
+            Assert.AreEqual(1f, WolfNight.AnswerAt - (WolfNight.PullAt + WolfNight.PullDown), 1e-4f, "1 s later the wolves answer");
+            Assert.Less(WolfNight.KidHowlAt, WolfNight.PullAt);
+            Assert.Less(WolfNight.AnswerAt, WolfNight.GrinAt);
+            Assert.GreaterOrEqual(WolfNight.HushSeconds, 4f, "the chatter off 4 s");
+        }
+
+        /// <summary>B21.b's test: no eye point inside the tent ring, over many nights, at both ends of boldness, with the cheat's spots too.</summary>
+        [Test]
+        public void NoEyePoint_InsideTheTentRing()
+        {
+            var sim = PackSim();
+            int watched = 0;
+            foreach (float bold in new[] { 0f, 0.5f, 1f })
+            {
+                sim.State.eco.wolfBold = bold;
+                var field = new WolfPack.Field();
+                var e = sim.State.eco;
+                field.Refresh(e.cover, e.seed, e.wolfDen, e.wolves, e.wolfPups, bold, 1f, sim.WolfGroundNow());
+                var g = field.Ground;
+                float denX = SiteMap.CXc(field.Den), denZ = SiteMap.CZc(field.Den);
+                for (long day = 0; day < 120; day++)
+                    foreach (float hour in new[] { 21f, 23.5f, 2f, 4.5f })
+                        for (int id = 0; id < field.Count; id++)
+                        {
+                            var p = field.Sample(id, day * 300.0, day, hour, null);
+                            if (p.act != WolfAct.Watch) continue;
+                            watched++;
+                            AssertEyes(g, p.x, p.z, p.yaw, $"bold {bold} day {day} {hour} h wolf {id}");
+                        }
+                for (long day = 0; day < 60; day++)
+                    for (int k = 0; k < 2; k++)
+                    {   // the cheat's watchers ("Eyes now"): the night's eyes spot, facing the fire
+                        WolfPack.EyesSpot(g, field.Seed, day, k, denX, denZ, bold, out float x, out float z);
+                        AssertEyes(g, x, z, System.MathF.Atan2(g.fireX - x, g.fireZ - z), $"forced bold {bold} day {day} k {k}");
+                    }
+            }
+            Assert.Greater(watched, 20, "some nights the eyes show");
+        }
+
+        static void AssertEyes(WolfGround g, float x, float z, float yaw, string what)
+        {
+            WolfNight.EyePoints(x, z, yaw, out float lx, out float lz, out float rx, out float rz);
+            Assert.IsFalse(WolfRules.InTentRing(lx, lz, g.ring), "left eye in the tent ring: " + what);
+            Assert.IsFalse(WolfRules.InTentRing(rx, rz, g.ring), "right eye in the tent ring: " + what);
+            Assert.IsFalse(WolfRules.InTentRing(x, z, g.ring), "the watcher in the tent ring: " + what);
+            Assert.AreEqual(WolfNight.EyeGap, Terrain.Dist(lx, lz, rx, rz), 1e-4f, "the dot pair's gap");
+        }
+
+        [Test]
+        public void TheEyesBackOff_0p3uAway_AndTheRulesHold()
+        {
+            var sim = PackSim();
+            var g = sim.WolfGroundNow();
+            float denX = SiteMap.CXc(sim.WolfDen), denZ = SiteMap.CZc(sim.WolfDen);
+            int ok = 0;
+            for (long day = 0; day < 40; day++)
+            {
+                WolfPack.EyesSpot(g, sim.State.eco.seed, day, (int)(day & 1), denX, denZ, 1f, out float x, out float z);
+                if (!WolfNight.BackOffSpot(g, x, z, null, out float bx, out float bz)) continue;
+                ok++;
+                Assert.IsTrue(WolfRules.Allowed(bx, bz, g, null, WolfRules.FirelightEdge));
+                Assert.AreEqual(WolfNight.BackOff, Terrain.Dist(x, z, bx, bz), 1e-3f);
+                Assert.Greater(Terrain.Dist(bx, bz, g.fireX, g.fireZ), Terrain.Dist(x, z, g.fireX, g.fireZ), "away from the fire");
+            }
+            Assert.Greater(ok, 20);
+        }
+
+        /// <summary>B21.c (P3): every wolf within 2 u of the tap answers (the reach), none beyond; each bolt ends on an allowed point farther from the glass.</summary>
+        [Test]
+        public void TheKnock_ReachesWithin2u_AndTheBoltKeepsTheRules()
+        {
+            Assert.IsTrue(WolfNight.KnockReaches(0f, 0f, 1.99f, 0f));
+            Assert.IsTrue(WolfNight.KnockReaches(0f, 0f, 1.2f, 1.5f));
+            Assert.IsFalse(WolfNight.KnockReaches(0f, 0f, 2.01f, 0f));
+            var sim = PackSim();
+            var g = sim.WolfGroundNow();
+            var field = new WolfPack.Field();
+            sim.EcoWolfRefresh(field);
+            float denX = SiteMap.CXc(sim.WolfDen), denZ = SiteMap.CZc(sim.WolfDen);
+            var people = new List<float> { g.fireX + 0.3f, g.fireZ, g.fireX - 0.3f, g.fireZ + 0.2f };
+            int bolts = 0;
+            for (long day = 0; day < 30; day++)
+                for (int id = 0; id < field.Count; id++)
+                {
+                    var p = field.Sample(id, day * 300.0 + 40.0, day, 10f, people);
+                    if (!p.visible) continue;
+                    float glassX = p.x, glassZ = Terrain.ZMin; // knocked on the front glass, straight in front of it
+                    if (!WolfNight.BoltSpot(g, p.x, p.z, glassX, glassZ, denX, denZ, people, out float bx, out float bz)) continue;
+                    bolts++;
+                    Assert.IsTrue(WolfRules.Allowed(bx, bz, g, people, WolfRules.FirelightEdge), $"day {day} wolf {id}");
+                }
+            Assert.Greater(bolts, 10);
+        }
+
+        [Test]
+        public void TheWhiteWolf_StandsOnTheHighestGround_AtTheWoodsEdge()
+        {
+            var sim = PackSim();
+            Assert.IsTrue(sim.WhiteWolfSpot(out float x, out float z), "a high spot by the den");
+            var g = sim.WolfGroundNow();
+            Assert.IsTrue(WolfRules.Allowed(x, z, g, null, WolfRules.FirelightEdge + 0.3f), "outside the tent ring, past the firelight");
+            float denX = SiteMap.CXc(sim.WolfDen), denZ = SiteMap.CZc(sim.WolfDen);
+            Assert.LessOrEqual(Terrain.Dist(x, z, denX, denZ), WolfNight.RidgeReach + 1e-3f, "by the den");
+            // the highest of the candidates: no other wood's-edge cell in reach is higher
+            var map = sim.Settlement.Map; var cover = sim.State.eco.cover;
+            int cell = SiteMap.CellAt(x, z);
+            Assert.AreEqual(x, SiteMap.CXc(cell), 1e-3f); Assert.AreEqual(z, SiteMap.CZc(cell), 1e-3f);
+            var nb = new int[8];
+            for (int c = 0; c < cover.Length; c++)
+            {
+                var cv = (EcoCover)cover[c];
+                if (cv == EcoCover.Water || cv == EcoCover.Tree) continue;
+                float cx = SiteMap.CXc(c), cz = SiteMap.CZc(c);
+                if (Terrain.Dist(cx, cz, denX, denZ) > WolfNight.RidgeReach || !WolfRules.Allowed(cx, cz, g, null, WolfRules.FirelightEdge + 0.3f)) continue;
+                int n = EcoLand.Neighbours8(c, nb); bool edge = false;
+                for (int k = 0; k < n; k++) if ((EcoCover)cover[nb[k]] == EcoCover.Tree) edge = true;
+                if (edge) Assert.LessOrEqual(map.height[c], map.height[cell] + 1e-4f, $"cell {c} is higher");
+            }
+        }
+
+        static MomentStagePlan WhitePlan(bool ridge = true)
+        {
+            var cast = new MomentCast();
+            cast.officiant = MomentPerson.Of(1, false, 0.1f, 0.1f, 2f); cast.hasOfficiant = true;
+            for (int i = 0; i < 4; i++) cast.grown.Add(MomentPerson.Of(10 + i, false, -0.3f + 0.2f * i, -0.2f, 3f + i));
+            for (int i = 0; i < 3; i++) cast.kids.Add(MomentPerson.Of(20 + i, true, 0.2f * i, 0.3f, 2.5f));
+            var geo = new MomentGeometry { fireX = 0f, fireZ = 0f, glassX = 0f, glassZ = -1.2f, nx = 0f, nz = -1f, halfX = 3f, halfZ = 1.8f, centreZ = 0f };
+            if (ridge) { geo.hasRidge = true; geo.ridgeX = 1.2f; geo.ridgeZ = 1.1f; }
+            return MomentStagePlan.Build(MomentKind.WhiteWolf, cast, geo, 4411);
+        }
+
+        [Test]
+        public void TheWhiteWolfScene_EveryoneComesOutAndLooks_AKidOnABack()
+        {
+            var plan = WhitePlan();
+            Assert.IsNotNull(plan, MomentStagePlan.LastWhyNot);
+            Assert.AreEqual(8, plan.members.Count, "everyone comes out");
+            Assert.Greater(plan.liftKid, 0, "a kid is lifted");
+            Assert.Greater(plan.liftCarrier, 0, "onto a grown-up's back");
+            Assert.GreaterOrEqual(plan.whiteHowlAt, WolfNight.StandFirst);
+            Assert.AreEqual(plan.whiteHowlAt + WolfNight.WhiteHowl + WolfNight.LeaveAfter, plan.whiteGoAt, 1e-4f);
+            Assert.AreEqual(plan.whiteHowlAt + WolfNight.LiftAfter, plan.liftAt, 1e-4f);
+            foreach (var m in plan.members)
+            {
+                Assert.LessOrEqual(m.steps[0].t1, plan.whiteHowlAt + 1e-4f, $"{m.key} is out before the howl");
+                var last = m.steps[m.steps.Count - 1];
+                Assert.IsTrue(last.endBeat, $"{m.key} ends on the still end beat");
+                Assert.IsTrue(last.hasFace);
+                Assert.AreEqual(1.2f, last.faceX, 1e-4f); Assert.AreEqual(1.1f, last.faceZ, 1e-4f);
+                Assert.Greater(Terrain.Dist(last.x1, last.z1, 1.2f, 1.1f), WolfRules.PersonGap + 0.4f, $"{m.key} keeps well off the white wolf");
+                Assert.AreEqual(plan.Duration, m.ReleaseAt, 1e-4f, "they all stand on to the end");
+            }
+            var kid = plan.Member(plan.liftKid);
+            bool rides = false;
+            foreach (var s in kid.steps) if (s.beat == StageBeat.PiggyRide) { rides = true; Assert.AreEqual(WolfNight.LiftSeconds, s.Length, 1e-4f, "the lift, 0.6 s"); break; }
+            Assert.IsTrue(rides);
+            var carrier = plan.Member(plan.liftCarrier);
+            Assert.IsTrue(carrier.steps.Exists(s => s.beat == StageBeat.PiggyLift));
+        }
+
+        [Test]
+        public void TheWhiteWolfScene_NeedsItsHighGround()
+        {
+            Assert.IsNull(WhitePlan(false));
+            StringAssert.Contains("high ground", MomentStagePlan.LastWhyNot);
+        }
+    }
+}

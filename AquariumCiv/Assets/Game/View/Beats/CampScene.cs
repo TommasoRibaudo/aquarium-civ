@@ -364,6 +364,19 @@ namespace AquariumCiv.View
         WeirBuild,
         /// <summary>B19: the morning lift: two villagers wade knee-deep and lift the basket trap together; fish flapping inside, or empty.</summary>
         WeirLift,
+        // #442 / #443 (P9 batch 2) the wolves at the rack, the bone spot and the ravens' kill (View/Beats/WolfScenes.cs, View/CampLife.Wolves.cs). Appended after batch 3's (#862, #861, #431, #432): keep these last.
+        /// <summary>B22.a: a wolf slinks to the drying rack; a hunter shouts, everyone waves and a torch goes up; it trots off with a strip.</summary>
+        MeatThief,
+        /// <summary>B22.b, chase them off: the hunters lay a ring of thorny branches round the rack and set a torch stake by it.</summary>
+        ThornRing,
+        /// <summary>B22.b, leave them the scraps: the elder tips a bowl of scraps out at the bone spot.</summary>
+        BonePile,
+        /// <summary>B22.c: the grey wolf chews a bone by the pile at dusk; the people watch in murmurs; a kid edges closer and is pulled back.</summary>
+        GreyWolfScraps,
+        /// <summary>B23.b, take it: the hunters shout the wolves off their kill and carry the meat home on the pole.</summary>
+        KillTake,
+        /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
+        KillLeave,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -371,7 +384,9 @@ namespace AquariumCiv.View
     public enum QuadAct { Stand, Sit, Lie, Sleep, PlayBow, Sniff, Bark, Alert, Chew, Growl, Wag, HeadDown, LieThump }
 
     /// <summary>#694: what a dog carries in its mouth for a part.</summary>
-    public enum QuadHeld { None, Stick, Fish, Hide }
+    public enum QuadHeld { None, Stick, Fish, Hide,
+        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone, the hunters' leftovers bundle.</summary>
+        Strip, Bone, Bundle }
 
     /// <summary>#694: one stretch of a scene's dog (<see cref="actor"/> 0) or visiting wolf (1): it goes to <see cref="pos"/> at
     /// <see cref="speed"/> (the gait from the speed), then does <see cref="act"/> facing <see cref="face"/>.</summary>
@@ -451,7 +466,14 @@ namespace AquariumCiv.View
         /// <see cref="CampFx.scale"/>). CampLife.Props handles it.</summary>
         Prop,
         /// <summary>#695: something happens to a village thing (what: <see cref="CampFx.count"/>, a <see cref="VillageFx"/>). CampLife.Village handles it.</summary>
-        Village }
+        Village,
+        /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
+        /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
+        Sound }
+
+    /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
+    /// the cues). New ones go at the end.</summary>
+    public enum WildSound { Bark, GuardBark, PupWhine, PupYips, SoloHowl, Chorus, ChildHowl, Ravens }
 
     /// <summary>#693: what a <see cref="CampFxKind.Prop"/> does to the scene's prop (or draws beside it).</summary>
     public enum PropFx { None,
@@ -600,6 +622,9 @@ namespace AquariumCiv.View
             parts[member].Add(p);
             return p;
         }
+
+        /// <summary>#447: a wild voice at the ground spot <paramref name="at"/> (the dog's, the pup's) at <paramref name="time"/>.</summary>
+        public void Sound(float time, WildSound what, Vector2 at, float volume = 1f) => Fx(time, CampFxKind.Sound, new Vector3(at.x, 0.04f, at.y), volume, (int)what);
 
         public void Fx(float time, CampFxKind kind, Vector3 at, float scale = 1f, int count = 0, CampAnchor anchor = CampAnchor.Ground, int member = -1) =>
             fx.Add(new CampFx { time = time, kind = kind, at = at, scale = scale, count = count, anchor = anchor, member = member });

@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using AquariumCiv.Sim;
+using AquariumCiv.Sim.Eco;
+using AquariumCiv.Sim.Settle;
+
+namespace AquariumCiv.Life
+{
+    /// <summary>
+    /// #442 / #443 (animation-specs B22.b, B23.b): the wolves' two choices staged as the spec sets them, on #224's choice scene (the sides as
+    /// <see cref="ChoiceScenes"/> places them: who stands where, the wait loop, the reaction):
+    /// <list type="bullet">
+    /// <item><b>The thief</b> (chase them off / leave them the scraps): by the rack the hunters, one with a torch, one with an armful of thorny
+    /// branches; at the camp's edge by the bone spot the elder with a bowl of scraps.</item>
+    /// <item><b>The ravens' kill</b> (take their meat / leave it to them): at the camp's edge toward the kill the hunters ready, bows on their
+    /// backs and a pole, the lead pointing at the ravens; by the fire the elder, for leaving it.</item>
+    /// </list>
+    /// Staging only: no sim dice, no sim writes.
+    /// </summary>
+    public sealed partial class LifePlanner
+    {
+        /// <summary>Box units: the hunters stand this far on the fire's side of the rack, this far apart; the elder this far on the fire's side
+        /// of the bone spot; the kill's hunters this far out from the fire toward it [est].</summary>
+        public const float WolfRackStand = 0.2f, WolfPairGap = 0.16f, WolfBoneStand = 0.12f, WolfKillOut = 0.55f, WolfStayBack = 0.28f;
+
+        /// <summary>Is this one of the wolves' staged choices (the thief's, the kill's)?</summary>
+        public static bool IsWolfChoice(string defId) => defId == "small_" + LifeChoices.Thief || defId == "small_" + LifeChoices.Kill;
+
+        /// <summary>Stages the sides of a wolf choice into <paramref name="st"/> (people, points, props). Null when staged, else why not.</summary>
+        string StageWolfChoice(ChoiceStage st, ViewTime at, (float x, float z) r, (float x, float z) t, HashSet<int> used, Person asker)
+        {
+            var fireAnchor = IsValidPlace(fire) ? fire : gather;
+            if (!Pos(fireAnchor, out var f)) return "no fire to stage the wolves' choice by";
+            var rule = new ChoiceSideRule(ChoiceAnchor.Fire, ChoiceProp.None, ChoiceStand.Nearest);
+            st.sides[0].rule = rule; st.sides[1].rule = new ChoiceSideRule(ChoiceAnchor.Fire, ChoiceProp.None, ChoiceStand.Asker);
+            var elder = EldestGrown();
+            if (st.defId == "small_" + LifeChoices.Thief)
+            {
+                // the hunters by the rack: the fish rack, else the hide frame, else beside the fire
+                var rackPlace = Place.Land(PlaceKind.FishRack);
+                (float x, float z) rack;
+                if (!IsValidPlace(rackPlace) || !Pos(rackPlace, out rack))
+                {
+                    rackPlace = Place.Land(PlaceKind.HideRack);
+                    if (!IsValidPlace(rackPlace) || !Pos(rackPlace, out rack)) { rackPlace = fireAnchor; rack = ChoiceScenes.Flank(f, r, t, 0.45f, 0f).left; }
+                }
+                var toFire = ChoiceScenes.Unit(f.x - rack.x, f.z - rack.z);
+                var c0 = ChoiceScenes.Along(rack, toFire, WolfRackStand);
+                Side(st, 0, rackPlace, c0);
+                var hunters = WolfHunters(rackPlace, at, used, 2, elder);
+                for (int i = 0; i < hunters.Count; i++)
+                {
+                    var spot = ChoiceScenes.Along(c0, r, (i - (hunters.Count - 1) * 0.5f) * WolfPairGap);
+                    st.sides[0].people.Add((hunters[i].who, spot.x, spot.z)); st.sides[0].props.Add(i == 0 ? Prop.Torch : Prop.Thorns);
+                    used.Add(hunters[i].key);
+                }
+                // the elder with the bowl at the bone spot (the sim's), else on the far side of the fire from the rack
+                (float x, float z) bone;
+                if (sim != null && sim.WolfBoneSpot(out float bx, out float bz))
+                {
+                    var toF = ChoiceScenes.Unit(f.x - bx, f.z - bz);
+                    bone = ChoiceScenes.Along((bx, bz), toF, WolfBoneStand);
+                }
+                else bone = ChoiceScenes.Along(f, ChoiceScenes.Unit(-toFire.x, -toFire.z), 0.6f);
+                Side(st, 1, fireAnchor, bone);
+                var e = elder != null && !used.Contains(elder.key) && elder.stage != LifeStage.Baby ? elder : asker != null && !used.Contains(asker.key) ? asker : null;
+                if (e != null) { st.sides[1].people.Add((e.who, bone.x, bone.z)); st.sides[1].props.Add(Prop.ScrapBowl); used.Add(e.key); }
+                return st.sides[0].people.Count + st.sides[1].people.Count == 0 ? "nobody to stand for the wolves' choice" : null;
+            }
+            // the ravens' kill: the hunters at the camp's edge toward it, bows on their backs and a pole; the elder by the fire
+            (float x, float z) kill = ChoiceScenes.Along(f, t, -1.6f);
+            if (sim != null)
+            {
+                WolfKill k = null;
+                foreach (var x in sim.WolfKills) if (x.asked && x.eatenBy == (int)KillEaten.Open) k = x;
+                if (k != null) kill = (SiteMap.CXc(k.cell), SiteMap.CZc(k.cell));
+            }
+            var way = ChoiceScenes.Unit(kill.x - f.x, kill.z - f.z);
+            var edge = ChoiceScenes.Along(f, way, WolfKillOut);
+            Side(st, 0, fireAnchor, edge);
+            var hs = WolfHunters(fireAnchor, at, used, 2, elder);
+            var across = ChoiceScenes.Unit(-way.z, way.x);
+            for (int i = 0; i < hs.Count; i++)
+            {
+                var spot = ChoiceScenes.Along(edge, across, (i - (hs.Count - 1) * 0.5f) * WolfPairGap);
+                st.sides[0].people.Add((hs[i].who, spot.x, spot.z)); st.sides[0].props.Add(i == 0 ? Prop.Bow : Prop.Pole);
+                used.Add(hs[i].key);
+            }
+            var stay = ChoiceScenes.Along(f, way, -WolfStayBack);
+            Side(st, 1, fireAnchor, stay);
+            var el = elder != null && !used.Contains(elder.key) ? elder : asker != null && !used.Contains(asker.key) ? asker : null;
+            if (el != null) { st.sides[1].people.Add((el.who, stay.x, stay.z)); st.sides[1].props.Add(Prop.None); used.Add(el.key); }
+            return st.sides[0].people.Count + st.sides[1].people.Count == 0 ? "nobody to stand for the wolves' choice" : null;
+        }
+
+        /// <summary>Up to <paramref name="n"/> grown-ups for the hunters' side: the hunters first (nearest the place), then any grown-up, free to
+        /// come over, never the elder (the other side's).</summary>
+        List<Person> WolfHunters(Place to, ViewTime at, HashSet<int> used, int n, Person elder)
+        {
+            var list = new List<Person>();
+            for (int pass = 0; pass < 2 && list.Count < n; pass++)
+            {
+                var pool = new List<(float l, Person p)>();
+                foreach (var q in people)
+                {
+                    if (!q.Grown || used.Contains(q.key) || list.Contains(q) || (elder != null && q.key == elder.key) || !FreeToReact(q, at)) continue;
+                    if (pass == 0 && q.job != JobType.Hunter) continue;
+                    pool.Add((WalkLen(StopPlace(q, at.hour), to), q));
+                }
+                pool.Sort((a, b) => a.l != b.l ? a.l.CompareTo(b.l) : a.p.key.CompareTo(b.p.key));
+                foreach (var (_, p) in pool) { if (list.Count >= n) break; list.Add(p); }
+            }
+            return list;
+        }
+    }
+}

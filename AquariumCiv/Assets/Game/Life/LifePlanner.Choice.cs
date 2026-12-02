@@ -55,7 +55,12 @@ namespace AquariumCiv.Life
             }
             if (asker != null && asker.stage == LifeStage.Baby) asker = null;
 
-            switch (v.kind)
+            if (IsWolfChoice(st.defId)) // #442 / #443: the wolves' choices are staged as their spec sets them
+            {
+                string why = StageWolfChoice(st, at, r, t, used, asker);
+                if (why != null) return NoChoice(why);
+            }
+            else switch (v.kind)
             {
                 case DilemmaKind.Who:
                 {
@@ -153,10 +158,11 @@ namespace AquariumCiv.Life
             var stg = new Staging { def = null, glass = GlassPlace, spot = st.sides[0].place.IsNone ? st.sides[1].place : st.sides[0].place, start = at.hour, end = st.end };
             int salt = 0;
             foreach (var s in st.sides)
-                foreach (var (who, _, _) in s.people)
+                for (int pi = 0; pi < s.people.Count; pi++)
                 {
+                    var who = s.people[pi].who;
                     if (!byKey.TryGetValue(who.Key, out var p)) continue;
-                    var segs = WaitSegs(p, s.place, at, seconds, ChoiceScenes.Fidget(s.rule.stand, false), salt++);
+                    var segs = WaitSegs(p, s.place, at, seconds, ChoiceScenes.Fidget(s.rule.stand, false), salt++, pi < s.props.Count ? s.props[pi] : Prop.None);
                     Assign(stg, p, RelicCast.Owner, segs, new HashSet<int>());
                 }
             if (!st.asker.IsNone && byKey.TryGetValue(st.asker.Key, out var ap))
@@ -308,7 +314,7 @@ namespace AquariumCiv.Life
         }
 
         /// <summary>One person's wait as segments: come over (twice the walk, so the walk always fits), then the look-up loop.</summary>
-        List<Seg> WaitSegs(Person p, Place place, ViewTime at, float seconds, ActivityKind fidget, int salt)
+        List<Seg> WaitSegs(Person p, Place place, ViewTime at, float seconds, ActivityKind fidget, int salt, Prop prop = Prop.None)
         {
             float walk = WalkSecs(WalkLen(StopPlace(p, at.hour), place));
             float come = walk <= 0.01f ? 0f : Math.Min(seconds * 0.6f, walk * 2f + 1f);
@@ -317,7 +323,7 @@ namespace AquariumCiv.Life
             {
                 float h0 = EndAfter(at, from), h1 = EndAfter(at, to);
                 if (h1 - h0 <= 1e-5f) continue;
-                list.Add(StagedSeg(kind, h0, h1, place, Prop.None, true, false));
+                list.Add(StagedSeg(kind, h0, h1, place, prop, true, false));
             }
             return list;
         }

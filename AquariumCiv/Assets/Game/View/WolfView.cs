@@ -4,6 +4,7 @@ using AquariumCiv.Game;
 using AquariumCiv.Life;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Eco;
+using AquariumCiv.Sim.Settle;
 using UnityEngine;
 
 namespace AquariumCiv.View
@@ -39,6 +40,10 @@ namespace AquariumCiv.View
             public Vector3 cur; public QuadTurn turn; public bool placed; // #771: eased heading
             public float yaw { get => turn.yaw; set { turn.yaw = value; turn.target = value; turn.held = true; turn.rate = 0f; } }
             public WolfAct lastAct; public float actSince; public float grow;
+            // #441 (B21.b, B21.c): the eyes scared off by the stick on the fire; the knock's alert and bolt; gone into the trees until
+            public float scareT = -1f, knockT = -1f, goneUntil = -1f, eyes;
+            public Vector2 backFrom, backTo, boltFrom, boltTo, glassAt;
+            public long scaredNight = long.MinValue;
         }
 
         BoxView box;
@@ -49,6 +54,12 @@ namespace AquariumCiv.View
         float refreshT; int fieldKey = int.MinValue;
         float howlUntil = -1f, howlStart;
         double ownClock;
+        // #441 (B21.a): the pack's short answer to the kid's howl; (B21.b) the cheat's eyes
+        float answerAt = -1f, answerUntil = -1f, eyesForcedUntil = -1f;
+        bool answerCounted;
+        long nightKey;
+        Mesh glowMesh; Transform glowT;
+        readonly List<Vector3> glPos = new(); readonly List<Vector2> gUv0 = new(), gUv1 = new(), gUv2 = new(); readonly List<Color> gCol = new(); readonly List<int> gTri = new();
 
         /// <summary>LifeArrivalView's hand-over: where its dolls stand when the arrival ends (box-local).</summary>
         public static readonly List<(Vector3 at, float yaw)> HandOff = new();
@@ -66,6 +77,16 @@ namespace AquariumCiv.View
         public int DuskHowls { get; private set; }
         bool duskHowlWas;
         public string LastActs { get; private set; } = "";
+        /// <summary>#441: every howl the pack starts (the dusk's and a forced one), the answers to a kid's howl, frames the eye dots glowed,
+        /// frames an eye dot fell inside the tent ring (must stay 0), eyes scared off by the stick, wolves the Keeper's knock sent off.</summary>
+        public int HowlsStarted { get; private set; }
+        public int Answers { get; private set; }
+        public int EyeFrames { get; private set; }
+        public int EyesInTentRing { get; private set; }
+        public int EyesScared { get; private set; }
+        public int Knocked { get; private set; }
+        /// <summary>#441: was the last howl started forced (the cheats, the first dusk) rather than the dusk's own?</summary>
+        public bool LastHowlForced { get; private set; }
         /// <summary>Extra spots (box-local x, z) that count as people: tests and the debug panel.</summary>
         public readonly List<Vector2> Scarers = new();
 
@@ -93,9 +114,11 @@ namespace AquariumCiv.View
         /// <summary>#694: the wolf lent to CampLife for a camp scene (the guard, the drive-off, the kids held close): hidden here while it is
         /// drawn there, so the pack is never drawn twice (−1: none lent).</summary>
         public static int LentId = -1;
+        /// <summary>#440 (B20): the wolves lent to PackHuntView while the pack hunts (hidden here, drawn there; back when the hunt ends).</summary>
+        public static readonly HashSet<int> HuntLent = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { HandOff.Clear(); LentId = -1; }
+        static void ResetStatics() { HandOff.Clear(); LentId = -1; HuntLent.Clear(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -115,7 +138,9 @@ namespace AquariumCiv.View
         {
             if (Instance == this) Instance = null;
             if (holder != null) Destroy(holder.gameObject);
-            holder = null; slots.Clear();
+            holder = null; slots.Clear(); glowT = null;
+            if (glowMesh != null) Destroy(glowMesh);
+            glowMesh = null;
         }
 
         Transform Holder()
@@ -131,7 +156,72 @@ namespace AquariumCiv.View
         void HideAll() { foreach (var s in slots) s.doll.SetActive(false); }
 
         /// <summary>The pack sits and howls now for <paramref name="seconds"/> (the first dusk's howl, the debug panel; B21.a is #441's).</summary>
-        public void ForceHowl(float seconds = 5f) { howlStart = Time.unscaledTime; howlUntil = Time.unscaledTime + seconds; }
+        public void ForceHowl(float seconds = 5f) { howlStart = Time.unscaledTime; howlUntil = Time.unscaledTime + seconds; HowlsStarted++; LastHowlForced = true; }
+
+        /// <summary>#441 (B21.a): the pack answers the kid's howl: a short sit-howl <paramref name="delay"/> s from now, for <paramref name="seconds"/>.</summary>
+        public void AnswerHowl(float delay, float seconds = WolfNight.AnswerSeconds)
+        {
+            answerAt = Time.unscaledTime + Mathf.Max(0f, delay); answerUntil = answerAt + seconds; answerCounted = false;
+        }
+        bool Answering => answerAt >= 0f && Time.unscaledTime >= answerAt && Time.unscaledTime < answerUntil;
+
+        /// <summary>#441 (B21.b, the cheat "Eyes now"): the two eldest wolves come to the firelight's edge and watch now, whatever the night's
+        /// roll, for <paramref name="seconds"/> (or until scared off).</summary>
+        public void ForceEyes(float seconds = 40f) { eyesForcedUntil = Time.unscaledTime + seconds; foreach (var s in slots) { s.scaredNight = long.MinValue; s.goneUntil = -1f; } }
+
+        /// <summary>#441 (B21.b): the wolves watching at the firelight's edge now (box-local spots), not already backing off.</summary>
+        public int WatchersNow(List<Vector3> into)
+        {
+            into?.Clear();
+            int n = 0;
+            foreach (var s in slots)
+                if (s.doll.go.activeSelf && s.lastAct == WolfAct.Watch && s.scareT < 0f && s.knockT < 0f) { into?.Add(s.cur); n++; }
+            return n;
+        }
+
+        /// <summary>#441 (B21.b): the stick lands on the fire: every watcher's eyes blink out, it backs off 0.3 u and goes, and stays in the
+        /// trees the rest of the night. Returns how many.</summary>
+        public int ScareEyes()
+        {
+            var sim = Sim; if (sim == null) return 0;
+            var g = Field.Ground; int n = 0;
+            foreach (var s in slots)
+            {
+                if (!s.doll.go.activeSelf || s.lastAct != WolfAct.Watch || s.scareT >= 0f || s.knockT >= 0f) continue;
+                s.scareT = Time.unscaledTime; s.backFrom = new Vector2(s.cur.x, s.cur.z);
+                WolfNight.BackOffSpot(g, s.cur.x, s.cur.z, people, out float bx, out float bz);
+                s.backTo = new Vector2(bx, bz);
+                n++; EyesScared++;
+            }
+            return n;
+        }
+
+        /// <summary>#441 (B21.c): the Keeper's knock (GlassVoice's tap): every wolf drawn within 2 u of the ground under the tap looks toward the
+        /// glass, then melts into the trees. Returns how many.</summary>
+        public int KnockAtScreen(Vector2 screenPos)
+        {
+            var cam = Camera.main; var sh = ShapingView.Instance;
+            if (cam == null || box == null || box.Root == null || sh == null || !sh.GroundPoint(screenPos, out float x, out float z)) return 0;
+            var c = box.Root.InverseTransformPoint(cam.transform.position);
+            return KnockAtGround(x, z, c.x, c.z);
+        }
+
+        /// <summary>#441 (B21.c): a knock above box-local (x, z) on the glass toward (<paramref name="glassX"/>, <paramref name="glassZ"/>) (tests, the panel).</summary>
+        public int KnockAtGround(float x, float z, float glassX, float glassZ)
+        {
+            var sim = Sim; if (sim == null) return 0;
+            var g = Field.Ground; int n = 0;
+            float denX = Field.Den >= 0 ? SiteMap.CXc(Field.Den) : g.fireX, denZ = Field.Den >= 0 ? SiteMap.CZc(Field.Den) : g.fireZ;
+            foreach (var s in slots)
+            {
+                if (!s.doll.go.activeSelf || s.knockT >= 0f || !WolfNight.KnockReaches(x, z, s.cur.x, s.cur.z)) continue;
+                s.knockT = Time.unscaledTime; s.scareT = -1f; s.boltFrom = new Vector2(s.cur.x, s.cur.z); s.glassAt = new Vector2(glassX, glassZ);
+                WolfNight.BoltSpot(g, s.cur.x, s.cur.z, glassX, glassZ, denX, denZ, people, out float bx, out float bz);
+                s.boltTo = new Vector2(bx, bz);
+                n++; Knocked++;
+            }
+            return n;
+        }
 
         double FieldNow
         {
@@ -149,7 +239,7 @@ namespace AquariumCiv.View
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             ownClock += dt;
             if (sim == null || !sim.EcologyOn || box == null || box.Root == null || !sim.WolvesPlaced) { HideAll(); return; }
-            if (rootSeen != box.Root) { holder = null; slots.Clear(); rootSeen = box.Root; }
+            if (rootSeen != box.Root) { holder = null; slots.Clear(); glowT = null; rootSeen = box.Root; }
             EnsureField(sim, dt);
             var la = LifeArrivalView.Instance;
             if (la != null && la.Playing(LifeSpecies.Wolves)) { HideAll(); return; }
@@ -163,6 +253,8 @@ namespace AquariumCiv.View
             double t = FieldNow;
             long day = pv != null ? pv.Now.day : 0;
             float hour = pv != null ? pv.ViewHour : 12f;
+            nightKey = hour < WolfPack.NightTo ? day - 1 : day;
+            if (Answering && !answerCounted) { answerCounted = true; Answers++; }
             int hand = 0;
             var acts = new System.Text.StringBuilder();
             bool duskHowl = false;
@@ -178,10 +270,17 @@ namespace AquariumCiv.View
                     if (id < slots.Count) { slots[id].doll.Destroy(); slots[id] = s0; } else slots.Add(s0);
                 }
                 var s = slots[id];
-                if (id == LentId) { s.doll.SetActive(false); s.placed = false; acts.Append('L'); continue; } // #694: drawn by CampLife now
+                if (id == LentId || HuntLent.Contains(id)) { s.doll.SetActive(false); s.placed = false; acts.Append('L'); continue; } // #694: drawn by CampLife now; #440: hunting
                 var pose = Field.Sample(id, t, day, hour, people);
-                if (Howling && !pup) { pose.act = WolfAct.Howl; pose.visible = true; }
+                if (!pup && id < 2 && Time.unscaledTime < eyesForcedUntil && s.scaredNight != nightKey) ForcedWatch(id, day, ref pose); // #441: the cheat "Eyes now"
+                if ((Howling || Answering) && !pup) { pose.act = WolfAct.Howl; pose.visible = true; }
                 else if (pose.act == WolfAct.Howl && pose.visible) duskHowl = true;
+                if (pose.act == WolfAct.Watch && s.scaredNight == nightKey && s.scareT < 0f) { pose.visible = false; pose.act = WolfAct.Hidden; } // #441: it went, for the night
+                if (s.goneUntil >= 0f)
+                {   // #441 (B21.c): melted into the trees after the knock; back at its spot a while later
+                    if (Time.unscaledTime < s.goneUntil) { s.doll.SetActive(false); s.placed = false; acts.Append('G'); continue; }
+                    s.goneUntil = -1f;
+                }
                 if (!s.placed)
                 {
                     s.placed = true; s.grow = 1f;
@@ -194,8 +293,72 @@ namespace AquariumCiv.View
             if (hand > 0) HandOff.Clear();
             LastActs = acts.ToString();
             // user 2026-11-08: the everyday dusk howl is silent except once a visit (the CC0 chorus; LifeArrivalView.VoiceHowl)
-            if (duskHowl && !duskHowlWas) { DuskHowls++; la?.VoiceHowl(); }
+            if (duskHowl && !duskHowlWas) { DuskHowls++; HowlsStarted++; LastHowlForced = false; la?.VoiceHowl(); }
             duskHowlWas = duskHowl;
+            DrawEyes();
+        }
+
+        /// <summary>#441: the cheat's watcher: at the night's eyes spot for this wolf (as the sim would place it), kept off the people.</summary>
+        void ForcedWatch(int id, long day, ref WolfPose pose)
+        {
+            var g = Field.Ground;
+            if (Field.Den < 0) return;
+            float denX = SiteMap.CXc(Field.Den), denZ = SiteMap.CZc(Field.Den);
+            WolfPack.EyesSpot(g, Field.Seed, day, id, denX, denZ, Field.Boldness, out float x, out float z);
+            if (!WolfRules.Keep(ref x, ref z, denX, denZ, g, people, WolfRules.FirelightEdge)) return;
+            pose.x = x; pose.z = z; pose.act = WolfAct.Watch; pose.visible = true;
+            pose.yaw = Mathf.Atan2(g.fireX - x, g.fireZ - z);
+        }
+
+        // ---------------------------------------------------------------- #441: the eyes (P0: an unlit emissive dot pair; the Glow shader's
+        // kind 1 lamp dots glow from dusk, as CampLife's visitor's), one small mesh rebuilt each frame
+        void GlowQuad(Vector3 at, float radius, float kind, Color c)
+        {
+            int b = glPos.Count;
+            foreach (var cn in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) })
+            { glPos.Add(at); gUv0.Add(cn); gUv1.Add(new Vector2(radius, kind)); gUv2.Add(Vector2.zero); gCol.Add(c); }
+            gTri.Add(b); gTri.Add(b + 2); gTri.Add(b + 1); gTri.Add(b); gTri.Add(b + 3); gTri.Add(b + 2);
+        }
+
+        void DrawEyes()
+        {
+            glPos.Clear(); gUv0.Clear(); gUv1.Clear(); gUv2.Clear(); gCol.Clear(); gTri.Clear();
+            if (holder != null)
+                foreach (var s in slots)
+                {
+                    if (!s.doll.go.activeSelf || s.eyes <= 0.01f || s.grow < 0.5f) continue;
+                    var head = s.doll.HeadWorld; var muz = s.doll.MuzzleWorld;
+                    var fwd = muz - head; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-8f ? fwd.normalized : Vector3.forward;
+                    var right = Vector3.Cross(Vector3.up, fwd).normalized;
+                    var mid = Vector3.Lerp(head, muz, 0.3f) + Vector3.up * 0.008f;
+                    float half = WolfNight.EyeGap * 0.5f;
+                    foreach (int sd in new[] { -1, 1 })
+                    {
+                        var at = holder.InverseTransformPoint(mid + right * (half * sd));
+                        GlowQuad(at, 0.024f, 1f, new Color(1f, 0.86f, 0.45f) * 1.6f * s.eyes); // [est] as CampLife's visitor: big enough at phone scale
+                        var bl = box.Root.InverseTransformPoint(mid + right * (half * sd));
+                        if (WolfRules.InTentRing(bl.x, bl.z, Field.Ground.ring)) EyesInTentRing++;
+                    }
+                    EyeFrames++;
+                }
+            if (glPos.Count == 0) { if (glowT != null) glowT.gameObject.SetActive(false); return; }
+            var mat = box.GlowMaterial;
+            if (mat == null) return;
+            if (glowT == null)
+            {
+                var go = new GameObject("Wolf eyes") { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(holder, false);
+                go.AddComponent<MeshFilter>();
+                var r = go.AddComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                glowT = go.transform;
+            }
+            if (glowMesh == null) { glowMesh = new Mesh { name = "Wolf_Eyes", hideFlags = HideFlags.DontSave }; glowMesh.MarkDynamic(); }
+            glowMesh.Clear();
+            glowMesh.SetVertices(glPos); glowMesh.SetUVs(0, gUv0); glowMesh.SetUVs(1, gUv1); glowMesh.SetUVs(2, gUv2); glowMesh.SetColors(gCol); glowMesh.SetTriangles(gTri, 0);
+            glowMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 20f);
+            glowT.GetComponent<MeshFilter>().sharedMesh = glowMesh;
+            glowT.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            glowT.gameObject.SetActive(true);
         }
 
         void EnsureField(SimCore sim, float dt)
@@ -214,6 +377,9 @@ namespace AquariumCiv.View
 
         void Step(SimCore sim, Slot s, WolfPose pose, float dt, float t)
         {
+            s.eyes = Mathf.MoveTowards(s.eyes, s.lastAct == WolfAct.Watch && s.scareT < 0f && s.knockT < 0f ? 1f : 0f, dt / WolfNight.BlinkSeconds);
+            if (s.knockT >= 0f) { StepKnocked(s, dt, t); return; }
+            if (s.scareT >= 0f) { StepScared(s, dt, t); return; }
             if (!pose.visible) { s.doll.SetActive(false); s.placed = false; return; } // in the trees: it comes back out at its spot
             float minFire = WolfRules.MinFromFire(Field.Boldness);
             // the watch at the firelight's edge may come nearer the fire than the day's range (the sim's EyesSpot rule)
@@ -248,8 +414,18 @@ namespace AquariumCiv.View
                 case WolfAct.Play: QuadMotion.PlayBow(ref p, t + s.cur.z * 5f); break;
                 case WolfAct.Howl:
                     {
+                        int id = slots.IndexOf(s);
+                        if (Answering)
+                        {   // #441 (B21.a): the short answer to the kid: one howl each, a breath apart
+                            float u = Time.unscaledTime - answerAt - 0.3f * Mathf.Max(0, id);
+                            if (u < 0f) { p.sit = 1f; break; }
+                            QuadMotion.SitHowl(ref p, u, Mathf.Max(0.6f, answerUntil - answerAt - 1.0f));
+                            break;
+                        }
                         float since = Howling ? Time.unscaledTime - howlStart : s.actSince;
-                        float k = Mathf.Repeat(since + (s.grey ? 0f : 0.6f), 6f); // a howl, a rest, again; the others join a beat after
+                        float u2 = since - WolfNight.JoinDelay(Field.Seed, Mathf.Max(0, id)); // #441: the others join 0.4-1.0 s apart (B21.a)
+                        if (u2 < 0f) { p.sit = Mathf.Clamp01(since / 0.4f); break; } // sat, waiting for its turn
+                        float k = Mathf.Repeat(u2, 6f); // a howl, a rest, again
                         QuadMotion.SitHowl(ref p, k, 2.6f);
                         if (k > 3.4f) { p.sit = 1f; p.neck = 0f; p.head = 0f; } // sits on between howls
                         break;
@@ -267,11 +443,61 @@ namespace AquariumCiv.View
             s.doll.SetActive(true);
         }
 
+        /// <summary>#441 (B21.b): the eyes out (in <see cref="WolfNight.BlinkSeconds"/>), a walk backward 0.3 u, then gone into the trees for the night.</summary>
+        void StepScared(Slot s, float dt, float t)
+        {
+            float u = Time.unscaledTime - s.scareT;
+            float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / WolfNight.BackSeconds));
+            var at2 = Vector2.Lerp(s.backFrom, s.backTo, back);
+            float go = Mathf.Clamp01((u - WolfNight.BackSeconds) / WolfNight.GoSeconds);
+            if (go >= 1f) { s.scareT = -1f; s.scaredNight = nightKey; s.doll.SetActive(false); s.placed = false; return; }
+            s.cur = box.land.OnGround(at2.x, at2.y);
+            if (!Ok(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
+            var p = QuadPose.Stand(s.cur, s.turn.yaw);
+            p.scale = Mathf.SmoothStep(0f, 1f, s.grow) * (1f - go);
+            if (back < 1f) { QuadMotion.Walk(ref p, -t); p.neck = -4f; p.tail = -20f; } // backing off, low
+            else { QuadMotion.Trot(ref p, t); p.tail = -12f; }
+            s.lastAct = WolfAct.Hidden;
+            s.doll.Apply(p); s.doll.SetActive(p.scale > 0.02f);
+        }
+
+        /// <summary>#441 (B21.c): the knock: <see cref="QuadMotion.Alert"/> toward the glass for 0.3 s, then the flat run into the trees (1.2 s, fading
+        /// out over the last 0.4 s); gone a while.</summary>
+        void StepKnocked(Slot s, float dt, float t)
+        {
+            float u = Time.unscaledTime - s.knockT;
+            var to = s.glassAt - new Vector2(s.cur.x, s.cur.z);
+            float glassYaw = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
+            var p = QuadPose.Stand(s.cur, s.turn.yaw);
+            p.scale = Mathf.SmoothStep(0f, 1f, s.grow);
+            if (u < WolfNight.AlertSeconds)
+            {
+                QuadMotion.Alert(ref p, u, Mathf.DeltaAngle(s.turn.yaw, glassYaw), false);
+            }
+            else
+            {
+                float k = Mathf.Clamp01((u - WolfNight.AlertSeconds) / WolfNight.BoltSeconds);
+                if (k >= 1f) { s.knockT = -1f; s.goneUntil = Time.unscaledTime + WolfNight.GoneSeconds; s.doll.SetActive(false); s.placed = false; return; }
+                var dv = s.boltTo - s.boltFrom;
+                var at2 = s.boltFrom + dv * k;
+                if (!Ok(at2.x, at2.y, WolfRules.FirelightEdge)) at2 = new Vector2(s.cur.x, s.cur.z); // never through a rule: it waits and fades
+                s.cur = box.land.OnGround(at2.x, at2.y);
+                if (dv.sqrMagnitude > 1e-6f) { s.turn.Look(Mathf.Atan2(dv.x, dv.y) * Mathf.Rad2Deg, dt); s.turn.Step(dt, QuadTurn.TrotMaxRate * 2f); }
+                p = QuadPose.Stand(s.cur, s.turn.yaw);
+                p.scale = Mathf.SmoothStep(0f, 1f, s.grow) * (1f - Mathf.Clamp01((k * WolfNight.BoltSeconds - (WolfNight.BoltSeconds - 0.4f)) / 0.4f));
+                QuadMotion.Bolt(ref p, t, false);
+            }
+            if (!Ok(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
+            s.lastAct = WolfAct.Trot;
+            s.doll.Apply(p); s.doll.SetActive(p.scale > 0.02f);
+        }
+
         public string Status()
         {
             var sim = Sim;
             return $"wolves: shown {Shown} ({PupsShown} pups) of sim {(sim != null ? sim.EcoWolfCount : 0)}, den {(sim != null ? sim.WolfDen : -1)}, range {Field.Range.Count}, " +
-                   $"acts {LastActs}; rule breaks {RuleBreaks}, detours {Detours}, under crowns {UnderCrownFrames}{(Howling ? ", howling" : "")}";
+                   $"acts {LastActs}; rule breaks {RuleBreaks}, detours {Detours}, under crowns {UnderCrownFrames}{(Howling ? ", howling" : "")}; " +
+                   $"#441 howls {HowlsStarted}, answers {Answers}, eye frames {EyeFrames} (in the tent ring {EyesInTentRing}), scared {EyesScared}, knocked {Knocked}";
         }
     }
 }

@@ -60,6 +60,8 @@ namespace AquariumCiv.Audio
         public float length = 0.5f;
         /// <summary>The music (and ambience a little) dips under this cue (<see cref="Ducker"/>).</summary>
         public bool ducksMusic;
+        /// <summary>#447: the ambience dips a little under this cue at dusk (<see cref="HowlDip"/>: a howl over the evening).</summary>
+        public bool ducksAmbience;
         public HapticKind haptic = HapticKind.None;
         /// <summary>A looped cue (the wipe rub, the festival tune): the view keeps one source running and sets its
         /// volume; the gate only says whether it may start.</summary>
@@ -75,6 +77,7 @@ namespace AquariumCiv.Audio
         public CueDef Len(float seconds) { length = seconds; return this; }
         public CueDef Buzz(HapticKind h) { haptic = h; return this; }
         public CueDef Ducks() { ducksMusic = true; return this; }
+        public CueDef DucksAmbience() { ducksAmbience = true; return this; }
         public CueDef Looped() { loop = true; return this; }
     }
 

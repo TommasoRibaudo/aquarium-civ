@@ -27,7 +27,7 @@ namespace AquariumCiv.View
     public static partial class StagedMoments
     {
         /// <summary>The kinds staged here.</summary>
-        public static readonly MomentKind[] Kinds = { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader, MomentKind.Festival, MomentKind.Ritual };
+        public static readonly MomentKind[] Kinds = { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader, MomentKind.Festival, MomentKind.Ritual, MomentKind.WhiteWolf }; // #441: the white wolf's own scene (B21.d)
         /// <summary>A moment waiting for the morning gives up after this long (real seconds) and waits again (the director's own
         /// limit is 3 watched minutes).</summary>
         public const float MaxWaitSeconds = 150f;
@@ -132,6 +132,7 @@ namespace AquariumCiv.View
         static bool Fits(MomentKind kind, ViewTime at)
         {
             if (!LifePlanner.HeldMomentFits(at, LifePlanner.HeldMomentSeconds(kind))) return false;
+            if (kind == MomentKind.WhiteWolf) return AquariumCiv.Sim.Eco.WolfNight.AtDusk(at.hour); // #441 (B21.d): at dusk only; it waits for the evening
             if (kind != MomentKind.Ritual) return true;
             var end = LifeClock.Advance(at, LifePlanner.HeldMomentSeconds(kind));
             return end.day == at.day && end.hour <= RitualLatest;

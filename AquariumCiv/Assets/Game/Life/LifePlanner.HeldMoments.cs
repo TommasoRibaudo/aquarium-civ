@@ -175,6 +175,7 @@ namespace AquariumCiv.Life
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
             if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; } // #861
             if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string ritual) geo.spots = RitualTargets?.Invoke(sim, m, ritual) ?? new RitualSpots { ritual = ritual };
+            if (m.kind == MomentKind.WhiteWolf && sim.WhiteWolfSpot(out float rwx, out float rwz)) { geo.hasRidge = true; geo.ridgeX = rwx; geo.ridgeZ = rwz; } // #441 (B21.d)
 
             var cast = new MomentCast();
             var used = new HashSet<int>();
@@ -217,7 +218,7 @@ namespace AquariumCiv.Life
                 }
                 case MomentKind.Festival:
                 case MomentKind.Ruling: // #422: the notable who rules speaks behind the fire, the people round it (the festival's ring)
-                case MomentKind.WhiteWolf: // #437: everyone comes out round the fire and looks to the ridge (B21.d; its own beats: #441)
+                case MomentKind.WhiteWolf: // #437 / #441: everyone comes out and looks to the high ground (B21.d: MomentStagePlan.WhiteWolf)
                 case MomentKind.Ritual: // #721: the year's ritual, led by its named person (the festival's gathering until its own beats are signed off)
                 {
                     var speaker = (m.kind == MomentKind.Ruling || m.kind == MomentKind.Ritual) && A != null && A.Grown && Free(A, at) ? A

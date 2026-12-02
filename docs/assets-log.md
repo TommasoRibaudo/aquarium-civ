@@ -35,6 +35,13 @@ Every third-party pack in the project: where it came from and its license.
 | Kenney Watercraft Kit 2.1 | https://kenney.nl/assets/watercraft-kit | CC0 1.0 (License.txt in the pack) | `AquariumCiv/Assets/ThirdParty/Kenney/Watercraft/Resources/KenneyWatercraft/`: `boat-row-small.fbx` and the pack's shared `Textures/colormap.png` only (#714, the pond family's boat; recoloured to the box's timber browns in vertex colours by `ConsequenceMeshes.KenneyBoat`, the texture is not edited) | 2026-11-15 |
 | Kit tool icons, 4 SVG (#668): cloth, mister, tweezers, spade | Drawn for this project in the style of `Icons/life-*.svg` (24 grid, white 2 px stroke), from the kit mock-ups (`docs/design/kit-mockups.html`); no third-party source | Ours | `Assets/Game/UI/Resources/GameUI/Icons/` | 2026-11-15 |
 | Tool face, `ToolFace.png` (#668) | Made for this project (2026-11-15): 16x308 px, a vertical gradient #FBF5EA → paper → #E8D9BC with a light top inset and a darker bottom inset, drawn by a short System.Drawing script from the kit mock-up's CSS | Ours | `Assets/Game/UI/Resources/GameUI/ToolFace.png` | 2026-11-15 |
+| "Cooper Creek 20160313_014852 solitary wolf howl very clear", betchkal (Freesound) | https://freesound.org/people/betchkal/sounds/500646/ | CC0 1.0 (page states it) | `Sfx/Eco/wolf_howl_solo.ogg` (#447: 29.4-36.4 s, one wolf's third howl, 150 Hz high-pass, 1.6 s fade out) | 2026-12-01 |
+| "Puppy Bark", AntumDeluge (Freesound) | https://freesound.org/people/AntumDeluge/sounds/583142/ | CC0 1.0 (page states it) | `Sfx/Eco/pup_yips.ogg` (#447: the three yips, layered as three pups: as is, +3 and -2 semitones, 0.23 / 0.47 s later) | 2026-12-01 |
+| "c major scale child", goldkelchen (Freesound) | https://freesound.org/people/goldkelchen/sounds/371355/ | CC0 1.0 (page states it) | `Sfx/Eco/child_howl.ogg` (#447: no CC0 child's howl found, so made from this child's voice as the owner allowed: one sung note (2.86-3.13 s, C5) stretched (ffmpeg rubberband) and bent into a 2 s howl, 430 Hz up to 660 and down to 400, a small waver) | 2026-12-01 |
+| "Single Dog Bark", kwahmah_02 (Freesound) | https://freesound.org/people/kwahmah_02/sounds/277058/ | CC0 1.0 (page states it) | `Sfx/Eco/dog_bark.ogg` (#447: the whole 0.39 s) | 2026-12-01 |
+| "Dog_Bark_Agressive.wav", ivolipa (Freesound) | https://freesound.org/people/ivolipa/sounds/332176/ | CC0 1.0 (page states it) | `Sfx/Eco/guard_bark.ogg` (#447: the second, short bark, 1.05-1.45 s; the growl before it is left out) | 2026-12-01 |
+| "Chihuahua Puppy Whine", AustinXYZ (Freesound) | https://freesound.org/people/AustinXYZ/sounds/350593/ | CC0 1.0 (page states it) | `Sfx/Eco/pup_whine.ogg` (#447: 0-0.8 s) | 2026-12-01 |
+| "Common Raven - Yellowstone National Park", Nivatius (Freesound; a National Park Service recording) | https://freesound.org/people/Nivatius/sounds/519591/ | CC0 1.0 (page states it) | `Sfx/Eco/raven_call_a.ogg` (3.75-6.15 s) and `raven_call_b.ogg` (6.45-8.9 s) (#447, 300 Hz high-pass) | 2026-12-01 |
 
 Credits for the published game: see `CREDITS.md` at the repo root.
 Sound effects (#96): sources downloaded 2026-10-30, licenses checked on each page / in each pack's License.txt; only the
@@ -81,3 +88,9 @@ folded leaf boat, a crown (a green ring with three flower dots), a purple mouth,
 dam's little pool and its stones, the rope swing (two ropes, drawn at least 2 px wide, and a plank), the coiled rope, moth specks, a
 flat skipping stone, an armful of reeds and a single reed, a weed with its root. The swing's creak reuses the Kenney CC0
 `impactWood_light_000` already logged (the `knock_back` cue), pitched down.
+
+#447 (2026-12-01): **the wolves', the dogs' and the ravens' voices** (the seven Freesound rows above). Each page's license checked:
+Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/). Downloaded each page's HQ preview (cdn.freesound.org, no login), as
+#425 did. All mono 44.1 kHz OGG q4, 6-60 KB, normalised to the #425 howl's level (its loud part's RMS, about -18 dB; barks, yips and
+the whine 2-5 dB under it), peaks under -7 dBFS. The cues (`CueLibrary.WildVoices`) stay at or under 0.55 (no jump scare); the howls dip
+the ambience a little at dusk (`HowlDip`), and every voice is quieter with distance from the camera's focus (`MixLevels.Distance`).
