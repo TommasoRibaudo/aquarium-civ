@@ -199,8 +199,14 @@ namespace AquariumCiv.View.Tests
             // #90's hook: cobble every cell, and every path run comes out cobbled; cobble none, and none does.
             var all = new BoxLayout(); SimLayout.Fill(all, sim, null, c => true);
             Assert.IsTrue(all.paths.Count > 0 && all.paths.All(p => p.cobbled));
-            Assert.IsFalse(L.paths.Any(p => p.cobbled));
+            // #861 step 1: in a town a road is cobbled where it meets a paved square, with no hook too; nothing else is
+            Assert.IsFalse(L.paths.Any(p => p.cobbled && p.points.Count(q => !NearPaving(L, q)) > 1), "cobbled only where a road meets a square");
         }
+
+        /// <summary>#861 step 1: a path point the town cobbles because it meets a paved square (SimLayout.CobbleNearSquare, plus a run's end point).</summary>
+        static bool NearPaving(BoxLayout L, Vector2 q) =>
+            L.pavings.Any(pv => (pv.kind == ClearingKind.Cobble || pv.kind == ClearingKind.Dirt)
+                && (q - pv.centre).magnitude < pv.radius + SimLayout.CobbleNearSquare + 0.1f && pv.Edge(q) < SimLayout.CobbleNearSquare + 0.1f);
 
         /// <summary>User 2026-10-30: cobbles only on the busiest path. Of the town's main-path curves one is chosen (the most
         /// worn), the cobbled runs follow only it, the other main paths stay earth, and the choice is sticky.</summary>
@@ -233,7 +239,7 @@ namespace AquariumCiv.View.Tests
             Assert.IsNotEmpty(cob, "the busiest path is cobbled");
             Assert.IsTrue(L.paths.Any(p => !p.cobbled && p.tier == PathTier.Path), "other main paths stay earth");
             Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Cobble), "the square stays cobbled");
-            int cobPts = cob.Sum(p => p.points.Length), offPts = cob.Sum(p => p.points.Count(q => !busy.Contains(SiteMap.CellAt(q.x, q.y))));
+            int cobPts = cob.Sum(p => p.points.Length), offPts = cob.Sum(p => p.points.Count(q => !busy.Contains(SiteMap.CellAt(q.x, q.y)) && !NearPaving(L, q))); // #861 step 1: or where it meets a square
             Assert.Less(offPts, cobPts * 0.05f, "cobbled runs lie on the busiest path");
 
             // sticky: the last choice keeps its cobbles against a path only a little busier
