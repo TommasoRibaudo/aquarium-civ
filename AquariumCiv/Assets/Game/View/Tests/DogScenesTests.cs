@@ -109,6 +109,38 @@ namespace AquariumCiv.View.Tests
             var last = s.quads.Where(q => q.actor == 0).OrderBy(q => q.to).Last();
             Assert.AreEqual(QuadAct.Sleep, last.act, "the dog curls up by the fire after");
             Assert.AreEqual(DogGeo.FireSleep, (last.pos - Fire).magnitude, 1e-3f, "at the fire ring's edge, never in it");
+            // #447: a guard bark (the sharper one) with each of the three jabs, from where the dog stands
+            var barks = Sounds(s, WildSound.GuardBark);
+            Assert.AreEqual(3, barks.Count, "three guard barks");
+            for (int k = 0; k < 3; k++) Assert.AreEqual(s.a + k * DogGeo.BarkEvery, barks[k].time, 0.1f, "with jab " + k);
+            Assert.AreEqual(0, Sounds(s, WildSound.Bark).Count, "on guard it's the guard bark only");
+        }
+
+        /// <summary>#447: the scene's wild voices of one kind, in time order.</summary>
+        static List<CampFx> Sounds(CampScene s, WildSound w) => s.fx.Where(f => f.kind == CampFxKind.Sound && (WildSound)f.count == w).OrderBy(f => f.time).ToList();
+
+        [Test]
+        public void TheDogsAndPupsAreHeard()
+        {
+            var at = new Vector2(0.5f, 0.5f);
+            var play = DogScenes.PupPlay(1, at, new[] { 4, 5 }, new[] { at + Vector2.right * 0.3f, at + Vector2.left * 0.3f }, at, Vector2.down, 0f);
+            Assert.AreEqual(2, Sounds(play, WildSound.PupYips).Count, "yips at each play bow");
+            var shoo = DogScenes.PupShoo(1, at, Fire + Vector2.right * 0.4f, 9, Fire, Vector2.down, 0f);
+            var whine = Sounds(shoo, WildSound.PupWhine);
+            Assert.AreEqual(1, whine.Count, "a whine as it slinks off");
+            Assert.Greater(whine[0].time, shoo.a, "after the growl");
+            var run = DogScenes.PupRunAlong(1, at, new[] { 4, 5 }, new[] { at, at + Vector2.right * 0.1f }, at, Vector2.right, Vector2.down, 0f);
+            Assert.AreEqual(1, Sounds(run, WildSound.PupYips).Count, "yips at the turn");
+            var hunt = DogScenes.DogHunt(2, at, 8, Fire, Fire + new Vector2(1.2f, 0.3f), Vector2.down, 0f);
+            var b = Sounds(hunt, WildSound.Bark);
+            Assert.AreEqual(2, b.Count, "the flush: two barks");
+            Assert.AreEqual(hunt.a, b[0].time, 0.1f, "at the flush");
+            foreach (var s in new[] { play, shoo, run, hunt })
+                foreach (var f in s.fx.Where(f => f.kind == CampFxKind.Sound))
+                {
+                    Assert.That(f.time, Is.InRange(0f, s.Length), s.use + ": inside the scene");
+                    Assert.That(f.scale, Is.InRange(0.05f, 1f), s.use + ": never louder than the cue");
+                }
         }
 
         [Test]

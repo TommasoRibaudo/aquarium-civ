@@ -41,6 +41,52 @@ namespace AquariumCiv.Audio
         public static float Decibels(float gain) => gain <= 0.0001f ? -80f : Math.Max(-80f, 20f * (float)Math.Log10(gain));
 
         static float Clamp01(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
+
+        /// <summary>#447: within this many box units of what the player looks at, a wild voice is heard at full level [est].</summary>
+        public const float NearDistance = 1.2f;
+        /// <summary>#447: at this distance and past it (the far wood across the 6 u box) it is down to <see cref="FarGain"/> [est].</summary>
+        public const float FarDistance = 4.5f;
+        /// <summary>#447: the far wood's level (0.4 ≈ -8 dB): quieter, never gone, so a howl from the far wood still carries [est].</summary>
+        public const float FarGain = 0.4f;
+
+        /// <summary>#447 (owner, 2026-12-01: distance makes far-wood sounds quieter): the gain for a sound <paramref name="distance"/>
+        /// box units (on the ground) from the camera's focus. 1 up close, easing down in decibels to <see cref="FarGain"/>; never above 1.</summary>
+        public static float Distance(float distance)
+        {
+            if (!(distance > NearDistance)) return 1f; // NaN too: heard as near
+            float u = Math.Min(1f, (distance - NearDistance) / (FarDistance - NearDistance));
+            return (float)Math.Pow(10.0, u * Math.Log10(FarGain));
+        }
+    }
+
+    /// <summary>
+    /// #447 (owner, 2026-12-01): a howl dips the ambience a little at dusk, so the evening seems to listen. Only while a cue that
+    /// <see cref="CueDef.ducksAmbience"/> sounds (<see cref="CueGate.AnyAmbienceDucking"/>) and only in the dusk hours; the music is the
+    /// <see cref="Ducker"/>'s business (a howl does not touch it). Eased in and out, never a cut.
+    /// </summary>
+    public class HowlDip
+    {
+        /// <summary>The ambience's level under a howl at dusk (0.7 ≈ -3 dB: "a little") [est].</summary>
+        public const float DipGain = 0.7f;
+        /// <summary>Seconds to go all the way down, and to come back [est].</summary>
+        public const float Attack = 0.8f, Release = 2.5f;
+        /// <summary>The dusk hours (view hours): B21.a's howls (18–20) and the dusk howl (18.5–21.5).</summary>
+        public const float DuskFrom = 18f, DuskTo = 21.5f;
+
+        public static bool IsDusk(float hour) => hour >= DuskFrom && hour < DuskTo;
+
+        public float Gain { get; private set; } = 1f;
+
+        /// <param name="dt">Unscaled seconds since the last call.</param>
+        /// <param name="howling">A cue that dips the ambience sounds.</param>
+        /// <param name="hour">The view hour (LifeClock).</param>
+        public float Tick(float dt, bool howling, float hour)
+        {
+            float target = howling && IsDusk(hour) ? DipGain : 1f;
+            float span = 1f - DipGain;
+            Gain = target < Gain ? Math.Max(target, Gain - span / Attack * dt) : Math.Min(target, Gain + span / Release * dt);
+            return Gain;
+        }
     }
 
     /// <summary>

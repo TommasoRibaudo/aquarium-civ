@@ -814,6 +814,7 @@ namespace AquariumCiv.View
                 case CampFxKind.WaterRing: case CampFxKind.WaterDrops: case CampFxKind.Leave: case CampFxKind.Creak: case CampFxKind.BushSway: FireCamp(root, s, f, world); break; // #692 part 5
                 case CampFxKind.Prop: FireProp(s, f); break; // #693
                 case CampFxKind.Village: FireVillage(s, f); break; // #695
+                case CampFxKind.Sound: WolfSounds.Play((WildSound)f.count, world, f.scale > 0f ? f.scale : 1f); break; // #447
             }
             if (s.use == CampUse.FeatherTie && f.kind == CampFxKind.Jolt && sim != null && s.kind >= 0) { sim.MarkPoleFeatherTied(s.kind); s.kind = -1; }
         }

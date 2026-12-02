@@ -430,7 +430,14 @@ namespace AquariumCiv.View
         /// <see cref="CampFx.scale"/>). CampLife.Props handles it.</summary>
         Prop,
         /// <summary>#695: something happens to a village thing (what: <see cref="CampFx.count"/>, a <see cref="VillageFx"/>). CampLife.Village handles it.</summary>
-        Village }
+        Village,
+        /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
+        /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
+        Sound }
+
+    /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
+    /// the cues). New ones go at the end.</summary>
+    public enum WildSound { Bark, GuardBark, PupWhine, PupYips, SoloHowl, Chorus, ChildHowl, Ravens }
 
     /// <summary>#693: what a <see cref="CampFxKind.Prop"/> does to the scene's prop (or draws beside it).</summary>
     public enum PropFx { None,
@@ -579,6 +586,9 @@ namespace AquariumCiv.View
             parts[member].Add(p);
             return p;
         }
+
+        /// <summary>#447: a wild voice at the ground spot <paramref name="at"/> (the dog's, the pup's) at <paramref name="time"/>.</summary>
+        public void Sound(float time, WildSound what, Vector2 at, float volume = 1f) => Fx(time, CampFxKind.Sound, new Vector3(at.x, 0.04f, at.y), volume, (int)what);
 
         public void Fx(float time, CampFxKind kind, Vector3 at, float scale = 1f, int count = 0, CampAnchor anchor = CampAnchor.Ground, int member = -1) =>
             fx.Add(new CampFx { time = time, kind = kind, at = at, scale = scale, count = count, anchor = anchor, member = member });

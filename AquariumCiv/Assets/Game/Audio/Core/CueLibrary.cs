@@ -46,6 +46,17 @@ namespace AquariumCiv.Audio
         /// <summary>P9 #424 (B12.f): the wolves' howl at dusk (#425: a CC0 recording, Sfx/Eco/wolf_howl, assets-log 2026-11-08).</summary>
         public const string WolfHowl = "wolf_howl";
 
+        // ---------- ids: the wolves', the dogs' and the ravens' voices (#447; CC0 recordings, docs/assets-log.md 2026-12-01) ----------
+        /// <summary>#447: one wolf's howl (it leads; the chorus <see cref="WolfHowl"/> joins), the pups' yips, a child's howl back (small and
+        /// cute, B21.a), the dog's bark (the hunt's flush), the sharper guard bark (B25.b), a pup's whine, the ravens' calls (B20).</summary>
+        public const string WolfHowlSolo = "wolf_howl_solo", PupYips = "pup_yips", ChildHowl = "child_howl", DogBark = "dog_bark",
+            GuardBark = "guard_bark", PupWhine = "pup_whine", RavenCall = "raven_call";
+        /// <summary>#447: every wild voice (the wolves', the dogs', the ravens'): the world bus, heard from where they are
+        /// (<see cref="MixLevels.Distance"/>), never at a jump scare's volume (<see cref="WildMaxVolume"/>).</summary>
+        public static readonly string[] WildVoices = { WolfHowl, WolfHowlSolo, PupYips, ChildHowl, DogBark, GuardBark, PupWhine, RavenCall };
+        /// <summary>#447 (owner, 2026-12-01: "never jump-scare loud"): no wild voice's cue goes above this.</summary>
+        public const float WildMaxVolume = 0.55f;
+
         const string Eco = "Sfx/Eco/", Ui = "Sfx/Ui/", Care = "Sfx/Care/", Moment = "Sfx/Moment/", Amb = "Ambience/";
 
         static Dictionary<string, CueDef> all;
@@ -97,7 +108,16 @@ namespace AquariumCiv.Audio
             Add(new CueDef(MessDrop, SoundBus.Care, 0.45f, Care + "dropLeather").Jitter(1.5f).Limit(0.1f, 2).Prio(50).Len(0.4f));
             Add(new CueDef(MessFlick, SoundBus.Care, 0.6f, "proc:swish").Jitter(1f).Limit(0.08f, 3).Prio(60).Len(0.4f).Buzz(HapticKind.Medium));
             Add(new CueDef(Prune, SoundBus.Care, 0.45f, Care + "knifeSlice", Care + "knifeSlice2").Jitter(1.5f).Limit(0.12f, 2).Prio(55).Len(0.4f).Buzz(HapticKind.Selection));
-            Add(new CueDef(WolfHowl, SoundBus.World, 0.5f, Eco + "wolf_howl").Jitter(1f).Limit(0.5f, 2).Prio(70).Len(4.2f)); // #425: a CC0 recording (assets-log 2026-11-08)
+            Add(new CueDef(WolfHowl, SoundBus.World, 0.5f, Eco + "wolf_howl").Jitter(1f).Limit(0.5f, 2).Prio(70).Len(4.2f).DucksAmbience()); // #425: a CC0 recording (assets-log 2026-11-08)
+            // #447: the wild voices (CC0, assets-log 2026-12-01). Files normalised to the howl's loudness (active RMS about -18 dB, peaks
+            // under -7 dBFS); the volumes here keep them under it [est]. Barks and yips are short: a cooldown so a scene can't machine-gun them.
+            Add(new CueDef(WolfHowlSolo, SoundBus.World, 0.5f, Eco + "wolf_howl_solo").Jitter(0.8f).Limit(1f, 1).Prio(72).Len(7f).DucksAmbience());
+            Add(new CueDef(ChildHowl, SoundBus.World, 0.45f, Eco + "child_howl").Jitter(0.5f).Limit(1f, 1).Prio(70).Len(2f).DucksAmbience());
+            Add(new CueDef(PupYips, SoundBus.World, 0.4f, Eco + "pup_yips").Jitter(1.5f).Limit(0.8f, 1).Prio(55).Len(1.9f));
+            Add(new CueDef(DogBark, SoundBus.World, 0.4f, Eco + "dog_bark").Jitter(1f).Limit(0.25f, 2).Prio(60).Len(0.4f));
+            Add(new CueDef(GuardBark, SoundBus.World, 0.45f, Eco + "guard_bark").Jitter(0.8f).Limit(0.25f, 2).Prio(65).Len(0.4f));
+            Add(new CueDef(PupWhine, SoundBus.World, 0.35f, Eco + "pup_whine").Jitter(1f).Limit(1f, 1).Prio(55).Len(0.8f));
+            Add(new CueDef(RavenCall, SoundBus.World, 0.35f, Eco + "raven_call_a", Eco + "raven_call_b").Jitter(0.7f).Limit(2f, 1).Prio(45).Len(2.5f));
             Add(new CueDef(Pluck, SoundBus.Care, 0.5f, "proc:pop").Jitter(3f).Limit(0.07f, 3).Prio(55).Len(0.25f).Buzz(HapticKind.Light)); // #311: the tweezers lift a weed, a vine or a sapling out
             Add(new CueDef(Rain, SoundBus.Care, 0.35f, Care + "drop_002", Care + "drop_003").Jitter(2f).Limit(0.15f, 3).Prio(45).Len(0.3f));
             Add(new CueDef(ShapeChannel, SoundBus.Care, 0.5f, Care + "footstep_grass_000", Care + "footstep_grass_001", Care + "footstep_grass_002").Jitter(1.5f, 0.12f).Limit(0.09f, 3).Prio(55).Len(0.3f).Buzz(HapticKind.Selection));
