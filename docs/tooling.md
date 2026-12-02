@@ -1135,3 +1135,12 @@ Batch-3 clips (`Tools/animlab/clips/69x-*`, `714-*`, `721-*`) carry a `"live"` s
   ffmpeg's `rubberband` stretch drops the tail unless the input is padded (`apad`), and then flushes a full-scale burst at the end of the
   padding: cut the stretched output to the first few seconds before using it. A pitch contour (a howl from one sung note) is a
   time-varying resample in numpy (cumulative read rate), fitted to the stretched source's length.
+
+### 2026-12-01: offline-csc passes a test file that Unity rejects (missing asmdef reference)
+`Tools/offline-csc.py` compiled `Tests/PensTests.cs` (#431) with no errors, but Unity failed with CS0234 ("Life does not
+exist") and the restart then sat at the **Enter Safe Mode?** dialog until restart-editor.sh gave up after 10 min. Cause:
+`AquariumCiv.Sim.Tests.asmdef` didn't reference `AquariumCiv.Life`, and offline-csc doesn't check asmdef references
+for test assemblies. Fix: add the reference. After you edit an asmdef, `unity recompile` alone isn't enough: run
+`AssetDatabase.ImportAsset(<asmdef>, ForceUpdate)` through `unity command script eval`, wait for `ready`, then recompile.
+In Git Bash give `--project-path F:/GameDev/AquariumCiv` (forward slashes): `F:\GameDev\...` arrives with the
+backslashes stripped.
