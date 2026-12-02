@@ -263,7 +263,7 @@ namespace AquariumCiv.View.Tests
         public void TheUses_AreAppendedLast_AndTheStatueKindsAreAllNamed()
         {
             var all = System.Enum.GetValues(typeof(CampUse)).Cast<CampUse>().ToList();
-            Assert.AreEqual(CampUse.LastEvening, all.Max(), "#789 appended after the statue's uses");
+            Assert.Less(CampUse.StatueSweep, CampUse.LastEvening, "#789 appended after the statue's uses"); Assert.Less(CampUse.LastEvening, CampUse.StallSetOut, "#862, #861, #431, #432 appended after #789"); Assert.Less(CampUse.StallUnder, CampUse.ChurchDress); Assert.Less(CampUse.ChurchWedding, CampUse.PenBuild); Assert.Less(CampUse.PondDig, CampUse.WeirBuild); Assert.AreEqual(CampUse.WeirLift, all.Max(), "#432's lift is the last appended");
             Assert.AreEqual(5, all.Count(u => u >= CampUse.StatueRaise && u <= CampUse.StatueSweep) - 1, "five uses after the raising");
             foreach (var u in new[] { CampUse.StatueClimb, CampUse.StatueFlowers, CampUse.StatueSit, CampUse.StatueNod, CampUse.StatueSweep })
                 Assert.IsTrue(u > CampUse.StatueRaise);
