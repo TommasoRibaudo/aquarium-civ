@@ -47,7 +47,8 @@ namespace AquariumCiv.Sim.Settle
 
         public PathNet(SiteMap map) { m = map; }
 
-        public bool Passable(int c) => (m.lot[c] == 0 || m.lot[c] == Settlement.ChurchSquareLotId) && !m.pond[c]; // #861: people walk across the church square
+        /// <summary>#861: people walk across the church square; step 1 (2026-12-02): the plaza too, all but its stall rows.</summary>
+        public bool Passable(int c) => (m.lot[c] == 0 || Settlement.IsSquareLot(m.lot[c]) && !m.stalls[c]) && !m.pond[c];
         /// <summary>#418: stepping into the reserved thicket costs this much more, so no route runs through it.</summary>
         public const float ReservedCost = 4f;
 
@@ -56,7 +57,7 @@ namespace AquariumCiv.Sim.Settle
         {
             float k = 1f + SlopeCost * m.slope[c];
             if (m.Canal(c) && !m.Laid(c)) k *= 5f;       // fording a canal; laid crossings are bridges
-            if (m.Green(c)) k *= 0.6f;
+            if (m.Green(c) || m.Square(c)) k *= 0.6f;     // #861 step 1: a paved square walks like the green
             if (m.Reserved(c)) k *= ReservedCost;        // #418: walkers go round the thicket (they still walk in to pick)
             float wn = Math.Min(1f, m.wear[c] / TPath);
             k *= 1f - WornDiscount * wn;
@@ -185,15 +186,19 @@ namespace AquariumCiv.Sim.Settle
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                into.Add(c);
+                // #861 step 1: the network runs through the paved squares (their cells never wear, so a road meeting one goes on from its far
+                // side), but a square's cells are not listed: no new frontage round them (that is step 2's term, compared on its own branch)
+                if (!m.Square(c) || m.Green(c)) into.Add(c);
                 int i = SiteMap.I(c), j = SiteMap.J(c);
                 for (int k = 0; k < 8; k++)
                 {
                     int ni = i + DI[k], nj = j + DJ[k];
                     if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
                     int nc = SiteMap.Index(ni, nj);
-                    if (mark[nc] || m.lot[nc] != 0) continue;
-                    if (laidOnly ? !m.Laid(nc) && !m.Green(nc) : m.tier[nc] < Trail && !m.Green(nc)) continue;
+                    if (mark[nc]) continue;
+                    bool sq = m.Square(nc) && Passable(nc);
+                    if (m.lot[nc] != 0 && !sq) continue;
+                    if (!sq && (laidOnly ? !m.Laid(nc) && !m.Green(nc) : m.tier[nc] < Trail && !m.Green(nc))) continue;
                     mark[nc] = true;
                     queue.Enqueue(nc);
                 }
@@ -208,6 +213,7 @@ namespace AquariumCiv.Sim.Settle
             if (!Trace(field, door, route)) return false;
             foreach (int c in route)
             {
+                if (m.lot[c] != 0) continue; // #861 step 1: never laid on a square's lot (a grown town square's ring is laid but shows no path: UpdateTiers)
                 m.Set(c, SiteMap.FLaid, true);
                 if (m.tier[c] < Trail) { m.tier[c] = Trail; if (m.st.pathMonth[c] == 0) m.st.pathMonth[c] = (int)month + 1; }
                 m.wear[c] = Math.Max(m.wear[c], TTrail);
@@ -220,7 +226,7 @@ namespace AquariumCiv.Sim.Settle
         public void Wear(List<int> route, float weight)
         {
             float add = WearPerTrip * weight;
-            foreach (int c in route) if (m.lot[c] != Settlement.ChurchSquareLotId) m.wear[c] += add; // #861: the paved church square never wears into a path
+            foreach (int c in route) if (!Settlement.IsSquareLot(m.lot[c]) && !m.Square(c)) m.wear[c] += add; // #861: a paved square never wears into a path
             AddDirection(route, weight);
         }
 
@@ -261,7 +267,7 @@ namespace AquariumCiv.Sim.Settle
                     if (w >= keep * 0.6f && (cur != Road || roadsAllowed)) t = cur;
                 }
                 if (m.Laid(c) && t < Trail) t = Trail;
-                if (m.lot[c] != 0 || m.pond[c] || m.Reserved(c)) t = 0; // #418: no path ever forms in the thicket
+                if (m.lot[c] != 0 || m.pond[c] || m.Reserved(c) || m.Square(c)) t = 0; // #418: no path ever forms in the thicket; #861: nor on a square
                 m.tier[c] = t;
                 if (t == 0) pm[c] = 0;
                 else if (pm[c] == 0) pm[c] = (int)month + 1;

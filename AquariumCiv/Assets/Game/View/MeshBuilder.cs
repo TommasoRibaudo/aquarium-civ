@@ -130,6 +130,29 @@ namespace AquariumCiv.View
             tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
         }
 
+        /// <summary>#861 tweak: UV1.x of a paved face is this plus the stone-grid coordinate across (UV1.y: along). Far above the lamp
+        /// (0..1), flame (2..3) and frame (below 0) codes.</summary>
+        public const float PaveFlag = 1000f;
+
+        /// <summary>#861 tweak: a paved face (wound like <see cref="TriOut"/>) whose stones the Stylized shader draws from per-corner
+        /// stone-grid coordinates (<paramref name="ga"/>..: in stones, x across, y along; rows along y, every other row offset half a
+        /// stone): no stone geometry. No colour jitter, so the faces of one paving don't show as patches.</summary>
+        public void TriPave(Vector3 a, Vector3 b, Vector3 c, Vector2 ga, Vector2 gb, Vector2 gc, Vector3 inside, Color col)
+        {
+            var n0 = Vector3.Cross(b - a, c - a);
+            if (Vector3.Dot(n0, (a + b + c) / 3f - inside) < 0f) { (b, c) = (c, b); (gb, gc) = (gc, gb); }
+            a = M.MultiplyPoint3x4(a); b = M.MultiplyPoint3x4(b); c = M.MultiplyPoint3x4(c);
+            var n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) return;
+            n /= n.magnitude;
+            var lin = Linear(col);
+            lin.a = 1f;
+            int i = verts.Count;
+            Add(a, n, lin); Add(b, n, lin); Add(c, n, lin);
+            lamps[i] = new Vector2(PaveFlag + ga.x, ga.y); lamps[i + 1] = new Vector2(PaveFlag + gb.x, gb.y); lamps[i + 2] = new Vector2(PaveFlag + gc.x, gc.y);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
         /// <summary>A triangle with its own colour per corner (gradients: the wall, water depth).</summary>
         public void TriC(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
         {

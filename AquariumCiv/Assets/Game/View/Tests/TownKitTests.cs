@@ -17,6 +17,93 @@ namespace AquariumCiv.View.Tests
             return mb;
         }
 
+        /// <summary>#861 step 3 (decisions.md 2026-12-02, owner): in a grown town every road-tier run is drawn paved (a ribbon in the squares'
+        /// stone), and nothing else is; the same roads outside the town era stay earth. The ribbons cover the roads, lie under the squares,
+        /// and stay cheap (the time-lapse scrub's step budget).</summary>
+        [Test]
+        public void ATownsRoads_ArePavedRibbons_AndNoRoadOutsideTheTown()
+        {
+            var cfg = new SimConfig();
+            var sim = new SimCore(cfg, SimCore.NewWorld(20261029, cfg));
+            SimLayoutSource.Skip(sim, 200f, true);
+            Assert.AreEqual(Era.Town, sim.State.era, "200 years in: a town");
+            var L = new BoxLayout();
+            SimLayout.Fill(L, sim);
+            var roads = L.paths.Where(p => p.tier == PathTier.Road).ToList();
+            Assert.Greater(roads.Count, 0, "a grown town has roads");
+            Assert.IsTrue(L.townPaving, "the town paves");
+            Assert.IsTrue(roads.All(p => p.paved), "every road-tier run is drawn paved");
+            Assert.IsFalse(L.paths.Any(p => p.paved && p.tier != PathTier.Road), "trails and paths stay earth");
+
+            var ribbons = PavedRoads.Ribbons(L.paths, L.pavings);
+            Assert.Greater(ribbons.Count, 0);
+            foreach (var p in roads)
+                foreach (var q in p.points)
+                    Assert.IsTrue(ribbons.Any(r => r.Dist(q) < r.hw), $"the road's point {q} lies on a ribbon (its bends rounded)");
+            Assert.IsTrue(ribbons.All(r => r.lift < 0f), "the roads lie a hair under the squares (they meet the squares' stones, no doubled kerb)");
+            float Ground(float x, float z) => 1f + 0.1f * x + 0.03f * Mathf.Sin(7f * z);
+            var mb = new MeshBuilder();
+            int tris = 0;
+            float length = 0f;
+            foreach (var r in ribbons) { tris += PavedRoads.Build(mb, r, Ground, Color.grey, Color.black, Color.white); length += r.Length; }
+            Debug.Log($"[#861 step 3] town roads: {roads.Count} runs, {ribbons.Count} ribbons, {length:0.0} u, {tris} triangles");
+            Assert.Less(tris, 160f * length + 200f, "cheap: about 13 triangles per 0.1 u of road");
+            Assert.Less(tris, 9000, "a grown town's roads stay within a few thousand triangles");
+            Assert.Greater(mb.lamps.Count(l => l.x > MeshBuilder.PaveFlag * 0.5f), 0, "the roads' stones are painted by the shader (stone-grid UVs)");
+
+            // #861 tweak: clipped round the buildings' lots, with no stub left under one
+            bool InLot(PieceData p, Vector2 q, float pad)
+            {
+                float a = p.yaw * Mathf.Deg2Rad;
+                var d = q - p.Pos;
+                return Mathf.Abs(Vector2.Dot(d, new Vector2(Mathf.Cos(a), -Mathf.Sin(a)))) < p.w * 0.5f - pad
+                    && Mathf.Abs(Vector2.Dot(d, new Vector2(Mathf.Sin(a), Mathf.Cos(a)))) < p.d * 0.5f - pad;
+            }
+            var homes = L.pieces.Where(p => p.kind == PieceKind.Home).ToList();
+            var clipped = PavedRoads.Ribbons(L.paths, L.pavings, null, q => homes.Any(p => InLot(p, q, 0.03f)));
+            foreach (var r in clipped)
+                foreach (var q in r.p)
+                    Assert.IsFalse(homes.Any(p => InLot(p, q, 0.035f)), $"no paved road under a house ({q})");
+
+            // the same town's roads, the settlement's era set back: earth, none paved
+            sim.State.era = Era.Village;
+            try
+            {
+                var V = new BoxLayout();
+                SimLayout.Fill(V, sim);
+                Assert.Greater(V.paths.Count(p => p.tier == PathTier.Road), 0, "the roads are still there");
+                Assert.IsFalse(V.townPaving);
+                Assert.IsFalse(V.paths.Any(p => p.paved), "no road is paved outside the town era");
+                Assert.AreEqual(0, PavedRoads.Ribbons(V.paths, V.pavings).Count);
+            }
+            finally { sim.State.era = Era.Town; }
+        }
+
+        [Test]
+        public void TheChurchSquaresPaving_LiesOnASlope_NeitherFloatingNorSunk_AndStaysCheap() // #861
+        {
+            var L = new BoxLayout();
+            var c = L.RectClearing(new Vector2(0.4f, -0.3f), 0.55f, 0.45f, -28f, SimLayout.ChurchSquareCorner, ClearingKind.Cobble);
+            Assert.AreEqual(1, L.pavings.Count, "a rounded-rectangle clearing is drawn as a paving");
+            float Ground(float x, float z) => 1f + 0.25f * x - 0.15f * z + 0.02f * Mathf.Sin(9f * x);
+            var mb = new MeshBuilder();
+            Paving.Build(mb, c, Ground, Color.grey, Color.black, Color.white);
+            var mesh = mb.ToMesh("Paving");
+            Assert.Less(mesh.triangles.Length / 3, 700, "a few hundred triangles");
+            foreach (var v in mesh.vertices)
+            {
+                float over = v.y - Ground(v.x, v.z);
+                Assert.Greater(over, -0.03f, "never sunk further than its kerb");
+                Assert.Less(over, Paving.Top + 0.003f, "never floats");
+                Assert.Less(c.Edge(new Vector2(v.x, v.z)), 0.002f, "inside its outline");
+            }
+            // #861 tweak: the stones are painted by the shader from the faces' stone-grid UVs (MeshBuilder.TriPave), about 13 x 14 of them
+            var grid = mb.lamps.Where(l => l.x > MeshBuilder.PaveFlag * 0.5f).ToList();
+            Assert.Greater(grid.Count, 3 * 40, "the paved faces carry the stone grid");
+            Assert.Greater(grid.Max(l => l.x) - grid.Min(l => l.x), 0.8f * 2f * 0.55f / Paving.StoneW, "the grid spans the square in stones");
+            Object.DestroyImmediate(mesh);
+        }
+
         [Test]
         public void EveryLotKind_HasATownPiece_WithinTheVertexBudget()
         {
@@ -102,7 +189,10 @@ namespace AquariumCiv.View.Tests
                     Assert.Greater(Vector2.Dot(front, c - s.Pos), 0f, "the counter faces in");
                     Assert.Less(Vector2.Dot(s.Pos - c, open), plaza.d * 0.5f - 0.08f, "the open side is free of stalls");
                 }
-                Assert.IsTrue(L.clearings.Any(k => k.kind == ClearingKind.Cobble && Vector2.Distance(k.centre, c) < 0.01f), "the plaza's cobbled middle");
+                // #861 step 3 (decisions.md 2026-12-02, owner): a town's plaza is paved all over, one slab over the lot, no earth floor
+                Assert.IsTrue(L.clearings.Any(k => k.kind == ClearingKind.Cobble && Vector2.Distance(k.centre, c) < 0.01f
+                    && Mathf.Abs(k.halfW - plaza.w * 0.5f) < 1e-3f && Mathf.Abs(k.halfD - plaza.d * 0.5f) < 1e-3f), "the plaza paved all over");
+                Assert.IsFalse(L.clearings.Any(k => k.kind == ClearingKind.Dirt && Vector2.Distance(k.centre, c) < 0.01f), "no packed-earth floor in a town");
             }
             Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Cobble), "the square is cobbled");
 

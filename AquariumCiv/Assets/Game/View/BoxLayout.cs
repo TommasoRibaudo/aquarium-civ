@@ -80,6 +80,9 @@ namespace AquariumCiv.View
         /// <summary>Laid with cobbles whatever its tier (#34; #90 spreads cobbles along the main path). A town road is
         /// always cobbled; this cobbles a trail or path too, at its own width.</summary>
         public bool cobbled;
+        /// <summary>#861 step 3 (decisions.md 2026-12-02): a road-tier run in the town era, drawn as a paved ribbon like the squares
+        /// (<see cref="PavedRoads"/>) instead of painted on the ground.</summary>
+        public bool paved;
     }
 
     /// <summary>#274: a bridge where a path crosses a canal: centre, the span's direction (unit, x/z), its length across the
@@ -99,8 +102,76 @@ namespace AquariumCiv.View
     public class ClearingData
     {
         public Vector2 centre;
+        /// <summary>The circle's radius; for a rounded rectangle, the radius that holds it (its half diagonal).</summary>
         public float radius = 0.5f;
         public ClearingKind kind = ClearingKind.Dirt;
+        /// <summary>#861: a rounded rectangle instead of the circle when both are over 0: half its width (along the lot's x) and half its
+        /// depth, turned by <see cref="yaw"/> (degrees, as a lot's), its corners rounded by <see cref="corner"/>. 0 = the circle.</summary>
+        public float halfW, halfD, yaw, corner;
+
+        public bool Rect => halfW > 0f && halfD > 0f;
+
+        /// <summary>#861 step 1: a star-shaped outline round <see cref="centre"/> instead (the grown town square): its radius at
+        /// <c>outlineR.Length</c> even angles, the first along +x, turning toward +z (Sim.TownSquare.Outline). Null = the circle or rectangle.</summary>
+        public float[] outlineR;
+        public bool Outlined => outlineR != null && outlineR.Length >= 3;
+        /// <summary>#861 step 1: the slab's height over the others (the plaza's cobbled middle over its earth floor).</summary>
+        public float lift;
+        /// <summary>#861 step 2b (decisions.md 2026-12-02: the free ground between nearby squares paved into one town centre): an irregular
+        /// paving given by its signed edge distance sampled on a grid (Sim.SquareCentre): <see cref="field"/> row by row (x fastest),
+        /// <see cref="fieldNX"/> × <see cref="fieldNZ"/> samples <see cref="fieldStep"/> apart from <see cref="fieldOrigin"/>. Drawn as one slab with
+        /// one kerb, its stones laid square to <see cref="yaw"/> (Paving). Null = a circle, rectangle or star.</summary>
+        public float[] field;
+        public int fieldNX, fieldNZ;
+        public Vector2 fieldOrigin;
+        public float fieldStep;
+        public bool Fielded => field != null && fieldNX >= 2 && fieldNZ >= 2;
+        /// <summary>#861 step 2b: a square drawn as part of a town centre's slab (<see cref="Fielded"/>), not as its own: it keeps grass and paths
+        /// off but draws no slab, kerb, worn ring or loose stones.</summary>
+        public bool merged;
+        /// <summary>#861 step 2b: the plaza's packed-earth floor inside a town centre: the centre's slab paints it as earth with a soft edge (no kerb);
+        /// people stand on its earth. Listed in the centre's <see cref="insets"/>.</summary>
+        public bool inset;
+        public List<ClearingData> insets;
+        /// <summary>#861 step 1: a disc the stones leave out (the statue on the town square stands on the bare base); radius 0 = none.</summary>
+        public Vector2 hole;
+        public float holeR;
+
+        /// <summary>The outline's radius toward the angle <paramref name="a"/> (radians), between its two nearest samples.</summary>
+        public float RadiusAt(float a)
+        {
+            int n = outlineR.Length;
+            float t = a / (2f * Mathf.PI) * n;
+            t -= Mathf.Floor(t / n) * n;
+            int k = (int)t % n;
+            return Mathf.Lerp(outlineR[k], outlineR[(k + 1) % n], t - Mathf.Floor(t));
+        }
+
+        /// <summary>#861 step 2b: the field's edge distance, bilinear between the samples; off the grid, its last ring's value plus the distance.</summary>
+        float FieldEdge(Vector2 p)
+        {
+            float fx = (p.x - fieldOrigin.x) / fieldStep, fz = (p.y - fieldOrigin.y) / fieldStep;
+            float cx = Mathf.Clamp(fx, 0f, fieldNX - 1), cz = Mathf.Clamp(fz, 0f, fieldNZ - 1);
+            float off = Mathf.Sqrt((fx - cx) * (fx - cx) + (fz - cz) * (fz - cz)) * fieldStep;
+            int i = Mathf.Min((int)cx, fieldNX - 2), j = Mathf.Min((int)cz, fieldNZ - 2);
+            float u = cx - i, v = cz - j;
+            int k = j * fieldNX + i;
+            float a = Mathf.Lerp(field[k], field[k + 1], u), b = Mathf.Lerp(field[k + fieldNX], field[k + fieldNX + 1], u);
+            return Mathf.Lerp(a, b, v) + off;
+        }
+
+        /// <summary>Signed distance from <paramref name="p"/> to the clearing's edge: negative inside, 0 on the edge.</summary>
+        public float Edge(Vector2 p)
+        {
+            float dx = p.x - centre.x, dz = p.y - centre.y;
+            if (Fielded) return FieldEdge(p);
+            if (Outlined) return Mathf.Sqrt(dx * dx + dz * dz) - RadiusAt(Mathf.Atan2(dz, dx)); // radial, near enough to the true distance at the edge
+            if (!Rect) return Mathf.Sqrt(dx * dx + dz * dz) - radius;
+            float r = yaw * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+            float lx = Mathf.Abs(dx * cs - dz * sn) - (halfW - corner), lz = Mathf.Abs(dx * sn + dz * cs) - (halfD - corner);
+            float ox = Mathf.Max(lx, 0f), oz = Mathf.Max(lz, 0f);
+            return Mathf.Sqrt(ox * ox + oz * oz) + Mathf.Min(Mathf.Max(lx, lz), 0f) - corner;
+        }
     }
 
     [Serializable]
@@ -151,6 +222,8 @@ namespace AquariumCiv.View
         public List<FieldData> fields = new();
         public List<PathData> paths = new();
         public List<ClearingData> clearings = new();
+        /// <summary>#861: the rounded-rectangle clearings among <see cref="clearings"/>, each drawn as its own paving slab (BoxView, Paving).</summary>
+        public List<ClearingData> pavings = new();
         public List<TreeData> trees = new();
         public List<BoulderData> boulders = new();
         public List<VillagerData> villagers = new();
@@ -166,11 +239,14 @@ namespace AquariumCiv.View
         public bool reeds = true;
         /// <summary>P8: the living land (cover, the pond, the Keeper's tree). Off = the old static land.</summary>
         public EcoLayer eco = new();
+        /// <summary>#861 step 3 (decisions.md 2026-12-02): the town era: its roads are paved ribbons (<see cref="PathData.paved"/>) and the
+        /// old cobbled stretch on lower tiers (<see cref="PathData.cobbled"/>, kept as data) is drawn as earth.</summary>
+        public bool townPaving;
 
         public void Clear()
         {
-            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
-            autoNature = true; autoTrees = true; eco.on = false;
+            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
+            autoNature = true; autoTrees = true; eco.on = false; townPaving = false;
         }
 
         // Builders, so callers can write layout.House(...).Fire(...) without object initialisers.
@@ -214,6 +290,41 @@ namespace AquariumCiv.View
         {
             var c = new ClearingData { centre = centre, radius = radius, kind = kind };
             clearings.Add(c);
+            return c;
+        }
+
+        /// <summary>#861: a rounded-rectangle clearing (a paved square with straight edges): see <see cref="ClearingData.Rect"/>.</summary>
+        public ClearingData RectClearing(Vector2 centre, float halfW, float halfD, float yaw, float corner, ClearingKind kind)
+        {
+            corner = Mathf.Clamp(corner, 0f, Mathf.Min(halfW, halfD));
+            var c = new ClearingData { centre = centre, radius = Mathf.Sqrt(halfW * halfW + halfD * halfD), kind = kind, halfW = halfW, halfD = halfD, yaw = yaw, corner = corner };
+            clearings.Add(c);
+            pavings.Add(c);
+            return c;
+        }
+
+        /// <summary>#861 step 2b: a town centre's paving from its edge field (see <see cref="ClearingData.field"/>); <paramref name="min"/> and
+        /// <paramref name="max"/> bound the paved part.</summary>
+        public ClearingData FieldClearing(Vector2 origin, float step, int nx, int nz, float[] edge, Vector2 min, Vector2 max, float yaw, ClearingKind kind)
+        {
+            var c = new ClearingData
+            {
+                centre = (min + max) * 0.5f, radius = (max - min).magnitude * 0.5f + 0.03f, kind = kind, yaw = yaw,
+                field = (float[])edge.Clone(), fieldNX = nx, fieldNZ = nz, fieldOrigin = origin, fieldStep = step, insets = new List<ClearingData>(),
+            };
+            clearings.Add(c);
+            pavings.Add(c);
+            return c;
+        }
+
+        /// <summary>#861 step 1: a star-shaped paved clearing (the town square as one smooth outline): see <see cref="ClearingData.outlineR"/>.</summary>
+        public ClearingData OutlineClearing(Vector2 centre, float[] radii, ClearingKind kind)
+        {
+            float max = 0f;
+            foreach (float r in radii) max = Mathf.Max(max, r);
+            var c = new ClearingData { centre = centre, radius = max, kind = kind, outlineR = (float[])radii.Clone() };
+            clearings.Add(c);
+            pavings.Add(c);
             return c;
         }
 

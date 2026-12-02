@@ -3025,7 +3025,7 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
 ### B84.0 The plaza (rules, not a beat)
 | | |
 |---|---|
-| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller) |
+| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller). *Look changed 2026-12-02 (owner, decisions.md, #861 step 3): earth while it's a village market; paved once it's a town — the plaza is drawn only in a town, so it is paved all over like the squares (no earth floor, no dirt fringe), the stalls on the paving* |
 | When | in a town, the first time the market hall stands and the box is a town (the stalls appear then today); one per box |
 | Where | **beside the market hall's door**, the hall on one side of it; **off the green** (green distance 0.6–1.2 u, never on green cells), on a path, on flat ground (slope ≤ 0.3), kept off the wood (as #865); placed through `Placer` like any lot, so homes and fields go round it |
 | The stalls | **3 to 5** stalls (3 as now, +1 at pop 34 and +1 at pop 46 [est]) on three sides of the plaza, counters facing in; the fourth side open to the path. They stay view pieces built from the plaza lot (so nothing new is saved for them); their goods follow the stock as now |

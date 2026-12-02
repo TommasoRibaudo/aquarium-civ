@@ -36,6 +36,8 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/MarketPlazaTests.cs" /><!-- #862 the market plaza -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChurchSquareTests.cs" /><!-- #861 the church square, the grown town square -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareNetworkTests.cs" /><!-- #861 step 1: the squares join the road network -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareCentreTests.cs" /><!-- #861 step 2b: nearby squares and the free ground between them as one town centre -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PensTests.cs" /><!-- #431 the duck pen and the fish pond -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/WeirTests.cs" /><!-- #432 the weir and the morning lift -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/BarnRuleTests.cs" /><!-- #791 every village has a barn -->
@@ -141,6 +143,7 @@
     <Compile Include="AnimalCapsLabTests.cs" /><!-- #710: every kind under its cap; the census table -->
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
     <Compile Include="BarnLab.cs" /><!-- #791: how often a village has no barn -->
+    <Compile Include="ChurchSquareProbe.cs" /><!-- #861: [Explicit] a church town dumped for the square-look renders -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

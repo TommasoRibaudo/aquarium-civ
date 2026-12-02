@@ -107,6 +107,7 @@ namespace AquariumCiv.Life
             {
                 int c = AquariumCiv.Sim.Settle.SiteMap.CellAt(x, z);
                 if (c >= 0 && st.WalkCost(c) == 0) return true;
+                if (c >= 0 && st.Map.lot[c] == AquariumCiv.Sim.Settle.Settlement.PlazaLotId) return true; // #861 step 1: walked across, but the market's (no festival table or dance on it)
                 foreach (var r in rects)
                 {
                     float dx = x - r.x, dz = z - r.z;

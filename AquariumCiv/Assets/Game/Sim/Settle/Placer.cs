@@ -404,6 +404,7 @@ namespace AquariumCiv.Sim.Settle
                 slope += map.slope[k];
             }
             if (slope / sq.Count > spec.maxSlope) return "slope";
+            // #861 step 2b: a square may lie on the town centre (it joins it), so no centre test here
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;
@@ -592,6 +593,7 @@ namespace AquariumCiv.Sim.Settle
                 if (map.CommonsAt(k) || map.YardAt(k)) return "commons";
                 if (map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
                 if (map.lot[k] != 0) return "lot";
+                if (map.centreCell[k] && site.kind != LotKind.Plaza) return "centre"; // #861 step 2b (decisions.md 2026-12-02): no lot on the town centre (a square may join it)
                 if (map.Green(k)) return "green"; // #862 (B84.0): shops too, now
                 if (map.Laid(k) || map.tier[k] >= PathNet.PathTier) return "path";
                 if (map.Rock(k)) return "rock";
@@ -599,6 +601,7 @@ namespace AquariumCiv.Sim.Settle
                 if (map.waterDist[k] < minWater) minWater = map.waterDist[k];
             }
             if (slope / cells.Count > spec.maxSlope) return "slope";
+            if (site.kind != LotKind.Plaza && w.OnTheCentre(c.x, c.z, c.yaw, c.w, c.d)) return "centre";
             if (spec.needsWater)
             {
                 if (minWater > 0.16f) return "dry";

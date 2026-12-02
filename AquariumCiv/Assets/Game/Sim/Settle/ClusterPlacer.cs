@@ -158,7 +158,7 @@ namespace AquariumCiv.Sim.Settle
                 var map = w.Map;
                 for (int cell = 0; cell < SiteMap.N; cell++)
                 {
-                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell)) continue; // #418: no yard on the thicket
+                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell) || map.centreCell[cell]) continue; // #418: no yard on the thicket; #861 step 2b: nor the town centre
                     float d = Terrain.Dist(SiteMap.CXc(cell), SiteMap.CZc(cell), k.x, k.z);
                     if (d < k.r * 0.8f) map.Set(cell, SiteMap.FYard, true);
                     else if (d < k.r + RingExtra && map.ring[cell] == 0) map.ring[cell] = k.id;
@@ -501,11 +501,13 @@ namespace AquariumCiv.Sim.Settle
                 if (map.CommonsAt(q) || map.YardAt(q) || map.Green(q) || map.Rock(q)) return "commons";
                 if (map.ring[q] != 0 && map.ring[q] != k.id) return "family";
                 if (map.lot[q] != 0) return "lot";
+                if (map.centreCell[q]) return "centre"; // #861 step 2b: the town centre stays open
                 if (map.Laid(q) || map.tier[q] >= PathNet.PathTier) return "path";
                 if (map.waterDist[q] < spec.minWaterDist) return "wet";
                 slope += map.slope[q];
             }
             if (slope / cells.Count > spec.maxSlope) return "slope";
+            if (w.OnTheCentre(c.x, c.z, c.yaw, c.w, c.d)) return "centre";
             if (SiteMap.PointRectDist(k.x, k.z, c.x, c.z, c.yaw, c.w, c.d) < k.r * 0.85f) return "yard";
             foreach (var o in w.Lots)
             {
@@ -538,7 +540,7 @@ namespace AquariumCiv.Sim.Settle
                 if (!far) continue;
                 st.commons.Add(new Commons { x = x, z = z, r = rad });
                 for (int c = 0; c < SiteMap.N; c++)
-                    if (!map.Water(c) && !map.Reserved(c) && Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), x, z) < rad) map.Set(c, SiteMap.FCommons, true);
+                    if (!map.Water(c) && !map.Reserved(c) && !map.centreCell[c] && Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), x, z) < rad) map.Set(c, SiteMap.FCommons, true); // #861 step 2b: never over the town centre
             }
         }
     }
