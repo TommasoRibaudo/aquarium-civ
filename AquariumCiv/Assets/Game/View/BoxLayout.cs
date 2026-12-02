@@ -168,6 +168,8 @@ namespace AquariumCiv.View
         public List<FieldData> fields = new();
         public List<PathData> paths = new();
         public List<ClearingData> clearings = new();
+        /// <summary>#861: the rounded-rectangle clearings among <see cref="clearings"/>, each drawn as its own paving slab (BoxView, Paving).</summary>
+        public List<ClearingData> pavings = new();
         public List<TreeData> trees = new();
         public List<BoulderData> boulders = new();
         public List<VillagerData> villagers = new();
@@ -186,7 +188,7 @@ namespace AquariumCiv.View
 
         public void Clear()
         {
-            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
+            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
             autoNature = true; autoTrees = true; eco.on = false;
         }
 
@@ -240,6 +242,7 @@ namespace AquariumCiv.View
             corner = Mathf.Clamp(corner, 0f, Mathf.Min(halfW, halfD));
             var c = new ClearingData { centre = centre, radius = Mathf.Sqrt(halfW * halfW + halfD * halfD), kind = kind, halfW = halfW, halfD = halfD, yaw = yaw, corner = corner };
             clearings.Add(c);
+            pavings.Add(c);
             return c;
         }
 

@@ -583,7 +583,7 @@ namespace AquariumCiv.View
         public const float SquareCellPatch = 0.075f;
 
         /// <summary>#861 (B83.0): the church square: one paved rounded rectangle over the lot, square to the church's front, in the town
-        /// square's cobble; BoxView draws its thin worn-earth border and keeps the door's path off the paving.</summary>
+        /// square's stone, drawn by BoxView as its own slab (Paving) with the door's path ending at its edge.</summary>
         static void ChurchSquarePaving(BoxLayout L, Lot l) =>
             L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, ChurchSquareCorner, ClearingKind.Cobble);
 

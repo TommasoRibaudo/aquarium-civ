@@ -665,6 +665,13 @@ namespace AquariumCiv.View
                 if (!p.live && ChunkOf(p.x, p.z) == k) PieceMesh(mb, p); // #632: live pieces are their own objects
             foreach (var br in layout.bridges)
                 if (ChunkOf(br.centre.x, br.centre.y) == k) Bridges.Build(mb, br, land.Height);
+            if (layout.pavings.Count > 0)
+            {
+                // #861: the paved squares, in the town square's stone (BoxView.Cobble's colours)
+                var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
+                foreach (var pv in layout.pavings)
+                    if (ChunkOf(pv.centre) == k) Paving.Build(mb, pv, land.Height, stone, Color.Lerp(stone, Co.rockDark, 0.55f), Co.rockLight);
+            }
             Nature(mb, k);
             return mb;
         }
@@ -928,6 +935,8 @@ namespace AquariumCiv.View
             var ice = IceView.Instance; // #618: on a frozen pond big enough, people stand on the ice
             if (ice != null && ice.IceTop(x, z, out float iy) && iy > h) return iy;
             if (layout != null)
+                foreach (var pv in layout.pavings) if (pv.Edge(new Vector2(x, z)) < 0f) return h + Paving.Top; // #861: people stand on the paving
+            if (layout != null)
                 foreach (var b in layout.bridges)
                     if ((b.centre - new Vector2(x, z)).sqrMagnitude < 0.36f * 0.36f && Bridges.Deck(b, land.Height, new Vector2(x, z), out float y)) return Mathf.Max(h, y);
             return h;
@@ -1035,9 +1044,6 @@ namespace AquariumCiv.View
         static float TuftMargin(PathTier t, float x, float z) => t == PathTier.Road ? 0.05f : Mathf.Lerp(0.015f, 0.075f, Land.Noise(x * 11f - 5.3f, z * 11f + 2.9f));
 
         // ---------------- ground ----------------
-        /// <summary>#861 [est]: the worn-earth band round a rounded-rectangle clearing (a little over one ground triangle, so it never gaps).</summary>
-        public const float RectBorder = 0.07f;
-
         Color Cobble(float x, float z, float n)
         {
             var co = Co;
@@ -1094,12 +1100,9 @@ namespace AquariumCiv.View
                 if (dx * dx + dz * dz > reach * reach) continue;
                 if (c.Rect)
                 {
-                    // #861: a paved rounded rectangle (the church square): straight edges, the town square's cobble, a thin worn-earth border
-                    float sd = c.Edge(p);
-                    if (sd > RectBorder) continue;
-                    if (sd > 0f) { col = Color.Lerp(col, co.dirt, 0.6f); painted = true; continue; }
-                    col = c.kind == ClearingKind.Cobble ? Cobble(x, z, n) : Color.Lerp(col, co.dirt, 0.55f);
-                    painted = paved = true;
+                    // #861: a paved rounded rectangle (the church square) is its own slab (Paving): the ground under it keeps its colour
+                    // (a triangle half out from under the slab shows grass, not a stepped fringe) and only keeps the paths off
+                    if (c.Edge(p) < 0f) painted = paved = true;
                     continue;
                 }
                 float d = Vector2.Distance(p, c.centre), r = c.radius + 0.08f * (n - 0.5f);

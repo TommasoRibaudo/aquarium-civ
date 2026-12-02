@@ -18,6 +18,30 @@ namespace AquariumCiv.View.Tests
         }
 
         [Test]
+        public void TheChurchSquaresPaving_LiesOnASlope_NeitherFloatingNorSunk_AndStaysCheap() // #861
+        {
+            var L = new BoxLayout();
+            var c = L.RectClearing(new Vector2(0.4f, -0.3f), 0.55f, 0.45f, -28f, SimLayout.ChurchSquareCorner, ClearingKind.Cobble);
+            Assert.AreEqual(1, L.pavings.Count, "a rounded-rectangle clearing is drawn as a paving");
+            float Ground(float x, float z) => 1f + 0.25f * x - 0.15f * z + 0.02f * Mathf.Sin(9f * x);
+            var mb = new MeshBuilder();
+            Paving.Build(mb, c, Ground, Color.grey, Color.black, Color.white);
+            var mesh = mb.ToMesh("Paving");
+            Assert.Less(mesh.triangles.Length / 3, 700, "a few hundred triangles");
+            int stones = 0;
+            foreach (var v in mesh.vertices)
+            {
+                float over = v.y - Ground(v.x, v.z);
+                Assert.Greater(over, -0.03f, "never sunk further than its kerb");
+                Assert.Less(over, Paving.Top + 0.003f, "never floats");
+                Assert.Less(c.Edge(new Vector2(v.x, v.z)), 0.002f, "inside its outline");
+                if (over > Paving.BaseLift + 0.002f) stones++;
+            }
+            Assert.Greater(stones, 4 * 40, "the stones are laid");
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
         public void EveryLotKind_HasATownPiece_WithinTheVertexBudget()
         {
             foreach (LotKind lk in System.Enum.GetValues(typeof(LotKind)))

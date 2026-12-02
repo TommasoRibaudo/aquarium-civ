@@ -86,6 +86,7 @@ namespace AquariumCiv.View.Tests
                         Assert.AreEqual(ClearingKind.Cobble, sq[0].kind);
                         Assert.AreEqual(l.w * 0.5f, sq[0].halfW, 1e-5f); Assert.AreEqual(l.d * 0.5f, sq[0].halfD, 1e-5f); Assert.AreEqual(l.yaw, sq[0].yaw, 1e-5f);
                         Assert.Less(sq[0].Edge(new Vector2(l.x, l.z)), 0f, "its middle is paved");
+                        Assert.IsTrue(L.pavings.Contains(sq[0]), "drawn as its own paving slab");
                     }
                     continue;
                 }
