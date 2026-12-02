@@ -66,7 +66,6 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(600000)]
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         public IEnumerator EyesNow_TheyGlint_AStickOnTheFire_TheyGo()
         {
             yield return PackLand();
