@@ -72,6 +72,8 @@ namespace AquariumCiv.Life
         Bow, Pole,
         /// <summary>#543: the fish basket (a fisher's catch, carried to the rack). Appended last.</summary>
         FishBasket,
+        /// <summary>#442 (B22.b's staging, appended): a burning stick from the fire, an armful of thorny branches, the bowl of scraps.</summary>
+        Torch, Thorns, ScrapBowl,
     }
 
     /// <summary>#283: which beat of a hunt a <see cref="PersonActivity"/> is (None = not a hunt). The hunter's beats come in this order:
@@ -380,7 +382,7 @@ namespace AquariumCiv.Life
                 Prop.Log or Prop.Sack or Prop.Hide or Prop.Rabbit or Prop.Buckets or Prop.EmptyBucket or Prop.Table or Prop.Tripod => PropSlot.Shoulder,
                 Prop.Mask => PropSlot.Head,
                 Prop.Wool or Prop.Cloth or Prop.Goods => carrying ? PropSlot.Back : PropSlot.Hand,
-                Prop.Lamb or Prop.Basket or Prop.FishBasket or Prop.Honey or Prop.Crumb or Prop.Doll => PropSlot.Arms,
+                Prop.Lamb or Prop.Basket or Prop.FishBasket or Prop.Honey or Prop.Crumb or Prop.Doll or Prop.Thorns => PropSlot.Arms,
                 Prop.Handcart => PropSlot.Pulled,
                 Prop.Barrel => PropSlot.Rolled,
                 Prop.Bow => k == ActivityKind.Walk ? PropSlot.Back : PropSlot.Hand, // #426: bows on their backs on the way out

@@ -328,6 +328,19 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #442 / #443 the wolves at the rack, the bone spot and the ravens' kill (View/Beats/WolfScenes.cs, View/CampLife.Wolves.cs). Appended: keep these last.
+        /// <summary>B22.a: a wolf slinks to the drying rack; a hunter shouts, everyone waves and a torch goes up; it trots off with a strip.</summary>
+        MeatThief,
+        /// <summary>B22.b, chase them off: the hunters lay a ring of thorny branches round the rack and set a torch stake by it.</summary>
+        ThornRing,
+        /// <summary>B22.b, leave them the scraps: the elder tips a bowl of scraps out at the bone spot.</summary>
+        BonePile,
+        /// <summary>B22.c: the grey wolf chews a bone by the pile at dusk; the people watch in murmurs; a kid edges closer and is pulled back.</summary>
+        GreyWolfScraps,
+        /// <summary>B23.b, take it: the hunters shout the wolves off their kill and carry the meat home on the pole.</summary>
+        KillTake,
+        /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
+        KillLeave,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -335,7 +348,9 @@ namespace AquariumCiv.View
     public enum QuadAct { Stand, Sit, Lie, Sleep, PlayBow, Sniff, Bark, Alert, Chew, Growl, Wag, HeadDown, LieThump }
 
     /// <summary>#694: what a dog carries in its mouth for a part.</summary>
-    public enum QuadHeld { None, Stick, Fish, Hide }
+    public enum QuadHeld { None, Stick, Fish, Hide,
+        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone, the hunters' leftovers bundle.</summary>
+        Strip, Bone, Bundle }
 
     /// <summary>#694: one stretch of a scene's dog (<see cref="actor"/> 0) or visiting wolf (1): it goes to <see cref="pos"/> at
     /// <see cref="speed"/> (the gait from the speed), then does <see cref="act"/> facing <see cref="face"/>.</summary>

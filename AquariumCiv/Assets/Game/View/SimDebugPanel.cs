@@ -661,7 +661,6 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Wolves bold (1)")) last = Done(sim.DebugWolvesBold() ? "boldness 1" : "no wolves");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Meat thief now")) last = Done(sim.DebugMeatThiefNow() ? "a wolf took from the rack" : "no wolves, or the thief is stopped");
                 if (GUILayout.Button("Wolves' kill now")) { var k = sim.DebugWolfKillNow(); last = Done(k == null ? "no prey to spare" : $"{k.Prey} at cell {k.cell}: the ravens circle"); }
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
@@ -697,6 +696,15 @@ namespace AquariumCiv.View
                     GUILayout.EndHorizontal();
                 }
                 // end #441
+                // #442 (B22): the meat thief, the scraps choice staged, the grey wolf at the bone spot
+                var camp442 = PeopleView.Find()?.Camp;
+                if (camp442 != null) GUILayout.Label(camp442.WolvesStatus());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Meat thief now")) last = Done(CampCheats.MeatThiefNow());
+                if (GUILayout.Button("Thief choice now")) last = Done(CampCheats.ThiefChoiceNow());
+                if (GUILayout.Button("Grey wolf at the scraps now")) last = Done(CampCheats.GreyWolfNow());
+                GUILayout.EndHorizontal();
+                // end #442
             }
             // ---- end #437/#438 ----
             if (Section("Fire (#65)"))

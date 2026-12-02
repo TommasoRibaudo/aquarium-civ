@@ -369,7 +369,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose");
+                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose");
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;

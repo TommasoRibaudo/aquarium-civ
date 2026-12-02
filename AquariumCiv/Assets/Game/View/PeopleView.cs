@@ -1852,6 +1852,9 @@ namespace AquariumCiv.View
                 LifeProp.Hammer or LifeProp.Hammerstone or LifeProp.Pick => PropKind.Hammer,
                 LifeProp.FishStick => PropKind.Fish,
                 LifeProp.FishBasket => PropKind.FishBasket, // #543
+                LifeProp.Torch => PropKind.Stick, // #442: the burning stick (the flame: CampLife.Wolves)
+                LifeProp.Thorns => PropKind.StickBundle,
+                LifeProp.ScrapBowl => PropKind.Bowl,
                 LifeProp.Rod => PropKind.Rod,
                 LifeProp.Ball => PropKind.Ball, // #358: drawn (it fell to None)
                 _ => PropKind.None,

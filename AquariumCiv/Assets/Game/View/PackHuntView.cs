@@ -350,6 +350,9 @@ namespace AquariumCiv.View
             if (ok) CoverSways++;
         }
 
+        /// <summary>#443: where a kill lies as drawn (hidden behind its cover when one could hide it; the ravens circle there), box x, z.</summary>
+        public Vector2 KillSpot(SimCore sim, WolfKill k) { var s = SpotFor(sim, k); return new Vector2(s.x, s.z); }
+
         // ---------------------------------------------------------------- the hidden spot
         /// <summary>Where a kill lies, hidden from the default camera if any bush or crown near the sim's kill cell can hide it (cached per
         /// kill; the ravens circle there either way).</summary>

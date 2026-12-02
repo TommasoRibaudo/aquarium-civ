@@ -226,6 +226,15 @@ namespace AquariumCiv.Sim
         public float EcoDeerShield => EcologyOn ? EcoM.DeerShield : 0f;
 
         // ---------- the meat thief (B22.a; choice 6.1) ----------
+        /// <summary>#442 (owner 2026-12-01, #878): the drying racks stand in the camp and the village; the town takes them down, so the thief
+        /// (which only targets the rack) never comes to a town.</summary>
+        public bool RackStands => State.era != Era.Town;
+        /// <summary>#442 / #443: answers to the thief's and the kill's choices this session (not saved: the view plays an answer it saw
+        /// given); the last kill answered and whether its meat was taken.</summary>
+        public int ThiefAnswers { get; private set; }
+        public int KillAnswers { get; private set; }
+        public bool KillAnswerTaken { get; private set; }
+        public WolfKill KillAnswered { get; private set; }
         /// <summary>A theft the view has not played yet (it plays at dusk, then <see cref="AckWolfTheft"/>).</summary>
         public bool WolfTheftScenePending => EcologyOn && !State.eco.theftSeen;
         public bool AckWolfTheft() { if (!WolfTheftScenePending) return false; State.eco.theftSeen = true; return true; }
@@ -243,7 +252,7 @@ namespace AquariumCiv.Sim
         void WolfThiefMonth(long month)
         {
             var e = State.eco; var t = Config.eco;
-            if (!WolvesPlaced || CatchingUp || MeatThiefStopped) return;
+            if (!WolvesPlaced || CatchingUp || MeatThiefStopped || !RackStands) return; // #442: owner 2026-12-01, the town's racks go (#878)
             if (e.theftMonth >= 0 && (e.theftMonth + 1) / 3 == (month + 1) / 3) return;
             float chance = (t.wolfThiefBase + t.wolfThiefBold * e.wolfBold) / 3f;
             if (Terrain.Hash3(e.seed * 7919 + 66 * 977, 0, (int)(month & 0x7fffffff)) >= chance) return;
@@ -373,7 +382,9 @@ namespace AquariumCiv.Sim
             return list;
         }
 
-        bool LifeAsked(DilemmaDef def) => State.dilemmas.Any(d => d.defId == def.id);
+        bool LifeAsked(DilemmaDef def) => !lifeAskAgain && State.dilemmas.Any(d => d.defId == def.id);
+        /// <summary>#442 debug: the cheats ask a once-only life choice again ("Thief choice now").</summary>
+        bool lifeAskAgain;
         bool LifeOpen(DilemmaDef def) => State.dilemmas.Any(d => d.defId == def.id && d.state == DilemmaState.Open);
 
         /// <summary>Why this life choice can't be raised now (null = it can).</summary>
@@ -430,6 +441,7 @@ namespace AquariumCiv.Sim
             {
                 case LifeChoices.Thief:
                     e.wolfWay = option == 0 ? (int)WolfWay.Chase : (int)WolfWay.Scraps; e.wolfWayMonth = State.month;
+                    ThiefAnswers++; // #442: the view plays the answer (the thorn ring, or the bone pile)
                     if (option == 0) { e.wolfBold -= t.boldChase; e.wolfQuietUntil = State.month + 3; }
                     else e.wolfBold += t.boldScraps;
                     break;
@@ -437,6 +449,7 @@ namespace AquariumCiv.Sim
                 {
                     var k = e.wolfKillLog?.LastOrDefault(x => x.asked && x.eatenBy == (int)KillEaten.Open);
                     if (k != null) k.eatenBy = option == 0 ? (int)KillEaten.People : (int)KillEaten.Wolves;
+                    KillAnswers++; KillAnswerTaken = option == 0; KillAnswered = k; // #443: the view plays the answer (the drive-off, or the walk home)
                     if (option == 0)
                     {
                         e.wolfBold -= t.boldKillTaken; e.wolfQuietUntil = State.month + 3;
@@ -554,7 +567,7 @@ namespace AquariumCiv.Sim
         /// plays it. Not when the thief is stopped (the thorns, a dog on guard). False without wolves.</summary>
         public bool DebugMeatThiefNow()
         {
-            if (!WolvesPlaced || MeatThiefStopped) return false;
+            if (!WolvesPlaced || MeatThiefStopped || !RackStands) return false;
             var e = State.eco;
             bool hide = State.food < Config.eco.wolfThiefStrip && e.hidesDrying > 0;
             if (hide) e.hidesDrying--; else State.food = Math.Max(0f, State.food - Config.eco.wolfThiefStrip);
@@ -609,6 +622,38 @@ namespace AquariumCiv.Sim
             State.eco.duckPen = true;
             PenMonth(State.month);
             return true;
+        }
+
+        /// <summary>#442 debug ("Thief choice now"): a theft first if there was none (the thief's choice needs one), the people's way with the
+        /// wolves forgotten, and the choice asked again now. Null when there are no wolves, or in a town (no rack).</summary>
+        public Dilemma DebugThiefChoiceNow()
+        {
+            if (!WolvesPlaced || !RackStands || !Config.dilemmas) return null;
+            var e = State.eco;
+            e.wolfWay = (int)WolfWay.None;
+            if (e.thefts == 0) { e.thefts = 1; e.theftMonth = State.month; e.theftSeen = true; }
+            lifeAskAgain = true;
+            try { return DebugRaiseLifeChoice(LifeChoices.Thief); }
+            finally { lifeAskAgain = false; }
+        }
+
+        /// <summary>#443 debug ("Trail the hunters now"): the pack bold enough to trail the hunters (boldness at least 0.5, no quiet season).</summary>
+        public bool DebugTrailReady()
+        {
+            if (!WolvesPlaced) return false;
+            State.eco.wolfBold = Math.Max(State.eco.wolfBold, 0.5f); State.eco.wolfQuietUntil = -1;
+            return WolfTrailsHunters;
+        }
+
+        /// <summary>#442 debug ("Grey wolf at the scraps now"): the scraps path taken now (the bone spot laid) without asking. False without
+        /// wolves.</summary>
+        public bool DebugScrapsPath()
+        {
+            if (!WolvesPlaced) return false;
+            var e = State.eco;
+            if (e.wolfWay != (int)WolfWay.Scraps) { e.wolfWay = (int)WolfWay.Scraps; e.wolfWayMonth = State.month; }
+            e.dogGuardMonth = Math.Min(e.dogGuardMonth, -1);
+            return GreyWolfAtBoneSpot;
         }
 
         /// <summary>Debug: raise one life choice now (by kind, LifeChoices.Thief...): the open choice lapses and the open wish closes first.

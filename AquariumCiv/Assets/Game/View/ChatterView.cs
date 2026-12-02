@@ -97,10 +97,16 @@ namespace AquariumCiv.View
         public static float HushUntil = -1f;
         public static bool Hushed => Time.unscaledTime < HushUntil;
         public static void Hush(float seconds) => HushUntil = Mathf.Max(HushUntil, Time.unscaledTime + seconds);
+        /// <summary>#442 (B22.c): while the grey wolf chews at the bone spot the people at the fire talk in murmurs: the chatter marks are drawn
+        /// small (<see cref="MurmurScale"/>) until this real time.</summary>
+        public static float MurmurUntil = -1f;
+        public const float MurmurScale = 0.6f;
+        public static bool Murmuring => Time.unscaledTime < MurmurUntil;
+        public static void Murmur(float seconds) => MurmurUntil = Mathf.Max(MurmurUntil, Time.unscaledTime + seconds);
         /// <summary>Tests: frames the chatter was held quiet by a hush.</summary>
         public int HushedFrames { get; private set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHush() => HushUntil = -1f;
+        static void ResetHush() { HushUntil = -1f; MurmurUntil = -1f; }
 
         /// <summary>One step: the groups (twice a second), the plan, new sounds. <paramref name="quiet"/> and <paramref name="realLine"/> are the director's.</summary>
         public void Step(PeopleView pv, BoxCamera cam, SimCore sim, bool quiet, bool realLine)
@@ -382,6 +388,7 @@ namespace AquariumCiv.View
             double now = Now;
             float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float px = MarkPoints * PanelPerPoint * Screen.width / GameUiPanel.ReferenceWidth;
+            if (Murmuring) px *= MurmurScale; // #442: murmurs
             MarkPixels = px;
             var right = cam.transform.right;
             var up = cam.transform.up;
