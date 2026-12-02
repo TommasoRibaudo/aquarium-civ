@@ -675,7 +675,7 @@ namespace AquariumCiv.View
                     var pv = layout.pavings[q];
                     if (ChunkOf(pv.centre) != k) continue;
                     var floor = pv.kind == ClearingKind.Dirt ? Color.Lerp(Co.dirt, Co.path, 0.25f) : Color.Lerp(stone, Co.rockDark, 0.55f);
-                    Paving.Build(mb, pv, land.Height, stone, floor, Co.rockLight);
+                    Paving.Build(mb, pv, land.Height, stone, floor, Co.rockLight, Color.Lerp(Co.dirt, Co.path, 0.25f)); // step 2b: a centre's plaza floor
                     Paving.LooseStones(mb, pv, land.Height, stone, Co.rockLight, seed * 31 + q, layout.pavings);
                 }
             }
@@ -780,6 +780,7 @@ namespace AquariumCiv.View
             foreach (var c in layout.clearings)
             {
                 var e = Hash.New(); e.Add(c.centre); e.Add(c.radius); e.Add((int)c.kind); e.Add(c.halfW); e.Add(c.halfD); e.Add(c.yaw); e.Add(c.corner);
+                e.Add(c.merged); e.Add(c.inset); e.Add(c.lift); if (c.Fielded) { e.Add(c.fieldOrigin); e.Add(c.fieldNX); foreach (float v in c.field) e.Add(v); } // #861 step 2b
                 float r = c.radius + 0.12f;
                 Into(parts[6], c.centre.x - r, c.centre.y - r, c.centre.x + r, c.centre.y + r, e.h);
             }
@@ -943,13 +944,19 @@ namespace AquariumCiv.View
             if (ice != null && ice.IceTop(x, z, out float iy) && iy > h) return iy;
             if (layout != null)
             {
-                float top = -1f; // #861: people stand on the paving (step 1: on the higher slab where two lie one on the other, the plaza's middle)
+                float top = -1f, centreTop = -1f; // #861: people stand on the paving (step 1: on the higher slab where two lie one on the other, the plaza's middle)
+                bool onEarth = false;
                 foreach (var pv in layout.pavings)
                 {
                     float dx = x - pv.centre.x, dz = z - pv.centre.y;
                     if (dx * dx + dz * dz > pv.radius * pv.radius + 0.01f) continue;
-                    if (pv.Edge(new Vector2(x, z)) < 0f) top = Mathf.Max(top, (pv.kind == ClearingKind.Dirt ? Paving.BaseLift : Paving.Top) + pv.lift);
+                    if (pv.merged || pv.Edge(new Vector2(x, z)) >= 0f) continue;
+                    float at = (pv.kind == ClearingKind.Dirt ? Paving.BaseLift : Paving.Top) + pv.lift;
+                    if (pv.Fielded) centreTop = Mathf.Max(centreTop, at); // step 2b: a town centre's stones, but not on the plaza's earth inside it
+                    else top = Mathf.Max(top, at);
+                    onEarth |= pv.inset;
                 }
+                if (!onEarth) top = Mathf.Max(top, centreTop);
                 if (top >= 0f) return h + top;
             }
             if (layout != null)
@@ -1114,8 +1121,9 @@ namespace AquariumCiv.View
                 if (Eco && Grassy(c.kind)) continue; // P8: the living land's own cover says where it's green
                 float dx = x - c.centre.x, dz = z - c.centre.y, reach = c.radius + 0.2f;
                 if (dx * dx + dz * dz > reach * reach) continue;
-                if (c.Rect || c.Outlined)
+                if (c.Rect || c.Outlined || c.Fielded)
                 {
+                    if (c.merged || c.inset) continue; // step 2b: a square inside a town centre: the centre's own edge wears the ground
                     // #861: a paved square (the church square; step 1: the plaza, the town square) is its own slab (Paving) and keeps the paths
                     // off. Step 1 (decisions.md 2026-12-02): the ground round it is worn earth fading into the grass over Paving.Ring, and
                     // under it the same earth, so a triangle half out from under the slab shows the worn ring, not a stepped fringe

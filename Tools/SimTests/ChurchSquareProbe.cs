@@ -94,12 +94,13 @@ namespace AquariumCiv.Tests
                 sb.Append("]}");
             }
             sb.Append("]");
-            sb.Append(",\"lanes\":["); // #861 step 2a: the paved lanes joining nearby squares
+            sb.Append(",\"centres\":["); // #861 step 2b: the town centres (nearby squares and the free ground between them as one paving)
             first = true;
-            foreach (var ln in st.Lanes)
+            foreach (var ce in st.Centres)
             {
                 if (!first) sb.Append(','); first = false;
-                sb.Append($"{{\"a\":{ln.a},\"b\":{ln.b},\"width\":{F(ln.width)},\"x\":[{string.Join(",", Array.ConvertAll(ln.x, v => F(v)))}],\"z\":[{string.Join(",", Array.ConvertAll(ln.z, v => F(v)))}],\"cells\":[{string.Join(",", ln.cells)}]}}");
+                sb.Append($"{{\"squares\":[{string.Join(",", ce.squares)}],\"x0\":{F(ce.x0)},\"z0\":{F(ce.z0)},\"step\":{F(SquareCentre.Step)},\"nx\":{ce.nx},\"nz\":{ce.nz},\"free\":{F(ce.freeArea)},");
+                sb.Append($"\"edge\":[{string.Join(",", Array.ConvertAll(ce.edge, v => F(v)))}],\"cells\":[{string.Join(",", ce.cells)}]}}");
             }
             sb.Append("]}");
             string dir = Environment.GetEnvironmentVariable("SQUARE_PROBE_DIR") ?? ".";
@@ -107,8 +108,8 @@ namespace AquariumCiv.Tests
             File.WriteAllText(outPath, sb.ToString());
             TestContext.Progress.WriteLine("wrote " + outPath + " month " + sim.State.month + " pop " + sim.State.population);
             var why = new StringBuilder();
-            SquareLanes.Compute(st, sim.State.era, sim.State.population, new System.Collections.Generic.List<SquareLane>(), why);
-            TestContext.Progress.WriteLine("seed " + seed + " lanes:\n" + why);
+            SquareCentres.Compute(st, sim.State.era, sim.State.population, new System.Collections.Generic.List<SquareCentre>(), why);
+            TestContext.Progress.WriteLine("seed " + seed + " centres:\n" + why);
         }
 
         static string SquareOutlineJson(Settlement st, int population, (float x, float z)? statue, Func<float, string> F)

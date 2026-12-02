@@ -54,6 +54,8 @@ namespace AquariumCiv.Sim.Settle
         public long Month => S.month;
         public List<Lot> Lots => St.lots;
         public List<Yard> Yards => St.yards;
+        /// <summary>#861 step 2b: the commons (the town centre keeps off them).</summary>
+        public List<Commons> CommonsList => St.commons;
         public List<Nudge> Nudges => S.nudges;
         public SettleState State => St;
 
@@ -192,17 +194,17 @@ namespace AquariumCiv.Sim.Settle
                 TownSquare.GrownCells(this, S.population, null, grownTmp);
                 foreach (int c in grownTmp) sq[c] = true;
             }
-            RefreshLanes(town);
+            RefreshCentres(town);
         }
 
-        /// <summary>#861 step 2a (decisions.md 2026-12-02: nearby squares joined by paved lanes into one centre): the town's lanes
-        /// (<see cref="SquareLanes"/>), derived from the lots (never saved); empty before the town.</summary>
-        public List<SquareLane> Lanes { get; } = new List<SquareLane>();
-        int laneKey = int.MinValue;
+        /// <summary>#861 step 2b (decisions.md 2026-12-02: the free ground between nearby squares paved into one town centre): the town's
+        /// centres (<see cref="SquareCentres"/>), derived from the lots (never saved); empty before the town.</summary>
+        public List<SquareCentre> Centres { get; } = new List<SquareCentre>();
+        int centreKey = int.MinValue;
 
-        /// <summary>#861 step 2a: recompute the lanes when what they hang on changed (the era, the square's size, the plaza's stalls, any lot,
-        /// yard, commons, ring or water cell), and mark their cells (<see cref="SiteMap.lane"/>).</summary>
-        void RefreshLanes(bool town)
+        /// <summary>#861 step 2b: recompute the centres when what they hang on changed (the era, the square's size, the plaza's stalls, any lot,
+        /// yard, commons, ring or water cell), and mark their cells (<see cref="SiteMap.centreCell"/>).</summary>
+        void RefreshCentres(bool town)
         {
             int key;
             unchecked
@@ -215,34 +217,27 @@ namespace AquariumCiv.Sim.Settle
                     key = key * 31 + Lots.Count;
                     foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                     var flags = St.flags;
-                    for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + flags[c] * 3 + Map.ring[c] + (Map.pond[c] ? 1 : 0);
+                    for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0); // only what the centre reads (paths wearing in don't move it)
                 }
             }
-            if (key == laneKey) return;
-            laneKey = key;
-            SquareLanes.Compute(this, S.era, S.population, Lanes);
-            Array.Clear(Map.lane, 0, SiteMap.N);
-            foreach (var ln in Lanes) foreach (int c in ln.cells) Map.lane[c] = true;
+            if (key == centreKey) return;
+            centreKey = key;
+            SquareCentres.Compute(this, S.era, S.population, Centres);
+            Array.Clear(Map.centreCell, 0, SiteMap.N);
+            foreach (var ce in Centres) foreach (int c in ce.cells) Map.centreCell[c] = true;
         }
 
-        /// <summary>#861 step 2a: would a lot here (a lot-style rectangle) come within <paramref name="gap"/> of a lane? No lot is ever laid
-        /// on a lane, so the town's centre stays open as it grows.</summary>
-        public bool OnALane(float x, float z, float yaw, float w, float d, float gap = LaneGap)
+        /// <summary>#861 step 2b: would a lot here (a lot-style rectangle) come within <paramref name="gap"/> of the town centre's paving? No lot
+        /// is ever laid on it, so the centre stays open as the town grows.</summary>
+        public bool OnTheCentre(float x, float z, float yaw, float w, float d, float gap = CentreGap)
         {
-            if (Lanes.Count == 0) return false;
-            foreach (var ln in Lanes)
-                for (int k = 0; k < ln.Segments; k++)
-                {
-                    ln.Segment(k, out float cx, out float cz, out float ly, out float len);
-                    float dx = cx - x, dz = cz - z, rr = 0.5f * (MathF.Sqrt(w * w + d * d) + MathF.Sqrt(ln.width * ln.width + len * len)) + gap;
-                    if (dx * dx + dz * dz > rr * rr) continue;
-                    if (SiteMap.RectGap(cx, cz, ly, ln.width, len, x, z, yaw, w, d) < gap) return true;
-                }
+            foreach (var ce in Centres) if (ce.Touches(x, z, yaw, w, d, gap)) return true;
             return false;
         }
 
-        /// <summary>#861 step 2a: a new lot keeps this clear of a lane's side.</summary>
-        public const float LaneGap = 0.02f;
+        /// <summary>#861 step 2b: a new lot keeps this clear of the town centre's paving.</summary>
+        public const float CentreGap = 0.02f;
+        const byte CentreFlags = SiteMap.FCanal | SiteMap.FCommons | SiteMap.FYard | SiteMap.FRock;
 
         /// <summary>#861: the church's lot standing now, or null.</summary>
         public Lot Church()
@@ -686,9 +681,10 @@ namespace AquariumCiv.Sim.Settle
         public bool Claim(Lot site, float x, float z, float yaw, float w, float d, int door, bool allowGreen, bool needsPath = true)
         {
             site.x = x; site.z = z; site.yaw = yaw; site.w = w; site.d = d; site.door = door;
-            if (OnALane(x, z, yaw, w, d)) return false; // #861 step 2a: no lot is ever laid on a lane (the placers' checks already keep off)
+            bool square = site.kind == LotKind.ChurchSquare || site.kind == LotKind.Plaza; // a square may lie on the centre (it joins it)
+            if (!square && OnTheCentre(x, z, yaw, w, d)) return false; // #861 step 2b: no lot is ever laid on the town centre (the placers' checks already keep off)
             SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
-            foreach (int c in tmpCells) if (Map.lane[c]) return false;
+            if (!square) foreach (int c in tmpCells) if (Map.centreCell[c]) return false;
             undoCells.Clear(); undoFlags.Clear();
             foreach (int c in tmpCells)
             {
@@ -764,7 +760,7 @@ namespace AquariumCiv.Sim.Settle
                 // #861 step 1: the squares are trip ends: the grown town square with the green (home trips end at its rim), the church
                 // square and the town's plaza with the gathering places (their cells never wear, so the roads stop at their edges)
                 if (Map.Green(c) && Map.lot[c] == 0) groups[0].Add(c);
-                else if (Map.Square(c) && Map.square[c]) groups[Map.lot[c] == 0 ? 0 : 3].Add(c); // step 2a: a lane is walked through, not a trip's end
+                else if (Map.Square(c) && Map.square[c]) groups[Map.lot[c] == 0 ? 0 : 3].Add(c); // step 2b: the centre between the squares is walked through, not a trip's end
             }
             homes.Clear();
             foreach (var s in Lots)
@@ -1290,7 +1286,7 @@ namespace AquariumCiv.Sim.Settle
             unchecked
             {
                 int h = 17;
-                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c] + (Map.square[c] ? 7 : 0) + (Map.lane[c] ? 13 : 0); // #861 step 1: path ends reach into the squares
+                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c] + (Map.square[c] ? 7 : 0) + (Map.centreCell[c] ? 13 : 0); // #861 step 1: path ends reach into the squares
                 return h;
             }
         }

@@ -40,13 +40,13 @@ namespace AquariumCiv.Tests
             var d = new Dictionary<string, List<int>> { ["church square"] = new List<int>(), ["plaza"] = new List<int>(), ["town square"] = new List<int>() };
             for (int c = 0; c < SiteMap.N; c++)
             {
-                if (!map.Square(c) || map.Lane(c)) continue; // step 2a: the lanes between them are their own (SquareLaneTests)
+                if (!map.Square(c) || map.Centre(c)) continue; // step 2b: the centre between them is its own (SquareCentreTests)
                 d[map.lot[c] == Settlement.ChurchSquareLotId ? "church square" : map.lot[c] == Settlement.PlazaLotId ? "plaza" : "town square"].Add(c);
             }
             return d;
         }
 
-        static bool Beside(List<int> cells, System.Func<int, bool> what)
+        static bool Beside(IEnumerable<int> cells, System.Func<int, bool> what)
         {
             foreach (int c in cells)
             {
@@ -76,7 +76,11 @@ namespace AquariumCiv.Tests
                 {
                     Assert.IsNotEmpty(kv.Value, $"seed {seed}: the {kv.Key} is marked on the map");
                     var set = new HashSet<int>(kv.Value);
-                    Assert.IsTrue(Beside(kv.Value, c => !map.Square(c) && map.lot[c] == 0 && map.tier[c] >= PathNet.Trail), $"seed {seed}: a path reaches the {kv.Key}'s rim");
+                    // #861 step 2b: a square in a town centre is reached through the centre's paving (the roads end at the centre's rim)
+                    int id = kv.Key == "church square" ? SquareCentres.Church : kv.Key == "plaza" ? SquareCentres.Plaza : SquareCentres.Town;
+                    var centre = st.Centres.Find(ce => ce.Joins(id));
+                    if (centre != null) { foreach (int c in centre.cells) set.Add(c); foreach (var other in Squares(st)) if (centre.Joins(other.Key == "church square" ? SquareCentres.Church : other.Key == "plaza" ? SquareCentres.Plaza : SquareCentres.Town)) set.UnionWith(other.Value); }
+                    Assert.IsTrue(Beside(set, c => !map.Square(c) && map.lot[c] == 0 && map.tier[c] >= PathNet.Trail), $"seed {seed}: a path reaches the {kv.Key}'s rim");
                     bool into = false;
                     foreach (var cv in curves)
                         for (int k = 0; k < cv.Count && !into; k++) into = set.Contains(SiteMap.CellAt(cv.x[k], cv.z[k]));

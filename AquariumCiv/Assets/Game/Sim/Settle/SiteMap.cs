@@ -46,14 +46,15 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#861 step 1: the cells under the town plaza's stall counters (<see cref="Settlement.OnAStall"/>): the plaza is walked across,
         /// its stalls are not. Set with <see cref="square"/>.</summary>
         public readonly bool[] stalls = new bool[N];
-        /// <summary>#861 step 2a (decisions.md 2026-12-02): the paved lanes joining nearby squares (<see cref="SquareLanes"/>), set with
-        /// <see cref="square"/> (not saved). Part of the square network: walked like a square, never worn, and no lot is ever laid on them.</summary>
-        public readonly bool[] lane = new bool[N];
+        /// <summary>#861 step 2b (decisions.md 2026-12-02): the town centre's open cells, the free ground paved between nearby squares
+        /// (<see cref="SquareCentres"/>), set with <see cref="square"/> (not saved). Part of the square network: walked like a square, never worn,
+        /// and no lot is ever laid on them.</summary>
+        public readonly bool[] centreCell = new bool[N];
         /// <summary>#861 step 1: a paved square's cell that is open ground or the square's own lot (a lot laid over it since the last refresh is not).
-        /// Step 2a: a lane's cell counts as a square's.</summary>
-        public bool Square(int c) => (square[c] || lane[c]) && (st.lot[c] == 0 || Settle.Settlement.IsSquareLot(st.lot[c]));
-        /// <summary>#861 step 2a: a paved lane's open cell.</summary>
-        public bool Lane(int c) => lane[c] && st.lot[c] == 0;
+        /// Step 2b: the town centre's cells count as a square's.</summary>
+        public bool Square(int c) => (square[c] || centreCell[c]) && (st.lot[c] == 0 || Settle.Settlement.IsSquareLot(st.lot[c]));
+        /// <summary>#861 step 2b: an open cell of the town centre (beyond the squares' own).</summary>
+        public bool Centre(int c) => centreCell[c] && st.lot[c] == 0;
         public bool Reserved(int c) => reserved != null && reserved[c] || propBlock != null && propBlock[c];
         /// <summary>The thicket alone (the things' own placing keeps them apart by their footprints, not by this).</summary>
         public bool ThicketReserved(int c) => reserved != null && reserved[c];

@@ -416,7 +416,7 @@ namespace AquariumCiv.View
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
-            if (now == Era.Town && replay == null) SquareLanePaving(L, st); // #861 step 2a: the lanes joining nearby squares
+            if (now == Era.Town && replay == null) CentrePaving(L, st); // #861 step 2b: nearby squares and the free ground between them as one paving
 
             // ---- paths: the settlement's curves, one run per tier (and per cobbled stretch) ----
             bool Cob(PathCurve c, int k)
@@ -577,7 +577,7 @@ namespace AquariumCiv.View
         /// <summary>#862: the cobbled middle's size as a share of the plaza's sides (#861 step 1: a half-width per side, square to the lot).</summary>
         public const float PlazaCobble = 0.3f;
         /// <summary>#861 step 1 [est]: the plaza's slabs' rounded corners, and how far its cobbled middle stands over the earth floor.</summary>
-        public const float PlazaCorner = AquariumCiv.Sim.SquareLanes.PlazaCorner, PlazaMiddleLift = 0.004f;
+        public const float PlazaCorner = AquariumCiv.Sim.SquareCentres.PlazaCorner, PlazaMiddleLift = 0.004f;
 
         /// <summary>#861 (B83.0): the town's square: the green's paving, widened in a grown town over free cells only (Sim.TownSquare.GrownCells),
         /// so it stops short of every lot and yard. #861 step 1 (decisions.md 2026-12-02): one smooth paving slab over its outline
@@ -603,36 +603,44 @@ namespace AquariumCiv.View
             L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, ChurchSquareCorner, ClearingKind.Cobble);
 
         /// <summary>#861 [est]: the church square's rounded corners.</summary>
-        public const float ChurchSquareCorner = AquariumCiv.Sim.SquareLanes.ChurchCorner; // step 2a: shared with the lanes' sim
+        public const float ChurchSquareCorner = AquariumCiv.Sim.SquareCentres.ChurchCorner; // step 2a: shared with the sim's town centre
 
-        /// <summary>#861 step 2a (decisions.md 2026-12-02: nearby squares joined by paved lanes into one centre): each lane the settlement
-        /// derived (Sim.SquareLanes, Settlement.Lanes) as paving slabs, one per leg, in the squares' stone. A leg lies a hair under the squares
-        /// (and a second leg under the first), its ends reaching in under them, and its stones stop at their edges (Paving.LaneStones), so
-        /// lane and squares show one surface with the kerb running on along the lane's sides.</summary>
-        static void SquareLanePaving(BoxLayout L, Settlement st)
+        /// <summary>#861 step 2b (decisions.md 2026-12-02: the free ground between nearby squares paved into one town centre, like an old town
+        /// centre): each centre the settlement derived (Sim.SquareCentres, Settlement.Centres) as ONE paving slab over its edge field, its stones
+        /// square to the church square (else the plaza). The squares it holds stay clearings (grass, props and paths keep off) but draw no slab of
+        /// their own (<see cref="ClearingData.merged"/>: no inner kerb, no worn ring, no loose stones inside); the town square's statue keeps its bare
+        /// base; the plaza's packed-earth floor becomes an inset the centre paints as earth with a soft edge (its cobbled middle and stalls as before).</summary>
+        static void CentrePaving(BoxLayout L, Settlement st)
         {
-            if (st == null || st.Lanes.Count == 0) return;
-            var squares = new List<ClearingData>();
-            foreach (var pv in L.pavings) if (!pv.lane) squares.Add(pv);
-            foreach (var ln in st.Lanes)
+            if (st == null || st.Centres.Count == 0) return;
+            var church = st.ChurchSquare();
+            var plaza = st.Plaza();
+            bool At(ClearingData pv, float x, float z) => (pv.centre - new Vector2(x, z)).sqrMagnitude < 1e-6f;
+            foreach (var ce in st.Centres)
             {
-                var legs = new List<ClearingData>();
-                for (int k = 0; k < ln.Segments; k++)
+                float yaw = ce.Joins(AquariumCiv.Sim.SquareCentres.Church) && church != null ? church.yaw
+                          : ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null ? plaza.yaw : 0f;
+                var mine = new List<ClearingData>(L.pavings);
+                var f = L.FieldClearing(new Vector2(ce.x0, ce.z0), AquariumCiv.Sim.SquareCentre.Step, ce.nx, ce.nz, ce.edge,
+                    new Vector2(ce.minX, ce.minZ), new Vector2(ce.maxX, ce.maxZ), yaw, ClearingKind.Cobble);
+                foreach (var pv in mine)
                 {
-                    ln.Segment(k, out float cx, out float cz, out float yaw, out float len);
-                    var leg = L.RectClearing(new Vector2(cx, cz), ln.width * 0.5f, len * 0.5f, yaw, LaneCorner, ClearingKind.Cobble);
-                    leg.lane = true;
-                    leg.lift = -LaneUnder * (k + 1);
-                    leg.under = new List<ClearingData>(squares);
-                    leg.under.AddRange(legs);
-                    legs.Add(leg);
+                    if (pv.Fielded || pv.lift > 0f) continue; // another centre; the plaza's cobbled middle stays its own slab on top
+                    if (ce.Joins(AquariumCiv.Sim.SquareCentres.Town) && pv.Outlined && At(pv, st.GreenX, st.GreenZ))
+                    {
+                        pv.merged = true;
+                        f.hole = pv.hole; f.holeR = pv.holeR;
+                    }
+                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Church) && church != null && pv.Rect && pv.kind == ClearingKind.Cobble && At(pv, church.x, church.z))
+                        pv.merged = true;
+                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null && pv.Rect && pv.kind == ClearingKind.Dirt && At(pv, plaza.x, plaza.z))
+                    {
+                        pv.inset = true;
+                        f.insets.Add(pv);
+                    }
                 }
             }
         }
-
-        /// <summary>#861 step 2a [est]: a lane's corners (nearly square: its ends lie under the squares), and how far each leg lies under the
-        /// paving over it (a millimetre: no flicker, no step).</summary>
-        public const float LaneCorner = 0.01f, LaneUnder = 0.001f;
 
         /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
         public const float StallW = AquariumCiv.Sim.TownStalls.StallW, StallD = AquariumCiv.Sim.TownStalls.StallD, StallInset = AquariumCiv.Sim.TownStalls.StallInset;
