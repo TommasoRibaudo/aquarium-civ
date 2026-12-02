@@ -99,8 +99,25 @@ namespace AquariumCiv.View
     public class ClearingData
     {
         public Vector2 centre;
+        /// <summary>The circle's radius; for a rounded rectangle, the radius that holds it (its half diagonal).</summary>
         public float radius = 0.5f;
         public ClearingKind kind = ClearingKind.Dirt;
+        /// <summary>#861: a rounded rectangle instead of the circle when both are over 0: half its width (along the lot's x) and half its
+        /// depth, turned by <see cref="yaw"/> (degrees, as a lot's), its corners rounded by <see cref="corner"/>. 0 = the circle.</summary>
+        public float halfW, halfD, yaw, corner;
+
+        public bool Rect => halfW > 0f && halfD > 0f;
+
+        /// <summary>Signed distance from <paramref name="p"/> to the clearing's edge: negative inside, 0 on the edge.</summary>
+        public float Edge(Vector2 p)
+        {
+            float dx = p.x - centre.x, dz = p.y - centre.y;
+            if (!Rect) return Mathf.Sqrt(dx * dx + dz * dz) - radius;
+            float r = yaw * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+            float lx = Mathf.Abs(dx * cs - dz * sn) - (halfW - corner), lz = Mathf.Abs(dx * sn + dz * cs) - (halfD - corner);
+            float ox = Mathf.Max(lx, 0f), oz = Mathf.Max(lz, 0f);
+            return Mathf.Sqrt(ox * ox + oz * oz) + Mathf.Min(Mathf.Max(lx, lz), 0f) - corner;
+        }
     }
 
     [Serializable]
@@ -213,6 +230,15 @@ namespace AquariumCiv.View
         public ClearingData Clearing(Vector2 centre, float radius, ClearingKind kind)
         {
             var c = new ClearingData { centre = centre, radius = radius, kind = kind };
+            clearings.Add(c);
+            return c;
+        }
+
+        /// <summary>#861: a rounded-rectangle clearing (a paved square with straight edges): see <see cref="ClearingData.Rect"/>.</summary>
+        public ClearingData RectClearing(Vector2 centre, float halfW, float halfD, float yaw, float corner, ClearingKind kind)
+        {
+            corner = Mathf.Clamp(corner, 0f, Mathf.Min(halfW, halfD));
+            var c = new ClearingData { centre = centre, radius = Mathf.Sqrt(halfW * halfW + halfD * halfD), kind = kind, halfW = halfW, halfD = halfD, yaw = yaw, corner = corner };
             clearings.Add(c);
             return c;
         }

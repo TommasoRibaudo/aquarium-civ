@@ -582,22 +582,14 @@ namespace AquariumCiv.View
         /// <summary>#861 [est]: one paved cell's cobble patch (a 0.1 u cell; a little over half its diagonal so the patches join).</summary>
         public const float SquareCellPatch = 0.075f;
 
-        /// <summary>#861 (B83.0): the church square: cobble patches over its rectangle (clearings are round), edge to edge.</summary>
-        static void ChurchSquarePaving(BoxLayout L, Lot l)
-        {
-            float r = l.yaw * Mathf.Deg2Rad;
-            var across = new Vector2(Mathf.Cos(r), -Mathf.Sin(r)); var front = new Vector2(-Mathf.Sin(r), -Mathf.Cos(r));
-            const float step = 0.16f, patch = 0.13f;
-            int nw = Mathf.Max(1, Mathf.RoundToInt((l.w - 2f * patch * 0.6f) / step) + 1), nd = Mathf.Max(1, Mathf.RoundToInt((l.d - 2f * patch * 0.6f) / step) + 1);
-            var c = new Vector2(l.x, l.z);
-            for (int j = 0; j < nd; j++)
-                for (int i = 0; i < nw; i++)
-                {
-                    float a = nw == 1 ? 0f : (i / (float)(nw - 1) - 0.5f) * (l.w - 2f * patch * 0.6f);
-                    float b = nd == 1 ? 0f : (j / (float)(nd - 1) - 0.5f) * (l.d - 2f * patch * 0.6f);
-                    L.Clearing(c + across * a + front * b, patch, ClearingKind.Cobble);
-                }
-        }
+        /// <summary>#861 (B83.0): the church square: one paved rounded rectangle over the lot, square to the church's front, in the town
+        /// square's cobble; BoxView draws its thin worn-earth border and keeps the door's path off the paving.</summary>
+        static void ChurchSquarePaving(BoxLayout L, Lot l) =>
+            L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, ChurchSquareCorner, ClearingKind.Cobble);
+
+        /// <summary>#861 [est]: the church square's rounded corners.</summary>
+        public const float ChurchSquareCorner = 0.08f;
+
         /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
         public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
 

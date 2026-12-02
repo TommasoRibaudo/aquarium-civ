@@ -765,7 +765,7 @@ namespace AquariumCiv.View
             }
             foreach (var c in layout.clearings)
             {
-                var e = Hash.New(); e.Add(c.centre); e.Add(c.radius); e.Add((int)c.kind);
+                var e = Hash.New(); e.Add(c.centre); e.Add(c.radius); e.Add((int)c.kind); e.Add(c.halfW); e.Add(c.halfD); e.Add(c.yaw); e.Add(c.corner);
                 float r = c.radius + 0.12f;
                 Into(parts[6], c.centre.x - r, c.centre.y - r, c.centre.x + r, c.centre.y + r, e.h);
             }
@@ -1009,7 +1009,7 @@ namespace AquariumCiv.View
             if (!land.Inside(p, r + GlassMargin)) return false;
             if (ShoreSD(p.x, p.y) < Mathf.Min(0.12f + r, ShoreRange * 0.999f)) return false;
             foreach (var (q, qr) in near) if ((p - q).sqrMagnitude < (qr + r) * (qr + r)) return false;
-            foreach (var c in layout.clearings) if (!Grassy(c.kind) && Vector2.Distance(p, c.centre) < c.radius + r) return false;
+            foreach (var c in layout.clearings) if (!Grassy(c.kind) && c.Edge(p) < r) return false;
             foreach (var f in layout.fields)
             {
                 var b = FieldBox(f);
@@ -1035,6 +1035,9 @@ namespace AquariumCiv.View
         static float TuftMargin(PathTier t, float x, float z) => t == PathTier.Road ? 0.05f : Mathf.Lerp(0.015f, 0.075f, Land.Noise(x * 11f - 5.3f, z * 11f + 2.9f));
 
         // ---------------- ground ----------------
+        /// <summary>#861 [est]: the worn-earth band round a rounded-rectangle clearing (a little over one ground triangle, so it never gaps).</summary>
+        public const float RectBorder = 0.07f;
+
         Color Cobble(float x, float z, float n)
         {
             var co = Co;
@@ -1082,13 +1085,23 @@ namespace AquariumCiv.View
                 if (sd < 0.05f) return co.sand;
                 col = Grass(n, y);
             }
-            bool painted = false;
+            bool painted = false, paved = false;
 
             foreach (var c in layout.clearings)
             {
                 if (Eco && Grassy(c.kind)) continue; // P8: the living land's own cover says where it's green
                 float dx = x - c.centre.x, dz = z - c.centre.y, reach = c.radius + 0.2f;
                 if (dx * dx + dz * dz > reach * reach) continue;
+                if (c.Rect)
+                {
+                    // #861: a paved rounded rectangle (the church square): straight edges, the town square's cobble, a thin worn-earth border
+                    float sd = c.Edge(p);
+                    if (sd > RectBorder) continue;
+                    if (sd > 0f) { col = Color.Lerp(col, co.dirt, 0.6f); painted = true; continue; }
+                    col = c.kind == ClearingKind.Cobble ? Cobble(x, z, n) : Color.Lerp(col, co.dirt, 0.55f);
+                    painted = paved = true;
+                    continue;
+                }
                 float d = Vector2.Distance(p, c.centre), r = c.radius + 0.08f * (n - 0.5f);
                 if (d > r + 0.12f) continue;
                 if (d > r)
@@ -1129,7 +1142,7 @@ namespace AquariumCiv.View
             else if (dc < 0.075f) { col = Color.Lerp(col, Palette.Mud, 0.55f); painted = true; }
             float thrN = (n - 0.5f) * 0.03f;
             bool onPath = false;
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 3 && !paved; t++) // #861: a path ends at a paved square's edge (the door's path meets it, never crosses it)
             {
                 float d = Sample(pathField[t], x, z, PathRange), w = PathWidth((PathTier)t) + thrN;
                 if (d >= w + 0.03f) continue; // past the most the edge frays: no noise needed (#631)
