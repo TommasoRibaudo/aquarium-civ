@@ -18,6 +18,9 @@ namespace AquariumCiv.View
         /// <summary>#431 (B18): the village's duck pen and fish pond (PiecesPens.cs; variant 1 = not built up yet: the stakes only, the hole
         /// only, until the build scene plays). Appended last (saved as an int).</summary>
         DuckPen, FishPond,
+        /// <summary>#432 (B19): the weir on the canal's mouth (PiecesWeir.cs; variant 0 built, 1 or 2 = not built yet: the stakes in a bundle on
+        /// the bank at local +x or -x, until the build scene plays). Appended last (saved as an int).</summary>
+        Weir,
     }
 
     public enum RoofStyle { Auto, Thatch, Terracotta, Slate }

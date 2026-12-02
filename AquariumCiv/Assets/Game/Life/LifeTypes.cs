@@ -141,6 +141,8 @@ namespace AquariumCiv.Life
         DuckPen,
         /// <summary>#431 (B18.b): the fish pond (land; index -1 = at its cut, where the keeper feeds and scoops; 1 = the pool's middle). Appended last.</summary>
         FishPond,
+        /// <summary>#432 (B19): the weir (index -1 = its bank, where the catch is tipped out; 1 = the trap in the water). Appended after #431's.</summary>
+        Weir,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

@@ -350,6 +350,11 @@ namespace AquariumCiv.View
         PenBuild,
         /// <summary>B18.b: the fish pond dug with the stick, its cut closed with stones, the fish carried over in a basket.</summary>
         PondDig,
+        // #432 the weir (View/Beats/WeirScenes.cs, View/CampLife.Weir.cs). Appended after #431's: keep these last.
+        /// <summary>B19 build: two villagers wade in and drive the weir's stakes across the canal's mouth (Rings), weave the wattle, set the trap.</summary>
+        WeirBuild,
+        /// <summary>B19: the morning lift: two villagers wade knee-deep and lift the basket trap together; fish flapping inside, or empty.</summary>
+        WeirLift,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

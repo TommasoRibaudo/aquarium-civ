@@ -268,6 +268,14 @@ namespace AquariumCiv.Life
                     else { x = l.doorX; z = l.doorZ; }
                     return true;
                 }
+                case PlaceKind.Weir: // #432: the bank beside it (the lot's door) or the trap in the water; before it stands, the pond's shore
+                {
+                    var l = st.Weir();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;

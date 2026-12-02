@@ -165,6 +165,11 @@ namespace AquariumCiv.Sim.Eco
         public bool fishPond;
         public long duckPenMonth = -1, fishPondMonth = -1, penEggDay = -1, pondScoopDay = -1, penRetryMonth = -1;
         public int pondFish, penKeeper = -1, penEggsTaken, pondFishScooped, pensBuiltSeen;
+        /// <summary>#432 (B19) the weir (SimCore.Weir.cs): the month it was built (-1 not yet; once per box), the view day of the last morning
+        /// lift (one a day), the lifts and the fish they took, and whether the view played its build scene. An old save has none.</summary>
+        public long weirMonth = -1, weirLiftDay = -1;
+        public int weirLifts, weirFishCaught;
+        public bool weirBuiltSeen;
 
         /// <summary>#438 the dogs (spec §5.7): the lost pup (the spring it was found and by which child; -1 none waiting; the next spring it
         /// can be found again after "leave it"; how many times it was asked), every dog that ever lived (gone ones keep their

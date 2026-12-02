@@ -166,6 +166,7 @@ namespace AquariumCiv.Sim
             CardsStep(); // no dice: teaser threads, story links (SimCore.Cards.cs)
             SettleStep(); // no dice: where the new buildings go, paths wear in (SimCore.Settle.cs, Sim/Settle)
             PensStep(); // no dice: #431 the duck pen and the fish pond, at most two (SimCore.Pens.cs)
+            WeirStep(); // no dice: #432 the weir where the canal leaves the pond, once (SimCore.Weir.cs)
             PeakStep(); // no dice: leaders for the book, the town's peak (SimCore.EraMoment.cs)
             HistoryStep(); // no dice: records for the time-lapse and the book (SimCore.History.cs)
             EnsureCrowdNames(); // no dice: anyone new in the crowd gets a first name (SimCore.Crowd.cs)

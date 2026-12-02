@@ -1,0 +1,956 @@
+{
+  "name": "432-weir-build",
+  "knownGaps": [
+    "react"
+  ],
+  "notes": "#432 B19 the weir\u0027s build (WeirScenes.WeirBuild, the game\u0027s own timeline): two villagers take the stakes from the bundle on the bank, wade into the canal\u0027s mouth (the pond behind, the canal toward the camera) and drive the stakes along the fence\u0027s two arms (2 Hammer strikes each; a Ring on the water answers each), weave the wattle, and the first sets the basket trap in the gap at the V\u0027s point. Both wade out and stand back on the bank. Every number [est] until the owner signs off the clip.",
+  "duration": 24.289,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "span": 0.85,
+    "yaw": 28,
+    "pitch": 34,
+    "focus": [
+      0.08,
+      -0.05
+    ]
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 24.089,
+    "frames": 24,
+    "columns": 6
+  },
+  "objects": [
+    {
+      "id": "pond",
+      "kind": "pond",
+      "pos": [
+        0,
+        0,
+        0.32
+      ],
+      "size": [
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "id": "canalA",
+      "kind": "puddle",
+      "pos": [
+        0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canalB",
+      "kind": "puddle",
+      "pos": [
+        -0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canal2",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.09
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal3",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal4",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.30999997
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal5",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.42
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal6",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.53000003
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "stake0",
+      "kind": "stake",
+      "pos": [
+        -0.1,
+        0
+      ],
+      "radius": 0.008,
+      "showAt": 4.604
+    },
+    {
+      "id": "stake1",
+      "kind": "stake",
+      "pos": [
+        -0.082,
+        -0.009
+      ],
+      "radius": 0.008,
+      "showAt": 6.031
+    },
+    {
+      "id": "stake2",
+      "kind": "stake",
+      "pos": [
+        -0.063,
+        -0.018
+      ],
+      "radius": 0.008,
+      "showAt": 7.459
+    },
+    {
+      "id": "stake3",
+      "kind": "stake",
+      "pos": [
+        -0.045,
+        -0.026
+      ],
+      "radius": 0.008,
+      "showAt": 8.886
+    },
+    {
+      "id": "stake4",
+      "kind": "stake",
+      "pos": [
+        -0.026,
+        -0.035
+      ],
+      "radius": 0.008,
+      "showAt": 10.314
+    },
+    {
+      "id": "stake5",
+      "kind": "stake",
+      "pos": [
+        0.1,
+        0
+      ],
+      "radius": 0.008,
+      "showAt": 3.207
+    },
+    {
+      "id": "stake6",
+      "kind": "stake",
+      "pos": [
+        0.082,
+        -0.009
+      ],
+      "radius": 0.008,
+      "showAt": 4.634
+    },
+    {
+      "id": "stake7",
+      "kind": "stake",
+      "pos": [
+        0.063,
+        -0.018
+      ],
+      "radius": 0.008,
+      "showAt": 6.061
+    },
+    {
+      "id": "stake8",
+      "kind": "stake",
+      "pos": [
+        0.045,
+        -0.026
+      ],
+      "radius": 0.008,
+      "showAt": 7.489
+    },
+    {
+      "id": "stake9",
+      "kind": "stake",
+      "pos": [
+        0.026,
+        -0.035
+      ],
+      "radius": 0.008,
+      "showAt": 8.916
+    },
+    {
+      "id": "bundle",
+      "kind": "stash",
+      "pos": [
+        0.2,
+        0.02
+      ],
+      "radius": 0.03,
+      "hideAt": 11.314
+    },
+    {
+      "id": "trap",
+      "kind": "basket",
+      "pos": [
+        0,
+        0.01,
+        -0.047
+      ],
+      "showAt": 19.647
+    }
+  ],
+  "dolls": [
+    {
+      "id": "builderA",
+      "seed": 4320,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.45,
+            -0.25
+          ],
+          "to": [
+            0.15,
+            0
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Stick"
+        },
+        {
+          "t": 1.975,
+          "from": [
+            0.15,
+            0
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer"
+        },
+        {
+          "t": 2.584,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            -0.1,
+            -0.035
+          ],
+          "face": [
+            -0.1,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.604,
+          "pos": [
+            -0.1,
+            -0.035
+          ],
+          "face": [
+            -0.1,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake0",
+          "label": "Stake"
+        },
+        {
+          "t": 5.604,
+          "from": [
+            -0.1,
+            -0.035
+          ],
+          "to": [
+            -0.082,
+            -0.044
+          ],
+          "face": [
+            -0.082,
+            -0.009
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 6.031,
+          "pos": [
+            -0.082,
+            -0.044
+          ],
+          "face": [
+            -0.082,
+            -0.009
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake1",
+          "label": "Stake"
+        },
+        {
+          "t": 7.031,
+          "from": [
+            -0.082,
+            -0.044
+          ],
+          "to": [
+            -0.063,
+            -0.053
+          ],
+          "face": [
+            -0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 7.459,
+          "pos": [
+            -0.063,
+            -0.053
+          ],
+          "face": [
+            -0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake2",
+          "label": "Stake"
+        },
+        {
+          "t": 8.459,
+          "from": [
+            -0.063,
+            -0.053
+          ],
+          "to": [
+            -0.045,
+            -0.061
+          ],
+          "face": [
+            -0.045,
+            -0.026
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 8.886,
+          "pos": [
+            -0.045,
+            -0.061
+          ],
+          "face": [
+            -0.045,
+            -0.026
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake3",
+          "label": "Stake"
+        },
+        {
+          "t": 9.886,
+          "from": [
+            -0.045,
+            -0.061
+          ],
+          "to": [
+            -0.026,
+            -0.07
+          ],
+          "face": [
+            -0.026,
+            -0.035
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 10.314,
+          "pos": [
+            -0.026,
+            -0.07
+          ],
+          "face": [
+            -0.026,
+            -0.035
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake4",
+          "label": "Stake"
+        },
+        {
+          "t": 11.314,
+          "from": [
+            -0.026,
+            -0.07
+          ],
+          "to": [
+            -0.063,
+            -0.053
+          ],
+          "face": [
+            -0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Stick",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 11.968,
+          "pos": [
+            -0.063,
+            -0.053
+          ],
+          "face": [
+            -0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Stick",
+          "pose": "WeirWeave",
+          "label": "Weave"
+        },
+        {
+          "t": 14.368,
+          "from": [
+            -0.063,
+            -0.053
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 16.054,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            0.15,
+            0
+          ],
+          "face": [
+            0.3,
+            0
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 16.663,
+          "from": [
+            0.15,
+            0
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "prop": "Basket",
+          "slot": "Arms"
+        },
+        {
+          "t": 17.272,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            0,
+            -0.087
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "prop": "Basket",
+          "slot": "Arms",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 18.647,
+          "pos": [
+            0,
+            -0.087
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "prop": "Basket",
+          "slot": "Arms",
+          "pose": "WeirSet",
+          "target": "canalA",
+          "label": "Set"
+        },
+        {
+          "t": 19.647,
+          "from": [
+            0,
+            -0.087
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 21.021,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 21.689,
+          "dur": 2,
+          "pos": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    },
+    {
+      "id": "builderB",
+      "seed": 4327,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.5,
+            0.05
+          ],
+          "to": [
+            0.15,
+            0
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Stick"
+        },
+        {
+          "t": 1.807,
+          "from": [
+            0.15,
+            0
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer"
+        },
+        {
+          "t": 2.416,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            0.1,
+            -0.035
+          ],
+          "face": [
+            0.1,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 3.207,
+          "pos": [
+            0.1,
+            -0.035
+          ],
+          "face": [
+            0.1,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake5",
+          "label": "Stake"
+        },
+        {
+          "t": 4.207,
+          "from": [
+            0.1,
+            -0.035
+          ],
+          "to": [
+            0.082,
+            -0.044
+          ],
+          "face": [
+            0.082,
+            -0.009
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.634,
+          "pos": [
+            0.082,
+            -0.044
+          ],
+          "face": [
+            0.082,
+            -0.009
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake6",
+          "label": "Stake"
+        },
+        {
+          "t": 5.634,
+          "from": [
+            0.082,
+            -0.044
+          ],
+          "to": [
+            0.063,
+            -0.053
+          ],
+          "face": [
+            0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 6.061,
+          "pos": [
+            0.063,
+            -0.053
+          ],
+          "face": [
+            0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake7",
+          "label": "Stake"
+        },
+        {
+          "t": 7.061,
+          "from": [
+            0.063,
+            -0.053
+          ],
+          "to": [
+            0.045,
+            -0.061
+          ],
+          "face": [
+            0.045,
+            -0.026
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 7.489,
+          "pos": [
+            0.045,
+            -0.061
+          ],
+          "face": [
+            0.045,
+            -0.026
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake8",
+          "label": "Stake"
+        },
+        {
+          "t": 8.489,
+          "from": [
+            0.045,
+            -0.061
+          ],
+          "to": [
+            0.026,
+            -0.07
+          ],
+          "face": [
+            0.026,
+            -0.035
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 8.916,
+          "pos": [
+            0.026,
+            -0.07
+          ],
+          "face": [
+            0.026,
+            -0.035
+          ],
+          "style": "Stand",
+          "prop": "Hammer",
+          "pose": "WeirStake",
+          "target": "stake9",
+          "label": "Stake"
+        },
+        {
+          "t": 9.916,
+          "pos": [
+            0.026,
+            -0.07
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "prop": "Stick",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 11.314,
+          "from": [
+            0.026,
+            -0.07
+          ],
+          "to": [
+            0.063,
+            -0.053
+          ],
+          "face": [
+            0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Stick",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 11.968,
+          "pos": [
+            0.063,
+            -0.053
+          ],
+          "face": [
+            0.063,
+            -0.018
+          ],
+          "style": "Stand",
+          "prop": "Stick",
+          "pose": "WeirWeave",
+          "label": "Weave"
+        },
+        {
+          "t": 14.368,
+          "from": [
+            0.063,
+            -0.053
+          ],
+          "to": [
+            0.06,
+            0
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 15.153,
+          "from": [
+            0.06,
+            0
+          ],
+          "to": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 15.821,
+          "dur": 7.868,
+          "pos": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    }
+  ]
+}

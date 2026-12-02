@@ -24,6 +24,10 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#431 (B18.b): the village's fish pond, a small pool dug beside the pond (or off a canal), its cut closed with stones.
         /// No economy building; a lot of its own above the flood line. Appended last.</summary>
         FishPond,
+        /// <summary>#432 (B19): the weir, a fence of stakes across the canal where it leaves the pond, a woven basket trap in its gap. No
+        /// economy building; an open lot on the water (it claims no cells, so the canal still flows and every path still crosses: Settlement.AddWeirLot).
+        /// Appended after the fish pond so the saved ints stay.</summary>
+        Weir,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>

@@ -369,7 +369,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #431 the pen's and the fish pond's
+                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #431 the pen's and the fish pond's; #432 the weir's
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;
@@ -408,6 +408,8 @@ namespace AnimBench
     {
         public string Id, Kind;
         public Vector3 Pos;
+        /// <summary>#432: drawn only from <see cref="ShowAt"/> until <see cref="HideAt"/> (clip seconds; any kind).</summary>
+        public float ShowAt = float.MinValue, HideAt = float.MaxValue;
         public float Radius, Yaw;
         public Vector2 Size;
         public readonly Dictionary<string, float> State = new Dictionary<string, float>();
@@ -459,6 +461,8 @@ namespace AnimBench
             s.Scared = Clip.Bool(o, "scared", true);
             s.PickedBy = Clip.Str(o, "pickedBy");
             s.Follows = Clip.Str(o, "follows");
+            s.ShowAt = Clip.Num(o, "showAt", float.MinValue); // #432
+            s.HideAt = Clip.Num(o, "hideAt", float.MaxValue);
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
             if (o["arc"] is JsonObject a)
             {

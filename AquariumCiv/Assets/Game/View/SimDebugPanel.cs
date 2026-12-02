@@ -704,6 +704,16 @@ namespace AquariumCiv.View
                 GUILayout.EndHorizontal();
             }
             // ---- end #431 ----
+            // ---- #432: the weir and the morning lift (B19) ----
+            if (sim.EcologyOn && Section("Weir (#432)"))
+            {
+                GUILayout.Label($"weir {(sim.WeirStands ? "yes" : "no")} · canal {(sim.CanalFlows ? "flows" : "none")} · fish {sim.EcoFish} · lifts {sim.WeirLifts} ({sim.WeirFishCaught} fish)");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Build the weir now")) last = CampCheats.WeirBuild();
+                if (GUILayout.Button("Weir lift now")) last = CampCheats.WeirLift();
+                GUILayout.EndHorizontal();
+            }
+            // ---- end #432 ----
             if (Section("Fire (#65)"))
             {
                 GUILayout.BeginHorizontal();

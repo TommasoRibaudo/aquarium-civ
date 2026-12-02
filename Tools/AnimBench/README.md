@@ -86,6 +86,7 @@ doll-level fields as defaults and can override any of them.
 and `state` (free numbers). These kinds are drawn: `rabbit`, `bush`, `tree`, `fire`, `water`/`pond`/`puddle`, `spear`,
 `ball`, `berry`, `fish`, `basket`, `tent`, `stash`. Any other kind is drawn as a grey dot.
 
+- Any object takes `"showAt": t` and `"hideAt": t` (#432): drawn only from `showAt` until `hideAt` (the weir's trap at rest, then lifted).
 - `rabbit` runs the real `Sim.Eco.RabbitHerd.Scare` against every visible doll. Its schedule is a fixed grazing spot,
   all green. `"hunted": {"by": "hunter", "until": t}` is RabbitView's rule: it ignores everyone until the hunt's resolve
   time, and only sits up with the hunter within 0.8 u. `"scared": false` makes a prop rabbit.
