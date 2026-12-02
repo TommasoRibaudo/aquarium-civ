@@ -38,6 +38,10 @@ namespace AquariumCiv.View
         Transform dogHolder, stickT;
         int wolfLook = -1; QuadDoll wolfDoll; Vector2 wPos; float wYaw, wGrow, wLast = -1f, dLast = -1f; QuadAct wAct; float wActSince; bool wPlaced;
         long wolfNight = long.MinValue; int howlsSeen = -1; float howlHoldUntil = -1f;
+        bool eyesTonight;
+        /// <summary>#441 (B21.b) "Eyes now": the wolves at the firelight's edge tonight are the eyes' (someone feeds the fire), so the night's
+        /// guard or drive-off (#694, once a night) is spent and does not take a wolf away from them.</summary>
+        public void EyesTonight() => eyesTonight = true;
         readonly List<Vector3> wolfBuf = new();
         readonly Dictionary<int, HuntPhase> huntWas = new();
         readonly Dictionary<int, float> huntSince = new();
@@ -106,6 +110,8 @@ namespace AquariumCiv.View
         }
         bool DogBusy(int id) { foreach (var s in scenes) if (s.dog == id) return true; return false; }
         bool WolfScenePlaying() { foreach (var s in scenes) if (NeedsWolf(s.use) && s.quads.Exists(q => q.actor == 1)) return true; return false; }
+        /// <summary>#441: a camp scene has a wolf to answer it (the guard, the drive-off, a visit); the kids held close at a howl only shows one at the edge.</summary>
+        public bool WolfAnsweredNow() { foreach (var s in scenes) if (NeedsWolf(s.use) && s.use != CampUse.KidsClose && s.quads.Exists(q => q.actor == 1)) return true; return false; }
         Vector2 DogNow(Dog d) => DogAt(d.id) ?? (meals != null && meals.HasFire ? meals.Fire + Vector2.down * 0.3f : Vector2.zero);
 
         bool KeeperTent(Dog d, out Tent tent)
@@ -187,6 +193,7 @@ namespace AquariumCiv.View
             if (sim.WolvesPlaced && meals.HasFire && (h >= 19f || h < 5f) && !WolfScenePlaying())
             {
                 long night = h < 5f ? now.day - 1 : now.day;
+                if (eyesTonight) { eyesTonight = false; wolfNight = night; } // #441 "Eyes now": the stick on the fire answers them tonight, not the drive-off
                 if (wolfNight != night && WolfNear(out var wolfAt)) { wolfNight = night; TryWolfNear(acts, time, false, wolfAt); return; }
             }
             // the howl (B21.a): kids held close, often

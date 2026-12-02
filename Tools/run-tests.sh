@@ -86,6 +86,7 @@ run_one() {
   [ -n "$ftype" ] && args+=(--filter_type "$ftype")
   [ "${EXPLICIT:-0}" = 1 ] && args+=(--include_explicit true)
   maybe_restart
+  mkdir -p "$OUT"   # a restarted Editor wipes Temp/ (2026-12-01: 94 classes "could not start")
   wait_ready || { echo "== $tag: SKIPPED (Editor not ready)" | tee -a "$OUT/summary.txt"; return 1; }
   local before; before=$(timeout 60 unity command test status --format json 2>/dev/null | md5sum | cut -c1-12)
   local started=0

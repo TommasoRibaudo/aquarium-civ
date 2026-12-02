@@ -71,6 +71,8 @@ namespace AquariumCiv.View
         public int RuleBreaks { get; private set; }
         /// <summary>Frames a shown wolf stood under a crown (should stay 0 unless the rules left no other spot).</summary>
         public int UnderCrownFrames { get; private set; }
+        /// <summary>Tests: the first frame a wolf stood under a crown, and why (empty: never).</summary>
+        public string FirstUnder { get; private set; } = "";
         public int Detours { get; private set; }
         public bool Howling => Time.unscaledTime < howlUntil;
         /// <summary>The pack's own dusk howls seen start (the field's sit-howl; a forced howl is not one).</summary>
@@ -402,7 +404,7 @@ namespace AquariumCiv.View
             else { s.turn.Look(pose.yaw * Mathf.Rad2Deg, dt); s.turn.Step(dt); } // #771: the idle turn on the spot eases
             s.cur = box.land.OnGround(at2.x, at2.y);
             if (!Ok(s.cur.x, s.cur.z, Mathf.Min(lim, WolfRules.FirelightEdge))) RuleBreaks++;
-            if (TreeCrowns.Under(box, sim, s.cur.x, s.cur.z)) UnderCrownFrames++;
+            if (TreeCrowns.Under(box, sim, s.cur.x, s.cur.z)) { UnderCrownFrames++; if (FirstUnder == "") FirstUnder = $"wolf act {pose.act} pose ({pose.x:0.00},{pose.z:0.00}) " + TreeCrowns.Which(box, sim, s.cur.x, s.cur.z); }
             s.grow = Mathf.MoveTowards(s.grow, 1f, dt / 0.6f);
             var act = moving ? WolfAct.Trot : pose.act;
             if (act != s.lastAct) { s.lastAct = act; s.actSince = 0f; } else s.actSince += dt;
@@ -496,7 +498,7 @@ namespace AquariumCiv.View
         {
             var sim = Sim;
             return $"wolves: shown {Shown} ({PupsShown} pups) of sim {(sim != null ? sim.EcoWolfCount : 0)}, den {(sim != null ? sim.WolfDen : -1)}, range {Field.Range.Count}, " +
-                   $"acts {LastActs}; rule breaks {RuleBreaks}, detours {Detours}, under crowns {UnderCrownFrames}{(Howling ? ", howling" : "")}; " +
+                   $"acts {LastActs}; rule breaks {RuleBreaks}, detours {Detours}, under crowns {UnderCrownFrames}{(FirstUnder != "" ? " (first " + FirstUnder + ")" : "")}{(Howling ? ", howling" : "")}; " +
                    $"#441 howls {HowlsStarted}, answers {Answers}, eye frames {EyeFrames} (in the tent ring {EyesInTentRing}), scared {EyesScared}, knocked {Knocked}";
         }
     }

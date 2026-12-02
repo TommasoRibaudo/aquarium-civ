@@ -73,6 +73,14 @@ namespace AquariumCiv.View.Tests
                     Assert.IsTrue(L.fields.Any(f => f.seed == seed && f.crop != CropKind.Gathering && f.fence), $"farm lot {l.id} is a fenced field in the village");
                     continue;
                 }
+                if (l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare)
+                {
+                    // #862 / #861: open lots are paving, not a piece (the plaza is paved only in a town: SimLayout's Plaza case)
+                    if (l.kind == LotKind.ChurchSquare || era == Era.Town)
+                        Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Cobble && (c.centre - new Vector2(l.x, l.z)).magnitude < Mathf.Max(l.w, l.d)),
+                            $"open lot {l.id} ({l.kind}) is paved on the lot");
+                    continue;
+                }
                 var p = L.pieces.FirstOrDefault(q => q.seed == seed);
                 Assert.IsNotNull(p, $"lot {l.id} ({l.kind}) has a piece");
                 Assert.AreEqual(l.x, p.x, 1e-5f); Assert.AreEqual(l.z, p.z, 1e-5f); Assert.AreEqual(l.yaw, p.yaw, 1e-5f);

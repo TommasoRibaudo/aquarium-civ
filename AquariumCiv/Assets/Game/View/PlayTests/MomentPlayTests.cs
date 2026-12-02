@@ -361,7 +361,10 @@ namespace AquariumCiv.View.PlayTests
                 Assert.AreEqual(Era.Town, src.ShownEra(null), "the green has become the square");
                 Assert.IsTrue(box.layout.clearings.Exists(c => c.kind == ClearingKind.Cobble) || !st.Has(AquariumCiv.Sim.Settle.LotKind.Market),
                     "a cobbled square (once there is a market)");
-                Assert.IsTrue(box.layout.pieces.Exists(p => p.kind == PieceKind.Stall) || !st.Has(AquariumCiv.Sim.Settle.LotKind.Market), "stalls round the rim");
+                // #862 (B84.0, signed off 2026-12-01): once the box has a plaza the stalls stand there, not round the green's rim;
+                // the plaza is a lot, so its stalls come with its knock in the wave (checked once every lot is rebuilt, below)
+                if (st.Plaza() == null)
+                    Assert.IsTrue(box.layout.pieces.Exists(p => p.kind == PieceKind.Stall) || !st.Has(AquariumCiv.Sim.Settle.LotKind.Market), "stalls round the rim");
                 int atSquare = Cobbled();
 
                 yield return To(50f);
@@ -374,6 +377,10 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot("m90_4_lord");
                 Assert.AreEqual(lots.Count, mp.KnocksPlayed, "every lot rebuilt by the end of the wave");
                 foreach (var l in lots) Assert.AreEqual(Era.Town, src.ShownEra(l), $"lot {l.id} ({l.kind}) shows the town look");
+                var plaza = st.Plaza();
+                if (plaza != null)
+                    Assert.IsTrue(box.layout.pieces.Exists(p => p.kind == PieceKind.Stall && Vector2.Distance(p.Pos, new Vector2(plaza.x, plaza.z)) < 0.6f),
+                        "#862: the stalls stand on the market plaza");
                 int busyCells = pathCells.Count(c => src.OnBusiestPath(c));
                 Assert.Greater(busyCells, 0, "a busiest path");
                 Assert.AreEqual(busyCells, Cobbled(), "the cobbles reached the end of the busiest path");

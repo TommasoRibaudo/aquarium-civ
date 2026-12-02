@@ -175,7 +175,7 @@ namespace AquariumCiv.View
 
         string TryCarry(int shopper, in PersonActivity a, IReadOnlyList<PersonActivity> acts, bool force, float time)
         {
-            var at = At(shopper).Value;
+            if (!(At(shopper) is Vector2 at)) return "the shopper isn't shown";
             var home = planner.HomeOf(a.who);
             Vector2 door = at + Vector2.right * 0.8f;
             if (!home.IsNone && planner.Positions.TryGetPosition(home, out float hx, out float hz)) door = new Vector2(hx, hz);

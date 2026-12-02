@@ -43,6 +43,20 @@ namespace AquariumCiv.View
             return moved;
         }
 
+        /// <summary>Tests' diagnosis: the crown (x, z) is under, and how deep (empty when none).</summary>
+        public static string Which(BoxView box, SimCore sim, float x, float z)
+        {
+            if (box == null) return "";
+            lock (box.TreeSpots)
+                foreach (var kv in box.TreeSpots)
+                {
+                    if (sim != null && sim.EcologyOn && sim.EcoCoverAt(kv.Key) != EcoCover.Tree) continue;
+                    float d = new Vector2(x - kv.Value.pos.x, z - kv.Value.pos.z).magnitude, need = kv.Value.r * Reach;
+                    if (d < need) return $"({x:0.00},{z:0.00}) under tree {kv.Key} at ({kv.Value.pos.x:0.00},{kv.Value.pos.z:0.00}) r {kv.Value.r:0.00}, {d:0.00} < {need:0.00} ({box.TreeSpots.Count} trees)";
+                }
+            return "";
+        }
+
         /// <summary>Is (x, z) under a grown tree's crown (tests)?</summary>
         public static bool Under(BoxView box, SimCore sim, float x, float z, float pad = 0f)
         {
@@ -115,6 +129,8 @@ namespace AquariumCiv.View
         public int Knocks { get; private set; }
         /// <summary>Frames a shown deer stood under a crown (should stay 0).</summary>
         public int UnderCrownFrames { get; private set; }
+        /// <summary>Tests: the first frame a deer stood under a crown, and why (empty: never).</summary>
+        public string FirstUnder { get; private set; } = "";
         /// <summary>Extra spots (box-local x, z) that count as people near: tests and the debug panel.</summary>
         public readonly List<Vector2> Scarers = new();
 
@@ -342,7 +358,7 @@ namespace AquariumCiv.View
             }
             else if (s.alertT < 0f && !s.off && day.act != DeerAct.Walk) s.yaw = Mathf.MoveTowardsAngle(s.yaw, day.yaw * Mathf.Rad2Deg, 40f * dt);
             s.cur = box.land.OnGround(at2.x, at2.y);
-            if (TreeCrowns.Under(box, sim, s.cur.x, s.cur.z, 0f)) UnderCrownFrames++;
+            if (TreeCrowns.Under(box, sim, s.cur.x, s.cur.z, 0f)) { UnderCrownFrames++; if (FirstUnder == "") FirstUnder = $"deer {s.id} goal ({dx:0.00},{dz:0.00}) " + TreeCrowns.Which(box, sim, s.cur.x, s.cur.z); }
             s.grow = Mathf.MoveTowards(s.grow, 1f, dt / 0.8f);
             // the pose
             var act = moving ? (bolting ? DeerAct.Bolt : DeerAct.Walk) : s.alertT >= 0f ? DeerAct.LookUp : day.act;
@@ -612,7 +628,7 @@ namespace AquariumCiv.View
         {
             var sim = Sim;
             return $"deer: shown {Shown} (+{FawnsShown} fawns) of sim {(sim != null ? sim.EcoDeerCount : 0)}, home {(sim != null ? sim.EcoDeerHome : -1)}, " +
-                   $"range {Field.Range.Count}; alert {Alerted}, off {WalkedOff}, bolting {Bolting}; knocks {Knocks}; under crowns {UnderCrownFrames}";
+                   $"range {Field.Range.Count}; alert {Alerted}, off {WalkedOff}, bolting {Bolting}; knocks {Knocks}; under crowns {UnderCrownFrames}{(FirstUnder != "" ? " first " + FirstUnder : "")}";
         }
     }
 }

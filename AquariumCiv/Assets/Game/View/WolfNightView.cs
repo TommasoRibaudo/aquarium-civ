@@ -270,7 +270,7 @@ namespace AquariumCiv.View
             int n = wv.WatchersNow(watchBuf);
             if (n == 0) { eyesSince = -1f; return; }
             if (eyesSince < 0f) eyesSince = Now;
-            if (WolfView.LentId >= 0) return; // CampLife's guard or drive-off has a wolf now (#694)
+            if (WolfView.LentId >= 0 && (pv.Camp == null || pv.Camp.WolfAnsweredNow())) { LastWhy = $"eyes at the fire: wolf {WolfView.LentId} is in a camp scene (#694)"; return; } // CampLife's guard or drive-off has a wolf now (#694)
             if (!eyesForced && stickNight == night) return;
             if (Now - eyesSince < (eyesForced ? 1.5f : WolfNight.EyesSeenFor)) return;
             // the thrower: a grown-up at the fire, still, not in a camp scene; the nearest the fire
@@ -421,6 +421,7 @@ namespace AquariumCiv.View
             if (pv == null || pv.Planner == null) return "no people";
             bool skip = pv.ViewHour >= WolfPack.NightTo && pv.ViewHour < WolfPack.NightFrom;
             if (skip) PeopleView.DebugSetHour(21f);
+            pv.Camp?.EyesTonight(); // the night's drive-off would lend a wolf away and the stick would wait for it (#694)
             wv.ForceEyes(40f); eyesForced = true; eyesSince = -1f;
             return $"eyes at the firelight's edge{(skip ? " (skipped to the night)" : "")}: someone feeds the fire";
         }
