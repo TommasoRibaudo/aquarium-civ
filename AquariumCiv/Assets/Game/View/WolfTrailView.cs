@@ -134,7 +134,7 @@ namespace AquariumCiv.View
             for (int i = 1; i < adults; i++) if (i != WolfView.LentId && !WolfView.HuntLent.Contains(i)) { id = i; break; }
             if (id < 0) { LastWhy = "no grown wolf free to trail"; return; }
             lent = id; WolfView.HuntLent.Add(id);
-            hunt = h; phase = Phase.Wait; phaseT = 0f; trace.Clear(); bundleDown = bundleHeld = placed = false;
+            hunt = h; phase = Phase.Wait; phaseT = 0f; trace.Clear(); bundleDown = bundleHeld = placed = false; bundleAt = default;
             Trails++;
             LastWhy = $"wolf {id} trails the hunters ({sim.WolfTrailDistance:0.00} u behind)";
         }
@@ -169,7 +169,9 @@ namespace AquariumCiv.View
             }
             // the bundle: where the deer lay, from when it goes up on the pole
             var stage = DeerHuntStage.Instance;
-            if (hunt.playsHit && stage != null && stage.TryGetCarcass(out var c, out bool onPole) && !onPole) bundleAt = new Vector2(c.x, c.z);
+            // polish-p9 Pass 3: only where it lay at the kill. After the carry the deer is set down by the fire, off the pole again, and the
+            // bundle moved into the firelight, so the wolf gave it up every time ("the bundle lay where a wolf may not go")
+            if (hunt.playsHit && !bundleDown && stage != null && stage.TryGetCarcass(out var c, out bool onPole) && !onPole) bundleAt = new Vector2(c.x, c.z);
             if (hunt.playsHit && !bundleDown && hunt.takeHour > 0f && hour >= hunt.takeHour)
             {
                 bundleDown = true;

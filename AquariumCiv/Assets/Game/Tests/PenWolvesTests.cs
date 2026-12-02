@@ -206,8 +206,16 @@ namespace AquariumCiv.Tests
             Assert.IsTrue(AquariumCiv.Life.LifePlanner.IsWolfChoice(st.defId));
             pen.Front(out float fx, out float fz);
             Assert.Greater(st.sides[0].people.Count, 0, "someone on the tracks for the fence");
+            // polish-p9 Pass 3: the pair walks to the pen's stand by the gate, then straight to its spot; on the far side that step ran into
+            // the stakes and both stood on the gate. Now the fence side is round from the gate, and the step from the gate clears the ring.
             foreach (var (_, x, z) in st.sides[0].people)
-                Assert.Less((x - pen.x) * fx + (z - pen.z) * fz, 0f, "the fence side stands on the far side from the gate, on the prints");
+            {
+                float gx = pen.doorX, gz = pen.doorZ, sx = x - gx, sz = z - gz, len2 = sx * sx + sz * sz;
+                float u = len2 > 1e-8f ? System.Math.Clamp(((pen.x - gx) * sx + (pen.z - gz) * sz) / len2, 0f, 1f) : 0f;
+                float clear = Terrain.Dist(gx + u * sx, gz + u * sz, pen.x, pen.z);
+                Assert.Greater(clear, Settlement.PenRingRadius + 0.04f, $"the step from the gate ({gx:0.00}, {gz:0.00}) to ({x:0.00}, {z:0.00}) clears the stakes");
+                Assert.Greater(Terrain.Dist(x, z, pen.x, pen.z), Settlement.PenRingRadius + 0.1f, "out on the prints, outside the stakes");
+            }
             Assert.IsTrue(st.sides[0].props.Contains(AquariumCiv.Life.Prop.Thorns), "an armful of thorny branches");
             foreach (var (_, x, z) in st.sides[1].people)
                 Assert.Greater((x - pen.x) * fx + (z - pen.z) * fz, 0f, "the dogs' side by the gate");

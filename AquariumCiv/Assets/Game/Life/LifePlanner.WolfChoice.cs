@@ -28,7 +28,7 @@ namespace AquariumCiv.Life
 
         /// <summary>#446 (B26 morning): the fence side stands this far out from the pen's middle on the far side from the gate (on the prints),
         /// this far apart; the dogs' side this far out from the gate and to its side [est].</summary>
-        public const float PenTracksOut = 0.42f, PenGateOut = 0.34f, PenGateSide = 0.12f;
+        public const float PenTracksOut = 0.42f, PenGateOut = 0.34f, PenGateSide = 0.12f, PenFenceTurn = 65f;
 
         /// <summary>Stages the sides of a wolf choice into <paramref name="st"/> (people, points, props). Null when staged, else why not.</summary>
         string StageWolfChoice(ChoiceStage st, ViewTime at, (float x, float z) r, (float x, float z) t, HashSet<int> used, Person asker)
@@ -113,7 +113,7 @@ namespace AquariumCiv.Life
             st.sides[0].rule = rule; st.sides[1].rule = rule;
             // polish-p9 Pass 2 (the clip: the fence side's ring stood on the front glass rim, empty; the pen sits by the left pane): both sides
             // in view and in the box, dry, off the other buildings (the pen's own lot aside), apart. The dogs' side by the gate, else round
-            // the pen; the fence side on the prints, the far side from the gate first.
+            // the pen; the fence side on the prints, round from the gate (Pass 3, below).
             var footprint = FootprintBlocked(sim);
             float penHalf = 0.5f * Encyclopedia.PenLot + OpenGround.RingMargin + 0.02f;
             Func<float, float, bool> blocked = footprint == null ? null : (x, z) => !(Math.Abs(x - pen.x) < penHalf && Math.Abs(z - pen.z) < penHalf) && footprint(x, z);
@@ -121,7 +121,11 @@ namespace AquariumCiv.Life
             var g0 = (x: fx * PenGateOut + -fz * PenGateSide, z: fz * PenGateOut + fx * PenGateSide);
             float gl = (float)Math.Sqrt(g0.x * g0.x + g0.z * g0.z);
             PenWolves.SideSpot(pen.x, pen.z, g0.x, g0.z, gl, 0f, wet, blocked, null, out float d1x, out float d1z);
-            PenWolves.SideSpot(pen.x, pen.z, -fx, -fz, PenTracksOut, WolfPairGap, wet, blocked, (d1x, d1z), out float f0x, out float f0z);
+            // polish-p9 Pass 3: the far side from the gate left the pair stuck at the gate (they walk to the pen's stand by the gate, then
+            // straight to their pin, through the fence ring): the fence side is round from the gate instead, away from the dogs' side, so the
+            // step from the gate clears the ring (PenFenceTurn off the front: ~0.1 u outside the 0.2 u stakes)
+            float ft = PenFenceTurn * (float)Math.PI / 180f, fcs = (float)Math.Cos(ft), fsn = (float)Math.Sin(ft);
+            PenWolves.SideSpot(pen.x, pen.z, fx * fcs + fz * fsn, fz * fcs - fx * fsn, PenTracksOut, WolfPairGap, wet, blocked, (d1x, d1z), out float f0x, out float f0z);
             var c0 = (x: f0x, z: f0z);
             Side(st, 0, penPlace, c0);
             float ox = c0.x - pen.x, oz = c0.z - pen.z, ol = Math.Max(1e-4f, (float)Math.Sqrt(ox * ox + oz * oz));
