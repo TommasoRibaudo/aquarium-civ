@@ -173,6 +173,41 @@ namespace AquariumCiv.View
             p.yaw += 25f * Mathf.Sin(t * 0.9f); p.roll += 3f * Mathf.Sin(t * 2.1f);
         }
 
+        /// <summary>B84.e tag (B2.a's touch): a beat after they stop, the chaser's right arm shoots out (0.1 s), the hit at <see cref="TagHitAt"/>, held, back.</summary>
+        public static void TagTouchPose(ref DollPose p, float t, float len)
+        {
+            float u = In(t, TagHitAt - 0.1f, 0.1f) * (1f - In(t, TagHitAt + 0.35f, 0.35f));
+            p.armR = Lerp(p.armR, new Vector3(95f, 0f, 8f), u); p.armL = Lerp(p.armL, new Vector3(40f, 0f, -14f), u); p.lean += 20f * u;
+            if (t >= TagHitAt && t < TagHitAt + 0.1f) p.hit = 1f;
+        }
+        /// <summary>B84.e tag (B2.a's Flinch): the touched runner jolts back 0.04 u, squash 0.9, arms up to the chest, then laughs it off.</summary>
+        public static void TaggedPose(ref DollPose p, float t, float len)
+        {
+            float u = In(t, 0f, 0.12f) * (1f - In(t, 0.45f, 0.3f)); // from the hit (the director starts it there)
+            p.offset.z += 0.04f * u; p.squash *= 1f - 0.1f * u; p.lean -= 10f * u;
+            p.armL = Lerp(p.armL, new Vector3(70f, 0f, -30f), u); p.armR = Lerp(p.armR, new Vector3(70f, 0f, 30f), u);
+        }
+        /// <summary>B84.e tag (B2.a's wind-up): the new chaser spins once (0.4 s) and bounces twice.</summary>
+        public static void TagWindUpPose(ref DollPose p, float t, float len)
+        {
+            p.yaw += 360f * In(t, 0f, 0.4f);
+            float b = Bump(t, 0.4f, 0.25f) + Bump(t, 0.65f, 0.25f);
+            p.offset.y += 0.02f * b; p.squash *= 1f - 0.06f * Bump(t, 0.35f, 0.1f);
+        }
+        /// <summary>B84.e tag's end beat (B2.a): dropped on the ground, panting (a quick breath bob).</summary>
+        public static void PantPose(ref DollPose p, float t, float len) { Seated(ref p); p.lean += 8f + 4f * Mathf.Sin(t * 9f); p.offset.y += 0.002f * Mathf.Abs(Mathf.Sin(t * 9f)); }
+        /// <summary>B84.e under the counter (B54.s): on hands and knees.</summary>
+        public static void CrawlUnderPose(ref DollPose p, float t, float len) => CampScenes6.CrawlPose(ref p, t, len);
+        /// <summary>B84.e under the counter (B54.s): stopped under the middle, giggling (a bob, the head turning).</summary>
+        public static void GiggleUnderPose(ref DollPose p, float t, float len) { CampScenes6.CrawlPose(ref p, t, len); p.offset.y += 0.004f * Mathf.Abs(Mathf.Sin(t * 14f)); p.yaw += 25f * Mathf.Sin(t * 2.5f); }
+        /// <summary>B84.e: the stallholder bends to look under the counter (lean 35, the head down), and straightens, shaking the head.</summary>
+        public static void PeerUnderPose(ref DollPose p, float t, float len)
+        {
+            float u = In(t, 0f, 0.4f) * (1f - In(t, len - 0.5f, 0.4f));
+            p.lean += 35f * u; p.armL = Lerp(p.armL, new Vector3(60f, 0f, -12f), u); p.armR = Lerp(p.armR, new Vector3(60f, 0f, 12f), u);
+            p.yaw += 15f * Mathf.Sin(t * 5f) * (1f - u);
+        }
+
         /// <summary>The poses by name (AnimBench clips' <c>"pose"</c>).</summary>
         public static CampPoseFn PoseOf(string name) => name switch
         {
@@ -182,6 +217,8 @@ namespace AquariumCiv.View
             "IntoBasket" => IntoBasketPose, "NodOnce" => NodOncePose, "HaggleShopper" => HaggleShopperPose, "HaggleHolder" => HaggleHolderPose,
             "CarryFull" => CarryFullPose, "ShowBasket" => ShowBasketPose, "LeanInNod" => LeanInNodPose,
             "Reach" => ReachPose, "ShooAway" => ShooAwayPose, "HoldOut" => HoldOutPose, "SitWatch" => SitWatchPose,
+            "TagTouch" => TagTouchPose, "Tagged" => TaggedPose, "Pant" => PantPose, "CrawlUnder" => CrawlUnderPose, "GiggleUnder" => GiggleUnderPose,
+            "PeerUnder" => PeerUnderPose, "TagWindUp" => TagWindUpPose,
             _ => null,
         };
 
@@ -435,5 +472,120 @@ namespace AquariumCiv.View
             }
             return s;
         }
+    
+        // ================================================================== B84.e the kids' tag round the stalls (B2.a, kept on the plaza)
+        /// <summary>B84.e tag round the stalls [est]: rounds a tag is played on the plaza, the seconds of one, and how far round the course a runner gets in one.</summary>
+        public const int TagRounds = 3;
+        public const float TagRun = 2.4f, TagHold = 1.15f, TagHitAt = 0.45f, TagStride = 1.6f, TagTouchGap = 0.09f, TagJolt = 0.04f;
+
+        /// <summary>A spot on the plaza's tag course: the oval inside the stalls (half-axes <paramref name="rx"/> along <paramref name="ax"/> and
+        /// <paramref name="rz"/> across it), at angle <paramref name="th"/> (radians).</summary>
+        public static Vector2 OnCourse(Vector2 c, Vector2 ax, float rx, float rz, float th) => c + ax * (rx * Mathf.Cos(th)) + new Vector2(-ax.y, ax.x) * (rz * Mathf.Sin(th));
+
+        /// <summary>B84.e (B2.a's tag, kept on the plaza): the kids run in to spots round the course (the oval in front of the counters, round the
+        /// stalls' middle); each round they all run round it the same way, the chaser gaining on the kid ahead and touching them (its arm out, the
+        /// hit; the runner jolts back); the touched kid chases next. After <see cref="TagRounds"/> touches they drop and pant, laughing, then wander
+        /// off. <see cref="CampScene.a"/>: the first touch; <see cref="CampScene.b"/>: the drop.</summary>
+        public static CampScene StallTag(IList<int> kids, IList<Vector2> at, Vector2 centre, Vector2 along, float rx, float rz, int seed, float t0)
+        {
+            int n = kids.Count;
+            along = Unit(along, Vector2.right);
+            var s = new CampScene(CampUse.StallTag, t0, centre) { holdFocus = true };
+            var th = new float[n];
+            float a0 = BeatHash.U01(seed, 0, 8625) * Mathf.PI * 2f;
+            float t = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                s.Add(kids[i]);
+                th[i] = a0 + i * Mathf.PI * 2f / n;
+                t = Mathf.Max(t, WalkTime(at[i], OnCourse(centre, along, rx, rz, th[i]), KidRun));
+            }
+            for (int i = 0; i < n; i++) { var p = OnCourse(centre, along, rx, rz, th[i]); s.Part(i, 0f, t, p, centre, DollStyle.Stand, null, PropKind.None, KidRun).run = true; }
+            // B2.a's wind-up: the first chaser spins once and bounces twice; the others back off a step, waving
+            int chaser = BeatHash.Pick(n, seed, 1, 8625);
+            s.Part(chaser, t, t + 0.9f, OnCourse(centre, along, rx, rz, th[chaser]), centre, DollStyle.Stand, TagWindUpPose);
+            for (int i = 0; i < n; i++) if (i != chaser) s.Part(i, t, t + 0.9f, OnCourse(centre, along, rx, rz, th[i]), centre, DollStyle.Wave);
+            t += 0.9f;
+            float r = Mathf.Max(rx, rz), touch = TagTouchGap / Mathf.Max(0.05f, r); // the touch, as an angle on the course
+            for (int round = 0; round < TagRounds; round++)
+            {
+                // the target: the kid next ahead (the way they run: increasing angle)
+                int target = -1; float gap = float.MaxValue;
+                for (int i = 0; i < n; i++)
+                {
+                    if (i == chaser) continue;
+                    float g = Mathf.Repeat(th[i] - th[chaser], Mathf.PI * 2f);
+                    if (g < gap) { gap = g; target = i; }
+                }
+                if (target < 0) break;
+                float run = TagRun;
+                // in quarters, so the run follows the oval (a Part walks a straight line to its spot)
+                var from = (float[])th.Clone();
+                for (int q = 1; q <= 4; q++)
+                {
+                    float k = q / 4f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float go = i == chaser ? TagStride + gap - touch : TagStride;
+                        float a = from[i] + go * k, aPrev = from[i] + go * (k - 0.25f);
+                        var to = OnCourse(centre, along, rx, rz, a);
+                        float speed = (to - OnCourse(centre, along, rx, rz, aPrev)).magnitude / (run * 0.25f);
+                        var face = OnCourse(centre, along, rx, rz, a + 0.3f);
+                        s.Part(i, t + run * (k - 0.25f), t + run * k, to, face, DollStyle.Stand, null, PropKind.None, Mathf.Max(0.05f, speed)).run = true;
+                    }
+                }
+                for (int i = 0; i < n; i++) th[i] = from[i] + (i == chaser ? TagStride + gap - touch : TagStride);
+                t += run;
+                if (round == 0) s.a = t;
+                var cp = OnCourse(centre, along, rx, rz, th[chaser]); var tp = OnCourse(centre, along, rx, rz, th[target]);
+                float hold = TagHold;
+                s.Part(chaser, t, t + hold, cp, tp, DollStyle.Stand, TagTouchPose);
+                // the runner stops, is touched, and jolts back (B2.a's Flinch: 0.04 u, from the hit)
+                var jolt = tp + Unit(tp - cp, along) * TagJolt;
+                s.Part(target, t, t + TagHitAt, tp, cp, DollStyle.Stand);
+                s.Part(target, t + TagHitAt, t + hold, jolt, cp, DollStyle.Stand, TaggedPose, PropKind.None, TagJolt / 0.12f);
+                for (int i = 0; i < n; i++) if (i != chaser && i != target) s.Part(i, t, t + hold, OnCourse(centre, along, rx, rz, th[i]), tp, DollStyle.Laugh);
+                t += hold;
+                chaser = target;
+            }
+            // the end beat: they drop and pant, laughing
+            s.b = t;
+            for (int i = 0; i < n; i++) { float ph = i * 0.5f; s.Part(i, t, t + 2.2f, OnCourse(centre, along, rx, rz, th[i]), centre, DollStyle.Stand, (ref DollPose p, float u, float l) => PantPose(ref p, u + ph, l)); }
+            t += 2.2f;
+            for (int i = 0; i < n; i++)
+            {
+                var from = OnCourse(centre, along, rx, rz, th[i]);
+                var away = from + Unit(from - centre, along) * 0.3f;
+                Go(s, i, t, 1.2f, away, away + (away - centre), KidWalk);
+            }
+            return s;
+        }
+
+        // ================================================================== B84.e play under the counters (B54.s's under-the-table)
+        /// <summary>B84.e (B54.s's under-the-table, at a stall): two kids crawl in at one end of the counter (between its legs, under the top), stop
+        /// under the middle and giggle, then crawl out at the far end laughing and run off. The stallholder (<see cref="VillageScenes.Nobody"/>: none)
+        /// stands at the counter, bends to look under it when they giggle, and straightens, shaking the head. <paramref name="counter"/>: the
+        /// counter's middle, its customer side toward <paramref name="front"/>. <see cref="CampScene.a"/>: both under the counter.</summary>
+        public static CampScene StallUnder(int kidA, int kidB, Vector2 atA, Vector2 atB, int holder, Vector2 holderAt, Vector2 counter, Vector2 front, float t0)
+        {
+            front = Unit(front, Vector2.down);
+            var along = new Vector2(-front.y, front.x);
+            var endA = counter - along * UnderEnd; var endB = counter + along * UnderEnd;
+            var s = CampScenes6.TableUnder(kidA, kidB, atA, atB, endA, endB, Nobody, default, counter, along, front, t0);
+            s.use = CampUse.StallUnder; s.focus = counter;
+            if (holder != Nobody)
+            {
+                int h = s.Add(holder);
+                var behind = counter - front * BehindCounter;
+                float end = s.Length;
+                s.Part(h, 0f, s.a, behind, counter + front, DollStyle.Stand, HandsOnCounterPose);
+                s.Part(h, s.a, s.a + 2.2f, behind, counter + front, DollStyle.Stand, PeerUnderPose);
+                s.Part(h, s.a + 2.2f, Mathf.Max(s.a + 2.4f, end), behind, counter + front, DollStyle.Stand, HandsOnCounterPose);
+            }
+            return s;
+        }
+
+        /// <summary>B84.e: where the kids go in and come out, along the counter from its middle (its top is 0.26 u long: just past its ends).</summary>
+        public const float UnderEnd = 0.18f;
     }
 }

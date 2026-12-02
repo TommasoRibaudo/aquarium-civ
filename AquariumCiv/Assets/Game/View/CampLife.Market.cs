@@ -14,7 +14,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsMarketUse(CampUse u) => u >= CampUse.StallSetOut && u <= CampUse.StallKids;
+        static bool IsMarketUse(CampUse u) => u >= CampUse.StallSetOut && u <= CampUse.StallUnder;
         const int ThingPlaza = ThingVillageBase + 400, ThingStallBase = ThingVillageBase + 410;
 
         /// <summary>#862: is each stall's goods out on the counter (set out this morning, not packed up yet)? By the plaza stall's index.</summary>
@@ -133,7 +133,11 @@ namespace AquariumCiv.View
             // B84.e: the kids at the fruit stall, mornings and the rest day (sometimes); at most one group
             bool rest = planner.IsRestDay(now.day);
             if ((h >= 9f && h < 12f || rest && h >= 10f && h < 16f) && !ThingBusy(ThingPlaza) && Roll(CampUse.StallKids) < Sometimes && LifeOk(CampUse.StallKids) && !doneToday.Contains(CampUse.StallKids))
-                if (TryStallKids(acts, time, false) == null) return true;
+            {
+                // B84.e: most days they hang about the fruit stall; 1 in 4 they play tag round the stalls, 1 in 4 under a counter
+                float pick = Hash(now.day, 0, 6);
+                if (TryStallKids(acts, time, false, pick < 0.5f ? 0 : pick < 0.75f ? 1 : 2) == null) return true;
+            }
             return false;
         }
 
@@ -183,9 +187,15 @@ namespace AquariumCiv.View
             return null;
         }
 
-        string TryStallKids(IReadOnlyList<PersonActivity> acts, float time, bool force)
+        /// <summary>#862 "Kids at the stalls now" takes turns: the fruit stall, tag round the stalls, under a counter (B84.e).</summary>
+        static int kidsCheatTurn;
+
+        /// <summary>B84.e: the kids at the plaza. <paramref name="what"/>: 0 at the fruit stall (shooed or given one), 1 tag round the stalls, 2 under a counter.</summary>
+        string TryStallKids(IReadOnlyList<PersonActivity> acts, float time, bool force, int what)
         {
             if (!PlazaNow(out var plaza, out var stalls)) return "no market plaza ('Plaza now' in a town first)";
+            if (what == 1) return TryStallTag(acts, time, force, plaza);
+            if (what == 2) return TryStallUnder(acts, time, force, stalls);
             int fruit = FruitStall(stalls.Count);
             if (fruit < 0) return "no stall with fruit on it (the kids never reach at an empty stall)";
             var (counter, front) = stalls[fruit];
@@ -202,6 +212,39 @@ namespace AquariumCiv.View
             bool shoo = Hash(now.day, kids[0], 5) < MarketScenes.ShooShare;
             var s = MarketScenes.Kids(kids, AtAll(kids), seats, c, h, h != Nobody ? At(h).Value : counter, counter, front, shoo, time);
             Add(Thing(s, ThingPlaza));
+            doneToday.Add(CampUse.StallKids);
+            return null;
+        }
+
+        string TryStallTag(IReadOnlyList<PersonActivity> acts, float time, bool force, Lot plaza)
+        {
+            var c = new Vector2(plaza.x, plaza.z);
+            plaza.Front(out float fx, out float fz);
+            var across = new Vector2(-fz, fx);
+            var kids = VKids(acts, c, 3, force);
+            if (kids.Count < 2) return "two kids needed ('Two kids join the camp' first)";
+            // the course: the oval in front of the counters (the shoppers' row is 0.12 u out from a counter, the counters ~0.12 u deep)
+            float rx = Mathf.Max(0.12f, plaza.w * 0.5f - TagInset), rz = Mathf.Max(0.1f, plaza.d * 0.5f - TagInset);
+            var s = MarketScenes.StallTag(kids, AtAll(kids), c, across, rx, rz, (int)(now.day & 0x7fffffff) ^ kids[0], time);
+            Add(Thing(s, ThingPlaza));
+            doneToday.Add(CampUse.StallKids);
+            return null;
+        }
+
+        /// <summary>B84.e [est]: how far in from the plaza's edge the tag course runs (inside the counters and the shoppers' spots).</summary>
+        const float TagInset = 0.24f;
+
+        string TryStallUnder(IReadOnlyList<PersonActivity> acts, float time, bool force, List<(Vector2 counter, Vector2 front)> stalls)
+        {
+            int n = stalls.Count, first = (int)(Hash(now.day, 0, 7) * n) % n, stall = -1;
+            for (int k = 0; k < n && stall < 0; k++) if (!ThingBusy(ThingStallBase + (first + k) % n)) stall = (first + k) % n;
+            if (stall < 0) return "every stall busy";
+            var (counter, front) = stalls[stall];
+            var kids = VKids(acts, counter, 2, force);
+            if (kids.Count < 2) return "two kids needed ('Two kids join the camp' first)";
+            int h = HolderAt(acts, stall, n);
+            var s = MarketScenes.StallUnder(kids[0], kids[1], At(kids[0]).Value, At(kids[1]).Value, h, h != Nobody ? At(h).Value : counter, counter, front, time);
+            Add(Thing(s, ThingStallBase + stall));
             doneToday.Add(CampUse.StallKids);
             return null;
         }
@@ -265,7 +308,11 @@ namespace AquariumCiv.View
                     foreach (var x in acts) if (x.who.Key == g) a = x;
                     return TryCarry(g, a, acts, true, time);
                 }
-                case CampUse.StallKids: return TryStallKids(acts, time, true);
+                case CampUse.StallKids:
+                {
+                    int what = kidsCheatTurn++ % 3; // #862: the fruit stall, tag round the stalls, under a counter, in turn
+                    return TryStallKids(acts, time, true, what);
+                }
             }
             return "not a market use: " + use;
         }

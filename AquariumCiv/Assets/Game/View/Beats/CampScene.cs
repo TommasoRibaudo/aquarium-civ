@@ -341,6 +341,10 @@ namespace AquariumCiv.View
         ShopCarry,
         /// <summary>B84.e: kids hang about the fruit stall; one reaches and is shooed off, or given one to share.</summary>
         StallKids,
+        /// <summary>B84.e: the kids' tag round the stalls (B2.a kept on the plaza).</summary>
+        StallTag,
+        /// <summary>B84.e: two kids crawl under a stall's counter and giggle (B54.s's under-the-table).</summary>
+        StallUnder,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

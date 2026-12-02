@@ -562,7 +562,7 @@ namespace AquariumCiv.View
             if (Btn("Plaza now")) last = CampCheats.PlazaNow(); // #862 B84.0
             if (Btn("Shoppers now")) last = CampCheats.ShoppersNow(); // #862 B84.b-c (3 browse, then buy; the plan walks them home)
             if (Btn("A buy at the stalls now")) last = CampCheats.BuyNow(); // #862 B84.c (1 in 4 haggled)
-            if (Btn("Kids at the stalls now")) last = CampCheats.KidsAtStallsNow(); // #862 B84.e
+            if (Btn("Kids at the stalls now")) last = CampCheats.KidsAtStallsNow(); // #862 B84.e: in turn the fruit stall, tag round the stalls, under a counter
             if (Btn("Stalls: set out")) last = CampCheats.StallsSetOut(); // #862 B84.a
             if (Btn("Stalls: pack up")) last = CampCheats.StallsPackUp(); // #862 B84.a at 16 h
             if (Btn("Show the shopping")) last = CampCheats.CarryHomeShow(); // #862 B84.d (the 1-in-3 meeting)
