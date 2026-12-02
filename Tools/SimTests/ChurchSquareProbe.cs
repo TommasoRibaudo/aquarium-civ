@@ -53,7 +53,7 @@ namespace AquariumCiv.Tests
 
         /// <summary>#861 step 1 probe: a grown town with its church square and its plaza (env SQUARE_PROBE_DIR, SQUARE_PROBE_TAG): lots, green,
         /// path curves, the grown square's cells, the statue and the population, for Temp/square-look/render.py's before/after renders.</summary>
-        [TestCase(7), TestCase(11)]
+        [TestCase(7), TestCase(11), TestCase(1), TestCase(3), TestCase(9), TestCase(13), TestCase(15), TestCase(17), TestCase(19), TestCase(21), TestCase(23), TestCase(25)]
         public void DumpSquaresTown(int seed)
         {
             var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 30 };
@@ -93,11 +93,22 @@ namespace AquariumCiv.Tests
                 for (int i = 0; i < c.Count; i++) sb.Append((i > 0 ? "," : "") + "[" + F(c.x[i]) + "," + F(c.z[i]) + "," + F(c.tier[i]) + "]");
                 sb.Append("]}");
             }
+            sb.Append("]");
+            sb.Append(",\"lanes\":["); // #861 step 2a: the paved lanes joining nearby squares
+            first = true;
+            foreach (var ln in st.Lanes)
+            {
+                if (!first) sb.Append(','); first = false;
+                sb.Append($"{{\"a\":{ln.a},\"b\":{ln.b},\"width\":{F(ln.width)},\"x\":[{string.Join(",", Array.ConvertAll(ln.x, v => F(v)))}],\"z\":[{string.Join(",", Array.ConvertAll(ln.z, v => F(v)))}],\"cells\":[{string.Join(",", ln.cells)}]}}");
+            }
             sb.Append("]}");
             string dir = Environment.GetEnvironmentVariable("SQUARE_PROBE_DIR") ?? ".";
             string outPath = Path.Combine(dir, (Environment.GetEnvironmentVariable("SQUARE_PROBE_TAG") ?? "now") + "-" + seed + ".json");
             File.WriteAllText(outPath, sb.ToString());
             TestContext.Progress.WriteLine("wrote " + outPath + " month " + sim.State.month + " pop " + sim.State.population);
+            var why = new StringBuilder();
+            SquareLanes.Compute(st, sim.State.era, sim.State.population, new System.Collections.Generic.List<SquareLane>(), why);
+            TestContext.Progress.WriteLine("seed " + seed + " lanes:\n" + why);
         }
 
         static string SquareOutlineJson(Settlement st, int population, (float x, float z)? statue, Func<float, string> F)

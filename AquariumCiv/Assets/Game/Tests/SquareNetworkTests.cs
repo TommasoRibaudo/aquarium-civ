@@ -40,7 +40,7 @@ namespace AquariumCiv.Tests
             var d = new Dictionary<string, List<int>> { ["church square"] = new List<int>(), ["plaza"] = new List<int>(), ["town square"] = new List<int>() };
             for (int c = 0; c < SiteMap.N; c++)
             {
-                if (!map.Square(c)) continue;
+                if (!map.Square(c) || map.Lane(c)) continue; // step 2a: the lanes between them are their own (SquareLaneTests)
                 d[map.lot[c] == Settlement.ChurchSquareLotId ? "church square" : map.lot[c] == Settlement.PlazaLotId ? "plaza" : "town square"].Add(c);
             }
             return d;

@@ -114,6 +114,11 @@ namespace AquariumCiv.View
         public bool Outlined => outlineR != null && outlineR.Length >= 3;
         /// <summary>#861 step 1: the slab's height over the others (the plaza's cobbled middle over its earth floor).</summary>
         public float lift;
+        /// <summary>#861 step 2a (decisions.md 2026-12-02): a lane joining two squares (Sim.SquareLanes): a long narrow slab whose stones are
+        /// laid to fit its width and stop at the edges of the pavings in <see cref="under"/> (the squares it reaches in under and, past a bend,
+        /// the lane's first leg), so the joins show one stone surface. It lies a hair under them (<see cref="lift"/> below 0).</summary>
+        public bool lane;
+        public List<ClearingData> under;
         /// <summary>#861 step 1: a disc the stones leave out (the statue on the town square stands on the bare base); radius 0 = none.</summary>
         public Vector2 hole;
         public float holeR;

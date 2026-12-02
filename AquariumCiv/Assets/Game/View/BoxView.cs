@@ -676,7 +676,7 @@ namespace AquariumCiv.View
                     if (ChunkOf(pv.centre) != k) continue;
                     var floor = pv.kind == ClearingKind.Dirt ? Color.Lerp(Co.dirt, Co.path, 0.25f) : Color.Lerp(stone, Co.rockDark, 0.55f);
                     Paving.Build(mb, pv, land.Height, stone, floor, Co.rockLight);
-                    Paving.LooseStones(mb, pv, land.Height, stone, Co.rockLight, seed * 31 + q);
+                    Paving.LooseStones(mb, pv, land.Height, stone, Co.rockLight, seed * 31 + q, layout.pavings);
                 }
             }
             Nature(mb, k);
@@ -1120,10 +1120,12 @@ namespace AquariumCiv.View
                     // off. Step 1 (decisions.md 2026-12-02): the ground round it is worn earth fading into the grass over Paving.Ring, and
                     // under it the same earth, so a triangle half out from under the slab shows the worn ring, not a stepped fringe
                     if (c.lift > 0f) continue; // a slab on another slab (the plaza's middle): the floor under it already wore the ground
+                    // step 2a: wider and stronger (the owner found it too faint): darker trodden earth by the kerb, fading out into the grass
                     float sd = c.Edge(p), ring = Paving.Ring + 0.03f * (n - 0.5f);
                     if (sd >= ring) continue;
                     float worn = sd < 0f ? 1f : 1f - sd / ring;
-                    col = Color.Lerp(col, Color.Lerp(co.dirt, co.path, 0.3f), 0.7f * worn * worn);
+                    var earth = Color.Lerp(Color.Lerp(co.dirt, co.path, 0.3f), Color.Lerp(co.dirt, co.rockDark, 0.3f), worn * worn);
+                    col = Color.Lerp(col, earth, 0.92f * Mathf.Pow(worn, 1.3f));
                     painted = true;
                     if (sd < 0f) paved = true;
                     continue;
