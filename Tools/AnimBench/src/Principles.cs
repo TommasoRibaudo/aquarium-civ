@@ -255,7 +255,7 @@ namespace AnimBench
         public static PrincipleResult CheckArcs(Track t)
         {
             var r = new PrincipleResult { Id = Arcs, Title = "arcs (ball, spear, berry, fish) start at the hand and land on the target" };
-            var arcs = t.Objects.Where(o => o.Spec.Arc != null).ToList();
+            var arcs = t.Objects.Where(o => o.Spec.Arc != null && !o.Spec.Arc.Rides).ToList(); // #429: a thing riding a hand or a tool (showAt) is not thrown
             if (t.Clip.Expect.Arcs.Count == 0 && arcs.Count == 0 && t.ArcEvents.Count == 0) { r.Applies = false; return r.Note("no arcs expected or present"); }
             CheckPlayArcs(t, r); // #358
             var checkedArcs = new HashSet<ObjectTrack>();

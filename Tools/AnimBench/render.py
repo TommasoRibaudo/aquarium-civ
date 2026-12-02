@@ -263,6 +263,15 @@ def prop_shapes(kind):
         return [("seg", (0, 0, -0.08), (0, 0, 0.08), PAL["Bark"], 0.035)]
     if k == "Lantern":
         return [("blob", (0, -0.035, 0), 0.022, PAL["Lamp"] if "Lamp" in PAL else (255, 200, 107))]
+    if k == "Egg":  # #428: a white duck egg
+        return [("blob", (0, 0.012, 0), 0.017, (247, 245, 230))]
+    if k == "Feather":
+        return [("seg", (0, 0.0, 0), (0, 0.13, 0), (247, 245, 235), 0.02)]
+    if k in ("Bow", "BowFletched"):
+        sh = [("seg", (0, -0.02, 0), (0, 0.14, 0), PAL["Bark"], 0.01)]
+        if k == "BowFletched":
+            sh.append(("blob", (0.012, 0.0, 0), 0.012, (250, 248, 238)))
+        return sh
     return [("blob", (0, 0, 0), 0.03, (150, 150, 150))]
 
 
@@ -510,6 +519,43 @@ class Scene:
                     dr.line([(ex, hy - hr * 0.5), (ex + side * ear * 0.15 + lean * ear, hy - ear)], fill=darker(fur, 0.9), width=max(2, int(0.008 * s)))
                 dr.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=fur, outline=darker(fur, 0.6))
             prims.append((dep, draw))
+        elif kind in ("duck", "duckling"):  # #428: the game's DuckFrame (body, head forward, the neck out, wings up when spread)
+            yaw = math.radians(ch["yaw"][f])
+            fx, fz = math.sin(yaw), math.cos(yaw)
+            def stv(name):
+                v = ch.get(name)
+                return v[f] if isinstance(v, list) and f < len(v) else 0.0
+            wing, neck = stv("wing"), stv("neck")
+            small = kind == "duckling"
+            k = 0.36 if small else 1.0
+            body_col = (219, 184, 82) if small else (128, 97, 61)
+            head_col = (219, 184, 82) if small else (36, 102, 56)
+            hop = p[1]
+            body_c = (p[0], 0.018 * k + hop, p[2])
+            reach = (0.034 + 0.02 * neck) * k
+            head_c = (p[0] + fx * reach, (0.04 - 0.008 * neck) * k + hop, p[2] + fz * reach)
+
+            def shadow(dr):
+                x, y = cam.px((p[0], 0, p[2]))
+                rx = 0.03 * k * s
+                dr.ellipse([x - rx, y - rx * 0.5, x + rx, y + rx * 0.5], fill=darker(PAL["Water"], 0.8))
+            prims.append((None, shadow))
+
+            def draw(dr):
+                bx, by = cam.px(body_c)
+                rx, ry = 0.032 * k * s, 0.02 * k * s
+                dr.ellipse([bx - rx, by - ry, bx + rx, by + ry], fill=body_col, outline=darker(body_col, 0.6))
+                if wing > 5:
+                    up = 0.03 * math.sin(math.radians(min(wing, 90)))
+                    for side in (-1, 1):
+                        sx = (p[0] + side * fz * 0.03, 0.03 + up + hop, p[2] - side * fx * 0.03)
+                        dr.line([cam.px((p[0], 0.026 + hop, p[2])), cam.px(sx)], fill=darker(body_col, 0.8), width=max(3, int(0.012 * s)))
+                hx, hy = cam.px(head_c)
+                hr = 0.014 * k * s
+                dr.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=head_col, outline=darker(head_col, 0.6))
+                bk = cam.px((head_c[0] + fx * 0.016 * k, head_c[1] - 0.003 * k, head_c[2] + fz * 0.016 * k))
+                dr.ellipse([bk[0] - hr * 0.5, bk[1] - hr * 0.35, bk[0] + hr * 0.5, bk[1] + hr * 0.35], fill=(242, 166, 38))
+            prims.append((dep, draw))
         elif kind == "fire":
             def draw(dr):
                 x, y = cam.px((p[0], 0, p[2]))
@@ -600,7 +646,7 @@ class Scene:
             prims.append((dep, draw))
         else:
             col = {"ball": PAL["Accents"][0], "berry": (181, 40, 60), "fish": PAL["Water"], "basket": PAL["Thatch"],
-                   "stash": PAL["Hide"], "tent": PAL["Canvas"], "spray": PAL["Water"], "snowball": (245, 248, 252)}.get(kind, (140, 140, 140))
+                   "stash": PAL["Hide"], "tent": PAL["Canvas"], "songbird": (190, 100, 60), "mat": (185, 140, 98), "patch": (120, 30, 90), "snare": (150, 120, 80), "sack": (200, 180, 130), "spray": PAL["Water"], "snowball": (245, 248, 252)}.get(kind, (140, 140, 140))
 
             def shadow(dr):
                 x, y = cam.px((p[0], 0, p[2]))

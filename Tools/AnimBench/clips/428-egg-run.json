@@ -1,0 +1,11 @@
+{
+  "name": "428-egg-run",
+  "notes": "#428 B15.a the egg run, from the game's own timeline (View/Beats/DuckBeats.cs EggRunScene): a gatherer with a basket on the back wades knee-deep (sunk 0.04 u, a ring each step) to the nest 0.5 u out in the reeds, bends (lean 35, 0.4 s) and lifts the egg (the hit, aimed at the mother); she stands up (0.2 s, wings out) and charges (wings 6 Hz, a 0.03 u hop every 0.25 s, neck out), never closer than 0.09 u; the gatherer runs out with the egg held high (arm x 165, knees up), the duck stops at the bank, shakes its tail and swims back; on the bank the gatherer looks at the egg and laughs, two kids cheer. AnimLab: cheat 'Egg run now'.",
+  "fps": 30,
+  "warmup": 0,
+  "camera": { "view": "default", "focus": [0.0, 0.2], "span": 1.9 },
+  "sheet": { "from": 3.5, "to": 11.5, "frames": 24, "columns": 6 },
+  "expect": { "reactSeconds": 0.2, "neighbourRadius": 0.5 },
+  "objects": [ { "id": "pond", "kind": "pond", "pos": [0.0, 0.0, 0.75], "size": [1.6, 1.5] } ],
+  "duckScene": { "use": "EggRun", "bank": [0.0, 0.0], "toWater": [0.0, 1.0], "gatherer": [-0.45, -0.45], "kids": [[-0.7, -0.6], [0.6, -0.55]], "duckStart": [0.45, 0.85] }
+}

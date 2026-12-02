@@ -121,6 +121,26 @@ namespace AquariumCiv.Sim
         }
 
         // ---------- debug ----------
+        /// <summary>#428 debug ("Feathers now"): the feathers come today (<paramref name="month"/>, the view's day) if they haven't yet, so the
+        /// fletcher's beat plays now and the arrows show white from the next day. Places the pair first if there are none. The fletch month.</summary>
+        public long DebugFletchNow(long month)
+        {
+            if (!EcologyOn) return -1;
+            if (EcoDucks == 0 && DebugPlaceNearCamp(LifeSpecies.Ducks) < 0) return -1;
+            if (State.eco.fletchedMonth < 0) { State.eco.fletchedMonth = Math.Max(0, month); ArrowsFletched?.Invoke(); }
+            return State.eco.fletchedMonth;
+        }
+
+        /// <summary>#428 debug ("Ducklings now"): a hatch's ducklings (3-5) behind their mother now, whatever the season. Places the pair first
+        /// if there are none. The ducklings.</summary>
+        public int DebugDucklingsNow(int n = 4)
+        {
+            if (!EcologyOn) return 0;
+            if (EcoDucks == 0 && DebugPlaceNearCamp(LifeSpecies.Ducks) < 0) return 0;
+            State.eco.ducklings = Math.Max(State.eco.ducklings, Math.Max(3, Math.Min(5, n)));
+            return State.eco.ducklings;
+        }
+
         /// <summary>Debug ("eggs now"): the ducks lay now (a clutch per pair in the nests, whatever the season). Places the pair first if
         /// there are none, and the flock gets one duck above its floor so the eggs can be taken. The eggs in the nests now.</summary>
         public int DebugEggsNow()

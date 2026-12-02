@@ -35,7 +35,9 @@ namespace AquariumCiv.View
         // #722 (2.1, B80.c): the tinkerer's crooked bucket: the bucket with a bent spout on its rim (full, empty)
         SpoutBucket, SpoutBucketEmpty,
         // #776 (B81): the founder's statue on its two-step plinth (PegDoll.Statue; the carved one is a kit prop for the kit's test and AnimLab)
-        FounderStatue }
+        FounderStatue,
+        // #428 (B15): a duck's egg (0.025 u, white); the bow with a few arrows at its grip, their fletch white (B15.b's upgrade)
+        Egg, BowFletched }
 
     /// <summary>#776 (B81.1): how far the carving has come: the bare plinth, the plain block, the shoulders cut in, the head shown, the carved figure with its tell.</summary>
     public enum StatueStage { Plinth, Block, Rough, Headed, Carved }

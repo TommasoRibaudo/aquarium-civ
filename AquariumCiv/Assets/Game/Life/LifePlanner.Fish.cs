@@ -8,6 +8,8 @@ namespace AquariumCiv.Life
     public sealed partial class LifePlanner
     {
         readonly Dictionary<int, (float start, float until)> debugFishers = new();
+        /// <summary>#429: the cheat's fishers who spear (knee-deep, <see cref="Prop.Spear"/>) rather than sit at the line.</summary>
+        readonly HashSet<int> debugSpearers = new();
 
         /// <summary>Sends up to <paramref name="grownUps"/> grown-ups (not the toolmaker) to fish the pond from now for <paramref name="hours"/> view hours.
         /// Returns who, or -1 when the pond has no water yet (the ecology layer's dry hollow), no fish were placed (#421), or nobody is free.</summary>
@@ -17,6 +19,7 @@ namespace AquariumCiv.Life
             if (sim != null && !sim.FishingWater) return -1; // #421: no fishing of any kind until fish are placed
             debugFishers.Clear();
             debugFishMate.Clear();
+            debugSpearers.Clear();
             int n = 0;
             foreach (var p in people)
                 if (p.Adult && p.job != JobType.Toolmaker && n < grownUps) { debugFishers[p.key] = (now.hour, now.hour + hours); n++; }
@@ -43,6 +46,21 @@ namespace AquariumCiv.Life
             return 2;
         }
 
+        /// <summary>#429 (B16.b) "Spear a fish now": one grown-up (not the toolmaker) wades into the shallows with a spear for an hour, on a
+        /// camp's living land only (the spearing is the camp's). Returns 1, or -1 with no water or fish (the B16.e rule), no camp, or nobody free.</summary>
+        public int DebugSpearNow(ViewTime now, float hours = 1f)
+        {
+            Sync();
+            if (!FishRackOn) return -1; // the camp's way to fish (a town has no rack, #878)
+            int n = DebugFishNow(now, 1, hours);
+            if (n < 1) return -1;
+            foreach (int k in debugFishers.Keys) debugSpearers.Add(k);
+            return 1;
+        }
+
+        /// <summary>Is this person one the cheat sent spearing?</summary>
+        public bool DebugSpears(int key) => debugSpearers.Contains(key);
+
         /// <summary>Keys of the people the cheat sent fishing (so the view can bring their first bite forward).</summary>
         public IEnumerable<int> DebugFisherKeys => debugFishers.Keys;
 
@@ -50,12 +68,12 @@ namespace AquariumCiv.Life
         {
             a = default;
             if (debugFishers.Count == 0 || !debugFishers.TryGetValue(p.key, out var f)) return false;
-            if (t.hour >= f.until) { debugFishers.Remove(p.key); return false; }
+            if (t.hour >= f.until) { debugFishers.Remove(p.key); debugSpearers.Remove(p.key); return false; }
             if (t.hour < f.start) return false;
             var pond = Place.Land(PlaceKind.Pond);
             a = new PersonActivity
             {
-                who = p.who, kind = ActivityKind.Fish, place = pond, from = pond, prop = Prop.Rod, slot = p.key % 3,
+                who = p.who, kind = ActivityKind.Fish, place = pond, from = pond, prop = debugSpearers.Contains(p.key) ? Prop.Spear : Prop.Rod, slot = p.key % 3,
                 partner = debugFishMate.TryGetValue(p.key, out var mate) ? mate : PersonRef.None,
                 start = f.start, end = f.until, progress = (t.hour - f.start) / (f.until - f.start), pace = 1f, chronicleId = -1,
             };

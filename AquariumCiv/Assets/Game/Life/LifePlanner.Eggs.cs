@@ -32,6 +32,8 @@ namespace AquariumCiv.Life
         // ---------------------------------------------------------------- tuning [est]
         /// <summary>The share of working days with an egg gather (while there are eggs to take), the hour they leave (after the dawn drink) and its spread, and the beats in view hours.</summary>
         public const float EggDayChance = 0.55f, EggFrom = 9.2f, EggSpread = 3f, EggPickHours = 0.35f, EggTipHours = 0.25f;
+        /// <summary>#428 (B15.a rule): eggs are taken only from a nest of this many or more, so the ducks never drop below their floor (#422).</summary>
+        public const int EggNestMin = 3;
 
         readonly Dictionary<long, List<EggPlan>> eggDays = new Dictionary<long, List<EggPlan>>();
         static readonly List<EggPlan> NoEggs = new List<EggPlan>();
@@ -57,7 +59,7 @@ namespace AquariumCiv.Life
             // #431 (B18.a): once the duck pen stands the eggs come from the pen (the keeper's round, LifePlanner.Pens.cs): nobody wades to the
             // wild nests, so #428's egg run (staged on this gather) never plays again
             if (sim.DuckPenStands) return list;
-            if (LifeClock.IsRestDay(day) || dayInfo.weather == Weather.Storm || sim.EggSurplus <= 0 || !sim.OpenWater) return list;
+            if (LifeClock.IsRestDay(day) || dayInfo.weather == Weather.Storm || sim.EggSurplus <= 0 || sim.EcoDuckEggs < EggNestMin || !sim.OpenWater) return list;
             if (R(0, day, 440) >= EggDayChance) return list;
             var plan = MakeEggGather(day, EggFrom + EggSpread * R(0, day, 441));
             if (plan != null) list.Add(plan);
@@ -101,7 +103,7 @@ namespace AquariumCiv.Life
                 {
                     if (plan.resolved || plan.ResolveAbsolute > now.Absolute) continue;
                     plan.resolved = true;
-                    plan.taken = sim.TakeEgg();
+                    plan.taken = sim.EcoDuckEggs >= EggNestMin && sim.TakeEgg(); // #428: never from a nest of fewer than 3
                     settled?.Add(plan);
                     count++;
                 }

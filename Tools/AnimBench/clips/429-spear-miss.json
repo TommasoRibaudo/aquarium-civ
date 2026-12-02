@@ -1,0 +1,90 @@
+{
+  "name": "429-spear-miss",
+  "notes": "B16.b #429 spearing, the MISS and the fish floor: the same spearer as 429-spear (seed 400) with the pond's bite rate at 0 (SimCore.FishBiteRate: the stock at its floor, or the take paused): every strike misses (FishBites.SpearHits). Strike 0 at 5.72 s: the strike (arm 150 -> 40, Snap, lean 30), the splash at the Contact, the spear up empty (point -20), droplets aimed up into the face (SpearFishingView), the head shaken yaw +-20 at 4 Hz for 0.5 s, the shoulders drop a little, back to the still wait. Strike 1 at 13.93 s misses too. The block ends with B8's empty end beat (a stretch: nothing caught).",
+  "duration": 20.5,
+  "fps": 30,
+  "warmup": 0,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.36,
+      0.0
+    ],
+    "span": 0.9
+  },
+  "sheet": {
+    "from": 5.5,
+    "to": 8.4,
+    "frames": 24,
+    "columns": 6
+  },
+  "expect": {
+    "reactSeconds": 0.2,
+    "hitReach": 0.5
+  },
+  "objects": [
+    {
+      "id": "pond",
+      "kind": "pond",
+      "pos": [
+        0.75,
+        0.0,
+        0.0
+      ],
+      "radius": 0.6,
+      "size": [
+        1.2,
+        1.2
+      ]
+    }
+  ],
+  "dolls": [
+    {
+      "id": "spearer",
+      "seed": 400,
+      "role": "fisher",
+      "prop": "Spear",
+      "slot": "Hand",
+      "phase": 0,
+      "timeline": [
+        {
+          "label": "spearing",
+          "activity": "Fish",
+          "pos": [
+            0.3,
+            0.0
+          ],
+          "face": "pond",
+          "target": "pond",
+          "dur": 18.4,
+          "rate": 0
+        },
+        {
+          "label": "the catch held up on the stick",
+          "activity": "Fish",
+          "pos": [
+            0.3,
+            0.0
+          ],
+          "face": "pond",
+          "dur": 1.6,
+          "endBeat": true,
+          "rate": 0
+        },
+        {
+          "label": "wade out",
+          "activity": "Walk",
+          "from": [
+            0.3,
+            0.0
+          ],
+          "to": [
+            0.05,
+            0.0
+          ],
+          "dur": 0.5
+        }
+      ]
+    }
+  ]
+}

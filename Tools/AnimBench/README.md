@@ -125,6 +125,12 @@ each splash's aimed droplets: every splash is an arc event (`arcs`: they leave t
 jump in is a hit on the water (it answers "ripple"), a slap on the trunk a hit on the tree ("sway"); wading sinks the doll. The
 snowball is the `"ball"` object. The games' puffs and shakes are logged in the simulator (`PlayFxLog`).
 
+**The ducks (#428).** A clip-level `"duckScene"` block builds the dolls and the ducks from the game's B15 timelines (`View/Beats/DuckBeats.cs`,
+`src/DuckClip.cs`): `{"use": "EggRun" | "FeatherPick" | "DucklingLine", "bank", "toWater", ...}` (EggRun: `gatherer`, `kids`, `duckStart`;
+FeatherPick: `fletcher`; DucklingLine: `start`, `count`, `kid`, `laugher`). The CampScene's parts become segments cut at every part's start, the
+way PeopleView walks a doll to a part's spot. It adds the objects `mother` (kind `duck`) and `duckling1..n` (kind `duckling`), posed by the
+plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aimed at the mother.
+
 ## The principles (research 17 §4, without pixels)
 
 | id | passes when |

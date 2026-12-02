@@ -129,6 +129,37 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
+        /// <summary>#428 (B15.a rule): eggs are taken only from a nest of 3 or more: a nest of 2 gets no gather, and a forced one comes back empty.</summary>
+        [Test]
+        public void ANestOfTwo_NoEggRun_AndAForcedGatherTakesNothing()
+        {
+            var sim = Pond(6, 2);
+            var planner = LifePlanner.Wired(sim);
+            for (long d = 0; d < 80; d++) Assert.IsEmpty(planner.EggGathersOn(d), "no gather from a nest of 2 (day " + d + ")");
+            Assert.IsTrue(planner.DebugStartEggGather(new ViewTime(5, 9f), out var plan));
+            planner.ResolveEggGathers(new ViewTime(5, plan.resolveHour + 0.01f));
+            Assert.IsFalse(plan.taken, "never from a nest of fewer than 3");
+            Assert.AreEqual(2, sim.EcoDuckEggs);
+            sim.State.eco.duckEggs = LifePlanner.EggNestMin;
+            Assert.IsNotNull(FirstGather(LifePlanner.Wired(sim), out _), "a nest of 3: the egg run is planned");
+        }
+
+        /// <summary>#428 cheats: "Feathers now" fletches the arrows today (once, the event once); "Ducklings now" puts 3-5 behind the mother.</summary>
+        [Test]
+        public void TheDuckCheats_FletchOnce_AndHatchALine()
+        {
+            var sim = Pond(6, 0);
+            int told = 0; sim.ArrowsFletched += () => told++;
+            Assert.IsFalse(sim.ArrowsAreFletched);
+            Assert.AreEqual(12, sim.DebugFletchNow(12));
+            Assert.AreEqual(12, sim.DebugFletchNow(20), "fletched once: the month stays");
+            Assert.AreEqual(1, told);
+            Assert.IsTrue(sim.ArrowsAreFletched);
+            Assert.AreEqual(4, sim.DebugDucklingsNow(4));
+            Assert.AreEqual(4, sim.EcoDucklings);
+            Assert.That(sim.DebugDucklingsNow(9), Is.InRange(3, 5));
+        }
+
         static EggPlan FirstGather(LifePlanner planner, out long day)
         {
             for (day = 0; day < 80; day++) { var l = planner.EggGathersOn(day); if (l.Count > 0) return l[0]; }

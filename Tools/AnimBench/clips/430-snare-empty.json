@@ -1,0 +1,21 @@
+{
+  "name": "430-snare-empty",
+  "notes": "#430 B17.d the next morning, empty (2 in 3): the hunter kneels and lifts the loop, shrugs (B6's shrug, still kneeling) and resets it (a 1 s fiddle). BerryRabbitScenes.SnareCheck's times.",
+  "duration": 7.2, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.05, -0.03], "span": 0.7 },
+  "sheet": { "from": 2.6, "to": 7.1, "frames": 24, "columns": 6 },
+  "objects": [
+    { "id": "thicket", "kind": "bush", "pos": [-0.15, 0.22], "berries": 0, "radius": 0.13 },
+    { "id": "snare", "kind": "snare", "pos": [0, 0], "radius": 0.012 }
+  ],
+  "dolls": [
+    { "id": "hunter", "seed": 4304, "face": "snare",
+      "timeline": [
+        { "t": 0, "dur": 3.0, "from": [0.6, -0.3], "to": [0.047, -0.052], "style": "Stand", "label": "walk in" },
+        { "t": 3.0, "dur": 0.8, "pos": [0.047, -0.052], "style": "Stand", "pose": "LiftLoop", "label": "lift the loop" },
+        { "t": 3.8, "dur": 1.6, "pos": [0.047, -0.052], "style": "Stand", "pose": "KneelShrug", "label": "empty: shrug", "endBeat": true },
+        { "t": 5.4, "dur": 1.0, "pos": [0.047, -0.052], "style": "Stand", "pose": "Fiddle", "label": "reset" },
+        { "t": 6.4, "pos": [0.047, -0.052], "style": "Stand", "pose": "StandUp" }
+      ] }
+  ]
+}

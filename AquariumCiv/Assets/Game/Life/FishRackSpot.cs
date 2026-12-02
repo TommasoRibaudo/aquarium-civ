@@ -52,9 +52,15 @@ namespace AquariumCiv.Life
         }
 
         // ---------------------------------------------------------------- the beats' timing (fractions of the hanger's beat)
+        /// <summary>#429 (B16.c): the hang beat is the hanging (<see cref="HangSeconds"/>, real seconds) and then the fanning of the smoke under the
+        /// rack (<see cref="FanSeconds"/>); <c>LifePlanner.HangBlockSeconds</c> is both.</summary>
+        public const float HangSeconds = 3.2f, FanSeconds = 2f;
+        /// <summary>The share of the hang beat that is the hanging (the rest is the fanning).</summary>
+        public const float HangShare = HangSeconds / (HangSeconds + FanSeconds);
+
         /// <summary>When fish <paramref name="i"/> of <paramref name="n"/> goes onto the rack, as a fraction of the hang beat: the hanger reaches up first
-        /// (0.15), then one fish every 0.8 / n.</summary>
-        public static float HangFraction(int i, int n) => 0.15f + 0.8f * (i + 1f) / Math.Max(1, n);
+        /// (0.15 of the hanging), then one fish every 0.8 / n of it; #429: the fanning follows, so the fish are all up by <see cref="HangShare"/>.</summary>
+        public static float HangFraction(int i, int n) => (0.15f + 0.8f * (i + 1f) / Math.Max(1, n)) * HangShare;
 
         /// <summary>When fish <paramref name="i"/> of <paramref name="n"/> comes off the rack in the take-down beat (0.1 in, then one every 0.85 / n).</summary>
         public static float TakeFraction(int i, int n) => 0.1f + 0.85f * (i + 1f) / Math.Max(1, n);

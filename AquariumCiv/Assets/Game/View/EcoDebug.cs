@@ -213,7 +213,7 @@ namespace AquariumCiv.View
             if (s == null || !s.EcologyOn) return "living land off";
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
-            if (s.DebugEggsToNests(2) <= 0) return "no eggs: the flock is at its floor, or no pond for ducks";
+            if (s.DebugEggsToNests(AquariumCiv.Life.LifePlanner.EggNestMin) <= 0) return "no eggs: the flock is at its floor, or no pond for ducks";
             return pv.Planner.DebugStartEggGather(pv.Now, out var plan) ? "an egg gather started: walking to the reeds, the egg is taken in " + (plan.resolveHour - pv.Now.hour).ToString("0.0") + " h" : "no gather: no water, or nobody free";
         }
 

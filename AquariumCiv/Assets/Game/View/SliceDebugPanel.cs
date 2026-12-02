@@ -318,6 +318,10 @@ namespace AquariumCiv.View
             if (Btn("Fish on the rack")) last = FishRackView.DebugRack();
             if (Btn("Dried fish to pile")) last = FishRackView.DebugToPile();
             EndRow();
+            Row(); // #429: the fish (B16.b spearing, B16.c the smoking rack)
+            if (Btn("Spear a fish now")) last = SpearFishingView.DebugSpearNow(); // #429
+            if (Btn("Smoke the rack now")) last = FishRackView.DebugSmoke(); // #429
+            EndRow();
             Row(); // #705: the washing line
             if (Btn("Laundry now")) last = LaundryCheats.LaundryNow();
             if (Btn("Take in the washing")) last = LaundryCheats.TakeInNow();
@@ -395,6 +399,13 @@ namespace AquariumCiv.View
             if (Btn("A kid holds a rabbit kit")) last = CampCheats.KitHold(); // #692 B39.a
             if (Btn("Kids feed the ducks")) last = CampCheats.FeedDucks(); // #692 B15.d (B39.b)
             EndRow();
+            // #428 the ducks (B15.a-c; B15.d is "Kids feed the ducks" above): each places the ducks first if the box has none
+            Row(); // #428
+            if (Btn("Egg run now")) last = CampCheats.EggRun(); // #428 B15.a (3 eggs in the nest, a gatherer wades out, the mother charges)
+            if (Btn("Feathers now")) last = CampCheats.Feathers(); // #428 B15.b (the fletcher's beat now; white-tipped arrows from the next day)
+            if (Btn("Ducklings now")) last = CampCheats.Ducklings(); // #428 B15.c (a line of 4 on the bank, a kid waddles behind)
+            if (Btn("Duck marks")) last = CampCheats.DuckMarks(); // #428 readout
+            EndRow();
             // #692 part 5: the rest of the camp (each finds its thing; "Land: a wild tree and saplings" first for B44 and B53.d)
             Row(); // #692
             if (Btn("Kids peek out of the tents")) last = CampCheats.TentPeek(); // #692 B40.a
@@ -417,6 +428,14 @@ namespace AquariumCiv.View
             if (Btn("Kid climbs a tree")) last = CampCheats.ClimbTree(); // #692 B44.a
             if (Btn("Nap under a tree")) last = CampCheats.TreeNap(); // #692 B44.b
             if (Btn("Chat leaning on a tree")) last = CampCheats.TrunkLean(); // #692 B44.c
+            EndRow();
+            // #430 small scenes for berries and rabbits (B17.b-d; B17.a is "Berry kid now" above)
+            Row(); // #430
+            if (Btn("Songbird at the bush now")) last = CampCheats.SongbirdAtBush(); // #430 B17.b
+            if (Btn("Drying mat now")) last = CampCheats.DryingMat(); // #430 B17.c (press again: sacked to the stash; none in a town)
+            if (Btn("Set a snare now")) last = CampCheats.SetSnare(); // #430 B17.d (needs placed rabbits)
+            if (Btn("Check the snare now")) last = CampCheats.CheckSnare(); // #430 B17.d (a rabbit / empty by turns; the floor holds)
+            if (Btn("Berry and snare marks")) last = CampCheats.BerryMarks(); // #430 readout
             EndRow();
             Row(); // #692
             if (Btn("Skip stones")) last = CampCheats.SkipStones(); // #692 B45.a (alternates: three skips / a kid's plop)
