@@ -957,6 +957,18 @@ herd bolts and the stag lies down; on a miss the arrow thunks into a tree.*
 
 ---
 
+### P9 status, 2026-12-01 (audit before the build)
+The sim and planner side of P9 is built; most scenes are not. **Built:** the quadruped doll and gaits (signed off 2026-11-12),
+`PondLife` reads the sim's flock (so "hard in code" items 1–2 below are done), the fish shadows (B70.b = B16.a), the shadow
+darting to the hook (B16.e), the egg gathering (no charge), the kids feeding the ducks, the berry kid (B17.a), the dusk howl
+(silent but once a visit), the wolf at the firelight's edge, the dog's guard and drive-off (#694), the pup scenes, and the sims of
+the thief, the grey wolf's bone spot, the pack's kill and ravens, the trailing, the white wolf and the pen circling, with their
+choices' words (W1–W16, approved 2026-11-08). **Missing (the build):** B15.a's charge, B15.b's fletcher and fletched arrows,
+B15.c's ducklings; B16.b spearing, B16.c's smoke, `FishBiteRate` in the line's bites; B17.b–d; B18–B19 entirely; B20's chase,
+kill and ravens; B21.a's silence and the kid's howl, B21.b's stick on the fire, B21.c's knock on wolves, B21.d's white wolf;
+B22's thief, thorn ring, bone pile and grey wolf; B23's trailing wolf and the drive-off; B26's night and both outcomes; #447's
+sounds (only the howl exists). **B15–B26 signed off by the owner 2026-12-01** (all Good; the town's racks go, see B17.c).
+
 ## B15. Ducks: eggs, feathers, ducklings, feeding (#428)
 
 ### B15.a Eggs and the mother duck's charge
@@ -1071,6 +1083,7 @@ herd bolts and the stag lies down; on a miss the arrow thunks into a tree.*
 |---|---|
 | Beat | late summer: a hide mat by a tent; a gatherer tips the basket onto it (B5.a's tip), kneels and spreads the berries with both hands (arms x 50 ↔ 70, side to side, 2 s); the berries are a purple patch that darkens over the days |
 | End beat | in autumn the dried berries go into a `Sack` carried to the stash: the winter food |
+| Town | **no mat in the town** (owner, 2026-12-01): the berries dry in the smokehouse's loft; the mat, the fish rack and the hide rack are taken down when the box becomes a town (#878) |
 | 3-s read | "berries spread out to dry on a mat" |
 
 ### B17.d Rabbit snares
@@ -2878,3 +2891,206 @@ Pure: the rule (`LastEveningRules.Ready`: stamped only on a death already set, n
 1. **Which elders get it?** Every elder death with kin or a friend nearby (★, it is rare and natural), or only the pinned one (fewer scenes, but unpinned deaths feel flatter)?
 2. **The dog:** include the elder's own dog at their feet (★, the strongest cheap image and it reuses the dog code), or leave dogs out of this beat?
 3. **Caption:** the one line at the stars (★, so the scene is felt even on a muted glance), or none (the scene alone, seen not read)?
+
+---
+
+## B83. Where the town gathers: the green, the square, the church (#861, 2026-12-01)
+
+**Status: signed off by the owner 2026-12-01** (with the bigger church square); next AnimBench, then the AnimLab clips signed off, then merge. Every number is
+[est]. The owner's call (decisions.md 2026-12-01, #861): *"the green sometimes, a bigger square as the town grows (the centre
+upgrading, #686; the founder's statue stands there), then the church; the church changes with its rituals (decorations put up,
+people inside and outside, doing things: setting up tables as for the other rituals, dancing outside, waiting outside)."*
+
+### The one thing, in a sentence
+As the box grows, the people's meeting place grows with it: the camp sits at its fire, the village on its green, the town on a
+paved square round the founder's stone; and once a church stands, the big days happen there: the church is dressed, the tables
+come out in front of it, the people go in, wait at its door and dance outside.
+
+### What is there today (code, `dev` at 4b994d0)
+- `gather` (`Life/LifePlanner.cs:411`): the fire in a camp; the green's fire pit or the well in a village; **the market's door** in
+  a town. Evenings, the teller, kids' play, rest-day chats, supper and the festival all go to `gather`.
+- The green turns to cobbles in a town with a market (`View/SimLayout.cs:280`); the 3 stalls stand on its rim and the shops are
+  built into the rim (#114). That is why the square "fills up" (#861's report): the gathering is at the market, among the stalls.
+- The church (village era, pop 24) has the rest-day service (`Listen` at 10.5 h, the dolls hidden at the door), weddings
+  (`Scenes.cs:36`; but the *staged* wedding still centres on the fire, `HeldMoments.cs:168`), the priest's shrine work and the
+  churchyard. No ritual is staged at the church; nothing about it changes on a ritual day; nobody waits or dances outside it.
+
+### B83.0 Which gathering goes where (rules, not a beat)
+| Occasion | Camp | Village | Town | Town with a church |
+|---|---|---|---|---|
+| Evening sit and chat, the teller, supper, kids' play | the fire | **the green** (the fire pit, as now) | **the square** (the green's centre, paved; no longer the market door) | the square |
+| Small everyday groups ("the green sometimes") | the fire | the green | **the green's grass edge** round the square: 1 evening in 3 in spring and summer the chatting pairs, the old and the kids' games take the grass ring, the teller stays on the square | same |
+| Festival, the year's moments, the ruling, a crowd scene | the fire | the green | the square | the square |
+| The rituals (feast, offering, berrying, woodpile) | as built (B72–B75) | as built | as built | **at the church** (B83.c): it is dressed, the long table stands in front of its door, the dance is in front of it |
+| Weddings | the fire | the green | the square | **the church**: wait outside, in, out, petals, dance (B83.d); the staged wedding moves there too (fixes `HeldMoments.cs:168`) |
+| The rest-day service | none | none | none | the church (exists), now seen: B83.b |
+| Funerals | the cairn (exists) | the cairn | the cairn | the churchyard (exists) |
+
+- **The square** is the green's centre once the box is a town (the stalls leave for their own plaza, B84, so the square is clear).
+  The founder's statue (B81) stands on it. **"A bigger square as the town grows":** the paving widens in two steps: a town, the
+  green's 0.42 u (as now); a grown town (pop 34+ [est]), 0.55 u, **only over free cells** (never under a lot, a yard, a path's
+  edge or the statue's clear ring), so no building ever moves. Between the paving and the first lots stays a ring of grass: the
+  green's edge of the table above. This is the first step of the centre upgrading first (#686); the rest of #686 stays its own issue.
+- A gathering point is never inside a lot or a footprint (as `DanceClearTests` today). **The church square (owner, 2026-12-01:
+  "the church needs a bigger plaza"):** the church gets its own paved square in front of its door, **about 1.1 × 0.9 u** [est],
+  room for the long table (0.92 u at 12 boards), the dance ring (r 0.4) and the two waiting rows at once. It is an open lot
+  (`LotKind.ChurchSquare`, appended), placed with the church (`Placer`: the church only goes where its square fits too; homes
+  and fields go round it). Old saves with a church get it once on load (the settle migration of B84.0) where the ground in front
+  of the door is free; where it isn't, the church day falls back to the town square (the tables and dance there; the going in
+  still at the door).
+- Nothing new for the camp or the village: they keep their fire and green.
+
+### B83.a Dressing the church (the morning of a church day)
+*Two grown-ups hang a garland over the church door and string bunting from the tower to two poles; a kid hands up the flowers.*
+| | |
+|---|---|
+| When · who | the morning of a ritual or a wedding at the church (view hour 8), 2 grown-ups + 1 kid; the priest watches from the door |
+| Beats | **1** the two carry a garland between them (a green rope with flower dots, 0.5 u, slung between their hands, B27's pair carry) to the door; **2** each reaches up at one side of the door (arm x 165, 0.6 s) and the garland `Pop`s onto the door frame (`hit`); **3** the kid runs a bunch of flowers to one of them, who tucks it in the middle (`Squash`); **4** two bunting poles go up 0.4 u out from the door on each side (B83's own, reusing `FestivalLayout`'s pole and bunting mesh), the bunting strung from the tower to each (one doll walks the line out, the bunting unrolls behind it, 2 s each) |
+| What stays | the garland, the bunting and two lanterns at the door, **until the next morning**; then one grown-up takes them down into a basket (the beats backwards, 6 s) |
+| Look (new pieces) | garland: a sagging tube of 8 boxes in leaf green with 5 flower dots in the season's colours (`Palette`); in winter, evergreen with red berries. Lanterns: the tent-door lantern (B40) at the door |
+| 3-s read | "they are dressing the church for a big day" |
+| Cheat | **"Church: dress it now"**, **"Church: undress"** |
+
+### B83.b Inside and outside: the service
+*People walk in through the open door, the windows light up; latecomers hurry; a fidgety kid slips out and plays by the door.*
+| | |
+|---|---|
+| When | the rest-day service (exists, 10.5 h), and the first part of every church day (B83.c, B83.d) |
+| Going in | the door **opens** (the door box swings 80°, 0.5 s); people arrive in twos and threes and go in one at a time (a step through the door, the doll hidden as today's `Indoors`); the windows' light goes up (the church's lamp phase to full) while anyone is inside |
+| Late | the last one hurries (walk 1.6 ×, a small hop at the step) |
+| Inside | not drawn (no interior): a song is shown by Notes rising from the door and the windows, and the door stays open |
+| Outside (the kid) | 1 service in 2: a kid comes out alone after 6 s, sits on the step, then plays by the door (a hop game, B2); a parent comes out, takes the kid's hand and both go back in |
+| End beat | the door: people come out in a stream (0.3 s apart), stand about at the forecourt in small groups and chat (B7) for 10–20 s, then go |
+| 3-s read | "people going into the church; a kid slipping out" |
+| Cheat | **"Church: service now"** |
+
+### B83.c A ritual at the church (the feast, the offering, the berrying and the woodpile, in a town with a church)
+The rituals keep their beats (B72–B75, built); what changes is **where they start and end**:
+| Ritual | At the church |
+|---|---|
+| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
+| The offering (B75) | starts at the church: B83.b's going in (short: 6 s), then the priest comes out first with the basket and the town walks behind to the Keeper's tree (as built) |
+| The berrying, the woodpile | as built; their end at the long table (when the town keeps the feast) is at the church's table |
+| Waiting outside | while the first ones are inside, those who came late or have small kids **wait outside**: they stand in a loose row by the door (0.1 u apart), shift their weight (P6 out of step), a baby on a hip, a kid swinging on a parent's hand; they go in at the next stream, or the ones inside come out to them |
+| 3-s read | "a big day at the church: the door dressed, tables out front, people dancing in front of it" |
+| Cheats | **"Ritual at the church now"** (the box's own ritual), plus the existing "Play {ritual} now", which use the church when one stands |
+
+### B83.d A wedding at the church
+*The guests wait in two lines at the door; the pair go in; they come out together, petals fly, everyone dances outside.*
+| Beat | What | Time |
+|---|---|---|
+| 1 Waiting | the guests stand in two rows from the door, a path between them (0.15 u wide); the kids at the front | 6 s |
+| 2 In | the pair walk the path together and go in, the priest before them; the guests follow (B83.b's going in) | 6 s |
+| 3 Inside | Notes from the door; two kids outside peek round the door frame | 4 s |
+| 4 Out | the pair come out first, hand in hand (B7's hold); the guests are back in their rows and throw petals (the wedding's existing petal throw) | 4 s |
+| 5 Dance | the ring dance on the forecourt with the pair in the middle (`RingBeat`, the wedding plan's own) | 8 s |
+| | Uses the wedding's existing plan and beats; only the place and beats 1–3 are new. Cheat: **"Wedding at the church now"** |
+
+### B83.e The square in use
+- The everyday evening (sit, chat, the teller's ring, supper) moves from the market's door to the square, round the statue's
+  clear ring; the kids' games use the paving; on warm evenings the grass edge (B83.0).
+- The statue's own uses (B81.3) stand; nothing new is added to it.
+- Cheat: **"Square: next size"** (the town's paving to the grown size and back), **"Gather: show the spot"** (draws the spot each
+  gathering kind picks today, for the tester).
+
+### B83.f Tests (when built)
+- Plan: the gather spot by era and buildings (camp fire, village green, town square, the church's forecourt for rituals and
+  weddings when a church stands, the square as the fallback); never the market's door in a town; never inside a lot; the grass
+  edge only in spring and summer and about 1 evening in 3.
+- Layout: the grown square's paving never covers a lot, yard, path edge or the statue's clear ring; no building moves.
+- The church day: the garland and bunting stand outside every footprint; the long table and the dance ring on the forecourt are
+  clear of lots (as `DanceClearTests`); the dressing comes down the next morning.
+- Beats: P1 (hands at the door frame at the garland's `hit`), P2, P5, P8. Clips (AnimLab): the dressing, the service with the
+  kid, the feast at the church (set up, eat, dance), the wedding at the church, an evening on the square.
+
+---
+
+## B84. The market plaza: the stalls get their own square, and the people shop (#862, 2026-12-01)
+
+**Status: signed off by the owner 2026-12-01.** Every number is [est]. The owner's call (decisions.md 2026-12-01, #862): *"the
+stalls get their own plaza, and the people shop there (browse, buy, carry the goods home, kids hang about)."*
+
+### The one thing, in a sentence
+In a town the stalls leave the green for a small plaza of their own beside the market hall; in the mornings people come with
+baskets, look along the stalls, buy something, and carry it home, while kids hang about the fruit stall.
+
+### What is there today (code, `dev` at 4b994d0)
+- The **market hall** is a lot (village era, pop 15), placed off the green's rim (`Encyclopedia.cs:113`).
+- The **stalls** are 3 view-only pieces (`View/SimLayout.cs:594`, `TownStalls = 3`) on an arc of the green's rim, in a town; their
+  goods follow the stock (`View/StallProps.cs`, `Sim/TownStalls.cs`). They are recomputed on every layout build, not saved.
+- The **shops** (town, up to 3) are lots built into the green's rim, facing the centre (`Placer.cs:91-100`, #114).
+- **Shopping:** rest days only, half the homes, 11.5 h, a basket, a ring round the market's door (`Day.cs:932`,
+  `PeopleView.cs:1433`). No buying, no carrying home, no kids. Two stallholders per market mind the stalls (`MindStall`).
+
+### B84.0 The plaza (rules, not a beat)
+| | |
+|---|---|
+| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller) |
+| When | in a town, the first time the market hall stands and the box is a town (the stalls appear then today); one per box |
+| Where | **beside the market hall's door**, the hall on one side of it; **off the green** (green distance 0.6–1.2 u, never on green cells), on a path, on flat ground (slope ≤ 0.3), kept off the wood (as #865); placed through `Placer` like any lot, so homes and fields go round it |
+| The stalls | **3 to 5** stalls (3 as now, +1 at pop 34 and +1 at pop 46 [est]) on three sides of the plaza, counters facing in; the fourth side open to the path. They stay view pieces built from the plaza lot (so nothing new is saved for them); their goods follow the stock as now |
+| The green | from the plaza's day on, **no stalls on the green**: the square is the town's gathering place (B83) |
+| The shops | new shops prefer to face the plaza (`nearKinds` Plaza) instead of the green's rim; the green's rim is no longer offered to shops. Shops already built stay where they are |
+| Old saves | lots are saved and never re-placed, so: a town that loads with a market hall and no plaza **gets its plaza once on load** (a settle migration, `SettleState.Version` 1 → 2), placed by the same rule on free ground; its stalls move there at once (they are view pieces). If no ground fits, the stalls stay on the green's rim as today and the planner shops there. Nothing already built moves |
+
+### B84.1 Who shops, and when (rules)
+- **Mornings, any day:** one grown-up of about one home in three goes each morning (9–12 h) [est], so a town of 30 shows 2–4
+  shoppers at a time. The rest day keeps its bigger trip (half the homes, 11.5 h) and adds the kids (B84.e).
+- A shopper leaves with an empty basket and **comes home with goods** (B84.d); what they buy matches a stall's stock (produce,
+  pots, bread when a bakery stands). An empty stall: they look, shrug, go to the next.
+- The work still gets done (D rule): shopping is free time.
+- The stallholders (2 per market, as now; 1 more per extra stall) set out the goods at 8 h and pack up at 16 h.
+
+### B84.a Setting out (morning, the stallholder)
+| | |
+|---|---|
+| Beats | the stallholder carries a crate (`Goods`) from the hall to the stall (walk), sets it on the counter (`Squash`), lifts the goods out one by one onto the counter (3 lifts, arm x 90 → 60, each a goods dot `Pop`s onto the counter), stands behind the counter, hands on it |
+| End of day | the same backwards at 16 h: the goods back into the crate, the crate to the hall; the counter left bare |
+| 3-s read | "a stallholder setting out their stall" |
+
+### B84.b Browsing
+*A shopper walks along the stalls, stops, picks something up, looks at it, puts it back.*
+| | |
+|---|---|
+| Beats | the shopper walks the stalls slowly (walk 0.7 ×), stops at a counter (0.12 u in front), leans in (lean 20, 0.4 s), picks one item up (a goods dot into the hand, `Pop`) and holds it up to look (arm x 120, 1 s; head tilt), then puts it back (`Squash`) and moves on; 1 or 2 stalls of this |
+| The stallholder | leans toward the shopper as they stop (lean 15), and spreads a hand over the goods (arm z ∓60, 0.6 s) |
+| 3-s read | "someone looking over the goods at a stall" |
+
+### B84.c Buying
+| Beat | What | Time |
+|---|---|---|
+| 1 Point | at the chosen stall the shopper points at the goods (arm x 90) | 0.6 s |
+| 2 Hand over | the stallholder lifts it and hands it across the counter (B7.b's hand-over, the goods dot moves hand to hand) | 1 s |
+| 3 Pay | the shopper puts a small coin on the counter (a tiny gold dot `Pop`s onto it, `hit`); the stallholder sweeps it in (arm z, 0.4 s) | 1 s |
+| 4 Into the basket | the goods go into the basket (`Squash`; the basket gets a dot, B5's basket dots) | 0.5 s |
+| 5 A nod each | both nod (B30.d's nod), the shopper turns away | 0.6 s |
+| | **Haggling** (exists, the merchant's `Haggle`): 1 buy in 4 has a short back-and-forth first: two head jabs each, the shopper's hand up flat, the stallholder's arms out, then the nod. Cheat: **"A buy at the stalls now"** |
+
+### B84.d Carrying it home
+| | |
+|---|---|
+| Beats | the shopper walks home with the **full basket** on the arm (the basket held lower, a heavier walk: bob × 0.8); bread sticks out of the basket when bought; flour (from the bakery's stall) as a `Sack` on the shoulder; at the home door they go in and the goods are gone from the basket |
+| 1 trip in 3 | they meet someone on the way and stop to show what they bought (lift the basket, x 100, 1 s; the other leans in and nods) |
+| 3-s read | "someone carrying their shopping home" |
+
+### B84.e The kids hang about
+*Kids loiter by the fruit stall; one reaches for an apple and is shooed off, or given one.*
+| | |
+|---|---|
+| Who · when | 2–3 kids, mornings when they are free and on the rest day; at the plaza at most one group |
+| Beats | they wander in, sit on the plaza's edge or a crate (sit, legs dangling), watch the buying (heads turning with the hand-overs); one sneaks to the produce stall and reaches (arm x 100, slow); **1 in 2** the stallholder **shoos** them (B17.b's shoo, the kid runs back laughing); **1 in 2** the stallholder holds out one piece and the kid takes it and runs back to the others to share it (B7.b) |
+| Also | they chase each other round the stalls (B2's tag, kept on the plaza) or play under the counters (B54.s's under-the-table) |
+| 3-s read | "kids hanging round the market stalls" |
+| Cheat | **"Kids at the stalls now"** |
+
+### B84.f Cheats, tests, the people-and-things row
+- Cheats (one block "Market plaza (#862)" in `View/SliceDebugPanel.cs`, tagged `// #862`): **"Plaza now"** (place it on this
+  town), **"Shoppers now"** (3 shoppers browse, buy and carry home), **"A buy at the stalls now"**, **"Kids at the stalls now"**,
+  **"Stalls: set out / pack up"**; the existing "Stalls" stock cycle stays.
+- Tests: the plaza is never on the green, never on a lot or yard, on a path, flat; one per box; it comes with the town's market;
+  an old town save gets one plaza once and nothing else moves; the stalls stand round the plaza with the counters facing in and
+  no stall on the green afterwards; no new shop takes the green's rim; shoppers only in the morning or on the rest day; every
+  buy ends at the shopper's home with the basket emptied; the kids' reach never takes from an empty stall. Clips (AnimLab): a
+  morning at the plaza (set out, browse, buy, carry home), the kids at the fruit stall (both endings).
+- people-and-things.md: a **Market plaza** row (W set out, mind the stall, haggle, pack up · L browse, buy, carry home, show the
+  shopping, kids loiter, beg a fruit, tag round the stalls).
