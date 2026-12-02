@@ -111,10 +111,21 @@ namespace AquariumCiv.Life
             pen.Front(out float fx, out float fz);
             var rule = new ChoiceSideRule(ChoiceAnchor.Fire, ChoiceProp.None, ChoiceStand.Nearest);
             st.sides[0].rule = rule; st.sides[1].rule = rule;
-            // the fence: on the prints, the far side from the gate
-            var c0 = (x: pen.x - fx * PenTracksOut, z: pen.z - fz * PenTracksOut);
+            // polish-p9 Pass 2 (the clip: the fence side's ring stood on the front glass rim, empty; the pen sits by the left pane): both sides
+            // in view and in the box, dry, off the other buildings (the pen's own lot aside), apart. The dogs' side by the gate, else round
+            // the pen; the fence side on the prints, the far side from the gate first.
+            var footprint = FootprintBlocked(sim);
+            float penHalf = 0.5f * Encyclopedia.PenLot + OpenGround.RingMargin + 0.02f;
+            Func<float, float, bool> blocked = footprint == null ? null : (x, z) => !(Math.Abs(x - pen.x) < penHalf && Math.Abs(z - pen.z) < penHalf) && footprint(x, z);
+            Func<float, float, bool> wet = sim?.Settlement != null ? sim.Settlement.WaterAt : null;
+            var g0 = (x: fx * PenGateOut + -fz * PenGateSide, z: fz * PenGateOut + fx * PenGateSide);
+            float gl = (float)Math.Sqrt(g0.x * g0.x + g0.z * g0.z);
+            PenWolves.SideSpot(pen.x, pen.z, g0.x, g0.z, gl, 0f, wet, blocked, null, out float d1x, out float d1z);
+            PenWolves.SideSpot(pen.x, pen.z, -fx, -fz, PenTracksOut, WolfPairGap, wet, blocked, (d1x, d1z), out float f0x, out float f0z);
+            var c0 = (x: f0x, z: f0z);
             Side(st, 0, penPlace, c0);
-            var across = (x: -fz, z: fx);
+            float ox = c0.x - pen.x, oz = c0.z - pen.z, ol = Math.Max(1e-4f, (float)Math.Sqrt(ox * ox + oz * oz));
+            var across = (x: -oz / ol, z: ox / ol); // the pair stands across the way out from the pen
             var two = WolfHunters(penPlace, at, used, 2, null);
             for (int i = 0; i < two.Count; i++)
             {
@@ -123,7 +134,7 @@ namespace AquariumCiv.Life
                 used.Add(two[i].key);
             }
             // the dogs: the keeper of the first grown dog by the gate, else the eldest
-            var c1 = (x: pen.x + fx * PenGateOut + across.x * PenGateSide, z: pen.z + fz * PenGateOut + across.z * PenGateSide);
+            var c1 = (x: d1x, z: d1z);
             Side(st, 1, penPlace, c1);
             Person keeper = null;
             if (sim != null)

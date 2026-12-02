@@ -177,6 +177,110 @@ namespace AquariumCiv.Sim.Eco
         public static bool TrailOk(float x, float z, WolfGround g, IReadOnlyList<float> hunters, float gap, IReadOnlyList<float> others) =>
             WolfRules.Allowed(x, z, g, others, WolfRules.FirelightEdge) && !WolfRules.NearPerson(x, z, hunters, gap - 1e-3f);
 
+        /// <summary>Pass 2 fix (#443): the trailing wolf's spot. Walks back along the hunters' way (<paramref name="path"/>, x, z pairs,
+        /// oldest first) from its newest point, every 0.05 u, and takes the first point that is <see cref="TrailOk"/>: at least
+        /// <paramref name="behind"/> in a straight line from <b>every</b> hunter, out of the firelight and the tents, 0.3 u from everyone
+        /// else. (The old spot, <paramref name="behind"/> of arc length back, sat within 1 u of a hunter whenever the trace zigzagged or the
+        /// hunters lingered, so the wolf waited the whole stalk.) False when no point of the way is clear yet: it waits in the trees.</summary>
+        public static bool TrailSpot(IReadOnlyList<float> path, WolfGround g, IReadOnlyList<float> hunters, float behind, IReadOnlyList<float> others,
+                                     out float x, out float z)
+        {
+            x = z = 0f;
+            if (path == null || path.Count < 2) return false;
+            int n = path.Count / 2;
+            float px = path[(n - 1) * 2], pz = path[(n - 1) * 2 + 1];
+            if (TrailOk(px, pz, g, hunters, behind, others)) { x = px; z = pz; return true; }
+            for (int i = n - 2; i >= 0; i--)
+            {
+                float qx = path[i * 2], qz = path[i * 2 + 1], d = Terrain.Dist(px, pz, qx, qz);
+                int steps = Math.Max(1, (int)MathF.Ceiling(d / 0.05f));
+                for (int s = 1; s <= steps; s++)
+                {
+                    float k = s / (float)steps, cx = px + (qx - px) * k, cz = pz + (qz - pz) * k;
+                    if (TrailOk(cx, cz, g, hunters, behind, others)) { x = cx; z = cz; return true; }
+                }
+                px = qx; pz = qz;
+            }
+            return false;
+        }
+
+        /// <summary>Anyone nearer the wolf than this and it gives way (it steps off; it never stands while people walk into it).</summary>
+        public const float GiveWayAt = 0.5f;
+
+        static readonly float[] Turns = { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 120f, -120f, 150f, -150f };
+
+        static float Nearest(float x, float z, IReadOnlyList<float> a, IReadOnlyList<float> b, out float fx, out float fz)
+        {
+            float m = float.MaxValue; fx = x; fz = z;
+            for (int l = 0; l < 2; l++)
+            {
+                var list = l == 0 ? a : b;
+                if (list == null) continue;
+                for (int k = 0; k + 1 < list.Count; k += 2)
+                {
+                    float d = Terrain.Dist(x, z, list[k], list[k + 1]);
+                    if (d < m) { m = d; fx = list[k]; fz = list[k + 1]; }
+                }
+            }
+            return m;
+        }
+
+        /// <summary>The nearest person of either list (x, z pairs) to (x, z); MaxValue when none.</summary>
+        public static float NearestPerson(float x, float z, IReadOnlyList<float> a, IReadOnlyList<float> b) => Nearest(x, z, a, b, out _, out _);
+
+        static bool FireOk(float x, float z, float cx, float cz, WolfGround g)
+        {
+            float before = Terrain.Dist(x, z, g.fireX, g.fireZ), after = Terrain.Dist(cx, cz, g.fireX, g.fireZ);
+            return after >= WolfRules.FirelightEdge - 1e-4f || after >= before;
+        }
+
+        /// <summary>A wolf's step of <paramref name="step"/> box units from (x, z) toward (tx, tz) that keeps every rule: on the land,
+        /// outside the tent ring, not into the firelight (nor deeper in if it stands there), at least <paramref name="gap"/> from every
+        /// person of <paramref name="a"/> and <see cref="WolfRules.PersonGap"/> from <paramref name="b"/>. Tries straight on, then turns of
+        /// up to 60° (round the firelight, round a tent), never a step that leaves it farther from the target. False: it stands.</summary>
+        public static bool StepToward(float x, float z, float tx, float tz, float step, WolfGround g, IReadOnlyList<float> a, float gap,
+                                      IReadOnlyList<float> b, out float nx, out float nz)
+        {
+            nx = x; nz = z;
+            float dx = tx - x, dz = tz - z, d = MathF.Sqrt(dx * dx + dz * dz);
+            if (d < 1e-5f) return false;
+            float s = MathF.Min(step, d);
+            for (int i = 0; i < 5; i++)
+            {
+                float r = Turns[i] * MathF.PI / 180f, c = MathF.Cos(r), sn = MathF.Sin(r);
+                float cx = x + (dx * c - dz * sn) / d * s, cz = z + (dx * sn + dz * c) / d * s;
+                if (i > 0 && Terrain.Dist(cx, cz, tx, tz) >= d) continue;
+                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
+                if (WolfRules.NearPerson(cx, cz, a, MathF.Max(gap, WolfRules.PersonGap) - 1e-3f) || WolfRules.NearPerson(cx, cz, b)) continue;
+                nx = cx; nz = cz; return true;
+            }
+            return false;
+        }
+
+        /// <summary>When anyone is nearer than <see cref="GiveWayAt"/>, the wolf's step of <paramref name="step"/> away from the nearest
+        /// person (straight away, then turns of up to 150°, the den's side first) that leaves it farther from everyone and keeps the land,
+        /// tent and firelight rules. False when no one is near, or no such step exists.</summary>
+        public static bool GiveWay(float x, float z, float denX, float denZ, float step, WolfGround g, IReadOnlyList<float> a,
+                                   IReadOnlyList<float> b, out float nx, out float nz, float within = GiveWayAt)
+        {
+            nx = x; nz = z;
+            float near = Nearest(x, z, a, b, out float fx, out float fz);
+            if (near >= within) return false;
+            float ax = x - fx, az = z - fz, al = MathF.Sqrt(ax * ax + az * az);
+            if (al < 1e-5f) { ax = denX - x; az = denZ - z; al = MathF.Max(1e-5f, MathF.Sqrt(ax * ax + az * az)); }
+            ax /= al; az /= al;
+            float side = (ax * (denZ - z) - az * (denX - x)) >= 0f ? 1f : -1f; // turn toward the den first
+            foreach (float t in Turns)
+            {
+                float r = side * t * MathF.PI / 180f, c = MathF.Cos(r), sn = MathF.Sin(r);
+                float cx = x + (ax * c - az * sn) * step, cz = z + (ax * sn + az * c) * step;
+                if (Nearest(cx, cz, a, b, out _, out _) <= near) continue;
+                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
+                nx = cx; nz = cz; return true;
+            }
+            return false;
+        }
+
         // ------------------------------------------------------------------ B23.b the ravens' kill: take it
         /// <summary>The hunters walk over in a line (this far apart), stop at <see cref="ShoutAt"/> from the wolves and shout and wave; the
         /// wolves back off <see cref="BackOff"/>, stand <see cref="StandSeconds"/>, then trot away <see cref="AwayFar"/>.</summary>

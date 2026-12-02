@@ -477,6 +477,7 @@ namespace AquariumCiv.EditorTools
                 v.transform.SetLocalPositionAndRotation(ground + yawQ * (pose.offset * s) + Vector3.up * pose.lift, yawQ * tilt); // B3 tester fixes: a seat's lift is unscaled
                 v.transform.localScale = new Vector3(1f, pose.squash, 1f);
                 v.ApplyArms(pose);
+                if (r.data.spearUp != null && f < r.data.spearUp.Length && r.data.spearUp[f] > -900f) v.AimSpear(r.data.spearUp[f], pose.lean); // #429: as PeopleView.Drive
             }
             foreach (var r in c.objects)
             {

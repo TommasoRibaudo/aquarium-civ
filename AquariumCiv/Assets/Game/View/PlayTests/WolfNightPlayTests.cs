@@ -74,7 +74,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => wv.WatchersNow(null) > 0, 10f, "a wolf watches at the firelight's edge: " + wv.Status());
             yield return Until(() => wv.EyeFrames > 10, 3f, "the eye dots glow: " + wv.Status());
             yield return Shot("p9-441-eyes");
-            yield return Until(() => nv.StickFrames > 0, 8f, "someone throws a stick: " + nv.Status());
+            yield return Until(() => nv.StickFrames > 0, 16f, "someone walks up to the fire and throws a stick: " + nv.Status());
+            Assert.Less(nv.LastThrowFromFire, 0.5f, "polish-p9 Pass 2: the throw is seen next to the fire (the clip's thrower stood 1.01 u off, off screen): " + nv.Status());
             yield return Until(() => nv.Sticks > 0, 3f, "it lands on the fire: " + nv.Status());
             yield return Shot("p9-441-flare");
             yield return Until(() => wv.WatchersNow(null) == 0, 4f, "the eyes are gone: " + wv.Status());

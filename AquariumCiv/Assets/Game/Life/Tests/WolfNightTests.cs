@@ -22,6 +22,29 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
+        /// <summary>polish-p9 Pass 2 (#441): the clip's thrower stood 1.01 u off, by a tent under the front glass rim, and the stick flew in
+        /// from off screen. One in view is picked before one under the rim, and they throw from 0.35 u off the fire, in view, clear of others.</summary>
+        [Test]
+        public void TheStick_ThrowerInView_WalksUpTo0_35FromTheFire()
+        {
+            float fx = 0.2f, fz = -1.0f;
+            var who = new List<float> { 0.3f, Terrain.ZMin + 0.2f, /* under the front rim, 1.0 u off */ 1.4f, -0.3f /* in view, 1.39 u off */, 3.5f, 0f /* out of reach */ };
+            Assert.IsFalse(WolfNight.InView(0.3f, Terrain.ZMin + 0.2f));
+            Assert.AreEqual(1, WolfNight.PickThrower(fx, fz, who), "the one in view, though farther");
+            Assert.AreEqual(0, WolfNight.PickThrower(fx, fz, new List<float> { 0.3f, Terrain.ZMin + 0.2f }), "under the rim when nobody else is up");
+            Assert.AreEqual(-1, WolfNight.PickThrower(fx, fz, new List<float> { 3.5f, 0f }));
+            // the spot: 0.35 u off the fire, on the thrower's side, in view, 0.15 u clear of someone sitting there
+            var others = new List<float> { fx + 0.35f * 0.85f, fz + 0.35f * 0.53f };
+            WolfNight.ThrowSpot(fx, fz, 1.4f, -0.3f, others, out float sx, out float sz);
+            Assert.AreEqual(WolfNight.ThrowStand, Terrain.Dist(sx, sz, fx, fz), 1e-4f);
+            Assert.IsTrue(WolfNight.InView(sx, sz));
+            Assert.IsFalse(WolfRules.NearPerson(sx, sz, others, 0.15f));
+            Assert.Greater(sx, fx, "on the side they come from");
+            // a fire near the front glass: the spot is never under the rim
+            WolfNight.ThrowSpot(0f, Terrain.ZMin + 0.75f, 0f, Terrain.ZMin + 0.2f, new List<float>(), out sx, out sz);
+            Assert.IsTrue(WolfNight.InView(sx, sz), $"({sx:0.00}, {sz:0.00}) in view");
+        }
+
         [Test]
         public void TheKidHowlsBack_OneEveningInThree()
         {
@@ -233,6 +256,38 @@ namespace AquariumCiv.Life.Tests
             for (int i = 0; i < ends.Count; i++)
                 for (int j = i + 1; j < ends.Count; j++)
                     Assert.GreaterOrEqual(Terrain.Dist(ends[i].x, ends[i].z, ends[j].x, ends[j].z), 0.1f, $"{ends[i].key} and {ends[j].key} on one spot");
+        }
+
+        /// <summary>polish-p9 Pass 2 (village, seed 4242): a doll 0.27 u from the fire's middle and 13-21 dolls within 0.6 u of it. With a
+        /// full crowd (16) the rows are at most 6 wide, farther out and fanned: every spot 0.42 u off the fire (past the view's push-out ring),
+        /// few near it, all well off the white wolf.</summary>
+        [Test]
+        public void TheWhiteWolfScene_AFullCrowd_SpreadsInRows_OffTheFire()
+        {
+            var cast = new MomentCast();
+            cast.officiant = MomentPerson.Of(1, false, 0.1f, 0.1f, 2f); cast.hasOfficiant = true;
+            for (int i = 0; i < 9; i++) cast.grown.Add(MomentPerson.Of(10 + i, false, -0.4f + 0.1f * i, -0.3f, 2f));
+            for (int i = 0; i < 6; i++) cast.kids.Add(MomentPerson.Of(30 + i, true, -0.3f + 0.1f * i, 0.3f, 2f));
+            var geo = new MomentGeometry { fireX = 0f, fireZ = 0f, glassX = 0f, glassZ = -1.2f, nx = 0f, nz = -1f, halfX = 3f, halfZ = 1.8f, centreZ = 0f };
+            geo.hasRidge = true; geo.ridgeX = 1.2f; geo.ridgeZ = 1.1f;
+            var plan = MomentStagePlan.Build(MomentKind.WhiteWolf, cast, geo, 4411);
+            Assert.IsNotNull(plan, MomentStagePlan.LastWhyNot);
+            Assert.GreaterOrEqual(plan.members.Count, 14, "nearly everyone still comes out");
+            int near = 0;
+            var ends = new List<(int key, float x, float z)>();
+            foreach (var m in plan.members)
+            {
+                var last = m.steps[m.steps.Count - 1];
+                float d = Terrain.Dist(last.x1, last.z1, 0f, 0f);
+                Assert.GreaterOrEqual(d, m.key == plan.liftKid ? MomentStagePlan.FireClear : MomentStagePlan.WatchFireClear - 1e-4f, $"{m.key} at {d:0.00} u from the fire");
+                Assert.GreaterOrEqual(Terrain.Dist(last.x1, last.z1, 1.2f, 1.1f), MomentStagePlan.WatchWolfClear - 1e-4f, $"{m.key} near the white wolf");
+                if (d < 0.6f) near++;
+                if (m.key != plan.liftKid) ends.Add((m.key, last.x1, last.z1));
+            }
+            Assert.LessOrEqual(near, 5, "the crowd is not packed round the fire (the clip: 13-21 within 0.6 u)");
+            for (int i = 0; i < ends.Count; i++)
+                for (int j = i + 1; j < ends.Count; j++)
+                    Assert.GreaterOrEqual(Terrain.Dist(ends[i].x, ends[i].z, ends[j].x, ends[j].z), 0.13f, $"{ends[i].key} and {ends[j].key} too close");
         }
 
         [Test]

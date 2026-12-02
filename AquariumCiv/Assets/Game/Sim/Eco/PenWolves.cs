@@ -250,6 +250,37 @@ namespace AquariumCiv.Sim.Eco
         public static (float x, float z) TorchStake(float cx, float cz, float ringR, float frontX, float frontZ) =>
             (cx + frontX * (ringR + StakeOut) - frontZ * StakeSide, cz + frontZ * (ringR + StakeOut) + frontX * StakeSide);
 
+        // ------------------------------------------------------------------ the morning choice's two sides
+        /// <summary>The two choice sides stand at least this far apart [est].</summary>
+        public const float SidesApart = 0.35f;
+        static readonly float[] SideTurns = { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 120f, -120f, 150f, -150f, 180f };
+
+        /// <summary>A side's spot <paramref name="dist"/> out from the pen's middle (<paramref name="cx"/>, <paramref name="cz"/>), starting the
+        /// way (<paramref name="dirX"/>, <paramref name="dirZ"/>) and turning round the pen until the spot and both its people (<paramref name="pair"/>
+        /// apart, across the way) are in view at the game camera (<see cref="WolfNight.InView"/>: not under the glass rim), dry and off other
+        /// buildings, and <see cref="SidesApart"/> from <paramref name="avoid"/>. False: none is (the first way's spot).</summary>
+        public static bool SideSpot(float cx, float cz, float dirX, float dirZ, float dist, float pair, Func<float, float, bool> wet, Func<float, float, bool> blocked,
+                                    (float x, float z)? avoid, out float x, out float z)
+        {
+            float a0 = MathF.Atan2(dirZ, dirX);
+            x = cx + MathF.Cos(a0) * dist; z = cz + MathF.Sin(a0) * dist;
+            foreach (float t in SideTurns)
+            {
+                float a = a0 + t * MathF.PI / 180f, ux = MathF.Cos(a), uz = MathF.Sin(a);
+                float sx = cx + ux * dist, sz = cz + uz * dist;
+                if (avoid is (float ax, float az) && Terrain.Dist(sx, sz, ax, az) < SidesApart) continue;
+                bool ok = true;
+                for (int k = -1; k <= 1 && ok; k++)
+                {
+                    float px = sx - uz * pair * 0.5f * k, pz = sz + ux * pair * 0.5f * k;
+                    ok = WolfNight.InView(px, pz) && (wet == null || !wet(px, pz)) && (blocked == null || !blocked(px, pz));
+                }
+                if (!ok) continue;
+                x = sx; z = sz; return true;
+            }
+            return false;
+        }
+
         // ------------------------------------------------------------------ the dogs keep watch
         /// <summary>The dog sleeps this far outside the gate; the wolves stop this far from the pen's middle; the dog stops this far short of
         /// them to bark (the wolves keep at least <see cref="WolfRules.PersonGap"/> from the dog too); they back off this far.</summary>

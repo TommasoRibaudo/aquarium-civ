@@ -51,6 +51,30 @@ namespace AquariumCiv.View
         Vector2 FireNow() => sim != null ? new Vector2(sim.WolfGroundNow().fireX, sim.WolfGroundNow().fireZ) : meals != null && meals.HasFire ? meals.Fire : Vector2.zero;
         Vector2 DenNow() => sim != null && sim.WolfDen >= 0 ? new Vector2(SiteMap.CXc(sim.WolfDen), SiteMap.CZc(sim.WolfDen)) : FireNow() + Vector2.up * 2f;
 
+        // ================================================================== B21.b the stick at the eyes (#441, polish-p9 Pass 2)
+        /// <summary>The thrower walks from where they stand to <paramref name="stand"/> by the fire, faces it and stands there until
+        /// <see cref="StickDone"/> or <paramref name="hold"/> seconds (WolfNightView lays the throw over the pose once they are there).
+        /// The clip showed the stick flying in from off screen: the thrower stood 1.01 u off, by a tent under the front glass rim.
+        /// False: a scene already has them.</summary>
+        public bool StickWalk(int key, Vector2 stand, Vector2 fire, float hold)
+        {
+            if (byKey.ContainsKey(key)) return false;
+            var s = new CampScene(CampUse.StickThrow, clock, fire) { holdFocus = true };
+            int m = s.Add(key);
+            s.Part(m, 0f, hold, stand, fire, DollStyle.Stand, speed: 0.3f);
+            forcing = true;
+            try { Add(s); } finally { forcing = false; }
+            return byKey.ContainsKey(key);
+        }
+
+        /// <summary>The throw is over: the thrower's scene ends now (their plan takes them back).</summary>
+        public void StickDone(int key)
+        {
+            if (!byKey.TryGetValue(key, out var s) || s.use != CampUse.StickThrow) return;
+            int m = s.IndexOf(key);
+            if (m >= 0) foreach (var p in s.parts[m]) p.to = Mathf.Max(p.from, Mathf.Min(p.to, clock - s.t0));
+        }
+
         // ================================================================== each frame (every era)
         void StepWolves(IReadOnlyList<PersonActivity> acts, float time)
         {

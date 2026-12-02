@@ -60,6 +60,7 @@ namespace AquariumCiv.View
         float eyesSince = -1f, stickT0 = -1f;
         bool stickLanded, eyesForced;
         int throwerKey;
+        float walkT0 = -1f, walkHold; Vector2 throwAt;
         long stickNight = long.MinValue;
         Transform stickT;
         Vector3 stickFrom;
@@ -81,7 +82,7 @@ namespace AquariumCiv.View
         public int Sticks { get; private set; }
         public int StickFrames { get; private set; }
         /// <summary>#441: how far from the fire a grown-up may stand and still throw the stick on it (u). [est] about the camp's ring.</summary>
-        public const float ThrowReach = 1.6f;
+        public const float ThrowReach = WolfNight.ThrowReach;
         public int WhiteWolves { get; private set; }
         public int WhiteFrames { get; private set; }
         /// <summary>#447: the kid's howls that sounded, and the white wolf's howls that sounded.</summary>
@@ -124,6 +125,8 @@ namespace AquariumCiv.View
         {
             if (Instance == this) Instance = null;
             PeopleView.LifePose -= PoseHook;
+            if (whitePending >= 0f && Sim != null) Sim.DebugOnlyKind = null;
+            whitePending = -1f;
             white?.Destroy(); white = null;
             if (holder != null) Destroy(holder.gameObject);
             holder = null; stickT = null;
@@ -146,6 +149,7 @@ namespace AquariumCiv.View
             if (sim == null || !sim.EcologyOn || !sim.WolvesPlaced || pv == null || pv.Planner == null || wv == null || box == null || box.Root == null)
             {
                 howlT0 = -1f; stickT0 = -1f; HideWhite(); if (stickT != null) stickT.gameObject.SetActive(false);
+                if (throwerKey != 0) { pv?.Camp?.StickDone(throwerKey); throwerKey = 0; walkT0 = -1f; }
                 return;
             }
             var g = sim.WolfGroundNow();
@@ -169,6 +173,7 @@ namespace AquariumCiv.View
             StepEyes(sim, pv, wv);
 
             // B21.d
+            StepWhitePending(sim, pv);
             StepWhite(sim, pv, wv);
         }
 
@@ -243,9 +248,10 @@ namespace AquariumCiv.View
         void PoseHook(in PersonActivity a, PegDollView view, ref DollPose pose)
         {
             int key = a.who.Key;
-            if (stickT0 >= 0f && key == throwerKey && !a.moving)
-            {   // #441: turned to the fire first (the thrower may stand a few steps off, facing anywhere), then the throw
-                var pv0 = PeopleView.Find();
+            var pvS = stickT0 >= 0f && key == throwerKey ? PeopleView.Find() : null;
+            if (pvS != null && (!a.moving || pvS.Camp != null && pvS.Camp.Busy(key)))
+            {   // #441: turned to the fire first (Pass 2: they have walked up to it; held up on the way, from where they stand), then the throw
+                var pv0 = pvS;
                 if (pv0 != null) pose.yaw += TurnTo(pv0, key, fire) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Now - stickT0) / 0.3f));
                 HowlBeats.StickThrow(ref pose, Now - stickT0); StickFrames++;
             }
@@ -275,30 +281,54 @@ namespace AquariumCiv.View
             float hour = pv.ViewHour;
             long night = hour < WolfPack.NightTo ? pv.Now.day - 1 : pv.Now.day;
             if (stickT0 >= 0f) { StepStick(pv, wv); return; }
+            if (walkT0 >= 0f) { StepWalk(pv); return; }
             int n = wv.WatchersNow(watchBuf);
             if (n == 0) { eyesSince = -1f; if (eyesForced) LastWhy = $"eyes at the fire: no wolf watching yet (acts {wv.LastActs}; watch re-picks {wv.WatchRepicks}: {wv.WatchNote})"; return; }
             if (eyesSince < 0f) eyesSince = Now;
             if (WolfView.LentId >= 0 && (pv.Camp == null || pv.Camp.WolfAnsweredNow())) { LastWhy = $"eyes at the fire: wolf {WolfView.LentId} is in a camp scene (#694)"; return; } // CampLife's guard or drive-off has a wolf now (#694)
             if (!eyesForced && stickNight == night) return;
             if (Now - eyesSince < (eyesForced ? 1.5f : WolfNight.EyesSeenFor)) return;
-            // the thrower: a grown-up at the fire, still, not in a camp scene; the nearest the fire
+            // the thrower: a grown-up still up, not in a camp scene; the nearest the fire, one in view before one under the glass rim
             pv.StandingNow(whoBuf, xs, zs);
             var moving = new HashSet<int>();
             foreach (var a in pv.Activities) if (a.moving) moving.Add(a.who.Key);
-            // #441: late at night most are in bed and the few still up stand about the camp, rarely within a step of the fire: the nearest
-            // still grown-up within ThrowReach throws (from where they stand), not only one right at the fire
-            int pick = 0; float best = ThrowReach;
+            // polish-p9 Pass 2 (#441): late at night the few still up stand about the camp (the clip's thrower: 1.01 u off, by a tent under the
+            // front glass rim, never in frame). Whoever is picked walks up to the fire (WolfNight.ThrowSpot, 0.35 u) and throws from there.
+            candKeys.Clear(); candXz.Clear(); othersXz.Clear();
             for (int i = 0; i < whoBuf.Count; i++)
             {
                 int k = whoBuf[i].Key;
-                if (moving.Contains(k) || pv.Planner.StageOf(whoBuf[i]) == LifeStage.Kid || (pv.Camp != null && pv.Camp.Busy(k))) continue;
-                if (pv.Planner.HeldMomentAt(whoBuf[i], pv.Now, out _, out _, out _, out _)) continue;
-                float d = (new Vector2(xs[i], zs[i]) - fire).magnitude;
-                if (d < best) { best = d; pick = k; }
+                bool can = !moving.Contains(k) && pv.Planner.StageOf(whoBuf[i]) != LifeStage.Kid && (pv.Camp == null || !pv.Camp.Busy(k))
+                           && !pv.Planner.HeldMomentAt(whoBuf[i], pv.Now, out _, out _, out _, out _);
+                if (can) { candKeys.Add(k); candXz.Add(xs[i]); candXz.Add(zs[i]); }
             }
-            if (pick == 0) { LastWhy = $"eyes at the fire: nobody still within {ThrowReach} u of the fire to feed it ({whoBuf.Count} up)"; return; }
-            throwerKey = pick; stickT0 = Now; stickLanded = false; stickNight = night; eyesForced = false;
-            LastWhy = $"eyes at the firelight: {pick} throws a stick on the fire";
+            int c = WolfNight.PickThrower(fire.x, fire.y, candXz);
+            if (c < 0) { LastWhy = $"eyes at the fire: nobody still within {ThrowReach} u of the fire to feed it ({whoBuf.Count} up)"; return; }
+            int pick = candKeys[c];
+            var from = new Vector2(candXz[c * 2], candXz[c * 2 + 1]);
+            for (int i = 0; i < whoBuf.Count; i++) if (whoBuf[i].Key != pick) { othersXz.Add(xs[i]); othersXz.Add(zs[i]); }
+            WolfNight.ThrowSpot(fire.x, fire.y, from.x, from.y, othersXz, out float sx, out float sz);
+            throwAt = new Vector2(sx, sz);
+            walkHold = (from - throwAt).magnitude / 0.3f + 4f;
+            if (pv.Camp == null || !pv.Camp.StickWalk(pick, throwAt, fire, walkHold + 2f)) { LastWhy = $"eyes at the fire: {pick} can't come to the fire (a scene has them)"; return; }
+            throwerKey = pick; walkT0 = Now; stickT0 = -1f; stickLanded = false; stickNight = night; eyesForced = false;
+            LastWhy = $"eyes at the firelight: {pick} walks to the fire ({(from - fire).magnitude:0.00} u off) to throw a stick on it";
+        }
+
+        readonly List<int> candKeys = new(); readonly List<float> candXz = new(), othersXz = new();
+        /// <summary>polish-p9 Pass 2: how far the thrower stood from the fire's middle when the throw began (tests: about 0.35 u).</summary>
+        public float LastThrowFromFire { get; private set; } = -1f;
+
+        /// <summary>The thrower walks to the fire; the throw starts once they stand there (or, held up on the way, from where they are).</summary>
+        void StepWalk(PeopleView pv)
+        {
+            var at = pv.DrawnAt(throwerKey);
+            bool there = at.HasValue && (at.Value - throwAt).magnitude < 0.06f;
+            if (!there && Now - walkT0 < walkHold) return;
+            if (!at.HasValue) { LastWhy = $"eyes at the fire: thrower {throwerKey} is not drawn"; pv.Camp?.StickDone(throwerKey); throwerKey = 0; walkT0 = -1f; return; }
+            walkT0 = -1f; stickT0 = Now;
+            LastThrowFromFire = (at.Value - fire).magnitude;
+            LastWhy = $"eyes at the firelight: {throwerKey} throws a stick on the fire from {LastThrowFromFire:0.00} u{(there ? "" : " (held up on the way)")}";
         }
 
         void StepStick(PeopleView pv, WolfView wv)
@@ -328,7 +358,7 @@ namespace AquariumCiv.View
                 HitFx.Puff(PuffKind.Sparks, w + Vector3.up * 0.04f * root.lossyScale.y, Vector3.up, WolfNight.FlareScale, o);         // and the sparks
                 wv.ScareEyes();
             }
-            if (t > 1.5f) { stickT0 = -1f; throwerKey = 0; stickFrom = default; if (stickT != null) stickT.gameObject.SetActive(false); }
+            if (t > 1.5f) { pv.Camp?.StickDone(throwerKey); stickT0 = -1f; throwerKey = 0; stickFrom = default; if (stickT != null) stickT.gameObject.SetActive(false); }
         }
 
         Transform Stick()
@@ -451,19 +481,55 @@ namespace AquariumCiv.View
             string skipped = ended > 0 ? $" (ended {ended} moment{(ended == 1 ? "" : "s")})" : "";
             if (!WolfNight.AtDusk(pv.ViewHour) || pv.ViewHour > 19f) { PeopleView.DebugSetHour(17.4f); skipped += " (skipped to dusk)"; }
             if (!sim.WhiteWolfSpot(out _, out _)) return "no high ground by the den for the white wolf";
+            if (HeldMomentStage.Instance == null) return "no moment stage in the scene";
+            // polish-p9 Pass 2: the first press skipped the clock, but the people's view still had the old hour this frame, so the white wolf
+            // "waited for the morning" (an empty reason), and the lifted budget then let the next waiting moment (a Newborn) start on its own;
+            // the third press played it. Now only the white wolf may start until it does (or 5 s pass), and it is tried again each second.
+            sim.DebugOnlyKind = MomentKind.WhiteWolf;
+            whitePending = Now + 5f; whiteNextTry = Now + 1f; whiteTries = 0;
+            string r = TryWhiteNow(sim, pv, out bool ok);
+            if (ok) { EndWhitePending(sim); return r + skipped; }
+            return $"the white wolf comes out in a moment ({r}){skipped}";
+        }
+
+        float whitePending = -1f, whiteNextTry; int whiteTries;
+
+        void EndWhitePending(SimCore sim) { whitePending = -1f; if (sim != null) sim.DebugOnlyKind = null; }
+
+        /// <summary>One try of the cheat's white wolf: the moment queued (one at a time), due now, the stage asked. The result says what
+        /// started or why not (never empty).</summary>
+        string TryWhiteNow(SimCore sim, PeopleView pv, out bool ok)
+        {
+            ok = false;
+            whiteTries++;
             // one white wolf waiting at a time: each press raised another, and the spare ones played later in whatever box came next
-            if (!sim.WaitingMoments().Exists(m => m.kind == MomentKind.WhiteWolf) && !sim.DebugWhiteWolfAgain()) return "no wolves";
+            if (!sim.WaitingMoments().Exists(m => m.kind == MomentKind.WhiteWolf) && !sim.PlayingMoments().Exists(m => m.kind == MomentKind.WhiteWolf)
+                && !sim.DebugWhiteWolfAgain()) return "no wolves";
             pv.Planner.Invalidate();
             sim.DebugMomentDueNow();
             var stage = HeldMomentStage.Instance;
-            if (stage == null) return "no moment stage in the scene";
-            List<HeldMoment> started;
-            sim.DebugOnlyKind = MomentKind.WhiteWolf; // the white wolf's moment only: no Newborn (or any other waiting moment) is released by this
-            try { started = stage.Check(); }
-            finally { sim.DebugOnlyKind = null; }
-            if (started.Count == 0) return $"the white wolf waits: {(string.IsNullOrEmpty(stage.LastWhy) ? sim.MomentWaitReason() : stage.LastWhy)}{skipped}";
-            var sc = StagedMoments.LastScene;
-            return sc != null && sc.kind == MomentKind.WhiteWolf ? $"the white wolf on the high ground: {sc.CastCount} come out to look, {sc.plan.Duration:0} s{skipped}" : $"started: {StagedMoments.LastWhy}{skipped}";
+            var started = stage.Check();
+            if (started.Exists(m => m.kind == MomentKind.WhiteWolf) || sim.PlayingMoments().Exists(m => m.kind == MomentKind.WhiteWolf))
+            {
+                ok = true;
+                var sc = StagedMoments.LastScene;
+                return sc != null && sc.kind == MomentKind.WhiteWolf ? $"the white wolf on the high ground: {sc.CastCount} come out to look, {sc.plan.Duration:0} s" : $"started: {StagedMoments.LastWhy}";
+            }
+            string why = !string.IsNullOrEmpty(StagedMoments.LastWhy) ? StagedMoments.LastWhy : !string.IsNullOrEmpty(stage.LastWhy) ? stage.LastWhy : sim.MomentWaitReason();
+            return string.IsNullOrEmpty(why) ? $"not staged yet (the people's view is at {pv.ViewHour:0.0} h)" : why;
+        }
+
+        /// <summary>The cheat's white wolf, tried again each second until it starts (or 5 s: then the panel's status says why).</summary>
+        void StepWhitePending(SimCore sim, PeopleView pv)
+        {
+            if (whitePending < 0f) return;
+            if (sim.PlayingMoments().Exists(m => m.kind == MomentKind.WhiteWolf)) { EndWhitePending(sim); LastWhy = "White wolf now: it started"; return; }
+            if (Now > whitePending) { EndWhitePending(sim); LastWhy = $"White wolf now: never staged after {whiteTries} tries"; return; }
+            if (Now < whiteNextTry) return;
+            whiteNextTry = Now + 1f;
+            string r = TryWhiteNow(sim, pv, out bool ok);
+            LastWhy = "White wolf now: " + r;
+            if (ok) EndWhitePending(sim);
         }
 
         public string Status()

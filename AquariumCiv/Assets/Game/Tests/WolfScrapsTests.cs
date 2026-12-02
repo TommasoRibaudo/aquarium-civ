@@ -166,6 +166,56 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(WolfScraps.TrailOk(0f, 0.5f, g, hunters, 1.0f, null), "inside the firelight");
         }
 
+        /// <summary>Pass 2 (#443, c7fb42eb's clip): the trailing wolf waited the whole stalk (the trace zigzagged between hunters), then stood
+        /// still while the hunters walked back into it (nearest 0.13 u, 532 rule breaks). Walks WolfTrailView's own steps (TrailSpot,
+        /// GiveWay, StepToward) over a stalk out of the camp with two jittering hunters, a stop, and the walk home straight over the wolf.</summary>
+        [Test]
+        public void Trail_FallsInEarly_AndGivesWayWhenTheHuntersComeBack_Never0_3Near()
+        {
+            var g = Camp();
+            var others = new List<float> { 0.3f, 0f, -0.25f, -0.1f };
+            var trace = new List<float>(); var hunters = new List<float>();
+            float wx = 0f, wz = 0f; bool placed = false; int placedAt = -1, frames = 0;
+            float minPeople = float.MaxValue, minFireTrailing = float.MaxValue;
+            const float dt = 0.05f, behind = 1.0f, den = 3f;
+            (float x, float z) Hunter(int i, int f)
+            {
+                // out to (0, 3.0) in 300 frames, a 60-frame stop, then home to (0, 0.35) along the same way in 300 frames
+                float t = f < 300 ? f / 300f : f < 360 ? 1f : 1f - (f - 360) / 300f;
+                float z = 0.35f + t * 2.65f, side = (i == 0 ? 0.1f : -0.1f) + 0.06f * MathF.Sin(f * 0.9f + i * 2f);
+                return (side, z);
+            }
+            for (int f = 0; f < 660; f++, frames++)
+            {
+                hunters.Clear();
+                for (int i = 0; i < 2; i++) { var h = Hunter(i, f); hunters.Add(h.x); hunters.Add(h.z); }
+                float mx = (hunters[0] + hunters[2]) / 2f, mz = (hunters[1] + hunters[3]) / 2f;
+                int n = trace.Count / 2;
+                if (n == 0 || D(trace[(n - 1) * 2], trace[(n - 1) * 2 + 1], mx, mz) > 0.03f) { trace.Add(mx); trace.Add(mz); }
+                bool spot = WolfScraps.TrailSpot(trace, g, hunters, behind, others, out float tx, out float tz);
+                if (!placed)
+                {
+                    if (!spot) continue;
+                    placed = true; placedAt = f; wx = tx; wz = tz;
+                }
+                else
+                {
+                    float step = WolfScraps.TrailTrot * dt;
+                    if (WolfScraps.GiveWay(wx, wz, den, den, step * 1.4f, g, hunters, null, out float gx, out float gz, behind) && !WolfRules.NearPerson(gx, gz, others)) { wx = gx; wz = gz; }
+                    else if (WolfScraps.GiveWay(wx, wz, den, den, step * 1.4f, g, hunters, others, out gx, out gz)) { wx = gx; wz = gz; }
+                    else if (spot && WolfScraps.StepToward(wx, wz, tx, tz, step, g, hunters, behind, others, out float sx, out float sz)) { wx = sx; wz = sz; }
+                }
+                minPeople = MathF.Min(minPeople, WolfScraps.NearestPerson(wx, wz, hunters, others));
+                Assert.IsFalse(WolfRules.InTentRing(wx, wz, g.ring), $"frame {f}: among the tents");
+                Assert.IsTrue(WolfRules.OnLand(wx, wz), $"frame {f}: off the land");
+                if (f < 300) minFireTrailing = MathF.Min(minFireTrailing, D(wx, wz, g.fireX, g.fireZ));
+            }
+            Assert.IsTrue(placed, "the wolf fell in behind the hunters");
+            Assert.Less(placedAt, 200, "it falls in during the stalk, not after it (it waited the whole stalk)");
+            Assert.GreaterOrEqual(minPeople, WolfRules.PersonGap, "never within 0.3 u of anyone, even when the hunters walk home over it");
+            Assert.GreaterOrEqual(minFireTrailing, WolfRules.FirelightEdge - 1e-3f, "out of the firelight while it trails");
+        }
+
         [Test]
         public void Trail_TheSim_1_0_ThenCloserOnTheScrapsPath_To0_6()
         {
