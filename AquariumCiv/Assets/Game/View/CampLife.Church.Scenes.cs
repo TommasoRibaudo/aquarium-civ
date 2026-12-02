@@ -1,9 +1,10 @@
 // #861 (docs/design/animation-specs.md B83.a-d): the church day's people beats, started and drawn. The beats are pure builders in
 // View/Beats/ChurchScenes.cs (AnimBench clips Tools/AnimBench/clips/861-*); this file picks the people (the D rules: free time; the cheats
 // take anyone drawn), works out the spots from the church and its square, and draws what the beats' effects put up (the dressing as far as it
-// is up, the door, the garland and the table halves in the hands, the notes, the petals). Natural starts: the rest-day service in a box with
-// a church (10.3 h, B83.b, the kid slipping out 1 service in 2) and the dressing taken down the next morning (B83.a). The dressing, the table
-// carried out, the waiting row and the wedding rows start from the cheats (the "#861" block in SliceDebugPanel).
+// is up, the door, the garland and the table halves in the hands, the notes, the petals). Natural starts: the dressing on the morning of a church day
+// (8 h, B83.a; a wedding or the feast/offering due), the long table carried out on a feast day (9 h, B83.c), the rest-day service (10.3 h,
+// B83.b, the kid slipping out 1 service in 2) and the dressing taken down the next morning. The waiting row and the wedding rows start from
+// the cheats (the "#861" block in SliceDebugPanel); the staged wedding itself plays on the church square.
 using System.Collections.Generic;
 using AquariumCiv.Life;
 using AquariumCiv.Sim;
@@ -21,7 +22,9 @@ namespace AquariumCiv.View
         const int MaxService = 10, MaxGuests = 12;
         /// <summary>#861: the view day the long table was carried out to the church square (it stays there until the next morning).</summary>
         public static long TableOutDay = long.MinValue;
-        long serviceDay = long.MinValue, undressDay = long.MinValue;
+        long serviceDay = long.MinValue, undressDay = long.MinValue, dressTried = long.MinValue, tableTried = long.MinValue;
+        /// <summary>B83.c [est]: the view hour the long table is carried out on a feast day at the church (after the dressing at 8 h).</summary>
+        public const float TableHour = 9f;
 
         IEnumerable<CampScene> ChurchScenesNow() { foreach (var s in scenes) if (IsChurchUse(s.use)) yield return s; }
 
@@ -96,7 +99,19 @@ namespace AquariumCiv.View
             {
                 undressDay = now.day;
                 int g = VGrown(acts, door, false);
-                if (g != Nobody && At(g) is Vector2 pg) { DressedDay = long.MinValue; Add(Thing(ChurchScenes.Undress(g, pg, door, front, time), ThingChurch)); return true; }
+                if (g != Nobody && At(g) is Vector2 pg) { DressedDay = long.MinValue; PoleSpots(out var pl, out var pr); Add(Thing(ChurchScenes.Undress(g, pg, door, front, time, pl, pr), ThingChurch)); return true; }
+            }
+            // B83.a: the morning of a church day (a wedding or the feast/offering due), two grown-ups and a kid dress the church
+            if (h >= DressHour && h < DressHour + 1.5f && DressedDay != now.day && dressTried != now.day && planner.ChurchDayDue(out _))
+            {
+                dressTried = now.day;
+                if (StartDress(acts, door, front, time, false) == null) return true;
+            }
+            // B83.c's setting up: on a feast day, once dressed, four carry the long table out (it stays until the next morning)
+            if (h >= TableHour && h < TableHour + 1.5f && TableOutDay != now.day && tableTried != now.day && planner.ChurchDayDue(out bool feast) && feast)
+            {
+                tableTried = now.day;
+                if (StartTableOut(acts, door, front, time, false) == null) return true;
             }
             // B83.b: the rest-day service, the going in seen: those on their way to the church
             if (planner.IsRestDay(now.day) && h >= ServiceHour && h < ServiceHour + 0.25f && serviceDay != now.day)
@@ -149,42 +164,19 @@ namespace AquariumCiv.View
             switch (use)
             {
                 case CampUse.ChurchDress:
-                {
-                    var two = VPick(acts, door, a => IsGrown(a), 2, true);
-                    if (two.Count < 2) return "two grown-ups needed";
-                    int kid = VKid(acts, door, true, two);
-                    var priest = sim.HolderOf(RoleType.Priest);
-                    int pk = priest != null && priest.alive && !two.Contains(priest.id) && At(priest.id).HasValue ? priest.id : Nobody;
-                    var s = ChurchScenes.Dress(two[0], At(two[0]).Value, two[1], At(two[1]).Value, kid, kid != Nobody ? At(kid).Value : door, pk, door, front, time, pk != Nobody ? At(pk).Value : default);
-                    Add(Thing(s, ThingChurch));
-                    DressedDay = Hour >= DressHour ? now.day : now.day - 1;
-                    return null;
-                }
+                    return StartDress(acts, door, front, time, true);
                 case CampUse.ChurchUndress:
                 {
                     int g = VGrown(acts, door, true);
                     if (g == Nobody) return "no grown-up";
                     DressedDay = long.MinValue; TableOutDay = long.MinValue;
-                    Add(Thing(ChurchScenes.Undress(g, At(g).Value, door, front, time), ThingChurch));
+                    PoleSpots(out var pl, out var pr); Add(Thing(ChurchScenes.Undress(g, At(g).Value, door, front, time, pl, pr), ThingChurch));
                     return null;
                 }
                 case CampUse.ChurchService:
                     return TryService(acts, time, true, door, front, church);
                 case CampUse.ChurchTableOut:
-                {
-                    if (!ChurchDayGround(out var ground, out _, out _)) return "no ground for the table";
-                    var four = VPick(acts, door, a => IsGrown(a), 4, true);
-                    if (four.Count < 4) return "four grown-ups needed";
-                    var kids = VKids(acts, door, 2, true, four);
-                    var kidAt = new List<Vector2>(); foreach (int k in kids) kidAt.Add(At(k).Value);
-                    var grownAt = new List<Vector2>(); foreach (int k in four) grownAt.Add(At(k).Value);
-                    var mid = ground + front * ChurchTableOut;
-                    var along = new Vector2(-front.y, front.x);
-                    var s = ChurchScenes.TableOut(four[0], four[1], four[2], four[3], kids, kidAt, door, front, mid, along, TableLength(TableBoards(sim, false)), time, grownAt);
-                    Add(Thing(s, ThingChurch));
-                    TableOutDay = now.day;
-                    return null;
-                }
+                    return StartTableOut(acts, door, front, time, true);
                 case CampUse.ChurchWait:
                 {
                     var some = VPick(acts, door, a => IsGrown(a) || IsKid(a), 5, true);
@@ -216,6 +208,40 @@ namespace AquariumCiv.View
                 }
             }
             return "not a church use: " + use;
+        }
+
+        /// <summary>B83.a: two grown-ups and a kid dress the church, the priest watching from the door; it stays dressed until the next morning.
+        /// <paramref name="force"/> (the cheat): anyone drawn; else only those free (the D rules).</summary>
+        string StartDress(IReadOnlyList<PersonActivity> acts, Vector2 door, Vector2 front, float time, bool force)
+        {
+            var two = VPick(acts, door, a => IsGrown(a), 2, force);
+            if (two.Count < 2) return "two grown-ups needed";
+            int kid = VKid(acts, door, force, two);
+            var priest = sim.HolderOf(RoleType.Priest);
+            int pk = priest != null && priest.alive && !two.Contains(priest.id) && At(priest.id).HasValue && (force || !byKey.ContainsKey(priest.id)) ? priest.id : Nobody;
+            PoleSpots(out var poleL, out var poleR);
+            var s = ChurchScenes.Dress(two[0], At(two[0]).Value, two[1], At(two[1]).Value, kid, kid != Nobody ? At(kid).Value : door, pk, door, front, time, pk != Nobody ? At(pk).Value : default, poleL, poleR);
+            Add(Thing(s, ThingChurch));
+            DressedDay = Hour >= DressHour ? now.day : now.day - 1;
+            return null;
+        }
+
+        /// <summary>B83.c's setting up: four grown-ups carry the long table out in two halves, the benches after, the kids the bowls; it stands on
+        /// the church square (or the town square) until the next morning.</summary>
+        string StartTableOut(IReadOnlyList<PersonActivity> acts, Vector2 door, Vector2 front, float time, bool force)
+        {
+            if (!ChurchDayGround(out var ground, out _, out _)) return "no ground for the table";
+            var four = VPick(acts, door, a => IsGrown(a), 4, force);
+            if (four.Count < 4) return "four grown-ups needed";
+            var kids = VKids(acts, door, 2, force, four);
+            var kidAt = new List<Vector2>(); foreach (int k in kids) kidAt.Add(At(k).Value);
+            var grownAt = new List<Vector2>(); foreach (int k in four) grownAt.Add(At(k).Value);
+            var mid = ground + front * ChurchTableOut;
+            var along = new Vector2(-front.y, front.x);
+            var s = ChurchScenes.TableOut(four[0], four[1], four[2], four[3], kids, kidAt, door, front, mid, along, TableLength(TableBoards(sim, false)), time, grownAt);
+            Add(Thing(s, ThingChurch));
+            TableOutDay = now.day;
+            return null;
         }
 
         // ================================================================== drawn: what the beats hold

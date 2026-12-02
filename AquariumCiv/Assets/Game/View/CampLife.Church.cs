@@ -123,17 +123,27 @@ namespace AquariumCiv.View
 
         readonly Dictionary<int, Mesh> buntingMeshes = new();
 
-        /// <summary>B83.a: where the two bunting poles stand: <see cref="ChurchGeo.PoleOut"/> out from the door on each side (where the dressing
-        /// beat plants them), a little onto the square.</summary>
+        /// <summary>B83.a (the coordinator's call, 2026-12-01): the two bunting poles stand at the church square's front corners (the corners on the
+        /// church's side, <see cref="PoleInset"/> in onto the paving), framing the square; with no church square, 0.4 u out from the door each side
+        /// (the beat's own spots, <see cref="ChurchGeo.PoleOut"/>). Left and right as seen from the square.</summary>
         bool PoleSpots(out Vector2 left, out Vector2 right)
         {
             left = right = default;
             if (!ChurchNow(out _, out var door, out var front)) return false;
             var side = new Vector2(-front.y, front.x);
+            if (planner != null && planner.HasChurchSquare && sim.Settlement.ChurchSquare() is Lot sq)
+            {
+                var near = new Vector2(sq.x, sq.z) - front * (sq.d * 0.5f - PoleInset);
+                left = near - side * (sq.w * 0.5f - PoleInset);
+                right = near + side * (sq.w * 0.5f - PoleInset);
+                return true;
+            }
             left = door - side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront;
             right = door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront;
             return true;
         }
+        /// <summary>B83.a [est]: how far in from the square's edges a corner pole stands (on the paving, clear of its rim).</summary>
+        public const float PoleInset = 0.06f;
 
         /// <summary>The dressing, the open door and lit windows, the church square's long table, the gathering spots (cheat).</summary>
         void DrawChurch(Transform root, Material material, ref int used, float time, System.Func<Vector2, float, Vector3> g3)

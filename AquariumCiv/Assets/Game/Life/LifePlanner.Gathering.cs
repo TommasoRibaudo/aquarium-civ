@@ -41,6 +41,27 @@ namespace AquariumCiv.Life
 
         /// <summary>B83.0/c/d: where a church day's outdoor part (the long table, the dance, the waiting rows) is held: the church square,
         /// else the town square; outside a town with a church, the gathering as built.</summary>
+        /// <summary>#861 (B83.a, B83.c): today is a church day: a wedding, or a feast or offering, waits in the moment queue (or plays) in a town
+        /// with a church. The moments are released in watched minutes, not by the view's hour, so the morning knows the day by what is
+        /// due. <paramref name="feast"/>: the day's ritual is the feast (the long table is carried out before it).</summary>
+        public bool ChurchDayDue(out bool feast)
+        {
+            feast = false;
+            if (!ChurchDays || sim.State.moments == null) return false;
+            bool due = false;
+            foreach (var m in sim.State.moments)
+            {
+                if (m.state != HeldMomentState.Waiting && m.state != HeldMomentState.Playing) continue;
+                if (m.kind == MomentKind.Wedding) due = true;
+                else if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string r)
+                {
+                    if (r == RitualKind.Feast) { due = true; feast = true; }
+                    else if (r == RitualKind.Offering) due = true;
+                }
+            }
+            return due;
+        }
+
         public Place ChurchDayPlace { get { Sync(); return ChurchDays ? (HasChurchSquare ? ChurchSquarePlace : gather) : gather; } }
 
         /// <summary>B83.0: the spot each gathering kind picks today (the cheat "Gather: show the spot", for the tester): the evening, the

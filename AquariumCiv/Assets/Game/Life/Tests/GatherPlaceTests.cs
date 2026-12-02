@@ -120,6 +120,13 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual(LifePlanner.ChurchSquarePlace, spots.wedding);
             Assert.AreEqual(LifePlanner.TownSquare, spots.festival, "the festival stays on the town square");
 
+            // B83.a/c: the morning knows a church day by what is due: a wedding waiting makes it one (the dressing at 8 h)
+            sim.State.moments.RemoveAll(mm => mm.state == HeldMomentState.Waiting);
+            Assert.IsFalse(planner.ChurchDayDue(out _), "nothing due: no church day");
+            Assume.That(sim.DebugQueueMoment(MomentKind.Wedding), Is.Not.Null, "a couple to marry");
+            Assert.IsTrue(planner.ChurchDayDue(out bool feast), "a wedding due: the church is dressed");
+            Assert.IsFalse(feast, "a wedding is no feast: no table carried out");
+
             // the fallback: no church square (an old box whose ground before the door was taken)
             sq.retired = true;
             var p2 = LifePlanner.Wired(sim);

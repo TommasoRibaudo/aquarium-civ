@@ -259,10 +259,10 @@ namespace AquariumCiv.View
         /// <summary>B83.a (the morning of a church day): <paramref name="a"/> and <paramref name="b"/> meet out on the square, carry the garland between
         /// them to the door (pair carry), reach up at each side of the door (arms x 165, 0.6 s) and it pops onto the frame (the hit: GarlandUp); the kid
         /// (<see cref="Nobody"/>: none) runs a bunch of flowers to <paramref name="a"/>, who tucks it in the middle (FlowersTucked); <paramref name="a"/> and
-        /// <paramref name="b"/> stand the two poles 0.4 u out each side (PoleUp 0, 1); <paramref name="a"/> walks the bunting from the door out to each pole
+        /// <paramref name="b"/> stand the two poles 0.4 u out each side, or at <paramref name="poleAtL"/>/<paramref name="poleAtR"/> (the church square's front corners) (PoleUp 0, 1); <paramref name="a"/> walks the bunting from the door out to each pole
         /// (BuntingOut 0, 1, 2 s each) while <paramref name="b"/> steadies them; <paramref name="b"/> hangs the lanterns (LanternsUp). The priest
         /// (<see cref="Nobody"/>: none) watches from beside the door. <see cref="CampScene.a"/>: the garland's hit; <see cref="CampScene.b"/>: the tuck.</summary>
-        public static CampScene Dress(int a, Vector2 pa, int b, Vector2 pb, int kid, Vector2 pk, int priest, Vector2 door, Vector2 front, float time, Vector2 priestAt = default)
+        public static CampScene Dress(int a, Vector2 pa, int b, Vector2 pb, int kid, Vector2 pk, int priest, Vector2 door, Vector2 front, float time, Vector2 priestAt = default, Vector2? poleAtL = null, Vector2? poleAtR = null)
         {
             front = Unit(front, Vector2.down);
             var side = Side(front);
@@ -313,7 +313,7 @@ namespace AquariumCiv.View
             s.Part(mb, t - (mk >= 0 ? 0.8f : 0f), t + 0.6f, spotB, door, DollStyle.Stand);
             t += 0.6f;
             // beat 4: the poles, a to the left one, b to the right one (the poles lie by the door)
-            Vector2 poleL = door - side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront, poleR = door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront;
+            Vector2 poleL = poleAtL ?? door - side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront, poleR = poleAtR ?? door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront; // #861: the game passes the church square's front corners
             Vector2 standL = poleL + front * 0.045f, standR = poleR + front * 0.045f;
             float wl = WalkTime(spotA, standL, Walk), wr = WalkTime(spotB, standR, Walk);
             Go(s, ma, t, wl, standL, poleL, Walk); Go(s, mb, t, wr, standR, poleR, Walk);
@@ -381,7 +381,7 @@ namespace AquariumCiv.View
         /// <summary>B83.a next morning: one grown-up takes it all down into a basket, the dressing backwards (about 6 s once at the door): the
         /// garland off the frame (GarlandDown, the hit), the lanterns (LanternsDown), the bunting rolled in walking to the left pole (BuntingIn 0) and
         /// its pole pulled (PoleDown 0), across to the right one (BuntingIn 1, PoleDown 1), and the lot into the basket. <see cref="CampScene.a"/>: the garland's hit.</summary>
-        public static CampScene Undress(int a, Vector2 pa, Vector2 door, Vector2 front, float time)
+        public static CampScene Undress(int a, Vector2 pa, Vector2 door, Vector2 front, float time, Vector2? poleAtL = null, Vector2? poleAtR = null)
         {
             front = Unit(front, Vector2.down);
             var side = Side(front);
@@ -395,7 +395,7 @@ namespace AquariumCiv.View
             Do(s, s.a, ChurchFx.GarlandDown, door, ChurchGeo.FrameTop, m);
             Do(s, t + 0.45f, ChurchFx.LanternsDown, door, ChurchGeo.FrameTop - 0.04f, m);
             t += 0.6f;
-            Vector2 poleL = door - side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront, poleR = door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront;
+            Vector2 poleL = poleAtL ?? door - side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront, poleR = poleAtR ?? door + side * ChurchGeo.PoleOut + front * ChurchGeo.PoleFront; // #861: the game passes the church square's front corners
             Vector2 endL = poleL + front * 0.05f, endR = poleR + front * 0.05f;
             Do(s, t, ChurchFx.BuntingIn, poleL, 0f, m, 0f);
             var w1 = s.Part(m, t, t + 1.2f, endL, poleL, DollStyle.Stand, LineOutPose, PropKind.Basket, (endL - spot).magnitude / 1.2f); w1.poseWalking = true;
