@@ -1144,3 +1144,9 @@ for test assemblies. Fix: add the reference. After you edit an asmdef, `unity re
 `AssetDatabase.ImportAsset(<asmdef>, ForceUpdate)` through `unity command script eval`, wait for `ready`, then recompile.
 In Git Bash give `--project-path F:/GameDev/AquariumCiv` (forward slashes): `F:\GameDev\...` arrives with the
 backslashes stripped.
+
+### 2026-12-02: an `Until(cond, "..." + x.Status())` message is stale
+The message string is built when `Until` is called, i.e. when the wait **starts**, not when it times out. #441's
+WolfNight test showed "no wolf watching yet" for hours of debugging while the wolves were watching the whole time; the
+real gate was elsewhere (no thrower within reach). Pass a `Func<string>` or read the status after the wait fails
+(`yield return Until(...)` then `Assert.Fail(x.Status())` in the timeout path) when the message must say what's true at the timeout.
