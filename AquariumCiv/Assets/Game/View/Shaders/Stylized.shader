@@ -116,10 +116,22 @@ Shader "AquariumCiv/View/Stylized"
                 half natural = smoothstep(0.22, 0.38, sat) * (1.0 - smoothstep(0.7, 0.9, sat));
                 half h = VNoise(p.xz * 2.0) * 0.65 + VNoise(p.xz * 5.0) * 0.35; // soft drifts, bilinear value noise
                 half t = 1.0 - _AC_Snow * 0.5;
-                // #861 (owner 2026-12-02): the earth paths take it too, thinner where worn (the more earth, the less snow: trodden and walked)
                 half earth = saturate((c.r - c.g) / max(c.r, 0.02) * 6.0);
                 half amt = smoothstep(t + 0.1 * earth, t + 0.22 + 0.1 * earth, h) * up * natural * (1.0 - 0.35 * earth);
                 col = lerp(col, half3(0.7, 0.76, 0.86), amt * 0.75);
+                // #861 dress 2 (owner 2026-12-02: "the earth paths stay olive-yellow against the white"): the grass goes near white in
+                // winter through the foliage tint above, but bare earth is not foliage and took only the thin dusting, so every path,
+                // trail and worn ring stayed yellow. The ground's own vertices (lamp.y = GroundFlag, BoxView.BuildChunk; never the
+                // desert's sand: BoxView leaves the flag off there) lie under snow like the grass's, a little thinner where the earth
+                // is darker (a path's walked middle is the darker dirt, its sides the lighter path colour): a trodden line
+                if (abs(lamp.y - 7.0) < 0.5 && lamp.x < 0.5)
+                {
+                    half earthy = saturate((c.r - c.g) / max(c.r, 0.02) * 12.0 + 0.3) * step(0.001, c.r - c.g * 0.97);
+                    half trod = saturate((0.66 - l) * 5.0);
+                    half3 white = half3(l, l, l) * half3(1.0, 1.04, 1.1) * 1.45 + 0.05;
+                    half cover = earthy * up * _AC_Snow * (0.92 - 0.32 * trod) * (0.88 + 0.12 * h);
+                    col = lerp(col, white, cover);
+                }
             }
             return col;
         }
@@ -257,16 +269,25 @@ Shader "AquariumCiv/View/Stylized"
         // #861 (owner 2026-12-02): snow on the paving (squares, the town centre, paved roads, the church door's step). The vertex recolour
         // (SeasonColour) leaves grey stone bare (its "natural" test), and a slab's faces are too big for vertex patches, so it is laid here per
         // pixel: the same drifts as the grass's, a little thinner (walked and swept), settling in the joints first.
-        half3 PaveSnow(half3 albedo, float3 p, float3 n, half joint)
+        // Dress 2 (owner 2026-12-02: "the setts only get a faint dusting"): the old threshold (1 - 0.42 snow) left most stones bare even in
+        // deep winter, and its grey-blue snow (0.7, 0.76, 0.86) was close to the stone's own grey. Now the cover grows to nearly all the
+        // paving by deep winter, in the winter grass's near-white; the walked patches (the noise's lows) and one stone in ten show
+        // through, and the joints' lines show faintly under it.
+        half3 PaveSnow(half3 albedo, float3 p, float3 n, half joint, float2 g)
         {
             if (_SeasonSnow < 0.5 || _AC_Snow < 0.001) return albedo;
             half up = smoothstep(0.82, 0.96, n.y);
             half h = VNoise(p.xz * 2.0) * 0.65 + VNoise(p.xz * 5.0) * 0.35;
-            half t = 1.0 - _AC_Snow * 0.42;                       // thinner than on the grass (0.5): walked and swept
-            half lying = smoothstep(t, t + 0.22, h);
-            half inJoints = smoothstep(t - 0.18, t + 0.05, h) * joint; // the joints hold it before the stones do
-            half amt = max(lying * 0.8, inJoints) * up;
-            return lerp(albedo, half3(0.7, 0.76, 0.86), amt * 0.75);
+            half t = 1.05 - _AC_Snow * 0.8;                       // deep winter 0.25: only the walked patches stay clear
+            half lying = smoothstep(t - 0.12, t + 0.18, h);
+            half inJoints = smoothstep(t - 0.3, t, h) * joint;    // the joints hold it before the stones do
+            float row = floor(g.y);
+            half sh = (half)Hash21(float2(floor(g.x + 0.5 * fmod(abs(row), 2.0)), row) + 41.0);
+            half peek = step(0.9, sh) * 0.5;                      // a stone here and there swept or trodden half bare
+            half amt = saturate(max(lying * (1.0 - peek), inJoints)) * up;
+            half3 snow = half3(0.88, 0.91, 0.97);
+            snow = lerp(snow, snow * 0.86, joint * 0.5 * lying);  // the joints' lines under it
+            return lerp(albedo, snow, amt * 0.95);
         }
         ENDHLSL
 
@@ -318,7 +339,7 @@ Shader "AquariumCiv/View/Stylized"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 albedo = i.color.rgb;
-                if (i.pave.z > 0.5) { half joint; albedo = PaveStones(albedo, i.pave.xy, joint); albedo = PaveSnow(albedo, i.positionWS, normalize(i.normalWS), joint); }
+                if (i.pave.z > 0.5) { half joint; albedo = PaveStones(albedo, i.pave.xy, joint); albedo = PaveSnow(albedo, i.positionWS, normalize(i.normalWS), joint, i.pave.xy); }
                 half ao = lerp(1, i.color.a, _AO);
                 float3 n = normalize(i.normalWS);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

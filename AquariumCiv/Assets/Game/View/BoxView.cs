@@ -659,6 +659,10 @@ namespace AquariumCiv.View
             var mb = MeshBuilder.Rent(seed * 31 + k * 7);
             Terrain(mb, k);
             terrainVerts = mb.VertexCount;
+            // #861 dress 2: the ground's own vertices say so (UV1 = (0, GroundFlag): no lamp, no flame, no frame, no paving), so the shader lays
+            // winter's snow over its bare earth (paths, trails, worn rings) as over the grass; never the desert's, whose ground is sand
+            if (Co.look.setting != BoxSetting.DesertOasis)
+                for (int i = 0; i < terrainVerts; i++) if (mb.lamps[i] == Vector2.zero) mb.lamps[i] = new Vector2(0f, GroundFlag);
             foreach (var f in layout.fields)
                 if (f.polygon != null && f.polygon.Length >= 3 && ChunkOf(Centroid(f.polygon)) == k) FieldMesh(mb, f);
             foreach (var p in layout.pieces)
@@ -700,6 +704,11 @@ namespace AquariumCiv.View
             Nature(mb, k);
             return mb;
         }
+
+        /// <summary>#861 dress 2: UV1.y on the ground's own vertices (Stylized.shader SeasonColour: the earth's winter cover).</summary>
+        public const float GroundFlag = 7f;
+        /// <summary>#861 dress 2 [est]: the kerb's shade on the grass beside a paved square or road (a town's: no earth apron).</summary>
+        public const float KerbShade = 0.035f;
 
         readonly int[] roadTris = new int[4];
 
@@ -1200,11 +1209,19 @@ namespace AquariumCiv.View
                     // under it the same earth, so a triangle half out from under the slab shows the worn ring, not a stepped fringe
                     if (c.lift > 0f) continue; // a slab on another slab (the plaza's middle): the floor under it already wore the ground
                     // step 2a: wider and stronger (the owner found it too faint): darker trodden earth by the kerb, fading out into the grass
-                    float sd = c.Edge(p), ring = Paving.Ring + 0.03f * (n - 0.5f);
+                    // dress 2 (owner 2026-12-02: "earth only made sense in the camp/village era"): a paved square (only a town has one) keeps
+                    // no earth apron: the grass runs up to the kerb, a little darker in its shade; under the slab the same, so a triangle
+                    // half out from under it fades from the kerb's shade into the grass (no yellow fringe, and nothing to stay yellow in winter)
+                    bool town = c.kind == ClearingKind.Cobble;
+                    float sd = c.Edge(p), ring = town ? KerbShade : Paving.Ring + 0.03f * (n - 0.5f);
                     if (sd >= ring) continue;
                     float worn = sd < 0f ? 1f : 1f - sd / ring;
-                    var earth = Color.Lerp(Color.Lerp(co.dirt, co.path, 0.3f), Color.Lerp(co.dirt, co.rockDark, 0.3f), worn * worn);
-                    col = Color.Lerp(col, earth, 0.92f * Mathf.Pow(worn, 1.3f));
+                    if (town) col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * worn);
+                    else
+                    {
+                        var earth = Color.Lerp(Color.Lerp(co.dirt, co.path, 0.3f), Color.Lerp(co.dirt, co.rockDark, 0.3f), worn * worn);
+                        col = Color.Lerp(col, earth, 0.92f * Mathf.Pow(worn, 1.3f));
+                    }
                     painted = true;
                     if (sd < 0f) paved = true;
                     continue;
@@ -1214,7 +1231,7 @@ namespace AquariumCiv.View
                 if (d > r)
                 {
                     if (c.kind == ClearingKind.Dirt) col = Color.Lerp(col, co.dirt, 0.35f);
-                    else if (c.kind == ClearingKind.Cobble) col = Color.Lerp(col, co.path, 0.6f); // a worn sandy edge round the square
+                    else if (c.kind == ClearingKind.Cobble && d < r + KerbShade) col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * (1f - (d - r) / KerbShade)); // dress 2: the kerb's shade, no sandy edge (a town's)
                     else if (c.kind == ClearingKind.Green) col = Color.Lerp(col, co.path, Eco ? 0.15f : 0.45f); // a trodden ring round the green
                     continue;
                 }
@@ -1248,12 +1265,12 @@ namespace AquariumCiv.View
             {
                 // #861 step 3: under a paved road the same worn earth as under a square (the slab hides it; a triangle half out from
                 // under it shows earth, not a stepped fringe), fading into the ground over a narrow ring outside the kerb
-                float dr = PavedDist(x, z) - PavedRoads.HalfWidth, ring = PavedRoads.Ring + 0.02f * (n - 0.5f);
+                // dress 2: no earth by a paved road either (a town's): the kerb's shade on the grass, as by a paved square
+                float dr = PavedDist(x, z) - PavedRoads.HalfWidth, ring = KerbShade;
                 if (dr < ring)
                 {
                     float worn = dr < 0f ? 1f : 1f - dr / ring;
-                    var earth = Color.Lerp(Color.Lerp(co.dirt, co.path, 0.3f), Color.Lerp(co.dirt, co.rockDark, 0.3f), worn * worn);
-                    col = Color.Lerp(col, earth, 0.85f * Mathf.Pow(worn, 1.5f));
+                    col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * worn);
                     painted = true;
                     if (dr < 0f) paved = true;
                 }

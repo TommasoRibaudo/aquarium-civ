@@ -1,6 +1,6 @@
 // #861 (owner 2026-12-02, "people use everything"): the church square's benches in use. The furniture is ChurchSquareDress (laid by SimLayout);
 // the beats are ChurchScenes.BenchSit / BenchKid (AnimBench clips Tools/AnimBench/clips/861-bench-*). Natural starts (the D rules: free time only):
-// the old ones sit after the rest-day service (11-12.5 h), a pair chats on a bench in the late afternoon (1 day in 2), a kid climbs one and walks
+// the old ones sit after the rest-day lunch (13-13.5 h starts; dress 2: from 11 h lunch at 12 h cut one away), a pair chats on a bench in the late afternoon (1 day in 2), a kid climbs one and walks
 // it (daytime, 1 day in 3, not in winter); none in the rain. Cheats: "Church benches: ..." in the #861 block of SliceDebugPanel. View-only.
 using System.Collections.Generic;
 using AquariumCiv.Life;
@@ -14,9 +14,10 @@ namespace AquariumCiv.View
     {
         static bool IsChurchBenchUse(CampUse u) => u is CampUse.ChurchBenchSit or CampUse.ChurchBenchChat or CampUse.ChurchBenchKid;
         const int ThingChurchBench = ThingChurch + 1;
-        /// <summary>[est] the view hours of the old ones' sit after the service; the pair's chat (before <see cref="LastStart"/>); the share of days
+        /// <summary>[est] the view hours the old ones' sit may start, after the rest-day lunch (dress 2, the 2026-12-02 shots: a sit from 11 h runs
+        /// over an hour of view time, so their meal at 12 h took one away and left the other sitting alone; their afternoon at home is free till 15 h); the pair's chat (before <see cref="LastStart"/>); the share of days
         /// with an evening chat and with a kid on a bench.</summary>
-        public const float BenchSitFrom = 11f, BenchSitTo = 12.5f, BenchChatFrom = 16.8f, BenchChatShare = 0.5f, BenchKidShare = 0.34f;
+        public const float BenchSitFrom = 13f, BenchSitTo = 13.5f, BenchChatFrom = 16.8f, BenchChatShare = 0.5f, BenchKidShare = 0.34f;
         long benchSitDay = long.MinValue, benchChatDay = long.MinValue, benchKidDay = long.MinValue;
         readonly List<SquareItem> benchTmp = new();
 

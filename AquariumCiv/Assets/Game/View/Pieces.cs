@@ -922,7 +922,7 @@ namespace AquariumCiv.View
                     for (int k = 0; k < 9; k++)
                     {
                         float a = k * Mathf.PI * 2f / 9f;
-                        mb.Box(b + new Vector3(Mathf.Cos(a) * r * 0.86f, 0.012f, Mathf.Sin(a) * r * 0.86f), new Vector3(0.034f, 0.026f, 0.024f),
+                        mb.Box(b + new Vector3(Mathf.Cos(a) * (r - 0.012f), 0.012f, Mathf.Sin(a) * (r - 0.012f)), new Vector3(0.03f, 0.026f, 0.022f), // dress 2: the ring's outside on its footprint (it hung over the kerb)
                             Color.Lerp(Palette.Stone, Palette.RockLight, Land.Hash3(seed, k, 8616) * 0.5f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f), true);
                     }
                     mb.Prism(b, r * 0.72f, r * 0.72f, 0.02f, 9, Palette.SoilDark);
