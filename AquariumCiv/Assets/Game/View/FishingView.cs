@@ -57,6 +57,18 @@ namespace AquariumCiv.View
         /// <summary>#543: catches that landed in a fish basket and were counted into the camp's chain.</summary>
         public int FishKept { get; private set; }
         public int LiveFlyers => flying.Count;
+        /// <summary>Tests' diagnosis: every fisher seen (key, block seconds, seconds left, the latched rate, the cheat's shift, the next bite).</summary>
+        public string DebugStatus()
+        {
+            var sb = new System.Text.StringBuilder($"nibbles {NibblesSeen} catches {CatchesLaunched} misses {MissesLaunched} landed {Landed} kept {FishKept} flying {flying.Count}; rate now {CurrentRate():0.00}");
+            foreach (var kv in fishers)
+            {
+                var f = kv.Value;
+                int k = FishBeats.BiteIndexAt(kv.Key, f.lastS, f.rate);
+                sb.Append($" | {kv.Key}: s {f.lastS:0.0} left {f.left:0.0} rate {f.rate:0.00} shift {ShiftOf(kv.Key):0.0} seen {clock - f.seen:0.00}s ago, bite {k} at {FishBeats.BiteAt(kv.Key, Mathf.Max(0, k), f.rate):0.0} next {FishBeats.BiteAt(kv.Key, k + 1, f.rate):0.0}{(k >= 0 && FishBeats.Miss(kv.Key, k) ? " (a miss)" : "")}");
+            }
+            return sb.ToString();
+        }
         public int FishersShown { get { int n = 0; foreach (var f in fishers.Values) if (clock - f.seen < 0.25f) n++; return n; } }
 
         /// <summary>Fish the basket beside this fisher shows now (tests).</summary>
@@ -163,10 +175,11 @@ namespace AquariumCiv.View
                 st.init = true; st.shown = FishBeats.Shown(key, s, left, st.rate);
                 for (int i = 0; i < st.pop.Length; i++) st.pop[i] = -1f;
             }
-            else if (s - from <= 1f)
-            {
+            else if (s - from <= 5f)
+            {   // a hitch (a screenshot, a load) may skip a few seconds: the bites whose nibble or yank fell in the gap still play out (each event once)
                 int cur = FishBeats.BiteIndexAt(key, s, st.rate);
-                for (int k = Mathf.Max(0, cur - 1); k <= cur; k++) BiteEvents(key, k, from, s, left, st, line, away);
+                int first = Mathf.Max(0, FishBeats.BiteIndexAt(key, from - FishBeats.BiteSeconds, st.rate));
+                for (int k = Mathf.Max(0, Mathf.Min(first, cur - 1)); k <= cur; k++) BiteEvents(key, k, from, s, left, st, line, away);
             }
             int shownNow = FishBeats.Shown(key, s, left, st.rate);
             if (shownNow > st.shown) st.pop[Mathf.Clamp(shownNow - 1, 0, st.pop.Length - 1)] = 0.0001f;

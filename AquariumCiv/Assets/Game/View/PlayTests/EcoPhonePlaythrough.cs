@@ -224,6 +224,39 @@ namespace AquariumCiv.View.PlayTests
                 Assert.Greater(Sim.LandNewCellCount, 0, "grass grew while the box was left");
                 Assert.Greater(surf281.NewGrassCells, 0, "new grass shows in the fresher green");
 
+                // 6c. The seed first (8ffa651e, 2026-11-14: the thicket's jar waits on the Keeper's tree in the ground). By touch, as a player:
+                // the seed from the kit, a tap on open ground shows its ghost, a second tap on the ghost plants it.
+                if (Sim.CanPlantTree)
+                {
+                    var sp = SeedPlaceView.Instance;
+                    Assert.IsNotNull(sp, "the seed's placing view");
+                    yield return PickSeedFromLifeJar(hud);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    int seedCell = -1; float bestD = float.MaxValue;
+                    var mid = new Vector2(Screen.width * 0.45f, Screen.height * 0.5f);
+                    var mistV = EcoMistView.Instance;
+                    for (int c = 0; c < AquariumCiv.Sim.Settle.SiteMap.N; c++)
+                    {
+                        if (Sim.TreeCellFor(AquariumCiv.Sim.Settle.SiteMap.CXc(c), AquariumCiv.Sim.Settle.SiteMap.CZc(c)) != c) continue;
+                        var p = sp.ScreenOf(c);
+                        if (p.x < Screen.width * 0.15f || p.x > Screen.width * 0.7f || p.y < Screen.height * 0.25f || p.y > Screen.height * 0.75f || UiInput.Over(p)) continue;
+                        if (mistV == null || !mistV.GroundPoint(p, out var at) || AquariumCiv.Sim.Settle.SiteMap.CellAt(at.x, at.z) != c) continue;
+                        float d = (p - mid).sqrMagnitude; if (d < bestD) { bestD = d; seedCell = c; }
+                    }
+                    if (seedCell >= 0)
+                    {
+                        yield return TapAt(sp.ScreenOf(seedCell));
+                        yield return Frames(5);
+                        Assert.IsTrue(sp.GhostShown, $"the first tap shows the seed's ghost ({sp.Last})");
+                        yield return TapAt(sp.ScreenOf(sp.GhostCell));
+                        yield return Frames(10);
+                        yield return Shot("phone_10a_seed_planted");
+                    }
+                    if (hud.Hand != GameHud.KitTool.None) { yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-clean")); yield return Frames(10); }
+                }
+                Debug.Log($"[phone] the Keeper's tree: cell {Sim.State.eco.treeCell}");
+                if (Sim.State.eco.treeCell < 0) Miss("the Keeper's tree planted by touch");
+
                 // 7. P9 (#417-#419): nothing big arrives by itself. The thicket's jar opens, the Keeper places it; then the rabbits' jar
                 // opens and the Keeper places the pair (their tracks come with them). Both by touch: Kit, the life slot, the glow, the ghost (#423)
                 var rabbits = RabbitView.Instance;

@@ -415,7 +415,7 @@ namespace AquariumCiv.View
             int hunter = Nobody;
             var hunts = planner.HuntsOn(now.day);
             if (hunts != null) foreach (var h in hunts) if (h.caught && h.hunter.Key != 0) { hunter = h.hunter.Key; break; }
-            if (hunter != Nobody && byKey.ContainsKey(hunter)) hunter = Nobody;
+            if (hunter != Nobody && (byKey.ContainsKey(hunter) || !At(hunter).HasValue)) hunter = Nobody; // the day's hunter off view (in a tent, hidden): the nearest grown-up roasts it
             if (hunter == Nobody) hunter = Nearest(acts, fire, force ? 6f : BorrowReach, a => IsGrown(a), null, !force);
             if (hunter == Nobody) return "no hunter near the fire";
             int turner = Nobody;
@@ -634,9 +634,11 @@ namespace AquariumCiv.View
             if (helper == Nobody && force) helper = Nearest(acts, meals.Fire, 9f, a => IsKid(a), new[] { cook }, false); // the cheat: a big kid carries the water
             if (helper == Nobody) return "no helper";
             if (!(Stash is Vector2 stash)) return "no stash";
+            // the day's cook (CookKey) is taken without the drawn check Nearest makes: off view (in a tent, hidden) they can't fill it
+            if (!(At(cook) is Vector2 cookAt) || !(At(helper) is Vector2 helperAt)) return "the cook or the helper is not on view";
             bool fish = sim != null && sim.StewOn(now.day) == StewKind.Fish;
             potState = PotState.Cold; potForcedCold = false; meals.BowlStack = false;
-            var s = CampScenes1.PotFill(cook, helper, At(cook).Value, At(helper).Value, stash, meals.PotColdSpot, meals.PotHotSpot, fish, time, out _, out _);
+            var s = CampScenes1.PotFill(cook, helper, cookAt, helperAt, stash, meals.PotColdSpot, meals.PotHotSpot, fish, time, out _, out _);
             Add(Thing(s, ThingPot));
             doneToday.Add(CampUse.PotFill);
             return $"pot filled: cook {cook}, helper {helper}";
