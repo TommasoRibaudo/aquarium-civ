@@ -709,6 +709,7 @@ namespace AquariumCiv.View
                     if (GUILayout.Button("Howl now (with the kid)")) last = Done(wnv.DebugHowlNow());
                     if (GUILayout.Button("Eyes now")) last = Done(wnv.DebugEyesNow());
                     if (GUILayout.Button("White wolf now")) last = Done(wnv.DebugWhiteWolfNow());
+                    if (WolfView.Instance != null && GUILayout.Button("Knock (wolves in the open)")) last = Done(WolfView.Instance.DebugKnockStaged(2f)); // clipfix5
                     GUILayout.EndHorizontal();
                 }
                 // end #441

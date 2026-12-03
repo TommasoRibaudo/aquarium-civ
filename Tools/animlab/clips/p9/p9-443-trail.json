@@ -1,6 +1,6 @@
 {
  "name": "p9-443-trail",
- "notes": "B23: a wolf trails the hunters; the gut pile; the bundle.",
+ "notes": "B23: a wolf trails the hunters; the gut pile; the bundle. clipfix5: the wolf now comes out at the wood's edge watching the hunters from the start of the hunt (it was drawn only once a point of their way 1 u back cleared the firelight, never on a short hunt); the camera follows it.",
  "animlab": {
   "issue": 443
  },
@@ -26,7 +26,7 @@
   "waitFollow": true,
   "yaw": 28,
   "pitch": 32,
-  "follow": "hunt",
+  "follow": "go:Trailing wolf",
   "span": 2.6,
   "closeSpan": 1.2,
   "realtime": true,

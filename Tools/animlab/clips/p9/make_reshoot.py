@@ -59,16 +59,14 @@ WOLF_CAM = dict(realtime=True, fps=20, hide="RitualBubbles")
 write("p9-440-pack-hunt", 440, "B20: the pack hunts a deer, the kill behind the bush, the ravens circle.",
       [camp(10), SKIP, WOLVES, WOLVES_DRAWN, hour(10), "return " + V + "PackHuntView.Instance.DebugHuntNow(true);"],
       follow="go:Hunting wolf|Hunted", span=2.6, closeSpan=1.3, seconds=20, pitch=34, **WOLF_CAM)
-write("p9-441-knock", 441, "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts.",
-      [camp(10), SKIP, WOLVES, WOLVES_DRAWN,
-       "var wv = " + V + "WolfView.Instance; var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); wv.LocalPositions(at); "
-       "if (at.Count == 0) return \"no wolf drawn\"; var t = at[0] + new UnityEngine.Vector3(0.3f, 0f, 0.2f); " + V
-       + "CampCheats.Later(2.0f, () => \"knock \" + wv.KnockAtGround(t.x, t.z, t.x, AquariumCiv.Sim.Settle.Terrain.ZMin)); return \"knock in 2 s at \" + t;"],
+write("p9-441-knock", 441, "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts. clipfix5: DebugKnockStaged brings up to "
+      "three grown wolves out of the den's trees to a clear spot at the firelight's edge, facing the camp, and knocks above them 2 s later.",
+      [camp(10), SKIP, WOLVES, WOLVES_DRAWN, "return " + V + "WolfView.Instance.DebugKnockStaged(2.0f);"],
       follow="go:Wolf 0|Wolf 1|Wolf 2|Wolf 3|Grey wolf |Pup ", cutaway=True, span=1.8, closeSpan=1.1, seconds=10, pitch=30, **WOLF_CAM)
-write("p9-443-trail", 443, "B23: a wolf trails the hunters; the gut pile; the bundle.",
+write("p9-443-trail", 443, "B23: a wolf trails the hunters; the gut pile; the bundle. clipfix5: the wolf now comes out at the wood's edge watching the hunters from the start of the hunt (it was drawn only once a point of their way 1 u back cleared the firelight, never on a short hunt); the camera follows it.",
       [camp(10), SKIP, WOLVES, "return \"rabbits \" + " + V + "EcoDebug.AddRabbits(6);", WOLVES_DRAWN,
        hour(10), "return " + V + "WolfTrailView.Instance.DebugTrailNow();"],
-      follow="hunt", span=2.6, closeSpan=1.2, seconds=20, pitch=32, **WOLF_CAM)  # the hunters (the wolf trails them): "go:Trailing wolf" waited 30 s into the night
+      follow="go:Trailing wolf", span=2.6, closeSpan=1.2, seconds=20, pitch=32, **WOLF_CAM)  # clipfix5: the wolf is out at the wood's edge from the hunt's start
 write("p9-446-pen-guard", 446, "B26: the pen guard night: a dog keeps watch by the pen, the wolves come and the dog barks them off. "
       "Chain: a pond, ducks, the pen, a grown dog, 'Wolves at the pen now' (with a dog the guard waits for 'Ask: pen'), the guard set to "
       "Dogs (what answering 'Ask: pen' with the dogs does), then 'Pen guard night now'.",

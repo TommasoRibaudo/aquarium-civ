@@ -113,8 +113,11 @@ namespace AquariumCiv.View
             float hour = pv.Now.hour;
             if (hunt == null)
             {
+                // clipfix5 (#443): the cheat's own hunt first (a day's planned hunt on at the same hour took the cheat's forced trail)
+                DeerHuntPlan pick = null;
                 foreach (var h in pv.Planner.DeerHuntsOn(pv.Now.day))
-                    if (h.HasScene && hour >= h.start && hour < h.end && !h.white) { TryStart(sim, wv, h); break; }
+                    if (h.HasScene && hour >= h.start && hour < h.end && !h.white && (pick == null || forceNext && h.debugStarted && !pick.debugStarted)) pick = h;
+                if (pick != null) TryStart(sim, wv, pick);
                 if (hunt == null) return;
             }
             // Pass 4 (#443): on its way to the bundle, or sniffing it, the wolf is given the time it needs (the live check: the hunt ended with
@@ -208,6 +211,17 @@ namespace AquariumCiv.View
                         }
                         phase = Phase.Trail; phaseT = 0f;
                     }
+                    else if (!placed && any && WaitSpot(den, g, behind, out var waitAt))
+                    {   // clipfix5 (#443, live: the cheat's trail was never drawn): the hunters' way is not yet clear 1 u back (out of the firelight,
+                        // behind every hunter: on a short hunt it never is), so the wolf comes out of the trees on the den's side and stands at the
+                        // nearest lawful point toward the hunters, watching them; it falls in on their way once a point of it clears
+                        pos = waitAt; placed = true; appear = 0f;
+                        var mid0 = Middle();
+                        walk.Place(pos.x, pos.y, mid0.x, mid0.y);
+                        yaw = walk.heading * Mathf.Rad2Deg;
+                        phase = Phase.Trail; phaseT = 0f;
+                        LastWhy = $"wolf {lent} watches the hunters from the wood's edge";
+                    }
                     else if (hour > hunt.end) { LastWhy = "the hunters' way never cleared: the wolf stayed in the trees"; phase = Phase.Gone; }
                     break;
                 }
@@ -284,6 +298,24 @@ namespace AquariumCiv.View
             TrailFrames++;
             if (WolfRules.InTentRing(pos.x, pos.y, g.ring) || WolfRules.NearPerson(pos.x, pos.y, others) || WolfRules.NearPerson(pos.x, pos.y, hunters)) RuleBreaks++;
             for (int k = 0; k + 1 < hunters.Count; k += 2) { float d = (new Vector2(hunters[k], hunters[k + 1]) - pos).magnitude; if (phase is Phase.Trail or Phase.Hold) MinToHunters = Mathf.Min(MinToHunters, d); }
+        }
+
+        /// <summary>clipfix5 (#443): where the wolf waits in view before the hunters' way clears: along the line from the den to the hunters'
+        /// middle, the last lawful point (<see cref="WolfScraps.TrailOk"/>: on the land, out of the firelight and the tents, <paramref name="behind"/>
+        /// from every hunter, 0.3 u from everyone else) before the line stops being lawful. False when no point of it is.</summary>
+        bool WaitSpot(Vector2 den, WolfGround g, float behind, out Vector2 at)
+        {
+            at = default;
+            var mid = Middle(); var d = mid - den; float len = d.magnitude;
+            if (len < 1e-4f) return false;
+            bool ok = false;
+            for (float s = 0f; s <= len; s += 0.05f)
+            {
+                var q = den + d * (s / len);
+                if (WolfScraps.TrailOk(q.x, q.y, g, hunters, behind, others)) { at = q; ok = true; }
+                else if (ok) break;
+            }
+            return ok;
         }
 
         Vector2 Middle()

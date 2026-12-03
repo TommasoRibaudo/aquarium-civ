@@ -64,9 +64,15 @@ namespace AquariumCiv.View
         /// <summary>Average milliseconds of this component's frame work (planning + all dolls), for the perf budget (≤ 0.5 ms).</summary>
         public double FrameMs { get; private set; }
 
+        /// <summary>#429 clipfix5: within this of the bank stand a spearer wades straight in, whatever the shore cells between say.</summary>
+        const float SpearNear = 0.35f;
+
         sealed class Doll
         {
             public Vector2 dbgSpot, dbgSlot, dbgStand; public string dbgBy = ""; // tests: the plan's spot and the slot's target this frame (where a place's ring put them)
+            /// <summary>#429 clipfix5: the spearer's bank stand and face, held for the whole spear block (keyed by its start and end hours): picked
+            /// fresh each frame it flipped between neighbouring shore cells as the pond's level moved, and the doll walked out of the water between them.</summary>
+            public float spearStart = float.NaN, spearEnd; public Vector2 spearStand, spearFace;
             public PegDollView view;
             public uint sig;
             public Vector2 pos;
@@ -789,10 +795,16 @@ namespace AquariumCiv.View
             {
                 // polish-p9 Pass 4 (#429): from the spearing stand (the main pond, the shallows really wet, 0.6 u off the fire), never the nearest
                 // wet cell to the pond place (a stray one by the fire: the spearer "waded" on dry sand 0.27 u from it); none, and it stays on the bank
-                if (planner.SpearSpot(a.slot, out float spx, out float spz, out float sfx, out float sfz))
+                // #429 clipfix5: the stand is picked once per spear block and kept while its wade point is still under the water
+                float dollScale = (v != null ? v.scale : 1f) * dollZoomScale;
+                var heldWade = SpearFishingView.WadeStand(d.spearStand, d.spearFace, dollScale, out _);
+                bool held = d.spearStart == a.start && d.spearEnd == a.end && plannerSim != null && PondShore.IsWet(plannerSim, heldWade.x, heldWade.y);
+                if (!held && planner.SpearSpot(a.slot, out float spx, out float spz, out float sfx, out float sfz))
+                { d.spearStart = a.start; d.spearEnd = a.end; d.spearStand = new Vector2(spx, spz); d.spearFace = new Vector2(sfx, sfz); held = true; }
+                if (held)
                 {
-                    wadeFrom = new Vector2(spx, spz);
-                    target = SpearFishingView.WadeStand(new Vector2(spx, spz), new Vector2(sfx, sfz), (v != null ? v.scale : 1f) * dollZoomScale, out var wadeFace);
+                    wadeFrom = d.spearStand;
+                    target = SpearFishingView.WadeStand(d.spearStand, d.spearFace, dollScale, out var wadeFace);
                     face = wadeFace;
                 }
             }
@@ -905,7 +917,7 @@ namespace AquariumCiv.View
             {
                 // Into a slot: straight if the way is clear, else by the place's middle (no cutting across a house corner).
                 var goal = a.moving || crowdPushed /* #441 Pass 5: the ring's spot, not back by the fire */ || Clear(d.pos, target)
-                    || wadeFrom.HasValue && Clear(d.pos, wadeFrom.Value) /* #429 clipfix4: the water is never "clear" to walk into: the way to the bank stand is */
+                    || wadeFrom.HasValue && ((d.pos - wadeFrom.Value).sqrMagnitude < SpearNear * SpearNear || Clear(d.pos, wadeFrom.Value)) /* #429 clipfix4: the water is never "clear" to walk into: the way to the bank stand is; clipfix5: and from beside the stand (the pond place's own spot is 0.06 u off it, across a closed shore cell) the wade is straight on: it stood dry on that spot for the whole recording */
                     || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
                 float gap = (goal - d.pos).magnitude;
                 // Tester run 9: most of a town's hard brakes were this, not the crowd. Off a slot a walker ran at twice the walk to reach the plan's point, then dropped to the walk

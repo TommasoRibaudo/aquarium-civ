@@ -251,9 +251,27 @@ namespace AquariumCiv.View
         /// <summary>The pen stake's warm light on the ground at night (DrawGlows').</summary>
         void PenWolfGlows(System.Func<float, float, float> groundAt)
         {
+            PenGuardGlow(groundAt);
             if (!PenStakeLit || penStakeT == null) return;
             var p = penStakeT.localPosition;
             GlowQuad(new Vector3(p.x, groundAt(p.x, p.z) + 0.004f, p.z), 0.45f, 4f, new Vector2(0.37f, 1f), new Color(1f, 0.62f, 0.3f) * 0.85f);
+        }
+
+        /// <summary>clipfix5 (#446): where the guard night's dog was drawn this frame (DrawDog).</summary>
+        Vector2 penGuardDogAt; int penGuardDogFrame = -1;
+        /// <summary>Tests: frames the guard dog was drawn lit.</summary>
+        public int PenGuardLitFrames { get; private set; }
+
+        /// <summary>clipfix5 (#446, live: the night pen was dark and the dog hard to tell from the ground): while the guard night plays, the fire's
+        /// warm light reaches the watch dog: a soft pool on the ground round it and a wash on the dog itself (the drive-off's torch light, smaller
+        /// and dimmer), so its wake, trot and barks read against the dark; the wolves stay in the dark beyond it.</summary>
+        void PenGuardGlow(System.Func<float, float, float> groundAt)
+        {
+            if (penGuardScene == null || !scenes.Contains(penGuardScene) || penGuardDogFrame < Time.frameCount - 1) return;
+            var d = penGuardDogAt; const float ph = 0.37f;
+            GlowQuad(new Vector3(d.x, groundAt(d.x, d.y) + 0.004f, d.y), 0.3f, 4f, new Vector2(ph, 1f), new Color(1f, 0.64f, 0.32f) * 0.6f);
+            GlowQuad(new Vector3(d.x, groundAt(d.x, d.y) + 0.04f, d.y), 0.12f, 7f, new Vector2(ph, 0.05f), new Color(1f, 0.66f, 0.36f) * 0.75f);
+            PenGuardLitFrames++;
         }
 
         /// <summary>DrawDogs keeps its holder (and the glows) while the pen's torch burns.</summary>

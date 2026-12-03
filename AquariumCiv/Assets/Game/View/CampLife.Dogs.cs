@@ -756,6 +756,11 @@ namespace AquariumCiv.View
             if (!moving && act == QuadAct.Bark && face != Vector2.zero) pos += Dir2(a.pos, face) * DogGeo.BarkHop * Mathf.Min(3f, a.actSince / DogGeo.BarkEvery + 0.5f) * 0.5f;
             var p = QuadPose.Stand(new Vector3(pos.x, groundAt(pos.x, pos.y), pos.y), a.yaw);
             PoseQuad(ref p, moving, speed, act, a.actSince, time + d.id * 0.37f, true);
+            if (s != null && s == penGuardScene)
+            {   // clipfix5 (#446): the watch dog by night: standing on watch it turns its head to and fro, ears up; the firelight's warm wash is on it
+                if (!moving && act == QuadAct.Alert) { p.headYaw = 16f * Mathf.Sin(a.actSince * 2.4f); p.earSwivel = 20f; }
+                penGuardDogAt = pos; penGuardDogFrame = Time.frameCount;
+            }
             a.doll.Apply(p); a.doll.SetActive(true);
             DrawHeld(a, held, holder, material);
         }
