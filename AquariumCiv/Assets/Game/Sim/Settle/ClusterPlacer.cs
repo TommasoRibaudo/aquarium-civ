@@ -174,7 +174,7 @@ namespace AquariumCiv.Sim.Settle
         bool Frontage(Lot site, KindSpec spec, float k)
         {
             cands.Clear();
-            SquareFrontage.Candidates(site.w * k, site.d * k, cands, squares);
+            SquareFrontage.Candidates(site.w * k, site.d * k, w.Map.greenX, w.Map.greenZ, cands, squares);
             var counts = SquareFrontage.Count(w);
             fronting.Clear();
             foreach (var l in w.Lots)

@@ -5,7 +5,7 @@ namespace AquariumCiv.Sim.Settle
 {
     /// <summary>
     /// #861 step 2 (branch vs/861-step2-frontage, for the owner to compare with polish-p9; decisions.md 2026-12-03): new buildings
-    /// line the squares, from the village on once the church square or the plaza stands (so the town has them round its squares). A home, shop, workshop, smithy, tavern, guildhall or bakery first tries the lots that front one of the
+    /// line the squares once the church square stands (the church comes late: see Active). A home, shop, workshop, smithy, tavern, guildhall or bakery first tries the lots that front one of the
     /// town's squares (the market plaza, the church square), squared with it and its front toward it, as
     /// in an old town square; only when none is free does it go where it went before. The roads that enter a square keep their mouths
     /// open: no new lot then comes within <see cref="MouthClear"/> of a worn or laid way near a square's edge. A preference, not a
@@ -23,18 +23,27 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>[est] a road's mouth: the worn or laid way within <see cref="MouthDepth"/> of a square's ground. A new lot keeps
         /// <see cref="MouthClear"/> from every such cell's middle, so the gap left round a road is at least the road (0.13 u) plus a margin.</summary>
         public const float MouthDepth = 0.3f, MouthClear = 0.15f;
-        /// <summary>[est] the rows tried: the front this far off the square's edge (the nearest first), and the step along each side.</summary>
-        static readonly float[] Offsets = { 0.1f, 0.17f, 0.25f, 0.33f };
+        /// <summary>[est] the rows tried: the front this far off the square's edge (the nearest first; all within Reach, so each counts as fronting), and the step along each side.</summary>
+        static readonly float[] Offsets = { 0.1f, 0.17f, 0.25f };
         const float Along = 0.06f;
+        /// <summary>[est] how much nearer the green than the square's own middle a frontage lot's middle may stand (a side's far end).</summary>
+        const float GreenSide = 0.1f;
+        /// <summary>[est] the church square's dance ring keeps this clear of a lot (Life's OpenGround.RingMargin 0.05 + RingGap 0.035).</summary>
+        const float DanceClear = 0.09f;
+        /// <summary>[est] off the church square's two short ends (across the church's front) a lot keeps more: the ring there is pinched by
+        /// the church's own margin and slides along the square toward an end (seed 11's wedding slid 0.2 u), so the ends stay open ground.</summary>
+        const float DanceSlide = 0.2f;
 
         /// <summary>The kinds that line the squares (homes and the town's trades). Fields, mills, the church (it has its own square), the
         /// market hall (the plaza is laid beside it) and the water's buildings keep their own rules.</summary>
         public static bool Lines(LotKind k) => k == LotKind.Hut || k == LotKind.Cottage || k == LotKind.Shop || k == LotKind.Workshop
                                                || k == LotKind.Smithy || k == LotKind.Tavern || k == LotKind.Guildhall || k == LotKind.Bakery;
 
-        /// <summary>Does the rule act in this box now? From the village on, once the church square or the plaza stands (they are laid out
-        /// with the church and the market hall, mostly before the town: by the town the ground round them was all built on, 2026-12-03 probe).</summary>
-        public static bool Active(Settlement st) => Enabled && st != null && st.Era >= Era.Village && (st.ChurchSquare() != null || st.Plaza() != null);
+        /// <summary>Does the rule act in this box now? Once the church square stands (village on). Not before: the church is one of the last
+        /// buildings and goes where its square fits, so a row laid round the plaza earlier took the very ground that later lay between the
+        /// plaza and the church square and cut the town centre's walk in two (seed 7's tavern, 2026-12-03). With both squares known, no lot
+        /// goes between them (<see cref="BetweenSquares"/>).</summary>
+        public static bool Active(Settlement st) => Enabled && st != null && st.Era >= Era.Village && st.ChurchSquare() != null;
 
         /// <summary>What counts as a building when the fronts are counted (not fields, squares, pens, the camp or open lots).</summary>
         public static bool IsBuilding(Lot l) => !l.open && !l.retired && l.kind != LotKind.Camp && l.kind != LotKind.Farm && l.kind != LotKind.Orchard
@@ -164,10 +173,41 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
+        /// <summary>Would a lot here stand between two squares near enough to be joined into one town centre (#861 step 2b: the free ground
+        /// between squares within <see cref="SquareCentres.Near"/> of each other is paved and walked from one to the other)? Each of the
+        /// other squares (the town square as its grown circle) within <see cref="SquareCentres.Near"/> of the lot, on the far side of it
+        /// from the square it lines, closes that gap: the lot keeps out.</summary>
+        public static bool BetweenSquares(in Square own, List<Square> all, float x, float z, float yaw, float w, float d)
+        {
+            Edge(own, x, z, out float ax, out float az);
+            foreach (var o in all)
+            {
+                if (o.id == own.id) continue;
+                if (RectEdge(o, x, z, yaw, w, d) > SquareCentres.Near) continue;
+                Edge(o, x, z, out float bx, out float bz);
+                if (ax * bx + az * bz < 0.3f) return true; // the two squares lie on either side of it
+            }
+            return false;
+        }
+
+        /// <summary>The nearest gap between a lot rectangle and a square's edge (corners and middle tried).</summary>
+        static float RectEdge(in Square s, float x, float z, float yaw, float w, float d)
+        {
+            float r = yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), best = float.MaxValue;
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++)
+                {
+                    float u = w * 0.25f * i, v = d * 0.25f * j;
+                    best = MathF.Min(best, Edge(s, x + u * cs + v * sn, z - u * sn + v * cs, out _, out _));
+                }
+            return best;
+        }
+
         /// <summary>The frontage spots for a lot of w × d: along each side of each square, in rows <see cref="Offsets"/> off its edge,
         /// squared with it and facing it. <c>Candidate.square</c> is the square's id, <c>source</c> 16, <c>score</c> the row (0 nearest).</summary>
-        public static void Candidates(float lw, float ld, List<Candidate> into, List<Square> squares)
+        public static void Candidates(float lw, float ld, float greenX, float greenZ, List<Candidate> into, List<Square> squares)
         {
+            var all = new List<Square>(squares) { new Square { id = SquareCentres.Town, cx = greenX, cz = greenZ, r = TownSquare.GrownR } };
             foreach (var s in squares)
             {
                 for (int row = 0; row < Offsets.Length; row++)
@@ -187,6 +227,13 @@ namespace AquariumCiv.Sim.Settle
                         // the lot's middle from one corner to the other (a lot past the corner still fronts it, half on)
                         for (float t = -half; t <= half + 1e-3f; t += Along)
                         {
+                            // never on the green's side of the square: that ground is the festival's (its ring, poles and tables round the
+                            // green, DanceClearTests) and the town square's, as the plaza keeps to its hall's far side
+                            if (Terrain.Dist(ox + tx * t, oz + tz * t, greenX, greenZ) < Terrain.Dist(s.cx, s.cz, greenX, greenZ) - GreenSide) continue;
+                            if (BetweenSquares(s, all, ox + tx * t, oz + tz * t, yaw, lw, ld)) continue;
+                            // the church square's dances: the people's planner keeps its rings off every lot read with its yaw either way
+                            // round, grown by a margin (LifePlanner.FootprintBlocked); that reading must leave the whole square free too
+                            if (s.id == SquareCentres.Church && RectEdge(s, ox + tx * t, oz + tz * t, -yaw, lw, ld) < (nu != 0f ? DanceSlide : DanceClear)) continue;
                             into.Add(new Candidate { x = ox + tx * t, z = oz + tz * t, yaw = yaw, w = lw, d = ld, square = s.id, source = 16, score = row });
                         }
                     }
