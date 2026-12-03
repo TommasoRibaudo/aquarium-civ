@@ -1202,3 +1202,15 @@ cheat, or a 10 h hunt starts at night); a new pond's Arrival watch holds a cheat
 the pack hunt clip found its wolves only as the first clip of a session; `lead` waits 30 s for scenes that are not CampScenes (the pen guard).
 Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dry at the bank stand in the hand-driven recording, #441 knock
 (the wolves stand inside the den's trees), #443 no trailing wolf drawn.
+- `OpenBox` defaults to 1179x2556; pass w/h for 1080x1920. `Shot` at other sizes changes the Game view size, which IMGUI and UITK follow.
+
+### 2026-12-03: clipfix5 verify: live follows of wolves, and a knock test that passes when wolves vanish
+- `go:` follows match by name prefix: `"Pup "` also matched the camp dogs' pups ("Pup <name>") by the fire. Wolves are `Wolf <id>` / `Pup <id>`:
+  list the digits (`Wolf 0|...|Wolf 9`) instead.
+- `"cutaway"` hid the followed wolves themselves (it spares only `PegDollView`; a QuadDoll has no component). `AnimLabLive.CutAway` now spares
+  anything under an object the `go:` follow names. [verified: compiles; the knock clip still missed for another reason]
+- p9-441-knock: the game side works (a per-frame `EditorApplication.update` probe writing `WolfView.LocalPositions` + `Status()` to
+  `F:/GameDev-media/signoff-p9/441/knock-probe.txt` showed both wolves step out ~0.7 u, look, bolt, gone ~5.5 s later), but the recording
+  camera swings from the den to the fire at the knock. Unsolved: debug the `go:` focus at that moment next.
+- `WolfNightPlayTests.TheKnock_*` would pass even if knocked wolves vanished at once (it only waits for `Shown <= far`); it now waits for
+  `WolfView.KnockStepMax` (the step out of the trees) before the alert shot.

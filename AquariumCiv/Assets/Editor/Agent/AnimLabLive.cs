@@ -378,6 +378,7 @@ namespace AquariumCiv.EditorTools
                 var b = r.bounds;
                 if (b.size.x > 2.5f || b.size.z > 2.5f) continue; // the ground, the water, the glass
                 if (r.GetComponentInParent<PegDollView>() != null) continue;
+                if (FollowedPart(r.transform)) continue; // clipfix5 verify: never the followed things themselves (the knocked wolves were cut away at the focus)
                 foreach (var a in aims)
                 {
                     var dir = a - from; float len = dir.magnitude;
@@ -385,6 +386,15 @@ namespace AquariumCiv.EditorTools
                     { r.enabled = false; cutHidden.Add(r); break; }
                 }
             }
+        }
+
+        /// <summary>clipfix5 verify: is this under an object a "go:" follow names (a wolf's QuadDoll has no component to tell it by)?</summary>
+        static bool FollowedPart(Transform t)
+        {
+            if (spec.follow == null || !spec.follow.StartsWith("go:")) return false;
+            var parts = spec.follow.Substring(3).Split('|');
+            for (; t != null; t = t.parent) foreach (var part in parts) if (part.Length > 0 && t.name.StartsWith(part)) return true;
+            return false;
         }
 
         /// <summary>One game frame: step the people by hand, then (past the warm-up) render both cameras.</summary>
