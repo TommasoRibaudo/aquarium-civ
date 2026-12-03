@@ -36,7 +36,7 @@ namespace AquariumCiv.View
             plaza = sim.Settlement.Plaza();
             if (plaza == null) return false;
             stalls = new List<(Vector2, Vector2)>();
-            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(plaza, TownStalls.PlazaStalls(sim.State.population)))
+            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(plaza, sim.Settlement.PlazaStallCount(plaza)))
                 stalls.Add((at, new Vector2(-Mathf.Sin(yaw * Mathf.Deg2Rad), -Mathf.Cos(yaw * Mathf.Deg2Rad))));
             return true;
         }
@@ -416,7 +416,7 @@ namespace AquariumCiv.View
             if (p == null) return "no room beside the market hall: the stalls stay on the green";
             var pv = PeopleView.Find(); if (pv != null) pv.Planner?.Invalidate();
             var box = Object.FindAnyObjectByType<BoxView>(); if (box != null) box.Rebuild();
-            return $"the plaza placed (lot #{p.id} at {p.x:0.00},{p.z:0.00}, {TownStalls.PlazaStalls(sim.State.population)} stalls)";
+            return $"the plaza placed (lot #{p.id} at {p.x:0.00},{p.z:0.00}, {st.PlazaStallCount(p)} stalls)";
         }
         public static string ShoppersNow() => Do(CampUse.StallBrowse);
         public static string BuyNow() => Do(CampUse.StallBuy);

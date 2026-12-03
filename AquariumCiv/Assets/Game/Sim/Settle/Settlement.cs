@@ -163,13 +163,17 @@ namespace AquariumCiv.Sim.Settle
 
         readonly List<int> grownTmp = new List<int>();
 
+        /// <summary>Sign-off 2026-12-03 (owner: capped at what fits the plaza): the stalls <paramref name="plaza"/> holds now
+        /// (<see cref="TownStalls.PlazaStalls(int, float, float)"/>: the population's wish, as many as fit a person's width apart, at least 1).</summary>
+        public int PlazaStallCount(Lot plaza) => plaza == null ? 0 : TownStalls.PlazaStalls(S.population, plaza.w, plaza.d);
+
         /// <summary>#861 step 1: a world point under one of the town plaza's stall counters (<see cref="TownStalls.OnAStall"/>, as many as the
         /// population sets up): the plaza is walked across, its stalls are not.</summary>
         public bool OnAStall(Lot plaza, float x, float z)
         {
             float r = plaza.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), dx = x - plaza.x, dz = z - plaza.z;
             // the plaza's own frame (SimLayout.PlazaStallSpots turns local (x, z) by the yaw: x → (cos, −sin), z → (sin, cos))
-            return TownStalls.OnAStall(plaza.w, plaza.d, TownStalls.PlazaStalls(S.population), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
+            return TownStalls.OnAStall(plaza.w, plaza.d, PlazaStallCount(plaza), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
         }
 
         /// <summary>#861 step 1 (decisions.md 2026-12-02: the squares join the road network): mark the paved squares' cells on the map
@@ -213,7 +217,7 @@ namespace AquariumCiv.Sim.Settle
                 if (town)
                 {
                     key = key * 31 + (TownSquare.Grown(S.population) ? 1 : 0);
-                    key = key * 31 + TownStalls.PlazaStalls(S.population);
+                    key = key * 31 + PlazaStallCount(Plaza());
                     key = key * 31 + Lots.Count;
                     foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                     var flags = St.flags;

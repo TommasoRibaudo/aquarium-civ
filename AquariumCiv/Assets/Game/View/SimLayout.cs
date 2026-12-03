@@ -406,7 +406,7 @@ namespace AquariumCiv.View
                         // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
                         // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
                         L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
-                        PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
+                        PlazaStalls(L, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
                         break;
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
@@ -669,6 +669,8 @@ namespace AquariumCiv.View
 
         /// <summary>#862 (B84.0): stalls a plaza holds at this population (Sim.TownStalls.PlazaStalls: 3 to 5).</summary>
         public static int StallsFor(int population) => AquariumCiv.Sim.TownStalls.PlazaStalls(population);
+        /// <summary>Sign-off 2026-12-03: the stalls <paramref name="plaza"/> holds at this population (capped at what fits it, at least 1).</summary>
+        public static int StallsFor(int population, Lot plaza) => AquariumCiv.Sim.TownStalls.PlazaStalls(population, plaza.w, plaza.d);
 
         /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
         /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter
