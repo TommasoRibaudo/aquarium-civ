@@ -118,6 +118,67 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(1f);
             yield return Views(seed, "-grown");
         }
+        // ------------------------------------------------ #861 step 2b (vs/861-step2b-townhouses): the terraced houses on the squares
+        /// <summary>The game's box grown to town + 20 years (<paramref name="full"/>: to year 130), at hour 11, shot with <see cref="Views"/>
+        /// into townhouses/ ("<seed>-<view>-town20" or "-full").</summary>
+        IEnumerator Terraces(int seed, bool full)
+        {
+            outDir = Media + "townhouses/";
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            yield return OpenBox("town861", seed, () => GrowTerraces(full));
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var st = Sim.Settlement;
+            Debug.Log($"[townhouses861] seed {seed}: year {Sim.State.Year:0.0}, {Sim.State.era}, pop {Sim.State.population}, terrace houses {st.Terraces().Count} in {st.TerraceRows()} rows, moves {Sim.State.settle.moves.Count}");
+            try { yield return Views(seed, full ? "-full" : "-town20"); }
+            finally { outDir = null; }
+        }
+
+        static IEnumerator GrowTerraces(bool full)
+        {
+            var sim = Sim;
+            int years = 0, townAt = -1;
+            for (; years < 130; years++)
+            {
+                if (townAt < 0 && sim.State.era == Era.Town) townAt = years;
+                if (!full && townAt >= 0 && years - townAt >= 20) break;
+                SimLayoutSource.Skip(sim, 1f, true);
+                if (years % 10 == 9) yield return null;
+            }
+            yield return Frames(6);
+        }
+
+        [UnityTest] public IEnumerator Townhouses7() { yield return Terraces(7, false); }
+        [UnityTest] public IEnumerator Townhouses7Full() { yield return Terraces(7, true); }
+        [UnityTest] public IEnumerator Townhouses4242() { yield return Terraces(4242, false); }
+        [UnityTest] public IEnumerator Townhouses4242Full() { yield return Terraces(4242, true); }
+
+        /// <summary>The move-out beat by the cheat ("Move a young household to the square now"): a close shot on the new row every 2 s.</summary>
+        [UnityTest]
+        public IEnumerator TownhouseMoveOut()
+        {
+            yield return Town(7);
+            string said = StoryDirectorView.MoveOutNow();
+            Debug.Log("[townhouses861] " + said);
+            var st = Sim.Settlement;
+            var m = Sim.State.settle.moves[Sim.State.settle.moves.Count - 1];
+            var house = st.Lots.Find(l => l.id == m.toLot);
+            outDir = Media + "townhouses/";
+            try
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    yield return Aim(new Vector2(house.x, house.z), 28f, 36f, 0.2f);
+                    yield return Shot($"{Out}moveout-{i}");
+                    yield return new WaitForSecondsRealtime(1f);
+                }
+            }
+            finally { outDir = null; }
+        }
+
         [UnityTest] public IEnumerator Seed7Grown() { yield return Grown(7); }
         [UnityTest] public IEnumerator Seed11Grown() { yield return Grown(11); }
 
