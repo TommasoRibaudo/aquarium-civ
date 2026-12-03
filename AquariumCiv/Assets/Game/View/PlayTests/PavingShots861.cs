@@ -20,7 +20,8 @@ namespace AquariumCiv.View.PlayTests
     [Category("Paving861"), Explicit("shots, #861 paving look")]
     public class PavingShots861 : PlayTestBase
     {
-        static string Out => Media + "paving/";
+        static string outDir; // #889: the winter-on-buildings shots write to their own folder
+        static string Out => outDir ?? Media + "paving/";
         static SimCore Sim => GameClock.Instance != null ? GameClock.Instance.ActiveSim : null;
         static BoxCamera Rig => Camera.main.GetComponent<BoxCamera>();
         static BoxView Box => Object.FindAnyObjectByType<BoxView>();
@@ -282,6 +283,20 @@ namespace AquariumCiv.View.PlayTests
 
         [UnityTest] public IEnumerator DesertWinter() { yield return SettingWinter(BoxSetting.DesertOasis, "desert"); }
         [UnityTest] public IEnumerator MountainWinter() { yield return SettingWinter(BoxSetting.MountainVillage, "mountain"); }
+
+        // ---- #889 winter on buildings (snowcap) together with the paving's snow: a town, and a desert box (nothing wrong turns white)
+        [UnityTest]
+        public IEnumerator Winter889Town()
+        {
+            outDir = Media + "889-winter/merged/";
+            try { yield return Seed7Winter(); } finally { outDir = null; }
+        }
+        [UnityTest]
+        public IEnumerator Winter889Desert()
+        {
+            outDir = Media + "889-winter/merged/";
+            try { yield return SettingWinter(BoxSetting.DesertOasis, "desert"); } finally { outDir = null; }
+        }
 
         [UnityTest]
         public IEnumerator VillageRing()
