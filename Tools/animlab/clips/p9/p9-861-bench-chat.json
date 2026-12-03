@@ -15,7 +15,7 @@
     "match": "church square (stands|placed)",
     "tries": 10
    },
-   "var y = AquariumCiv.View.CampCheats.FrontYaw(AquariumCiv.View.PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y; return \"yaw \" + y;",
+   "var y = AquariumCiv.View.CampCheats.FrontYaw(AquariumCiv.View.PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y + 0.0f; return \"yaw \" + y;",
    "return AquariumCiv.View.PeopleView.DebugSetHour(18.0f);",
    "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.ChurchBenchChatNow());"
   ],

@@ -24,9 +24,10 @@
   "waitFollow": true,
   "yaw": 28,
   "pitch": 30,
-  "follow": "go:Wolf |Pup |Grey wolf ",
+  "follow": "go:Wolf 0|Wolf 1|Wolf 2|Wolf 3|Grey wolf |Pup ",
+  "cutaway": true,
   "span": 1.8,
-  "closeSpan": 0.9,
+  "closeSpan": 1.1,
   "realtime": true,
   "hide": "RitualBubbles"
  }

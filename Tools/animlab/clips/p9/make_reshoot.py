@@ -1,4 +1,5 @@
 """p9 reshoot (2026-12-03): writes the live requests for the scenes the first pass missed. Run: python -I make_reshoot.py
+The game clock runs ~0.5 h per real second in setup: set the hour again right before the cheat.
 Setup steps may be {"until": expr, "match": regex, "tries": N} (animlab.sh polls every 2 s) instead of fixed "waiting" steps."""
 import json, os
 
@@ -56,18 +57,18 @@ write("p9-430-snare", 430, "B17.d: the snare is checked: a rabbit or an empty lo
 
 WOLF_CAM = dict(realtime=True, fps=20, hide="RitualBubbles")
 write("p9-440-pack-hunt", 440, "B20: the pack hunts a deer, the kill behind the bush, the ravens circle.",
-      [camp(10), SKIP, WOLVES, WOLVES_DRAWN, "return " + V + "PackHuntView.Instance.DebugHuntNow(true);"],
+      [camp(10), SKIP, WOLVES, WOLVES_DRAWN, hour(10), "return " + V + "PackHuntView.Instance.DebugHuntNow(true);"],
       follow="go:Hunting wolf|Hunted", span=2.6, closeSpan=1.3, seconds=20, pitch=34, **WOLF_CAM)
 write("p9-441-knock", 441, "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts.",
       [camp(10), SKIP, WOLVES, WOLVES_DRAWN,
        "var wv = " + V + "WolfView.Instance; var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); wv.LocalPositions(at); "
        "if (at.Count == 0) return \"no wolf drawn\"; var t = at[0] + new UnityEngine.Vector3(0.3f, 0f, 0.2f); " + V
        + "CampCheats.Later(2.0f, () => \"knock \" + wv.KnockAtGround(t.x, t.z, t.x, AquariumCiv.Sim.Settle.Terrain.ZMin)); return \"knock in 2 s at \" + t;"],
-      follow="go:Wolf |Pup |Grey wolf ", span=1.8, closeSpan=0.9, seconds=10, pitch=30, **WOLF_CAM)
+      follow="go:Wolf 0|Wolf 1|Wolf 2|Wolf 3|Grey wolf |Pup ", cutaway=True, span=1.8, closeSpan=1.1, seconds=10, pitch=30, **WOLF_CAM)
 write("p9-443-trail", 443, "B23: a wolf trails the hunters; the gut pile; the bundle.",
       [camp(10), SKIP, WOLVES, "return \"rabbits \" + " + V + "EcoDebug.AddRabbits(6);", WOLVES_DRAWN,
-       "return " + V + "WolfTrailView.Instance.DebugTrailNow();"],
-      follow="go:Trailing wolf", span=2.2, closeSpan=1.0, seconds=20, pitch=32, **WOLF_CAM)
+       hour(10), "return " + V + "WolfTrailView.Instance.DebugTrailNow();"],
+      follow="hunt", span=2.6, closeSpan=1.2, seconds=20, pitch=32, **WOLF_CAM)  # the hunters (the wolf trails them): "go:Trailing wolf" waited 30 s into the night
 write("p9-446-pen-guard", 446, "B26: the pen guard night: a dog keeps watch by the pen, the wolves come and the dog barks them off. "
       "Chain: a pond, ducks, the pen, a grown dog, 'Wolves at the pen now' (with a dog the guard waits for 'Ask: pen'), the guard set to "
       "Dogs (what answering 'Ask: pen' with the dogs does), then 'Pen guard night now'.",
@@ -78,7 +79,8 @@ write("p9-446-pen-guard", 446, "B26: the pen guard night: a dog keeps watch by t
        {"until": V + "CampCheats.PenWolvesStatus()", "match": "tracks [1-9]", "tries": 30},
        SIM + "sim.State.eco.penGuard = 2; return \"guard \" + sim.DuckPenGuard;",
        "return " + V + "CampCheats.PenGuardNow();"],
-      follow="camp", span=2.0, closeSpan=1.0, lead=1.0, seconds=16, pitch=34, realtime=True, fps=20, hide="RitualBubbles")
+      # the guard night is no CampScene with a hit (lead waited 30 s on "no scene") and "camp" framed the fire: follow the dog and the pen wolves
+      follow="go:Pen wolf |Dog ", span=2.0, closeSpan=1.1, seconds=16, pitch=34, realtime=True, fps=20, hide="RitualBubbles", cutaway=True)
 
 # #441 white wolf with the per-frame fire probe (441/fire-v5.tsv)
 PROBE = ("var pv = " + V + "PeopleView.Find(); var box = UnityEngine.Object.FindAnyObjectByType<" + V + "BoxView>(); "
@@ -114,15 +116,16 @@ write("p9-441-white-wolf", 441, "B21.d: the white wolf on the high ground at dus
       follow="fire", span=2.6, closeSpan=1.3, seconds=30, pitch=38, warm=0.2, waitFollow=False, realtime=True, fps=20, hide="RitualBubbles")
 
 # #861 the bench uses (town seed 4242), the camera at the church's front, roofs cut away, symbol bubbles hidden
-def bench(name, notes, h, cheat):
+def bench(name, notes, h, cheat, turn=0):
     write(name, 861, notes,
           ["AquariumCiv.View.CampLife.LabYaw = 28f; " + OFF + "return " + V + f"CampCheats.StageVillage({h:.1f}f, true, 4);", SKIP,
            {"until": V + "CampCheats.ChurchSquareNow()", "match": "church square (stands|placed)", "tries": 10},
-           "var y = " + V + "CampCheats.FrontYaw(" + V + "PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y; return \"yaw \" + y;",
+           "var y = " + V + "CampCheats.FrontYaw(" + V + f"PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y + {turn:.1f}f; return \"yaw \" + y;",
            hour(h), later(cheat)],
           follow="camp", span=1.5, closeSpan=0.6, lead=1.0, pitch=34, cutaway=True, hide="RitualBubbles")
 
 
-bench("p9-861-bench-sit", "#861: old ones sit on the church square bench, as after the service.", 13.0, "ChurchBenchSitNow")
+bench("p9-861-bench-sit", "#861: old ones sit on the church square bench, as after the service. The camera turns 60 deg off the church "
+      "front: from the front a roof covers this bench (the cutaway does not hide it).", 13.0, "ChurchBenchSitNow", turn=-60)
 bench("p9-861-bench-chat", "#861: a pair sits on a bench and talks in turns, a laugh halfway (the evening use).", 18.0, "ChurchBenchChatNow")
 bench("p9-861-bench-kid", "#861: a kid climbs a bench, walks it arms out, waves and jumps off.", 11.0, "ChurchBenchKidNow")

@@ -1192,6 +1192,13 @@ New live options (`prep.py` passes them): `"waitFollow"` keeps warming (at most 
 every renderer between the camera and the focus (roofs, walls, trees; not dolls, not things wider than 2.5 u); `"hide": "RitualBubbles|..."`
 hides objects by name prefix (the sun/note/heart symbol bubbles are `RitualBubbles`, which `BubblesOn = false` leaves on). A setup step may
 be `{"until": "<C# expression>", "match": "<regex>", "tries": N}`: `animlab.sh` polls it every 2 s instead of fixed "waiting" steps (the
-expression may press the cheat itself, e.g. `SetSnare()` until "a snare set at"). Windows Python prints CRLF: strip `` before `seq`.
+expression may press the cheat itself, e.g. `SetSnare()` until "a snare set at"). Windows Python prints CRLF: strip `
+` before `seq`.
 Start `animlab.sh live` with the Bash tool's `run_in_background`, never a trailing `&`: the `&` job outlived its call half-way, and when
 play mode was stopped under it, its next steps ran in edit mode (`Begin` made `AnimLabLiveCamera` in the scene: delete it).
+More learned on the takes: the game clock runs ~0.5 h per real second between setup steps (set the hour again right before the
+cheat, or a 10 h hunt starts at night); a new pond's Arrival watch holds a cheat's fisher at Watch@Arrival (wait for no Arrival activity);
+`go:Wolf ` also matched "Wolf things" (PeopleView's holder at the origin, which halved the focus): name the dolls (`go:Wolf 0|Wolf 1|...`);
+the pack hunt clip found its wolves only as the first clip of a session; `lead` waits 30 s for scenes that are not CampScenes (the pen guard).
+Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dry at the bank stand in the hand-driven recording, #441 knock
+(the wolves stand inside the den's trees), #443 no trailing wolf drawn.

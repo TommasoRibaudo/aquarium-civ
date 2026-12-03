@@ -17,6 +17,7 @@
     "match": "wolves drawn [1-9]",
     "tries": 30
    },
+   "return AquariumCiv.View.PeopleView.DebugSetHour(10.0f);",
    "return AquariumCiv.View.WolfTrailView.Instance.DebugTrailNow();"
   ],
   "warm": 0.5,
@@ -25,9 +26,9 @@
   "waitFollow": true,
   "yaw": 28,
   "pitch": 32,
-  "follow": "go:Trailing wolf",
-  "span": 2.2,
-  "closeSpan": 1.0,
+  "follow": "hunt",
+  "span": 2.6,
+  "closeSpan": 1.2,
   "realtime": true,
   "hide": "RitualBubbles"
  }

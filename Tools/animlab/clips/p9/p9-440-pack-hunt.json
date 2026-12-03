@@ -16,6 +16,7 @@
     "match": "wolves drawn [1-9]",
     "tries": 30
    },
+   "return AquariumCiv.View.PeopleView.DebugSetHour(10.0f);",
    "return AquariumCiv.View.PackHuntView.Instance.DebugHuntNow(true);"
   ],
   "warm": 0.5,

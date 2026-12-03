@@ -35,11 +35,11 @@
   "waitFollow": true,
   "yaw": 28,
   "pitch": 34,
-  "follow": "camp",
+  "follow": "go:Pen wolf |Dog ",
   "span": 2.0,
-  "closeSpan": 1.0,
-  "lead": 1.0,
+  "closeSpan": 1.1,
   "realtime": true,
-  "hide": "RitualBubbles"
+  "hide": "RitualBubbles",
+  "cutaway": true
  }
 }
