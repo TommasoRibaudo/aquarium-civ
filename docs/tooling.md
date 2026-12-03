@@ -1246,3 +1246,18 @@ Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dr
   `bpy.data.objects` first or the cube fills the render. **ffmpeg `drawtext` segfaults here without a font** (no fontconfig
   file): pass `fontfile='C\:/Windows/Fonts/arial.ttf'`. Owner renders of code-built pieces: port the few `Pieces` functions
   to Python boxes (F:/GameDev-media/889-winter/winter.py: Box/Prism/Tri in Unity space, mapped (x, y, z) -> (x, z, y)). [verified]
+
+### 2026-12-03: a live AnimLab clip with no subject (#443 trail, #441 eyes) came from a shared box
+[verified] The p9-443-trail re-shoot showed 20 s of village and no wolf; p9-441-eyes showed only the fire by a house. The game was
+fine (the request alone, on a fresh box, drew and followed the wolf from frame 0). Cause: `animlab.sh live` ran all queued requests in
+**one box**, and the p9-431 pen/pond requests before them had grown it into a village (`StageVillage`). In a village the trailing wolf
+never comes out (no lawful wait spot: homes' ring, villagers; #891), so `"waitFollow"` gave up after 30 s and recorded anyway.
+Fixes: (1) `animlab.sh live` loads a **fresh box (the request's own seed) for every request** after the first (`AnimLabLive.Load`,
+same play session). (2) A `waitFollow` that never finds its thing now ends the clip as `ERROR: the follow ... never found its thing`
+(logged `[AnimLab] follow NOT found`), so no subject-less clip is posted as done. (3) New follow `"eyes"`: the wolves watching at the
+firelight's edge (`WolfView.WatchersNow`, aimed 0.9 of the way from the fire to them: at 0.5 the close camera held only empty ground);
+found once a wolf watches. The eyes request uses it (realtime, 20 fps) and presses "Eyes now", waits for `watchers [1-9]`, and only
+then pauses the clock: paused first (HandDriven, timeScale 0), no wolf ever came to watch.
+(4) "Trail the hunters now" said "...; a wolf trails them" even when no hunt started ("no deer to stalk"): it now says "no hunt, so no
+wolf trails". Press it again a second later: right after placing, the deer may all be at the water. `WolfTrailPlayTests` (category
+WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) was tested.

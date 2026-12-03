@@ -1,6 +1,6 @@
 {
  "name": "p9-441-eyes",
- "notes": "B21.b: eyes at the firelight's edge; a stick on the fire; they go.",
+ "notes": "B21.b: eyes at the firelight's edge; a stick on the fire; they go. polish-p9 (#446 eye glints): follows \"eyes\" (the fire and the watching wolves framed together; the fire-only follow showed no wolf), realtime at 20 fps (the wolves run on unscaled time).",
  "animlab": {
   "issue": 441
  },
@@ -11,29 +11,30 @@
    "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(20.5f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
+   {
+    "until": "((System.Func<string>)(() => { var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); AquariumCiv.View.WolfView.Instance.LocalPositions(at); return \"wolves drawn \" + at.Count; }))()",
+    "match": "wolves drawn [1-9]",
+    "tries": 30
+   },
    "return AquariumCiv.View.PeopleView.DebugSetHour(20.5f);",
-   "return AquariumCiv.View.DayLightDriver.DebugPauseClock(true);",
-   "return AquariumCiv.View.WolfNightView.Instance.DebugEyesNow();"
+   "return AquariumCiv.View.WolfNightView.Instance.DebugEyesNow();",
+   {
+    "until": "\"watchers \" + AquariumCiv.View.WolfView.Instance.WatchersNow(null)",
+    "match": "watchers [1-9]",
+    "tries": 15
+   },
+   "return AquariumCiv.View.DayLightDriver.DebugPauseClock(true);"
   ],
   "warm": 1.0,
-  "seconds": 16,
-  "fps": 30,
-  "follow": "fire",
+  "seconds": 12,
+  "fps": 20,
+  "follow": "eyes",
   "span": 2.0,
   "closeSpan": 1.0,
   "yaw": 28,
-  "pitch": 36
+  "pitch": 36,
+  "waitFollow": true,
+  "realtime": true,
+  "hide": "RitualBubbles"
  }
 }

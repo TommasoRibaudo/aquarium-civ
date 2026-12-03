@@ -406,7 +406,10 @@ namespace AquariumCiv.View
             sim.DebugTrailReady();
             forceNext = true; seen = null;
             if (hunt != null) Stop();
-            return DeerHuntStage.DebugHuntNow(true) + "; a wolf trails them";
+            string said = DeerHuntStage.DebugHuntNow(true);
+            // polish-p9 (#443): say so when no hunt started (it read "no deer to stalk ...; a wolf trails them", and a test took that for a trail)
+            if (!said.Contains(" hunters go after ")) { forceNext = false; return said + "; no hunt, so no wolf trails"; }
+            return said + "; a wolf trails them";
         }
 
         public string Status() => $"wolf trail (#443): trails {Trails}, phase {phase}, bundles taken {BundlesTaken}, frames {TrailFrames}, rule breaks {RuleBreaks}, " +

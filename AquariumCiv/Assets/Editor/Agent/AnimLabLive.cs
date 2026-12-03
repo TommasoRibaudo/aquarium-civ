@@ -61,7 +61,7 @@ namespace AquariumCiv.EditorTools
         static string state = "idle";
         static LiveSpec spec;
         static int loadFrame = -1, frame, warmFrames, recFrames;
-        static bool leadMet, followMet;
+        static bool leadMet, followMet, followMissed;
         static double realStart;
         static int lateFrames;
         static Renderer[] cutRenderers;
@@ -156,7 +156,7 @@ namespace AquariumCiv.EditorTools
             frame = 0;
             warmFrames = Mathf.RoundToInt(s.warm * s.fps);
             leadMet = s.lead < 0f;
-            followMet = !s.waitFollow;
+            followMet = !s.waitFollow; followMissed = false;
             lateFrames = 0;
             cutListFrame = -999;
             recFrames = Mathf.RoundToInt(s.seconds * s.fps) + 1;
@@ -231,6 +231,17 @@ namespace AquariumCiv.EditorTools
                 world = box.Root.TransformPoint(new Vector3(x, box.SurfaceHeight(x, z), z));
                 return true;
             }
+            if (spec.follow == "eyes") // polish-p9 (#441/#446): the wolves watching at the fire's edge, with the fire in the wide view (the eyes clip
+            {                          // followed only the fire and showed no wolf); found once a wolf watches
+                var pve = PeopleView.Find(); var wv = AquariumCiv.View.WolfView.Instance;
+                if (pve == null || pve.Planner == null || wv == null || !pve.Planner.FirePoint(out float x, out float z)) return false;
+                var watch = new List<Vector3>();
+                if (wv.WatchersNow(watch) == 0) return false;
+                var c = Vector3.zero; foreach (var w in watch) c += w; c /= watch.Count;
+                float mx = x + (c.x - x) * 0.9f, mz = z + (c.z - z) * 0.9f; // nearer the wolves: the close camera holds them, the wide one the fire too
+                world = box.Root.TransformPoint(new Vector3(mx, box.SurfaceHeight(mx, mz), mz));
+                return true;
+            }
             if (spec.follow.StartsWith("go:")) // sign-off p9: the middle of every active object whose name holds one of the '|' parts (wolves, ravens)
             {
                 var parts = spec.follow.Substring(3).Split('|');
@@ -285,12 +296,12 @@ namespace AquariumCiv.EditorTools
         static Vector2 Focus(PeopleView pv)
         {
             var want = new Vector2(spec.fx, spec.fz);
-            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "fire" || spec.follow.StartsWith("go:"))
+            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
             {
                 if (ThingFocus(out var w))
                 {
                     want = new Vector2(w.x, w.z);
-                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
+                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
                 else if (followSet) want = followAt; // polish-p9 resume (#441): lost (the knocked wolves gone into the trees): hold, never swing to (fx, fz)
             }
@@ -423,8 +434,17 @@ namespace AquariumCiv.EditorTools
             pv.Tick(1f / spec.fps);
             if (frame == warmFrames && !followMet)
             {
-                if (!FollowFound(pv) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
-                else { followMet = true; followSet = false; Debug.Log($"[AnimLab] follow found: recording from {warmFrames / spec.fps:0.0} s"); }
+                bool found = FollowFound(pv);
+                if (!found && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
+                else
+                {
+                    followMet = true; followSet = false;
+                    // polish-p9 (#443): a follow that never found its thing records a clip with no subject (20 s of village, no wolf): say so,
+                    // and end the clip as an ERROR so animlab.sh does not post it as done
+                    followMissed = !found;
+                    Debug.Log(found ? $"[AnimLab] follow found: recording from {warmFrames / spec.fps:0.0} s"
+                                    : $"[AnimLab] follow NOT found: '{spec.follow}' matched nothing in 30 s");
+                }
             }
             if (frame == warmFrames && followMet && !leadMet)
             {
@@ -456,7 +476,7 @@ namespace AquariumCiv.EditorTools
                 Stop();
                 if (spec.realtime) Debug.Log($"[AnimLab] realtime: {lateFrames} of {frame} frames rendered slower than 1/{spec.fps:0} s");
                 WriteMeta();
-                state = "done";
+                state = followMissed ? $"ERROR: the follow '{spec.follow}' never found its thing (waitFollow gave up after 30 s): no subject in the clip" : "done";
             }
         }
 
