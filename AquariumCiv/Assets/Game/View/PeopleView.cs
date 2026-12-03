@@ -91,6 +91,7 @@ namespace AquariumCiv.View
             public int enterProp = -1;
             /// <summary>B3 tester fixes: the feeder kneels at the fire (signed off 2026-11-14): only the flames' own 0.2 holds her.</summary>
             public bool atFlames;
+            public float sceneKeep; public Vector2 sceneFire; // #441 Pass 5: the white wolf's ring round the fire this frame (0: none)
             public int crowdIndex = -1;
             /// <summary>0..1: how far the tall grass between a stalking hunter and the camera has flattened (GrassHide); eases in and out.</summary>
             public float grassHide;
@@ -842,17 +843,22 @@ namespace AquariumCiv.View
                 // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
                 if (was != target) { d.dbgBy += " fire"; if (!stirring && !hunting && !a.moving && !a.enRoute) target = FreeSpot(target, spot, a.who.Key, true, was); }
             }
-            // polish-p9 Pass 4 (#441): while the white wolf plays, whoever is not in it keeps out of the fire's wider ring (the cook and the feeder too)
-            if (!hidden && !hunting && !tenting && CrowdFireClear != null)
+            // polish-p9 Pass 4/5 (#441): while the white wolf plays, everyone keeps out of the fire's wider ring (LifePlanner.SceneFireKeep: the cast
+            // 0.39 on every walk leg, the rest 0.45, the cook and the feeder too, a kid's game, a seat at the tavern); KeepOutAll holds the doll drawn
+            // to it whatever else pushes it (the crowd's shoves, a slot the way to which is blocked)
+            d.sceneKeep = 0f;
+            bool crowdPushed = false;
+            if (!hidden && !hunting)
             {
-                float wide = CrowdFireClear(now);
+                float wide = planner.SceneFireKeep(a.who, now, out float skx, out float skz);
                 if (wide > 0f)
                 {
-                    var was = target; target = OutOfFire(target, wide);
+                    d.sceneKeep = wide; d.sceneFire = new Vector2(skx, skz);
+                    var was = target; target = OutOfRing(target, d.sceneFire, wide);
                     if (was != target)
                     {
-                        d.dbgBy += " crowd"; d.atFlames = false;
-                        if (!a.moving && !a.enRoute) target = OutOfFire(FreeSpot(target, spot, a.who.Key, true, was), wide);
+                        d.dbgBy += " crowd"; d.atFlames = false; crowdPushed = true;
+                        if (!tenting && !a.moving && !a.enRoute) target = OutOfRing(FreeSpot(target, spot, a.who.Key, true, was), d.sceneFire, wide);
                     }
                 }
             }
@@ -896,7 +902,7 @@ namespace AquariumCiv.View
             else
             {
                 // Into a slot: straight if the way is clear, else by the place's middle (no cutting across a house corner).
-                var goal = a.moving || Clear(d.pos, target) || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
+                var goal = a.moving || crowdPushed /* #441 Pass 5: the ring's spot, not back by the fire */ || Clear(d.pos, target) || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
                 float gap = (goal - d.pos).magnitude;
                 // Tester run 9: most of a town's hard brakes were this, not the crowd. Off a slot a walker ran at twice the walk to reach the plan's point, then dropped to the walk
                 // on reaching it. Now the catching up fades as they near it, and they settle into the walk.
@@ -1412,6 +1418,15 @@ namespace AquariumCiv.View
                 oneSolid[0] = d.atFlames ? new Solid(f.x, f.z, CrowdAvoid.FireRadius) : f;
                 CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y);
             }
+            if (d.sceneKeep > 0f) { oneSolid[0] = new Solid(d.sceneFire.x, d.sceneFire.y, d.sceneKeep); CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y); } // #441 Pass 5: the white wolf's ring, last
+        }
+
+        /// <summary>#441 Pass 5: <paramref name="p"/> moved out to <paramref name="r"/> from <paramref name="c"/> when inside it.</summary>
+        static Vector2 OutOfRing(Vector2 p, Vector2 c, float r)
+        {
+            float x = p.x, z = p.y;
+            LifePlanner.PushOut(ref x, ref z, c.x, c.y, r);
+            return new Vector2(x, z);
         }
 
         /// <summary>B3 tester fixes: a spot within <paramref name="r"/> of a fire's middle, moved out to that ring (the way it lay from the fire;
@@ -2070,8 +2085,6 @@ namespace AquariumCiv.View
         public delegate bool StagedSpotHook(in PersonActivity a, ViewTime now, out float x, out float z, out Vector2? face);
         public delegate void StagedPoseHook(in PersonActivity a, PegDollView view, ref DollPose pose);
         public static StagedSpotHook StagedSpot;
-        /// <summary>polish-p9 Pass 4 (#441): how far from a fire's middle everyone not held by a scene keeps now (0: the usual ring). The white wolf's.</summary>
-        public static System.Func<ViewTime, float> CrowdFireClear;
         /// <summary>S-ritual: a ritual's beat says the move and what is in the hands (View/Moments/StagedMoments.Rituals.cs).</summary>
         public delegate bool StagedLookHook(in PersonActivity a, bool walking, ref DollStyle style, ref PropKind kind, ref PropSlot slot);
         public static StagedLookHook StagedLook;

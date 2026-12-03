@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Eco;
@@ -288,6 +289,42 @@ namespace AquariumCiv.Life.Tests
             for (int i = 0; i < ends.Count; i++)
                 for (int j = i + 1; j < ends.Count; j++)
                     Assert.GreaterOrEqual(Terrain.Dist(ends[i].x, ends[i].z, ends[j].x, ends[j].z), 0.13f, $"{ends[i].key} and {ends[j].key} too close");
+        }
+
+        /// <summary>polish-p9 Pass 5 (live Pass 4: the watchers one dense block above the fire): with a full crowd every two spots are at least
+        /// <see cref="MomentStagePlan.WatchMinGap"/> apart at the howl (the lift's kid beside its grown-up too), the rows bent round the wolf
+        /// (a row's people about as far from it as each other), everyone facing it.</summary>
+        [Test]
+        public void TheWhiteWolfScene_TheWatchersFanOutRoundTheWolf_Spaced()
+        {
+            var cast = new MomentCast();
+            cast.officiant = MomentPerson.Of(1, false, 0.1f, 0.1f, 2f); cast.hasOfficiant = true;
+            for (int i = 0; i < 9; i++) cast.grown.Add(MomentPerson.Of(10 + i, false, -0.4f + 0.1f * i, -0.3f, 2f));
+            for (int i = 0; i < 6; i++) cast.kids.Add(MomentPerson.Of(30 + i, true, -0.3f + 0.1f * i, 0.3f, 2f));
+            var geo = new MomentGeometry { fireX = -0.45f, fireZ = 0.05f, glassX = 0f, glassZ = -1.2f, nx = 0f, nz = -1f, halfX = 3f, halfZ = 1.8f, centreZ = 0f };
+            geo.hasRidge = true; geo.ridgeX = 1.4f; geo.ridgeZ = 1.3f;
+            var plan = MomentStagePlan.Build(MomentKind.WhiteWolf, cast, geo, 4411);
+            Assert.IsNotNull(plan, MomentStagePlan.LastWhyNot);
+            Assert.GreaterOrEqual(plan.members.Count, 14);
+            float tHowl = plan.whiteHowlAt + 0.1f;
+            var at = new List<(int key, float x, float z)>();
+            foreach (var m in plan.members)
+            {
+                MomentStep st = m.steps[0];
+                foreach (var s in m.steps) if (s.t0 <= tHowl && tHowl < s.t1) st = s;
+                at.Add((m.key, st.x1, st.z1));
+                var last = m.steps[m.steps.Count - 1];
+                Assert.IsTrue(last.hasFace); Assert.AreEqual(geo.ridgeX, last.faceX, 1e-4f); Assert.AreEqual(geo.ridgeZ, last.faceZ, 1e-4f);
+            }
+            for (int i = 0; i < at.Count; i++)
+                for (int j = i + 1; j < at.Count; j++)
+                    Assert.GreaterOrEqual(Terrain.Dist(at[i].x, at[i].z, at[j].x, at[j].z), MomentStagePlan.WatchMinGap - 1e-3f, $"{at[i].key} and {at[j].key} at the howl");
+            // the first row (the nearest the fire) is an arc round the wolf: its people all about the same way from it
+            var grownEnds = new List<float>();
+            foreach (var m in plan.members) if (!m.kid && m.key != plan.liftCarrier) { var l = m.steps[m.steps.Count - 1]; grownEnds.Add(Terrain.Dist(l.x1, l.z1, geo.ridgeX, geo.ridgeZ)); }
+            grownEnds.Sort();
+            int same = grownEnds.Count(d => System.Math.Abs(d - grownEnds[grownEnds.Count - 1]) < 0.02f);
+            Assert.GreaterOrEqual(same, 3, "the back row bends round the wolf (a straight row's ends lie farther from it than its middle)");
         }
 
         [Test]
