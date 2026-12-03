@@ -5,6 +5,7 @@ using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
 using NUnit.Framework;
 using UnityEngine;
+using Terrain = AquariumCiv.Sim.Settle.Terrain; // not UnityEngine.Terrain
 
 namespace AquariumCiv.Tests
 {
@@ -337,7 +338,7 @@ namespace AquariumCiv.Tests
                 {
                     var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
                     var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-                    var st = sim.Settlement; long town = -1; int pop0 = -1;
+                    var st = sim.Settlement; long town = -1;
                     for (int m = 0; m < 130 * 12; m++)
                     {
                         Month(sim);
