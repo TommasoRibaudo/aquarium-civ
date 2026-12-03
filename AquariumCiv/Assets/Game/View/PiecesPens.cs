@@ -15,13 +15,16 @@ namespace AquariumCiv.View
         /// opening (an angle each side of local -z).</summary>
         public const float PenR = 0.2f, PenStakeH = 0.12f, PenGateHalf = 16f;
         public const int PenStakes = 16;
+        /// <summary>A duck pen piece's variant from this one up carries the woven spans' mask (variant - this): 0 finished, 1 stakes only.</summary>
+        public const int PenMaskVariant = 4;
         /// <summary>The straw nest inside the ring beside the gate (local; 35 deg off the gate, 0.13 in): the keeper reaches over the fence to it.</summary>
         public static readonly Vector3 PenNestAt = new(0.075f, 0f, -0.106f);
 
         /// <summary>B18.a: a ring of stakes with branches woven between them, a gate of two taller stakes at the front, its woven leaf swung
         /// open against the outside, and a straw nest inside beside the gate (the keeper reaches over the fence to it). <paramref name="woven"/> (0..1) draws the weave up to that share
-        /// of the spans (the build scene's progress; 1 = finished).</summary>
-        public static void DuckPen(MeshBuilder mb, Ground ground, float w, float d, int seed, float woven = 1f)
+        /// of the spans (the build scene's progress; 1 = finished). <paramref name="wovenMask"/> (0 or more) instead names the spans woven
+        /// (bit i = span i): the build scene weaves several stretches of the ring at once (sign-off 2026-12-03: the weave shows as it is done).</summary>
+        public static void DuckPen(MeshBuilder mb, Ground ground, float w, float d, int seed, float woven = 1f, int wovenMask = -1)
         {
             var spans = PenSpans();
             int weaveN = Mathf.RoundToInt(Mathf.Clamp01(woven) * spans.Length);
@@ -29,7 +32,8 @@ namespace AquariumCiv.View
             {
                 var (a0, a1) = spans[i];
                 PenStake(mb, ground, PenPoint(a0), seed, i, false);
-                if (i < weaveN) PenWeave(mb, ground, PenPoint(a0), PenPoint(a1), seed, i);
+                bool on = wovenMask >= 0 ? (wovenMask & (1 << i)) != 0 : i < weaveN;
+                if (on) PenWeave(mb, ground, PenPoint(a0), PenPoint(a1), seed, i);
             }
             PenStake(mb, ground, PenPoint(spans[spans.Length - 1].a1), seed, spans.Length, false);
             PenGate(mb, ground, seed);

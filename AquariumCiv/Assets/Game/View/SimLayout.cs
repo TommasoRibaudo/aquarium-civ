@@ -238,6 +238,11 @@ namespace AquariumCiv.View
         /// <summary>#656/#677: the camp fire's stage the box draws (NewStartView holds the grass fire while the first logs are carried
         /// home, then lets the log fire in); null = the sim's <see cref="SimCore.FireStage"/>.</summary>
         public static Func<SimCore, CampFireStage> FireStageShown;
+        /// <summary>#431 sign-off 2026-12-03: the duck pen's spans woven so far while its build scene plays (a bit mask, Pieces.PenSpans'
+        /// order; 0 = the stakes only). CampLife.Pens sets it and refreshes the box; cleared when the scene ends.</summary>
+        public static int PenWovenShown;
+        /// <summary>#431 sign-off 2026-12-03: the fish pond's dig scene has closed the cut: the water is in (CampLife.Pens).</summary>
+        public static bool PondWaterShown;
         /// <summary>#656/#677: <see cref="PieceData.variant"/> of a camp fire of dry grass and twigs (0 = the log fire).</summary>
         public const int GrassFireVariant = 1;
 
@@ -386,11 +391,12 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
-                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene has played (CampLife.Pens), then the weave
-                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0 : 1;
+                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene weaves them (CampLife.Pens: span by span), then the whole weave
+                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0
+                            : PenWovenShown > 0 ? Pieces.PenMaskVariant + PenWovenShown : 1;
                         break;
-                    case LotKind.FishPond: // #431 (B18.b): the hole only until the dig's scene has played, then the water and the stones
-                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : 1;
+                    case LotKind.FishPond: // #431 (B18.b): the hole until the cut is closed (the water in: CampLife.Pens), then the rim's last stones
+                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : PondWaterShown ? 2 : 1;
                         break;
                     case LotKind.Weir: // #432 (B19): the stakes in a bundle on the bank until the build scene has played, then the fence
                     {
