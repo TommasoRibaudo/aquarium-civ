@@ -1234,6 +1234,9 @@ namespace AquariumCiv.Sim.Settle
 
         Lot PickHome(Notable head)
         {
+            // #861 step 2b: a child raised in a terrace house on a square stays in it when grown (the little house is the family's home)
+            if (head.parentId >= 0 && S.notables.Find(q => q.id == head.parentId) is Notable par && par.alive && par != head
+                && KeptHome(HouseholdHead(par).id) is Lot ph && ph.kind == LotKind.Terrace) return ph;
             var list = HomesOf(head.family);
             if (list.Count == 0) return null;
             return list[(int)(Terrain.Hash3(Seed, head.id, 77) * list.Count) % list.Count];

@@ -160,7 +160,7 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>
         /// The household that moves: its head is a grown-up (<see cref="SimCore.AdultAge"/>) who heads a household of its own, the head or
-        /// the partner at most <see cref="YoungMaxAge"/>, living in a home that is not a terrace house with at least <paramref name="crowdedAt"/>
+        /// the partner at most <see cref="YoungMaxAge"/>, living in a home (a terrace house too: its children grow up) with at least <paramref name="crowdedAt"/>
         /// named people, at least two of them staying behind. A household whose parent (the head's or the partner's, heading a household of
         /// their own) lives there first (it is their parents' house; otherwise it is the family house siblings share after the parents),
         /// then a couple, then the younger; ties by a hash. <paramref name="parent"/> is that parent, or null. False when there is none.
@@ -181,7 +181,7 @@ namespace AquariumCiv.Sim.Settle
             {
                 if (!n.alive || n.age < SimCore.AdultAge || HouseholdHead(n) != n) continue;
                 var home = HomeOf(n);
-                if (home == null || IsTerrace(home) || !res.TryGetValue(home.id, out int under) || under < crowdedAt) continue;
+                if (home == null || !res.TryGetValue(home.id, out int under) || under < crowdedAt) continue;
                 if (under - (members.TryGetValue(n.id, out int mine) ? mine : 1) < 2) continue;
                 var p = n.partnerId >= 0 ? S.notables.Find(q => q.id == n.partnerId && q.alive) : null;
                 if (n.age > YoungMaxAge && (p == null || p.age > YoungMaxAge)) continue;
