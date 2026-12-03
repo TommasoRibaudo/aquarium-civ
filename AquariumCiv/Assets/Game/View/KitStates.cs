@@ -54,7 +54,7 @@ namespace AquariumCiv.View
                     return sim.CanPlantTree ? "the Keeper's seed waits, the jars shut" : "an earned seed waits (the Keeper's tree stands)";
                 case Waits:
                     OneGroup(sim);
-                    return "the rabbits' jar opened: the toast, Kit · and its pulse";
+                    return "the rabbits' jar opened: the toast, the Kit's dot and its pulse";
                 case OneReady:
                     OneGroup(sim);
                     hud.Open(GameHud.Kit);

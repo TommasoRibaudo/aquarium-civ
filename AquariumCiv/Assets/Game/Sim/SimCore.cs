@@ -364,6 +364,9 @@ namespace AquariumCiv.Sim
             return bp < bq ? p.family : bq < bp ? q.family : (p.id < q.id ? p.family : q.family);
         }
 
+        /// <summary>p9-ui-polish: what the people's place is called now (tribe, camp, village, town), for the HUD's words.</summary>
+        public string PlaceNoun => EraNoun(State.era);
+
         string EraNoun(Era era) => era switch { Era.Camp => BeforeCamp ? "tribe" : "camp", // P8 (#285): before the camp gate the group is the tribe
              Era.Village => "village", _ => "town" };
 

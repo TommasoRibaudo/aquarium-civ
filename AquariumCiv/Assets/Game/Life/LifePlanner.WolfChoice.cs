@@ -150,16 +150,19 @@ namespace AquariumCiv.Life
         }
 
         /// <summary>Up to <paramref name="n"/> grown-ups for the hunters' side: the hunters first (nearest the place), then any grown-up, free to
-        /// come over, never the elder (the other side's).</summary>
+        /// come over, never the elder (the other side's). p9-ui-polish (tester p9, C_446_pen_choice): asked at night everyone is asleep and the
+        /// side stood empty (no ring, no tag, one answer on screen); then the nearest sleepers get up for it, as the other side's elder does.</summary>
         List<Person> WolfHunters(Place to, ViewTime at, HashSet<int> used, int n, Person elder)
         {
             var list = new List<Person>();
-            for (int pass = 0; pass < 2 && list.Count < n; pass++)
+            for (int pass = 0; pass < 3 && list.Count < n; pass++)
             {
+                if (pass == 2 && list.Count > 0) break; // the sleepers only when nobody awake came
                 var pool = new List<(float l, Person p)>();
                 foreach (var q in people)
                 {
-                    if (!q.Grown || used.Contains(q.key) || list.Contains(q) || (elder != null && q.key == elder.key) || !FreeToReact(q, at)) continue;
+                    if (!q.Grown || used.Contains(q.key) || list.Contains(q) || (elder != null && q.key == elder.key)) continue;
+                    if (pass < 2 ? !FreeToReact(q, at) : q.stage == LifeStage.Baby) continue;
                     if (pass == 0 && q.job != JobType.Hunter) continue;
                     pool.Add((WalkLen(StopPlace(q, at.hour), to), q));
                 }
