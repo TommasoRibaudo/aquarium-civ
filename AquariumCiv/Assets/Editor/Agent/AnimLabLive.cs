@@ -202,6 +202,26 @@ namespace AquariumCiv.EditorTools
                 world = box.Root.TransformPoint(new Vector3(e.x, box.SurfaceHeight(e.x, e.y), e.y));
                 return true;
             }
+            if (spec.follow == "fire") // sign-off p9: the camp's fire (the howl, the eyes)
+            {
+                var pvf = PeopleView.Find();
+                if (pvf == null || pvf.Planner == null || !pvf.Planner.FirePoint(out float x, out float z)) return false;
+                world = box.Root.TransformPoint(new Vector3(x, box.SurfaceHeight(x, z), z));
+                return true;
+            }
+            if (spec.follow.StartsWith("go:")) // sign-off p9: the middle of every active object whose name holds one of the '|' parts (wolves, ravens)
+            {
+                var parts = spec.follow.Substring(3).Split('|');
+                var sum = Vector3.zero; int n = 0;
+                foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                {
+                    if (!t.gameObject.activeInHierarchy) continue;
+                    foreach (var part in parts) if (part.Length > 0 && t.name.StartsWith(part)) { sum += t.position; n++; break; }
+                }
+                if (n == 0) return false;
+                world = sum / n;
+                return true;
+            }
             var fv = FishView.Instance;
             if (fv == null || fv.School == null || fv.School.fish.Count == 0) return false;
             if (spec.follow == "fish")
@@ -225,12 +245,12 @@ namespace AquariumCiv.EditorTools
         static Vector2 Focus(PeopleView pv)
         {
             var want = new Vector2(spec.fx, spec.fz);
-            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp")
+            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "fire" || spec.follow.StartsWith("go:"))
             {
                 if (ThingFocus(out var w))
                 {
                     want = new Vector2(w.x, w.z);
-                    followY = spec.follow is "fish" or "fishgrab" or "camp" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
+                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
             }
             else if (!string.IsNullOrEmpty(spec.follow))
@@ -238,10 +258,10 @@ namespace AquariumCiv.EditorTools
                 var pts = new List<Vector3>();
                 foreach (var a in pv.Activities)
                 {
-                    bool pick = spec.follow == "hunt" ? a.hunt != HuntPhase.None : spec.follow == "play" ? a.kind == ActivityKind.Play : false;
+                    bool pick = spec.follow == "hunt" ? a.hunt != HuntPhase.None : spec.follow == "play" ? a.kind == ActivityKind.Play : spec.follow == "spear" && SpearFishingView.Wading(a.who.Key);
                     if (pick && pv.TryGetDollFeet(a.who, out var w)) pts.Add(w);
                 }
-                if (pts.Count == 0 && spec.follow != "hunt" && spec.follow != "play")
+                if (pts.Count == 0 && spec.follow != "hunt" && spec.follow != "play" && spec.follow != "spear")
                     foreach (var v in Resources.FindObjectsOfTypeAll<PegDollView>())
                         if (v.gameObject.activeInHierarchy && v.name.Contains(spec.follow)) { pts.Add(v.transform.position); break; }
                 if (pts.Count > 0)

@@ -1,0 +1,39 @@
+{
+ "name": "p9-432-weir-lift",
+ "notes": "B19: the weir built across the canal mouth, then the morning lift (two lift the trap).",
+ "animlab": {
+  "issue": 432
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(8.0f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the camp\";",
+   "return \"waiting for the camp\";",
+   "return AquariumCiv.View.CampCheats.WeirBuild();",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return \"waiting for the weir build\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(8.0f);",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.WeirLift());"
+  ],
+  "warm": 0.5,
+  "seconds": 14,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 36,
+  "lead": 1.0
+ }
+}

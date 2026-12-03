@@ -59,6 +59,8 @@ namespace AquariumCiv.View
         public int HidesShown { get; private set; }
         public bool FrameShown => frame != null && frame.activeSelf;
         public int RaisingsActive => active.Count;
+        /// <summary>Tests: the buildings whose tent is rising now.</summary>
+        public IEnumerable<int> ActiveRaisingIds => active.Keys;
         public int RaisingsStarted { get; private set; }
         public int MomentsPlayed { get; private set; }
         public int Leans { get; private set; }

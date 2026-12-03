@@ -1,0 +1,40 @@
+{
+ "name": "p9-446-pen-wolves",
+ "notes": "B26: the wolves at the duck pen at night: squawks, torches, the thorn fence.",
+ "animlab": {
+  "issue": 446
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(20.0f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; var r = sim.DebugDuckPenNow(); AquariumCiv.View.PeopleView.Find()?.Planner?.Invalidate(); return r;",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(20.0f);",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.PenWolvesNow());"
+  ],
+  "warm": 0.5,
+  "seconds": 16,
+  "fps": 30,
+  "follow": "camp",
+  "span": 2.0,
+  "closeSpan": 1.0,
+  "yaw": 28,
+  "pitch": 36,
+  "lead": 1.0
+ }
+}

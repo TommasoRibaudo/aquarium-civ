@@ -1,0 +1,31 @@
+{
+ "name": "p9-861-bench-sit",
+ "notes": "#861: old ones sit on the church square bench, as after the service.",
+ "animlab": {
+  "issue": 861
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(13.0f, true, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.ChurchSquareNow();",
+   "return \"waiting for the square\";",
+   "return \"waiting for the square\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(13.0f);",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.ChurchBenchSitNow());"
+  ],
+  "warm": 0.5,
+  "seconds": 12,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.4,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 42,
+  "lead": 1.0
+ }
+}

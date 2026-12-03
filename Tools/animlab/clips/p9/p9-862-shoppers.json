@@ -1,0 +1,31 @@
+{
+ "name": "p9-862-shoppers",
+ "notes": "B84.b-c: shoppers browse the plaza's stalls and buy.",
+ "animlab": {
+  "issue": 862
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(10.0f, true, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "AquariumCiv.View.CampLife.LabYaw = 28f; return AquariumCiv.View.CampCheats.PlazaNow();",
+   "return \"waiting for the plaza\";",
+   "return \"waiting for the plaza\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(10.0f);",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.ShoppersNow());"
+  ],
+  "warm": 0.5,
+  "seconds": 14,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 42,
+  "lead": 1.0
+ }
+}

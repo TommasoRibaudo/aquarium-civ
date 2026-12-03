@@ -245,9 +245,10 @@ namespace AquariumCiv.View.PlayTests
             bool wave = src.waveOnEraChange;
             src.waveOnEraChange = false;
             var sim = GameClock.Instance.Sim;
-            for (int guard = 0; guard < 60 && sim.State.era < era; guard++) { SimLayoutSource.DebugSkipYears(10f); yield return null; }
+            // year by year like GrowTown (an Explicit media class: no long literal skips, PlayTestRulesTests.LongSkipsOfGameTimeDontGrow)
+            for (int y = 0; y < 600 && sim.State.era < era; y++) { SimLayoutSource.Skip(sim, 1f, true); if (y % 10 == 9) yield return null; }
             while (sim.State.era < era && sim.ForceNextEra()) { }
-            SimLayoutSource.DebugSkipYears(6f);
+            for (int y = 0; y < 6; y++) SimLayoutSource.Skip(sim, 1f, true);
             sim.CleanAll();
             src.GetComponent<BoxView>().Refresh();
             yield return null;

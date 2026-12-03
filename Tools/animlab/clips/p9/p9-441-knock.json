@@ -1,0 +1,37 @@
+{
+ "name": "p9-441-knock",
+ "notes": "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts.",
+ "animlab": {
+  "issue": 441
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "var wv = AquariumCiv.View.WolfView.Instance; var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); wv.LocalPositions(at); if (at.Count == 0) return \"no wolf drawn\"; var t = at[0] + new UnityEngine.Vector3(0.3f, 0f, 0.2f); AquariumCiv.View.CampCheats.Later(2.0f, () => \"knock \" + wv.KnockAtGround(t.x, t.z, t.x, AquariumCiv.Sim.Settle.Terrain.ZMin)); return \"knock in 2 s at \" + t;"
+  ],
+  "warm": 0.5,
+  "seconds": 8,
+  "fps": 30,
+  "follow": "go:Wolf |Pup |Grey wolf",
+  "span": 1.8,
+  "closeSpan": 0.9,
+  "yaw": 28,
+  "pitch": 36
+ }
+}
