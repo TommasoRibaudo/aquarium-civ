@@ -320,5 +320,65 @@ namespace AquariumCiv.View.PlayTests
             yield return Aim(green, 28f, 38f, 0.25f);
             yield return Shot($"{Out}village-ring-winter");
         }
+
+        // ------------------------------------------------------------------ #861 step 2 before/after (buildings line the squares)
+        // The same methods on vs/polish-p9 (before) and vs/861-step2-frontage (after): the side is read from the build (SquareFrontage is
+        // the step 2 class). Two times per seed in the game box: about 20 years into the town, and the full growth (GrowTown's stop, year
+        // ~130 in the 20-slot box). Views: the game's camera, close and closer on the squares (between the church square and the plaza,
+        // or the church square alone when there is no plaza: seed 4242), far. Shots: GameDev-media/861-step2/<seed>-<year>-<view>-<side>.png.
+        static string Step2Side()
+        {
+            foreach (var a in System.AppDomain.CurrentDomain.GetAssemblies())
+                if (a.GetType("AquariumCiv.Sim.Settle.SquareFrontage") != null) return "after";
+            return "before";
+        }
+
+        static IEnumerator GrowTo(float year)
+        {
+            var sim = Sim;
+            for (int i = 0; i < 200 && sim.State.Year < year; i++)
+            {
+                SimLayoutSource.Skip(sim, 1f, true);
+                if (i % 10 == 9) yield return null;
+            }
+            Debug.Log($"[step2-861] grew to year {sim.State.Year:0.0}, {sim.State.era}, pop {sim.State.population}, lots {sim.Settlement.Lots.Count}");
+            yield return Frames(6);
+        }
+
+        IEnumerator Step2Views(int seed)
+        {
+            var s = Sim; var st = s.Settlement;
+            string tag = $"{Media}861-step2/{seed}-{Mathf.RoundToInt(s.State.Year)}-";
+            string side = "-" + Step2Side();
+            Debug.Log($"[step2-861] seed {seed} {side}: year {s.State.Year:0.0}, {s.State.era}, pop {s.State.population}, lots {st.Lots.Count}, church square {st.ChurchSquare() != null}, plaza {st.Plaza() != null}");
+            var rig = Rig;
+            Vector3 home = rig.target; float homeZoom = rig.zoom;
+            yield return Aim(null, 28f, 34f, homeZoom);
+            yield return Shot(tag + "game" + side);
+            yield return Aim(Centre(), 28f, 40f, 0.32f);
+            yield return Shot(tag + "close" + side);
+            yield return Aim(Centre(), -20f, 34f, 0.18f);
+            yield return Shot(tag + "closer" + side);
+            rig.target = home;
+            yield return Aim(null, 28f, 34f, CameraReach.MaxZoom);
+            yield return Shot(tag + "far" + side);
+        }
+
+        IEnumerator Step2(int seed, float townYear)
+        {
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            yield return OpenBox($"step2-861-y{townYear:0}", seed, () => GrowTo(townYear));
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Step2Views(seed);
+            yield return Town(seed);
+            yield return Step2Views(seed);
+        }
+
+        [UnityTest] public IEnumerator Step2Seed7() { yield return Step2(7, 50f); }
+        [UnityTest] public IEnumerator Step2Seed4242() { yield return Step2(4242, 61f); }
     }
 }
