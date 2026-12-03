@@ -73,6 +73,7 @@ namespace AquariumCiv.EditorTools
         static readonly Dictionary<(int, int), Texture2D> readbacks = new Dictionary<(int, int), Texture2D>();
         static Vector2 followAt;
         static bool followSet;
+        static string goSeen = "";
         static int ecologyWas = -1;
 
         // ------------------------------------------------------------------ session
@@ -159,7 +160,7 @@ namespace AquariumCiv.EditorTools
             lateFrames = 0;
             cutListFrame = -999;
             recFrames = Mathf.RoundToInt(s.seconds * s.fps) + 1;
-            followSet = false; followY = float.NaN;
+            followSet = false; followY = float.NaN; goSeen = "";
             pv.HandDriven = true;
             Time.captureDeltaTime = 1f / s.fps;
             if (cam == null)
@@ -234,12 +235,16 @@ namespace AquariumCiv.EditorTools
             {
                 var parts = spec.follow.Substring(3).Split('|');
                 var sum = Vector3.zero; int n = 0;
+                var names = new System.Text.StringBuilder();
                 // Resources.FindObjectsOfTypeAll: FindObjectsByType skips HideFlags.DontSave objects, and the wolves' holders are DontSave
                 foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
                 {
                     if (!t.gameObject.activeInHierarchy || !t.gameObject.scene.IsValid()) continue;
-                    foreach (var part in parts) if (part.Length > 0 && t.name.StartsWith(part)) { sum += t.position; n++; break; }
+                    foreach (var part in parts) if (part.Length > 0 && t.name.StartsWith(part)) { sum += t.position; n++; names.Append(t.name).Append(' '); break; }
                 }
+                // polish-p9 resume (#441): say when the follow's matches change (what the camera aims at, and when it loses them)
+                string seen = n + ": " + names;
+                if (seen != goSeen) { goSeen = seen; Debug.Log($"[AnimLab] go: follow frame {frame}: {seen}"); }
                 if (n == 0) return false;
                 world = sum / n;
                 return true;
@@ -287,6 +292,7 @@ namespace AquariumCiv.EditorTools
                     want = new Vector2(w.x, w.z);
                     followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
+                else if (followSet) want = followAt; // polish-p9 resume (#441): lost (the knocked wolves gone into the trees): hold, never swing to (fx, fz)
             }
             else if (!string.IsNullOrEmpty(spec.follow))
             {
@@ -306,6 +312,7 @@ namespace AquariumCiv.EditorTools
                     c /= pts.Count;
                     want = new Vector2(c.x, c.z);
                 }
+                else if (followSet) want = followAt; // polish-p9 resume: a lost doll holds the camera where it was
             }
             followAt = followSet ? Vector2.Lerp(followAt, want, 0.08f) : want;
             followSet = true;

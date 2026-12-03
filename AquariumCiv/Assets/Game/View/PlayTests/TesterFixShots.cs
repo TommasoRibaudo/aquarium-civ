@@ -41,11 +41,11 @@ namespace AquariumCiv.View.PlayTests
             ShowMeDirector.BubblesOn = true;
         }
 
-        IEnumerator Open()
+        IEnumerator Open(int seed = 4242)
         {
             UseLivingLand(true);
             GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(1080, 1920, seed: 4242);
+            yield return OpenSlice(1080, 1920, seed: seed);
             GameUiPanel.AcceptInputUnfocused(true);
         }
 
@@ -108,9 +108,13 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator B_MarketAt11()
         {
-            yield return Open();
+            yield return Open(7); // seed 7 has room for the plaza beside the market hall (the p9-862 clip's)
             Log(CampCheats.StageVillage(11f, true, 4, false));
             yield return Beat(3f);
+            Log(CampCheats.PlazaNow());
+            yield return Beat(2f);
+            PeopleView.DebugSetHour(11f);
+            yield return Beat(2f);
             var plaza = Sim.Settlement.Plaza();
             Assert.IsNotNull(plaza, "a town plaza");
             Log(CampCheats.ShoppersNow());
@@ -197,6 +201,7 @@ namespace AquariumCiv.View.PlayTests
         public IEnumerator E_PenChoiceAtNight()
         {
             yield return Open();
+            GameClock.Instance.config.dilemmas = true; // the choices are on in a build, off in the Editor by default (not saved here)
             Log(CampCheats.StageCamp(10f, 2, false));
             Log(EcoDebug.Table(0.3f));
             yield return Beat(2f);
@@ -206,9 +211,18 @@ namespace AquariumCiv.View.PlayTests
             yield return Beat(4f);
             Log(CampCheats.PenWolvesStatus());
             PeopleView.DebugSetHour(1.5f);
-            yield return Beat(1f);
-            var d = Sim.DebugRaiseLifeChoice(LifeChoices.Pen);
-            Log("ask pen: " + (d != null));
+            // the ask waits for the circling night to have played (the tester's run asked at 1.6 h, three game hours on)
+            Dilemma d = null;
+            float tries = 0f;
+            yield return Until(() =>
+            {
+                tries += Time.unscaledDeltaTime;
+                if (tries < 0.5f) return false;
+                tries = 0f;
+                d = Sim.DebugRaiseLifeChoice(LifeChoices.Pen);
+                return d != null;
+            }, 150f, "the pen choice can be asked");
+            Log($"ask pen: {d != null} at {PeopleView.Find().ViewHour:0.0} h");
             Assert.IsNotNull(d, "the pen choice is open");
             yield return Beat(4f);
             var pen = Sim.Settlement.DuckPen();

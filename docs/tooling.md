@@ -1223,3 +1223,22 @@ Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dr
   camera swings from the den to the fire at the knock. Unsolved: debug the `go:` focus at that moment next.
 - `WolfNightPlayTests.TheKnock_*` would pass even if knocked wolves vanished at once (it only waits for `Shown <= far`); it now waits for
   `WolfView.KnockStepMax` (the step out of the trees) before the alert shot.
+
+### 2026-12-03: polish-p9 resume: a restart mid-batch, plaza walk tests, choice shots, the knock camera
+- **A machine restart killed the Editor mid-batch.** `run-tests.sh` reported the stall, but `AquariumCiv/Temp/agent/test-runs/summary.txt`
+  went with it (Unity wipes `Temp/` on the next open). Copy a summary you still need out of `Temp/` before restarting; after a restart,
+  reopen the Editor, re-take the health gate and rerun only the classes whose results were lost.
+- The sim walk grid marks a cell blocked when its **centre** is on a stall. On a yawed plaza the counters' cell-centre mask sealed the lanes
+  and the front (seed 7: one plaza cell crossed). `Settlement.OnAStall` now tests with `-TownStalls.WalkInset` (0.02): five route cells.
+- `PeopleView` keep-off (`footKeep`) for **walking** dolls made walkers brake around each other (9 brakes per walker-minute in
+  `CrowdsEaseAroundEachOtherInTheTown`). Walkers stay on the path net; keep-off is for standers only.
+- Small plazas (under ~0.65 wide): the old `0.6 * hw` test called side counters "back" ones and a side counter stood past the plaza's front,
+  on the green. `TownStalls.IsSide(w, x)` is the one test now (sim, view facing, tests), and the side row's z is clamped inside the plaza.
+- Two market scenes could pick the same counter front (StallBuy + StallBrowse on one spot: "no two dolls on the same spot" in `ADay`).
+  `CampLife.StallFree` checks `ThingBusy` and the browsing list.
+- Seed 4242 has no plaza ("no room beside the market hall"): plaza shots use seed 7 and `PlazaNow` after `StageVillage(town)`.
+- **Choice shots: `Config.dilemmas` is off in the Editor**, so `DebugRaiseLifeChoice` returns null. Set
+  `GameClock.Instance.config.dilemmas = true` in the shot, then poll with `Until`.
+- **#441 knock camera, solved:** the `go:` follow lost its wolves as they slipped behind the den trunk, and `AnimLabLive.Focus` then eased
+  to (0,0), the camp, which looked like "the camera swings to the fire". A lost follow now holds its last spot. `go:` also logs
+  `[AnimLab] go: follow frame N: count: names` whenever the matches change: grep Editor.log for it when a follow drifts.
