@@ -201,20 +201,25 @@ namespace AquariumCiv.View
             }
 
             // raisings waiting for their lot (one at a time: a second waits for the first to stand)
+            bool firstUnderWay = false;
+            foreach (var a in active.Values) if (a.first) { firstUnderWay = true; break; }
             for (int i = 0; i < pending.Count; i++)
             {
                 var p = pending[i];
                 if (!p.placed) { p.placed = true; sim.Settlement?.PlacePending(); } // the lot comes now, not at the month's end (as the shaping show does)
-                if (active.Count > 0) continue; // one tent at a time
+                // one tent at a time, but the camp's first tent (the moment, with its line) never waits behind another raising (clipfix4: the
+                // founders' tent going up after the set-down held it, and the moment's line was never said): it goes up beside it, with other
+                // builders (LifePlanner.ChooseBuilders takes nobody already raising a tent)
+                if (active.Count > 0 && !(p.first && !firstUnderWay)) continue;
                 if (planner.BeginTentRaising(p.id, now, p.first, out var plan))
                 {
                     pending.RemoveAt(i--);
                     active[p.id] = plan; shownStep[p.id] = 0;
                     RaisingsStarted++;
-                    if (p.first) Lean(sim, plan);
+                    if (p.first) { Lean(sim, plan); firstUnderWay = true; }
                     refresh = true;
                 }
-                else if ((p.waited += dt) > GiveUpSeconds)
+                else if (active.Count == 0 && (p.waited += dt) > GiveUpSeconds) // the first tent with nobody free beside a raising waits for it, as any other
                 {
                     pending.RemoveAt(i--); GaveUp++; refresh = true; // nobody to raise it: it just stands
                 }

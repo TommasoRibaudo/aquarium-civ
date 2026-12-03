@@ -53,6 +53,9 @@ namespace AquariumCiv.Life
             if (EggActivityAt(p, t, out var egg) && PrayerPos(egg, out x, out z)) return true; // #574: out along the route to the real shore, back to the pile (their base day does not move them)
             if (PenActivityAt(p, t, out var penDuty) && PrayerPos(penDuty, out x, out z)) return true; // #431: to the pen and the fish pond, the herding
             if (NestActivityAt(p, t, out var nest) && PrayerPos(nest, out x, out z)) return true; // #709: out along the route to the nest's bush, back to the pile
+            // #429 clipfix4: the cheat's fisher (line or spear) is at the pond, as a planned fisher is, not where their own day had them (the
+            // view's fallback when the way to the stand is blocked walked the cheat's spearer back to the fire, never into the water)
+            if (debugFishers.Count > 0 && DebugFishAt(p, t, out var debugFish) && PrayerPos(debugFish, out x, out z)) return true;
             if (PrayerActivityAt(p, t, out var pray) && PrayerPos(pray, out x, out z)) return true; // fb4 #566: on a visit to the feather pole
             return PlanPos(p, t.hour, out x, out z);
         }

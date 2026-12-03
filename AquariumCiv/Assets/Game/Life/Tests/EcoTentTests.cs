@@ -159,6 +159,25 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        /// <summary>clipfix4 (Tester1Fix's first tent had no line): the camp's first tent may go up while another raising is under way (the
+        /// founders' tent after the set-down); CampView lets it, so the moment and its line are not lost. The two crews never share anyone.</summary>
+        [Test]
+        public void TheFirstTentGoesUpBesideAnotherRaising_NobodyInBoth()
+        {
+            var sim = Eco();
+            var planner = LifePlanner.Wired(sim);
+            var tent = sim.DebugCampMoment();
+            planner.Invalidate();
+            var other = sim.State.buildings.FirstOrDefault(b => b.type == BuildingType.Hut && b.id != tent.id && b.lotId != 0);
+            Assert.IsNotNull(other, "the founders' tent");
+            var now = new ViewTime(3, 10f);
+            Assert.IsTrue(planner.BeginTentRaising(other.id, now, false, out var under));
+            Assert.IsTrue(planner.BeginTentRaising(tent.id, now, true, out var first), "the first tent goes up beside the raising under way");
+            Assert.IsTrue(first.workers.Any(w => !w.isKid), "a grown-up says its line");
+            var busy = under.workers.Select(w => w.who).ToList();
+            foreach (var w in first.workers) CollectionAssert.DoesNotContain(busy, w.who, $"{w.who} raises both tents at once");
+        }
+
         [Test]
         public void TheSceneIsSane()
         {
