@@ -784,12 +784,14 @@ namespace AquariumCiv.View
             bool fishing = (a.kind == ActivityKind.Fish || a.kind == ActivityKind.Gather && a.prop == Prop.Basket /* #574: the egg pick at the reeds */) && !a.moving && !a.enRoute && !hidden && !hunting && !tenting && !playing && a.place.kind == PlaceKind.Pond;
             if (fishing && a.kind == ActivityKind.Fish && IceStand(plannerSim, a.slot, out var onIce, out var hole, FishBeats.LineReach * (v != null ? v.scale : 1f) * dollZoomScale)) { target = onIce; face = hole; } // #618: through a hole in the ice, the rod's tip over it
             else if (fishing) target = DrawStand(land, plannerSim, PlaceKind.Pond, spot, target, a.slot, out face);
+            Vector2? wadeFrom = null; // #429: the spearer's bank stand: the wade into the water starts from there
             if (fishing && a.kind == ActivityKind.Fish && a.prop == LifeProp.Spear && face.HasValue && !(IceView.Instance != null && IceView.Instance.OnIce(target))) // #429 (B16.b): knee-deep in the shallows
             {
                 // polish-p9 Pass 4 (#429): from the spearing stand (the main pond, the shallows really wet, 0.6 u off the fire), never the nearest
                 // wet cell to the pond place (a stray one by the fire: the spearer "waded" on dry sand 0.27 u from it); none, and it stays on the bank
                 if (planner.SpearSpot(a.slot, out float spx, out float spz, out float sfx, out float sfz))
                 {
+                    wadeFrom = new Vector2(spx, spz);
                     target = SpearFishingView.WadeStand(new Vector2(spx, spz), new Vector2(sfx, sfz), (v != null ? v.scale : 1f) * dollZoomScale, out var wadeFace);
                     face = wadeFace;
                 }
@@ -902,7 +904,9 @@ namespace AquariumCiv.View
             else
             {
                 // Into a slot: straight if the way is clear, else by the place's middle (no cutting across a house corner).
-                var goal = a.moving || crowdPushed /* #441 Pass 5: the ring's spot, not back by the fire */ || Clear(d.pos, target) || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
+                var goal = a.moving || crowdPushed /* #441 Pass 5: the ring's spot, not back by the fire */ || Clear(d.pos, target)
+                    || wadeFrom.HasValue && Clear(d.pos, wadeFrom.Value) /* #429 clipfix4: the water is never "clear" to walk into: the way to the bank stand is */
+                    || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
                 float gap = (goal - d.pos).magnitude;
                 // Tester run 9: most of a town's hard brakes were this, not the crowd. Off a slot a walker ran at twice the walk to reach the plan's point, then dropped to the walk
                 // on reaching it. Now the catching up fades as they near it, and they settle into the walk.

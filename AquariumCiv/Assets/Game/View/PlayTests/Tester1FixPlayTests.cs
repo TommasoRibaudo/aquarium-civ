@@ -171,7 +171,6 @@ namespace AquariumCiv.View.PlayTests
 
         /// <summary>#294: the camp gate opens at 20 h; the first tent still rises and its builder says the line.</summary>
         [UnityTest, Timeout(900000)]
-        [Explicit("fails on polish-p9 every run: the rising is seen (fixed: it read the last building, not the rising tent), but CampView.SayFirst says no line (cv.LastLine null); open, see the polish-p9 sign-off report (#888)")]
         public IEnumerator Camp_GateAtNight_FirstTentStillRisesWithItsLine()
         {
             bool prefWas = GameClock.EcologyPref;

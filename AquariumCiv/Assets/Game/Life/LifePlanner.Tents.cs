@@ -163,10 +163,10 @@ namespace AquariumCiv.Life
         {
             var list = new List<Person>();
             if (b.builderId > 0)
-                foreach (var p in people) if (p.n != null && p.n.id == b.builderId && p.Adult && !InHunt(p, now) && !InBed(p, now)) { list.Add(p); break; }
+                foreach (var p in people) if (p.n != null && p.n.id == b.builderId && p.Adult && !InHunt(p, now) && !InBed(p, now) && !InTent(p, now)) { list.Add(p); break; }
             var rest = new List<Person>();
             foreach (var p in people)
-                if (p.Adult && !list.Contains(p) && p.job != JobType.Toolmaker && !carerBabies.ContainsKey(p.key) && !InHunt(p, now) && !InBed(p, now)) rest.Add(p);
+                if (p.Adult && !list.Contains(p) && p.job != JobType.Toolmaker && !carerBabies.ContainsKey(p.key) && !InHunt(p, now) && !InBed(p, now) && !InTent(p, now)) rest.Add(p);
             rest.Sort((a, c) =>
             {
                 int k = H(a.key, b.id, 420).CompareTo(H(c.key, b.id, 420));
@@ -181,6 +181,9 @@ namespace AquariumCiv.Life
         bool InBed(Person p, ViewTime now) { var segs = DayOf(p); return segs[Find(segs, now.hour)].kind == ActivityKind.Sleep; }
 
         bool InHunt(Person p, ViewTime now) => HuntStepAt(p.who, now, out _, out _);
+
+        /// <summary>clipfix4: already raising another tent (the camp's first tent may go up beside a raising under way: never with its builders).</summary>
+        bool InTent(Person p, ViewTime now) => tentPlans.Count > 0 && TentStepAt(p.who, now, out _, out _);
 
         float BuildWorkerSteps(TentPlan plan, TentWorker w, Person p, ViewTime now, int index, int count)
         {
@@ -210,7 +213,7 @@ namespace AquariumCiv.Life
             Person kid = null; uint best = uint.MaxValue;
             foreach (var q in people)
             {
-                if (q.stage != LifeStage.Kid || InHunt(q, now)) continue;
+                if (q.stage != LifeStage.Kid || InHunt(q, now) || InTent(q, now)) continue;
                 uint h = H(q.key, plan.buildingId, 421);
                 if (h < best) { best = h; kid = q; }
             }
