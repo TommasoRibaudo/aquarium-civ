@@ -8,8 +8,9 @@
   "seed": 4242,
   "ecology": 1,
   "setup": [
-   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(20.0f, 3);",
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(20.0f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; AquariumCiv.View.EcoDebug.Table(0.3f); return AquariumCiv.View.EcoDebug.DucksNow() + \" | fish \" + sim.DebugFishFull();",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; var r = sim.DebugDuckPenNow(); AquariumCiv.View.PeopleView.Find()?.Planner?.Invalidate(); return r;",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
    "return AquariumCiv.View.CampCheats.BigDogNow();",

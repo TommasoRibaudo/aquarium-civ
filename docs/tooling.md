@@ -1162,3 +1162,16 @@ deletes `signoff-p9`, and `Temp/agent` itself changed at 16:54:38, 20 s after a 
 scratch. Shots, sheets and recordings that the user or a sign-off page needs go to `F:/GameDev-media/<topic>/`: in a play
 test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` overrides) and pass a rooted name to
 `Shot(Media + "paving/x")` (`PavingShots861` does); copy AnimLab/AnimBench output there before you link it.
+
+### 2026-12-03: p9 sign-off live clips, AnimLab follows and cheats you press twice
+- `AnimLabLive` follows now also take `"fire"` (the camp's fire point), `"spear"` (dolls `SpearFishingView.Wading`) and `"go:<A>|<B>"`
+  (the middle of active objects whose name starts with a part: `go:Hunting wolf|Raven`). Requests: `Tools/animlab/clips/p9/*.json`
+  (made by a script; one `animlab.sh live` per request, restart every 3). A setup step can arm a per-frame probe: an
+  `EditorApplication.update` lambda from `script eval` that writes a file under `F:/GameDev-media/` (see p9-429-spear's).
+- **Many camp cheats place first and only play on the second press** ("ducks called: press again in a moment", "a thicket placed by
+  the camp: press again"): call the cheat once as a setup step, wait, then `CampCheats.Later(3f, ...)` it. Ducks need longer than
+  3 x 2 s. The duck pen, fish pond and weir uses need a village (`StageVillage`) with water (`EcoDebug.Table(0.3f)`). `SetSnare` must
+  finish before `CheckSnare`. The pen guard needs 'Wolves at the pen now' + 'Ask: pen' first. See the `[CampLife] later:` line in Editor.log.
+- `ShowMeDirector.BubblesOn = false` did not stop the big sun bubble over the church bench clip. Village clips at pitch 58 still lost the
+  square behind roofs: use `CampCheats.FrontYaw`/`AnimLabLive.YawOverride`.
+- `run-tests.sh` filter_type is empty (name), `assembly` or `category`. "test" matches nothing, and the summary then repeats the last run's result.

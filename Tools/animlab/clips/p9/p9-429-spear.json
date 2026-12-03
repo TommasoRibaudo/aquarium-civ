@@ -8,7 +8,7 @@
   "seed": 4242,
   "ecology": 1,
   "setup": [
-   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(9.0f, 3);",
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(9.0f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; AquariumCiv.View.EcoDebug.Table(0.3f); return \"table\";",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; return AquariumCiv.View.EcoDebug.DucksNow() + \" | fish \" + sim.DebugFishFull();",
@@ -18,8 +18,8 @@
    "var pv = AquariumCiv.View.PeopleView.Find(); var box = UnityEngine.Object.FindAnyObjectByType<AquariumCiv.View.BoxView>(); var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; System.IO.Directory.CreateDirectory(\"F:/GameDev-media/signoff-p9/429\"); string path = \"F:/GameDev-media/signoff-p9/429/spear-probe.txt\"; float fx = 0f, fz = 0f; bool fire = pv.Planner.FirePoint(out fx, out fz); var log = new System.Text.StringBuilder(); float minFire = 99f, maxDepth = -99f, minDepth = 99f; int frames = 0, lastF = -1, dry = 0, deep = 0, near = 0; UnityEditor.EditorApplication.CallbackFunction cb = null; cb = () => { if (!UnityEngine.Application.isPlaying) { UnityEditor.EditorApplication.update -= cb; return; } if (UnityEngine.Time.frameCount == lastF) return; lastF = UnityEngine.Time.frameCount; foreach (var p in pv.Planner.People) { if (!AquariumCiv.View.SpearFishingView.Wading(p.Key) || !pv.TryGetDollFeet(p, out var w)) continue; var l = box.Root.InverseTransformPoint(w); frames++; int c = AquariumCiv.Sim.Settle.SiteMap.CellAt(l.x, l.z); float depth = sim.EcoPondLevel - sim.EcoGround.height[c]; float d = fire ? UnityEngine.Mathf.Sqrt((l.x - fx) * (l.x - fx) + (l.z - fz) * (l.z - fz)) : 99f; minFire = UnityEngine.Mathf.Min(minFire, d); maxDepth = UnityEngine.Mathf.Max(maxDepth, depth); minDepth = UnityEngine.Mathf.Min(minDepth, depth); if (depth <= 0f) dry++; if (depth > AquariumCiv.Sim.Eco.PondShore.SpearMaxDepth) deep++; if (d < 0.6f) near++; log.AppendLine(p + \"\\t(\" + l.x.ToString(\"0.00\") + \",\" + l.z.ToString(\"0.00\") + \")\\tdepth \" + depth.ToString(\"0.000\") + \"\\tfire \" + d.ToString(\"0.00\") + \"\\t\" + sim.EcoCoverAt(c)); } if (lastF % 15 == 0) System.IO.File.WriteAllText(path, \"spear live probe (camp seed 4242, EcoDebug.Table(0.3), ducks, fish): the wading spearer each frame\\nfire \" + (fire ? \"(\" + fx.ToString(\"0.00\") + \",\" + fz.ToString(\"0.00\") + \")\" : \"none\") + \", frames \" + frames + \", depth \" + minDepth.ToString(\"0.000\") + \"..\" + maxDepth.ToString(\"0.000\") + \" (shallows: 0 < depth <= \" + AquariumCiv.Sim.Eco.PondShore.SpearMaxDepth + \"), dry frames \" + dry + \", too deep \" + deep + \", min fire distance \" + minFire.ToString(\"0.00\") + \" (\" + near + \" frames under 0.6)\\n---\\n\" + log); }; UnityEditor.EditorApplication.update += cb; return \"spear probe armed\";",
    "return AquariumCiv.View.SpearFishingView.DebugSpearNow();"
   ],
-  "warm": 2.0,
-  "seconds": 14,
+  "warm": 9.0,
+  "seconds": 16,
   "fps": 30,
   "follow": "spear",
   "span": 1.4,

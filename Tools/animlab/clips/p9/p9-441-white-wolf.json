@@ -8,7 +8,7 @@
   "seed": 4242,
   "ecology": 1,
   "setup": [
-   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(17.4f, false, 4);",
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(17.4f, false, 4);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "return \"waiting for the village\";",
    "return \"waiting for the village\";",
@@ -26,17 +26,16 @@
    "return \"waiting for the wolves' arrival\";",
    "return \"waiting for the wolves' arrival\";",
    "return AquariumCiv.View.PeopleView.DebugSetHour(17.4f);",
-   "return AquariumCiv.View.DayLightDriver.DebugPauseClock(true);",
    "var pv = AquariumCiv.View.PeopleView.Find(); var box = UnityEngine.Object.FindAnyObjectByType<AquariumCiv.View.BoxView>(); System.IO.Directory.CreateDirectory(\"F:/GameDev-media/signoff-p9/441\"); string path = \"F:/GameDev-media/signoff-p9/441/white-wolf-fire-distances.txt\"; var log = new System.Text.StringBuilder(); float minCast = 99f, minBy = 99f; int frames = 0, lastF = -1, nearCast = 0, nearBy = 0; var worst = new System.Collections.Generic.Dictionary<int, string>(); UnityEditor.EditorApplication.CallbackFunction cb = null; cb = () => { if (!UnityEngine.Application.isPlaying) { UnityEditor.EditorApplication.update -= cb; return; } if (UnityEngine.Time.frameCount == lastF) return; lastF = UnityEngine.Time.frameCount; var sc = AquariumCiv.View.StagedMoments.LastScene; if (sc == null || sc.kind != AquariumCiv.Sim.MomentKind.WhiteWolf) return; float s = AquariumCiv.Life.LifeClock.RealSecondsBetween(sc.start, pv.Now.hour); if (s < 0f || pv.Now.hour > sc.end) return; float fx = sc.plan.geo.fireX, fz = sc.plan.geo.fireZ; frames++; float fc = 99f, fb = 99f; foreach (var p in pv.Planner.People) { if (!pv.TryGetDollFeet(p, out var w)) continue; var l = box.Root.InverseTransformPoint(w); float d = UnityEngine.Mathf.Sqrt((l.x - fx) * (l.x - fx) + (l.z - fz) * (l.z - fz)); bool cast = sc.plan.members.Exists(m => m.key == p.Key) && !sc.released.Contains(p.Key); if (cast) fc = UnityEngine.Mathf.Min(fc, d); else fb = UnityEngine.Mathf.Min(fb, d); if (s < 0.6f) continue; if (cast) { minCast = UnityEngine.Mathf.Min(minCast, d); if (d < 0.39f - 0.005f) { nearCast++; worst[p.Key] = \"cast \" + p + \" \" + d.ToString(\"0.000\") + \" at \" + s.ToString(\"0.0\") + \" s\"; } } else { minBy = UnityEngine.Mathf.Min(minBy, d); if (d < 0.45f - 0.005f) { nearBy++; worst[p.Key] = \"bystander \" + p + \" \" + d.ToString(\"0.000\") + \" at \" + s.ToString(\"0.0\") + \" s\"; } } } log.AppendLine(s.ToString(\"0.00\") + \"\\tcastMin \" + fc.ToString(\"0.000\") + \"\\tbystanderMin \" + fb.ToString(\"0.000\")); if (frames % 10 == 0) System.IO.File.WriteAllText(path, \"white wolf live probe (village seed 4242): per-frame min distance to the fire (after 0.6 s: cast >= 0.39, others >= 0.45)\\nframes \" + frames + \", after the walk-out: cast min \" + minCast.ToString(\"0.000\") + \" (\" + nearCast + \" doll-frames under 0.385), bystanders min \" + minBy.ToString(\"0.000\") + \" (\" + nearBy + \" doll-frames under 0.445)\\n\" + string.Join(\"\\n\", worst.Values) + \"\\n---\\n\" + log); }; UnityEditor.EditorApplication.update += cb; return \"white wolf probe armed\";",
    "return AquariumCiv.View.WolfNightView.Instance.DebugWhiteWolfNow();"
   ],
-  "warm": 2.0,
-  "seconds": 24,
+  "warm": 4.0,
+  "seconds": 30,
   "fps": 30,
-  "follow": "",
-  "span": 3.2,
-  "closeSpan": 1.4,
+  "follow": "fire",
+  "span": 2.6,
+  "closeSpan": 1.3,
   "yaw": 28,
-  "pitch": 40
+  "pitch": 42
  }
 }
