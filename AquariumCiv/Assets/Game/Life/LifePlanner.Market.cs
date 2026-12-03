@@ -73,7 +73,23 @@ namespace AquariumCiv.Life
             At(ActivityKind.Indoors, bt + PutAwayHours, p.home);
         }
 
-        /// <summary>#862 (B84.1): stallholders a market keeps: 2, and once the plaza stands one more per stall past the third.</summary>
-        int StallholderSlots() => 2 + (PlazaStands ? Math.Max(0, AquariumCiv.Sim.TownStalls.PlazaStalls(sim.State.population) - AquariumCiv.Sim.TownStalls.BaseStalls) : 0);
+        /// <summary>#862 (B84.1): stallholders a market keeps: 2, and once the plaza stands one more per stall past the third (sign-off
+        /// 2026-12-03: the stalls the plaza really holds, <see cref="PlazaStallCount"/>, so a small plaza brings no extra hands).</summary>
+        int StallholderSlots() => 2 + (PlazaStands ? Math.Max(0, PlazaStallCount() - AquariumCiv.Sim.TownStalls.BaseStalls) : 0);
+
+        /// <summary>Sign-off 2026-12-03 (owner: stalls capped at what fits the plaza): the counters the plaza holds now (0 without one).</summary>
+        int PlazaStallCount() => PlazaStands ? sim.Settlement.PlazaStallCount(sim.Settlement.Plaza()) : 0;
+
+        /// <summary>Sign-off 2026-12-03: does stallholder <paramref name="p"/> have a counter on the plaza? The stallholders in key order take
+        /// the counters; one past the last (more keepers than a small plaza holds) keeps the market hall's own stall at its door, the place
+        /// they minded before the plaza (the same work, the rest day kept), so nobody stands two to a counter.</summary>
+        bool HasPlazaStall(Person p)
+        {
+            int n = PlazaStallCount();
+            if (n <= 0) return false;
+            int before = 0;
+            foreach (var q in people) if (q != p && q.job == JobType.Stallholder && q.key < p.key) before++;
+            return before < n;
+        }
     }
 }

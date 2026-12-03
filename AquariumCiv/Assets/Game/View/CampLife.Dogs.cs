@@ -990,12 +990,12 @@ namespace AquariumCiv.View
         {
             glPos.Clear(); gUv0.Clear(); gUv1.Clear(); gUv2.Clear(); gCol.Clear(); gTri.Clear();
             if (wolfDoll?.go != null && wolfDoll.go.activeInHierarchy && wGrow > 0.5f)
-            {   // B21.b / B55.a: the eye dots (two pale gold glints, 0.01 u) [est]
+            {   // B21.b / B55.a: the eye dots (two pale gold glints) [est]
                 var head = wolfDoll.HeadWorld; var muz = wolfDoll.MuzzleWorld;
                 var fwd = muz - head; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-8f ? fwd.normalized : Vector3.forward;
                 var right = Vector3.Cross(Vector3.up, fwd).normalized;
                 var mid = Vector3.Lerp(head, muz, 0.3f) + Vector3.up * 0.008f;
-                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), 0.024f, 1f, Vector2.zero, new Color(1f, 0.86f, 0.45f) * 1.6f); // [est] big enough to show at phone scale
+                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), WolfView.EyeGlowRadius, 1f, Vector2.zero, WolfView.EyeGlow); // #446: two small glints (WolfView.EyeGlow)
                 EyeFrames++;
             }
             foreach (var s in scenes)

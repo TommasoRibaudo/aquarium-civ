@@ -223,33 +223,75 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(5, TownStalls.PlazaStalls(90));
         }
 
-        /// <summary>Tester p9: three and four stalls on the plaza keep a person's width (<see cref="TownStalls.StallGap"/>) between their
-        /// footprints (they heaped into one, shoppers standing in them), or as much as the plaza's depth leaves behind a side counter flush
-        /// with the open front (0.08 in a full 0.72 x 0.62 plaza). polish-p9 resume: and every counter stands inside the plaza (the side ones
-        /// stood past the open front, on the green: 0.11 out of seed 7's 0.61 x 0.53 plaza, PeopleViewTests.ADay's slot on the market lot).</summary>
-        [TestCase(3, 0.72f, 0.62f), TestCase(4, 0.72f, 0.62f), TestCase(3, 0.61f, 0.53f), TestCase(4, 0.61f, 0.53f)]
-        public void TesterP9_PlazaStalls_KeepAPersonsWidthApart(int n, float w, float d)
+        /// <summary>The broken rule for <paramref name="n"/> counters on a <paramref name="w"/> × <paramref name="d"/> plaza (null: kept): every counter
+        /// inside the plaza, and a person's width (<see cref="TownStalls.StallGap"/>) between any two footprints.</summary>
+        static string StallsBroken(int n, float w, float d)
         {
             float hw = w * 0.5f, hd = d * 0.5f;
-            float room = d - TownStalls.StallInset - TownStalls.StallD - TownStalls.StallW, gap = System.Math.Min(TownStalls.StallGap, room);
             var spots = TownStalls.PlazaLocalSpots(w, d, n);
-            Assert.AreEqual(n, spots.Count);
-            var boxes = new List<(float x0, float x1, float z0, float z1)>();
-            foreach (var (x, z) in spots)
-            {
-                bool side = TownStalls.IsSide(w, x);
-                float ax = (side ? TownStalls.StallD : TownStalls.StallW) * 0.5f, az = (side ? TownStalls.StallW : TownStalls.StallD) * 0.5f;
-                boxes.Add((x - ax, x + ax, z - az, z + az));
-                Assert.LessOrEqual(System.Math.Abs(x) + ax, hw + 1e-4f, "inside the plaza's width");
-                Assert.LessOrEqual(System.Math.Abs(z) + az, hd + 1e-4f, "inside the plaza's depth");
-            }
+            if (spots.Count != n) return $"{spots.Count} spots for {n}";
+            var boxes = spots.Select(s => TownStalls.Footprint(w, s.x, s.z)).ToList();
+            foreach (var f in boxes)
+                if (f.x0 < -hw - 1e-4f || f.x1 > hw + 1e-4f || f.z0 < -hd - 1e-4f || f.z1 > hd + 1e-4f) return $"a counter out of the plaza ({f.x0:0.000}..{f.x1:0.000}, {f.z0:0.000}..{f.z1:0.000})";
             for (int i = 0; i < n; i++)
                 for (int j = i + 1; j < n; j++)
                 {
                     var a = boxes[i]; var b = boxes[j];
                     float gx = System.Math.Max(a.x0 - b.x1, b.x0 - a.x1), gz = System.Math.Max(a.z0 - b.z1, b.z0 - a.z1);
-                    Assert.GreaterOrEqual(System.Math.Max(gx, gz), gap - 1e-4f, $"stalls {i} and {j} of {n} ({w} x {d})");
+                    if (System.Math.Max(gx, gz) < TownStalls.StallGap - 1e-4f) return $"stalls {i} and {j} {System.Math.Max(gx, gz):0.000} apart";
                 }
+            return null;
+        }
+
+        /// <summary>Tester p9: the stalls keep a person's width (<see cref="TownStalls.StallGap"/>) between their footprints (they heaped into one,
+        /// shoppers standing in them) and stand inside the plaza (the side ones stood past the open front, on the green: 0.11 out of seed 7's
+        /// 0.61 x 0.53 plaza). Sign-off 2026-12-03 (owner: stalls capped at what fits the plaza): every count the plaza is given now keeps
+        /// both, at any population; a full 0.72 x 0.62 plaza holds 4 (the back row flush with the back edge), seed 7's 2 (one on each side).</summary>
+        [TestCase(0.72f, 0.62f, 4), TestCase(0.61f, 0.53f, 2), TestCase(0.66f, 0.58f, 2), TestCase(0.70f, 0.60f, 2), TestCase(0.72f, 0.60f, 2)]
+        public void TesterP9_PlazaStalls_KeepAPersonsWidthApart(float w, float d, int fits)
+        {
+            Assert.AreEqual(fits, TownStalls.PlazaStalls(90, w, d), $"{w} x {d} holds {fits}");
+            foreach (int pop in new[] { 10, 22, 34, 46, 90 })
+            {
+                int n = TownStalls.PlazaStalls(pop, w, d);
+                Assert.That(n, Is.InRange(1, TownStalls.PlazaStalls(pop)), $"pop {pop}: at least 1, never more than the population asks");
+                Assert.IsNull(StallsBroken(n, w, d), $"{n} stalls on {w} x {d} (pop {pop})");
+            }
+        }
+
+        /// <summary>Sign-off 2026-12-03: five never fit, and the cap never places more than <see cref="TownStalls.Fits"/> allows, on any plaza
+        /// from tiny to full; there is always at least one counter.</summary>
+        [Test]
+        public void StallCap_AnyPlazaSize_EveryPlacedCounterFits_AtLeastOne()
+        {
+            for (float w = 0.40f; w <= 0.80f + 1e-4f; w += 0.01f)
+                for (float d = 0.35f; d <= 0.70f + 1e-4f; d += 0.01f)
+                {
+                    Assert.IsFalse(TownStalls.Fits(w, d, 5) && w < 0.8f, $"five fit {w:0.00} x {d:0.00}?");
+                    int n = TownStalls.PlazaStalls(90, w, d);
+                    Assert.GreaterOrEqual(n, 1);
+                    if (n > 1) Assert.IsNull(StallsBroken(n, w, d), $"{n} on {w:0.00} x {d:0.00}");
+                }
+        }
+
+        /// <summary>Sign-off 2026-12-03 (owner: market stalls capped at what fits the plaza, no bigger plaza): real towns across several
+        /// seeds, seed 7 among them. Whatever the plaza's size, the counters the sim keeps (the walk grid's stall cells), the box and the
+        /// people use are the capped count: no two closer than a person's width, all inside the plaza, at most what fits, at least 1.</summary>
+        [Category("Slow")]
+        [Test]
+        public void StallCap_RealTowns_CountersFitThePlaza([Values(7, 11, 1, 3, 23)] int seed)
+        {
+            int preset = seed == 11 ? 1 : seed == 1 ? 2 : 0;
+            var sim = Town(seed, preset);
+            var p = sim.Settlement.Plaza();
+            Assume.That(p, Is.Not.Null, $"seed {seed}: the town found room for its plaza");
+            int n = sim.Settlement.PlazaStallCount(p);
+            Log($"seed {seed}/{preset}: plaza {p.w:0.00} x {p.d:0.00}, population {sim.State.population}, wish {TownStalls.PlazaStalls(sim.State.population)}, placed {n}");
+            Assert.That(n, Is.InRange(1, TownStalls.PlazaStalls(sim.State.population)));
+            Assert.IsTrue(n == 1 || TownStalls.Fits(p.w, p.d, n), $"seed {seed}: {n} fit");
+            Assert.IsNull(n == 1 ? null : StallsBroken(n, p.w, p.d), $"seed {seed}");
+            for (int k = n + 1; k <= TownStalls.PlazaStalls(sim.State.population); k++)
+                Assert.IsFalse(TownStalls.Fits(p.w, p.d, k), $"seed {seed}: {k} would fit too: the cap took too few");
         }
 
         [System.Serializable]
