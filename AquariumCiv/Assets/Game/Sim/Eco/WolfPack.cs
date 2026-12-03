@@ -73,11 +73,25 @@ namespace AquariumCiv.Sim.Eco
 
         public static bool OnLand(float x, float z) => MathF.Abs(x) <= Terrain.HX - GlassMargin && Terrain.InZ(z, GlassMargin);
 
+        /// <summary>Tester p9: <see cref="OnLand(float, float)"/> and dry on <paramref name="g"/>'s cover (<see cref="WolfGround.Wet"/>): a wolf
+        /// walked through the duck pond, sunk to its back, because only the glass bounded the land.</summary>
+        public static bool OnLand(WolfGround g, float x, float z) => OnLand(x, z) && (g == null || !g.Wet(x, z));
+
+        /// <summary>Tester p9: does the straight walk from (ax, az) to (bx, bz) keep out of the water (sampled every half cell)?</summary>
+        public static bool DryWay(WolfGround g, float ax, float az, float bx, float bz)
+        {
+            if (g == null || g.cover == null) return true;
+            float d = Terrain.Dist(ax, az, bx, bz);
+            int n = Math.Max(1, (int)MathF.Ceiling(d / (SiteMap.Cell * 0.5f)));
+            for (int i = 0; i <= n; i++) { float f = i / (float)n; if (g.Wet(ax + (bx - ax) * f, az + (bz - az) * f)) return false; }
+            return true;
+        }
+
         /// <summary>The wolf may stand here: on the land, outside the tent ring, at least <paramref name="minFire"/> (never less than the
         /// firelight's edge) from the fire, and at least <see cref="PersonGap"/> from every person.</summary>
         public static bool Allowed(float x, float z, WolfGround g, IReadOnlyList<float> people, float minFire)
         {
-            if (!OnLand(x, z)) return false;
+            if (!OnLand(g, x, z)) return false;
             if (Terrain.Dist(x, z, g.fireX, g.fireZ) < MathF.Max(FirelightEdge, minFire) - 1e-4f) return false;
             return !InTentRing(x, z, g.ring) && !NearPerson(x, z, people);
         }
@@ -118,7 +132,7 @@ namespace AquariumCiv.Sim.Eco
             {
                 x = g.fireX + dx * r; z = g.fireZ + dz * r;
                 if (!OnLand(x, z)) break;
-                if (!InTentRing(x, z, g.ring)) return true;
+                if (!InTentRing(x, z, g.ring) && !g.Wet(x, z)) return true;
             }
             x = g.fireX + dx * FirelightEdge; z = g.fireZ + dz * FirelightEdge;
             return false;
@@ -130,12 +144,33 @@ namespace AquariumCiv.Sim.Eco
     {
         public float fireX, fireZ;
         public readonly List<float> ring = new List<float>();
+        /// <summary>Tester p9: the land's cover (<see cref="EcoCover"/> per <see cref="SiteMap"/> cell; null: no water anywhere). A wolf
+        /// never stands or walks in a <see cref="EcoCover.Water"/> cell, nor within <see cref="WetMargin"/> of one (its body and tail).</summary>
+        public byte[] cover;
+        /// <summary>How far round its centre a wolf keeps off the water (half its length: the body is 0.16 u, the tail 0.07 u).</summary>
+        public const float WetMargin = 0.08f;
 
         public WolfGround() { }
-        public WolfGround(float fireX, float fireZ, IEnumerable<Building> buildings = null)
+        public WolfGround(float fireX, float fireZ, IEnumerable<Building> buildings = null, byte[] cover = null)
         {
-            this.fireX = fireX; this.fireZ = fireZ;
+            this.fireX = fireX; this.fireZ = fireZ; this.cover = cover;
             WolfRules.TentRing(buildings, ring);
+        }
+
+        bool WaterAt(float x, float z)
+        {
+            if (!Terrain.InBox(x, z, 0f)) return false;
+            int c = SiteMap.CellAt(x, z);
+            return c >= 0 && c < cover.Length && (EcoCover)cover[c] == EcoCover.Water;
+        }
+
+        /// <summary>Is (x, z) in the water, or a wolf standing there within <see cref="WetMargin"/> of it?</summary>
+        public bool Wet(float x, float z)
+        {
+            if (cover == null) return false;
+            const float m = WetMargin, d = WetMargin * 0.7071f;
+            return WaterAt(x, z) || WaterAt(x + m, z) || WaterAt(x - m, z) || WaterAt(x, z + m) || WaterAt(x, z - m)
+                   || WaterAt(x + d, z + d) || WaterAt(x - d, z + d) || WaterAt(x + d, z - d) || WaterAt(x - d, z - d);
         }
     }
 
@@ -202,7 +237,7 @@ namespace AquariumCiv.Sim.Eco
                     if (cv == EcoCover.Water || cv == EcoCover.Tree) continue;
                     float x = SiteMap.CXc(c), z = SiteMap.CZc(c);
                     if (Terrain.Dist(x, z, denX, denZ) > RangeRadius || Terrain.Dist(x, z, ground.fireX, ground.fireZ) < minFire) continue;
-                    if (WolfRules.InTentRing(x, z, ground.ring) || !WolfRules.OnLand(x, z)) continue;
+                    if (WolfRules.InTentRing(x, z, ground.ring) || !WolfRules.OnLand(ground, x, z)) continue;
                     int n = EcoLand.Neighbours8(c, nb);
                     for (int k = 0; k < n; k++) if ((EcoCover)cover[nb[k]] == EcoCover.Tree) { range.Add(c); break; }
                 }
@@ -259,6 +294,7 @@ namespace AquariumCiv.Sim.Eco
                 Spot(id, leg + 1, out float bx, out float bz);
                 uint r = H((uint)seed, (uint)id, (uint)(leg * 13 + 7));
                 if (F(r, 1, 2) < 0.45f) { bx = ax; bz = az; } // lies on there
+                else if (!WolfRules.DryWay(ground, ax, az, bx, bz)) { bx = ax; bz = az; } // tester p9: never across the pond (it lies on)
                 float dx = bx - ax, dz = bz - az, dist = MathF.Sqrt(dx * dx + dz * dz);
                 float walkT = MathF.Min(dist / TrotSpeed, legLen * 0.5f);
                 float pre = (legLen - walkT) * 0.5f;

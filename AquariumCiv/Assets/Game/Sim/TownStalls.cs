@@ -30,6 +30,8 @@ namespace AquariumCiv.Sim
 
         /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands (SimLayout's).</summary>
         public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
+        /// <summary>Tester p9: the room kept between two stalls' footprints (a person's width, so one can walk between).</summary>
+        public const float StallGap = 0.1f;
 
         /// <summary>#862 (B84.0): where a <paramref name="w"/> × <paramref name="d"/> plaza's <paramref name="n"/> stalls stand, in its own frame (x across,
         /// z back from the open front at −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and
@@ -42,9 +44,14 @@ namespace AquariumCiv.Sim
             float sx = hw - StallD * 0.5f - StallInset, bz = hd - StallD * 0.5f - StallInset;
             int perSide = n >= 5 ? 2 : n >= 2 ? 1 : 0, back = n - 2 * perSide;
             if (n == 2) { perSide = 0; back = 2; }
-            for (int k = 0; k < perSide; k++) local.Add((-sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
-            for (int i = 0; i < back; i++) local.Add(((i - (back - 1) * 0.5f) * 0.3f, bz));
-            for (int k = 0; k < perSide; k++) local.Add((sx, perSide == 1 ? -0.08f : (k == 0 ? -0.15f : 0.13f)));
+            // tester p9: the three crowded into one heap (the side counters' back corners touched the back one, and shoppers stood in
+            // the stalls). A lone side counter now stands toward the open front, so it keeps a person's width (StallGap) off the back row;
+            // two at the back stand StallGap apart. Five still don't fit a 0.72 × 0.62 plaza with those gaps (kept as before).
+            float sideZ = Math.Min(-0.08f, bz - StallD * 0.5f - StallGap - StallW * 0.5f);
+            float backStep = perSide <= 1 ? StallW + StallGap : 0.3f;
+            for (int k = 0; k < perSide; k++) local.Add((-sx, perSide == 1 ? sideZ : (k == 0 ? -0.15f : 0.13f)));
+            for (int i = 0; i < back; i++) local.Add(((i - (back - 1) * 0.5f) * backStep, bz));
+            for (int k = 0; k < perSide; k++) local.Add((sx, perSide == 1 ? sideZ : (k == 0 ? -0.15f : 0.13f)));
             return local;
         }
 

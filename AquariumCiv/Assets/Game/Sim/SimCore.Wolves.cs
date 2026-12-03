@@ -153,7 +153,7 @@ namespace AquariumCiv.Sim
         public WolfGround WolfGroundNow()
         {
             var g = EcoGround;
-            return new WolfGround(g.campX, g.campZ, State.buildings);
+            return new WolfGround(g.campX, g.campZ, State.buildings, EcologyOn ? State.eco.cover : null); // tester p9: the water too
         }
 
         float DenX => SiteMap.CXc(Math.Max(0, State.eco.wolfDen));

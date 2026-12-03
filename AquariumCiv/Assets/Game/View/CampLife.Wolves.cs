@@ -186,7 +186,7 @@ namespace AquariumCiv.View
             if (!WolfScraps.LieSpot(g, px, pz, lx, lz, den.x, den.y, people, out float x, out float z)) return "the grey wolf stays in the trees (no safe spot by the pile)";
             var lie = new Vector2(x, z); var pile = new Vector2(px, pz);
             var from = pile + Dir2(fire, pile) * 0.9f;
-            if (!WolfRules.OnLand(from.x, from.y)) from = Vector2.Lerp(pile, den, 0.6f);
+            if (!WolfRules.OnLand(g, from.x, from.y)) from = Vector2.Lerp(pile, den, 0.6f); // tester p9: not out of the pond
             // the watchers: those sitting at the fire (the cheat sits them there, on the wolf's side)
             var watchers = Pick(acts, fire, a => IsGrown(a), 3, force);
             int kid = Kid1(acts, fire, force, watchers);
