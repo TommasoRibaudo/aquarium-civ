@@ -1103,7 +1103,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.a The duck pen
 | | |
 |---|---|
-| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes |
+| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes. Sign-off 2026-12-03: each span shows woven as its weave ends (the finished pen has its rails); a builder who waits watches (arms at rest), the stand-back is hands low at the hips |
 | Life | evening: a kid with a `Stick` walks the ducks into the pen (the ducks waddle ahead in a line, the kid behind with the stick out); morning: the gate opens and they waddle to the water |
 | Eggs | from now on from the pen: a villager reaches over the fence; no charge, the tame duck only quacks (two head jabs) |
 | 3-s read | "ducks herded into a little fence" |
@@ -1111,7 +1111,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.b The fish pond
 | | |
 |---|---|
-| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s) |
+| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s). Sign-off 2026-12-03: the digger watches the carrier (no long hands-on-hips: it read as a T-pose); the water shows once the cut is closed, level over a dug hollow with banks of turned earth, no reeds on it, the fish on the water |
 | Life | a villager feeds it (B15.d's throw) and scoops one out now and then with a basket (a fish `Pop`s up, `Droplets`) |
 | 3-s read | "someone scooping a fish from a small pool" |
 
