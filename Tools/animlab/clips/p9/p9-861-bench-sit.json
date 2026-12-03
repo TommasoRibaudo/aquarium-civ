@@ -10,22 +10,26 @@
   "setup": [
    "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(13.0f, true, 4);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
-   "return \"waiting for the village\";",
-   "return \"waiting for the village\";",
-   "return AquariumCiv.View.CampCheats.ChurchSquareNow();",
-   "return \"waiting for the square\";",
-   "return \"waiting for the square\";",
+   {
+    "until": "AquariumCiv.View.CampCheats.ChurchSquareNow()",
+    "match": "church square (stands|placed)",
+    "tries": 10
+   },
+   "var y = AquariumCiv.View.CampCheats.FrontYaw(AquariumCiv.View.PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y; return \"yaw \" + y;",
    "return AquariumCiv.View.PeopleView.DebugSetHour(13.0f);",
-   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.ChurchBenchSitNow());"
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.ChurchBenchSitNow());"
   ],
   "warm": 0.5,
   "seconds": 12,
   "fps": 30,
-  "follow": "camp",
-  "span": 1.6,
-  "closeSpan": 0.8,
+  "waitFollow": true,
   "yaw": 28,
-  "pitch": 58,
-  "lead": 1.0
+  "pitch": 34,
+  "follow": "camp",
+  "span": 1.5,
+  "closeSpan": 0.6,
+  "lead": 1.0,
+  "cutaway": true,
+  "hide": "RitualBubbles"
  }
 }

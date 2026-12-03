@@ -1,6 +1,6 @@
 {
  "name": "p9-430-snare",
- "notes": "B17.d: the snare is checked: a rabbit or an empty loop.",
+ "notes": "B17.d: the snare is checked: a rabbit or an empty loop. The set must finish first.",
  "animlab": {
   "issue": 430
  },
@@ -10,24 +10,29 @@
   "setup": [
    "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
-   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; return \"rabbits \" + AquariumCiv.View.EcoDebug.AddRabbits(6);",
-   "return AquariumCiv.View.CampCheats.SetSnare();",
-   "return \"waiting for the snare\";",
-   "return \"waiting for the snare\";",
-   "return \"waiting for the snare\";",
-   "return \"waiting for the snare\";",
-   "return \"waiting for the snare\";",
-   "return \"waiting for the snare\";",
-   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.CheckSnare());"
+   "return \"rabbits \" + AquariumCiv.View.EcoDebug.AddRabbits(6);",
+   {
+    "until": "AquariumCiv.View.CampCheats.SetSnare()",
+    "match": "a snare set at",
+    "tries": 10
+   },
+   {
+    "until": "(AquariumCiv.View.PeopleView.Find().Camp.Status().Contains(\"SnareSet\") ? \"setting\" : \"set done\")",
+    "match": "set done",
+    "tries": 40
+   },
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.CheckSnare());"
   ],
   "warm": 0.5,
   "seconds": 12,
   "fps": 30,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 32,
   "follow": "camp",
   "span": 1.6,
   "closeSpan": 0.7,
-  "yaw": 28,
-  "pitch": 36,
-  "lead": 1.0
+  "lead": 1.0,
+  "hide": "RitualBubbles"
  }
 }

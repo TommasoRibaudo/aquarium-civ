@@ -33,6 +33,17 @@ namespace AquariumCiv.EditorTools
         /// <summary>#692 p5 retakes: ≥ 0 keeps warming (unrecorded, at most 30 s more) until the camp use playing now is this many seconds before
         /// its hit (<c>CampScene.a</c>), so a long walk to the spot is not the clip. −1: off.</summary>
         public float lead = -1f;
+        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "fire", "go:...").</summary>
+        public bool waitFollow;
+        /// <summary>p9 reshoot: each shot hides the roofs, walls and trees that stand between the camera and the focus (not the dolls).</summary>
+        public bool cutaway;
+        /// <summary>p9 reshoot: the wolves' views (WolfView, PackHuntView, WolfTrailView, WolfNightView) run on Time.unscaledTime, which
+        /// Time.captureDeltaTime does not slow: each frame waits until 1/fps of real time has passed, so they keep the game's pace (keep fps
+        /// low enough that a frame renders in under 1/fps).</summary>
+        public bool realtime;
+        /// <summary>p9 reshoot: objects hidden in every shot, by name prefix ('|' between them; e.g. "RitualBubbles", the symbol bubbles that
+        /// BubblesOn = false leaves on).</summary>
+        public string hide = "";
         /// <summary>"hunt" (whoever is on a hunt step), "play" (the kids at play), a doll name substring, or "" (the fixed focus).</summary>
         public string follow = "";
         public float fx, fz, span = 1.5f, closeSpan = 0.6f, yaw = 28f, pitch = 34f;
@@ -50,7 +61,13 @@ namespace AquariumCiv.EditorTools
         static string state = "idle";
         static LiveSpec spec;
         static int loadFrame = -1, frame, warmFrames, recFrames;
-        static bool leadMet;
+        static bool leadMet, followMet;
+        static double realStart;
+        static int lateFrames;
+        static Renderer[] cutRenderers;
+        static int cutListFrame = -999;
+        static readonly List<Renderer> cutHidden = new List<Renderer>();
+        static Vector3 aimTarget;
         static Camera cam;
         static Texture2D readback;
         static readonly Dictionary<(int, int), Texture2D> readbacks = new Dictionary<(int, int), Texture2D>();
@@ -128,6 +145,7 @@ namespace AquariumCiv.EditorTools
 
         public static string Begin(string json)
         {
+            if (!EditorApplication.isPlaying) return "ERROR: not in play mode"; // a driver left running after play mode stopped
             if (state != "ready" && state != "done") return "ERROR: not ready (" + state + ")";
             var s = JsonUtility.FromJson<LiveSpec>(json);
             var pv = PeopleView.Find();
@@ -137,6 +155,9 @@ namespace AquariumCiv.EditorTools
             frame = 0;
             warmFrames = Mathf.RoundToInt(s.warm * s.fps);
             leadMet = s.lead < 0f;
+            followMet = !s.waitFollow;
+            lateFrames = 0;
+            cutListFrame = -999;
             recFrames = Mathf.RoundToInt(s.seconds * s.fps) + 1;
             followSet = false; followY = float.NaN;
             pv.HandDriven = true;
@@ -213,9 +234,10 @@ namespace AquariumCiv.EditorTools
             {
                 var parts = spec.follow.Substring(3).Split('|');
                 var sum = Vector3.zero; int n = 0;
-                foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                // Resources.FindObjectsOfTypeAll: FindObjectsByType skips HideFlags.DontSave objects, and the wolves' holders are DontSave
+                foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
                 {
-                    if (!t.gameObject.activeInHierarchy) continue;
+                    if (!t.gameObject.activeInHierarchy || !t.gameObject.scene.IsValid()) continue;
                     foreach (var part in parts) if (part.Length > 0 && t.name.StartsWith(part)) { sum += t.position; n++; break; }
                 }
                 if (n == 0) return false;
@@ -288,6 +310,7 @@ namespace AquariumCiv.EditorTools
             cam.transform.position = target + Quaternion.Euler(spec.pitch, YawOverride ?? AquariumCiv.View.CampLife.LabCamYaw ?? spec.yaw, 0) * Vector3.back * dist;
             cam.transform.LookAt(target);
             cam.aspect = aspect;
+            aimTarget = target;
         }
 
         static void Shoot(int w, int h, string path)
@@ -296,7 +319,10 @@ namespace AquariumCiv.EditorTools
             cam.targetTexture = rt;
             HitFx.DrawCamera = cam; // #692 p3: the puffs' outlines and floors sized for this shot, not the far game camera
             if (HitFx.Instance != null) HitFx.Instance.Redraw();
+            if (spec.cutaway || !string.IsNullOrEmpty(spec.hide)) CutAway(w / (float)h);
             cam.Render();
+            foreach (var r in cutHidden) if (r != null) r.enabled = true;
+            cutHidden.Clear();
             cam.targetTexture = null;
             var keep = RenderTexture.active;
             RenderTexture.active = rt;
@@ -310,6 +336,42 @@ namespace AquariumCiv.EditorTools
             RenderTexture.active = keep;
             RenderTexture.ReleaseTemporary(rt);
             File.WriteAllBytes(path, readback.EncodeToJPG(92));
+        }
+
+        /// <summary>p9 reshoot (cutaway): hide every renderer whose bounds a ray from the camera to the focus (and four rays to the frame's
+        /// middle edges) crosses before it reaches the scene: roofs, walls, trees. Dolls and big things (the ground, the glass) stay.</summary>
+        static void CutAway(float aspect)
+        {
+            if (cutRenderers == null || frame - cutListFrame > 30)
+            {
+                var all = new List<Renderer>(); // FindObjectsByType skips HideFlags.DontSave objects (the box's pieces, the bubbles)
+                foreach (var r in Resources.FindObjectsOfTypeAll<Renderer>()) if (r.gameObject.scene.IsValid()) all.Add(r);
+                cutRenderers = all.ToArray();
+                cutListFrame = frame;
+            }
+            var hideParts = string.IsNullOrEmpty(spec.hide) ? new string[0] : spec.hide.Split('|');
+            var from = cam.transform.position;
+            float dist = Vector3.Distance(from, aimTarget);
+            float half = Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * dist * 0.8f;
+            var up = cam.transform.up * half; var right = cam.transform.right * half * aspect;
+            var aims = new[] { aimTarget, aimTarget + up, aimTarget - up * 0.6f, aimTarget + right, aimTarget - right };
+            foreach (var r in cutRenderers)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                bool named = false;
+                foreach (var part in hideParts) if (part.Length > 0 && r.name.StartsWith(part)) { named = true; break; }
+                if (named) { r.enabled = false; cutHidden.Add(r); continue; }
+                if (!spec.cutaway || r is ParticleSystemRenderer) continue;
+                var b = r.bounds;
+                if (b.size.x > 2.5f || b.size.z > 2.5f) continue; // the ground, the water, the glass
+                if (r.GetComponentInParent<PegDollView>() != null) continue;
+                foreach (var a in aims)
+                {
+                    var dir = a - from; float len = dir.magnitude;
+                    if (b.IntersectRay(new Ray(from, dir / len), out float hit) && hit < len - 0.25f && b.max.y > a.y + 0.04f)
+                    { r.enabled = false; cutHidden.Add(r); break; }
+                }
+            }
         }
 
         /// <summary>One game frame: step the people by hand, then (past the warm-up) render both cameras.</summary>
@@ -329,7 +391,12 @@ namespace AquariumCiv.EditorTools
             var pv = PeopleView.Find();
             if (pv == null) { state = "ERROR: PeopleView gone"; Stop(); return; }
             pv.Tick(1f / spec.fps);
-            if (frame == warmFrames && !leadMet)
+            if (frame == warmFrames && !followMet)
+            {
+                if (!ThingFocus(out _) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
+                else { followMet = true; followSet = false; Debug.Log($"[AnimLab] follow found: recording from {warmFrames / spec.fps:0.0} s"); }
+            }
+            if (frame == warmFrames && followMet && !leadMet)
             {
                 var until = pv.Camp.UntilA;
                 if ((until == null || until.Value > spec.lead) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
@@ -346,10 +413,18 @@ namespace AquariumCiv.EditorTools
                 Shoot(spec.cw, spec.ch, Path.Combine(dir, $"c_{f:00000}.jpg"));
             }
             else Focus(pv);
+            if (spec.realtime)
+            {
+                if (frame == 0) realStart = Time.realtimeSinceStartupAsDouble;
+                double due = realStart + (frame + 1) / (double)spec.fps;
+                while (Time.realtimeSinceStartupAsDouble < due) { }
+                if (Time.realtimeSinceStartupAsDouble > due + 0.5 / spec.fps) lateFrames++;
+            }
             frame++;
             if (frame >= warmFrames + recFrames)
             {
                 Stop();
+                if (spec.realtime) Debug.Log($"[AnimLab] realtime: {lateFrames} of {frame} frames rendered slower than 1/{spec.fps:0} s");
                 WriteMeta();
                 state = "done";
             }

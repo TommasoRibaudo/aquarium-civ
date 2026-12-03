@@ -177,6 +177,11 @@ print("rendered %d frame steps x %d clips x 2 cameras in %.1f s of Editor time (
       rm -rf "$o/frames"; mkdir -p "$o"
       spec="$("$PY" "$ROOT/Tools/animlab/prep.py" live "$r" "$o")" || { echo "  $name: bad request"; continue; }
       while IFS= read -r stepq; do
+        if [ "${stepq:0:1}" = "{" ]; then # {"until": expr, "match": regex, "tries": N}: wait for a condition, not a fixed delay
+          mapfile -t w < <("$PY" -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["until"]); print(d.get("match",".")); print(int(d.get("tries",30)))' "$stepq" | tr -d '\r')
+          echo "  $name until /${w[1]}/: $(wait_for "${w[0]}" "${w[1]}" "${w[2]}")"
+          continue
+        fi
         step="$("$PY" -c 'import json,sys; print(json.loads(sys.argv[1]))' "$stepq")"
         echo "  $name setup: $(ueval "$step")"
         sleep 2   # the game runs between steps (rabbits come out, a plan settles)

@@ -11,28 +11,24 @@
    "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
-   "AquariumCiv.View.EcoDebug.AddRabbits(6); return \"rabbits\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
-   "return \"waiting for the wolves' arrival\";",
+   "return \"rabbits \" + AquariumCiv.View.EcoDebug.AddRabbits(6);",
+   {
+    "until": "((System.Func<string>)(() => { var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); AquariumCiv.View.WolfView.Instance.LocalPositions(at); return \"wolves drawn \" + at.Count; }))()",
+    "match": "wolves drawn [1-9]",
+    "tries": 30
+   },
    "return AquariumCiv.View.WolfTrailView.Instance.DebugTrailNow();"
   ],
-  "warm": 1.0,
-  "seconds": 16,
-  "fps": 30,
+  "warm": 0.5,
+  "seconds": 20,
+  "fps": 20,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 32,
   "follow": "go:Trailing wolf",
   "span": 2.2,
   "closeSpan": 1.0,
-  "yaw": 28,
-  "pitch": 36
+  "realtime": true,
+  "hide": "RitualBubbles"
  }
 }

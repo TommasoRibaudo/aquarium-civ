@@ -1,6 +1,6 @@
 {
  "name": "p9-428-ducklings",
- "notes": "B15.c: four ducklings in a line on the bank, a kid waddles behind.",
+ "notes": "B15.c: four ducklings in a line on the bank, a kid waddles behind. Needs a pond (Table) and ducks on the water first.",
  "animlab": {
   "issue": 428
  },
@@ -10,20 +10,26 @@
   "setup": [
    "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; return sim.EcoPondCells > 0 ? \"pond \" + sim.EcoPondCells : AquariumCiv.View.EcoDebug.Table(0.3f);",
    "return AquariumCiv.View.CampCheats.Ducklings();",
-   "return \"waiting for the camp\";",
-   "return \"waiting for the camp\";",
-   "return \"waiting for the camp\";",
-   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.Ducklings());"
+   {
+    "until": "(AquariumCiv.View.PondLife.Instance.DucksOnWater > 0 ? \"ducks on water \" + AquariumCiv.View.PondLife.Instance.DucksOnWater : \"pressed: \" + AquariumCiv.View.CampCheats.Ducklings())",
+    "match": "ducks on water",
+    "tries": 20
+   },
+   "return AquariumCiv.View.PeopleView.DebugSetHour(10.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.Ducklings());"
   ],
   "warm": 0.5,
   "seconds": 12,
   "fps": 30,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 32,
   "follow": "camp",
   "span": 1.6,
   "closeSpan": 0.7,
-  "yaw": 28,
-  "pitch": 36,
-  "lead": 1.0
+  "lead": 1.0,
+  "hide": "RitualBubbles"
  }
 }

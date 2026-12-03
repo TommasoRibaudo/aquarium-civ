@@ -1175,3 +1175,23 @@ test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` o
 - `ShowMeDirector.BubblesOn = false` did not stop the big sun bubble over the church bench clip. Village clips at pitch 58 still lost the
   square behind roofs: use `CampCheats.FrontYaw`/`AnimLabLive.YawOverride`.
 - `run-tests.sh` filter_type is empty (name), `assembly` or `category`. "test" matches nothing, and the summary then repeats the last run's result.
+
+### 2026-12-03: p9 reshoot: why live clips missed their scenes, and the new AnimLab live options
+[verified] Four causes, each fixed in the tool or the request (`Tools/animlab/clips/p9/make_reshoot.py` writes the requests):
+1. **The duck cheats had no pond.** `StageCamp` makes no water, so `Ducklings`/`EggRun` said "ducks called: press again" for ever
+   (`EcoPondCells` 0, ducks shown 0). Call `EcoDebug.Table(0.3f)` first (it skips a season: set the hour again after). `EggRun` then said
+   "no eggs: the flock is at its floor" with the 2 ducks the cheat places: set `sim.State.eco.ducks` to 8 first.
+2. **`go:` follows found nothing:** `Object.FindObjectsByType` skips `HideFlags.DontSave` objects, and the wolves' holders (Wolves, Pack
+   hunt, Wolf trail, Wolf night) are DontSave. The follow now walks `Resources.FindObjectsOfTypeAll<Transform>()` (scene objects only).
+3. **The wolves run on `Time.unscaledTime`, which `Time.captureDeltaTime` does not slow** (measured: capture 1/600 s, `Time.time` +0.86 s
+   while `unscaledTime` +5 s). WolfView, PackHuntView, WolfTrailView and WolfNightView therefore played sped up while frames rendered
+   slower than real time. Live option `"realtime": true` waits each frame until 1/fps of real time has passed (use fps 20).
+4. **The pen guard needs the 'Ask: pen' answer:** with a grown dog the circling leaves `DuckPenGuard` None. A request sets
+   `sim.State.eco.penGuard = 2` (Dogs, what the answer does) before `PenGuardNow`.
+New live options (`prep.py` passes them): `"waitFollow"` keeps warming (at most 30 s more) until the follow finds its thing; `"cutaway"` hides
+every renderer between the camera and the focus (roofs, walls, trees; not dolls, not things wider than 2.5 u); `"hide": "RitualBubbles|..."`
+hides objects by name prefix (the sun/note/heart symbol bubbles are `RitualBubbles`, which `BubblesOn = false` leaves on). A setup step may
+be `{"until": "<C# expression>", "match": "<regex>", "tries": N}`: `animlab.sh` polls it every 2 s instead of fixed "waiting" steps (the
+expression may press the cheat itself, e.g. `SetSnare()` until "a snare set at"). Windows Python prints CRLF: strip `` before `seq`.
+Start `animlab.sh live` with the Bash tool's `run_in_background`, never a trailing `&`: the `&` job outlived its call half-way, and when
+play mode was stopped under it, its next steps ran in edit mode (`Begin` made `AnimLabLiveCamera` in the scene: delete it).
