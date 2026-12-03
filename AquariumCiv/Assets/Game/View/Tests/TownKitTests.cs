@@ -176,7 +176,7 @@ namespace AquariumCiv.View.Tests
             }
             else
             {
-                Assert.AreEqual(SimLayout.StallsFor(sim.State.population), stalls.Count, "3 to 5 stalls on the plaza");
+                Assert.AreEqual(SimLayout.StallsFor(sim.State.population, plaza), stalls.Count, "the stalls the plaza holds (sign-off 2026-12-03: capped at what fits)");
                 var c = new Vector2(plaza.x, plaza.z);
                 plaza.Front(out float fx, out float fz);
                 var open = new Vector2(fx, fz);

@@ -143,11 +143,11 @@ namespace AquariumCiv.Sim.Eco
         public bool wolfChaseCaught;
         /// <summary>#437: the latest kills (at most <see cref="EcoModel.WolfKillsKept"/>), oldest first: the ravens' spots.</summary>
         public List<WolfKill> wolfKillLog = new List<WolfKill>();
-        /// <summary>#437 the meat thief (spec §5.6, choice 6.1): thefts so far, the month of the last one, whether the view has played
-        /// it, the people's answer (a <see cref="WolfWay"/>) and when; no eyes at the firelight until <see cref="wolfQuietUntil"/>.</summary>
-        public int thefts, wolfWay;
-        public long theftMonth = -1, wolfWayMonth = -1, wolfQuietUntil = -1;
-        public bool theftSeen = true, theftHide;
+        /// <summary>#437 choice 6.1's answer (a <see cref="WolfWay"/>) and when. The meat thief and its choice were cut 2026-12-03 (owner,
+        /// #442): no new box sets these; an old save's answer still sets when the lost pup can come (SimCore.PupPathFrom). The thefts' own
+        /// fields went with it (JsonUtility skips an old save's values). No eyes at the firelight until <see cref="wolfQuietUntil"/>.</summary>
+        public int wolfWay;
+        public long wolfWayMonth = -1, wolfQuietUntil = -1;
         /// <summary>#424 / B12.f: the first howl after the wolves were placed has played (it comes at the first dusk; kept in the save so a
         /// box closed before dusk still hears it next time, and never twice).</summary>
         public bool firstHowlHeard;
@@ -232,7 +232,8 @@ namespace AquariumCiv.Sim.Eco
         public KillEaten EatenBy => (KillEaten)eatenBy;
     }
 
-    /// <summary>#437 choice 6.1's answer: not asked yet, chase them off (thorns round the rack, a torch), or leave them the scraps.</summary>
+    /// <summary>#437 choice 6.1's answer: not asked yet, chase them off, or leave them the scraps. The choice was cut 2026-12-03 (#442):
+    /// only an old save holds Chase or Scraps (it still times the lost pup).</summary>
     public enum WolfWay { None = 0, Chase = 1, Scraps = 2 }
 
     /// <summary>#446 the duck pen's guard after the wolves circled it (spec §7): none yet, a thorn fence, or the dogs keep watch.</summary>

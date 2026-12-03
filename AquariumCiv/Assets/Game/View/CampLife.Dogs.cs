@@ -21,7 +21,7 @@ namespace AquariumCiv.View
     public sealed partial class CampLife
     {
         static bool IsDogUse(CampUse u) => u >= CampUse.PupChew && u <= CampUse.KidsClose;
-        static bool NeedsWolf(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.KidsClose || WolfVisitUse(u); // #442/#443: the thief, the grey wolf, the kill's wolf
+        static bool NeedsWolf(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.KidsClose || WolfVisitUse(u); // #443: the kill's wolf
 
         sealed class DogActor
         {
@@ -892,7 +892,7 @@ namespace AquariumCiv.View
         {
             CampScene s = null; foreach (var x in scenes) if (NeedsWolf(x.use) && x.quads.Exists(q => q.actor == 1)) s = x;
             if (s == null) { wolfDoll?.SetActive(false); WolfView.LentId = -1; wPlaced = false; DrawVisitorHeld(holder, material, QuadHeld.None); return; }
-            int lend = LendFor(s); // #442: the grey wolf (id 0, the pale silver face) at the bone spot
+            int lend = LendId();
             WolfView.LentId = lend;
             if (wolfDoll != null && wolfDoll.go != null && wolfLook != lend) { wolfDoll.Destroy(); wolfDoll = null; }
             if (wolfDoll == null || wolfDoll.go == null)
@@ -946,7 +946,7 @@ namespace AquariumCiv.View
             if (backing) { QuadMotion.Walk(ref p, -time); QuadMotion.Alert(ref p, 1f, 0f, false); p.neck = -4f; p.tail = -20f; }
             if (moving && part.held is QuadHeld.Strip or QuadHeld.Hide) p.tail = 28f; // B22.a: it trots off with it, tail up
             wolfDoll.Apply(p); wolfDoll.SetActive(p.scale > 0.02f);
-            DrawVisitorHeld(holder, material, part.held); // #442/#443: the strip, the hide, the bone in its mouth
+            DrawVisitorHeld(holder, material, part.held); // #443: the leftovers bundle in its mouth
             // the hard rules, every frame it is drawn
             VisitorFrames++;
             bool bad = WolfRules.InTentRing(wPos.x, wPos.y, ringNow);
@@ -990,12 +990,12 @@ namespace AquariumCiv.View
         {
             glPos.Clear(); gUv0.Clear(); gUv1.Clear(); gUv2.Clear(); gCol.Clear(); gTri.Clear();
             if (wolfDoll?.go != null && wolfDoll.go.activeInHierarchy && wGrow > 0.5f)
-            {   // B21.b / B55.a: the eye dots (two pale gold glints, 0.01 u) [est]
+            {   // B21.b / B55.a: the eye dots (two pale gold glints) [est]
                 var head = wolfDoll.HeadWorld; var muz = wolfDoll.MuzzleWorld;
                 var fwd = muz - head; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-8f ? fwd.normalized : Vector3.forward;
                 var right = Vector3.Cross(Vector3.up, fwd).normalized;
                 var mid = Vector3.Lerp(head, muz, 0.3f) + Vector3.up * 0.008f;
-                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), 0.024f, 1f, Vector2.zero, new Color(1f, 0.86f, 0.45f) * 1.6f); // [est] big enough to show at phone scale
+                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), WolfView.EyeGlowRadius, 1f, Vector2.zero, WolfView.EyeGlow); // #446: two small glints (WolfView.EyeGlow)
                 EyeFrames++;
             }
             foreach (var s in scenes)
@@ -1014,7 +1014,6 @@ namespace AquariumCiv.View
                     break;
                 }
             }
-            WolfGlows(groundAt); // #442: the torch stake's light at night
             PenWolfGlows(groundAt); // #446: the pen's torch stake
             if (glPos.Count == 0) { if (glowT != null) glowT.gameObject.SetActive(false); return; }
             var mat = LandBox != null ? LandBox.GlowMaterial : null;

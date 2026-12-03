@@ -4,7 +4,7 @@
   "react",
   "hitNear"
  ],
- "notes": "#431 B18.b the fish pond (PenScenes.PondDig, abridged to 1 of its 2 fish trips): the digger digs the pool beside the pond with the stick (3 spots, Dust in game), then the short cut toward the pond (DollStyle.DigRoot, the berry kit's dig; its root-lift beat raises the stick once at the third spot: hitNear's known gap); the carrier closes the cut with 3 stones (Jolt), wades out knee-deep, scoops (Rings in game), carries the basket to the pool and tips the fish in; both stand back. Every number [est] until the owner signs off the clip.",
+ "notes": "#431 B18.b the fish pond (PenScenes.PondDig, abridged to 1 of its 2 fish trips): the digger digs the pool beside the pond with the stick (3 spots, Dust in game), then the short cut toward the pond (DollStyle.DigRoot, the berry kit's dig; its root-lift beat raises the stick once at the third spot: hitNear's known gap); the carrier closes the cut with 3 stones (Jolt), wades out knee-deep, scoops (Rings in game), carries the basket to the pool and tips the fish in; the digger watches the carrier work (Watch: arms at rest, a nod now and then; sign-off 2026-12-03: hands-on-hips held that long read as a T-pose), then both stand back, hands low at the hips. Every number [est] until the owner signs off the clip.",
  "duration": 28.54,
  "fps": 30,
  "warmup": 0.5,
@@ -309,7 +309,22 @@
     },
     {
      "t": 15.39,
-     "dur": 3.0,
+     "dur": 11.15,
+     "pos": [
+      0.04,
+      -0.15
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "Watch",
+     "endBeat": true
+    },
+    {
+     "t": 26.54,
+     "dur": 1.6,
      "pos": [
       0.04,
       -0.15

@@ -31,6 +31,7 @@ namespace AquariumCiv.View
             if (sim == null || !sim.EcologyOn || sim.Settlement == null) return;
             FinishPenScene(ref penBuild, LotKind.DuckPen);
             FinishPenScene(ref pondDig, LotKind.FishPond);
+            ShowPenProgress();
             // built long ago, while away: no scene
             if (sim.DuckPenStands && !sim.PenBuildSeen(LotKind.DuckPen) && sim.State.month - sim.DuckPenMonth > PenSceneMonths) { sim.AckPenBuild(LotKind.DuckPen); RefreshBox(); }
             if (sim.FishPondStands && !sim.PenBuildSeen(LotKind.FishPond) && sim.State.month - sim.FishPondMonth > PenSceneMonths) { sim.AckPenBuild(LotKind.FishPond); RefreshBox(); }
@@ -41,11 +42,33 @@ namespace AquariumCiv.View
             else if (pondDig == null && sim.FishPondStands && !sim.PenBuildSeen(LotKind.FishPond) && !ThingBusy(ThingFishPond)) TryPondDig(acts, time, false);
         }
 
+        /// <summary>Sign-off 2026-12-03 (owner: "I did not see the weaved rail, just the sticks"; "the fish pond does not read"): while
+        /// the build scenes play, the box shows the work as it is done: each span of the pen's weave once it is woven (refreshed at most
+        /// every <see cref="PenShowEvery"/> s, and at once for the last), the pond's water once the cut is closed.</summary>
+        void ShowPenProgress()
+        {
+            int mask = penBuild != null && scenes.Contains(penBuild) ? PenScenes.WovenSpans(penBuild, clock - penBuild.t0) : 0;
+            bool all = mask == (1 << PenScenes.Stakes) - 1;
+            if (mask != SimLayout.PenWovenShown && (mask == 0 || all || clock - penShownAt >= PenShowEvery))
+            {
+                SimLayout.PenWovenShown = mask; penShownAt = clock; PenWeaveShows++;
+                RefreshBox();
+            }
+            bool water = pondDig != null && scenes.Contains(pondDig) && clock - pondDig.t0 >= pondDig.b;
+            if (water != SimLayout.PondWaterShown) { SimLayout.PondWaterShown = water; RefreshBox(); }
+        }
+        /// <summary>[est] The pen's weave is redrawn at most this often while it is woven (each redraw rebuilds the box's changed chunks).</summary>
+        public const float PenShowEvery = 1.2f;
+        float penShownAt = float.MinValue;
+        /// <summary>Tests: how often the weave in progress was redrawn.</summary>
+        public int PenWeaveShows { get; private set; }
+
         /// <summary>A build scene that has left the stage (played out, or cut): the sim is told, the box shows the finished piece.</summary>
         void FinishPenScene(ref CampScene s, LotKind kind)
         {
             if (s == null || scenes.Contains(s)) return;
             s = null;
+            if (kind == LotKind.DuckPen) SimLayout.PenWovenShown = 0; else SimLayout.PondWaterShown = false;
             sim.AckPenBuild(kind);
             PenBuildsDone++;
             RefreshBox();

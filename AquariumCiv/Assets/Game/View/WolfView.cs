@@ -383,6 +383,12 @@ namespace AquariumCiv.View
 
         // ---------------------------------------------------------------- #441: the eyes (P0: an unlit emissive dot pair; the Glow shader's
         // kind 1 lamp dots glow from dusk, as CampLife's visitor's), one small mesh rebuilt each frame
+        /// <summary>#446 sign-off (owner 2026-12-03, "the light emitted from the wolves' eyes is too much"): two small glints, not lamps.
+        /// Was radius 0.024 u at 1.6x pale gold (the two quads, 0.012 u apart, merged into one lamp); now 0.014 u at 0.55x (about a third
+        /// of the strength, and small enough to read as two dots). Shared with CampLife's visiting wolf. No real light: the eyes cast none.</summary>
+        public const float EyeGlowRadius = 0.014f;
+        public static readonly Color EyeGlow = new Color(1f, 0.86f, 0.45f) * 0.55f;
+
         void GlowQuad(Vector3 at, float radius, float kind, Color c)
         {
             int b = glPos.Count;
@@ -406,7 +412,7 @@ namespace AquariumCiv.View
                     foreach (int sd in new[] { -1, 1 })
                     {
                         var at = holder.InverseTransformPoint(mid + right * (half * sd));
-                        GlowQuad(at, 0.024f, 1f, new Color(1f, 0.86f, 0.45f) * 1.6f * s.eyes); // [est] as CampLife's visitor: big enough at phone scale
+                        GlowQuad(at, EyeGlowRadius, 1f, EyeGlow * s.eyes); // as CampLife's visitor
                         var bl = box.Root.InverseTransformPoint(mid + right * (half * sd));
                         if (WolfRules.InTentRing(bl.x, bl.z, Field.Ground.ring)) EyesInTentRing++;
                     }

@@ -365,14 +365,12 @@ namespace AquariumCiv.View
         /// <summary>B19: the morning lift: two villagers wade knee-deep and lift the basket trap together; fish flapping inside, or empty.</summary>
         WeirLift,
         // #442 / #443 (P9 batch 2) the wolves at the rack, the bone spot and the ravens' kill (View/Beats/WolfScenes.cs, View/CampLife.Wolves.cs). Appended after batch 3's (#862, #861, #431, #432): keep these last.
-        /// <summary>B22.a: a wolf slinks to the drying rack; a hunter shouts, everyone waves and a torch goes up; it trots off with a strip.</summary>
-        MeatThief,
-        /// <summary>B22.b, chase them off: the hunters lay a ring of thorny branches round the rack and set a torch stake by it.</summary>
-        ThornRing,
-        /// <summary>B22.b, leave them the scraps: the elder tips a bowl of scraps out at the bone spot.</summary>
-        BonePile,
-        /// <summary>B22.c: the grey wolf chews a bone by the pile at dusk; the people watch in murmurs; a kid edges closer and is pulled back.</summary>
-        GreyWolfScraps,
+        /// <summary>#442's four uses (B22: the meat thief, the thorn ring at the rack, the bone pile, the grey wolf at the scraps) were cut
+        /// 2026-12-03 (owner): nothing plays them; the names stay so every later use keeps its number (Roll's dice, never inserted).</summary>
+        CutMeatThief,
+        CutThornRing,
+        CutBonePile,
+        CutGreyWolf,
         /// <summary>B23.b, take it: the hunters shout the wolves off their kill and carry the meat home on the pole.</summary>
         KillTake,
         /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
@@ -420,7 +418,8 @@ namespace AquariumCiv.View
 
     /// <summary>#694: what a dog carries in its mouth for a part.</summary>
     public enum QuadHeld { None, Stick, Fish, Hide,
-        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone, the hunters' leftovers bundle.</summary>
+        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone (both unused since #442 was cut, 2026-12-03),
+        /// the hunters' leftovers bundle.</summary>
         Strip, Bone, Bundle }
 
     /// <summary>#694: one stretch of a scene's dog (<see cref="actor"/> 0) or visiting wolf (1): it goes to <see cref="pos"/> at

@@ -664,7 +664,7 @@ namespace AquariumCiv.View
             // ---- #437/#438: the wolves and the dogs (placed-life spec §10) ----
             if (sim.EcologyOn && Section("Wolves and dogs (#437-#438)"))
             {
-                GUILayout.Label($"wolves {sim.EcoWolfCount} (pups {sim.EcoWolfPups}) · bold {sim.WolfBoldness:0.00} · {sim.WolfWayTaken} · kills {sim.WolfKillCount} · thefts {sim.WolfThefts} · dogs {sim.DogCount} · pen {sim.DuckPenGuard}");
+                GUILayout.Label($"wolves {sim.EcoWolfCount} (pups {sim.EcoWolfPups}) · bold {sim.WolfBoldness:0.00} · kills {sim.WolfKillCount} · dogs {sim.DogCount} · pen {sim.DuckPenGuard}");
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Ready wolves")) last = Done(sim.DebugReadyWolves() ? "the wolves' jar is open" : "no den spot, or placed already");
                 if (GUILayout.Button("Place wolves (far wood)")) { int c = sim.DebugPlaceWolves(); last = Done(c < 0 ? "no den spot, or placed already" : $"the pair at den cell {c}"); }
@@ -678,7 +678,6 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Next dog generation")) last = Done($"{sim.DebugNextDogGeneration()} dogs");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Ask: thief")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Thief) != null ? "the thief choice is open" : "no theft yet (meat thief now)");
                 if (GUILayout.Button("Ask: kill")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Kill) != null ? "the kill choice is open" : "no fresh kill (wolves' kill now)");
                 GUILayout.EndHorizontal();
                 // #446 (B26): the wolves at the duck pen, once: the night, the morning's tracks, the thorn fence or the dogs keep watch
@@ -713,18 +712,12 @@ namespace AquariumCiv.View
                     GUILayout.EndHorizontal();
                 }
                 // end #441
-                // #442 (B22): the meat thief, the scraps choice staged, the grey wolf at the bone spot
-                var camp442 = PeopleView.Find()?.Camp;
-                if (camp442 != null) GUILayout.Label(camp442.WolvesStatus());
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Meat thief now")) last = Done(CampCheats.MeatThiefNow());
-                if (GUILayout.Button("Thief choice now")) last = Done(CampCheats.ThiefChoiceNow());
-                if (GUILayout.Button("Grey wolf at the scraps now")) last = Done(CampCheats.GreyWolfNow());
-                GUILayout.EndHorizontal();
-                // end #442
+                // #442 (B22, the meat thief and the grey wolf at the scraps) was cut 2026-12-03 (owner): its cheats went with it
                 // #443 (B23): the wolf trailing the hunters, the ravens' kill choice staged
                 var wtv = WolfTrailView.Instance;
                 if (wtv != null) GUILayout.Label(wtv.Status());
+                var camp443 = PeopleView.Find()?.Camp;
+                if (camp443 != null) GUILayout.Label(camp443.WolvesStatus());
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Trail the hunters now")) last = Done(wtv != null ? wtv.DebugTrailNow() : "no trail view");
                 if (GUILayout.Button("Ravens' kill now")) last = Done(CampCheats.RavensKillNow());

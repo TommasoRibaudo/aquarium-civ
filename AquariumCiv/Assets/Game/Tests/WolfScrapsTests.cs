@@ -9,12 +9,11 @@ using Terrain = AquariumCiv.Sim.Settle.Terrain;
 namespace AquariumCiv.Tests
 {
     /// <summary>
-    /// #442 / #443 (animation-specs B22, B23): the wolves' plans as the planner checks them (<see cref="WolfScraps"/>), pure, because
-    /// AnimBench has no quadrupeds: the thief's way to the rack (outside the tent ring, 0.3 u from everyone, the rack at the camp's edge
-    /// the one point inside the firelight), the thorn ring and the stake, the grey wolf's spot by the pile (0.2 u from it, 1.3 u from the fire
-    /// at first, nearer over a year, never nearer than 1.0 u), the trailing wolf (it walks the hunters' way 1.0 u behind, stops when they stop,
+    /// #443 (animation-specs B23): the wolves' plans as the planner checks them (<see cref="WolfScraps"/>), pure, because AnimBench has no
+    /// quadrupeds (#442's thief, its thorn ring at the rack and the grey wolf at the scraps were cut 2026-12-03, owner): the torch stake's
+    /// night, the trailing wolf (it walks the hunters' way 1.0 u behind, stops when they stop,
     /// never nearer than 0.6 u), the ravens' kill's drive-off (the hunters stop 0.6 u off, the wolf backs off 0.5 u and goes, 0.3 u from
-    /// every hunter all the way), and the sim's side (no thief in a town: its racks go, #878; the answers counted for the view; the cheats).
+    /// every hunter all the way), and the sim's side (the kill's answers counted for the view).
     /// </summary>
     public class WolfScrapsTests
     {
@@ -34,102 +33,11 @@ namespace AquariumCiv.Tests
 
         static float D(float ax, float az, float bx, float bz) => Terrain.Dist(ax, az, bx, bz);
 
-        // ================================================================ B22.a the thief
+        // ================================================================ the torch stake (#446's pen fence)
         [Test]
-        public void Thief_ComesOutOfTheDark_ToTheRacksFarSide_NeverInTheTentRing_Never0_3FromAnyone()
+        public void TorchStake_LitAtNight()
         {
-            var g = Camp();
-            float rx = 0.62f * MathF.Cos(1.449f), rz = 0.62f * MathF.Sin(1.449f); // FishRackSpot.Distance, the first gap
-            var people = new List<float> { 0.3f, 0f, -0.2f, 0.25f, 0.1f, 0.3f }; // round the fire
-            var p = WolfScraps.Thief(g, rx, rz, 2f, 2f, people);
-            Assert.IsTrue(p.ok, p.why);
-            Assert.AreEqual(WolfScraps.GrabGap, D(p.gx, p.gz, rx, rz), 1e-3f, "it snaps the strip at the rack");
-            Assert.Greater(D(p.gx, p.gz, 0f, 0f), D(rx, rz, 0f, 0f), "on the far side from the fire");
-            Assert.GreaterOrEqual(D(p.sx, p.sz, 0f, 0f), WolfRules.FirelightEdge, "it comes out of the dark");
-            Assert.GreaterOrEqual(D(p.ox, p.oz, 0f, 0f), WolfRules.FirelightEdge, "and goes back into it");
-            foreach (var (x, z) in p.Points())
-            {
-                Assert.IsFalse(WolfRules.InTentRing(x, z, g.ring), $"({x:0.00},{z:0.00}) among the tents");
-                Assert.IsFalse(WolfRules.NearPerson(x, z, people), $"({x:0.00},{z:0.00}) within 0.3 u of someone");
-                Assert.IsTrue(WolfRules.OnLand(x, z));
-            }
-            // two stops on the way in, in order
-            Assert.Less(D(p.sx, p.sz, p.ax, p.az), D(p.sx, p.sz, p.bx, p.bz));
-            Assert.Less(D(p.sx, p.sz, p.bx, p.bz), D(p.sx, p.sz, p.gx, p.gz));
-        }
-
-        [Test]
-        public void Thief_SomeoneStandsBehindTheRack_ItTurnsRound_OrDoesNotCome()
-        {
-            var g = Camp();
-            float rx = 0f, rz = 0.62f;
-            var behind = new List<float> { 0f, 0.82f }; // right where it would grab
-            var p = WolfScraps.Thief(g, rx, rz, 0f, 2.5f, behind);
-            if (p.ok) foreach (var (x, z) in p.Points()) Assert.IsFalse(WolfRules.NearPerson(x, z, behind), "never within 0.3 u");
-            // tents all round the rack: no way in
-            var shut = Fire();
-            for (int k = 0; k < 12; k++) { float a = k * MathF.PI / 6f; shut.ring.Add(rx + MathF.Cos(a) * 0.3f); shut.ring.Add(rz + MathF.Sin(a) * 0.3f); shut.ring.Add(0.2f); }
-            Assert.IsFalse(WolfScraps.Thief(shut, rx, rz, 0f, 2.5f, null).ok, "no clear way: no scene");
-        }
-
-        // ================================================================ B22.b the answers
-        [Test]
-        public void ThornRing_SixBundlesRoundTheRack_TheStakeOnTheFireSide_LitAtNight()
-        {
-            var ring = WolfScraps.ThornRing(0f, 0f, 0f, 0.62f);
-            Assert.AreEqual(WolfScraps.ThornBundles, ring.Count);
-            foreach (var (x, z) in ring) Assert.AreEqual(WolfScraps.ThornRadius, D(x, z, 0f, 0.62f), 1e-4f);
-            var st = WolfScraps.TorchStake(0f, 0f, 0f, 0.62f);
-            Assert.Less(D(st.x, st.z, 0f, 0f), 0.62f, "on the camp's side of the rack");
             Assert.IsTrue(WolfScraps.TorchLit(21f)); Assert.IsTrue(WolfScraps.TorchLit(2f)); Assert.IsFalse(WolfScraps.TorchLit(12f));
-        }
-
-        // ================================================================ B22.c the grey wolf at the bone spot
-        [Test]
-        public void GreyWolf_Lies0_2FromThePile_NeverNearerTheFireThan1_0_Never0_3FromAnyone_OutsideTheTents()
-        {
-            var g = Camp();
-            var pile = (x: 0.15f, z: 1.12f);
-            foreach (float lieR in new[] { 1.3f, 1.15f, 1.0f, 0.8f })
-            {
-                float lx = 0.3f * lieR / 1.3f, lz = lieR;
-                var people = new List<float> { 0.1f, 0.35f, -0.25f, 0.2f };
-                Assert.IsTrue(WolfScraps.LieSpot(g, pile.x, pile.z, lx, lz, 2f, 2.5f, people, out float x, out float z));
-                Assert.GreaterOrEqual(D(x, z, 0f, 0f), WolfRules.FirelightEdge - 1e-4f, $"lie {lieR}: never nearer than the firelight's edge");
-                Assert.AreEqual(WolfScraps.LieFromPile, D(x, z, pile.x, pile.z), 0.05f, "0.2 u from the pile");
-                Assert.IsFalse(WolfRules.InTentRing(x, z, g.ring));
-                Assert.IsFalse(WolfRules.NearPerson(x, z, people));
-            }
-            // a kid who walks right up to its spot: it lies elsewhere or stays in the trees
-            var kid = new List<float> { 0.3f, 1.25f };
-            if (WolfScraps.LieSpot(g, pile.x, pile.z, 0.3f, 1.3f, 2f, 2.5f, kid, out float kx, out float kz)) Assert.IsFalse(WolfRules.NearPerson(kx, kz, kid));
-            Assert.Greater(WolfScraps.StaySeconds(1f), WolfScraps.StaySeconds(0f), "it stays longer each visit over the year");
-        }
-
-        [Test]
-        public void GreyWolf_TheSim_1_3AtFirst_NearerOverAYear_Never1_0Past_BoneSpotOutsideTheRing()
-        {
-            var sim = WolfPackTests.Pack();
-            Assert.IsTrue(sim.DebugScrapsPath());
-            Assert.IsTrue(sim.GreyWolfAtBoneSpot);
-            Assert.AreEqual(1.3f, sim.GreyWolfFromFire, 1e-4f);
-            Assert.IsTrue(sim.WolfBoneSpot(out float bx, out float bz));
-            var g = sim.WolfGroundNow();
-            Assert.IsFalse(WolfRules.InTentRing(bx, bz, g.ring), "the bone spot outside the tent ring");
-            Assert.GreaterOrEqual(D(bx, bz, g.fireX, g.fireZ), 1.0f, ">= 1.0 u from the fire");
-            float last = sim.GreyWolfFromFire;
-            sim.DebugWolvesBold();
-            for (int m = 0; m < 24; m++)
-            {
-                sim.State.month++;
-                float now = sim.GreyWolfFromFire;
-                Assert.LessOrEqual(now, last + 1e-5f, "never farther again");
-                Assert.GreaterOrEqual(now, WolfRules.FirelightEdge - 1e-5f, "never nearer than the light's edge");
-                last = now;
-            }
-            Assert.AreEqual(WolfRules.FirelightEdge, last, 1e-4f, "1.0 u after a year");
-            Assert.IsTrue(sim.GreyWolfSpot(new List<float>(), out float gx, out float gz));
-            Assert.GreaterOrEqual(D(gx, gz, g.fireX, g.fireZ), WolfRules.FirelightEdge - 1e-4f);
         }
 
         // ================================================================ B23.a the trailing wolf
@@ -217,13 +125,13 @@ namespace AquariumCiv.Tests
         }
 
         [Test]
-        public void Trail_TheSim_1_0_ThenCloserOnTheScrapsPath_To0_6()
+        public void Trail_TheSim_1_0() // the scraps path that closed it to 0.6 u was cut with #442 (2026-12-03)
         {
             var sim = WolfPackTests.Pack();
             Assert.IsTrue(sim.DebugTrailReady());
             Assert.AreEqual(1.0f, sim.WolfTrailDistance, 1e-5f);
-            sim.DebugScrapsPath(); sim.DebugWolvesBold();
-            Assert.AreEqual(0.6f, sim.WolfTrailDistance, 1e-4f);
+            sim.DebugWolvesBold();
+            Assert.AreEqual(1.0f, sim.WolfTrailDistance, 1e-5f);
             Assert.GreaterOrEqual(WolfScraps.TrailBehind(sim.WolfTrailDistance), WolfScraps.TrailFloor);
         }
 
@@ -347,36 +255,10 @@ namespace AquariumCiv.Tests
 
         // ================================================================ the sim's side
         [Test]
-        public void Town_NoRack_NoThief()
-        {
-            var sim = WolfPackTests.Pack();
-            Assert.IsTrue(sim.RackStands);
-            sim.State.era = Era.Town;
-            Assert.IsFalse(sim.RackStands, "owner 2026-12-01: the town's racks go (#878)");
-            Assert.IsFalse(sim.DebugMeatThiefNow(), "the thief only targets a rack");
-            sim.DebugWolvesBold();
-            int t0 = sim.WolfThefts;
-            for (int m = 0; m < 3 * 12; m++) { sim.State.food = sim.FoodCap; sim.Step(); }
-            Assert.AreEqual(t0, sim.WolfThefts, "no theft in a town");
-            Assert.IsNull(sim.DebugThiefChoiceNow());
-        }
-
-        [Test]
-        public void Answers_Counted_ForTheView_AndTheCheatAsksAgain()
+        public void Answers_Counted_ForTheView()
         {
             var sim = WolfPackTests.Pack(7, new SimConfig { ecology = true, dilemmas = true });
             WolfPackTests.OnlyLifeChoices(sim);
-            var d = sim.DebugThiefChoiceNow();
-            Assert.IsNotNull(d, "a theft made and the choice asked");
-            int a0 = sim.ThiefAnswers;
-            Assert.IsTrue(sim.AnswerDilemma(d.id, 0, DilemmaPath.Card));
-            Assert.AreEqual(a0 + 1, sim.ThiefAnswers);
-            Assert.AreEqual(WolfWay.Chase, sim.WolfWayTaken);
-            var again = sim.DebugThiefChoiceNow();
-            Assert.IsNotNull(again, "the cheat asks it again");
-            Assert.IsTrue(sim.AnswerDilemma(again.id, 1, DilemmaPath.Card));
-            Assert.AreEqual(WolfWay.Scraps, sim.WolfWayTaken);
-            // the kill
             var k = sim.DebugWolfKillNow();
             Assume.That(k, Is.Not.Null, "a kill to ask about");
             var kd = sim.DebugRaiseLifeChoice(LifeChoices.Kill);
@@ -392,8 +274,6 @@ namespace AquariumCiv.Tests
         public void LetThemDecide_BoldChiefsShare_TheWordsAreTheApprovedOnes()
         {
             CollectionAssert.AreEquivalent(new[] { "the brave", "the kind", "the dreamer", "the joker", "the singer", "the loud" }, LifeChoices.BoldTraits);
-            Assert.AreEqual("to chase them off", LifeChoices.ThiefDef.options[0].label);
-            Assert.AreEqual("to leave them the scraps", LifeChoices.ThiefDef.options[1].label);
             Assert.AreEqual("to take their meat", LifeChoices.KillDef.options[0].label);
             Assert.AreEqual("to leave it to them", LifeChoices.KillDef.options[1].label);
         }

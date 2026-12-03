@@ -238,6 +238,11 @@ namespace AquariumCiv.View
         /// <summary>#656/#677: the camp fire's stage the box draws (NewStartView holds the grass fire while the first logs are carried
         /// home, then lets the log fire in); null = the sim's <see cref="SimCore.FireStage"/>.</summary>
         public static Func<SimCore, CampFireStage> FireStageShown;
+        /// <summary>#431 sign-off 2026-12-03: the duck pen's spans woven so far while its build scene plays (a bit mask, Pieces.PenSpans'
+        /// order; 0 = the stakes only). CampLife.Pens sets it and refreshes the box; cleared when the scene ends.</summary>
+        public static int PenWovenShown;
+        /// <summary>#431 sign-off 2026-12-03: the fish pond's dig scene has closed the cut: the water is in (CampLife.Pens).</summary>
+        public static bool PondWaterShown;
         /// <summary>#656/#677: <see cref="PieceData.variant"/> of a camp fire of dry grass and twigs (0 = the log fire).</summary>
         public const int GrassFireVariant = 1;
 
@@ -386,11 +391,12 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
-                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene has played (CampLife.Pens), then the weave
-                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0 : 1;
+                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene weaves them (CampLife.Pens: span by span), then the whole weave
+                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0
+                            : PenWovenShown > 0 ? Pieces.PenMaskVariant + PenWovenShown : 1;
                         break;
-                    case LotKind.FishPond: // #431 (B18.b): the hole only until the dig's scene has played, then the water and the stones
-                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : 1;
+                    case LotKind.FishPond: // #431 (B18.b): the hole until the cut is closed (the water in: CampLife.Pens), then the rim's last stones
+                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : PondWaterShown ? 2 : 1;
                         break;
                     case LotKind.Weir: // #432 (B19): the stakes in a bundle on the bank until the build scene has played, then the fence
                     {
@@ -406,7 +412,7 @@ namespace AquariumCiv.View
                         // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
                         // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
                         L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
-                        PlazaStalls(L, l, replay != null ? TownStalls : StallsFor(S.population), seed);
+                        PlazaStalls(L, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
                         break;
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
@@ -669,6 +675,8 @@ namespace AquariumCiv.View
 
         /// <summary>#862 (B84.0): stalls a plaza holds at this population (Sim.TownStalls.PlazaStalls: 3 to 5).</summary>
         public static int StallsFor(int population) => AquariumCiv.Sim.TownStalls.PlazaStalls(population);
+        /// <summary>Sign-off 2026-12-03: the stalls <paramref name="plaza"/> holds at this population (capped at what fits it, at least 1).</summary>
+        public static int StallsFor(int population, Lot plaza) => AquariumCiv.Sim.TownStalls.PlazaStalls(population, plaza.w, plaza.d);
 
         /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
         /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter

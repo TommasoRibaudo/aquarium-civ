@@ -205,7 +205,7 @@ namespace AquariumCiv.Sim
             // t4-fixes: a newborn waiting for a name goes first (the baby grows out of it); the everyday kinds fill the other slots.
             int naming = list.FindIndex(x => x.def.smallKind == SmallChoices.Naming);
             if (naming >= 0) return new List<(DilemmaDef def, int a, int b)> { list[naming] };
-            // #437/#438: a wolves' or dogs' moment that waits comes next (the first in the catalog's order: thief, pup, kill, pen)
+            // #437/#438: a wolves' or dogs' moment that waits comes next (the first in the catalog's order: pup, kill, pen)
             var life = EligibleLife();
             if (life.Count > 0) return new List<(DilemmaDef def, int a, int b)> { life[0] };
             // #722 §4: a story event's ask that waits (its window is short: the months before its ritual) comes before the everyday ones

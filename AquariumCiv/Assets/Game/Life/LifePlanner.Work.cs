@@ -364,7 +364,7 @@ namespace AquariumCiv.Life
                     return W(bakeryB != null ? PlaceOf(bakeryB) : p.home, ActivityKind.Knead, Prop.Loaves, Prop.Loaves, Store(Prop.Loaves), 0.25f);
                 case JobType.Stallholder:
                 {
-                    var site = PlazaStands ? Place.Land(PlaceKind.Plaza) : !jb.IsNone ? jb : marketB != null ? PlaceOf(marketB) : gather; // #862: behind the plaza's counters
+                    var site = PlazaStands && (marketB == null || HasPlazaStall(p)) ? Place.Land(PlaceKind.Plaza) : !jb.IsNone ? jb : marketB != null ? PlaceOf(marketB) : gather; // #862: behind the plaza's counters
                     w = W(site, ActivityKind.MindStall, Prop.Goods, Prop.Goods, site, 0.15f);
                     w.keepsRestDay = true;
                     return Fetch(w, windmillB != null ? PlaceOf(windmillB) : p.home);

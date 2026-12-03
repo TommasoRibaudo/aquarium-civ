@@ -62,14 +62,6 @@ namespace AquariumCiv.Tests
         }
 
         [Test]
-        public void TheThiefChoice_TwoLabelledAnswers_InView_DayAndNight()
-        {
-            var sim = Box(false);
-            sim.DebugMeatThiefNow();
-            AssertTwoLabelledAnswersInView(sim, sim.DebugRaiseLifeChoice(LifeChoices.Thief), "the thief");
-        }
-
-        [Test]
         public void TheKillChoice_TwoLabelledAnswers_InView_DayAndNight()
         {
             var sim = Box(false);
