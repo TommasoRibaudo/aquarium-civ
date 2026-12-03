@@ -92,6 +92,8 @@ namespace AquariumCiv.View
         public int Knocked { get; private set; }
         /// <summary>clipfix5 (#441): knocked wolves that first stepped out of the trees to a clear spot.</summary>
         public int KnockSteppedOut { get; private set; }
+        /// <summary>clipfix5 (#441): the longest step out of the trees in the last knock (s, unscaled): the look starts after it.</summary>
+        public float KnockStepMax { get; private set; }
         readonly List<float> knockTaken = new();
         /// <summary>#441: was the last howl started forced (the cheats, the first dusk) rather than the dusk's own?</summary>
         public bool LastHowlForced { get; private set; }
@@ -219,7 +221,7 @@ namespace AquariumCiv.View
         {
             var sim = Sim; if (sim == null) return 0;
             var g = Field.Ground; int n = 0;
-            knockTaken.Clear();
+            knockTaken.Clear(); KnockStepMax = 0f;
             float denX = Field.Den >= 0 ? SiteMap.CXc(Field.Den) : g.fireX, denZ = Field.Den >= 0 ? SiteMap.CZc(Field.Den) : g.fireZ;
             foreach (var s in slots)
             {
@@ -232,6 +234,7 @@ namespace AquariumCiv.View
                 s.stepFrom = new Vector2(s.cur.x, s.cur.z); s.boltFrom = new Vector2(sx, sz);
                 s.stepSeconds = Vector2.Distance(s.stepFrom, s.boltFrom) / WolfNight.KnockStepSpeed;
                 if (s.stepSeconds > 0.01f) KnockSteppedOut++;
+                KnockStepMax = Mathf.Max(KnockStepMax, s.stepSeconds);
                 WolfNight.BoltSpot(g, sx, sz, glassX, glassZ, denX, denZ, people, out float bx, out float bz);
                 s.boltTo = new Vector2(bx, bz);
                 n++; Knocked++;

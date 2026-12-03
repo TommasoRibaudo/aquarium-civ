@@ -30,7 +30,7 @@
    "return AquariumCiv.View.CampCheats.PenGuardNow();"
   ],
   "warm": 0.5,
-  "seconds": 16,
+  "seconds": 12,
   "fps": 20,
   "waitFollow": true,
   "yaw": 28,

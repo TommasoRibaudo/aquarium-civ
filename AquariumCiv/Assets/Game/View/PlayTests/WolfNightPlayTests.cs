@@ -97,9 +97,11 @@ namespace AquariumCiv.View.PlayTests
             foreach (var p in at) if (WolfNight.KnockReaches(tap.x, tap.z, p.x, p.z)) within++; else far++;
             int knocked = wv.KnockAtGround(tap.x, tap.z, tap.x, AquariumCiv.Sim.Settle.Terrain.ZMin); // the front glass, straight in front of the tap
             Assert.AreEqual(within, knocked, "P3: every wolf within 2 u answers, none farther");
-            yield return new WaitForSeconds(WolfNight.AlertSeconds * 0.8f);
+            // clipfix5 (#441): wolves under the trees first trot out to a clear spot (KnockStepMax), then look and bolt
+            float step = wv.KnockStepMax;
+            yield return new WaitForSecondsRealtime(step + WolfNight.AlertSeconds * 0.8f);
             yield return Shot("p9-441-knock-alert");
-            yield return Until(() => wv.Shown <= far, WolfNight.AlertSeconds + WolfNight.BoltSeconds + 1f, "they melt into the trees: " + wv.Status());
+            yield return Until(() => wv.Shown <= far, WolfNight.AlertSeconds + WolfNight.BoltSeconds + 1f, "they melt into the trees (step " + step.ToString("0.0") + " s): " + wv.Status());
             Assert.AreEqual(0, wv.RuleBreaks, wv.Status());
             AssertNoErrors("the knock");
         }

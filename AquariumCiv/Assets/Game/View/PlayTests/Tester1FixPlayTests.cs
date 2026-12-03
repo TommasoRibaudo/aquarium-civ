@@ -208,7 +208,7 @@ namespace AquariumCiv.View.PlayTests
                 pv.timeScale = 4f;
                 bool shotRise = false; float seenRaise = 0f;
                 t = Time.realtimeSinceStartup;
-                while (cv.RaisingsActive > 0 && Time.realtimeSinceStartup - t < 120f)
+                while ((cv.RaisingsActive > 0 || cv.LastLine == null) && Time.realtimeSinceStartup - t < 120f) // clipfix5: the founders' tent (2) may be the one rising; the first tent's own raising, with its line, follows once its builders are free
                 {
                     float g = pv.Planner.TentRaised(tentId, pv.Now);
                     if (g > 0f && g < 1f) seenRaise = Mathf.Max(seenRaise, g);

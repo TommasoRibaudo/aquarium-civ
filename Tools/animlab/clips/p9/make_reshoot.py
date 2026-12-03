@@ -78,7 +78,7 @@ write("p9-446-pen-guard", 446, "B26: the pen guard night: a dog keeps watch by t
        SIM + "sim.State.eco.penGuard = 2; return \"guard \" + sim.DuckPenGuard;",
        "return " + V + "CampCheats.PenGuardNow();"],
       # the guard night is no CampScene with a hit (lead waited 30 s on "no scene") and "camp" framed the fire: follow the dog and the pen wolves
-      follow="go:Pen wolf |Dog ", span=2.0, closeSpan=1.1, seconds=16, pitch=34, realtime=True, fps=20, hide="RitualBubbles", cutaway=True)
+      follow="go:Pen wolf |Dog ", span=2.0, closeSpan=1.1, seconds=12, pitch=34, realtime=True, fps=20, hide="RitualBubbles", cutaway=True)
 
 # #441 white wolf with the per-frame fire probe (441/fire-v5.tsv)
 PROBE = ("var pv = " + V + "PeopleView.Find(); var box = UnityEngine.Object.FindAnyObjectByType<" + V + "BoxView>(); "
