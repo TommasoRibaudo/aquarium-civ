@@ -134,7 +134,7 @@ namespace AquariumCiv.Sim
             }
             NestMonthStep(cal); // #709: the nest's month (the parent, the eggs, the chicks; its own hash dice)
             PullTroddenVine(); // #523: vine on trodden ground is pulled the same step it grows there (SimCore.Trodden.cs)
-            WolvesMonth(season); // #437/#438: the pack's month (a chase, the thief, the pen) and the dogs' (hash dice only)
+            WolvesMonth(season); // #437/#438: the pack's month (a chase, the pen) and the dogs' (hash dice only)
         }
 
         /// <summary>Raises what the land reached since last time, and writes the gates and the water into the chronicle.</summary>

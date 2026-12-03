@@ -55,7 +55,7 @@ namespace AquariumCiv.Life
             }
             if (asker != null && asker.stage == LifeStage.Baby) asker = null;
 
-            if (IsWolfChoice(st.defId)) // #442 / #443: the wolves' choices are staged as their spec sets them
+            if (IsWolfChoice(st.defId)) // #443 / #446: the wolves' choices are staged as their spec sets them
             {
                 string why = StageWolfChoice(st, at, r, t, used, asker);
                 if (why != null) return NoChoice(why);

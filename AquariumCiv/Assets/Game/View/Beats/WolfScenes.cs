@@ -1,5 +1,6 @@
-// #442 / #443 (docs/design/animation-specs.md B22, B23): the people's parts with the wolves at the rack, the bone spot and the ravens' kill,
-// as pure builders on #694's kit (CampScene parts, the visiting wolf's track: CampScene.quads actor 1). View/CampLife.Wolves.cs casts and
+// #443 (docs/design/animation-specs.md B23): the people's parts with the wolves at the ravens' kill, and the thorn ring #446 lays round the
+// duck pen, as pure builders on #694's kit (CampScene parts, the visiting wolf's track: CampScene.quads actor 1). #442's meat thief, its
+// thorn ring at the rack, the bone pile and the grey wolf at the scraps (B22) were cut 2026-12-03 (owner). View/CampLife.Wolves.cs casts and
 // draws them; the wolves' points come from Sim/Eco/WolfScraps.cs (the hard rules: a wolf never touches a person, keeps 0.3 u, is never
 // killed, never comes in among the tents). The poses are named for AnimBench (PoseOf). Every number is [est] until AnimBench and AnimLab.
 using System.Collections.Generic;
@@ -15,23 +16,13 @@ namespace AquariumCiv.View
         const int Wolf = 1;
         /// <summary>No one in an optional part (a crowd member's key is negative, so −1 is a person).</summary>
         public const int Nobody = VillageScenes.Nobody;
-        /// <summary><see cref="CampScene.kind"/> of a scene whose visiting wolf is the grey wolf (B22.c: the pale silver face, wolf id 0).</summary>
-        public const int GreyKind = 442;
         static Vector2 V(float x, float z) => new Vector2(x, z);
 
         // ================================================================== the people's poses (AnimBench: PoseOf)
         /// <summary>A shout: two head jabs every 0.9 s.</summary>
         public static void Jab(ref DollPose p, float t, float len) { float c = Mathf.Repeat(t, 0.9f); p.lean += 10f * (Bump(c, 0f, 0.22f) + Bump(c, 0.35f, 0.22f)); }
 
-        /// <summary>B22.a antic: a hunter stands, points at the wolf (arm x 90) and shouts (two head jabs).</summary>
-        public static void PointShout(ref DollPose p, float t, float len)
-        {
-            float u = In(t, 0f, 0.2f);
-            p.armR = Lerp(p.armR, new Vector3(90f, 0f, 4f), u);
-            Jab(ref p, t, len);
-        }
-
-        /// <summary>B22.a act: both arms waved over the head (z ∓150 ↔ ∓100 at 3 Hz), shouting.</summary>
+        /// <summary>B23.b (was B22.a's): both arms waved over the head (z ∓150 ↔ ∓100 at 3 Hz), shouting.</summary>
         public static void WaveArms(ref DollPose p, float t, float len)
         {
             float u = In(t, 0f, 0.2f) * (1f - In(t, len - 0.25f, 0.25f)), w = Mathf.Sin(t * 3f * Mathf.PI * 2f);
@@ -40,24 +31,7 @@ namespace AquariumCiv.View
             Jab(ref p, t, len);
         }
 
-        /// <summary>B22.a act: the burning stick held up (right arm x 160) and swung a little; the left arm waves (z −150 ↔ −100 at 3 Hz).</summary>
-        public static void TorchUp(ref DollPose p, float t, float len)
-        {
-            float u = In(t, 0f, 0.25f) * (1f - In(t, len - 0.25f, 0.25f)), w = Mathf.Sin(t * 3f * Mathf.PI * 2f);
-            p.armR = Lerp(p.armR, new Vector3(160f + 8f * Mathf.Sin(t * 2.2f * Mathf.PI), 0f, 14f), u);
-            p.armL = Lerp(p.armL, new Vector3(15f, 0f, -125f - 25f * w), u);
-            Jab(ref p, t, len);
-        }
-
-        /// <summary>The end beat: a shrug (both arms out and up a little, the shoulders bob once).</summary>
-        public static void Shrug(ref DollPose p, float t, float len)
-        {
-            float u = Bump(t, 0f, Mathf.Min(len, 1.2f));
-            p.armL = Lerp(p.armL, new Vector3(30f, 0f, -55f), u); p.armR = Lerp(p.armR, new Vector3(30f, 0f, 55f), u);
-            p.offset.y += 0.01f * u; p.yaw += 6f * Mathf.Sin(t * 5f) * u;
-        }
-
-        /// <summary>B22.b, chase them off: kneeling, both hands weaving the thorny branches (arms x 60 ↔ 80, side to side, B18.a).</summary>
+        /// <summary>B26's thorn fence (was B22.b's): kneeling, both hands weaving the thorny branches (arms x 60 ↔ 80, side to side, B18.a).</summary>
         public static void Weave(ref DollPose p, float t, float len)
         {
             KneelPose(ref p, t, len);
@@ -67,7 +41,7 @@ namespace AquariumCiv.View
             p.yaw += 10f * w * u;
         }
 
-        /// <summary>B22.b: a bundle of thorns set down (a crouch, both arms down and forward).</summary>
+        /// <summary>B26: a bundle of thorns set down (a crouch, both arms down and forward).</summary>
         public static void SetDown(ref DollPose p, float t, float len)
         {
             CrouchPose(ref p, t, len);
@@ -75,52 +49,12 @@ namespace AquariumCiv.View
             p.armL = Lerp(p.armL, new Vector3(50f, 0f, -10f), u); p.armR = Lerp(p.armR, new Vector3(50f, 0f, 10f), u);
         }
 
-        /// <summary>B22.b: the torch stake driven in: both hands on it, two pushes down.</summary>
+        /// <summary>B26: the torch stake driven in: both hands on it, two pushes down.</summary>
         public static void DriveStake(ref DollPose p, float t, float len)
         {
             float u = In(t, 0f, 0.2f), push = Mathf.Max(Bump(t, 0.2f, 0.45f), Bump(t, 0.8f, 0.45f));
             p.armL = Lerp(p.armL, new Vector3(95f - 30f * push, 0f, -8f), u); p.armR = Lerp(p.armR, new Vector3(95f - 30f * push, 0f, 8f), u);
             p.lean += 12f * push; p.offset.y -= 0.008f * push;
-        }
-
-        /// <summary>B22.b, leave the scraps: the bowl tipped out on the ground (a crouch, both hands at the bowl, tipped forward).</summary>
-        public static void TipBowl(ref DollPose p, float t, float len)
-        {
-            CrouchPose(ref p, t, len);
-            float u = In(t, 0f, 0.3f), tip = In(t, 0.4f, 0.4f);
-            p.armL = Lerp(p.armL, new Vector3(55f + 25f * tip, 0f, -14f), u); p.armR = Lerp(p.armR, new Vector3(55f + 25f * tip, 0f, 14f), u);
-            p.lean += 10f * tip;
-        }
-
-        /// <summary>B22.c: sitting still, watching; now and then the head turns a little to the one beside and nods (the murmur).</summary>
-        public static void WatchSit(ref DollPose p, float t, float len)
-        {
-            Seated(ref p);
-            float c = Mathf.Repeat(t + 1.3f, 5.5f), turn = Bump(c, 0f, 1.6f);
-            p.yaw += 14f * turn; p.lean += 4f * Bump(c, 0.5f, 0.5f);
-        }
-
-        /// <summary>B22.c: the kid edges closer: up on the toes, leaning in, the arms held back.</summary>
-        public static void KidEdge(ref DollPose p, float t, float len)
-        {
-            float u = In(t, 0f, 0.25f);
-            p.lean += 14f * u; p.offset.y += 0.004f * u * (1f + Mathf.Sin(t * 9f));
-            p.armL = Lerp(p.armL, new Vector3(-25f, 0f, -18f), u); p.armR = Lerp(p.armR, new Vector3(-25f, 0f, 18f), u);
-        }
-
-        /// <summary>B22.c: the kid pulled back by the arm: the left arm out to the grown-up, leaning back, the feet dragging.</summary>
-        public static void KidPulled(ref DollPose p, float t, float len)
-        {
-            float u = In(t, 0f, 0.15f) * (1f - In(t, len - 0.2f, 0.2f));
-            p.armL = Lerp(p.armL, new Vector3(60f, 0f, -40f), u); p.lean -= 14f * u;
-        }
-
-        /// <summary>B22.c: the grown-up reaches out (right arm x 70) and pulls the kid back by the arm.</summary>
-        public static void PullBack(ref DollPose p, float t, float len)
-        {
-            float reach = In(t, 0f, 0.3f), pull = In(t, 0.35f, 0.35f);
-            p.armR = Lerp(p.armR, new Vector3(70f - 30f * pull, 0f, 18f), reach * (1f - In(t, len - 0.2f, 0.2f)));
-            p.lean += 14f * reach - 20f * pull * (1f - In(t, len - 0.3f, 0.3f));
         }
 
         /// <summary>B23.b: a bow held up high (arm x 165) while shouting.</summary>
@@ -145,109 +79,24 @@ namespace AquariumCiv.View
         /// <summary>AnimBench and AnimLab name the poses.</summary>
         public static CampPoseFn PoseOf(string name) => name switch
         {
-            "WolfPointShout" => PointShout,
             "WolfWaveArms" => WaveArms,
-            "WolfTorchUp" => TorchUp,
-            "WolfShrug" => Shrug,
             "ThornWeave" => Weave,
             "ThornSetDown" => SetDown,
             "DriveStake" => DriveStake,
-            "TipBowl" => TipBowl,
-            "WatchSit" => WatchSit,
-            "KidEdge" => KidEdge,
-            "KidPulled" => KidPulled,
-            "PullBack" => PullBack,
             "BowUp" => BowUp,
             "KillTie" => Tie,
             "LookOver" => LookOver,
             _ => null,
         };
 
-        // ================================================================== B22.a the meat thief
-        /// <summary>
-        /// B22.a: the thief comes out of the dark low and slow along <paramref name="path"/>, stops twice; at its second stop the hunter
-        /// (<paramref name="who"/>[0]) stands, points and shouts; everyone stands and waves both arms; the torch-bearer (<paramref name="who"/>[1]
-        /// when there is one) takes a burning stick from the fire and holds it up; the wolf reaches the rack, snaps a strip off
-        /// (<see cref="CampScene.a"/>) and trots off with it, tail up; the people look after it, one shrugs, one laughs. A hide when
-        /// <paramref name="hide"/>. <paramref name="at"/>: where each stands now (by the fire).
-        /// </summary>
-        public static CampScene MeatThief(IList<int> who, IList<Vector2> at, in WolfScraps.ThiefPath path, Vector2 rack, Vector2 fire, Vector2 toCam, float t0, bool hide = false)
-        {
-            toCam = Unit(toCam, Vector2.down);
-            var S = V(path.sx, path.sz); var A = V(path.ax, path.az); var B = V(path.bx, path.bz); var G = V(path.gx, path.gz); var O = V(path.ox, path.oz);
-            var s = new CampScene(CampUse.MeatThief, t0, Vector2.Lerp(fire, rack, 0.65f)) { holdFocus = true, p0 = rack };
-            float sp = WolfScraps.SlinkSpeed;
-            float tA = (A - S).magnitude / sp, tA2 = tA + WolfScraps.StopSeconds;
-            float tB = tA2 + (B - A).magnitude / sp, tB2 = tB + WolfScraps.StopSeconds;
-            float tG = tB2 + (G - B).magnitude / sp;
-            s.Quad(Wolf, 0f, 0.01f, S, rack, QuadAct.HeadDown);
-            s.Quad(Wolf, 0.01f, tA, A, rack, QuadAct.HeadDown, sp);
-            s.Quad(Wolf, tA, tA2, A, fire, QuadAct.Alert);
-            s.Quad(Wolf, tA2, tB, B, rack, QuadAct.HeadDown, sp);
-            s.Quad(Wolf, tB, tB2, B, fire, QuadAct.Alert);
-            s.Quad(Wolf, tB2, tG, G, rack, QuadAct.HeadDown, sp);
-            var ms = new List<int>(); foreach (int k in who) ms.Add(s.Add(k));
-            // the antic: the hunter sees it at its second stop
-            float seen = tB + 0.2f;
-            float waveAt = seen + 1.1f;
-            for (int i = 0; i < ms.Count; i++) s.Stay(ms[i], 0f, i == 0 ? seen : waveAt, DollStyle.Sit);
-            s.Part(ms[0], seen, waveAt, at[0], G, DollStyle.Stand, PointShout);
-            // the torch: the second takes a burning stick from the fire (a crouch at the fire), then holds it up
-            int torch = ms.Count > 1 ? 1 : -1;
-            float torchUp = waveAt;
-            Vector2 torchAt = default;
-            if (torch > 0)
-            {
-                var take = fire + Unit(at[torch] - fire, toCam) * 0.13f;
-                float w = WalkTime(at[torch], take, Walk * 1.4f);
-                s.Part(ms[torch], waveAt, waveAt + w, take, fire, DollStyle.Stand, null, PropKind.None, Walk * 1.4f);
-                s.Part(ms[torch], waveAt + w, waveAt + w + 0.5f, take, fire, DollStyle.Stand, CrouchPose);
-                torchUp = waveAt + w + 0.5f;
-                torchAt = fire + Unit(G - fire, toCam) * Mathf.Min(0.42f, Mathf.Max(0.2f, (G - fire).magnitude - 0.6f)); // [est] a step toward the wolf, never within 0.6 u of it
-                float w2 = WalkTime(take, torchAt, Walk);
-                s.Part(ms[torch], torchUp, torchUp + w2, torchAt, G, DollStyle.Stand, TorchUp, PropKind.Stick, Walk).poseWalking = true;
-                torchUp += w2;
-            }
-            // the snap: once the waving has gone on a moment and the wolf is at the rack
-            float snap = Mathf.Max(tG + 0.3f, waveAt + WolfScraps.WaveBeforeSnap);
-            s.a = snap;
-            s.Quad(Wolf, tG, snap - 0.35f, G, rack, QuadAct.Alert);
-            s.Quad(Wolf, snap - 0.35f, snap, G, rack, QuadAct.HeadDown);
-            float off = (O - G).magnitude / WolfScraps.TrotOff;
-            var held = hide ? QuadHeld.Hide : QuadHeld.Strip;
-            s.Quad(Wolf, snap, snap + 0.25f, G, O, QuadAct.Stand, 0.3f, held);
-            s.Quad(Wolf, snap + 0.25f, snap + 0.25f + off, O, O + (O - G), QuadAct.Stand, WolfScraps.TrotOff, held);
-            float gone = snap + 0.25f + off;
-            // everyone waves (the hunter keeps on shouting and waving) until the wolf is gone
-            for (int i = 0; i < ms.Count; i++)
-            {
-                if (i == torch) continue;
-                s.Part(ms[i], waveAt, gone, at[i], G, DollStyle.Stand, i == 0 ? (CampPoseFn)WaveArms : WaveArms);
-            }
-            if (torch > 0)
-            {
-                s.Part(ms[torch], torchUp, gone, torchAt, G, DollStyle.Stand, TorchUp, PropKind.Stick);
-                s.Tip(ms[torch], torchUp - 0.4f, gone + WolfScraps.LookAfter + 0.5f, CampTipKind.Ember, 2.2f);
-            }
-            // the end beat: they stand looking after it; one shrugs, one laughs
-            float look = WolfScraps.LookAfter;
-            for (int i = 0; i < ms.Count; i++)
-            {
-                var stand = i == torch ? torchAt : at[i];
-                if (i == 0) s.Part(ms[i], gone, gone + look, stand, O, DollStyle.Stand, Shrug);
-                else if (i == ms.Count - 1) { s.Part(ms[i], gone, gone + 0.8f, stand, O, DollStyle.Stand); s.Part(ms[i], gone + 0.8f, gone + look, stand, O, DollStyle.Laugh); }
-                else s.Part(ms[i], gone, gone + look, stand, O, DollStyle.Stand, null, i == torch ? PropKind.Stick : PropKind.None);
-            }
-            return s;
-        }
-
-        // ================================================================== B22.b the answers
-        /// <summary>B22.b, chase them off: the hunters carry armfuls of thorny branches to the rack and lay them in a ring round it (one bundle
-        /// each turn: <see cref="CampScene.a"/> the first laid, <see cref="CampScene.b"/> the step), kneel and weave them (6 s), then one drives
-        /// the torch stake in by it (<see cref="CampScene.c"/>). They step back and look at it.</summary>
+        // ================================================================== the thorn ring (B26's thorn fence; was B22.b's at the rack)
+        /// <summary>#446's thorn fence (PenWolfScenes.Thorns; first built for #442's rack, cut 2026-12-03): the villagers carry armfuls of
+        /// thorny branches to <paramref name="rack"/> (the middle) and lay them in a ring round it (one bundle each turn: <see cref="CampScene.a"/>
+        /// the first laid, <see cref="CampScene.b"/> the step), kneel and weave them (6 s), then one drives the torch stake in by it
+        /// (<see cref="CampScene.c"/>). They step back and look at it.</summary>
         public static CampScene ThornRing(IList<int> who, IList<Vector2> at, Vector2 rack, IList<Vector2> ring, Vector2 stake, Vector2 fire, float t0)
         {
-            var s = new CampScene(CampUse.ThornRing, t0, rack) { holdFocus = true, p0 = rack, p1 = stake };
+            var s = new CampScene(CampUse.PenThorns, t0, rack) { holdFocus = true, p0 = rack, p1 = stake };
             var ms = new List<int>(); foreach (int k in who) ms.Add(s.Add(k));
             int n = ms.Count;
             float walkIn = 0f;
@@ -294,85 +143,6 @@ namespace AquariumCiv.View
                 var back = s.parts[i][^1].pos + (s.parts[i][^1].pos - rack).normalized * 0.12f;
                 Go(s, ms[i], end, 0.8f, back, rack, Walk);
                 s.Part(ms[i], end + 0.8f, end + 2.6f, back, rack, DollStyle.Stand, i == 0 ? (CampPoseFn)NodPose : null);
-            }
-            return s;
-        }
-
-        /// <summary>B22.b, leave them the scraps: the elder carries a bowl of scraps out to the bone spot at the camp's edge, crouches and
-        /// tips it out (<see cref="CampScene.a"/>: the pile is there), stands a moment looking toward the wood, and walks back to the fire.</summary>
-        public static CampScene BonePile(int elder, Vector2 at, Vector2 spot, Vector2 fire, Vector2 wood, float t0)
-        {
-            var s = new CampScene(CampUse.BonePile, t0, Vector2.Lerp(fire, spot, 0.6f)) { holdFocus = true, p0 = spot };
-            int m = s.Add(elder);
-            var stand = spot + Unit(fire - spot, Vector2.down) * 0.1f;
-            float w = WalkTime(at, stand, Walk * 0.8f);
-            s.Part(m, 0f, w, stand, spot, DollStyle.Stand, null, PropKind.Bowl, Walk * 0.8f);
-            s.Part(m, w, w + 1.4f, stand, spot, DollStyle.Stand, TipBowl, PropKind.Bowl);
-            s.a = w + 0.9f;
-            s.Part(m, w + 1.4f, w + 3.4f, stand, wood, DollStyle.Stand);
-            var home = fire + Unit(stand - fire, Vector2.down) * 0.35f;
-            float wb = WalkTime(stand, home, Walk * 0.8f);
-            s.Part(m, w + 3.4f, w + 3.4f + wb, home, fire, DollStyle.Stand, null, PropKind.None, Walk * 0.8f);
-            s.Part(m, w + 3.4f + wb, w + 4.4f + wb, home, fire, DollStyle.Stand);
-            return s;
-        }
-
-        // ================================================================== B22.c the grey wolf at the bone spot
-        /// <summary>
-        /// B22.c: at dusk the grey wolf comes out of the dark (<paramref name="from"/>) to the pile, sniffs, takes a bone (<see cref="CampScene.a"/>)
-        /// and lies down at <paramref name="lie"/> (0.2 u from the pile) to chew for <paramref name="stay"/> s; the people at the fire
-        /// (<paramref name="watchers"/>) sit still and watch, murmuring; the kid (<see cref="Nobody"/> none) edges two steps closer at <see cref="CampScene.b"/>
-        /// and the grown-up beside it (<see cref="Nobody"/> none) pulls it back by the arm (<see cref="CampScene.c"/>). Then the wolf gets up and goes with the bone.
-        /// </summary>
-        public static CampScene GreyWolf(Vector2 from, Vector2 pile, Vector2 lie, IList<int> watchers, IList<Vector2> at, int kid, Vector2 kidAt, int grown, Vector2 grownAt, float stay, Vector2 fire, float t0)
-        {
-            var s = new CampScene(CampUse.GreyWolfScraps, t0, Vector2.Lerp(fire, lie, 0.6f)) { holdFocus = true, p0 = pile, p1 = lie, kind = GreyKind };
-            var by = pile + Unit(from - pile, Vector2.up) * 0.1f;
-            float sp = WolfScraps.SlinkSpeed * 1.2f;
-            float tIn = (by - from).magnitude / sp;
-            s.Quad(Wolf, 0f, 0.01f, from, pile, QuadAct.Stand);
-            s.Quad(Wolf, 0.01f, tIn, by, pile, QuadAct.Stand, sp);
-            s.Quad(Wolf, tIn, tIn + 1.2f, by, pile, QuadAct.Sniff);
-            s.Quad(Wolf, tIn + 1.2f, tIn + 1.6f, by, pile, QuadAct.HeadDown);
-            s.a = tIn + 1.6f;
-            float tl = (lie - by).magnitude / 0.12f + 0.2f;
-            s.Quad(Wolf, tIn + 1.6f, tIn + 1.6f + tl, lie, fire, QuadAct.Stand, 0.12f, QuadHeld.Bone);
-            float chew0 = tIn + 1.6f + tl;
-            s.Quad(Wolf, chew0, chew0 + stay, lie, fire + (lie - fire).normalized * 0.01f + Rot(lie - fire, 90f).normalized * 0.3f, QuadAct.Chew, 0.12f, QuadHeld.Bone);
-            float up = chew0 + stay;
-            float outT = (from - lie).magnitude / 0.22f;
-            s.Quad(Wolf, up, up + 0.6f, lie, from, QuadAct.Stand, 0.12f, QuadHeld.Bone);
-            s.Quad(Wolf, up + 0.6f, up + 0.6f + outT, from, from + (from - lie), QuadAct.Stand, 0.22f, QuadHeld.Bone);
-            float end = up + 0.6f + outT;
-            for (int i = 0; i < watchers.Count; i++)
-            {
-                int m = s.Add(watchers[i]);
-                s.Part(m, 0f, end, at[i], lie, DollStyle.Sit, WatchSit);
-            }
-            if (kid != Nobody)
-            {
-                int mk = s.Add(kid);
-                float edge = chew0 + Mathf.Min(4f, stay * 0.3f);
-                s.b = edge;
-                s.Part(mk, 0f, edge, kidAt, lie, DollStyle.Sit, WatchSit);
-                var dir = Unit(lie - kidAt, Vector2.up);
-                var a1 = kidAt + dir * WolfScraps.KidStep; var a2 = a1 + dir * WolfScraps.KidStep;
-                s.Part(mk, edge, edge + 0.4f, kidAt, lie, DollStyle.Stand, KidEdge);
-                s.Part(mk, edge + 0.4f, edge + 1.1f, a1, lie, DollStyle.Stand, KidEdge, PropKind.None, 0.1f).poseWalking = true;
-                s.Part(mk, edge + 1.1f, edge + 1.5f, a1, lie, DollStyle.Stand, KidEdge);
-                s.Part(mk, edge + 1.5f, edge + 2.2f, a2, lie, DollStyle.Stand, KidEdge, PropKind.None, 0.1f).poseWalking = true;
-                s.Part(mk, edge + 2.2f, edge + 2.6f, a2, lie, DollStyle.Stand, KidEdge);
-                float pull = edge + 2.6f;
-                s.c = pull;
-                s.Part(mk, pull, pull + 0.9f, kidAt, lie, DollStyle.Stand, KidPulled, PropKind.None, 0.25f).poseWalking = true;
-                s.Part(mk, pull + 0.9f, end, kidAt, lie, DollStyle.Sit, WatchSit);
-                if (grown != Nobody)
-                {
-                    int mg = s.Add(grown);
-                    s.Part(mg, 0f, pull - 0.3f, grownAt, lie, DollStyle.Sit, WatchSit);
-                    s.Part(mg, pull - 0.3f, pull + 1.1f, grownAt, a2, DollStyle.Sit, PullBack);
-                    s.Part(mg, pull + 1.1f, end, grownAt, lie, DollStyle.Sit, WatchSit);
-                }
             }
             return s;
         }

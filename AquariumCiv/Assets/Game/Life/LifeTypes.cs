@@ -72,7 +72,8 @@ namespace AquariumCiv.Life
         Bow, Pole,
         /// <summary>#543: the fish basket (a fisher's catch, carried to the rack). Appended last.</summary>
         FishBasket,
-        /// <summary>#442 (B22.b's staging, appended): a burning stick from the fire, an armful of thorny branches, the bowl of scraps.</summary>
+        /// <summary>#442 (B22.b's staging, appended): a burning stick from the fire, an armful of thorny branches (#446's pen choice too), the
+        /// bowl of scraps. #442 was cut 2026-12-03: Torch and ScrapBowl are no longer handed out (kept so the saved ints stay).</summary>
         Torch, Thorns, ScrapBowl,
     }
 

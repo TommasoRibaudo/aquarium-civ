@@ -1197,7 +1197,12 @@ old doe goes down behind a bush, and the ravens come.*
 
 ---
 
-## B22. The meat thief, the scraps choice and the grey wolf (#442)
+## B22. The meat thief, the scraps choice and the grey wolf (#442): cut 2026-12-03 (owner)
+
+*Cut 2026-12-03 (owner, the P9 sign-off: "do not see anything, just remove"; nothing reads at night). Nothing in the game plays
+B22 now: the theft, the choice (6.1), the thorn ring at the rack, the bone pile and the grey wolf at the scraps, their cheats, tests
+and clips were removed. The thorn weave and the torch stake live on in B26's thorn fence; the grey wolf's pale face stays as one
+wolf's look in the pack. The rows below are kept as design history.*
 
 ### B22.a The meat thief
 *A wolf slinks to the drying rack; a hunter shouts, everyone waves their arms and a torch; the wolf grabs a strip and
@@ -1295,8 +1300,8 @@ trots off, tail up.*
 ### B25.b On guard
 | | |
 |---|---|
-| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes, B22.a's thief): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
-| Then | from the first guard on, the meat thief scenes stop |
+| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes; B22.a's thief was cut 2026-12-03): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
+| Then | from the first guard on, the meat thief scenes stop (B22 cut 2026-12-03: nothing left to stop) |
 | 3-s read | "a dog barking at the dark; the eyes go away" |
 | Cheat | **"Wolves come near (guard)"** |
 
@@ -2134,7 +2139,7 @@ the tents** (decisions.md 2026-11-07).
 ##### B55.a Driving the wolves off: shouts and torches
 | | |
 |---|---|
-| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes, B22.a's thief, a bold wolf on the scraps path). Every time it happens; at most once a night |
+| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes; B22.a's thief and the scraps path were cut 2026-12-03). Every time it happens; at most once a night |
 | Beats | one stands and points (arm x 90) with two head jabs (a shout); another takes a burning stick from the fire (a torch: B29.b's ember tip, bigger, with a small flame; `Sparks` float off it every 0.3 s); together they walk 0.3 u toward the wolf, **never closer than 0.6 u**, waving both arms and the torch (arm x 150 ↔ 170 at 3 Hz), shouting (head jabs); the wolf `Alert`s, backs off 0.2 u, turns and trots into the dark. End beat: they stand 2 s looking after it; the torch goes back in the fire (`Log` arc) |
 | Props | torch: a `Stick` with a flame tip 0.03 u (N) |
 | On a phone | at night, the torch's sparks and the waving arms against the dark; the wolf's eye dots leaving |
