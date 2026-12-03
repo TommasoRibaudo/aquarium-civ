@@ -1162,3 +1162,7 @@ deletes `signoff-p9`, and `Temp/agent` itself changed at 16:54:38, 20 s after a 
 scratch. Shots, sheets and recordings that the user or a sign-off page needs go to `F:/GameDev-media/<topic>/`: in a play
 test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` overrides) and pass a rooted name to
 `Shot(Media + "paving/x")` (`PavingShots861` does); copy AnimLab/AnimBench output there before you link it.
+- **2026-12-02 · Blender headless `--factory-startup` keeps the default cube** (and camera/light): a scene script must delete
+  `bpy.data.objects` first or the cube fills the render. **ffmpeg `drawtext` segfaults here without a font** (no fontconfig
+  file): pass `fontfile='C\:/Windows/Fonts/arial.ttf'`. Owner renders of code-built pieces: port the few `Pieces` functions
+  to Python boxes (F:/GameDev-media/889-winter/winter.py: Box/Prism/Tri in Unity space, mapped (x, y, z) -> (x, z, y)). [verified]

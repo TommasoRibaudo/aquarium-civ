@@ -668,7 +668,7 @@ namespace AquariumCiv.View
             foreach (var p in layout.pieces)
                 if (!p.live && ChunkOf(p.x, p.z) == k) PieceMesh(mb, p); // #632: live pieces are their own objects
             foreach (var br in layout.bridges)
-                if (ChunkOf(br.centre.x, br.centre.y) == k) Bridges.Build(mb, br, land.Height);
+                if (ChunkOf(br.centre.x, br.centre.y) == k) { int b0 = mb.VertexCount; Bridges.Build(mb, br, land.Height); mb.FlagBuilt(b0); } // #889: snow on the deck and rails
             if (layout.pavings.Count > 0)
             {
                 // #861: the paved squares, in the town square's stone (BoxView.Cobble's colours); step 1: the plaza's packed-earth floor, and
@@ -1579,6 +1579,7 @@ namespace AquariumCiv.View
             Pieces.LiveSails = sailsApart; // #202: this may be a worker thread
             Pieces.Draw(lb, p, LotGround(lb));
             Pieces.LiveSails = false;
+            if (p.kind != PieceKind.Herd) lb.FlagBuilt(); // #889: roofs, sills, fence and wall tops take winter's snow (never the herd's animals)
             mb.AppendFree(lb);
         }
 
@@ -1619,6 +1620,7 @@ namespace AquariumCiv.View
                     else Pieces.Fence(fb, ground, new[] { A, B });
                 }
             }
+            fb.FlagBuilt(); // #889: the fence's posts and rails take winter's snow (the crops sway: the shader skips them)
             mb.AppendFree(fb);
         }
 
