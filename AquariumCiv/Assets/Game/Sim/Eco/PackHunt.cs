@@ -443,6 +443,7 @@ namespace AquariumCiv.Sim.Eco
                     var w = Wolf(i, t);
                     if (w.act == PackAct.Gone) continue;
                     if (!WolfRules.OnLand(w.x, w.z)) { why = $"wolf {i} off the land at {t:0.00} s"; return false; }
+                    if (g != null && g.Wet(w.x, w.z)) { why = $"wolf {i} in the water at {t:0.00} s"; return false; } // tester p9: round the pond
                     if (g != null && WolfRules.InTentRing(w.x, w.z, g.ring)) { why = $"wolf {i} inside the tent ring at {t:0.00} s"; return false; }
                     if (g != null && Terrain.Dist(w.x, w.z, g.fireX, g.fireZ) < WolfRules.FirelightEdge - 1e-4f) { why = $"wolf {i} inside the firelight at {t:0.00} s"; return false; }
                     if (WolfRules.NearPerson(w.x, w.z, people, WolfRules.PersonGap + 0.1f)) { why = $"wolf {i} near a person at {t:0.00} s"; return false; }

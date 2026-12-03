@@ -48,7 +48,7 @@ namespace AquariumCiv.Sim.Eco
         /// <summary>The thief's point may stand here: on the land, outside the tent ring, 0.3 u from everyone (the firelight's floor is
         /// waived for its walk to the rack: the rack stands at the camp's edge, inside the light).</summary>
         public static bool ThiefOk(float x, float z, WolfGround g, IReadOnlyList<float> people) =>
-            WolfRules.OnLand(x, z) && !WolfRules.InTentRing(x, z, g.ring) && !WolfRules.NearPerson(x, z, people);
+            WolfRules.OnLand(g, x, z) && !WolfRules.InTentRing(x, z, g.ring) && !WolfRules.NearPerson(x, z, people);
 
         /// <summary>Plans the thief at the rack (<paramref name="rackX"/>, <paramref name="rackZ"/>), coming from the den's side: the grab
         /// point on the rack's far side from the fire (turned up to ±90 degrees in 15 degree steps until it is clear), the way in from
@@ -74,8 +74,8 @@ namespace AquariumCiv.Sim.Eco
                 // off: out along the same way, bent toward the den
                 float awx = ux + (dx * 0.3f), awz = uz + (dz * 0.3f), al = MathF.Max(1e-4f, MathF.Sqrt(awx * awx + awz * awz));
                 float fx = gx + awx / al * AwayFar, fz = gz + awz / al * AwayFar;
-                for (int t = 0; t < 10 && !WolfRules.OnLand(sx, sz); t++) { sx -= ux * 0.08f; sz -= uz * 0.08f; }
-                for (int t = 0; t < 10 && !WolfRules.OnLand(fx, fz); t++) { fx -= awx / al * 0.08f; fz -= awz / al * 0.08f; }
+                for (int t = 0; t < 10 && !WolfRules.OnLand(g, sx, sz); t++) { sx -= ux * 0.08f; sz -= uz * 0.08f; }
+                for (int t = 0; t < 10 && !WolfRules.OnLand(g, fx, fz); t++) { fx -= awx / al * 0.08f; fz -= awz / al * 0.08f; }
                 var tryP = new ThiefPath { ok = true, sx = sx, sz = sz, gx = gx, gz = gz, ox = fx, oz = fz,
                     ax = sx + (gx - sx) * StopA, az = sz + (gz - sz) * StopA, bx = sx + (gx - sx) * StopB, bz = sz + (gz - sz) * StopB };
                 bool fine = Terrain.Dist(sx, sz, gx, gz) > 0.4f;
@@ -250,7 +250,7 @@ namespace AquariumCiv.Sim.Eco
                 float r = Turns[i] * MathF.PI / 180f, c = MathF.Cos(r), sn = MathF.Sin(r);
                 float cx = x + (dx * c - dz * sn) / d * s, cz = z + (dx * sn + dz * c) / d * s;
                 if (i > 0 && Terrain.Dist(cx, cz, tx, tz) >= d) continue;
-                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
+                if (!WolfRules.OnLand(g, cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
                 if (WolfRules.NearPerson(cx, cz, a, MathF.Max(gap, WolfRules.PersonGap) - 1e-3f) || WolfRules.NearPerson(cx, cz, b)) continue;
                 nx = cx; nz = cz; return true;
             }
@@ -275,7 +275,7 @@ namespace AquariumCiv.Sim.Eco
                 float r = side * t * MathF.PI / 180f, c = MathF.Cos(r), sn = MathF.Sin(r);
                 float cx = x + (ax * c - az * sn) * step, cz = z + (ax * sn + az * c) * step;
                 if (Nearest(cx, cz, a, b, out _, out _) <= near) continue;
-                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
+                if (!WolfRules.OnLand(g, cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) continue;
                 nx = cx; nz = cz; return true;
             }
             return false;
@@ -331,7 +331,7 @@ namespace AquariumCiv.Sim.Eco
 
             bool Legal(float cx, float cz, WolfGround g, IReadOnlyList<float> hunters, float gap, IReadOnlyList<float> others, float hBefore)
             {
-                if (!WolfRules.OnLand(cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) return false;
+                if (!WolfRules.OnLand(g, cx, cz) || WolfRules.InTentRing(cx, cz, g.ring) || !FireOk(x, z, cx, cz, g)) return false;
                 if (WolfRules.NearPerson(cx, cz, others)) return false;
                 float h = MinD(cx, cz, hunters);
                 return h >= WolfRules.PersonGap && (h >= gap - 1e-3f || h >= hBefore);
@@ -535,14 +535,14 @@ namespace AquariumCiv.Sim.Eco
             float vx = ax / al, vz = az / al;
             if (vx * ux + vz * uz < 0.2f) { vx = ux; vz = uz; }
             p.ax = p.bx + vx * KillAway; p.az = p.bz + vz * KillAway;
-            for (int t = 0; t < 12 && !WolfRules.OnLand(p.ax, p.az); t++) { p.ax -= vx * 0.08f; p.az -= vz * 0.08f; }
-            for (int t = 0; t < 6 && !WolfRules.OnLand(p.bx, p.bz); t++) { p.bx -= ux * 0.08f; p.bz -= uz * 0.08f; }
+            for (int t = 0; t < 12 && !WolfRules.OnLand(g, p.ax, p.az); t++) { p.ax -= vx * 0.08f; p.az -= vz * 0.08f; }
+            for (int t = 0; t < 6 && !WolfRules.OnLand(g, p.bx, p.bz); t++) { p.bx -= ux * 0.08f; p.bz -= uz * 0.08f; }
             var stops = new List<float>();
             for (int i = 0; i < n; i++) { stops.Add(p.stopX[i]); stops.Add(p.stopZ[i]); }
             var pts = new List<(float, float)>();
             Seg(pts, wolfX, wolfZ, p.bx, p.bz, 0.04f); Seg(pts, p.bx, p.bz, p.ax, p.az, 0.04f);
             foreach (var (x, z) in pts)
-                if (!WolfRules.OnLand(x, z) || WolfRules.InTentRing(x, z, g.ring) || WolfRules.NearPerson(x, z, stops)) { p.why = "the wolf's way off is blocked"; return p; }
+                if (!WolfRules.OnLand(g, x, z) || WolfRules.InTentRing(x, z, g.ring) || WolfRules.NearPerson(x, z, stops)) { p.why = "the wolf's way off is blocked"; return p; }
             p.ok = true;
             return p;
         }

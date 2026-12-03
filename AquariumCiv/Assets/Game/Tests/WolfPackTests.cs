@@ -675,5 +675,84 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(off.DebugMeatThiefNow()); Assert.IsNull(off.DebugWolfKillNow()); Assert.IsFalse(off.DebugWhiteWolfNow());
             Assert.IsFalse(off.DebugWolvesAtPenNow()); Assert.IsFalse(off.DebugLostPupNow()); Assert.AreEqual(0, off.DebugNextDogGeneration());
         }
+
+        // ================================================================ tester p9: no wolf in the water
+        /// <summary>A wood round a den with a pond in it (water <paramref name="pondR"/> round <paramref name="pondAt"/> u east of the den), the
+        /// fire 3 u south: the pack's range lies on both sides of the pond.</summary>
+        static byte[] PondWood(int denCell, float pondAt, float pondR)
+        {
+            var cover = new byte[SiteMap.N];
+            float dx0 = SiteMap.CXc(denCell), dz0 = SiteMap.CZc(denCell);
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                float x = SiteMap.CXc(c), z = SiteMap.CZc(c);
+                int i = c % SiteMap.NX, j = c / SiteMap.NX;
+                cover[c] = (byte)EcoCover.Grass;
+                if (Terrain.Dist(x, z, dx0 + pondAt, dz0) < pondR) cover[c] = (byte)EcoCover.Water;
+                else if (c != denCell && Terrain.Dist(x, z, dx0, dz0) < 1.3f && (i + j) % 3 == 0) cover[c] = (byte)EcoCover.Tree;
+            }
+            return cover;
+        }
+
+        [Test]
+        public void TesterP9_ThePackNeverStandsOrTrotsInThePond_OverALongRun()
+        {
+            int den = SiteMap.Index(30, 44);
+            var cover = PondWood(den, 0.45f, 0.28f);
+            float denX = SiteMap.CXc(den), denZ = SiteMap.CZc(den);
+            var g = new WolfGround(denX, denZ - 3f, null, cover);
+            var field = new WolfPack.Field();
+            field.Refresh(cover, 11, den, 5, 1, 0.5f, 0f, g);
+            Assert.Greater(field.Range.Count, 20, "a range round the den");
+            bool east = false, west = false;
+            foreach (int c in field.Range) { if (SiteMap.CXc(c) > denX + 0.75f) east = true; if (SiteMap.CXc(c) < denX) west = true; }
+            Assert.IsTrue(east && west, "the range lies on both sides of the pond (a walk across it is possible)");
+            int samples = 0, trots = 0, nearPond = 0;
+            for (double t = 0; t < 40000; t += 0.25)
+                for (int id = 0; id < field.Count; id++)
+                {
+                    var p = field.Sample(id, t, 3, 12f, null);
+                    if (!p.visible) continue;
+                    samples++;
+                    if (p.act == WolfAct.Trot) trots++;
+                    if (Terrain.Dist(p.x, p.z, denX + 0.45f, denZ) < 0.6f) nearPond++;
+                    Assert.IsFalse(g.Wet(p.x, p.z), $"wolf {id} ({p.act}) in the water at ({p.x:0.00},{p.z:0.00}), t {t}");
+                }
+            Assert.Greater(trots, 1000, "the wolves trot between spots");
+            Assert.Greater(nearPond, 100, "the wolves come by the pond");
+            // the rules themselves: the water is closed, and a straight walk across it is not dry
+            Assert.IsFalse(WolfRules.Allowed(denX + 0.45f, denZ, g, null, WolfRules.FirelightEdge), "the pond's middle");
+            Assert.IsFalse(WolfRules.DryWay(g, denX, denZ, denX + 0.9f, denZ));
+            float ex = denX + 0.45f, ez = denZ; Assert.IsTrue(WolfRules.Keep(ref ex, ref ez, denX, denZ, g, null, WolfRules.FirelightEdge));
+            Assert.IsFalse(g.Wet(ex, ez), "Keep takes a dry point");
+        }
+
+        [Test]
+        public void TesterP9_APackHunt_GoesRoundThePond()
+        {
+            int den = SiteMap.Index(30, 44);
+            float denX = SiteMap.CXc(den), denZ = SiteMap.CZc(den);
+            // the herd 2.2 u south of the den, a pond across the straight approach
+            float hx = denX, hz = denZ - 2.2f;
+            var cover = new byte[SiteMap.N];
+            for (int c = 0; c < SiteMap.N; c++)
+                cover[c] = (byte)(Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), hx, hz + 1.6f) < 0.3f ? EcoCover.Water : EcoCover.Grass);
+            var dry = new WolfGround(hx + 2.5f, hz - 1.5f);
+            var wet = new WolfGround(hx + 2.5f, hz - 1.5f, null, cover);
+            var straight = PackHuntPlan.Make(hx, hz, denX, denZ, false, false, 0f, 0f, 0f, 3, dry, 7, out _);
+            Assert.IsNotNull(straight);
+            bool crossed = false;
+            for (float t = 0f; t <= straight.tEnd; t += 0.05f)
+                for (int i = 0; i < straight.wolves; i++) { var w = straight.Wolf(i, t); if (w.act != PackAct.Gone && wet.Wet(w.x, w.z)) crossed = true; }
+            Assert.IsTrue(crossed, "the straight approach crosses the pond (the case under test)");
+            var plan = PackHuntPlan.Make(hx, hz, denX, denZ, false, false, 0f, 0f, 0f, 3, wet, 7, out string why);
+            Assert.IsNotNull(plan, why);
+            for (float t = 0f; t <= plan.tEnd; t += 0.05f)
+                for (int i = 0; i < plan.wolves; i++)
+                {
+                    var w = plan.Wolf(i, t);
+                    if (w.act != PackAct.Gone) Assert.IsFalse(wet.Wet(w.x, w.z), $"hunting wolf {i} in the water at {t:0.00} s");
+                }
+        }
     }
 }

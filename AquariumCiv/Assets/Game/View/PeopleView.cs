@@ -89,6 +89,10 @@ namespace AquariumCiv.View
             /// <summary>B3 tester fixes: the choice thing this person may step onto this frame (a use's seat on it: the stump, the rails, the
             /// boat, the table's benches), -1 none, -2 every one (a staged moment's own spot, standing).</summary>
             public int enterProp = -1;
+            /// <summary>Tester p9: kept off the footprints (<see cref="footSolids"/>: the stall counters, the wells, the homes) this frame. Off for
+            /// a camp or village scene's cast (its beats place them: the kid peeking out of a tent, the kids under a counter), a staged moment's,
+            /// a tent being raised and a stallholder behind the counter.</summary>
+            public bool footKeep;
             /// <summary>B3 tester fixes: the feeder kneels at the fire (signed off 2026-11-14): only the flames' own 0.2 holds her.</summary>
             public bool atFlames;
             public float sceneKeep; public Vector2 sceneFire; // #441 Pass 5: the white wolf's ring round the fire this frame (0: none)
@@ -167,6 +171,12 @@ namespace AquariumCiv.View
         readonly CrowdAvoid crowd = new();
         readonly MealDirector meals = new(); // #365 B9: bowls, the poke, the pot
         readonly List<Solid> solids = new();
+        /// <summary>Tester p9: the footprints nobody stands or walks in (the probe found people inside the stalls, in the well, in huts): each
+        /// stall's counter (two circles along it), each well, each home's inscribed circle. Only for dolls with <see cref="Doll.footKeep"/>.</summary>
+        readonly List<Solid> footSolids = new();
+        /// <summary>Tester p9: a stall counter's two circles (centres this far either side of its middle, this radius: the 0.26 × 0.12 counter;
+        /// the stallholder 0.09 behind the middle and a shopper 0.12 before it stay outside) and the room kept round a well's rim.</summary>
+        const float CounterHalf = 0.065f, CounterR = 0.08f, WellPad = 0.04f;
         /// <summary>B3 tester fixes: the fires at <see cref="CrowdAvoid.FireKeep"/> (the feet drawn are kept out of them too), and the choice
         /// things' footprints with the thing each belongs to.</summary>
         readonly List<Solid> fireSolids = new(), propSolids = new(), oneSolid = new() { default };
@@ -353,8 +363,17 @@ namespace AquariumCiv.View
             blockers.Clear();
             solids.Clear();
             fireSolids.Clear();
+            footSolids.Clear();
             foreach (var pc in Box.layout.pieces)
             {
+                if (pc.kind == PieceKind.Stall)
+                {   // tester p9: along the counter (the piece's local x)
+                    float yr = pc.yaw * Mathf.Deg2Rad; var along = new Vector2(Mathf.Cos(yr), -Mathf.Sin(yr));
+                    footSolids.Add(new Solid(pc.x + along.x * CounterHalf, pc.z + along.y * CounterHalf, CounterR));
+                    footSolids.Add(new Solid(pc.x - along.x * CounterHalf, pc.z - along.y * CounterHalf, CounterR));
+                }
+                else if (pc.kind == PieceKind.Well) footSolids.Add(new Solid(pc.x, pc.z, (pc.era >= Era.Town ? 0.16f : 0.13f) + WellPad)); // the fountain's basin, the well's rim
+                else if (pc.kind == PieceKind.Home) footSolids.Add(new Solid(pc.x, pc.z, Mathf.Min(pc.w, pc.d) * 0.5f));
                 if (pc.kind == PieceKind.Fire) fireSolids.Add(new Solid(pc.Pos.x, pc.Pos.y, CrowdAvoid.FireKeep)); // B3 tester fixes: FireKeep, not the flames' 0.2
                 if (pc.kind != PieceKind.Fire && pc.kind != PieceKind.LogSeat)
                     blockers.Add((pc.Pos, Mathf.Min(pc.w, pc.d) * 0.5f + 0.05f));
@@ -874,6 +893,8 @@ namespace AquariumCiv.View
             else if (!hidden && !a.moving && !a.enRoute && paired) claimed.Add(target);
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
+            d.footKeep = !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
+                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9
 
             // Chase the target: walks are continuous already (the planner's route); taking a slot on arrival glides at a
             // walking pace, never faster than the walk itself. Unseen (indoors) or a clock jump: just be there. A plan that
@@ -1409,6 +1430,7 @@ namespace AquariumCiv.View
         void KeepOutAll(Doll d, ref Vector2 p)
         {
             CrowdAvoid.KeepOut(ref p.x, ref p.y, solids, d.heading.x, d.heading.y);
+            if (d.footKeep) CrowdAvoid.KeepOut(ref p.x, ref p.y, footSolids, d.heading.x, d.heading.y); // tester p9: out of the stalls, the wells, the homes
             if (d.enterProp != -2)
                 for (int i = 0; i < propSolids.Count; i++)
                 {

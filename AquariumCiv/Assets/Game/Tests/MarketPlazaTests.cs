@@ -223,6 +223,31 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(5, TownStalls.PlazaStalls(90));
         }
 
+        /// <summary>Tester p9: three and four stalls on the plaza keep a person's width (<see cref="TownStalls.StallGap"/>) between their
+        /// footprints (they heaped into one, shoppers standing in them).</summary>
+        [TestCase(3), TestCase(4)]
+        public void TesterP9_PlazaStalls_KeepAPersonsWidthApart(int n)
+        {
+            float w = Encyclopedia.PlazaW, d = Encyclopedia.PlazaD, hw = w * 0.5f;
+            var spots = TownStalls.PlazaLocalSpots(w, d, n);
+            Assert.AreEqual(n, spots.Count);
+            var boxes = new List<(float x0, float x1, float z0, float z1)>();
+            foreach (var (x, z) in spots)
+            {
+                bool side = System.Math.Abs(x) > hw * 0.6f;
+                float ax = (side ? TownStalls.StallD : TownStalls.StallW) * 0.5f, az = (side ? TownStalls.StallW : TownStalls.StallD) * 0.5f;
+                boxes.Add((x - ax, x + ax, z - az, z + az));
+                Assert.LessOrEqual(System.Math.Abs(x) + ax, hw + 1e-4f, "inside the plaza's width");
+            }
+            for (int i = 0; i < n; i++)
+                for (int j = i + 1; j < n; j++)
+                {
+                    var a = boxes[i]; var b = boxes[j];
+                    float gx = System.Math.Max(a.x0 - b.x1, b.x0 - a.x1), gz = System.Math.Max(a.z0 - b.z1, b.z0 - a.z1);
+                    Assert.GreaterOrEqual(System.Math.Max(gx, gz), TownStalls.StallGap - 1e-4f, $"stalls {i} and {j} of {n}");
+                }
+        }
+
         [System.Serializable]
         class LotList { public List<Lot> lots; }
     }
