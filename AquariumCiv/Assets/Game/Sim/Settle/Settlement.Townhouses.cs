@@ -120,20 +120,32 @@ namespace AquariumCiv.Sim.Settle
             if (!TownhousesActive) { why = "no church square yet"; return null; }
             var sq = ChurchSquare();
             if (!now && S.month < sq.foundedMonth + FirstAfterYears * SimConfig.MonthsPerYear) { why = "the church square is new"; return null; }
-            var to = EmptyTerrace();
             // a house of a row stands empty: a full home (a family of four) is crowded enough to fill it; the cheat takes a home of three
-            // when none is (never one that would be left with fewer than two)
+            // when none is (never one that would be left with fewer than two). Never a move next door: the empty house must be in another
+            // row than the old home and its door farther than NearDoor from the old door (else a new row, the church square then the plaza;
+            // else no move this year)
             Notable head = null, partner = null, parent = null; Lot from = null;
-            int need = to != null ? FullAt : CrowdedAt, floor = now ? Math.Min(need, DebugFullAt) : need;
+            bool anyEmpty = EmptyTerrace() != null;
+            int need = anyEmpty ? FullAt : CrowdedAt, floor = now ? Math.Min(need, DebugFullAt) : need;
             for (int at = need; at >= floor && head == null; at--) FindMover(out head, out partner, out from, out parent, at);
             if (head == null) { why = "no young household in a crowded home"; return null; }
+            var to = EmptyTerraceFor(from);
+            if (to == null && anyEmpty)
+            {
+                // the empty houses are all next door to this household: only a crowded home may start a new row
+                head = null;
+                floor = now ? Math.Min(CrowdedAt, DebugFullAt) : CrowdedAt;
+                for (int at = CrowdedAt; at >= floor && head == null; at--) FindMover(out head, out partner, out from, out parent, at);
+                if (head == null) { why = "the empty houses are next door to the crowded home"; return null; }
+                to = EmptyTerraceFor(from);
+            }
             if (to == null)
             {
                 long last = -1;
                 foreach (var l in Terraces()) last = Math.Max(last, l.foundedMonth);
                 if (!now && last >= 0 && S.month < last + EveryYears * SimConfig.MonthsPerYear) { why = "a row went up lately"; return null; }
-                to = LayRow();
-                if (to == null) { why = "no room for a row on the squares"; return null; }
+                to = LayRow(from);
+                if (to == null) { why = "no room for a row on the squares away from the old door"; return null; }
             }
             var m = new MoveOut { month = S.month, head = head.id, partner = partner?.id ?? -1, fromLot = from.id, toLot = to.id, parent = parent?.id ?? -1 };
             Keep(head.id, to.id);
@@ -148,6 +160,24 @@ namespace AquariumCiv.Sim.Settle
         {
             int i = St.homes.FindIndex(a => a.head == headId);
             if (i >= 0) St.homes[i].lot = lotId; else St.homes.Add(new HomeAssign { head = headId, lot = lotId });
+        }
+
+        /// <summary>[est] a move never lands closer than this to the old door (a terrace house is 0.17 to 0.19 u wide): about a house and a
+        /// half, so never the house next door.</summary>
+        public const float NearDoor = 0.3f;
+
+        /// <summary>Whether a terrace house's door at (<paramref name="x"/>, <paramref name="z"/>) of row <paramref name="row"/> is too close to
+        /// <paramref name="from"/> to move to: the same row as the old terrace house, or within <see cref="NearDoor"/> of its door.</summary>
+        public bool NextDoor(Lot from, int row, float x, float z)
+            => from != null && ((IsTerrace(from) && RowOf(from) == row) || Terrain.Dist(x, z, from.doorX, from.doorZ) < NearDoor);
+
+        /// <summary>The empty terrace house (the first laid) a household from <paramref name="from"/> may move to: not next door
+        /// (<see cref="NextDoor"/>). Null when none.</summary>
+        public Lot EmptyTerraceFor(Lot from)
+        {
+            var res = Residents();
+            foreach (var l in Terraces()) if (!res.ContainsKey(l.id) && !NextDoor(from, RowOf(l), l.doorX, l.doorZ)) return l;
+            return null;
         }
 
         /// <summary>The terrace house nobody lives in (the first laid), or null.</summary>
@@ -206,7 +236,7 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>Lay a new row on the church square (then the plaza) where a frontage spot fits it: 2 or 3 houses by the row's hash, a
         /// little smaller where it is tight, 2 if 3 don't fit. Its first house, or null.</summary>
-        Lot LayRow()
+        Lot LayRow(Lot from)
         {
             int row = TerraceRows();
             if (row * RowStride + RowStride >= TerraceHomeIdBase - TerraceLotIdBase) return null;
@@ -219,7 +249,7 @@ namespace AquariumCiv.Sim.Settle
                 foreach (var (units, kw, kd) in RowTries(n))
                 {
                     var tmpl = new Lot { id = TerraceLotIdBase + row * RowStride, kind = LotKind.Terrace, foundedMonth = S.month, w = units * uw * kw, d = ud * kd };
-                    if (cluster.FrontageRow(tmpl, sq, c => ClaimRow(c, row, units, uw * kw, ud * kd) > 0))
+                    if (cluster.FrontageRow(tmpl, sq, c => ClaimRow(c, row, units, uw * kw, ud * kd, from) > 0))
                         return TerraceRow(row).Count > 0 ? TerraceRow(row)[0] : null;
                 }
             }
@@ -237,7 +267,7 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>Claim a row's houses side by side on the frontage spot <paramref name="c"/> (the whole row's rectangle, checked): each its
         /// own lot, its door just outside its front. How many were laid (0: none, the spot is given up).</summary>
-        int ClaimRow(Candidate c, int row, int units, float uw, float ud)
+        int ClaimRow(Candidate c, int row, int units, float uw, float ud, Lot from)
         {
             float r = c.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), fx = -sn, fz = -cs;
             var doors = new int[units]; var ux = new float[units]; var uz = new float[units];
@@ -247,6 +277,7 @@ namespace AquariumCiv.Sim.Settle
                 ux[u] = c.x + ox * cs; uz[u] = c.z - ox * sn;
                 int door = SiteMap.CellAt(ux[u] + fx * (ud / 2f + 0.07f), uz[u] + fz * (ud / 2f + 0.07f));
                 if (door < 0 || Map.lot[door] != 0 || Map.pond[door]) return 0;
+                if (NextDoor(from, row, SiteMap.CXc(door), SiteMap.CZc(door))) return 0; // never next door to the old home
                 SiteMap.RectCells(ux[u], uz[u], c.yaw, uw - TerraceSeam, ud, 0f, tmpCells);
                 if (tmpCells.Count == 0) return 0;
                 doors[u] = door;

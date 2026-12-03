@@ -150,6 +150,24 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(off.sim.State.buildings.Count, on.sim.State.buildings.Count, "no slot taken");
         }
 
+        /// <summary>A move never goes next door: never into another house of the old terrace house's row, never within
+        /// <see cref="Settlement.NearDoor"/> of the old door (seen in the first build: grown children stepping one house along).</summary>
+        [Category("Slow")]
+        [Test]
+        public void NoMoveGoesNextDoor([ValueSource(nameof(Seeds))] int seed)
+        {
+            var r = Grow(seed, true);
+            var st = r.sim.Settlement;
+            Assert.Greater(r.moves.Count, 0);
+            foreach (var (month, m) in r.moves)
+            {
+                var from = st.Lots.Find(l => l.id == m.fromLot); var to = st.Lots.Find(l => l.id == m.toLot);
+                if (from.kind == LotKind.Terrace) Assert.AreNotEqual(Settlement.RowOf(from), Settlement.RowOf(to), $"year {month / 12}: {m.fromLot} -> {m.toLot} in one row");
+                float gap = Terrain.Dist(from.doorX, from.doorZ, to.doorX, to.doorZ);
+                Assert.GreaterOrEqual(gap, Settlement.NearDoor, $"year {month / 12}: {m.fromLot} -> {m.toLot}, doors {gap:0.00} u apart");
+            }
+        }
+
         [Category("Slow")]
         [Test]
         public void TheTerracesAreSane_NoOverlaps_DoorsReached_MouthsOpen([ValueSource(nameof(Seeds))] int seed)
