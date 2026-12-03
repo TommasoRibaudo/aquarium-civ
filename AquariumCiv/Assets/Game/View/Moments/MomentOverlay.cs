@@ -19,7 +19,16 @@ namespace AquariumCiv.View
 
         readonly BubbleHost.Voice momentVoice, lineVoice;
         BubbleHost.Voice speaking;
-        bool bubbleUp, hintUp, captionUp, captionIsLine;
+        bool bubbleUp, hintUp, captionUp, captionIsLine, captionUnderHud;
+
+        static readonly System.Collections.Generic.List<MomentOverlay> Live = new();
+
+        /// <summary>p9-ui-polish: a caption is up in the top row's place (not under the HUD) on a live overlay.</summary>
+        public static bool CaptionInTopRow()
+        {
+            foreach (var o in Live) if (o.captionUp && !o.captionUnderHud && o.Caption.panel != null) return true;
+            return false;
+        }
         float lineUntil = -1f, waitUntil = -1f, waitSeconds;
         string waitWho, waitLine;
         bool waitUnderHud;
@@ -40,6 +49,11 @@ namespace AquariumCiv.View
             Caption = new GlassCaption("") { name = prefix + "-caption" };
             Caption.style.display = DisplayStyle.None;
             root.Add(Caption);
+            // p9-ui-polish (tester p9, run1/A08-A09): the Feedback button stays up through a moment (#702) and sat on the caption's first
+            // line; while a caption is up in the top row's place (not under the HUD), the button steps out of sight.
+            Live.RemoveAll(o => o.Caption.panel == null);
+            Live.Add(this);
+            FeedbackUI.UnderCaption = CaptionInTopRow;
             Bubble = new GlassBubble("", "") { name = prefix + "-bubble" };
             Bubble.AddToClassList("kg-bubble--world");
             Bubble.AddToClassList("moment-bubble");
@@ -126,6 +140,7 @@ namespace AquariumCiv.View
             captionIsLine = false;
             var i = GameUiPanel.SafeInsets(Screen.safeArea, Screen.width, Screen.height);
             Caption.UnderHud = underHud;
+            captionUnderHud = underHud;
             Caption.style.top = Mathf.Max(underHud ? CaptionUnderHud : CaptionTop, i.y + CaptionUnderNotch);
             Caption.Set(text, who);
             if (captionUp) return;

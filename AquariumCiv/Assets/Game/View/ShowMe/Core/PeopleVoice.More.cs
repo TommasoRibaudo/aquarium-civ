@@ -87,7 +87,7 @@ namespace AquariumCiv.View.ShowMe
             T(2, "the joker", "joker2", "I told the Keeper a joke through the window. No laugh. Tough crowd, very large."),
 
             T(3, "the stubborn", "stubborn3", "The wall isn't going anywhere. Neither am I. We understand each other."),
-            T(3, "the dreamer", "dreamer3", "I think there's a room out there with a lamp in it. I think I've been there."),
+            T(3, "the dreamer", "dreamer3", "I think the Keeper's room has a lamp in it. I think I've been there."),
             T(3, "the kind", "kind3", "I took the scholars some soup. They forget to eat when they're measuring."),
             T(3, "the loud", "loud3", "Quiet at the market, they said. I AM quiet. This is quiet.", "market"), // #719 [est]
             T(3, "the clever", "clever3", "I've measured the wall four ways. It's the same wall every time. Annoyingly."),
