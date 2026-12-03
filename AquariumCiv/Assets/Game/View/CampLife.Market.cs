@@ -142,10 +142,18 @@ namespace AquariumCiv.View
             return false;
         }
 
+        /// <summary>[est] How far apart along the hall's front the stallholders lift their crates.</summary>
+        const float DoorStep = 0.08f;
+
         string TrySetOut(int holder, int stall, bool pack, Lot plaza, List<(Vector2 counter, Vector2 front)> stalls, float time)
         {
             var (counter, front) = stalls[stall];
-            var s = MarketScenes.SetOut(holder, At(holder).Value, HallDoor(plaza), counter, front, pack, time);
+            // Sign-off merge 2026-12-03: two stallholders setting out at once both lifted their crates on the one door spot (PeopleViewTests
+            // "no two dolls stand on the same spot"); each stall's crate is lifted a step apart along the hall's front.
+            var door = HallDoor(plaza); var toPlaza = new Vector2(plaza.x, plaza.z) - door;
+            var along = toPlaza.sqrMagnitude > 1e-6f ? new Vector2(-toPlaza.y, toPlaza.x).normalized : Vector2.right;
+            door += along * ((stall - (stalls.Count - 1) * 0.5f) * DoorStep);
+            var s = MarketScenes.SetOut(holder, At(holder).Value, door, counter, front, pack, time);
             StallProps.ShowStock = false;
             stallOut[stall] = !pack; // the stall's goods (StallProps) follow at its next look; meanwhile the scene's own dots show the lifts
             Add(Thing(s, ThingStallBase + stall));
