@@ -166,6 +166,12 @@ namespace AquariumCiv.View
             float H(int c, int salt) => Land.Hash3(seed * 613 + 41, c, salt);
             MeshBuilder Item(int c, int cat) => MeshBuilder.Rent(seed * 7919 + c * 104729 + cat * 15485863);
             Vector2 Spot(int c, int salt) => new(Site.CXc(c) + (H(c, salt) - 0.5f) * 0.08f, Site.CZc(c) + (H(c, salt + 1) - 0.5f) * 0.08f);
+            // #431 sign-off 2026-12-03 ("the fish pond does not read"): the dug fish pond's ground is the people's: no reeds or tufts on it
+            // (the reeds skip the pieces' claims, so the shore's reeds stood all over the pool)
+            List<(Vector2 p, float r)> dug = null;
+            foreach (var pc in layout.pieces)
+                if (pc.kind == PieceKind.FishPond) (dug ??= new()).Add((pc.Pos, PieceRadius(pc)));
+            bool OnDug(Vector2 q) { if (dug != null) foreach (var (dp, dr) in dug) if ((q - dp).sqrMagnitude < dr * dr) return true; return false; }
 
             // The Keeper's tree first: it claims its ground.
             if (ec.treeCell >= 0 && ChunkOf(Site.CXc(ec.treeCell), Site.CZc(ec.treeCell)) == k)
@@ -237,6 +243,7 @@ namespace AquariumCiv.View
                             for (int r = 0; r < 2; r++)
                             {
                                 var q = Spot(c, 10 + r * 2);
+                                if (OnDug(q)) continue;
                                 var ib = Item(c, 4 + r);
                                 float y = ec.pondCells > 0 ? Mathf.Max(land.Height(q.x, q.y), ec.waterY) : land.Height(q.x, q.y);
                                 Pieces.Reed(ib, new Vector3(q.x, y, q.y), H(c, 12 + r) < 0.33f ? co.sprout : co.leafB);
@@ -249,7 +256,7 @@ namespace AquariumCiv.View
                         for (int t = 0; t < tufts; t++)
                         {
                             var q = Spot(c, 20 + t * 2);
-                            if (!Free(q, 0.015f, near)) continue;
+                            if (!Free(q, 0.015f, near) || OnDug(q)) continue;
                             var ib = Item(c, 6 + t);
                             float h = cv == EcoLayer.Tall ? Mathf.Lerp(0.08f, 0.13f, H(c, 30 + t)) : Mathf.Lerp(0.035f, 0.065f, H(c, 30 + t));
                             float c3 = H(c, 32 + t);
