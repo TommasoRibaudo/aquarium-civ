@@ -263,6 +263,19 @@ namespace AquariumCiv.EditorTools
             return false;
         }
 
+        /// <summary>waitFollow: the follow has its thing (a thing follow's focus, or a doll on a hunt step / at play / wading with the spear).</summary>
+        static bool FollowFound(PeopleView pv)
+        {
+            if (spec.follow is "hunt" or "play" or "spear")
+            {
+                foreach (var a in pv.Activities)
+                    if (spec.follow == "hunt" ? a.hunt != HuntPhase.None : spec.follow == "play" ? a.kind == ActivityKind.Play : SpearFishingView.Wading(a.who.Key))
+                        return true;
+                return false;
+            }
+            return ThingFocus(out _);
+        }
+
         /// <summary>Where the cameras look this frame: the followed doll (eased), else the spec's focus.</summary>
         static Vector2 Focus(PeopleView pv)
         {
@@ -393,7 +406,7 @@ namespace AquariumCiv.EditorTools
             pv.Tick(1f / spec.fps);
             if (frame == warmFrames && !followMet)
             {
-                if (!ThingFocus(out _) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
+                if (!FollowFound(pv) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
                 else { followMet = true; followSet = false; Debug.Log($"[AnimLab] follow found: recording from {warmFrames / spec.fps:0.0} s"); }
             }
             if (frame == warmFrames && followMet && !leadMet)

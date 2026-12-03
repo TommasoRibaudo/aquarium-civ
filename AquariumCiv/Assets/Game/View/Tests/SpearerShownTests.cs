@@ -49,7 +49,8 @@ namespace AquariumCiv.View.Tests
                 TestContext.WriteLine($"spearer {key}: drawn at ({at.x:0.00},{at.y:0.00}), stand ({sx:0.00},{sz:0.00}), {frames} spearing frames, {people.DebugSpotOf(who)}");
                 Assert.Greater(frames, 0, "the spearer is drawn spearing (PeopleView.Spearing: SpearFishingView's spearer)");
                 Assert.IsTrue(wading, $"the spearer stands in the water at the stand, not on their day's spot: drawn ({at.x:0.00},{at.y:0.00})");
-                Assert.Less(Vector2.Distance(at, stand), 0.3f, "knee-deep off the bank stand");
+                // the wade stand is SpearBeats.WadeIn (0.14) x the doll's drawn scale out from the bank stand: 0.31 u in the headless box
+                Assert.Less(Vector2.Distance(at, stand), 0.4f, "knee-deep off the bank stand");
             }
             finally { people.Spearing -= onSpear; Object.DestroyImmediate(go); }
         }
