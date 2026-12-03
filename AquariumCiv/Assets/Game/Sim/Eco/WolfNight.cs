@@ -126,6 +126,64 @@ namespace AquariumCiv.Sim.Eco
 
         public static bool KnockReaches(float tapX, float tapZ, float wx, float wz) => Terrain.Dist(tapX, tapZ, wx, wz) <= KnockReach;
 
+        /// <summary>clipfix5 (#441, live: three takes showed the knocked wolves inside the den's trees, their look and bolt unreadable): a knocked
+        /// wolf under the trees first trots out to a clear spot at this pace (u/s), no crown within <see cref="KnockClearPad"/>, the wolves
+        /// <see cref="KnockApart"/> apart.</summary>
+        public const float KnockStepSpeed = 0.3f, KnockClearPad = 0.15f, KnockApart = 0.17f;
+
+        /// <summary>clipfix5 (#441): where a knocked wolf stands to look and bolt. Where it stands already when that is clear (lawful, out from under
+        /// every crown by <see cref="KnockClearPad"/>, and its bolt lawful all the way, the first half in the open); else the nearest such spot
+        /// outside the tree line at the firelight's edge, facing the camp: on rays from the fire toward the wolf (turned up to 80 deg either
+        /// side), <see cref="WolfRules.FirelightEdge"/> + 0.15 to + 1.2 u out, <see cref="KnockApart"/> from the spots already
+        /// <paramref name="taken"/> (x, z pairs). <paramref name="under"/>(x, z, pad): under a tree's crown. False: no clear spot (it looks
+        /// and bolts from where it is).</summary>
+        public static bool KnockStand(WolfGround g, float wx, float wz, float denX, float denZ, float glassX, float glassZ, IReadOnlyList<float> people,
+                                      Func<float, float, float, bool> under, IReadOnlyList<float> taken, out float x, out float z)
+        {
+            x = wx; z = wz;
+            bool Free(float qx, float qz)
+            {
+                if (taken == null) return true;
+                for (int k = 0; k + 1 < taken.Count; k += 2) if (Terrain.Dist(qx, qz, taken[k], taken[k + 1]) < KnockApart - 1e-4f) return false;
+                return true;
+            }
+            if (Free(wx, wz) && KnockClear(g, wx, wz, denX, denZ, glassX, glassZ, people, under)) return true;
+            float bx = wx - g.fireX, bz = wz - g.fireZ, bl = MathF.Sqrt(bx * bx + bz * bz);
+            if (bl < 1e-4f) { bx = denX - g.fireX; bz = denZ - g.fireZ; bl = MathF.Sqrt(bx * bx + bz * bz); }
+            if (bl < 1e-4f) { bx = 0f; bz = 1f; bl = 1f; }
+            bx /= bl; bz /= bl;
+            float best = float.MaxValue; bool found = false;
+            for (int t = -4; t <= 4; t++)
+            {
+                float a = t * 20f * MathF.PI / 180f, c = MathF.Cos(a), sn = MathF.Sin(a);
+                float dx = bx * c - bz * sn, dz = bx * sn + bz * c;
+                for (float d = WolfRules.FirelightEdge + 0.15f; d <= WolfRules.FirelightEdge + 1.2f + 1e-4f; d += 0.05f)
+                {
+                    float qx = g.fireX + dx * d, qz = g.fireZ + dz * d, dist = Terrain.Dist(qx, qz, wx, wz);
+                    if (dist >= best || !Free(qx, qz) || !KnockClear(g, qx, qz, denX, denZ, glassX, glassZ, people, under)) continue;
+                    best = dist; x = qx; z = qz; found = true;
+                }
+            }
+            if (!found) { x = wx; z = wz; }
+            return found;
+        }
+
+        /// <summary>clipfix5 (#441): a knocked wolf can be read here: lawful, no crown within <see cref="KnockClearPad"/>, and its bolt lawful at every
+        /// point, the first half out from under the crowns.</summary>
+        public static bool KnockClear(WolfGround g, float x, float z, float denX, float denZ, float glassX, float glassZ, IReadOnlyList<float> people,
+                                      Func<float, float, float, bool> under)
+        {
+            if (!WolfRules.Allowed(x, z, g, people, WolfRules.FirelightEdge) || (under != null && under(x, z, KnockClearPad))) return false;
+            if (!BoltSpot(g, x, z, glassX, glassZ, denX, denZ, people, out float bx, out float bz)) return false;
+            for (int k = 1; k <= 10; k++)
+            {
+                float f = k / 10f, px = x + (bx - x) * f, pz = z + (bz - z) * f;
+                if (!WolfRules.Allowed(px, pz, g, people, WolfRules.FirelightEdge)) return false;
+                if (f <= 0.5f && under != null && under(px, pz, 0f)) return false;
+            }
+            return true;
+        }
+
         /// <summary>Where a knocked wolf bolts to: away from the glass (<paramref name="glassX"/>, <paramref name="glassZ"/>: the knocked side,
         /// box x, z), bent toward the den, <see cref="BoltDistance"/> out, kept by <see cref="WolfRules.Keep"/> (the den the anchor). False when
         /// no safe point (it goes from where it stands).</summary>

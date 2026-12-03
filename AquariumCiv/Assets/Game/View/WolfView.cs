@@ -42,7 +42,7 @@ namespace AquariumCiv.View
             public WolfAct lastAct; public float actSince; public float grow;
             // #441 (B21.b, B21.c): the eyes scared off by the stick on the fire; the knock's alert and bolt; gone into the trees until
             public float scareT = -1f, knockT = -1f, goneUntil = -1f, eyes;
-            public Vector2 backFrom, backTo, boltFrom, boltTo, glassAt;
+            public Vector2 backFrom, backTo, boltFrom, boltTo, glassAt, stepFrom; public float stepSeconds; // clipfix5: the step out of the trees
             public long scaredNight = long.MinValue;
             // #441 (B21.b): the night's watch spot, held while it stays clear (Keep re-picks it from the people every frame, and a person
             // walking near the plain spot made the goal jump: the watcher trotted to and fro and never counted as watching)
@@ -90,6 +90,9 @@ namespace AquariumCiv.View
         public int EyesInTentRing { get; private set; }
         public int EyesScared { get; private set; }
         public int Knocked { get; private set; }
+        /// <summary>clipfix5 (#441): knocked wolves that first stepped out of the trees to a clear spot.</summary>
+        public int KnockSteppedOut { get; private set; }
+        readonly List<float> knockTaken = new();
         /// <summary>#441: was the last howl started forced (the cheats, the first dusk) rather than the dusk's own?</summary>
         public bool LastHowlForced { get; private set; }
         /// <summary>Extra spots (box-local x, z) that count as people: tests and the debug panel.</summary>
@@ -216,12 +219,20 @@ namespace AquariumCiv.View
         {
             var sim = Sim; if (sim == null) return 0;
             var g = Field.Ground; int n = 0;
+            knockTaken.Clear();
             float denX = Field.Den >= 0 ? SiteMap.CXc(Field.Den) : g.fireX, denZ = Field.Den >= 0 ? SiteMap.CZc(Field.Den) : g.fireZ;
             foreach (var s in slots)
             {
                 if (!s.doll.go.activeSelf || s.knockT >= 0f || !WolfNight.KnockReaches(x, z, s.cur.x, s.cur.z)) continue;
-                s.knockT = Time.unscaledTime; s.scareT = -1f; s.boltFrom = new Vector2(s.cur.x, s.cur.z); s.glassAt = new Vector2(glassX, glassZ);
-                WolfNight.BoltSpot(g, s.cur.x, s.cur.z, glassX, glassZ, denX, denZ, people, out float bx, out float bz);
+                s.knockT = Time.unscaledTime; s.scareT = -1f; s.glassAt = new Vector2(glassX, glassZ);
+                // clipfix5 (#441): a wolf under the trees first trots out to a clear spot at the firelight's edge, facing the camp, so its look
+                // and bolt can be read (WolfNight.KnockStand); one already clear looks and bolts where it is
+                WolfNight.KnockStand(g, s.cur.x, s.cur.z, denX, denZ, glassX, glassZ, people, (qx, qz, pad) => TreeCrowns.Under(box, sim, qx, qz, pad), knockTaken, out float sx, out float sz);
+                knockTaken.Add(sx); knockTaken.Add(sz);
+                s.stepFrom = new Vector2(s.cur.x, s.cur.z); s.boltFrom = new Vector2(sx, sz);
+                s.stepSeconds = Vector2.Distance(s.stepFrom, s.boltFrom) / WolfNight.KnockStepSpeed;
+                if (s.stepSeconds > 0.01f) KnockSteppedOut++;
+                WolfNight.BoltSpot(g, sx, sz, glassX, glassZ, denX, denZ, people, out float bx, out float bz);
                 s.boltTo = new Vector2(bx, bz);
                 n++; Knocked++;
             }
@@ -278,14 +289,6 @@ namespace AquariumCiv.View
                 if (id == LentId || HuntLent.Contains(id)) { s.doll.SetActive(false); s.placed = false; acts.Append('L'); continue; } // #694: drawn by CampLife now; #440: hunting
                 var pose = Field.Sample(id, t, day, hour, people);
                 if (!pup && id < 2 && Time.unscaledTime < eyesForcedUntil && s.scaredNight != nightKey) ForcedWatch(id, day, ref pose); // #441: the cheat "Eyes now"
-                Vector2 stageAt = default;
-                bool staged = !pup && Time.unscaledTime < knockStageUntil && knockStage.TryGetValue(id, out stageAt) && s.knockT < 0f && s.goneUntil < 0f;
-                if (staged)
-                {   // clipfix5 (#441): the staged knock's wolves stand out in the open at the light's edge, facing the camp, until the knock
-                    pose.x = stageAt.x; pose.z = stageAt.y; pose.act = WolfAct.Watch; pose.visible = true;
-                    pose.yaw = Mathf.Atan2(Field.Ground.fireX - stageAt.x, Field.Ground.fireZ - stageAt.y);
-                    s.watchAt = stageAt; s.watchNight = nightKey; // held: HoldWatch keeps it while it stays lawful
-                }
                 if ((Howling || Answering) && !pup) { pose.act = WolfAct.Howl; pose.visible = true; }
                 else if (pose.act == WolfAct.Howl && pose.visible) duskHowl = true;
                 if (pose.act == WolfAct.Watch && s.scaredNight == nightKey && s.scareT < 0f) { pose.visible = false; pose.act = WolfAct.Hidden; } // #441: it went, for the night
@@ -310,7 +313,6 @@ namespace AquariumCiv.View
                 }
             }
             if (hand > 0) HandOff.Clear();
-            if (knockStageAt >= 0f && Time.unscaledTime >= knockStageAt) { knockStageAt = -1f; StagedKnock(); }
             LastActs = acts.ToString();
             // user 2026-11-08: the everyday dusk howl is silent except once a visit (the CC0 chorus; LifeArrivalView.VoiceHowl)
             if (duskHowl && !duskHowlWas) { DuskHowls++; HowlsStarted++; LastHowlForced = false; la?.VoiceHowl(); }
@@ -533,6 +535,21 @@ namespace AquariumCiv.View
         void StepKnocked(Slot s, float dt, float t)
         {
             float u = Time.unscaledTime - s.knockT;
+            if (u < s.stepSeconds)
+            {   // clipfix5 (#441): out of the trees to the clear spot first, at a trot
+                var dv0 = s.boltFrom - s.stepFrom;
+                var at0 = s.stepFrom + dv0 * Mathf.Clamp01(u / s.stepSeconds);
+                if (!Ok(at0.x, at0.y, WolfRules.FirelightEdge)) at0 = new Vector2(s.cur.x, s.cur.z); // never through a rule
+                s.cur = box.land.OnGround(at0.x, at0.y);
+                if (dv0.sqrMagnitude > 1e-6f) { s.turn.Look(Mathf.Atan2(dv0.x, dv0.y) * Mathf.Rad2Deg, dt); s.turn.Step(dt, QuadTurn.TrotMaxRate); }
+                var p0 = QuadPose.Stand(s.cur, s.turn.yaw);
+                p0.scale = Mathf.SmoothStep(0f, 1f, s.grow);
+                QuadMotion.Trot(ref p0, t);
+                s.lastAct = WolfAct.Trot;
+                s.doll.Apply(p0); s.doll.SetActive(true);
+                return;
+            }
+            u -= s.stepSeconds;
             var to = s.glassAt - new Vector2(s.cur.x, s.cur.z);
             float glassYaw = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
             var p = QuadPose.Stand(s.cur, s.turn.yaw);
@@ -559,88 +576,29 @@ namespace AquariumCiv.View
             s.doll.Apply(p); s.doll.SetActive(p.scale > 0.02f);
         }
 
-        // ---------------------------------------------------------------- clipfix5 (#441): the knock, staged where it can be read
-        readonly Dictionary<int, Vector2> knockStage = new();
-        float knockStageUntil = -1f, knockStageAt = -1f;
-        Vector2 knockStageMid;
-        /// <summary>Tests: the staged knock's last spot and how many it knocked.</summary>
-        public int StagedKnocked { get; private set; }
-
-        /// <summary>clipfix5 (#441, live: three takes of the knock showed the wolves standing inside the den's trees, small and grey, their look and
-        /// bolt unreadable): up to three grown wolves step out to a clear spot outside the tree line, at the firelight's edge facing the camp (no
-        /// crown within 0.15 u, every point of the bolt toward the den lawful and out from under the crowns for its first half), stand there
-        /// watching, and the Keeper knocks above them after <paramref name="delay"/> s: they look to the glass and bolt for the trees.</summary>
-        public string DebugKnockStaged(float delay = 2f)
+        // ---------------------------------------------------------------- clipfix5 (#441): the knock's cheat
+        /// <summary>"Knock now": the Keeper's knock on the glass under the camera, above the first grown wolf drawn: the natural knock
+        /// (<see cref="KnockAtGround"/>: wolves under the trees step out to a clear spot first, then look and bolt).</summary>
+        public string DebugKnockNow()
         {
             var sim = Sim;
             if (sim == null || !sim.EcologyOn || !sim.WolvesPlaced || box == null) return "no wolves placed";
-            var g = Field.Ground;
-            if (Field.Den < 0) return "no den";
-            var fire = new Vector2(g.fireX, g.fireZ); var den = new Vector2(SiteMap.CXc(Field.Den), SiteMap.CZc(Field.Den));
-            var toDen = den - fire; if (toDen.sqrMagnitude < 1e-6f) toDen = Vector2.up;
-            toDen.Normalize();
-            var glass = GlassPoint();
-            bool found = false; Vector2 at = default, side = default;
-            foreach (float turn in new[] { 0f, 20f, -20f, 40f, -40f, 60f, -60f, 80f, -80f })
+            foreach (var s in slots)
             {
-                float r = turn * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r);
-                var dir = new Vector2(toDen.x * c - toDen.y * sn, toDen.x * sn + toDen.y * c);
-                for (float d = WolfRules.FirelightEdge + 0.15f; d <= WolfRules.FirelightEdge + 1.2f && !found; d += 0.05f)
-                {
-                    var q = fire + dir * d; var perp = new Vector2(-dir.y, dir.x);
-                    if (!StageClear(q, glass, den) || !StageClear(q + perp * 0.17f, glass, den) || !StageClear(q - perp * 0.17f, glass, den)) continue;
-                    at = q; side = perp; found = true;
-                }
-                if (found) break;
+                if (s.pup || !s.doll.go.activeSelf || s.knockT >= 0f) continue;
+                var glass = GlassPoint(s.cur);
+                int n = KnockAtGround(s.cur.x, s.cur.z, glass.x, glass.y);
+                return $"knock above ({s.cur.x:0.00},{s.cur.z:0.00}): {n} wolves, {KnockSteppedOut} stepped out of the trees first";
             }
-            if (!found) return "no clear spot outside the trees at the light's edge";
-            knockStage.Clear();
-            int n = 0;
-            for (int id = 0; id < slots.Count && n < 3; id++)
-            {
-                var s = slots[id];
-                if (s.pup || id == LentId || HuntLent.Contains(id)) continue;
-                var spot = at + side * (n == 0 ? 0f : n == 1 ? 0.17f : -0.17f);
-                knockStage[id] = spot;
-                s.knockT = -1f; s.scareT = -1f; s.goneUntil = -1f; s.placed = true; s.grow = 1f;
-                s.cur = box.land.OnGround(spot.x, spot.y);
-                s.yaw = Mathf.Atan2(g.fireX - spot.x, g.fireZ - spot.y) * Mathf.Rad2Deg;
-                n++;
-            }
-            if (n == 0) return "no grown wolf drawn to stage";
-            knockStageMid = at;
-            knockStageUntil = Time.unscaledTime + delay + 0.5f;
-            knockStageAt = Time.unscaledTime + delay;
-            return $"{n} wolves out at ({at.x:0.00},{at.y:0.00}), {(at - fire).magnitude:0.00} u from the fire, facing the camp; the knock in {delay:0.0} s";
+            return "no grown wolf drawn";
         }
 
         /// <summary>clipfix5 (#441): the glass the Keeper knocks on: under the camera (box-local), else the front glass.</summary>
-        Vector2 GlassPoint()
+        Vector2 GlassPoint(Vector3 near)
         {
             var cam = Camera.main;
             if (cam != null && box != null && box.Root != null) { var c = box.Root.InverseTransformPoint(cam.transform.position); return new Vector2(c.x, c.z); }
-            return new Vector2(knockStageMid.x, AquariumCiv.Sim.Settle.Terrain.ZMin);
-        }
-
-        bool StageClear(Vector2 q, Vector2 glass, Vector2 den)
-        {
-            var sim = Sim; var g = Field.Ground;
-            if (!Ok(q.x, q.y, WolfRules.FirelightEdge) || TreeCrowns.Under(box, sim, q.x, q.y, 0.15f)) return false;
-            if (!WolfNight.BoltSpot(g, q.x, q.y, glass.x, glass.y, den.x, den.y, people, out float bx, out float bz)) return false;
-            for (int k = 1; k <= 10; k++)
-            {   // the bolt: every point lawful (StepKnocked waits at a rule), its first half in the open where it can be seen
-                float f = k / 10f, x = q.x + (bx - q.x) * f, z = q.y + (bz - q.y) * f;
-                if (!Ok(x, z, WolfRules.FirelightEdge)) return false;
-                if (f <= 0.5f && TreeCrowns.Under(box, sim, x, z)) return false;
-            }
-            return true;
-        }
-
-        void StagedKnock()
-        {
-            var glass = GlassPoint();
-            StagedKnocked = KnockAtGround(knockStageMid.x, knockStageMid.y, glass.x, glass.y);
-            knockStage.Clear(); knockStageUntil = -1f;
+            return new Vector2(near.x, AquariumCiv.Sim.Settle.Terrain.ZMin);
         }
 
         public string Status()

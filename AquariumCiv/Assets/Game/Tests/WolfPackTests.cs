@@ -675,5 +675,53 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(off.DebugMeatThiefNow()); Assert.IsNull(off.DebugWolfKillNow()); Assert.IsFalse(off.DebugWhiteWolfNow());
             Assert.IsFalse(off.DebugWolvesAtPenNow()); Assert.IsFalse(off.DebugLostPupNow()); Assert.AreEqual(0, off.DebugNextDogGeneration());
         }
+            // ---------------------------------------------------------------- clipfix5 (#441): the knock's wolves stand clear of the trees
+        /// <summary>A wood of crowns round the den (x, z, r); the den inside it.</summary>
+        static readonly (float x, float z, float r)[] Wood =
+        {
+            (1.8f, 0.0f, 0.2f), (2.1f, 0.3f, 0.22f), (1.9f, -0.35f, 0.2f), (2.4f, -0.1f, 0.25f), (1.55f, 0.35f, 0.18f), (1.6f, -0.3f, 0.18f),
+        };
+        static bool UnderWood(float x, float z, float pad)
+        {
+            foreach (var t in Wood) if (Terrain.Dist(x, z, t.x, t.z) < t.r * 1.15f + pad) return true;
+            return false;
+        }
+
+        [Test]
+        public void Knock_WolvesInTheTrees_StepOutToAClearSpot_ThenTheBoltIsLawful()
+        {
+            var g = new WolfGround(0f, 0f);
+            var people = new List<float> { 0.2f, 0.1f, -0.3f, 0.2f };
+            float denX = 2.1f, denZ = 0f, glassX = 0f, glassZ = Terrain.ZMin - 1f;
+            var wolves = new[] { (1.8f, 0.05f), (2.05f, 0.25f), (1.95f, -0.3f) }; // all under the crowns
+            var taken = new List<float>();
+            foreach (var (wx, wz) in wolves)
+            {
+                Assert.IsTrue(UnderWood(wx, wz, 0f), "the wolf starts under the trees");
+                Assert.IsTrue(WolfNight.KnockStand(g, wx, wz, denX, denZ, glassX, glassZ, people, UnderWood, taken, out float x, out float z), "a clear spot is found");
+                Assert.IsFalse(UnderWood(x, z, WolfNight.KnockClearPad), $"({x:0.00},{z:0.00}) stands clear of every crown");
+                Assert.IsTrue(WolfRules.Allowed(x, z, g, people, WolfRules.FirelightEdge), "lawful");
+                Assert.GreaterOrEqual(Terrain.Dist(x, z, g.fireX, g.fireZ), WolfRules.FirelightEdge, "at or past the firelight's edge");
+                Assert.LessOrEqual(Terrain.Dist(x, z, g.fireX, g.fireZ), WolfRules.FirelightEdge + 1.25f, "at the light's edge, not far off in the dark");
+                for (int k = 0; k + 1 < taken.Count; k += 2) Assert.GreaterOrEqual(Terrain.Dist(x, z, taken[k], taken[k + 1]), WolfNight.KnockApart - 1e-3f, "each its own spot");
+                Assert.IsTrue(WolfNight.BoltSpot(g, x, z, glassX, glassZ, denX, denZ, people, out float bx, out float bz));
+                for (int k = 1; k <= 10; k++)
+                {
+                    float f = k / 10f, px = x + (bx - x) * f, pz = z + (bz - z) * f;
+                    Assert.IsTrue(WolfRules.Allowed(px, pz, g, people, WolfRules.FirelightEdge), "the bolt is lawful all the way");
+                    if (f <= 0.5f) Assert.IsFalse(UnderWood(px, pz, 0f), "the bolt's first half is in the open");
+                }
+                taken.Add(x); taken.Add(z);
+            }
+        }
+
+        [Test]
+        public void Knock_AWolfAlreadyInTheOpen_LooksAndBoltsWhereItStands()
+        {
+            var g = new WolfGround(0f, 0f);
+            float wx = -1.4f, wz = 0.4f; // open ground, past the light's edge, away from the wood
+            Assert.IsTrue(WolfNight.KnockStand(g, wx, wz, 2.1f, 0f, 0f, Terrain.ZMin - 1f, new List<float>(), UnderWood, null, out float x, out float z));
+            Assert.AreEqual(wx, x, 1e-5f); Assert.AreEqual(wz, z, 1e-5f);
+        }
     }
 }

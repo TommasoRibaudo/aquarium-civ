@@ -1,6 +1,6 @@
 {
  "name": "p9-441-knock",
- "notes": "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts. clipfix5: DebugKnockStaged brings up to three grown wolves out of the den's trees to a clear spot at the firelight's edge, facing the camp, and knocks above them 2 s later.",
+ "notes": "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts. clipfix5: the natural knock (DebugKnockNow, 2 s in): wolves under the den's trees first trot out to a clear spot at the firelight's edge, facing the camp, then look and bolt.",
  "animlab": {
   "issue": 441
  },
@@ -16,7 +16,7 @@
     "match": "wolves drawn [1-9]",
     "tries": 30
    },
-   "return AquariumCiv.View.WolfView.Instance.DebugKnockStaged(2.0f);"
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.WolfView.Instance.DebugKnockNow());"
   ],
   "warm": 0.5,
   "seconds": 10,
