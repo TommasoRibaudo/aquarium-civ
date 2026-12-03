@@ -15,13 +15,16 @@ namespace AquariumCiv.View
         /// opening (an angle each side of local -z).</summary>
         public const float PenR = 0.2f, PenStakeH = 0.12f, PenGateHalf = 16f;
         public const int PenStakes = 16;
+        /// <summary>A duck pen piece's variant from this one up carries the woven spans' mask (variant - this): 0 finished, 1 stakes only.</summary>
+        public const int PenMaskVariant = 4;
         /// <summary>The straw nest inside the ring beside the gate (local; 35 deg off the gate, 0.13 in): the keeper reaches over the fence to it.</summary>
         public static readonly Vector3 PenNestAt = new(0.075f, 0f, -0.106f);
 
         /// <summary>B18.a: a ring of stakes with branches woven between them, a gate of two taller stakes at the front, its woven leaf swung
         /// open against the outside, and a straw nest inside beside the gate (the keeper reaches over the fence to it). <paramref name="woven"/> (0..1) draws the weave up to that share
-        /// of the spans (the build scene's progress; 1 = finished).</summary>
-        public static void DuckPen(MeshBuilder mb, Ground ground, float w, float d, int seed, float woven = 1f)
+        /// of the spans (the build scene's progress; 1 = finished). <paramref name="wovenMask"/> (0 or more) instead names the spans woven
+        /// (bit i = span i): the build scene weaves several stretches of the ring at once (sign-off 2026-12-03: the weave shows as it is done).</summary>
+        public static void DuckPen(MeshBuilder mb, Ground ground, float w, float d, int seed, float woven = 1f, int wovenMask = -1)
         {
             var spans = PenSpans();
             int weaveN = Mathf.RoundToInt(Mathf.Clamp01(woven) * spans.Length);
@@ -29,7 +32,8 @@ namespace AquariumCiv.View
             {
                 var (a0, a1) = spans[i];
                 PenStake(mb, ground, PenPoint(a0), seed, i, false);
-                if (i < weaveN) PenWeave(mb, ground, PenPoint(a0), PenPoint(a1), seed, i);
+                bool on = wovenMask >= 0 ? (wovenMask & (1 << i)) != 0 : i < weaveN;
+                if (on) PenWeave(mb, ground, PenPoint(a0), PenPoint(a1), seed, i);
             }
             PenStake(mb, ground, PenPoint(spans[spans.Length - 1].a1), seed, spans.Length, false);
             PenGate(mb, ground, seed);
@@ -107,29 +111,77 @@ namespace AquariumCiv.View
         public const float PoolRX = 0.14f, PoolRZ = 0.1f, PoolBack = 0.02f, CutW = 0.05f, CutLen = 0.1f;
 
         /// <summary>B18.b: a small pool dug beside the pond, its rim of stones, the short cut toward the pond at the front closed with stones.
-        /// <paramref name="dug"/> (0..1): the build scene's progress (the hole first, then the water, then the stones; 1 = finished).</summary>
+        /// <paramref name="dug"/> (0..1): the build scene's progress (the hole first, then the water, then the stones; 1 = finished).
+        /// Sign-off 2026-12-03 (owner: "the fish pond does not read"): the hole is a dug hollow with banks of turned earth round it, and the
+        /// water lies level over the hollow's highest ground (it was a thin oval at the middle's height, lost under the slope and the reeds),
+        /// shallow-bright at the edge and deep in the middle like the main pond; the fish swim on it (View/PenLife.cs, <see cref="PoolWaterTop"/>).</summary>
         public static void FishPond(MeshBuilder mb, Ground ground, float w, float d, int seed, float dug = 1f)
         {
             var c = new Vector3(0f, 0f, PoolBack);
-            PondHole(mb, ground, c, Mathf.Clamp01(dug * 2f));
-            if (dug > 0.5f) PondWater(mb, ground, c);
+            float top = PoolGroundTop(p => ground(p).y, c);
+            PondHole(mb, ground, c, Mathf.Clamp01(dug * 2f), top, seed);
+            if (dug > 0.5f) PondWater(mb, ground, c, top);
             PondCut(mb, ground, c, dug >= 1f);
             if (dug > 0.6f) PondRim(mb, ground, c, seed, Mathf.Clamp01((dug - 0.6f) / 0.4f));
         }
 
-        /// <summary>The dug hole: dark earth, a little bigger than the water.</summary>
-        public static void PondHole(MeshBuilder mb, Ground ground, Vector3 c, float k)
+        /// <summary>The water's top over the pool's highest ground (box units): the fish swim just above it.</summary>
+        public const float PoolWaterTop = 0.009f;
+        /// <summary>The most the pool's level is lifted over its middle's ground on a slope.</summary>
+        public const float PoolMaxLift = 0.012f;
+
+        /// <summary>The highest ground under the pool (its middle and the four ends of its oval), so the water lies level over a slope.
+        /// <paramref name="height"/> reads the ground at a point in the same frame as <paramref name="c"/> (the lot's local frame here,
+        /// the box's in PenLife, with <paramref name="right"/> and <paramref name="front"/> the lot's axes there).</summary>
+        public static float PoolGroundTop(System.Func<Vector3, float> height, Vector3 c, Vector3? right = null, Vector3? front = null)
         {
-            var g = ground(c);
-            mb.Ico(g + Vector3.up * 0.002f, 1f, new Vector3(PoolRX * 1.12f * Mathf.Max(0.3f, k), 0.006f, PoolRZ * 1.12f * Mathf.Max(0.3f, k)), Palette.Mud, 0.02f);
+            var r = right ?? Vector3.right; var f = front ?? Vector3.back;
+            float top = height(c);
+            top = Mathf.Max(top, height(c + r * PoolRX)); top = Mathf.Max(top, height(c - r * PoolRX));
+            top = Mathf.Max(top, height(c + f * PoolRZ)); top = Mathf.Max(top, height(c - f * PoolRZ));
+            return Mathf.Min(top, height(c) + PoolMaxLift); // a steep lot: the banks hide a little lift, not a floating sheet
         }
 
-        /// <summary>The pool's water: a flat oval just above the ground, the deep colour in its middle.</summary>
-        public static void PondWater(MeshBuilder mb, Ground ground, Vector3 c)
+        /// <summary>The dug hole: a dark hollow a little bigger than the water, and banks of turned earth heaped round it (fewer and lower
+        /// while it is dug, <paramref name="k"/> 0..1), the cut's side left open.</summary>
+        public static void PondHole(MeshBuilder mb, Ground ground, Vector3 c, float k, float top, int seed)
         {
-            var g = ground(c);
-            mb.Ico(g + Vector3.up * 0.007f, 1f, new Vector3(PoolRX, 0.004f, PoolRZ), Palette.Water, 0f);
-            mb.Ico(g + Vector3.up * 0.009f, 1f, new Vector3(PoolRX * 0.55f, 0.003f, PoolRZ * 0.55f), Palette.WaterDeep, 0f);
+            float s = Mathf.Max(0.3f, k);
+            var g = ground(c); g.y = top;
+            Disc(mb, g + Vector3.up * 0.003f, PoolRX * 1.14f * s, PoolRZ * 1.14f * s, Color.Lerp(Palette.Mud, Palette.RockDark, 0.35f), Palette.Mud);
+            const int n = 12;
+            int shown = Mathf.RoundToInt(Mathf.Lerp(4f, n, k));
+            for (int i = 0; i < shown; i++)
+            {
+                float a = (i + 0.5f) / n * Mathf.PI * 2f;
+                if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 180f)) < 22f) continue; // the cut's side (local -z)
+                var p = c + new Vector3(Mathf.Sin(a) * PoolRX * 1.32f, 0f, Mathf.Cos(a) * PoolRZ * 1.38f);
+                float h = Land.Hash3(seed, i, 4322);
+                var col = Color.Lerp(Palette.Mud, Palette.Dirt, 0.35f + 0.3f * h);
+                mb.Ico(ground(p) + Vector3.up * 0.004f, 0.03f + 0.012f * h, new Vector3(1.4f, 0.32f * (0.6f + 0.4f * k), 1f), col, 0.3f, Palette.Mud);
+            }
+        }
+
+        /// <summary>The pool's water: level over the hollow (<paramref name="top"/>), bright and shallow at its edge, deep in the middle.</summary>
+        public static void PondWater(MeshBuilder mb, Ground ground, Vector3 c, float top)
+        {
+            var g = ground(c); g.y = top + PoolWaterTop;
+            Disc(mb, g, PoolRX, PoolRZ, Palette.WaterDeep, Color.Lerp(Palette.Water, Color.white, 0.12f));
+            Disc(mb, g + Vector3.up * 0.0006f, PoolRX * 0.6f, PoolRZ * 0.6f, Color.Lerp(Palette.WaterDeep, Palette.PondBed, 0.3f), Palette.WaterDeep);
+        }
+
+        /// <summary>A flat oval facing up (a fan of <paramref name="sides"/> triangles), <paramref name="mid"/> at the middle shading to
+        /// <paramref name="edge"/> at the rim, as the main pond's water.</summary>
+        static void Disc(MeshBuilder mb, Vector3 centre, float rx, float rz, Color mid, Color edge, int sides = 18)
+        {
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
+                var p0 = centre + new Vector3(Mathf.Sin(a0) * rx, 0f, Mathf.Cos(a0) * rz);
+                var p1 = centre + new Vector3(Mathf.Sin(a1) * rx, 0f, Mathf.Cos(a1) * rz);
+                if (Vector3.Cross(p1 - centre, p0 - centre).y > 0) mb.TriC(centre, p1, p0, mid, edge, edge);
+                else mb.TriC(centre, p0, p1, mid, edge, edge);
+            }
         }
 
         /// <summary>The rim: stones round the pool (all of them when <paramref name="k"/> is 1; the build lays them one by one).</summary>

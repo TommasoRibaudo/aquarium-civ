@@ -47,7 +47,7 @@ namespace AquariumCiv.View
         {
             "StakeDrive" => StakeDrivePose, "Weave" => WeavePose, "Dig" => DigPose, "SetStone" => SetStonePose, "Scoop" => ScoopPose,
             "TipIn" => TipInPose, "ScoopRim" => ScoopRimPose, "Wade" => WadePose, "ReachOver" => ReachOverPose, "Throw" => ThrowPose, "StickOut" => StickOutPose,
-            "StandBack" => StandBackPose, "Nod" => NodPose,
+            "StandBack" => StandBackPose, "Nod" => NodPose, "Watch" => WatchPose,
             _ => null,
         };
 
@@ -126,13 +126,28 @@ namespace AquariumCiv.View
         public static void StickOutPose(ref DollPose p, float t, float len) { p.armR = Lerp(p.armR, new Vector3(60f, 0f, 40f), In(t, 0f, 0.3f)); }
         /// <summary>A look into the hole and a nod (each dig's end beat).</summary>
         public static void NodPose(ref DollPose p, float t, float len) { p.lean += 12f * Bump(t, 0f, Mathf.Min(0.4f, len)); }
-        /// <summary>The end beat: stand back, hands on hips (arms z ±70), a nod.</summary>
+        /// <summary>The end beat: stand back, hands at the hips (arms a little back and out, z ±<see cref="HipsOut"/>), a nod.
+        /// Sign-off 2026-12-03 (owner: "one of the people is tposing"): it was z ±70, arms nearly level, and the digger held it ~13 s while
+        /// the carrier worked; now the arms stay low and the long wait is <see cref="WatchPose"/>.</summary>
         public static void StandBackPose(ref DollPose p, float t, float len)
         {
             float u = In(t, 0f, 0.3f);
-            p.armL = Lerp(p.armL, new Vector3(-10f, 0f, -70f), u); p.armR = Lerp(p.armR, new Vector3(-10f, 0f, 70f), u);
+            p.armL = Lerp(p.armL, new Vector3(-18f, 0f, -HipsOut), u); p.armR = Lerp(p.armR, new Vector3(-18f, 0f, HipsOut), u);
             p.lean += 8f * Bump(t, 0.5f, 0.35f);
         }
+        /// <summary>How far out the arms go for hands at the hips (deg; rest is 14). No pen or pond pose goes past <see cref="MaxArmOut"/>.</summary>
+        public const float HipsOut = 34f, MaxArmOut = 45f;
+        /// <summary>Waiting while the others work (the digger while the carrier closes the cut and brings the fish; a builder while the gate
+        /// goes in): arms at rest, a slow look-and-nod every <see cref="WatchNodEvery"/> s.</summary>
+        public static void WatchPose(ref DollPose p, float t, float len)
+        {
+            float u = In(t, 0f, 0.3f);
+            p.armL = Lerp(p.armL, new Vector3(4f, 0f, -14f), u); p.armR = Lerp(p.armR, new Vector3(4f, 0f, 14f), u);
+            float c = Mathf.Repeat(t, WatchNodEvery);
+            p.lean += 3f * u + 7f * Bump(c, WatchNodEvery - 1f, 0.6f);
+            p.yaw += 10f * Mathf.Sin(t * 0.7f) * u;
+        }
+        public const float WatchNodEvery = 3.2f;
 
         // ================================================================== B18.a the pen's build
         /// <summary>B18.a: <paramref name="builders"/> (2-3; from <paramref name="at"/>) drive the ring's stakes round the pen at
@@ -161,7 +176,13 @@ namespace AquariumCiv.View
             }
             float staked = 0f; foreach (var x in t) staked = Mathf.Max(staked, x);
             s.a = staked;
-            for (int b = 0; b < n; b++) t[b] = staked;
+            for (int b = 0; b < n; b++)
+            {
+                // a builder done with their stretch first watches the others finish (no gap: a gap hands the doll back to the plan)
+                if (t[b] < staked - 1e-4f) s.Part(ms[b], t[b], staked, cur[b], centre, DollStyle.Stand, WatchPose);
+                t[b] = staked;
+            }
+            var spanDone = new float[Stakes];
             // the weave, span by span: from outside the ring at the span's middle
             for (int i = 0; i < Stakes; i++)
             {
@@ -172,10 +193,12 @@ namespace AquariumCiv.View
                 float w = WalkTime(cur[b], stand, Walk);
                 s.Part(m, t[b], t[b] + w, stand, span, DollStyle.Stand, null, PropKind.Stick, Walk); t[b] += w;
                 s.Part(m, t[b], t[b] + WeaveSpan, stand, span, DollStyle.Stand, WeavePose, PropKind.Stick); t[b] += WeaveSpan;
+                spanDone[i] = t[b];
                 cur[b] = stand;
             }
             float woven = 0f; foreach (var x in t) woven = Mathf.Max(woven, x);
             s.b = woven;
+            spanTimes.Add(s, spanDone);
             // the gate: two taller stakes either side of the opening (the first builder), then everyone stands back
             int g = ms[0]; float tg = woven;
             foreach (float deg in new[] { -GateHalf, GateHalf })
@@ -195,9 +218,25 @@ namespace AquariumCiv.View
                 var back = cur[b] + Unit(cur[b] - centre, front) * 0.08f;
                 float w = WalkTime(cur[b], back, Walk);
                 s.Part(ms[b], from, from + w, back, centre, DollStyle.Stand, null, PropKind.None, Walk);
-                s.Part(ms[b], from + w, Mathf.Max(from + w, tg) + 1.6f, back, centre, DollStyle.Stand, StandBackPose);
+                float end = Mathf.Max(from + w, tg);
+                if (end > from + w) s.Part(ms[b], from + w, end, back, centre, DollStyle.Stand, WatchPose); // watching the gate go in
+                s.Part(ms[b], end, end + 1.6f, back, centre, DollStyle.Stand, StandBackPose);
             }
             return s;
+        }
+
+        /// <summary>Each pen build's span weave end times (scene seconds, by span index round the ring, as Pieces.PenSpans).</summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CampScene, float[]> spanTimes = new();
+
+        /// <summary>Sign-off 2026-12-03 (owner: "I did not see the weaved rail, just the sticks"): the spans woven by scene second
+        /// <paramref name="u"/> of a <see cref="PenBuild"/> scene, as a bit mask (bit i = span i, Pieces.PenSpans' order). The box draws
+        /// them as they are done (CampLife.Pens), not all at once at the scene's end. 0 for any other scene.</summary>
+        public static int WovenSpans(CampScene s, float u)
+        {
+            if (s == null || !spanTimes.TryGetValue(s, out var done)) return 0;
+            int m = 0;
+            for (int i = 0; i < done.Length && i < 30; i++) if (u >= done[i]) m |= 1 << i;
+            return m;
         }
 
         // ================================================================== B18.b the fish pond's dig
@@ -274,7 +313,13 @@ namespace AquariumCiv.View
             }
             s.c = tc;
             s.Part(c, tc, tc + 1.6f, ccur, pool, DollStyle.Stand, StandBackPose);
-            if (c != d) s.Part(d, t, Mathf.Max(t, tc) + 1.6f, cur + right * 0.05f, pool, DollStyle.Stand, StandBackPose);
+            if (c != d)
+            {
+                // the digger watches the carrier at work (was the hands-on-hips beat held all that while: the owner's T-pose), then the end beat together
+                var watch = cur + right * 0.05f;
+                if (tc > t) s.Part(d, t, tc, watch, pool, DollStyle.Stand, WatchPose);
+                s.Part(d, Mathf.Max(t, tc), Mathf.Max(t, tc) + 1.6f, watch, pool, DollStyle.Stand, StandBackPose);
+            }
             return s;
         }
     }

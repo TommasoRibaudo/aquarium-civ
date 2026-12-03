@@ -108,8 +108,11 @@ namespace AquariumCiv.View
                 if (fishMesh == null)
                 {
                     var mb = new MeshBuilder(431);
-                    mb.Ico(Vector3.zero, 1f, new Vector3(0.012f, 0.006f, 0.026f), Palette.RockDark, 0.05f);
-                    mb.Ico(new Vector3(0f, 0f, -0.026f), 1f, new Vector3(0.002f, 0.007f, 0.008f), Palette.RockDark, 0f);
+                    // sign-off 2026-12-03 ("the fish pond does not read"): a flat dark back with a paler side, a forked tail, seen from above
+                    var back = Color.Lerp(Palette.RockDark, Palette.WaterDeep, 0.25f);
+                    mb.Ico(Vector3.zero, 1f, new Vector3(0.013f, 0.003f, 0.028f), back, 0.05f, Color.Lerp(Palette.Plaster, Palette.Water, 0.5f));
+                    mb.Ico(new Vector3(0.006f, -0.001f, -0.03f), 1f, new Vector3(0.007f, 0.002f, 0.007f), back, 0f);
+                    mb.Ico(new Vector3(-0.006f, -0.001f, -0.03f), 1f, new Vector3(0.007f, 0.002f, 0.007f), back, 0f);
                     fishMesh = mb.ToMesh("PondFish");
                 }
                 for (int i = 0; i < MaxFish; i++) { var f = Part(holder, "PondFish", fishMesh, box.SolidMaterial, Vector3.zero).transform; f.gameObject.SetActive(false); fish.Add(f); }
@@ -210,7 +213,9 @@ namespace AquariumCiv.View
             Vector2 pool = default, front = Vector2.down;
             if (lot != null) { lot.Front(out float fx, out float fz); front = new Vector2(fx, fz); pool = new Vector2(lot.x, lot.z) - front * Pieces.PoolBack; }
             var right = new Vector2(-front.y, front.x);
-            float y = lot != null ? box.land.Height(pool.x, pool.y) + 0.005f : 0f;
+            // on the water, not under it (the pool's water is opaque like the main pond's: the fish were drawn below its top and never showed)
+            float y = lot != null ? Pieces.PoolGroundTop(q => box.land.Height(q.x, q.z), new Vector3(pool.x, 0f, pool.y), new Vector3(right.x, 0f, right.y),
+                new Vector3(front.x, 0f, front.y)) + Pieces.PoolWaterTop + 0.0045f : 0f;
             // the scoop: over the scoop's last third the first fish rises out of the water in the basket and is gone after
             float pop = 0f;
             if (round != null && round.scoop && now.hour >= round.scoopAt - LifePlanner.PondScoopHours && now.hour < round.scoopAt)
