@@ -171,7 +171,24 @@ namespace AquariumCiv.Sim.Settle
         /// take smaller lots the same way).</summary>
         static readonly float[] FrontSizes = { 1f, 0.85f };
 
-        bool Frontage(Lot site, KindSpec spec, float k)
+        /// <summary>#861 step 2b (Settlement.Townhouses.cs): the best free frontage spot of <paramref name="row"/>'s size (a whole terrace row)
+        /// along the square <paramref name="squareId"/> only, scored as a home lining it; <paramref name="claim"/> lays the row's houses on the
+        /// spot and says whether it could. False when no spot was claimed (or the rule doesn't act: before the church square).</summary>
+        public bool FrontageRow(Lot row, int squareId, Func<Candidate, bool> claim)
+        {
+            if (!SquareFrontage.Active(w)) return false;
+            SquareFrontage.Squares(w, squares);
+            squares.RemoveAll(q => q.id != squareId);
+            if (squares.Count == 0) return false;
+            w.Net.Network(network, netMark);
+            Array.Copy(w.Net.Flow(network), reach, SiteMap.N);
+            return Frontage(row, Encyclopedia.Of(row.kind), 1f, claim);
+        }
+
+        /// <summary>Tests: the reach field of the last frontage try (a door is reached when its value is below PathNet.Inf).</summary>
+        internal int[] ReachField => reach;
+
+        bool Frontage(Lot site, KindSpec spec, float k, Func<Candidate, bool> claim = null)
         {
             cands.Clear();
             SquareFrontage.Candidates(site.w * k, site.d * k, w.Map.greenX, w.Map.greenZ, cands, squares);
@@ -207,7 +224,7 @@ namespace AquariumCiv.Sim.Settle
             foreach (int i in order)
             {
                 var c = cands[i];
-                if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, false)) { site.yard = 0; Trace(site, c); return true; }
+                if (claim != null ? claim(c) : w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, false)) { if (claim == null) site.yard = 0; Trace(site, c); return true; }
                 c.valid = false; c.reject = "cut off";
             }
             Trace(site, null);

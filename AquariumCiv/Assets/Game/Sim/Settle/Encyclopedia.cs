@@ -57,6 +57,9 @@ namespace AquariumCiv.Sim.Settle
         /// and along it (the stakes' line and the trap's mouth).</summary>
         public const float WeirW = 0.2f, WeirD = 0.08f;
 
+        /// <summary>#861 step 2b [est]: a terrace house's narrowest width (across its front) and depth (a cottage is 0.34 to 0.38 u wide).</summary>
+        public const float TerraceUnitW = 0.17f, TerraceUnitD = 0.32f;
+
         public static KindSpec Of(LotKind k) => Specs[(int)k];
         public static bool IsHome(LotKind k) => Of(k).home;
 
@@ -209,6 +212,11 @@ namespace AquariumCiv.Sim.Settle
 
             // #432 (B19): the weir is laid on the canal's mouth by Settlement.AddWeirLot (an open lot on the water), never scored here.
             S(LotKind.Weir, WeirW, WeirW, WeirD, WeirD);
+
+            // #861 step 2b: one narrow house of a terrace on a square (Settlement.Townhouses.cs lays the row with the frontage rule, never
+            // scored here): about half a cottage's width, a cottage's depth.
+            var terrace = S(LotKind.Terrace, TerraceUnitW, TerraceUnitW + 0.02f, TerraceUnitD, TerraceUnitD + 0.03f);
+            terrace.home = true;
 
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);

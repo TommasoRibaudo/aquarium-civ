@@ -24,7 +24,7 @@ namespace AquariumCiv.Sim.Settle
     /// so placement can never shift the economy (SettleTests checks it). Runtime objects (the static land, the flow
     /// field buffers) are rebuilt from the save on load; a save from before placement is migrated from slots once.
     /// </summary>
-    public sealed class Settlement
+    public sealed partial class Settlement
     {
         readonly SimCore core;
         public SiteMap Map { get; private set; }
@@ -526,6 +526,7 @@ namespace AquariumCiv.Sim.Settle
                 foreach (var b in S.buildings)
                     if (b.lotId == 0 && Processed(b)) TryPlace(b, null);
             if (S.era >= Era.Village) Outbuildings();
+            TownhouseYear(); // #861 step 2b: a young household may move out of a crowded family home to a terrace house on a square
             // Lumber mills cut back the nearest woods a little every year.
             foreach (var s in Lots)
             {
@@ -1157,11 +1158,12 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
-        /// <summary>The homes (people live there) standing now.</summary>
+        /// <summary>The homes (people live there) standing now, but the terrace houses on the squares: a household gets one only by moving
+        /// out (#861 step 2b, <see cref="Terraces"/>), never by the hash pick, and the crowd's homes stay the economy's.</summary>
         public List<Lot> Homes()
         {
             var r = new List<Lot>();
-            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind)) r.Add(l);
+            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.Terrace) r.Add(l);
             return r;
         }
 
