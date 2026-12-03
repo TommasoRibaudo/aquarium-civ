@@ -104,6 +104,7 @@ namespace AquariumCiv.View
             Fill(sim, cam);
             string busy = HeldMomentStage.BusyReason();
             if (busy != null) { LastWhy = busy; return null; }
+            if (world.part == StoryDayPart.Day) PlayMoveOut(sim, false); // #861 step 2b: a household that moved to a terrace carries its things over
             world.time = clock;
             director.Density = Density;
             var plan = director.Step(world, TryStart);
@@ -312,6 +313,50 @@ namespace AquariumCiv.View
         }
 
         string hintWhy = "";
+
+        // ---------------------------------------------------------------- #861 step 2b: the move-out beat
+
+        /// <summary>Moves already played (the box's seed and the move's place in the list): once each, across box swaps.</summary>
+        static readonly HashSet<long> movesPlayed = new HashSet<long>();
+        /// <summary>[est] a move is played in daylight within this many game months of it (a return later reads its History line).</summary>
+        public const int MoveOutFreshMonths = 12;
+        readonly List<int> moveCast = new List<int>();
+
+        /// <summary>The newest move to a terrace (Sim.Settle.Settlement.TryMoveOut) not played yet, fresh, plays: the household walks to the
+        /// old door, takes up its things and carries them to the new one (LifePlanner.StartMoveOut). <paramref name="force"/> (the cheat):
+        /// the newest move, played or not, whoever is busy. What happened.</summary>
+        public string PlayMoveOut(SimCore sim, bool force)
+        {
+            var moves = sim?.State.settle?.moves;
+            if (moves == null || moves.Count == 0) return "no move yet";
+            int i = moves.Count - 1;
+            var m = moves[i];
+            long key = (long)sim.State.seed * 4096 + i;
+            if (!force && (movesPlayed.Contains(key) || sim.State.month - m.month > MoveOutFreshMonths)) return "played";
+            if (pv == null) pv = PeopleView.Find();
+            if (pv == null || pv.Planner == null) return "no people";
+            if (!pv.Planner.MoveOutCast(m, moveCast, out int from, out int to)) { movesPlayed.Add(key); return "the move's homes are gone"; }
+            if (!pv.Planner.StartMoveOut(moveCast, from, to, pv.Now, force, out float secs, out string why)) return "not now: " + why;
+            movesPlayed.Add(key);
+            var o = new Own { kind = StoryKind.Other, until = clock + secs, id = ++ownIds };
+            o.members.AddRange(moveCast);
+            own.Add(o);
+            return $"{moveCast.Count} carry their things to the square ({secs:0} s)";
+        }
+
+        /// <summary>The cheat "Move a young household to the square now": the sim's move at once, the box redrawn, then the beat.</summary>
+        public static string MoveOutNow()
+        {
+            var c = GameClock.Instance;
+            var sim = c != null ? c.Sim : null;
+            if (sim == null || sim.Settlement == null) return "no sim";
+            string r = sim.DebugMoveOutNow();
+            if (r.StartsWith("nobody")) return r + " ('Jump: a town box', then 'Church square now')";
+            var box = FindAnyObjectByType<BoxView>(); if (box != null) box.Rebuild();
+            var pvv = PeopleView.Find(); if (pvv != null) pvv.Planner?.Invalidate();
+            var i = Instance;
+            return r + "; " + (i != null ? i.PlayMoveOut(sim, true) : "no story director to play it");
+        }
 
         static PersonRef Ref(int key) => key > 0 ? PersonRef.Notable(key) : PersonRef.Crowd(-key - 1);
 

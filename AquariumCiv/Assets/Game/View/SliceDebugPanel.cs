@@ -592,6 +592,7 @@ namespace AquariumCiv.View
             if (Btn("Gather: show the spot")) last = CampCheats.GatherShowSpot(); // #861 B83.e: each gathering kind's spot today, drawn 20 s
             if (Btn("Gather: grass edge")) last = CampCheats.GrassEdgeToggle(); // #861 B83.0: the grass edge every warm evening / never / by the roll
             if (Btn("Church square now")) last = CampCheats.ChurchSquareNow(); // #861 B83.0: an old box's church gets its square
+            if (Btn("Move a young household to the square now")) last = StoryDirectorView.MoveOutNow(); // #861 step 2b: a terrace house on the church square, the things carried over
             EndRow();
             Row(); // #861 the church day
             if (Btn("Church: dress it now")) last = CampCheats.ChurchDressNow(); // #861 B83.a

@@ -397,6 +397,17 @@ namespace AquariumCiv.Life
                 }
                 if (newestB == null || b.foundedMonth > newestB.foundedMonth || (b.foundedMonth == newestB.foundedMonth && b.id > newestB.id)) newestB = b;
             }
+            // #861 step 2b: the terrace houses on the squares have no economy building: a stand-in home each (Settlement.TerraceHome), so the
+            // households that moved there have their home, door and walks. Not among the crowd's homes (positions.GetHomes leaves them out).
+            var stl = sim.Config.settle ? sim.Settlement : null;
+            if (stl != null)
+                foreach (var l in stl.Lots)
+                    if (!l.retired && l.kind == AquariumCiv.Sim.Settle.LotKind.Terrace && l.buildingId != 0 && !buildingById.ContainsKey(l.buildingId))
+                    {
+                        var tb = AquariumCiv.Sim.Settle.Settlement.TerraceHome(l);
+                        buildingIds.Add(tb.id);
+                        buildingById[tb.id] = tb;
+                    }
             // Placed homes (#32): the huts that stand on a lot, in the settlement's order.
             positions.GetHomes(tmpIds);
             if (tmpIds.Count > 0)
