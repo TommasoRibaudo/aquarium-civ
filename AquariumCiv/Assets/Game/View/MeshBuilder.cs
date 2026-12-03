@@ -64,6 +64,24 @@ namespace AquariumCiv.View
             if (Pool.Count < PoolMax) Pool.Add(this);
         }
 
+        /// <summary>#889: UV1.y on a built thing's plain vertices (UV1 = (0, BuiltFlag): a roof, a wall top, a sill, a fence rail, a bridge's
+        /// deck). In winter the Stylized shader lays snow on their up-facing faces per pixel (BuiltSnow), steep roofs patchier than flat
+        /// tops; lamps, flames, frame parts and paving keep their own UV1, and the shader skips what sways (leaves, crops) or glows.</summary>
+        public const float BuiltFlag = 8f;
+
+        /// <summary>#889: flags every plain vertex from <paramref name="from"/> on as built (<see cref="BuiltFlag"/>), but water. Once per mesh build, never per frame.</summary>
+        public void FlagBuilt(int from = 0)
+        {
+            var built = new Vector2(0f, BuiltFlag);
+            for (int i = from; i < lamps.Count; i++)
+            {
+                if (lamps[i] != Vector2.zero) continue;
+                var c = colors[i];
+                if (c.g > c.r * 1.8f && c.b > c.r * 1.8f) continue; // water (a pond, a fountain's basin, a trough): blue-green, no snow lies on it
+                lamps[i] = built;
+            }
+        }
+
         /// <summary><see cref="Append"/>, then <see cref="Free"/>s <paramref name="src"/>.</summary>
         public void AppendFree(MeshBuilder src) { Append(src); src.Free(); }
 

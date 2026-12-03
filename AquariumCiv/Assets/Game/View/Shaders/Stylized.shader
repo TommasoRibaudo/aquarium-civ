@@ -169,7 +169,7 @@ Shader "AquariumCiv/View/Stylized"
             // Soft glow (the Keeper's tree): phase 2 + strength. No dusk threshold per lamp; it rises smoothly with the night level
             // and breathes slowly, and its strength is the share of the warm lit colour mixed in (small = barely there).
             if (lamp.y > 1.5) return (half)((lamp.y - 2.0) * smoothstep(0.15, 0.85, _AC_LampLevel) * (_AC_LampParams.z > 0.5 ? 1.0 : Breath(0.37)));
-            float t0 = 0.12 + lamp.y * 0.6;
+            float t0 = 0.12 + lamp.y * 0.6 - 0.08 * _AC_Season.w; // #889: in winter the windows light a little earlier in the evening
             float x = saturate((_AC_LampLevel - t0) / 0.14);
             if (_AC_LampParams.z > 0.5) return (half)x; // the clock runs fast (time-lapse): no breathing either
             return (half)(smoothstep(0.0, 1.0, x) * Breath(lamp.y));
@@ -289,6 +289,26 @@ Shader "AquariumCiv/View/Stylized"
             snow = lerp(snow, snow * 0.86, joint * 0.5 * lying);  // the joints' lines under it
             return lerp(albedo, snow, amt * 0.95);
         }
+
+        // #889 (owner 2026-12-02: "make winter more wintry, especially buildings"): snow on what is built (roofs, sills, ledges, wall and
+        // fence tops, bridge decks, stall awnings), per pixel, from the face's world normal: flat tops fill first, roofs (n.y ~0.65..0.85)
+        // take a ragged cover that grows with _AC_Snow, walls and undersides never. The vertex's UV1 says built (MeshBuilder.BuiltFlag,
+        // laid by BoxView.PieceMesh / FieldMesh / the bridges); people, animals, props, water, glass and the UI never carry it. Shader-only:
+        // no per-frame CPU work, the same two season globals the land and the paving read.
+        half3 BuiltSnow(half3 albedo, float3 p, float3 n, half ao)
+        {
+            if (_SeasonSnow < 0.5 || _AC_Snow < 0.001) return albedo;
+            // the snowcap look (owner pick, 2026-12-03): roofs mostly white with a ragged edge. The slope ramp starts at n.y 0.5 and is
+            // full at 0.8; a pitched roof gets at most 0.86 of the cover, a flat top all of it.
+            half slope = smoothstep(0.5, 0.8, n.y);
+            half flat = smoothstep(0.9, 0.97, n.y);
+            half cover = _AC_Snow * slope * lerp(0.86, 1.0, flat) * smoothstep(0.35, 0.75, ao); // the baked AO: little under eaves and awnings
+            half h = VNoise(p.xz * 9.0 + p.y * 5.0) * 0.6 + VNoise(p.xz * 23.0 - p.y * 11.0) * 0.4;
+            half thr = 1.0 - cover;
+            half amt = smoothstep(thr - 0.06, thr + 0.04, h) * step(0.001, cover);
+            half3 snow = lerp(half3(0.74, 0.8, 0.9), half3(0.9, 0.93, 0.98), smoothstep(thr, thr + 0.14, h)); // a cool rim where it thins
+            return lerp(albedo, snow, amt);
+        }
         ENDHLSL
 
         Pass
@@ -332,6 +352,8 @@ Shader "AquariumCiv/View/Stylized"
                 if (opacity < 0.01) o.positionCS = float4(0, 0, 0, 1);
                 o.uv = float4(v.uv, LampOn(v.lamp), opacity);
                 o.pave = v.lamp.x > 500.0 ? float3(v.lamp.x - 1000.0, v.lamp.y, 1.0) : float3(0.0, 0.0, 0.0);
+                // #889: a built thing's plain face (UV1 = (0, BuiltFlag)), not swaying (leaves, crops) and not glowing: winter's snow (BuiltSnow)
+                if (abs(v.lamp.x) < 0.5 && abs(v.lamp.y - 8.0) < 0.5 && v.uv.x < 0.01 && v.uv.y < 0.01) o.pave.z = 2.0;
                 o.fog = half2(ComputeFogFactor(o.positionCS.z), LampLight(p, o.normalWS));
                 return o;
             }
@@ -339,7 +361,8 @@ Shader "AquariumCiv/View/Stylized"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 albedo = i.color.rgb;
-                if (i.pave.z > 0.5) { half joint; albedo = PaveStones(albedo, i.pave.xy, joint); albedo = PaveSnow(albedo, i.positionWS, normalize(i.normalWS), joint, i.pave.xy); }
+                if (i.pave.z > 1.5) albedo = BuiltSnow(albedo, i.positionWS, normalize(i.normalWS), i.color.a);
+                else if (i.pave.z > 0.5) { half joint; albedo = PaveStones(albedo, i.pave.xy, joint); albedo = PaveSnow(albedo, i.positionWS, normalize(i.normalWS), joint, i.pave.xy); }
                 half ao = lerp(1, i.color.a, _AO);
                 float3 n = normalize(i.normalWS);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

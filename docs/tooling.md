@@ -1242,3 +1242,7 @@ Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dr
 - **#441 knock camera, solved:** the `go:` follow lost its wolves as they slipped behind the den trunk, and `AnimLabLive.Focus` then eased
   to (0,0), the camp, which looked like "the camera swings to the fire". A lost follow now holds its last spot. `go:` also logs
   `[AnimLab] go: follow frame N: count: names` whenever the matches change: grep Editor.log for it when a follow drifts.
+- **2026-12-02 · Blender headless `--factory-startup` keeps the default cube** (and camera/light): a scene script must delete
+  `bpy.data.objects` first or the cube fills the render. **ffmpeg `drawtext` segfaults here without a font** (no fontconfig
+  file): pass `fontfile='C\:/Windows/Fonts/arial.ttf'`. Owner renders of code-built pieces: port the few `Pieces` functions
+  to Python boxes (F:/GameDev-media/889-winter/winter.py: Box/Prism/Tri in Unity space, mapped (x, y, z) -> (x, z, y)). [verified]
