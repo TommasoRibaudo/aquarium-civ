@@ -104,5 +104,40 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(pen, "a duck pen lot");
             Assert.IsNotNull(pond, "a fish pond lot");
         }
+        /// <summary>#446 sign-off: "Eyes now" at night by the camp fire, the game camera close on the watching wolf: two small dim glints.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WolfEyesAtNight()
+        {
+            UseLivingLand(true);
+            GameUiPanel.AcceptInputUnfocused(true);
+            yield return OpenSlice(1080, 1920, seed: 4242);
+            GameUiPanel.AcceptInputUnfocused(true);
+            ShowMeDirector.BubblesOn = false;
+            var sim = Sim;
+            PeopleView.DebugSetHour(10f);
+            EcoDebug.Table(0.3f);
+            sim.DebugGrowFarWood();
+            yield return Beat(0.5f);
+            sim.DebugJarsReady();
+            Log("wolves at den " + sim.DebugPlaceWolves());
+            yield return WaitAtMost(() => !LifeArrivalView.Instance.Playing(AquariumCiv.Sim.Eco.LifeSpecies.Wolves), 30f);
+            yield return Until(() => WolfView.Instance != null && WolfView.Instance.Shown >= 2, 10f, "wolves drawn");
+            var nv = WolfNightView.Instance; var wv = WolfView.Instance;
+            Log("eyes: " + nv.DebugEyesNow());
+            Log(DayLightDriver.DebugPauseClock(true));
+            var at = new System.Collections.Generic.List<Vector3>();
+            yield return Until(() => wv.WatchersNow(at) > 0, 10f, "a wolf watches at the firelight's edge: " + wv.Status());
+            yield return Until(() => wv.EyeFrames > 10, 3f, "the eye dots glow: " + wv.Status());
+            var w = new Vector2(at[0].x, at[0].z);
+            Log($"watcher at ({w.x:0.00},{w.y:0.00}); radius {WolfView.EyeGlowRadius}, glow {WolfView.EyeGlow}; hour {PeopleView.Find().ViewHour:0.0}");
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Aim(w, i * 90f, 26f, 0.12f);
+                yield return Shot(Out + $"wolf_eyes_close_yaw{i * 90}");
+            }
+            yield return Aim(w, 28f, 36f, 0.4f);
+            yield return Shot(Out + "wolf_eyes_wide");
+            DayLightDriver.DebugPauseClock(false);
+        }
     }
 }
