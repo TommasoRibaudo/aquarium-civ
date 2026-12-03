@@ -178,6 +178,7 @@ namespace AquariumCiv.Sim.Settle
         /// Every wear pass and on load; nothing saved.</summary>
         public void RefreshSquares()
         {
+            squareRefreshes++;
             var sq = Map.square;
             Array.Clear(sq, 0, sq.Length);
             Array.Clear(Map.stalls, 0, SiteMap.N);
@@ -234,6 +235,18 @@ namespace AquariumCiv.Sim.Settle
             foreach (var ce in Centres) if (ce.Touches(x, z, yaw, w, d, gap)) return true;
             return false;
         }
+
+        /// <summary>#861 step 2 (SquareFrontage): would a lot here keep clear of every road's mouth into a square? Always true before a square
+        /// stands or with the frontage off. The mouths are worked out again after each wear pass or new lot.</summary>
+        public bool ClearOfSquareMouths(float x, float z, float yaw, float w, float d)
+        {
+            if (!SquareFrontage.Active(this)) return true;
+            long key = (squareRefreshes * 1_000_003L + Lots.Count) * 8 + (int)S.era;
+            if (key != mouthKey) { SquareFrontage.Mouths(this, mouthCells); mouthKey = key; }
+            return SquareFrontage.ClearOfMouths(mouthCells, x, z, yaw, w, d);
+        }
+        long squareRefreshes, mouthKey = -1;
+        readonly List<int> mouthCells = new List<int>();
 
         /// <summary>#861 step 2b: a new lot keeps this clear of the town centre's paving.</summary>
         public const float CentreGap = 0.02f;

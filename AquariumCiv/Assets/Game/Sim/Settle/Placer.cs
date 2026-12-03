@@ -12,7 +12,8 @@ namespace AquariumCiv.Sim.Settle
         public string reject;
         public float score;               // Σ wᵢ·fᵢ (only meaningful when valid)
         public int yard;                  // ClusterPlacer: joins this yard (> 0), founds one (-2), a lone house (-3), none (0)
-        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862), 13 church square (#861), 14/15 duck pen and fish pond, gate to the water/land (#431)
+        public int square = -1;           // #861 step 2: the square a frontage spot lines (SquareFrontage.Candidates), else -1
+        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862), 13 church square (#861), 14/15 duck pen and fish pond, gate to the water/land (#431), 16 a square's frontage (#861 step 2)
     }
 
     /// <summary>
@@ -614,6 +615,8 @@ namespace AquariumCiv.Sim.Settle
                 if (dx * dx + dz * dz > rr * rr) continue;
                 if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < (o.kind == LotKind.Plaza || site.kind == LotKind.Plaza ? 0.01f : Gap)) return "overlap"; // #862: buildings may line the open square
             }
+            // #861 step 2: in a town no new lot sits on or closes off a road's mouth into a square (the squares themselves excepted)
+            if (site.kind != LotKind.Plaza && !w.ClearOfSquareMouths(c.x, c.z, c.yaw, c.w, c.d)) return "mouth";
             if (spec.trips == TripGroup.Field)
                 foreach (var k in w.KeepClear) // #762: a field keeps clear of the drying racks
                     if (SiteMap.RectGap(k.x, k.z, k.yaw, k.w, k.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "rack";
