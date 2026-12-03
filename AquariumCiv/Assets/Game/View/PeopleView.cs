@@ -905,8 +905,8 @@ namespace AquariumCiv.View
             else if (!hidden && !a.moving && !a.enRoute && paired) claimed.Add(target);
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
-            d.footKeep = !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
-                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9
+            d.footKeep = !d.walking && !a.moving && !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
+                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9 // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
 
             // Chase the target: walks are continuous already (the planner's route); taking a slot on arrival glides at a
             // walking pace, never faster than the walk itself. Unseen (indoors) or a clock jump: just be there. A plan that

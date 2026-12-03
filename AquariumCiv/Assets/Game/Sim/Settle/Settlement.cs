@@ -169,7 +169,7 @@ namespace AquariumCiv.Sim.Settle
         {
             float r = plaza.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), dx = x - plaza.x, dz = z - plaza.z;
             // the plaza's own frame (SimLayout.PlazaStallSpots turns local (x, z) by the yaw: x → (cos, −sin), z → (sin, cos))
-            return TownStalls.OnAStall(plaza.w, plaza.d, TownStalls.PlazaStalls(S.population), dx * cs - dz * sn, dx * sn + dz * cs);
+            return TownStalls.OnAStall(plaza.w, plaza.d, TownStalls.PlazaStalls(S.population), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
         }
 
         /// <summary>#861 step 1 (decisions.md 2026-12-02: the squares join the road network): mark the paved squares' cells on the map

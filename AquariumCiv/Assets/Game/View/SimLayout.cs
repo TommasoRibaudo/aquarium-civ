@@ -676,7 +676,6 @@ namespace AquariumCiv.View
         public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
         {
             var r = new List<(Vector2, float, float)>();
-            float hw = plaza.w * 0.5f;
             var local = new List<Vector2>();
             foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add(new Vector2(lx, lz)); // #861 step 1: shared with the sim
             var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
@@ -686,7 +685,8 @@ namespace AquariumCiv.View
                 var wp = rot * new Vector3(p.x, 0f, p.y);
                 var at = c + new Vector2(wp.x, wp.z);
                 // the counter faces straight across the plaza (its own wall's normal), not the exact middle
-                var inward = rot * new Vector3(Mathf.Abs(p.x) > hw * 0.6f ? -Mathf.Sign(p.x) : 0f, 0f, Mathf.Abs(p.x) > hw * 0.6f ? 0f : -1f);
+                bool side = AquariumCiv.Sim.TownStalls.IsSide(plaza.w, p.x); // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front)
+                var inward = rot * new Vector3(side ? -Mathf.Sign(p.x) : 0f, 0f, side ? 0f : -1f);
                 r.Add((at, Face(at, at + new Vector2(inward.x, inward.z)), StallW));
             }
             return r;

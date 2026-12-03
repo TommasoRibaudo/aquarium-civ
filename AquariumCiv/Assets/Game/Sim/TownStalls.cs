@@ -32,6 +32,15 @@ namespace AquariumCiv.Sim
         public const float StallW = 0.3f, StallD = 0.22f, StallInset = 0.02f;
         /// <summary>Tester p9: the room kept between two stalls' footprints (a person's width, so one can walk between).</summary>
         public const float StallGap = 0.1f;
+        /// <summary>Tester p9 (SquareNetworkTests): how far inside a counter a walk-grid cell's centre must be to count as the stall's
+        /// (<see cref="Settle.Settlement.OnAStall"/>). With the counters about a person's width apart (one 0.1 cell), a cell-centre test on a
+        /// yawed plaza sealed those lanes and the open front, so walks went round the plaza; the people view still keeps whoever stands
+        /// there off the counters' full footprints.</summary>
+        public const float WalkInset = 0.02f;
+        /// <summary>Does the counter at plaza-frame x stand on a side wall (along z) rather than in the back row (along x)? polish-p9 resume:
+        /// at the side walls' own x; the old test (|x| over 0.6 of the half-width) took a narrower plaza's side counters (under 0.65 wide)
+        /// for back ones, drawn facing the front.</summary>
+        public static bool IsSide(float w, float x) => Math.Abs(x) > w * 0.5f - StallD * 0.5f - StallInset - 0.01f;
 
         /// <summary>#862 (B84.0): where a <paramref name="w"/> × <paramref name="d"/> plaza's <paramref name="n"/> stalls stand, in its own frame (x across,
         /// z back from the open front at −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and
@@ -47,8 +56,11 @@ namespace AquariumCiv.Sim
             // tester p9: the three crowded into one heap (the side counters' back corners touched the back one, and shoppers stood in
             // the stalls). A lone side counter now stands toward the open front, so it keeps a person's width (StallGap) off the back row;
             // two at the back stand StallGap apart. Five still don't fit a 0.72 × 0.62 plaza with those gaps (kept as before).
-            float sideZ = Math.Min(-0.08f, bz - StallD * 0.5f - StallGap - StallW * 0.5f);
-            float backStep = perSide <= 1 ? StallW + StallGap : 0.3f;
+            // polish-p9 resume: but never out of the plaza. The lone side counter stands at most flush with the open front, and two back
+            // counters at most flush with the side walls: a 0.72 x 0.62 plaza leaves 0.08 behind the side counter, a smaller one (lots
+            // shrink to fit: 0.61 x 0.53 in seed 7) less. Past the front the counter stood on the green and pushed its ring onto the market.
+            float sideZ = Math.Max(-hd + StallW * 0.5f, Math.Min(-0.08f, bz - StallD * 0.5f - StallGap - StallW * 0.5f));
+            float backStep = perSide <= 1 ? Math.Min(StallW + StallGap, back > 1 ? (w - StallW) / (back - 1) : 1f) : 0.3f;
             for (int k = 0; k < perSide; k++) local.Add((-sx, perSide == 1 ? sideZ : (k == 0 ? -0.15f : 0.13f)));
             for (int i = 0; i < back; i++) local.Add(((i - (back - 1) * 0.5f) * backStep, bz));
             for (int k = 0; k < perSide; k++) local.Add((sx, perSide == 1 ? sideZ : (k == 0 ? -0.15f : 0.13f)));
@@ -59,10 +71,9 @@ namespace AquariumCiv.Sim
         /// A side wall's counter runs along z, a back one along x.</summary>
         public static bool OnAStall(float w, float d, int n, float x, float z, float margin = 0f)
         {
-            float hw = w * 0.5f;
             foreach (var (sx, sz) in PlazaLocalSpots(w, d, n))
             {
-                bool side = Math.Abs(sx) > hw * 0.6f;
+                bool side = IsSide(w, sx);
                 float ax = (side ? StallD : StallW) * 0.5f + margin, az = (side ? StallW : StallD) * 0.5f + margin;
                 if (Math.Abs(x - sx) <= ax && Math.Abs(z - sz) <= az) return true;
             }

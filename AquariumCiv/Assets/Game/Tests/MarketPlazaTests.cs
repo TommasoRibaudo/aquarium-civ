@@ -224,27 +224,31 @@ namespace AquariumCiv.Tests
         }
 
         /// <summary>Tester p9: three and four stalls on the plaza keep a person's width (<see cref="TownStalls.StallGap"/>) between their
-        /// footprints (they heaped into one, shoppers standing in them).</summary>
-        [TestCase(3), TestCase(4)]
-        public void TesterP9_PlazaStalls_KeepAPersonsWidthApart(int n)
+        /// footprints (they heaped into one, shoppers standing in them), or as much as the plaza's depth leaves behind a side counter flush
+        /// with the open front (0.08 in a full 0.72 x 0.62 plaza). polish-p9 resume: and every counter stands inside the plaza (the side ones
+        /// stood past the open front, on the green: 0.11 out of seed 7's 0.61 x 0.53 plaza, PeopleViewTests.ADay's slot on the market lot).</summary>
+        [TestCase(3, 0.72f, 0.62f), TestCase(4, 0.72f, 0.62f), TestCase(3, 0.61f, 0.53f), TestCase(4, 0.61f, 0.53f)]
+        public void TesterP9_PlazaStalls_KeepAPersonsWidthApart(int n, float w, float d)
         {
-            float w = Encyclopedia.PlazaW, d = Encyclopedia.PlazaD, hw = w * 0.5f;
+            float hw = w * 0.5f, hd = d * 0.5f;
+            float room = d - TownStalls.StallInset - TownStalls.StallD - TownStalls.StallW, gap = System.Math.Min(TownStalls.StallGap, room);
             var spots = TownStalls.PlazaLocalSpots(w, d, n);
             Assert.AreEqual(n, spots.Count);
             var boxes = new List<(float x0, float x1, float z0, float z1)>();
             foreach (var (x, z) in spots)
             {
-                bool side = System.Math.Abs(x) > hw * 0.6f;
+                bool side = TownStalls.IsSide(w, x);
                 float ax = (side ? TownStalls.StallD : TownStalls.StallW) * 0.5f, az = (side ? TownStalls.StallW : TownStalls.StallD) * 0.5f;
                 boxes.Add((x - ax, x + ax, z - az, z + az));
                 Assert.LessOrEqual(System.Math.Abs(x) + ax, hw + 1e-4f, "inside the plaza's width");
+                Assert.LessOrEqual(System.Math.Abs(z) + az, hd + 1e-4f, "inside the plaza's depth");
             }
             for (int i = 0; i < n; i++)
                 for (int j = i + 1; j < n; j++)
                 {
                     var a = boxes[i]; var b = boxes[j];
                     float gx = System.Math.Max(a.x0 - b.x1, b.x0 - a.x1), gz = System.Math.Max(a.z0 - b.z1, b.z0 - a.z1);
-                    Assert.GreaterOrEqual(System.Math.Max(gx, gz), TownStalls.StallGap - 1e-4f, $"stalls {i} and {j} of {n}");
+                    Assert.GreaterOrEqual(System.Math.Max(gx, gz), gap - 1e-4f, $"stalls {i} and {j} of {n} ({w} x {d})");
                 }
         }
 

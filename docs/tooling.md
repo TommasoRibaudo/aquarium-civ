@@ -1204,6 +1204,15 @@ Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dr
 (the wolves stand inside the den's trees), #443 no trailing wolf drawn.
 - `OpenBox` defaults to 1179x2556; pass w/h for 1080x1920. `Shot` at other sizes changes the Game view size, which IMGUI and UITK follow.
 
+### 2026-12-03: tester playthroughs from a fresh box (long loops by touch)
+- A tester loop that skips seasons (`EcoDebug.SkipSeasons(1)`) lands in the evening close (`EveningTalkView`), which **hides the HUD**:
+  the next Kit tap fails ("Kit opens the kit"). Tap the land once (e.g. 0.5 W, 0.12 H) to leave the close before any HUD tap.
+- The era moment's Watch tap opens "Wipe for a clear view?" when the glass is grimy: tap `moment-wipe-no` (Watch anyway) or wipe first.
+- The knock only lands where the tap ray hits a **glass pane**; a tap on a wolf seen through the open top is a ground ring, not a knock.
+  Aim knock taps below the front rim.
+- A per-frame probe MonoBehaviour (doll drawn position vs building rects, `SquareFurniture.Covers`, stall footprints, fire ring, frames
+  over 250 ms) added by the test is a cheap way to catch people inside things during a long watch. Farm rects include their fields: ignore them.
+
 ### 2026-12-03: clipfix5 verify: live follows of wolves, and a knock test that passes when wolves vanish
 - `go:` follows match by name prefix: `"Pup "` also matched the camp dogs' pups ("Pup <name>") by the fire. Wolves are `Wolf <id>` / `Pup <id>`:
   list the digits (`Wolf 0|...|Wolf 9`) instead.

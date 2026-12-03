@@ -88,7 +88,7 @@ namespace AquariumCiv.View
             foreach (var kv in buyNext)
             {
                 if (byKey.ContainsKey(kv.Key)) continue;
-                if (ThingBusy(ThingStallBase + kv.Value % stalls.Count)) continue; // #885: one buyer at a stall at a time (two stood on one spot); this one waits its turn
+                if (!StallFree(kv.Value % stalls.Count, kv.Key)) continue; // #885: one buyer at a stall at a time (two stood on one spot); this one waits its turn
                 done.Add(kv.Key);
                 if (!(At(kv.Key) is Vector2 p)) continue;
                 var (counter, front) = stalls[kv.Value % stalls.Count];
@@ -158,11 +158,12 @@ namespace AquariumCiv.View
             int n = stalls.Count, first = (int)(Hash(now.day, shopper, 3) * n) % n, two = Hash(now.day, shopper, 4) < 0.5f ? 2 : 1;
             var picks = new List<(Vector2, Vector2)>(); var holders = new List<int>(); var hAt = new List<Vector2>();
             int last = first;
+            var pickedAt = new List<int>();
             for (int k = 0; k < two; k++)
             {
                 int i = (first + k) % n;
-                if (ThingBusy(ThingStallBase + i)) continue;
-                picks.Add(stalls[i]);
+                if (!StallFree(i, shopper)) continue;
+                picks.Add(stalls[i]); pickedAt.Add(i);
                 int h = HolderAt(acts, i, n);
                 holders.Add(h); hAt.Add(h != Nobody ? At(h).Value : stalls[i].counter);
                 last = i;
@@ -170,8 +171,22 @@ namespace AquariumCiv.View
             if (picks.Count == 0) return "every stall busy";
             var s = MarketScenes.Browse(shopper, at, picks, holders, hAt, time);
             Add(Thing(s, ThingStallBase + first));
+            if (s != null) foreach (int i in pickedAt) browsing.Add((s, i));
             buyNext[shopper] = last;
             return null;
+        }
+
+        /// <summary>polish-p9 resume (PeopleViewTests.ADay: a buyer and a browser on one counter front): the browses in play and every stall
+        /// each one visits (a browse claims only its first stall as its thing).</summary>
+        readonly List<(CampScene scene, int stall)> browsing = new();
+
+        /// <summary>No scene stands at stall <paramref name="i"/>'s front now: none holds it as its thing and no other shopper's browse visits it.</summary>
+        bool StallFree(int i, int who)
+        {
+            if (ThingBusy(ThingStallBase + i)) return false;
+            browsing.RemoveAll(b => !scenes.Contains(b.scene));
+            foreach (var (sc, st) in browsing) if (st == i && !sc.keys.Contains(who)) return false;
+            return true;
         }
 
         string TryCarry(int shopper, in PersonActivity a, IReadOnlyList<PersonActivity> acts, bool force, float time)
