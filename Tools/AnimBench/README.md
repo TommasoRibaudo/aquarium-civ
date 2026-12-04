@@ -140,6 +140,7 @@ plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aime
 | `endBeat` | every work or play loop (Chop, Pick, Hop, Talk, Crouch…) is followed by an end beat (Strike/Bolt, HoldUp, Cheer, Bow, Flinch…, or `endBeat: true`), not by the clip's end |
 | `neighbours` | at no moment do 3+ dolls within `neighbourRadius` (linked: a ring counts) share one move. Rest and walking don't count |
 | `arcs` | every expected arc exists, starts within a doll-width of the thrower's hand and lands within one of its target |
+| `headFirst` | owner 2026-12-04: on every hit with a hammer, axe or hoe in the hand, the tool's head is farther from the shoulder than the fist, and nearer the target than the fist (the head strikes, never the handle) |
 
 A clip lists what it fails today in `knownGaps`. Then `dotnet test` reports those as **Skipped, "KNOWN GAP"** and keeps the
 suite green. When a gap closes, the test fails and asks you to remove the gap from the list, so the list stays true.

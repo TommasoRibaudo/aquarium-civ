@@ -1,0 +1,73 @@
+{
+ "name": "grip-stake-drive",
+ "notes": "Owner 2026-12-04: B18.a the pen's stake drive (PenScenes.StakeDrivePose, three strikes, the contact at x 95), from StrikeStand's spot (StakeReach 0.21, StakeSide 20) off the stake; the mark is the stake's top (PenStakeH 0.12, the chips at 0.1).",
+ "duration": 2.1,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.08,
+   0.03
+  ],
+  "span": 0.7
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 1.8,
+  "frames": 18,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react",
+  "endBeat"
+ ],
+ "objects": [
+  {
+   "id": "stake",
+   "kind": "mark",
+   "pos": [
+    0.197,
+    0.11,
+    0.072
+   ],
+   "radius": 0.01
+  }
+ ],
+ "dolls": [
+  {
+   "id": "worker",
+   "seed": 517,
+   "role": "worker",
+   "prop": "Hammer",
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "face": [
+    1.0,
+    0.0
+   ],
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 0.3,
+     "style": "Stand"
+    },
+    {
+     "t": 0.3,
+     "dur": 1.5,
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "target": "stake",
+     "label": "StakeDrive"
+    },
+    {
+     "t": 1.8,
+     "dur": 0.3,
+     "style": "Stand"
+    }
+   ]
+  }
+ ]
+}
