@@ -55,8 +55,8 @@ namespace AquariumCiv.View
             /// town doesn't read Scandinavian (#895). The one value to tune on the shots.</summary>
             static readonly Color FaluRed = Mix(Palette.Terracotta, Palette.Ember, 0.2f);
             static readonly Color Ochre = Mix(Palette.Thatch, Palette.PlasterWarm, 0.35f);
-            /// <summary>Day glass: dark slate. A lamp face, so the night level lights it warm.</summary>
-            static readonly Color Glass = Mix(Mix(Palette.Slate, Hole, 0.55f), Palette.Plaster, 0.12f);
+            /// <summary>Day glass: #896's dark glass; lit with the window glow at night (<see cref="Lit"/>).</summary>
+            static readonly Color Glass = Palette.WindowGlass;
             static readonly Color TerraDark = Mix(Palette.Terracotta, Palette.Bark, 0.22f);
             static readonly Color SlateDark = Mix(Palette.Slate, Palette.Iron, 0.3f);
             static readonly Color Brick = Mix(Palette.Terracotta, Palette.Bark, 0.3f);
@@ -75,6 +75,21 @@ namespace AquariumCiv.View
             }
 
             public void Done() { mb.lamp = -1f; mb.emission = 0f; }
+
+            /// <summary>#896's window mechanism for every opening (glass, a shutter hole, an open doorway, the door line, the smoke hole
+            /// and vents): <paramref name="draw"/>'s faces show their own colour by day and light with the window glow
+            /// (<see cref="Palette.WindowLit"/>) at night, at <paramref name="phase"/> (<see cref="MeshBuilder.DayDark"/>).</summary>
+            void Lit(float phase, System.Action draw)
+            {
+                mb.lamp = Mathf.Repeat(phase, 1f); mb.emission = MeshBuilder.DayDark;
+                draw();
+                mb.lamp = -1f; mb.emission = 0f;
+            }
+
+            /// <summary>#896's warm line under a village door at night (the hearth inside), <see cref="Pieces.DoorLineH"/> tall so it reads
+            /// at the default phone zoom; by day the dark gap under the door.</summary>
+            void DoorLine(Body b, int f, float u, float w, float z0) =>
+                Lit(p0 + 0.09f, () => FBox(b, f, u, z0 + Pieces.DoorLineH / 2f, w * 0.85f, Pieces.DoorLineH, 0.012f, Palette.ShutterHole));
 
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
@@ -378,9 +393,7 @@ namespace AquariumCiv.View
                         shut[s] = !b.Hits(f, su - hw, su + hw, v - h / 2f, v + h / 2f);
                     }
                 b.Gap(f, u, w + 0.03f, v - h / 2f - 0.012f, v + h / 2f + 0.014f);
-                mb.lamp = phase;
-                FBox(b, f, u, v, w, h, 0.004f, kind == "hole" ? Hole : Glass);
-                mb.lamp = -1f;
+                Lit(phase, () => FBox(b, f, u, v, w, h, 0.004f, kind == "hole" ? Palette.ShutterHole : Glass));
                 if (kind == "hole")
                 {
                     FBox(b, f, u, v + h / 2f + 0.008f, w + 0.03f, 0.016f, 0.012f, T);
@@ -405,13 +418,13 @@ namespace AquariumCiv.View
             /// <summary>A door. Kinds: "hide" (a hide flap over a dark hole), "wide" (an open double door, leaves swung back),
             /// "plank", "hood" (plank under a tiled hood), "painted" (a painted door, stone frame, a fanlight and a step). Dark
             /// holes and the fanlight are lamps: a warm glow at the door at night.</summary>
-            void Door(Body b, int f, float u, float w, float h, string kind, float z0 = 0f, Color? accent = null)
+            void Door(Body b, int f, float u, float w, float h, string kind, float z0 = 0f, Color? accent = null, bool line = false)
             {
                 var T = Palette.Timber;
                 b.Gap(f, u, w + 0.045f, -1f, z0 + h + 0.025f);
                 if (kind == "hide")
                 {
-                    mb.lamp = p0; FBox(b, f, u, z0 + h / 2f, w, h, 0.004f, Hole); mb.lamp = -1f;
+                    Lit(p0, () => FBox(b, f, u, z0 + h / 2f, w, h, 0.004f, Palette.ShutterHole));
                     FBox(b, f, u + w * 0.18f, z0 + h * 0.55f, w * 0.7f, h * 0.92f, 0.008f, Palette.Hide, ang: 4f, outward: 0.003f);
                     for (int s = -1; s <= 1; s += 2) FBox(b, f, u + s * (w / 2f + 0.01f), z0 + h / 2f, 0.022f, h + 0.02f, 0.016f, Palette.Bark);
                     FBox(b, f, u, z0 + h + 0.01f, w + 0.05f, 0.02f, 0.016f, Palette.Bark);
@@ -419,7 +432,7 @@ namespace AquariumCiv.View
                 }
                 if (kind == "wide")
                 {
-                    mb.lamp = p0; FBox(b, f, u, z0 + h / 2f, w, h, 0.004f, Hole); mb.lamp = -1f;
+                    Lit(p0, () => FBox(b, f, u, z0 + h / 2f, w, h, 0.004f, Palette.ShutterHole));
                     for (int s = -1; s <= 1; s += 2)
                     {
                         FBox(b, f, u + s * (w / 2f + 0.012f), z0 + h / 2f, 0.024f, h + 0.02f, 0.016f, T);
@@ -430,6 +443,7 @@ namespace AquariumCiv.View
                 }
                 var col = accent ?? Palette.Door;
                 FBox(b, f, u, z0 + h / 2f, w, h, 0.008f, col);
+                if (line) DoorLine(b, f, u, w, z0); // a village house with no glass (#896)
                 FBox(b, f, u - w * 0.18f, z0 + h / 2f, 0.006f, h, 0.01f, Dark(col));
                 FBox(b, f, u + w * 0.18f, z0 + h / 2f, 0.006f, h, 0.01f, Dark(col));
                 var frc = kind == "painted" ? Palette.Stone : T;
@@ -437,7 +451,7 @@ namespace AquariumCiv.View
                 FBox(b, f, u, z0 + h + 0.01f, w + 0.05f, 0.02f, 0.016f, frc);
                 if (kind == "painted")
                 {
-                    mb.lamp = p0; FBox(b, f, u, z0 + h + 0.035f, w * 0.8f, 0.03f, 0.004f, Glass); mb.lamp = -1f;
+                    Lit(p0, () => FBox(b, f, u, z0 + h + 0.035f, w * 0.8f, 0.03f, 0.004f, Glass));
                     FBox(b, f, u, z0 + 0.01f, w + 0.06f, 0.02f, 0.05f, Palette.RockLight);
                 }
                 if (kind == "hood")
@@ -461,7 +475,7 @@ namespace AquariumCiv.View
             void Louvre(float x, float y, float z, Color col)
             {
                 Box(new Vector3(x, y, z + 0.025f), new Vector3(0.06f, 0.05f, 0.05f), Palette.Timber);
-                mb.lamp = p0; Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), Hole); mb.lamp = -1f; // a faint glow at the vent at night
+                Lit(p0, () => Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), Hole)); // a glow at the vent at night
                 Gable(x, y, z + 0.05f, 0.06f, 0.05f, 0.03f, col, oh: 0.012f, t: 0.01f);
             }
 
@@ -574,9 +588,7 @@ namespace AquariumCiv.View
                 Gable(0f, 0f, wh, W, D, rh, Palette.GrassB, oh: 0.05f, ohx: 0.02f, t: 0.055f, rim: Palette.Loam, bulge: 0.02f, nseg: 3, nx: 5, upends: 0.035f,
                     bands: new[] { Palette.GrassB, Palette.GrassA, Palette.GrassC });
                 // the smoke hole: the script's sat under the lifted roof; here it sits on the ridge and glows faintly at night
-                mb.lamp = p0;
-                Box(new Vector3(0.1f * fx, 0f, RidgeTop(wh, D, rh, 0.055f) + 0.004f), new Vector3(0.05f, 0.04f, 0.022f), Hole);
-                mb.lamp = -1f;
+                Lit(p0, () => Box(new Vector3(0.1f * fx, 0f, RidgeTop(wh, D, rh, 0.055f) + 0.004f), new Vector3(0.05f, 0.04f, 0.022f), Hole));
                 for (int i = 0; i < 2; i++) Box(new Vector3(-0.12f * fx + (i * 2 - 1) * 0.06f, -D / 2f - 0.03f, 0.08f), new Vector3(0.02f, 0.02f, 0.16f), Palette.Timber);
                 Box(new Vector3(-0.12f * fx, -D / 2f - 0.035f, 0.16f), new Vector3(0.15f, 0.06f, 0.012f), Palette.GrassB, Rot(x: 10f));
                 Woodpile(0.15f * fx, -D / 2f - 0.06f, 0f, 3);
@@ -592,7 +604,7 @@ namespace AquariumCiv.View
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + wh / 2f), new Vector3(W, D, wh), Tar);
                 float du = 0.06f * fx;
-                Door(b, Front, du, 0.1f, 0.17f, "plank", z0 - 0.02f, Palette.Door);
+                Door(b, Front, du, 0.1f, 0.17f, "plank", z0 - 0.02f, Palette.Door, line: true);
                 for (int s = -1; s <= 1; s += 2) FBox(b, Front, du + s * 0.065f, z0 + 0.09f, 0.016f, 0.2f, 0.014f, Palette.Ember);
                 FBox(b, Front, du, z0 + 0.2f, 0.15f, 0.02f, 0.014f, Palette.Ember);
                 Window(b, Front, -0.15f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0);
