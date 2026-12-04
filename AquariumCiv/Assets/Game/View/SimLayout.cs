@@ -339,6 +339,7 @@ namespace AquariumCiv.View
                 {
                     case LotKind.Hut:
                     case LotKind.Cottage:
+                    case LotKind.SquareHome: // #861 step 2b: a young household's house on a square is a normal home of its era
                     {
                         bool cottage = l.kind == LotKind.Cottage;
                         if (e == Era.Camp)

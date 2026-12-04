@@ -32,6 +32,11 @@ namespace AquariumCiv.Sim.Settle
         /// economy building; an open lot on the water (it claims no cells, so the canal still flows and every path still crosses: Settlement.AddWeirLot).
         /// Appended after the fish pond so the saved ints stay.</summary>
         Weir,
+        /// <summary>#861 step 2b (branch vs/861-step2b-townhouses, for the owner to compare): a house on the church square or the plaza, its
+        /// front and door toward it, that a young household moved into out of a crowded family home (Settlement.Townhouses.cs). A normal
+        /// full-size home of the town (the view dresses it as the era's home); no economy building (the economy's 20 slots are untouched).
+        /// Appended last so the saved ints stay.</summary>
+        SquareHome,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
@@ -84,6 +89,15 @@ namespace AquariumCiv.Sim.Settle
     public class HomeAssign
     {
         public int head, lot;
+    }
+
+    /// <summary>#861 step 2b: a young household's move out of a crowded family home into a house: when, whose household (its
+    /// head and the partner, -1 none), the old home's lot, the new one's, and the parent whose house they left (-1 none).</summary>
+    [Serializable]
+    public class MoveOut
+    {
+        public long month;
+        public int head, partner = -1, fromLot, toLot, parent = -1;
     }
 
     /// <summary>A notable family's yard.</summary>
@@ -145,5 +159,8 @@ namespace AquariumCiv.Sim.Settle
         public long noLotSince = -1;
         /// <summary>Lots ever refused (a build that found nothing on its first try).</summary>
         public int noLotBuilds;
+        /// <summary>#861 step 2b: the young households that moved out of a crowded family home into a house on a square, in order
+        /// (Settlement.Townhouses.cs). Old saves: empty (nothing moves on load).</summary>
+        public List<MoveOut> moves = new List<MoveOut>();
     }
 }

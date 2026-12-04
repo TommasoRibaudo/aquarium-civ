@@ -24,7 +24,7 @@ namespace AquariumCiv.Sim.Settle
     /// so placement can never shift the economy (SettleTests checks it). Runtime objects (the static land, the flow
     /// field buffers) are rebuilt from the save on load; a save from before placement is migrated from slots once.
     /// </summary>
-    public sealed class Settlement
+    public sealed partial class Settlement
     {
         readonly SimCore core;
         public SiteMap Map { get; private set; }
@@ -182,6 +182,7 @@ namespace AquariumCiv.Sim.Settle
         /// Every wear pass and on load; nothing saved.</summary>
         public void RefreshSquares()
         {
+            squareRefreshes++;
             var sq = Map.square;
             Array.Clear(sq, 0, sq.Length);
             Array.Clear(Map.stalls, 0, SiteMap.N);
@@ -238,6 +239,18 @@ namespace AquariumCiv.Sim.Settle
             foreach (var ce in Centres) if (ce.Touches(x, z, yaw, w, d, gap)) return true;
             return false;
         }
+
+        /// <summary>#861 step 2 (SquareFrontage): would a lot here keep clear of every road's mouth into a square? Always true before a square
+        /// stands or with the frontage off. The mouths are worked out again after each wear pass or new lot.</summary>
+        public bool ClearOfSquareMouths(float x, float z, float yaw, float w, float d)
+        {
+            if (!SquareFrontage.Active(this)) return true;
+            long key = (squareRefreshes * 1_000_003L + Lots.Count) * 8 + (int)S.era;
+            if (key != mouthKey) { SquareFrontage.Mouths(this, mouthCells); mouthKey = key; }
+            return SquareFrontage.ClearOfMouths(mouthCells, x, z, yaw, w, d);
+        }
+        long squareRefreshes, mouthKey = -1;
+        readonly List<int> mouthCells = new List<int>();
 
         /// <summary>#861 step 2b: a new lot keeps this clear of the town centre's paving.</summary>
         public const float CentreGap = 0.02f;
@@ -517,6 +530,7 @@ namespace AquariumCiv.Sim.Settle
                 foreach (var b in S.buildings)
                     if (b.lotId == 0 && Processed(b)) TryPlace(b, null);
             if (S.era >= Era.Village) Outbuildings();
+            TownhouseYear(); // #861 step 2b: a young household may move out of a crowded family home to a house on a square
             // Lumber mills cut back the nearest woods a little every year.
             foreach (var s in Lots)
             {
@@ -1056,10 +1070,29 @@ namespace AquariumCiv.Sim.Settle
         /// placed (that is <see cref="KindSpec.woodMargin"/>'s other job, the church's only).</summary>
         public const float GatherWoodMargin = 0.25f;
 
+        /// <summary>[est] #861 step 2b (owner 2026-12-03: "you can destroy a few trees maybe?"): a move-out house on a square may stand in
+        /// the wood; the trees on its lot and a yard this wide round it are felled when it goes up (and none seed there again), as at a
+        /// church's raising (#769). Small: a yard, not a clearing; never the Keeper's tree nor a tree something hangs on.</summary>
+        public const float SquareHomeWoodMargin = 0.2f;
+
+        /// <summary>The living land's cover (Sim/Eco), or null when the ecology is off.</summary>
+        public byte[] EcoCover => S.eco != null && S.eco.on ? S.eco.cover : null;
+
         static float WoodMarginOf(LotKind k)
         {
             float m = Encyclopedia.Of(k).woodMargin;
-            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza || k == LotKind.ChurchSquare ? GatherWoodMargin : 0f; // #862: the plaza too; #861 the church square
+            if (m > 0f) return m;
+            if (k == LotKind.SquareHome) return SquareHomeWoodMargin;
+            return k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza || k == LotKind.ChurchSquare ? GatherWoodMargin : 0f; // #862: the plaza too; #861 the church square
+        }
+
+        /// <summary>A tree that is never felled for a lot: the Keeper's own, or one a placed thing hangs on.</summary>
+        bool TreeKept(int k)
+        {
+            if (S.eco != null && k == S.eco.treeCell) return true;
+            var props = S.consequenceProps;
+            if (props != null) foreach (var p in props) if (p.placed && p.anchor == PropAnchor.Tree && p.treeCell == k) return true;
+            return false;
         }
 
         /// <summary>#865: once a year, trees grown on a kept-off cell before the rule (an old box) are cleared, as at a church's raising.</summary>
@@ -1071,7 +1104,7 @@ namespace AquariumCiv.Sim.Settle
             bool any = false;
             for (int k = 0; k < eco.cover.Length; k++)
             {
-                if (!WoodKeptOff(k) || k == eco.treeCell) continue;
+                if (!WoodKeptOff(k) || TreeKept(k)) continue;
                 var cv = (Eco.EcoCover)eco.cover[k];
                 if (cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) { eco.cover[k] = (byte)Eco.EcoCover.Grass; any = true; }
             }
@@ -1084,12 +1117,18 @@ namespace AquariumCiv.Sim.Settle
             woodOff = null;
             float m = WoodMarginOf(lot.kind);
             var eco = S.eco;
+            if (m > 0f && lot.kind == LotKind.SquareHome)
+            {
+                // #861 step 2b: without the living land the wood is the map's forest layer (the view draws its trees from it)
+                SiteMap.RectCells(lot.x, lot.z, lot.yaw, lot.w, lot.d, m, tmpCells);
+                foreach (int k in tmpCells) if (Map.lot[k] == 0 && !TreeKept(k)) Map.Set(k, SiteMap.FForest, false);
+            }
             if (m <= 0f || eco == null || !eco.on || eco.cover == null) return;
             SiteMap.RectCells(lot.x, lot.z, lot.yaw, lot.w, lot.d, m, tmpCells);
             foreach (int k in tmpCells)
             {
                 var cv = (Eco.EcoCover)eco.cover[k];
-                if ((cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) && k != eco.treeCell) eco.cover[k] = (byte)Eco.EcoCover.Grass;
+                if ((cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) && !TreeKept(k)) eco.cover[k] = (byte)Eco.EcoCover.Grass;
             }
             SyncEco();
         }
@@ -1148,11 +1187,12 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
-        /// <summary>The homes (people live there) standing now.</summary>
+        /// <summary>The homes (people live there) standing now, but the move-out houses on the squares: a household gets one only by moving
+        /// out (#861 step 2b, <see cref="SquareHomes"/>), never by the hash pick, and the crowd's homes stay the economy's.</summary>
         public List<Lot> Homes()
         {
             var r = new List<Lot>();
-            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind)) r.Add(l);
+            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.SquareHome) r.Add(l);
             return r;
         }
 
@@ -1223,6 +1263,9 @@ namespace AquariumCiv.Sim.Settle
 
         Lot PickHome(Notable head)
         {
+            // #861 step 2b: a child raised in a house on a square stays in it when grown (the house is the family's home)
+            if (head.parentId >= 0 && S.notables.Find(q => q.id == head.parentId) is Notable par && par.alive && par != head
+                && KeptHome(HouseholdHead(par).id) is Lot ph && ph.kind == LotKind.SquareHome) return ph;
             var list = HomesOf(head.family);
             if (list.Count == 0) return null;
             return list[(int)(Terrain.Hash3(Seed, head.id, 77) * list.Count) % list.Count];

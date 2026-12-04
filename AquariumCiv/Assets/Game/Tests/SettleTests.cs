@@ -299,7 +299,9 @@ namespace AquariumCiv.Tests
                         var home = sim.Settlement.HomeOf(n);
                         if (home == null) continue;
                         int head = sim.Settlement.HouseholdHead(n).id;
-                        if (seen.TryGetValue(n.id, out var prev) && prev.head == head && !sim.Settlement.Lots.First(l => l.id == prev.lot).retired)
+                        // #861 step 2b: a young household's recorded move to a house on a square is the one change of home allowed
+                        bool moved = home.kind == LotKind.SquareHome && sim.State.settle.moves.Any(m => m.toLot == home.id && m.fromLot == (seen.TryGetValue(n.id, out var pm) ? pm.lot : -1));
+                        if (!moved && seen.TryGetValue(n.id, out var prev) && prev.head == head && !sim.Settlement.Lots.First(l => l.id == prev.lot).retired)
                         {
                             Assert.AreEqual(prev.lot, home.id, $"{n.FullName} moved house in month {sim.State.month} (seed {seed})");
                             checkedPairs++;
@@ -394,7 +396,7 @@ namespace AquariumCiv.Tests
         static Align Alignment(Settlement st)
         {
             var a = new Align();
-            var homes = st.Lots.Where(l => !l.retired && Encyclopedia.IsHome(l.kind)).ToList();
+            var homes = st.Lots.Where(l => !l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.SquareHome).ToList(); // #861 step 2b: the square houses line the square by design (their own tests)
             a.homes = homes.Count;
             var parent = Enumerable.Range(0, homes.Count).ToArray();
             int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }

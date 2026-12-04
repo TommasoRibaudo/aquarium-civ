@@ -210,6 +210,11 @@ namespace AquariumCiv.Sim.Settle
             // #432 (B19): the weir is laid on the canal's mouth by Settlement.AddWeirLot (an open lot on the water), never scored here.
             S(LotKind.Weir, WeirW, WeirW, WeirD, WeirD);
 
+            // #861 step 2b: a house on a square a young household moved into (Settlement.Townhouses.cs lays it with the frontage rule, never
+            // scored here): a normal home, the Hut kind's full size (never shrunk).
+            var squareHome = S(LotKind.SquareHome, hut.wMin, hut.wMax, hut.dMin, hut.dMax);
+            squareHome.home = true;
+
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);
             return a;
