@@ -1,5 +1,5 @@
 // #861 step 2b (branch vs/861-step2b-townhouses, for the owner to compare): the move-out beat. A young household that moved out of a
-// crowded family home into a terrace house on a square (Sim: Settlement.TryMoveOut) walks back to the old door, takes up its things and
+// crowded family home into a house on a square (Sim: Settlement.TryMoveOut) walks back to the old door, takes up its things and
 // carries them to the new door: the first grown-up a bundle on the back, the second the pots on the head, the kids a basket in their arms
 // (the carry poses every porter uses; no new pose). A live scene on the errands' staging (StoryDirector.Planner.cs): nothing planned ahead
 // or saved, no sim dice.

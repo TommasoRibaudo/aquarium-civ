@@ -35,8 +35,9 @@ namespace AquariumCiv.Tests
         internal static SimCore GrownTown(int seed, bool frontage)
         {
             if (Grown.TryGetValue((seed, frontage), out var had)) return had;
-            bool was = SquareFrontage.Enabled;
+            bool was = SquareFrontage.Enabled, wasHouses = Settlement.TownhousesEnabled;
             SquareFrontage.Enabled = frontage;
+            Settlement.TownhousesEnabled = false; // step 2 alone: step 2b's move-out houses are measured in TownhouseTests
             try
             {
                 var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 30 };
@@ -55,7 +56,7 @@ namespace AquariumCiv.Tests
                 TownAt[(seed, frontage)] = town;
                 return sim;
             }
-            finally { SquareFrontage.Enabled = was; }
+            finally { SquareFrontage.Enabled = was; Settlement.TownhousesEnabled = wasHouses; }
         }
 
         static string Counts(SimCore sim)

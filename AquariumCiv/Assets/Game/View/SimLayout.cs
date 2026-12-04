@@ -334,6 +334,7 @@ namespace AquariumCiv.View
                 {
                     case LotKind.Hut:
                     case LotKind.Cottage:
+                    case LotKind.SquareHome: // #861 step 2b: a young household's house on a square is a normal home of its era
                     {
                         bool cottage = l.kind == LotKind.Cottage;
                         if (e == Era.Camp)
@@ -354,17 +355,6 @@ namespace AquariumCiv.View
                         p.roof = big || e == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
                         p.storeys = two ? 2 : 1;
                         p.chimney = big && h < 0.5f;
-                        break;
-                    }
-                    case LotKind.Terrace: // #861 step 2b: one narrow house of a terrace on a square (Pieces.TerraceHouse); the row's houses touch
-                    {
-                        int place = Settlement.PlaceInRow(l), row = Settlement.RowOf(l);
-                        bool leftEnd = place == 0, rightEnd = true;
-                        foreach (var o in st.Lots)
-                            if (!o.retired && o.kind == LotKind.Terrace && Settlement.RowOf(o) == row && Settlement.PlaceInRow(o) == place + 1) { rightEnd = false; break; }
-                        var p = P(PieceKind.Home, l.w + Settlement.TerraceSeam, l.d);
-                        p.variant = Pieces.TerraceUnit + (leftEnd ? Pieces.TerraceLeftEnd : 0) + (rightEnd ? Pieces.TerraceRightEnd : 0);
-                        p.storeys = STerrain.Hash3(seed, l.id, 62) < 0.6f ? 2 : 1; // the roofline steps along the row
                         break;
                     }
                     case LotKind.Farm:

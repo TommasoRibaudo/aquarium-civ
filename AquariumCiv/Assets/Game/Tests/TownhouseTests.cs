@@ -11,13 +11,16 @@ namespace AquariumCiv.Tests
 {
     /// <summary>
     /// #861 step 2b (branch vs/861-step2b-townhouses, decisions.md 2026-12-03, for the owner to compare): once the church square stands,
-    /// young households move out of crowded family homes into terraced houses on its edges (<see cref="Settlement.TryMoveOut"/>). The
-    /// game's box (20 slots, married births as the game plays) is grown 130 years with the terraces and without (the step-2 layout) for
+    /// young households move out of crowded family homes into full-size houses on its edges (<see cref="Settlement.TryMoveOut"/>). The
+    /// game's box (20 slots, married births as the game plays) is grown 130 years with the move-out houses and without (the step-2 layout) for
     /// the shot seeds 7 and 4242 and seed 11.
     /// </summary>
     public class TownhouseTests
     {
         static readonly int[] Seeds = { 7, 4242, 11 };
+        /// <summary>The seeds whose squares have room for a full-size house away from the crowded home (seed 11's church square and plaza
+        /// are hemmed in: no spot fits a full-size home, so nobody moves there, by the owner's rule of 2026-12-03: never shrunk).</summary>
+        static readonly int[] MoveSeeds = { 7, 4242 };
         /// <summary>[est] the first move comes within this many years of the church square (measured 2026-12-03: 2, 3 and 3 years).</summary>
         const int FirstMoveWithinYears = 10;
 
@@ -43,9 +46,9 @@ namespace AquariumCiv.Tests
 
         static readonly Dictionary<(int, bool), Run> Runs = new Dictionary<(int, bool), Run>();
 
-        /// <summary>The game box of <paramref name="seed"/> grown 130 years with the terraces on or off. Each month: whose home each living
+        /// <summary>The game box of <paramref name="seed"/> grown 130 years with the move-out houses on or off. Each month: whose home each living
         /// person had before it; each move is checked against it (the household's head lived in the old home, lives in the new one now,
-        /// the new one is a terrace house on a square); each new terrace house keeps off the road mouths as they were.</summary>
+        /// the new one is a house on a square); each new one keeps off the road mouths as they were.</summary>
         internal static Run Grow(int seed, bool on)
         {
             if (Runs.TryGetValue((seed, on), out var had)) return had;
@@ -72,12 +75,12 @@ namespace AquariumCiv.Tests
                     for (int i = lotsBefore; i < st.Lots.Count; i++)
                     {
                         var l = st.Lots[i];
-                        if (l.kind != LotKind.Terrace) continue;
+                        if (l.kind != LotKind.SquareHome) continue;
                         r.checkedLots++;
                         foreach (int c in mouths)
                             if (SiteMap.PointRectDist(SiteMap.CXc(c), SiteMap.CZc(c), l.x, l.z, l.yaw, l.w, l.d) < SquareFrontage.MouthClear - 1e-4f)
-                                r.problems.Add($"month {sim.State.month}: terrace house {l.id} closes off the road mouth at cell {c}");
-                        if (st.SquareOfTerrace(l) < 0) r.problems.Add($"month {sim.State.month}: terrace house {l.id} fronts no square");
+                                r.problems.Add($"month {sim.State.month}: square house {l.id} closes off the road mouth at cell {c}");
+                        if (st.SquareOfHome(l) < 0) r.problems.Add($"month {sim.State.month}: square house {l.id} fronts no square");
                     }
                     for (int i = movesBefore; i < st.State.moves.Count; i++)
                     {
@@ -92,7 +95,7 @@ namespace AquariumCiv.Tests
                         if (old == null || old.retired || old.id == mv.toLot || !Encyclopedia.IsHome(old.kind)) r.problems.Add($"move {i}: the old home {mv.fromLot} is no other home standing");
                         if (old != null && old.foundedMonth >= sim.State.month) r.problems.Add($"move {i}: the old home is new");
                         var now = st.HomeOf(head);
-                        if (now == null || now.id != mv.toLot || now.kind != LotKind.Terrace) r.problems.Add($"move {i}: {head.name} lives in {now?.id} ({now?.kind}), not the terrace house {mv.toLot}");
+                        if (now == null || now.id != mv.toLot || now.kind != LotKind.SquareHome) r.problems.Add($"move {i}: {head.name} lives in {now?.id} ({now?.kind}), not the square house {mv.toLot}");
                         if (mv.partner >= 0 && st.HomeOf(sim.FindNotable(mv.partner))?.id != mv.toLot) r.problems.Add($"move {i}: the partner stayed behind");
                     }
                     if (sim.State.month % 12 == 0)
@@ -111,7 +114,7 @@ namespace AquariumCiv.Tests
 
         [Category("Slow")]
         [Test]
-        public void ATerraceGoesUpOnTheChurchSquare_FilledByAHouseholdThatMovedOut([ValueSource(nameof(Seeds))] int seed)
+        public void AHouseGoesUpOnTheChurchSquare_FilledByAHouseholdThatMovedOut([ValueSource(nameof(MoveSeeds))] int seed)
         {
             var r = Grow(seed, true);
             var st = r.sim.Settlement;
@@ -121,41 +124,43 @@ namespace AquariumCiv.Tests
             var first = r.moves[0];
             Assert.LessOrEqual(first.month - r.squareAt, FirstMoveWithinYears * 12, $"the first move {first.month / 12} years in, the church square at {r.squareAt / 12}");
             var house = st.Lots.Find(l => l.id == first.m.toLot);
-            Assert.AreEqual(LotKind.Terrace, house.kind);
-            Assert.AreEqual(SquareCentres.Church, st.SquareOfTerrace(house), "the first row lines the church square");
-            var row = st.TerraceRow(Settlement.RowOf(house));
-            Assert.That(row.Count, Is.InRange(2, 3), "a row of 2 or 3 houses");
-            for (int i = 0; i + 1 < row.Count; i++)
+            Assert.AreEqual(LotKind.SquareHome, house.kind);
+            Assert.AreEqual(SquareCentres.Church, st.SquareOfHome(house), "the first house lines the church square");
+            // a normal full-size home (the owner, 2026-12-03: no narrow terrace houses, never shrunk)
+            var hut = Encyclopedia.Of(LotKind.Hut);
+            foreach (var l in st.SquareHomes())
             {
-                Assert.AreEqual(row[i].yaw, row[i + 1].yaw, 1e-3f, "one front");
-                Assert.Less(SiteMap.RectGap(row[i].x, row[i].z, row[i].yaw, row[i].w, row[i].d, row[i + 1].x, row[i + 1].z, row[i + 1].yaw, row[i + 1].w, row[i + 1].d), 0.01f, "attached: shared walls");
+                Assert.That(l.w, Is.InRange(hut.wMin - 1e-4f, hut.wMax + 1e-4f), $"house {l.id}: a home's full width");
+                Assert.That(l.d, Is.InRange(hut.dMin - 1e-4f, hut.dMax + 1e-4f), $"house {l.id}: a home's full depth");
             }
+            Assert.LessOrEqual(st.HomesOn(SquareCentres.Church), Settlement.MaxOnChurch);
+            Assert.LessOrEqual(st.HomesOn(SquareCentres.Plaza), Settlement.MaxOnPlaza);
             // real people live in every house that was moved into
             var home = new HashSet<int>();
-            foreach (var n in r.sim.State.notables) if (n.alive && st.HomeOf(n) is Lot h && h.kind == LotKind.Terrace) home.Add(h.id);
+            foreach (var n in r.sim.State.notables) if (n.alive && st.HomeOf(n) is Lot h && h.kind == LotKind.SquareHome) home.Add(h.id);
             Assert.Greater(home.Count, 0, "named people live on the square now");
-            TestContext.Progress.WriteLine($"seed {seed}: church square year {r.squareAt / 12}, moves {string.Join("; ", r.moves.Select(x => $"year {x.month / 12} lot {x.m.fromLot} -> {x.m.toLot}"))}, rows {st.TerraceRows()}, houses {st.Terraces().Count}, lived in {home.Count}");
+            TestContext.Progress.WriteLine($"seed {seed}: church square year {r.squareAt / 12}, moves {string.Join("; ", r.moves.Select(x => $"year {x.month / 12} lot {x.m.fromLot} -> {x.m.toLot}"))}, houses {st.SquareHomes().Count}, lived in {home.Count}");
         }
 
         /// <summary>The moves only change which home a household keeps: the population, the named people (born, died, the same ids) and the
-        /// economy's buildings are the same, year by year, as in the box without the terraces.</summary>
+        /// economy's buildings are the same, year by year, as in the box without the move-out houses.</summary>
         [Category("Slow")]
         [Test]
         public void NobodyIsBornOrLost_TheEconomyIsTheSame([ValueSource(nameof(Seeds))] int seed)
         {
             var on = Grow(seed, true); var off = Grow(seed, false);
-            Assert.Greater(on.moves.Count, 0);
+            if (System.Array.IndexOf(MoveSeeds, seed) >= 0) Assert.Greater(on.moves.Count, 0);
             Assert.AreEqual(off.yearly.Count, on.yearly.Count);
             for (int i = 0; i < on.yearly.Count; i++) Assert.AreEqual(off.yearly[i], on.yearly[i], $"seed {seed}, year {i + 1}");
-            Assert.AreEqual(0, off.sim.Settlement.Terraces().Count, "none without the rule");
+            Assert.AreEqual(0, off.sim.Settlement.SquareHomes().Count, "none without the rule");
             Assert.AreEqual(off.sim.State.buildings.Count, on.sim.State.buildings.Count, "no slot taken");
         }
 
-        /// <summary>A move never goes next door: never into another house of the old terrace house's row, never within
+        /// <summary>A move never goes next door: never within
         /// <see cref="Settlement.NearDoor"/> of the old door (seen in the first build: grown children stepping one house along).</summary>
         [Category("Slow")]
         [Test]
-        public void NoMoveGoesNextDoor([ValueSource(nameof(Seeds))] int seed)
+        public void NoMoveGoesNextDoor([ValueSource(nameof(MoveSeeds))] int seed)
         {
             var r = Grow(seed, true);
             var st = r.sim.Settlement;
@@ -163,7 +168,6 @@ namespace AquariumCiv.Tests
             foreach (var (month, m) in r.moves)
             {
                 var from = st.Lots.Find(l => l.id == m.fromLot); var to = st.Lots.Find(l => l.id == m.toLot);
-                if (from.kind == LotKind.Terrace) Assert.AreNotEqual(Settlement.RowOf(from), Settlement.RowOf(to), $"year {month / 12}: {m.fromLot} -> {m.toLot} in one row");
                 float gap = Terrain.Dist(from.doorX, from.doorZ, to.doorX, to.doorZ);
                 Assert.GreaterOrEqual(gap, Settlement.NearDoor, $"year {month / 12}: {m.fromLot} -> {m.toLot}, doors {gap:0.00} u apart");
             }
@@ -171,7 +175,7 @@ namespace AquariumCiv.Tests
 
         [Category("Slow")]
         [Test]
-        public void TheTerracesAreSane_NoOverlaps_DoorsReached_MouthsOpen([ValueSource(nameof(Seeds))] int seed)
+        public void TheSquareHousesAreSane_NoOverlaps_DoorsReached_MouthsOpen([ValueSource(nameof(MoveSeeds))] int seed)
         {
             var r = Grow(seed, true);
             var st = r.sim.Settlement; var map = st.Map;
@@ -182,11 +186,11 @@ namespace AquariumCiv.Tests
             Assert.Greater(r.checkedLots, 0);
             CollectionAssert.IsEmpty(r.problems);
             var reach = SettleChecks.ReachFromGreen(map);
-            foreach (var l in st.Terraces())
+            foreach (var l in st.SquareHomes())
             {
                 Assert.IsTrue(map.lot[l.door] == 0 || Settlement.IsSquareLot(map.lot[l.door]), $"house {l.id}: its door on open ground");
                 Assert.IsTrue(reach[l.door], $"house {l.id}: its door reached from the green");
-                float e = SquareFrontage.Edge(SquareFrontage.Squares(st).Find(q => q.id == st.SquareOfTerrace(l)), l.doorX, l.doorZ, out _, out _);
+                float e = SquareFrontage.Edge(SquareFrontage.Squares(st).Find(q => q.id == st.SquareOfHome(l)), l.doorX, l.doorZ, out _, out _);
                 Assert.Less(e, SquareFrontage.Reach + 0.1f, $"house {l.id}: its door opens toward the square");
                 SiteMap.RectCells(l.x, l.z, l.yaw, l.w, l.d, 0f, cells);
                 foreach (int c in cells) Assert.IsFalse(map.square[c] || map.centreCell[c], $"house {l.id} on a square's or the centre's ground");
@@ -201,22 +205,22 @@ namespace AquariumCiv.Tests
         }
         static readonly List<int> cells = new List<int>();
 
-        /// <summary>The fronts on the church square (the step-2 count, each terrace house one front) at town + 20 years and at year 130:
+        /// <summary>The fronts on the church square (the step-2 count, each square house one front) at town + 20 years and at year 130:
         /// never fewer than the step-2 layout, more on every seed by year 130.</summary>
         [Category("Slow")]
         [Test]
-        public void TheChurchSquareGetsMoreFronts([ValueSource(nameof(Seeds))] int seed)
+        public void TheChurchSquareGetsMoreFronts([ValueSource(nameof(MoveSeeds))] int seed)
         {
             var on = Grow(seed, true); var off = Grow(seed, false);
             string both = $"seed {seed}: step 2 church {Church(off.frontsAt20)} / {Church(off.frontsAtEnd)}, plaza {Plaza(off.frontsAt20)} / {Plaza(off.frontsAtEnd)}; "
-                          + $"with terraces church {Church(on.frontsAt20)} / {Church(on.frontsAtEnd)}, plaza {Plaza(on.frontsAt20)} / {Plaza(on.frontsAtEnd)} (town + 20 / year 130)";
+                          + $"with move-outs church {Church(on.frontsAt20)} / {Church(on.frontsAtEnd)}, plaza {Plaza(on.frontsAt20)} / {Plaza(on.frontsAtEnd)} (town + 20 / year 130)";
             TestContext.Progress.WriteLine(both);
             Assert.GreaterOrEqual(Church(on.frontsAt20), Church(off.frontsAt20), both);
             Assert.Greater(Church(on.frontsAtEnd), Church(off.frontsAtEnd), both);
             Assert.GreaterOrEqual(Church(on.frontsAtEnd) + Plaza(on.frontsAtEnd), Church(off.frontsAtEnd) + Plaza(off.frontsAtEnd), both);
         }
 
-        /// <summary>A save from before the rule (no moves list, no terrace) loads, keeps every lot where it was and grows on.</summary>
+        /// <summary>A save from before the rule (no moves list, no square house) loads, keeps every lot where it was and grows on.</summary>
         [Test]
         public void AnOldSaveLoads_NothingMoves()
         {
@@ -253,7 +257,7 @@ namespace AquariumCiv.Tests
                 foreach (var outside in new[] { "world", "city", "sea", "aquarium", "tank", "box" }) StringAssert.DoesNotContain(outside, line);
                 Assert.IsTrue(char.IsUpper(line[0]) && line.EndsWith("."), line);
             }
-            Assert.AreEqual("Lambert and Cobb left Baldo's crowded house for a little one on the church square.", SimCore.MoveOutText("Lambert", "Cobb", "Baldo", Era.Town, true));
+            Assert.AreEqual("Lambert and Cobb left Baldo's crowded house for a house on the church square.", SimCore.MoveOutText("Lambert", "Cobb", "Baldo", Era.Town, true));
             StringAssert.Contains("hut", SimCore.MoveOutText("Iris", null, null, Era.Village, true), "the village's word");
         }
 
@@ -287,25 +291,32 @@ namespace AquariumCiv.Tests
             string said = sim.DebugMoveOutNow();
             StringAssert.Contains("moved", said);
             Assert.AreEqual(1, sim.State.settle.moves.Count, said);
-            Assert.Greater(sim.Settlement.Terraces().Count, 1, "a row stands");
+            Assert.AreEqual(1, sim.Settlement.SquareHomes().Count, "a house stands");
             Assert.AreEqual(pop, sim.State.population);
         }
 
-        /// <summary>Life: the household that moved has its terrace house as home (its door, its walks), not a stand-in; the move-out beat
+        /// <summary>Life: the household that moved has its square house as home (its door, its walks), not a stand-in; the move-out beat
         /// walks them to the old door and carries a bundle to the new one, then lets them back into their day.</summary>
         [Category("Slow")]
         [Test]
         public void TheHouseholdLivesThere_AndCarriesItsThingsOver()
         {
-            var r = Grow(4242, true);
-            var sim = r.sim; var st = sim.Settlement;
-            var m = sim.State.settle.moves.Last(x => sim.FindNotable(x.head)?.alive == true && st.HomeOf(sim.FindNotable(x.head))?.id == x.toLot);
+            // a fresh move (by the cheat, as soon as the church square stands): the box grown 130 years has outlived its movers
+            var cfg = GameBox();
+            var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
+            bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = false;
+            try { while (sim.Settlement.ChurchSquare() == null && sim.State.month < 60 * 12) Month(sim); }
+            finally { Settlement.TownhousesEnabled = was; }
+            Assume.That(sim.Settlement.ChurchSquare() != null);
+            var st = sim.Settlement;
+            StringAssert.Contains("moved", sim.DebugMoveOutNow());
+            var m = sim.State.settle.moves.Last();
             var house = st.Lots.Find(l => l.id == m.toLot);
             var planner = LifePlanner.Wired(sim);
             var who = PersonRef.Notable(m.head);
             var home = planner.HomeOf(who);
             Assert.AreEqual(PlaceKind.Home, home.kind);
-            Assert.AreEqual(house.buildingId, home.buildingId, "the terrace house is their home");
+            Assert.AreEqual(house.buildingId, home.buildingId, "the square house is their home");
             Assert.IsTrue(planner.IsValidPlace(home));
             var cast = new List<int>();
             Assert.IsTrue(planner.MoveOutCast(m, cast, out int from, out int to));
@@ -347,21 +358,21 @@ namespace AquariumCiv.Tests
                         if (at20 || end)
                         {
                             var n = SquareFrontage.Count(st);
-                            TestContext.Progress.WriteLine($"seed {seed} {(on ? "after " : "before")} {(at20 ? "town+20" : "year 130")}: year {sim.State.month / 12} pop {sim.State.population} church sq fronts {(n.TryGetValue(SquareCentres.Church, out int c) ? c : -1)} plaza fronts {(n.TryGetValue(SquareCentres.Plaza, out int q) ? q : -1)} terraces {st.Terraces().Count} rows {st.TerraceRows()} moves {st.State.moves.Count} | {SettleChecks.Check(st, sim.State.buildings)}");
+                            TestContext.Progress.WriteLine($"seed {seed} {(on ? "after " : "before")} {(at20 ? "town+20" : "year 130")}: year {sim.State.month / 12} pop {sim.State.population} church sq fronts {(n.TryGetValue(SquareCentres.Church, out int c) ? c : -1)} plaza fronts {(n.TryGetValue(SquareCentres.Plaza, out int q) ? q : -1)} square houses {st.SquareHomes().Count} moves {st.State.moves.Count} | {SettleChecks.Check(st, sim.State.buildings)}");
                         }
                     }
                     if (on) foreach (var e in sim.State.chronicle) if (e.kind == SimCore.MovedOutKind) TestContext.Progress.WriteLine($"   year {e.month / 12}: {e.text}");
-                    if (on) foreach (var l in st.Terraces()) TestContext.Progress.WriteLine($"   unit {l.id - Settlement.TerraceLotIdBase} row {Settlement.RowOf(l)} sq {st.SquareOfTerrace(l)} ({l.x:0.00},{l.z:0.00}) {l.w:0.000}x{l.d:0.00} yaw {l.yaw:0} door {l.door}");
+                    if (on) foreach (var l in st.SquareHomes()) TestContext.Progress.WriteLine($"   unit {l.id - Settlement.SquareHomeLotIdBase} sq {st.SquareOfHome(l)} ({l.x:0.00},{l.z:0.00}) {l.w:0.000}x{l.d:0.00} yaw {l.yaw:0} door {l.door}");
                 }
                 finally { Settlement.TownhousesEnabled = was; }
             }
         }
 
-        [Explicit("probe: the frontage tries of the rows")]
+        [Explicit("probe: the frontage tries of the square houses")]
         [Test]
-        public void Probe_RowTrace([Values(7)] int seed)
+        public void Probe_RowTrace([Values(7, 11)] int seed)
         {
-            ClusterPlacer.FrontageTrace = t => { if (t.Contains("Terrace")) TestContext.Progress.WriteLine("   " + t); };
+            ClusterPlacer.FrontageTrace = t => { if (t.Contains("SquareHome")) TestContext.Progress.WriteLine("   " + t); };
             try
             {
                 var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
@@ -413,7 +424,7 @@ namespace AquariumCiv.Tests
                         crowded.Add($"{n.name}({n.age:0}{(pa != null && pa.alive ? "+" + pa.name + "(" + pa.age.ToString("0") + ")" : "")}, parent {(par == null ? "-" : par.name + (par.alive ? "" : "+") + "@" + (par.alive ? st.HomeOf(par)?.id.ToString() : "dead"))})@{h.id}");
                     }
                     st.FindMover(out var head, out _, out _, out _, Settlement.FullAt);
-                    TestContext.Progress.WriteLine($"seed {seed} {on} empty {st.EmptyTerrace()?.id} year {sim.State.month / 12}: homes {homes} | heads in crowded homes: {string.Join("; ", crowded)} | mover {head?.name}");
+                    TestContext.Progress.WriteLine($"seed {seed} {on} empty {st.EmptySquareHome()?.id} year {sim.State.month / 12}: homes {homes} | heads in crowded homes: {string.Join("; ", crowded)} | mover {head?.name}");
                 }
             }
             finally { Settlement.TownhousesEnabled = was; }

@@ -104,7 +104,7 @@ namespace AquariumCiv.View
             Fill(sim, cam);
             string busy = HeldMomentStage.BusyReason();
             if (busy != null) { LastWhy = busy; return null; }
-            if (world.part == StoryDayPart.Day) PlayMoveOut(sim, false); // #861 step 2b: a household that moved to a terrace carries its things over
+            if (world.part == StoryDayPart.Day) PlayMoveOut(sim, false); // #861 step 2b: a household that moved to the square carries its things over
             world.time = clock;
             director.Density = Density;
             var plan = director.Step(world, TryStart);
@@ -322,7 +322,7 @@ namespace AquariumCiv.View
         public const int MoveOutFreshMonths = 12;
         readonly List<int> moveCast = new List<int>();
 
-        /// <summary>The newest move to a terrace (Sim.Settle.Settlement.TryMoveOut) not played yet, fresh, plays: the household walks to the
+        /// <summary>The newest move to a square house (Sim.Settle.Settlement.TryMoveOut) not played yet, fresh, plays: the household walks to the
         /// old door, takes up its things and carries them to the new one (LifePlanner.StartMoveOut). <paramref name="force"/> (the cheat):
         /// the newest move, played or not, whoever is busy. What happened.</summary>
         public string PlayMoveOut(SimCore sim, bool force)

@@ -397,14 +397,14 @@ namespace AquariumCiv.Life
                 }
                 if (newestB == null || b.foundedMonth > newestB.foundedMonth || (b.foundedMonth == newestB.foundedMonth && b.id > newestB.id)) newestB = b;
             }
-            // #861 step 2b: the terrace houses on the squares have no economy building: a stand-in home each (Settlement.TerraceHome), so the
+            // #861 step 2b: the move-out houses on the squares have no economy building: a stand-in home each (Settlement.SquareHomeBuilding), so the
             // households that moved there have their home, door and walks. Not among the crowd's homes (positions.GetHomes leaves them out).
             var stl = sim.Config.settle ? sim.Settlement : null;
             if (stl != null)
                 foreach (var l in stl.Lots)
-                    if (!l.retired && l.kind == AquariumCiv.Sim.Settle.LotKind.Terrace && l.buildingId != 0 && !buildingById.ContainsKey(l.buildingId))
+                    if (!l.retired && l.kind == AquariumCiv.Sim.Settle.LotKind.SquareHome && l.buildingId != 0 && !buildingById.ContainsKey(l.buildingId))
                     {
-                        var tb = AquariumCiv.Sim.Settle.Settlement.TerraceHome(l);
+                        var tb = AquariumCiv.Sim.Settle.Settlement.SquareHomeBuilding(l);
                         buildingIds.Add(tb.id);
                         buildingById[tb.id] = tb;
                     }

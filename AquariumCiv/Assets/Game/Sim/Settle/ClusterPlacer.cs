@@ -171,7 +171,7 @@ namespace AquariumCiv.Sim.Settle
         /// take smaller lots the same way).</summary>
         static readonly float[] FrontSizes = { 1f, 0.85f };
 
-        /// <summary>#861 step 2b (Settlement.Townhouses.cs): the best free frontage spot of <paramref name="row"/>'s size (a whole terrace row)
+        /// <summary>#861 step 2b (Settlement.Townhouses.cs): the best free frontage spot of <paramref name="row"/>'s size (one house)
         /// along the square <paramref name="squareId"/> only, scored as a home lining it; <paramref name="claim"/> lays the row's houses on the
         /// spot and says whether it could. False when no spot was claimed (or the rule doesn't act: before the church square).</summary>
         public bool FrontageRow(Lot row, int squareId, Func<Candidate, bool> claim)

@@ -58,9 +58,9 @@ namespace AquariumCiv.View
                 if (!inLater.Contains(kv.Key) && q < 1f) { lotIds.Add(kv.Key); if (!lookOfLot.ContainsKey(kv.Key)) lookOfLot[kv.Key] = kv.Value.look; grow[SimLayout.SeedOfLot(kv.Key)] = 1f - q; }
         }
 
-        /// <summary>A lot shows: it had a building then, or (no building: a yard barn, a shaping's lot, #861 step 2b's terrace houses, whose home
+        /// <summary>A lot shows: it had a building then, or (no building: a yard barn, a shaping's lot, #861 step 2b's square houses, whose home
         /// ids are no economy building's) it was founded by then and is not cleared now.</summary>
-        public bool Shows(Lot l) => lotIds.Contains(l.id) || ((l.buildingId == 0 || l.kind == AquariumCiv.Sim.Settle.LotKind.Terrace) && !l.retired && l.foundedMonth <= month);
+        public bool Shows(Lot l) => lotIds.Contains(l.id) || ((l.buildingId == 0 || l.kind == AquariumCiv.Sim.Settle.LotKind.SquareHome) && !l.retired && l.foundedMonth <= month);
 
         /// <summary>The era a lot is dressed in (null = the green: the year's era).</summary>
         public Era EraOf(Lot l) => l != null && lookOfLot.TryGetValue(l.id, out var e) ? e : era;

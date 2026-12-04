@@ -323,12 +323,8 @@ namespace AquariumCiv.View
             bool town = p.era == Era.Town;
             int storeys = p.storeys > 0 ? p.storeys : town ? 2 : 1;
             hw = p.w * 0.92f; frontZ = -p.d / 2f + 0.02f;
-            wallH = storeys > 1 ? 0.2f : town || Pieces.IsTerraceHouse(p) ? 0.27f : 0.3f;
+            wallH = storeys > 1 ? 0.2f : town ? 0.27f : 0.3f;
         }
-
-        /// <summary>#861 step 2b: how far right of the door a home's lantern and herbs hang: a cottage's, or a narrow terrace house's (its
-        /// door is narrower and its neighbour's wall begins a little past it).</summary>
-        static float BesideDoor(PieceData p, float cottage) => Pieces.IsTerraceHouse(p) ? Pieces.TerraceDoorW * 0.5f + 0.018f : cottage;
 
         int ExtrasOf(PieceData home)
         {
@@ -352,7 +348,7 @@ namespace AquariumCiv.View
             {
                 0 => new Vector3(-hw * 0.2f, wy - 0.075f, fz - 0.03f),
                 1 => new Vector3(hw * 0.18f, 0.19f, fz - 0.016f),
-                _ => new Vector3(hw * 0.18f + BesideDoor(home, 0.09f), 0.29f, fz - 0.012f),
+                _ => new Vector3(hw * 0.18f + 0.09f, 0.29f, fz - 0.012f),
             };
         }
 
@@ -703,7 +699,7 @@ namespace AquariumCiv.View
             outward = LotDir(home, 0f, -1f);
             float dx = home.w * 0.18f;
             door = LotPoint(home, dx, fz);
-            lantern = LotPoint(home, dx + BesideDoor(home, 0.075f), fz - HouseLanternOut);
+            lantern = LotPoint(home, dx + 0.075f, fz - HouseLanternOut);
         }
 
         /// <summary>How far the lantern hangs out from the wall (its iron arm's reach).</summary>

@@ -526,7 +526,7 @@ namespace AquariumCiv.Sim.Settle
                 foreach (var b in S.buildings)
                     if (b.lotId == 0 && Processed(b)) TryPlace(b, null);
             if (S.era >= Era.Village) Outbuildings();
-            TownhouseYear(); // #861 step 2b: a young household may move out of a crowded family home to a terrace house on a square
+            TownhouseYear(); // #861 step 2b: a young household may move out of a crowded family home to a house on a square
             // Lumber mills cut back the nearest woods a little every year.
             foreach (var s in Lots)
             {
@@ -1158,12 +1158,12 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
-        /// <summary>The homes (people live there) standing now, but the terrace houses on the squares: a household gets one only by moving
-        /// out (#861 step 2b, <see cref="Terraces"/>), never by the hash pick, and the crowd's homes stay the economy's.</summary>
+        /// <summary>The homes (people live there) standing now, but the move-out houses on the squares: a household gets one only by moving
+        /// out (#861 step 2b, <see cref="SquareHomes"/>), never by the hash pick, and the crowd's homes stay the economy's.</summary>
         public List<Lot> Homes()
         {
             var r = new List<Lot>();
-            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.Terrace) r.Add(l);
+            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.SquareHome) r.Add(l);
             return r;
         }
 
@@ -1234,9 +1234,9 @@ namespace AquariumCiv.Sim.Settle
 
         Lot PickHome(Notable head)
         {
-            // #861 step 2b: a child raised in a terrace house on a square stays in it when grown (the little house is the family's home)
+            // #861 step 2b: a child raised in a house on a square stays in it when grown (the house is the family's home)
             if (head.parentId >= 0 && S.notables.Find(q => q.id == head.parentId) is Notable par && par.alive && par != head
-                && KeptHome(HouseholdHead(par).id) is Lot ph && ph.kind == LotKind.Terrace) return ph;
+                && KeptHome(HouseholdHead(par).id) is Lot ph && ph.kind == LotKind.SquareHome) return ph;
             var list = HomesOf(head.family);
             if (list.Count == 0) return null;
             return list[(int)(Terrain.Hash3(Seed, head.id, 77) * list.Count) % list.Count];

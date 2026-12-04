@@ -118,7 +118,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(1f);
             yield return Views(seed, "-grown");
         }
-        // ------------------------------------------------ #861 step 2b (vs/861-step2b-townhouses): the terraced houses on the squares
+        // ------------------------------------------------ #861 step 2b (vs/861-step2b-townhouses): the move-out houses on the squares
         /// <summary>The game's box grown to town + 20 years (<paramref name="full"/>: to year 130), at hour 11, shot with <see cref="Views"/>
         /// into townhouses/ ("<seed>-<view>-town20" or "-full").</summary>
         IEnumerator Terraces(int seed, bool full)
@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.DebugSetHour(11f);
             yield return new WaitForSecondsRealtime(1f);
             var st = Sim.Settlement;
-            Debug.Log($"[townhouses861] seed {seed}: year {Sim.State.Year:0.0}, {Sim.State.era}, pop {Sim.State.population}, terrace houses {st.Terraces().Count} in {st.TerraceRows()} rows, moves {Sim.State.settle.moves.Count}");
+            Debug.Log($"[townhouses861] seed {seed}: year {Sim.State.Year:0.0}, {Sim.State.era}, pop {Sim.State.population}, square houses {st.SquareHomes().Count}, moves {Sim.State.settle.moves.Count}");
             try { yield return Views(seed, full ? "-full" : "-town20"); }
             finally { outDir = null; }
         }
@@ -156,7 +156,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest] public IEnumerator Townhouses4242() { yield return Terraces(4242, false); }
         [UnityTest] public IEnumerator Townhouses4242Full() { yield return Terraces(4242, true); }
 
-        /// <summary>The move-out beat by the cheat ("Move a young household to the square now"): a close shot on the new row every 2 s.</summary>
+        /// <summary>The move-out beat by the cheat ("Move a young household to the square now"): a close shot on the new house every 2 s.</summary>
         [UnityTest]
         public IEnumerator TownhouseMoveOut()
         {

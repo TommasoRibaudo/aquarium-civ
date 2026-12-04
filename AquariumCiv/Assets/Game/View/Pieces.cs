@@ -26,7 +26,6 @@ namespace AquariumCiv.View
             switch (p.kind)
             {
                 case PieceKind.Home:
-                    if (IsTerraceHouse(p)) { TerraceHouse(mb, p); break; } // #861 step 2b: a narrow house of a terrace on a square (PiecesTerrace.cs)
                     if (camp)
                     {
                         Teepee(mb, Vector3.zero, Mathf.Clamp(Mathf.Min(w, d) * 0.42f, 0.14f, 0.38f), Mathf.Clamp(Mathf.Min(w, d) * 1.1f, 0.42f, 0.66f),
