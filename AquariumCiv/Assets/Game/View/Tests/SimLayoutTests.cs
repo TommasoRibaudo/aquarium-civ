@@ -51,7 +51,9 @@ namespace AquariumCiv.View.Tests
                 if (l.kind == LotKind.Camp) continue;
                 var before = Fill(sim, x => Era.Camp).pieces.Where(p => p.seed == SimLayout.SeedOf(l)).ToList();
                 var after = all.pieces.Where(p => p.seed == SimLayout.SeedOf(l)).ToList();
-                foreach (var p in after) { Assert.AreEqual(l.x, p.x, 1e-4f, "lots never move"); Assert.AreEqual(Era.Village, p.era); }
+                // #894 (#893): a home keeps its own look era (the wave never moves it; its look changes when its turn comes)
+                var want = l.lookMonth >= 0 && l.lookEra < Era.Village ? l.lookEra : Era.Village;
+                foreach (var p in after) { Assert.AreEqual(l.x, p.x, 1e-4f, "lots never move"); Assert.AreEqual(p.kind == PieceKind.Home ? want : Era.Village, p.era, $"lot {l.id} ({l.kind})"); }
                 foreach (var p in before) Assert.AreEqual(Era.Camp, p.era);
             }
         }

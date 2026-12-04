@@ -69,7 +69,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 var season = LifeClock.SeasonOf(Sim.State.month);
                 PeopleView.DebugSetHour(12f);
-                yield return new WaitForSecondsRealtime(1.5f);
+                yield return new WaitForSecondsRealtime(1f);
                 yield return Close($"{Dir}turf-{s}{season}", NearGreen(), 0.3f);
                 Debug.Log($"[894] turf {season}: snow {SeasonLook.Snow:0.00}");
                 Debug.Log("[894] " + EcoDebug.SkipToNextSeason());

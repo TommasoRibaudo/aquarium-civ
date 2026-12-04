@@ -160,7 +160,10 @@ namespace AquariumCiv.View
         static readonly Color HSlateDark = Mix(Palette.Slate, Palette.Iron, 0.3f);
         static readonly Color HBrick = Mix(Palette.Terracotta, Palette.Bark, 0.3f);
         static readonly Color HHole = Mix(Palette.Door, Palette.Iron, 0.6f);
-        static readonly Color HHorn = Mix(Palette.WindowLit, Palette.Canvas, 0.55f);
+        /// <summary>Set A's horn pane (the village frame house and tavern): pale by day as the approved render (owner 2026-12-04), a #896 window
+        /// at night. The one window that is not dark by day (ViewKitTests allows it; the owner judges it on the shots).</summary>
+        public static readonly Color HornPane = Mix(Palette.WindowLit, Palette.Canvas, 0.55f);
+        static readonly Color HHorn = HornPane;
         static readonly Color HGold = Palette.Flowers[1];
         /// <summary>Window glass by day: #896's dark glass (decisions 2026-12-04: dark by day, lit at night). Every pane goes through
         /// <see cref="HouseKit.Lit"/>, so the night look is #896's window glow, like the rest of the town.</summary>

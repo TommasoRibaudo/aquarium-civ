@@ -23,6 +23,11 @@ namespace AquariumCiv.View
         /// <summary>Vertices one town piece may use (a 0.5 × 0.45 lot): about 10 houses' worth at most, for #35's
         /// mobile budget (the whole town stays well under a 100k-vertex box).</summary>
         public const int TownPieceVertexBudget = 4500;
+        /// <summary>#894 #895: the town's one tavern, in the approved house looks (set A's inn 4.8k, set C's galleried inn 5.4k vertices),
+        /// is over <see cref="TownPieceVertexBudget"/>; it gets its own allowance (one per box). The owner judges the phone budget on the
+        /// #894 PR (a town home is now ~4.2k vertices, the old one 0.8k).</summary>
+        public const int TownTavernVertexBudget = 5500;
+        public static int VertexBudgetOf(PieceKind k) => k == PieceKind.Tavern ? TownTavernVertexBudget : TownPieceVertexBudget;
 
         // ---------------- shared bits ----------------
         /// <summary>A gable roof along x over a w × d footprint whose wall tops are at <paramref name="top"/>, with
