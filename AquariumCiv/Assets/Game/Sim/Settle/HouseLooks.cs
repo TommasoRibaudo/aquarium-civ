@@ -21,6 +21,11 @@ namespace AquariumCiv.Sim.Settle
         /// <see cref="MonthsBetweenUpgrades"/>, so a waiting house never slows the pace (held moments have their own caps, research 16; this one
         /// is short because the next house waits behind it).</summary>
         public const int PendingMaxMonths = 9;
+        /// <summary>[est] Owner, 2026-12-04: homes still in an older era's look catch up faster than the second looks, one every this many
+        /// months, centre first. Second looks wait while any catch-up is due.</summary>
+        public const int MonthsBetweenCatchUps = 3;
+        /// <summary>[est] A catch-up next in line waits this long for the Keeper, then is rebuilt off-camera (under <see cref="MonthsBetweenCatchUps"/>).</summary>
+        public const int CatchUpPendingMaxMonths = 2;
 
         /// <summary>The highest look within an era (two looks per era: 0 and 1).</summary>
         public const int LastLook = 1;

@@ -199,9 +199,11 @@ namespace AquariumCiv.Sim.Settle
         public int lookPendingLot;
         /// <summary>The month <see cref="lookPendingLot"/> became next in line (-1 = none). The pace counts from here.</summary>
         public long lookPendingMonth = -1;
-        /// <summary>The month the last home became next in line (-1 = never): at most one a game year.</summary>
+        /// <summary>The month the last home became next in line for its era's second look (-1 = never): at most one a game year.</summary>
         public long lookLastPickMonth = -1;
-        /// <summary>Eras (bit per <see cref="Era"/>) whose first look change has had its chronicle line.</summary>
+        /// <summary>The month the last catch-up (a home behind the era) became next in line (-1 = never): one every few months.</summary>
+        public long lookLastCatchUpMonth = -1;
+        /// <summary>Eras (bit per <see cref="Era"/>) whose first second look (the first new roof) has had its chronicle line.</summary>
         public int lookFirstEras;
         /// <summary>Every change of a home's look, in order (the founding look included), for the time-lapse.</summary>
         public List<HouseLookChange> houseLooks = new List<HouseLookChange>();

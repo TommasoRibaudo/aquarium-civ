@@ -33,7 +33,9 @@ namespace AquariumCiv.Tests
         sealed class Run
         {
             public SimCore sim;
-            public readonly List<(long month, int lot)> picks = new List<(long, int)>();
+            public readonly List<(long month, int lot, bool catchUp, bool eraFirst)> picks = new List<(long, int, bool, bool)>();
+            /// <summary>Per era change: the month, the homes behind the era just after it, and the month the last of them caught up (-1 = not yet).</summary>
+            public readonly List<(long at, int behind, long caughtUp)> catchUps = new List<(long, int, long)>();
             public readonly List<string> problems = new List<string>();
             public long villageAt = -1;
             public int keptAtEraChange, homesAtEraChange;
@@ -60,13 +62,17 @@ namespace AquariumCiv.Tests
                 int p = st.State.lookPendingLot;
                 if (p != 0 && p != pendingBefore)
                 {
-                    r.picks.Add((sim.State.month, p));
                     var picked = st.LotById(p);
+                    bool catchUp = st.IsCatchUp(picked);
+                    r.picks.Add((sim.State.month, p, catchUp, st.LookPendingIsEraFirst));
+                    if (!catchUp && HomesOf(st).Any(l => l.lookMonth >= 0 && l.lookEra < sim.State.era))
+                        r.problems.Add($"month {sim.State.month}: a second look went while a catch-up was due");
                     float gx = st.GreenX, gz = st.GreenZ;
                     float pd = Terrain.Dist(picked.x, picked.z, gx, gz);
                     foreach (var l in st.Lots)
                     {
                         if (l.retired || l.lookMonth < 0 || l.id == p || !Encyclopedia.IsHome(l.kind)) continue;
+                        if (st.IsCatchUp(l) != catchUp) continue; // catch-ups go before second looks
                         if (!HouseLooks.Eligible(l.lookEra, l.look, l.lookMonth, sim.State.era, sim.State.eraStartMonth, sim.State.month)) continue;
                         float d = Terrain.Dist(l.x, l.z, gx, gz);
                         if (d < pd) r.problems.Add($"month {sim.State.month}: lot {p} picked at {pd:0.00} u but lot {l.id} could go at {d:0.00} u");
@@ -85,6 +91,12 @@ namespace AquariumCiv.Tests
                         if (was == (l.lookEra, l.look, l.houseSet)) r.keptAtEraChange++;
                         else r.problems.Add($"lot {l.id} changed its look at the era moment");
                     }
+                    r.catchUps.Add((sim.State.month, HomesOf(st).Count(l => l.lookMonth >= 0 && l.lookEra < sim.State.era), -1));
+                }
+                if (r.catchUps.Count > 0 && r.catchUps[^1].caughtUp < 0 && !HomesOf(st).Any(l => l.lookMonth >= 0 && l.lookEra < sim.State.era))
+                {
+                    var c = r.catchUps[^1];
+                    r.catchUps[^1] = (c.at, c.behind, sim.State.month);
                 }
             }
             Runs[seed] = r;
@@ -216,19 +228,23 @@ namespace AquariumCiv.Tests
             {
                 var r = Grow(seed);
                 var st = r.sim.Settlement;
-                for (int i = 1; i < r.picks.Count; i++)
-                    Assert.GreaterOrEqual(r.picks[i].month - r.picks[i - 1].month, 12L, $"seed {seed}: picks a year apart");
-                // changes after the founding look (the founding entry is the first of each lot)
+                var second = r.picks.Where(p => !p.catchUp).ToList();
+                for (int i = 1; i < second.Count; i++)
+                    Assert.GreaterOrEqual(second[i].month - second[i - 1].month, 12L, $"seed {seed}: second looks a year apart");
+                var catchUps = r.picks.Where(p => p.catchUp).ToList();
+                for (int i = 1; i < catchUps.Count; i++)
+                    Assert.GreaterOrEqual(catchUps[i].month - catchUps[i - 1].month, (long)HouseLooks.MonthsBetweenCatchUps, $"seed {seed}: catch-ups {HouseLooks.MonthsBetweenCatchUps} months apart");
+                // second looks after the founding look (the founding entry is the first of each lot)
                 var seen = new HashSet<int>();
                 var perYear = new Dictionary<long, int>();
                 foreach (var c in st.State.houseLooks)
                 {
-                    if (seen.Add(c.lot)) continue;
+                    if (seen.Add(c.lot) || c.look != HouseLooks.LastLook) continue;
                     long y = c.month / 12;
                     perYear[y] = perYear.TryGetValue(y, out int n) ? n + 1 : 1;
                 }
-                Assert.IsTrue(perYear.Values.All(n => n <= 1), $"seed {seed}: one change a game year at most: {string.Join(", ", perYear.Where(p => p.Value > 1).Select(p => p.Key))}");
-                Assert.Greater(perYear.Count, 0, $"seed {seed}: some house changed its look");
+                Assert.IsTrue(perYear.Values.All(n => n <= 1), $"seed {seed}: one second look a game year at most: {string.Join(", ", perYear.Where(p => p.Value > 1).Select(p => p.Key))}");
+                Assert.Greater(perYear.Count, 0, $"seed {seed}: some house took its second look");
             }
         }
 
@@ -262,7 +278,8 @@ namespace AquariumCiv.Tests
                 var st = r.sim.Settlement;
                 var firstPick = r.picks.FirstOrDefault(p => p.month >= r.villageAt);
                 Assert.AreNotEqual(0, firstPick.lot, $"seed {seed}: a house came next in line in the village");
-                Assert.LessOrEqual(firstPick.month - r.villageAt, 12L, "within the year after the era moment");
+                Assert.IsTrue(firstPick.catchUp && !firstPick.eraFirst, "a catch-up, never the staged first");
+                Assert.LessOrEqual(firstPick.month - r.villageAt, (long)HouseLooks.MonthsBetweenCatchUps, "within a few months of the era moment");
                 Assert.IsTrue(st.LookAt(firstPick.lot, firstPick.month - 1, out var was));
                 Assert.AreEqual(Era.Camp, was.era, $"seed {seed}: the first village turn rebuilds a camp home");
             }
@@ -275,24 +292,39 @@ namespace AquariumCiv.Tests
             {
                 var r = Grow(seed);
                 var st = r.sim.Settlement;
-                foreach (var (month, lot) in r.picks)
+                foreach (var (month, lot, catchUp, _) in r.picks)
                 {
-                    bool done = st.State.houseLooks.Any(c => c.lot == lot && c.month >= month && c.month <= month + HouseLooks.PendingMaxMonths);
-                    bool stillWaiting = st.State.lookPendingLot == lot && r.sim.State.month - month < HouseLooks.PendingMaxMonths;
-                    Assert.IsTrue(done || stillWaiting, $"seed {seed}: lot {lot} picked at {month} took its look within {HouseLooks.PendingMaxMonths} months");
+                    int wait = catchUp ? HouseLooks.CatchUpPendingMaxMonths : HouseLooks.PendingMaxMonths;
+                    bool done = st.State.houseLooks.Any(c => c.lot == lot && c.month >= month && c.month <= month + wait);
+                    bool stillWaiting = st.State.lookPendingLot == lot && r.sim.State.month - month < wait;
+                    Assert.IsTrue(done || stillWaiting, $"seed {seed}: lot {lot} picked at {month} took its look within {wait} months");
                 }
             }
         }
 
         [Test]
-        public void TheFirstChangeOfEachEraHasOneChronicleLine()
+        public void TheFirstNewRoofOfEachEraIsStagedAndTold()
         {
             foreach (int seed in Seeds)
             {
                 var r = Grow(seed);
                 var lines = r.sim.State.chronicle.Where(e => e.kind == SimCore.HouseLookKind).ToList();
-                Assert.Greater(lines.Count, 0, $"seed {seed}: the first new look of an era is told");
+                Assert.Greater(lines.Count, 0, $"seed {seed}: the first new roof of an era is told");
                 Assert.AreEqual(lines.Count, lines.Select(e => e.id).Distinct().Count(), "one line per era");
+                // the line comes with the first second look of its era, never with a catch-up
+                var log = r.sim.State.settle.houseLooks;
+                var seen = new HashSet<int>();
+                var firstRoof = new Dictionary<Era, long>();
+                foreach (var c in log)
+                {
+                    if (seen.Add(c.lot)) continue;
+                    if (c.look == HouseLooks.LastLook && !firstRoof.ContainsKey(c.era)) firstRoof[c.era] = c.month;
+                }
+                Assert.AreEqual(firstRoof.Count, lines.Count, $"seed {seed}: a line for each era with a new roof");
+                foreach (var e in lines) Assert.IsTrue(firstRoof.ContainsValue(e.month), $"seed {seed}: the line at month {e.month} is a first new roof's");
+                // the staged first: the first second-look pick of each era, and no catch-up
+                Assert.IsFalse(r.picks.Any(p => p.catchUp && p.eraFirst), $"seed {seed}: a catch-up is never the staged first");
+                Assert.AreEqual(lines.Count, r.picks.Count(p => p.eraFirst), $"seed {seed}: one staged first per era with a new roof");
                 foreach (var e in lines)
                 {
                     TestContext.WriteLine($"seed {seed} month {e.month}: {e.text}");
@@ -300,10 +332,56 @@ namespace AquariumCiv.Tests
                     Assert.LessOrEqual(e.text.Split(' ').Length, 30, "a card line is 30 words or fewer");
                 }
             }
-            Assert.AreEqual("Ada's family put a new roof on their hut, the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village, Era.Village, false));
-            Assert.AreEqual("Ada's family took down their old tent and built a hut in its place.", SimCore.HouseLookText("Ada", Era.Camp, Era.Village, true));
-            Assert.AreEqual("A family took down their old hut and built a house in its place.", SimCore.HouseLookText(null, Era.Village, Era.Town, true));
-            Assert.AreEqual("The Miller family took down their old hut and built a house in its place.", SimCore.HouseLookText(null, Era.Village, Era.Town, true, "Miller"));
+            Assert.AreEqual("Ada's family put a new roof on their hut, and the neighbours came out to watch. It was the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village));
+            Assert.AreEqual("The Miller family put a new roof on their house, and the neighbours came out to watch. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, "Miller"));
+            Assert.AreEqual("Ada's family painted a band round their tent, and everyone came to look. It was the first in the camp.", SimCore.HouseLookText("Ada", Era.Camp));
+        }
+
+        [Test]
+        public void CatchUpsAfterAnEraChangeTakeAFewYearsNotADecade()
+        {
+            foreach (int seed in Seeds)
+            {
+                var r = Grow(seed);
+                foreach (var (at, behind, caughtUp) in r.catchUps)
+                {
+                    TestContext.WriteLine($"seed {seed}: era change at {at}, {behind} homes behind, all caught up at {caughtUp}");
+                    if (caughtUp < 0) { Assert.Less(r.sim.State.month - at, (behind + 2) * HouseLooks.MonthsBetweenCatchUps + 12, "still catching up only if just changed"); continue; }
+                    // new homes are built in the new era, so the count never grows; each catch-up takes at most a pace step plus its wait
+                    Assert.LessOrEqual(caughtUp - at, (long)(behind + 1) * HouseLooks.MonthsBetweenCatchUps + HouseLooks.CatchUpPendingMaxMonths, $"seed {seed}");
+                }
+            }
+        }
+
+        [Test]
+        public void ACampOfTenTentsIsAVillageInAFewYears()
+        {
+            // A controlled box: every home back in the camp's second look, the era a village; month by month, unwatched.
+            var sim = Clone(Seeds.Select(x => Grow(x).sim).OrderByDescending(x => HomesOf(x.Settlement).Count()).First()); // the biggest grown box
+            var st = sim.Settlement;
+            Assume.That(sim.State.era, Is.EqualTo(Era.Village).Or.EqualTo(Era.Town));
+            foreach (var l in HomesOf(st)) { l.lookEra = Era.Camp; l.look = 1; }
+            st.State.lookPendingLot = 0; st.State.lookPendingMonth = -1; st.State.lookLastCatchUpMonth = -1;
+            var homes = HomesOf(st).Where(l => l.lookMonth >= 0).ToList();
+            int n = homes.Count;
+            TestContext.WriteLine($"{n} homes behind");
+            Assert.GreaterOrEqual(n, 9, "a camp of about ten");
+            long start = sim.State.month;
+            long done = -1;
+            var order = new List<int>();
+            for (int m = 0; m < 12 * 12 && done < 0; m++)
+            {
+                Month(sim);
+                foreach (var l in homes) if (l.lookEra != Era.Camp && !order.Contains(l.id)) order.Add(l.id);
+                if (homes.All(l => l.lookEra != Era.Camp)) done = sim.State.month;
+            }
+            Assert.Greater(done, 0, "all caught up");
+            TestContext.WriteLine($"{n} homes caught up in {done - start} months");
+            Assert.LessOrEqual(done - start, (long)(n + 1) * HouseLooks.MonthsBetweenCatchUps + HouseLooks.CatchUpPendingMaxMonths, "one every few months");
+            Assert.IsTrue(homes.All(l => l.lookEra == sim.State.era && l.look == 0), "to the era's first look");
+            var byDist = homes.OrderBy(l => Terrain.Dist(l.x, l.z, st.GreenX, st.GreenZ)).ThenBy(l => l.foundedMonth).ThenBy(l => l.id).Select(l => l.id).ToList();
+            Assert.AreEqual(byDist, order, "centre first");
+            Assert.IsFalse(sim.State.chronicle.Any(e => e.kind == SimCore.HouseLookKind && e.month > start), "catch-ups are ordinary: no line");
         }
 
         [Test]

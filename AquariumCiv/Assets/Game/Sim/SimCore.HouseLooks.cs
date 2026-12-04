@@ -13,9 +13,9 @@ namespace AquariumCiv.Sim
         public const int HouseLookLineIdBase = 1_900_000_000;
         public const string HouseLookKind = "house_look";
 
-        /// <summary>The era's first look change: who lives there (the household head the home was given; else the family whose yard it
-        /// stands round), and the line.</summary>
-        internal void HouseLookLine(Lot l, Era from, bool catchUp)
+        /// <summary>The era's first second look (the first new roof, the staged first; owner 2026-12-04): who lives there (the household head
+        /// the home was given; else the family whose yard it stands round), and the line. Catch-ups after an era change have no line.</summary>
+        internal void HouseLookLine(Lot l)
         {
             Notable head = null;
             string family = null;
@@ -26,18 +26,17 @@ namespace AquariumCiv.Sim
             if (head == null && l.yard != 0 && st?.familyYards != null)
                 foreach (var f in st.familyYards)
                     if (f.yard == l.yard && !string.IsNullOrEmpty(f.family)) { family = f.family; break; }
-            RecordAs(HouseLookLineIdBase + (int)State.era, HouseLookKind, HouseLookText(head?.name, from, State.era, catchUp, family), 0.6f, head?.id ?? -1, -1);
+            RecordAs(HouseLookLineIdBase + (int)State.era, HouseLookKind, HouseLookText(head?.name, State.era, family), 0.6f, head?.id ?? -1, -1);
         }
 
-        /// <summary>The line's words (tests read them). [est] writing-events.md: who did what, one picture, the era's word for a home (tents in
-        /// the camp, huts in the village, houses in the town). A catch-up rebuilds an old home in the new era's first look; a second look is a
-        /// new roof (in the camp, a painted band on the tent).</summary>
-        public static string HouseLookText(string who, Era from, Era era, bool catchUp, string family = null)
+        /// <summary>The line's words (tests read them). [est] writing-events.md: who did what, one picture (the new roof and the neighbours
+        /// watching, as the staged beat shows it), the era's word for a home (tents in the camp, huts in the village, houses in the town).
+        /// In the camp the second look is a painted band on the tent.</summary>
+        public static string HouseLookText(string who, Era era, string family = null)
         {
             string fam = who != null ? $"{who}'s family" : family != null ? $"The {family} family" : "A family";
-            if (catchUp) return $"{fam} took down their old {HomeWord(from)} and built a {HomeWord(era)} in its place.";
-            if (era == Era.Camp) return $"{fam} painted a band round their tent, the first in the camp.";
-            return $"{fam} put a new roof on their {HomeWord(era)}, the first new roof in the {(era == Era.Town ? "town" : "village")}.";
+            if (era == Era.Camp) return $"{fam} painted a band round their tent, and everyone came to look. It was the first in the camp.";
+            return $"{fam} put a new roof on their {HomeWord(era)}, and the neighbours came out to watch. It was the first new roof in the {(era == Era.Town ? "town" : "village")}.";
         }
 
         static string HomeWord(Era e) => e == Era.Camp ? "tent" : e == Era.Village ? "hut" : "house";

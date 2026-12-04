@@ -10,16 +10,19 @@ namespace AquariumCiv.Sim.Settle
     /// its set when it is built (<see cref="HouseLooks.RollSet"/>), so every box shows both.</item>
     /// <item><b>Built in the first look</b> of the era it is built in, wherever it stands.</item>
     /// <item><b>The upgrade.</b> Of the homes that may take their next look (<see cref="HouseLooks.Eligible"/>), the one nearest the green goes
-    /// next (the era wave's distance order, <see cref="RebuildOrder"/>; ties: the older house, then the lower id). At most one a game year.</item>
+    /// next (the era wave's distance order, <see cref="RebuildOrder"/>; ties: the older house, then the lower id). One house waits at a time.</item>
     /// <item><b>The era change.</b> The box's era moves on, the houses do not: each keeps the look it has (<see cref="Lot.lookEra"/> stays the old
-    /// era) until its turn comes, then takes the new era's first look (never its second). Homes behind the era may go at once, so after an era
-    /// change the upgrades are first these catch-ups, from the centre outward, one a year; the era's second looks start once the era is
-    /// <see cref="HouseLooks.EraYearsBeforeSecondLook"/> years old.</item>
+    /// era) until its turn comes, then takes the new era's first look (never its second). These catch-ups go first, from the centre outward, one
+    /// every <see cref="HouseLooks.MonthsBetweenCatchUps"/> months (owner, 2026-12-04: faster than the second looks), and they are ordinary
+    /// (no chronicle line, never the era's staged first).</item>
+    /// <item><b>The second look</b> (the era's look 1, a new roof): once the era is <see cref="HouseLooks.EraYearsBeforeSecondLook"/> years old and
+    /// the house <see cref="HouseLooks.YearsInLookBeforeSecondLook"/> years in its look, at most one a game year, and only when no catch-up is
+    /// due. The first of each era is the era's staged first (<see cref="LookPendingIsEraFirst"/>) and writes its chronicle line.</item>
     /// <item><b>Next in line.</b> The chosen home is pending (<see cref="LookPending"/>: its materials pile by the door) and waits for the
     /// view to play its beat and call <see cref="CompletePendingLook"/>. Unwatched, it takes its look off-camera after
-    /// <see cref="HouseLooks.PendingMaxMonths"/>.</item>
+    /// <see cref="HouseLooks.PendingMaxMonths"/> (a catch-up after <see cref="HouseLooks.CatchUpPendingMaxMonths"/>).</item>
     /// <item><b>History.</b> Every look change is logged (<see cref="SettleState.houseLooks"/>), so the time-lapse can show any month's look
-    /// (<see cref="LookAt"/>). The first change of each era writes a chronicle line (<see cref="SimCore.HouseLookLine"/>).</item>
+    /// (<see cref="LookAt"/>). The first second look of each era writes a chronicle line (<see cref="SimCore.HouseLookLine"/>).</item>
     /// </list>
     /// Hashes and the lots' own order only: no dice, and nothing the economy reads.
     /// </summary>
@@ -34,8 +37,19 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>The month the pending home became next in line (-1 = none).</summary>
         public long LookPendingSince => St.lookPendingLot == 0 ? -1 : St.lookPendingMonth;
 
-        /// <summary>The pending home's change will be the first of the era: the view stages it as the era's moment (research 24 §4.5, C).</summary>
-        public bool LookPendingIsEraFirst => St.lookPendingLot != 0 && (St.lookFirstEras & (1 << (int)S.era)) == 0;
+        /// <summary>The pending home will be the first of the era to take the era's second look (the first new roof): the view stages it as the
+        /// era's moment (research 24 §4.5, C). Never a catch-up (owner, 2026-12-04).</summary>
+        public bool LookPendingIsEraFirst
+        {
+            get
+            {
+                var p = LookPending;
+                return p != null && NextLookOf(p, out _, out int look) && look == HouseLooks.LastLook && (St.lookFirstEras & (1 << (int)S.era)) == 0;
+            }
+        }
+
+        /// <summary>The home is behind the box's era (its next look is a catch-up to the era's first look).</summary>
+        public bool IsCatchUp(Lot l) => l != null && l.lookMonth >= 0 && l.lookEra < S.era;
 
         /// <summary>The look <paramref name="l"/> will take next (for the beat: what the roof becomes). False when it has none (not a home, or
         /// already the era's second look).</summary>
@@ -100,15 +114,23 @@ namespace AquariumCiv.Sim.Settle
             {
                 var p = LookPending;
                 if (p == null || p.retired || p.lookMonth < 0 || !NextLookOf(p, out _, out _)) ClearPending();
-                else if (S.month - St.lookPendingMonth >= HouseLooks.PendingMaxMonths) CompletePendingLook();
+                else if (S.month - St.lookPendingMonth >= (IsCatchUp(p) ? HouseLooks.CatchUpPendingMaxMonths : HouseLooks.PendingMaxMonths)) CompletePendingLook();
                 if (St.lookPendingLot != 0) return;
             }
-            // The pace: a house comes next in line only at the turn of a game year, once that year, so (with the wait under a year) at most one
-            // house takes a new look each game year.
-            if (S.month % HouseLooks.MonthsBetweenUpgrades != 0) return;
-            if (St.lookLastPickMonth >= 0 && St.lookLastPickMonth / HouseLooks.MonthsBetweenUpgrades >= S.month / HouseLooks.MonthsBetweenUpgrades) return;
             var next = NextInLine(false);
-            if (next != null) MakePending(next);
+            if (next == null) return;
+            if (IsCatchUp(next))
+            {
+                // Catch-ups: one every few months (the wait shorter than that), so a camp of ten tents is a village within a few years.
+                if (St.lookLastCatchUpMonth >= 0 && S.month - St.lookLastCatchUpMonth < HouseLooks.MonthsBetweenCatchUps) return;
+            }
+            else
+            {
+                // Second looks: only at the turn of a game year, once that year, so (with the wait under a year) at most one a game year.
+                if (S.month % HouseLooks.MonthsBetweenUpgrades != 0) return;
+                if (St.lookLastPickMonth >= 0 && St.lookLastPickMonth / HouseLooks.MonthsBetweenUpgrades >= S.month / HouseLooks.MonthsBetweenUpgrades) return;
+            }
+            MakePending(next);
         }
 
         /// <summary>Tests only: off, no house ever becomes next in line (to show the economy is the same either way). Homes still get their set
@@ -119,7 +141,8 @@ namespace AquariumCiv.Sim.Settle
         {
             St.lookPendingLot = l.id;
             St.lookPendingMonth = S.month;
-            St.lookLastPickMonth = S.month;
+            if (IsCatchUp(l)) St.lookLastCatchUpMonth = S.month;
+            else St.lookLastPickMonth = S.month;
         }
 
         void ClearPending()
@@ -128,9 +151,12 @@ namespace AquariumCiv.Sim.Settle
             St.lookPendingMonth = -1;
         }
 
-        /// <summary>Whose turn it is: of the homes that may take their next look (all that have one with <paramref name="anyAge"/>, the debug
-        /// cheat), the one nearest the green; ties the older house, then the lower id. Null when none may.</summary>
-        public Lot NextInLine(bool anyAge)
+        /// <summary>Whose turn it is: the homes behind the era first (catch-ups), then the homes that may take the era's second look (with
+        /// <paramref name="anyAge"/>, the debug cheat, whatever their age); of those, the one nearest the green; ties the older house, then the
+        /// lower id. Null when none may.</summary>
+        public Lot NextInLine(bool anyAge) => Nearest(true, anyAge) ?? Nearest(false, anyAge);
+
+        Lot Nearest(bool catchUps, bool anyAge)
         {
             Lot best = null;
             float bd = 0f;
@@ -138,6 +164,7 @@ namespace AquariumCiv.Sim.Settle
             foreach (var l in Lots)
             {
                 if (l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind)) continue;
+                if ((l.lookEra < S.era) != catchUps) continue;
                 bool ok = anyAge ? HouseLooks.NextLook(l.lookEra, l.look, S.era, out _, out _)
                     : HouseLooks.Eligible(l.lookEra, l.look, l.lookMonth, S.era, S.eraStartMonth, S.month);
                 if (!ok) continue;
@@ -151,7 +178,7 @@ namespace AquariumCiv.Sim.Settle
         }
 
         /// <summary>The view's call when the upgrade beat is over (and the month step's when nobody watched in time): the pending home takes
-        /// its next look now. The first change of an era writes its chronicle line. False when nothing is pending.</summary>
+        /// its next look now. The era's first second look writes its chronicle line. False when nothing is pending.</summary>
         public bool CompletePendingLook()
         {
             var l = LookPending;
@@ -163,17 +190,15 @@ namespace AquariumCiv.Sim.Settle
         bool ApplyNextLook(Lot l, bool tell)
         {
             if (!NextLookOf(l, out var era, out int look)) return false;
-            bool catchUp = l.lookEra < era;
-            Era from = l.lookEra;
             l.lookEra = era;
             l.look = look;
             l.lookMonth = S.month;
             LogLook(l);
             int bit = 1 << (int)S.era;
-            if ((St.lookFirstEras & bit) == 0)
+            if (look == HouseLooks.LastLook && (St.lookFirstEras & bit) == 0) // owner, 2026-12-04: the staged first is the first new roof; catch-ups are ordinary
             {
                 St.lookFirstEras |= bit;
-                if (tell) core.HouseLookLine(l, from, catchUp);
+                if (tell) core.HouseLookLine(l);
             }
             return true;
         }
@@ -185,7 +210,7 @@ namespace AquariumCiv.Sim.Settle
         {
             var l = LookPending ?? NextInLine(true);
             if (l == null) return null;
-            if (St.lookPendingLot == 0) St.lookLastPickMonth = S.month;
+            if (St.lookPendingLot == 0) { if (IsCatchUp(l)) St.lookLastCatchUpMonth = S.month; else St.lookLastPickMonth = S.month; }
             ClearPending();
             return ApplyNextLook(l, true) ? l : null;
         }
