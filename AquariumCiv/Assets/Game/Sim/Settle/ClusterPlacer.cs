@@ -185,13 +185,60 @@ namespace AquariumCiv.Sim.Settle
             return Frontage(row, Encyclopedia.Of(row.kind), 1f, claim);
         }
 
+        /// <summary>[est] #861 step 2b (owner 2026-12-03: "you can destroy a few trees maybe? I do not like how clustered they were placed"):
+        /// a move-out house keeps <see cref="HomeChurchClear"/> (about a house's width) from the church, and <see cref="HomeGap"/> (the gap
+        /// between neighbouring homes of the village, 0.17 to 0.2 u on seed 7) from every other building, so none is squeezed against the
+        /// tower or into a corner beside another house.</summary>
+        public const float HomeChurchClear = 0.3f, HomeGap = 0.17f;
+        /// <summary>[est] the move-out house's score: the wood behind the square first (the trees there are felled for it), then the church's
+        /// own side (beside the church, its front in line with the church's), an even gap to the square houses already there, a row a little
+        /// farther back counting less than for the town's trades.</summary>
+        public static float WHomeWood = 1.5f, WHomeChurchSide = 1f, WHomeEven = 0.8f, WHomeRow = 0.3f;
+
+        /// <summary>Null when a move-out house may stand on frontage spot <paramref name="c"/>: clear of the church by
+        /// <see cref="HomeChurchClear"/>, of every other building by <see cref="HomeGap"/>.</summary>
+        string HomeRoom(Candidate c)
+        {
+            foreach (var o in w.Lots)
+            {
+                if (!SquareFrontage.IsBuilding(o)) continue;
+                float need = o.kind == LotKind.Church ? HomeChurchClear : HomeGap;
+                float dx = o.x - c.x, dz = o.z - c.z, rr = 0.5f * (MathF.Sqrt(o.w * o.w + o.d * o.d) + MathF.Sqrt(c.w * c.w + c.d * c.d)) + need;
+                if (dx * dx + dz * dz > rr * rr) continue;
+                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < need) return o.kind == LotKind.Church ? "church" : "squeezed";
+            }
+            return null;
+        }
+
+        float HomeScore(Candidate c, float row)
+        {
+            var map = w.Map; var eco = w.EcoCover;
+            // the wood: the share of the lot and a yard round it under trees (felled when the house goes up)
+            SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, Settlement.SquareHomeWoodMargin, homeCells);
+            int trees = 0;
+            foreach (int cell in homeCells)
+                if (map.Forest(cell) || eco != null && cell < eco.Length && ((Eco.EcoCover)eco[cell] == Eco.EcoCover.Tree || (Eco.EcoCover)eco[cell] == Eco.EcoCover.Young)) trees++;
+            float sc = -WHomeRow * row + WHomeWood * (homeCells.Count > 0 ? (float)trees / homeCells.Count : 0f);
+            // the church's side: the house faces the square the way the church does
+            var ch = w.Church();
+            if (ch != null && c.square == SquareCentres.Church && MathF.Abs(((c.yaw - ch.yaw) % 360f + 540f) % 360f - 180f) < 20f) sc += WHomeChurchSide;
+            // an even row: the nearest square house about a village gap away
+            float near = float.MaxValue;
+            foreach (var o in w.Lots)
+                if (!o.retired && o.kind == LotKind.SquareHome) near = MathF.Min(near, SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d));
+            if (near < HomeGap * 2.5f) sc += WHomeEven;
+            return sc;
+        }
+        readonly List<int> homeCells = new List<int>();
+
         /// <summary>Tests: the reach field of the last frontage try (a door is reached when its value is below PathNet.Inf).</summary>
         internal int[] ReachField => reach;
 
         bool Frontage(Lot site, KindSpec spec, float k, Func<Candidate, bool> claim = null)
         {
             cands.Clear();
-            SquareFrontage.Candidates(site.w * k, site.d * k, w.Map.greenX, w.Map.greenZ, cands, squares);
+            bool home = site.kind == LotKind.SquareHome;
+            SquareFrontage.Candidates(site.w * k, site.d * k, w.Map.greenX, w.Map.greenZ, cands, squares, home);
             var counts = SquareFrontage.Count(w);
             fronting.Clear();
             foreach (var l in w.Lots)
@@ -204,8 +251,10 @@ namespace AquariumCiv.Sim.Settle
                 float row = c.score;
                 c.valid = false;
                 c.reject = inner.Check(site, spec, c, reach);
+                if (c.reject == null && home) c.reject = HomeRoom(c);
                 if (c.reject != null) continue;
                 c.valid = true;
+                if (home) { c.score = HomeScore(c, row) - Placer.KeepClear(w, c.x, c.z); order.Add(i); continue; }
                 float sc = -WRow * row - WFronting * (counts.TryGetValue(c.square, out int n) ? n : 0);
                 foreach (var o in fronting)
                     if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < RowNear) { sc += WRowNeighbour; break; }
@@ -233,9 +282,12 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>Tests and probes: told each frontage try (the kind, the spots tried, why they failed, the one taken).</summary>
         public static Action<string> FrontageTrace;
+        /// <summary>Probes: told every frontage spot of each try (its reject, or null when it was fine).</summary>
+        public static Action<Candidate> FrontageEach;
 
         void Trace(Lot site, Candidate took)
         {
+            if (FrontageEach != null) foreach (var c in cands) FrontageEach(c);
             if (FrontageTrace == null) return;
             var why = new Dictionary<string, int>();
             foreach (var c in cands) if (c.reject != null) why[c.reject] = why.TryGetValue(c.reject, out int n) ? n + 1 : 1;

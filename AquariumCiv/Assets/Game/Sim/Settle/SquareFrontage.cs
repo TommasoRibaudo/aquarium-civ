@@ -25,6 +25,12 @@ namespace AquariumCiv.Sim.Settle
         public const float MouthDepth = 0.3f, MouthClear = 0.15f;
         /// <summary>[est] the rows tried: the front this far off the square's edge (the nearest first; all within Reach, so each counts as fronting), and the step along each side.</summary>
         static readonly float[] Offsets = { 0.1f, 0.17f, 0.25f };
+        /// <summary>[est] #861 step 2b: the move-out houses' rows add one at 0.28, still fronting (within <see cref="Reach"/>): the first row
+        /// on the church square's short ends that keeps the dances' slide clear (<see cref="DanceSlide"/> read with the lot's yaw either
+        /// way round). And their spots run <see cref="HomePast"/> past a side's ends (beside the church, set back in line with its front),
+        /// kept only while the house still fronts the square.</summary>
+        static readonly float[] HomeOffsets = { 0.1f, 0.17f, 0.25f, 0.28f };
+        const float HomePast = 0.3f;
         const float Along = 0.06f;
         /// <summary>[est] how much nearer the green than the square's own middle a frontage lot's middle may stand (a side's far end).</summary>
         const float GreenSide = 0.1f;
@@ -205,14 +211,19 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>The frontage spots for a lot of w × d: along each side of each square, in rows <see cref="Offsets"/> off its edge,
         /// squared with it and facing it. <c>Candidate.square</c> is the square's id, <c>source</c> 16, <c>score</c> the row (0 nearest).</summary>
-        public static void Candidates(float lw, float ld, float greenX, float greenZ, List<Candidate> into, List<Square> squares)
+        /// <summary>Probes: told each frontage spot dropped before the checks (side, along, row, why).</summary>
+        public static Action<int, float, int, string> Dropped;
+
+        public static void Candidates(float lw, float ld, float greenX, float greenZ, List<Candidate> into, List<Square> squares, bool home = false)
         {
             var all = new List<Square>(squares) { new Square { id = SquareCentres.Town, cx = greenX, cz = greenZ, r = TownSquare.GrownR } };
+            var offsets = home ? HomeOffsets : Offsets;
+            float past = home ? HomePast : 0f;
             foreach (var s in squares)
             {
-                for (int row = 0; row < Offsets.Length; row++)
+                for (int row = 0; row < offsets.Length; row++)
                 {
-                    float off = Offsets[row];
+                    float off = offsets[row];
                     if (s.Round) continue; // the town square is counted, not lined
                     float rr = s.yaw * (MathF.PI / 180f), cs = MathF.Cos(rr), sn = MathF.Sin(rr);
                     // the four sides: outward normal in local (u, v), half-length along the side
@@ -225,15 +236,17 @@ namespace AquariumCiv.Sim.Settle
                         float yaw = MathF.Atan2(nx, nz) * (180f / MathF.PI);   // front = −normal: toward the square
                         float ox = s.cx + nx * (depth + off + ld * 0.5f), oz = s.cz + nz * (depth + off + ld * 0.5f);
                         // the lot's middle from one corner to the other (a lot past the corner still fronts it, half on)
-                        for (float t = -half; t <= half + 1e-3f; t += Along)
+                        for (float t = -half - past; t <= half + past + 1e-3f; t += Along)
                         {
+                            // #861 step 2b: a square house may stand a little past the side's end, beside the church, while its front still faces the square
+                            if (MathF.Abs(t) > half + 1e-3f && !Fronts(s, ox + tx * t, oz + tz * t, yaw, ld)) continue;
                             // never on the green's side of the square: that ground is the festival's (its ring, poles and tables round the
                             // green, DanceClearTests) and the town square's, as the plaza keeps to its hall's far side
-                            if (Terrain.Dist(ox + tx * t, oz + tz * t, greenX, greenZ) < Terrain.Dist(s.cx, s.cz, greenX, greenZ) - GreenSide) continue;
-                            if (BetweenSquares(s, all, ox + tx * t, oz + tz * t, yaw, lw, ld)) continue;
+                            if (Terrain.Dist(ox + tx * t, oz + tz * t, greenX, greenZ) < Terrain.Dist(s.cx, s.cz, greenX, greenZ) - GreenSide) { Dropped?.Invoke(side, t, row, "greenside"); continue; }
+                            if (BetweenSquares(s, all, ox + tx * t, oz + tz * t, yaw, lw, ld)) { Dropped?.Invoke(side, t, row, "between"); continue; }
                             // the church square's dances: the people's planner keeps its rings off every lot read with its yaw either way
                             // round, grown by a margin (LifePlanner.FootprintBlocked); that reading must leave the whole square free too
-                            if (s.id == SquareCentres.Church && RectEdge(s, ox + tx * t, oz + tz * t, -yaw, lw, ld) < (nu != 0f ? DanceSlide : DanceClear)) continue;
+                            if (s.id == SquareCentres.Church && RectEdge(s, ox + tx * t, oz + tz * t, -yaw, lw, ld) < (nu != 0f ? DanceSlide : DanceClear)) { Dropped?.Invoke(side, t, row, "dance"); continue; }
                             into.Add(new Candidate { x = ox + tx * t, z = oz + tz * t, yaw = yaw, w = lw, d = ld, square = s.id, source = 16, score = row });
                         }
                     }

@@ -430,6 +430,60 @@ namespace AquariumCiv.Tests
             finally { Settlement.TownhousesEnabled = was; }
         }
 
+        [Explicit("probe: every frontage spot of a square house on the grown box (local u, v on the church square)")]
+        [Test]
+        public void Probe_Spots([Values(7)] int seed)
+        {
+            var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            var st = sim.Settlement;
+            var buf = new List<string>();
+            bool shown = false;
+            System.Func<float, float, string> uv = (x, z) =>
+            {
+                var cs = st.ChurchSquare(); if (cs == null) return "";
+                float r = cs.yaw * (System.MathF.PI / 180f), co = System.MathF.Cos(r), sn = System.MathF.Sin(r);
+                float dx = x - cs.x, dz = z - cs.z; return $"u {dx * co - dz * sn:0.00} v {dx * sn + dz * co:0.00}";
+            };
+            SquareFrontage.Dropped = (side, t, row, why) => buf.Add($"  drop side {side} t {t:0.00} row {row}: {why}");
+            ClusterPlacer.FrontageEach = c =>
+            {
+                var eco = sim.State.eco;
+                SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, 0.1f, cells);
+                int trees = 0; foreach (int k in cells) if (eco != null && eco.cover != null && ((AquariumCiv.Sim.Eco.EcoCover)eco.cover[k] == AquariumCiv.Sim.Eco.EcoCover.Tree || (AquariumCiv.Sim.Eco.EcoCover)eco.cover[k] == AquariumCiv.Sim.Eco.EcoCover.Young)) trees++;
+                buf.Add($"  spot sq {c.square} {uv(c.x, c.z)} yaw {c.yaw:0} score {c.score:0.00} trees {trees}: {c.reject ?? "ok"}");
+            };
+            ClusterPlacer.FrontageTrace = t =>
+            {
+                if (t.Contains("SquareHome"))
+                {
+                    if (!shown)
+                    {
+                        shown = true;
+                        var cs = st.ChurchSquare();
+                        TestContext.Progress.WriteLine($"church sq ({cs.x:0.00},{cs.z:0.00}) {cs.w:0.00}x{cs.d:0.00} yaw {cs.yaw:0}; green {uv(st.Map.greenX, st.Map.greenZ)}");
+                        foreach (var l in st.Lots) if (!l.retired && System.Math.Abs(l.x - cs.x) < 1.6f && System.Math.Abs(l.z - cs.z) < 1.6f) TestContext.Progress.WriteLine($"  lot {l.id} {l.kind} {uv(l.x, l.z)} {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}");
+                    }
+                    foreach (var x in buf) TestContext.Progress.WriteLine(x);
+                    TestContext.Progress.WriteLine(t);
+                }
+                buf.Clear();
+            };
+            try { for (int m = 0; m < 130 * 12; m++) Month(sim); }
+            finally { SquareFrontage.Dropped = null; ClusterPlacer.FrontageEach = null; ClusterPlacer.FrontageTrace = null; }
+            var gaps = new List<float>();
+            foreach (var a in st.Lots)
+            {
+                if (a.retired || (a.kind != LotKind.Hut && a.kind != LotKind.Cottage)) continue;
+                float best = 9f;
+                foreach (var b in st.Lots) if (b != a && !b.retired && (b.kind == LotKind.Hut || b.kind == LotKind.Cottage)) best = System.Math.Min(best, SiteMap.RectGap(a.x, a.z, a.yaw, a.w, a.d, b.x, b.z, b.yaw, b.w, b.d));
+                if (best < 9f) gaps.Add(best);
+            }
+            gaps.Sort();
+            TestContext.Progress.WriteLine($"home gaps (nearest home): {string.Join(" ", gaps.Select(g => g.ToString("0.00")))}");
+            foreach (var l in st.Lots) if (!l.retired && l.kind != LotKind.Farm && System.Math.Abs(l.x - st.ChurchSquare().x) < 1.6f && System.Math.Abs(l.z - st.ChurchSquare().z) < 1.6f) TestContext.Progress.WriteLine($"  end lot {l.id} {l.kind} {uv(l.x, l.z)} {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}");
+        }
+
         [Explicit("probe")]
         [Test]
         public void Probe_Crowding([Values(7, 4242, 11)] int seed, [Values(false, true)] bool married)
