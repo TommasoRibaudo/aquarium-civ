@@ -3,6 +3,8 @@
 // Albedo = vertex colour (the palette lives in the meshes), vertex alpha = baked AO, UV0.x = wind sway, UV0.y = emission,
 // UV1 = (lamp flag, lamp phase) (1000 + x, y: a paved face's stone grid, #861): lamps (windows, lanterns) light with the global _AC_LampLevel (0 = day, 1 = night,
 // set by NightLamps), each at its own moment in the dusk, flickering as it comes on and, rarely, once it is on.
+// #896: a lamp face with emission below 0 (MeshBuilder.DayDark) is a window dark by day: its vertex colour is the day look (dark glass,
+// a shutter hole), unlit by any glow, and at night it lights with the window glow (WindowLitColour) instead of its own colour.
 // Lighting: wrapped diffuse into a soft two-band ramp, shadows tinted cool instead of black, ambient from SH, a height
 // gradient (cooler low, warmer high) to fake bounce light, and a faint rim. No textures, no specular: cheap on phones.
 Shader "AquariumCiv/View/Stylized"
@@ -163,6 +165,10 @@ Shader "AquariumCiv/View/Stylized"
 
         // How lit a lamp is (0..1). Each lamp has a threshold in the dusk set by its phase; it fades on smoothly as the dusk
         // crosses it, then breathes. No flicker (#214).
+        // #896: Palette.WindowLit (#FFD98A) as the meshes carry it (vertex colours are not converted to linear): the night colour of a
+        // window that is dark by day.
+        static const half3 WindowLitColour = half3(1.0, 0.851, 0.541);
+
         half LampOn(float2 lamp)
         {
             if (lamp.x < 0.5 || lamp.x > 1.5) return 0; // 2 and up is a flame, not a lamp
@@ -378,8 +384,9 @@ Shader "AquariumCiv/View/Stylized"
                 float3 viewDir = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half rim = pow(1 - saturate(dot(n, viewDir)), 3) * _Rim * (0.3 + 0.7 * lit);
                 col += rim * light.color * (albedo + 0.25);
-                col = lerp(col, albedo * _Emission, i.uv.y);
-                col = lerp(col, albedo * half3(1.0, 0.78, 0.45) * _LampBoost, i.uv.z); // warm, so lit windows stay amber after tonemapping
+                col = lerp(col, albedo * _Emission, saturate(i.uv.y));
+                half3 lampAlbedo = i.uv.y < -0.5 ? WindowLitColour : albedo; // #896: a window dark by day lights with the window glow
+                col = lerp(col, lampAlbedo * half3(1.0, 0.78, 0.45) * _LampBoost, i.uv.z); // warm, so lit windows stay amber after tonemapping
                 col = MixFog(col, i.fog.x);
                 return half4(col, i.uv.w);
             }

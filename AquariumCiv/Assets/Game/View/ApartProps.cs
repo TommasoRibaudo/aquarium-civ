@@ -73,9 +73,9 @@ namespace AquariumCiv.View
             mb.Box(new Vector3(0f, wallH, 0f), new Vector3(w + 0.02f, 0.015f, d + 0.02f), Palette.Timber); // the eaves' beam
             mb.Prism(new Vector3(0f, wallH + 0.005f, 0f), 0.25f, 0.015f, 0.17f, 4, Palette.Thatch, Quaternion.Euler(0f, 45f, 0f), topCol: Palette.Straw);
             mb.Box(new Vector3(-0.05f, 0.06f, -d * 0.5f - 0.003f), new Vector3(0.065f, 0.12f, 0.006f), Palette.Timber); // the door
-            if (lived) mb.lamp = Pieces.Phase(seed);
-            mb.Box(new Vector3(0.075f, 0.1f, -d * 0.5f - 0.003f), new Vector3(0.05f, 0.04f, 0.006f), lived ? Palette.WindowLit : Palette.SoilDark); // the window
-            mb.lamp = -1f;
+            var window = new Vector3(0.075f, 0.1f, -d * 0.5f - 0.003f);
+            if (lived) mb.Window(window, new Vector3(0.05f, 0.04f, 0.006f), Pieces.Phase(seed), Palette.ShutterHole); // #896: dark by day, lit at dusk
+            else mb.Box(window, new Vector3(0.05f, 0.04f, 0.006f), Palette.SoilDark); // the window
             return Done(mb, "ApartHut");
         }
 
