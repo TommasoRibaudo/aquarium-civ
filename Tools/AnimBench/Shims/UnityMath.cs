@@ -177,6 +177,22 @@ namespace UnityEngine
 
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
 
+        public static float Dot(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+
+        /// <summary>Unity's Slerp: t clamped to 0..1, the shorter way round, unit length.</summary>
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float d = Dot(a, b);
+            if (d < 0f) { b = new Quaternion(-b.x, -b.y, -b.z, -b.w); d = -d; }
+            float wa, wb;
+            if (d > 0.9995f) { wa = 1f - t; wb = t; }
+            else { float th = MathF.Acos(d), s = MathF.Sin(th); wa = MathF.Sin((1f - t) * th) / s; wb = MathF.Sin(t * th) / s; }
+            var q = new Quaternion(a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb);
+            float n = MathF.Sqrt(Dot(q, q));
+            return new Quaternion(q.x / n, q.y / n, q.z / n, q.w / n);
+        }
+
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
             a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
             a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z,

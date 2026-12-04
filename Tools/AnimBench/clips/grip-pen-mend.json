@@ -1,0 +1,73 @@
+{
+ "name": "grip-pen-mend",
+ "notes": "Owner 2026-12-04: B54.v PenMend's three taps on the new rail, kneeling (CampScenes6.PenMendTapPose: the contact at x 125), from StrikeStand's spot (KneelTapReach, KneelTapSide); the mark is the rail at PenTop x 0.7.",
+ "duration": 2.4,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.08,
+   0.03
+  ],
+  "span": 0.7
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 2.1,
+  "frames": 18,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react",
+  "endBeat"
+ ],
+ "objects": [
+  {
+   "id": "rail",
+   "kind": "mark",
+   "pos": [
+    0.176,
+    0.089,
+    0.071
+   ],
+   "radius": 0.01
+  }
+ ],
+ "dolls": [
+  {
+   "id": "worker",
+   "seed": 517,
+   "role": "worker",
+   "prop": "Hammer",
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "face": [
+    1.0,
+    0.0
+   ],
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 0.3,
+     "style": "Stand"
+    },
+    {
+     "t": 0.3,
+     "dur": 1.8,
+     "style": "Stand",
+     "pose": "PenMendTap",
+     "target": "rail",
+     "label": "PenMendTap"
+    },
+    {
+     "t": 2.1,
+     "dur": 0.3,
+     "style": "Stand"
+    }
+   ]
+  }
+ ]
+}
