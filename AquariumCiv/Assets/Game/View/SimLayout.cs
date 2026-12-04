@@ -248,8 +248,9 @@ namespace AquariumCiv.View
 
         /// <summary>#919: a well drawn without its roof (<see cref="Pieces.Well"/>): a home's lot reaches under where the roof would be. The
         /// first well stands at a fixed spot off the green without claiming cells (Settlement.FirstWellDX), often after the first homes, so a
-        /// home can stand right by it (seed 7: 0.08 u from its middle) and the 0.3 u roof ran into the house's. Lots never move, so the view
-        /// drops the roof; the well keeps its stone ring, water and bucket.</summary>
+        /// home could stand right by it (seed 7: 0.08 u from its middle) and the 0.3 u roof ran into the house's. The placers now keep that
+        /// spot clear (Settlement.OnFirstWellSpot), so a new game never gets here; this is the fallback for an old save whose lot already
+        /// stands there (lots never move): the view drops the roof, the well keeps its stone ring, water and bucket.</summary>
         public const int WellUnroofed = 1;
         /// <summary>#919: the well's roof across (<see cref="Pieces.Well"/>: 0.3 u).</summary>
         public const float WellRoofSpan = 0.3f;

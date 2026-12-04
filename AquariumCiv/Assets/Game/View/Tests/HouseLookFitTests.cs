@@ -69,38 +69,54 @@ namespace AquariumCiv.View.Tests
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 
-        /// <summary>#919: the first well stands at a fixed spot off the green without claiming cells, often after the first homes, so a home
-        /// lot can reach right up to it. Its roof (0.3 u across, 0.37 high) ran into the house's: where a home lot comes under it, the well
-        /// is drawn without its roof. In a grown village every roofed well keeps its roof clear of every home lot.</summary>
+        /// <summary>#919: the first well stands at a fixed spot off the green without claiming cells, often after the first homes, and a home
+        /// lot used to reach right up to it (its roof, 0.3 u across, ran into the house's; on seed 21 the ring stood inside a house). The
+        /// placers now keep that spot clear (Settlement.OnFirstWellSpot, SettleTests.NoLotIsLaidOnTheFirstWellsSpot), so no new game draws a
+        /// well without its roof: <see cref="SimLayout.WellUnroofed"/> is only the fallback for an old save whose lot already stands there
+        /// (lots never move). Thirty seeds, at the end of the village and three years into the town.</summary>
         [Test]
-        public void AWellByAHome_IsDrawnWithoutItsRoof()
+        [Category("Slow")]
+        public void NoNewGameDrawsAWellWithoutItsRoof()
         {
-            int unroofed = 0, wells = 0;
-            foreach (int seed in new[] { 3, 7, 12, 13, 21 })
+            int wells = 0, looks = 0;
+            for (int seed = 1; seed <= 30; seed++)
             {
                 var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 30 };
                 var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-                for (int m = 0; m < 12 * 60; m++) // a whole village: up to the town's moment, not past it
+                long townAt = -1;
+                for (int m = 0; m < 12 * 110; m++)
                 {
                     sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours;
-                    if (sim.State.eraReady) { if (sim.State.era == Era.Camp) sim.AdvanceEra(); else break; }
-                }
-                if (sim.State.era != Era.Village) continue;
-                var L = new BoxLayout();
-                SimLayout.Fill(L, sim);
-                foreach (var p in L.pieces)
-                {
-                    if (p.kind != PieceKind.Well) continue;
-                    wells++;
-                    if (p.variant == SimLayout.WellUnroofed) { unroofed++; continue; }
-                    foreach (var l in sim.Settlement.Lots)
-                        if (!l.retired && Encyclopedia.IsHome(l.kind))
-                            Assert.GreaterOrEqual(SiteMap.RectGap(p.x, p.z, p.yaw, SimLayout.WellRoofSpan, SimLayout.WellRoofSpan, l.x, l.z, l.yaw, l.w, l.d), 0.01f,
-                                $"seed {seed}: a roofed well over home lot {l.id}");
+                    if (sim.State.eraReady)
+                    {
+                        if (sim.State.era == Era.Village) { wells += Check(sim, seed, "village"); looks++; }
+                        sim.AdvanceEra();
+                        if (sim.State.era == Era.Town) townAt = sim.State.month;
+                    }
+                    if (townAt >= 0 && sim.State.month >= townAt + 36) { wells += Check(sim, seed, "town"); looks++; break; }
                 }
             }
-            Debug.Log($"[919] {wells} village wells, {unroofed} drawn without their roof");
-            Assert.Greater(wells, 2, "most seeds grow a village with its well");
+            Debug.Log($"[919] {wells} wells in {looks} looks, every one roofed");
+            Assert.Greater(looks, 30, "most seeds grow a village and a town");
+            Assert.Greater(wells, looks, "the first well and more");
+        }
+
+        static int Check(SimCore sim, int seed, string when)
+        {
+            var L = new BoxLayout();
+            SimLayout.Fill(L, sim);
+            int wells = 0;
+            foreach (var p in L.pieces)
+            {
+                if (p.kind != PieceKind.Well) continue;
+                wells++;
+                Assert.AreNotEqual(SimLayout.WellUnroofed, p.variant, $"seed {seed} {when}: a well at ({p.x:0.00},{p.z:0.00}) drawn without its roof");
+                foreach (var l in sim.Settlement.Lots)
+                    if (!l.retired && Encyclopedia.IsHome(l.kind))
+                        Assert.GreaterOrEqual(SiteMap.RectGap(p.x, p.z, p.yaw, SimLayout.WellRoofSpan, SimLayout.WellRoofSpan, l.x, l.z, l.yaw, l.w, l.d), 0.01f,
+                            $"seed {seed} {when}: the well's roof over home lot {l.id}");
+            }
+            return wells;
         }
 
         /// <summary>#919: the town workshop's house (Pieces.House on 0.48 of a workshop lot, two storeys, about 0.2 u wide) had a roof half as

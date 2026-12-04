@@ -1367,10 +1367,13 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - Engine-only calls in an offline copy of a `Pieces` builder: `Quaternion.Euler(a, 0, 0)` → `new Quaternion(sin(a/2), 0, 0, cos(a/2))`
   (the constructor and `Quaternion * Vector3` are plain C#).
 - A placement probe runs in `Tools/SimTests` (an `[Explicit]` test that grows seeds and prints distances, ~4 s for 30 seeds); a
-  layout-changing fix there is checked with `bash Tools/sim-tests.sh --all`. Reserving the first well's spot in the placers (the real fix,
-  `F:/GameDev-media/686-houses/fix-919/first-well-spot-sim-fix.patch`) moved enough lots to break 5 layout-bound sim tests
-  (DanceClearTests KidsRing town 3 / village 7 / town 7: "two tables"; SquareCentreTests / SquareNetworkTests on seed 7's squares), so
-  #919 shipped the view guard only (`SimLayout.WellUnroofed`: no roof where a home lot reaches under it). Seed 21 still has the well's
-  ring inside a home lot: that needs the placement fix.
+  layout-changing fix there is checked with `bash Tools/sim-tests.sh --all`. The real fix reserves the first well's spot in every placer
+  (`Settlement.OnFirstWellSpot`: homes, square homes, outbuildings, `Placer`; squares may still take it in, they are paving). It moved
+  enough lots to break 5 seed-bound tests. **Before changing a seed-bound test, run the same check over 30 seeds on both commits**:
+  the festival's "two tables" already failed on 4 of 60 village/town boxes at the old commit (the search along 12 rays was too sparse; a
+  grid fallback now finds two on all 60), and the town square's outline step came from a lot corner one angle short (eased in, never
+  out). The planner's square-to-square walk fails on seed 2 at the old commit and seed 7 at the new one (a church square meeting the
+  centre only through a neck a lot pinches): a SquareCentres limit, so the test's seed 7 became 9. `SimLayout.WellUnroofed` stays as
+  the fallback for old saves only (lots never move); `HouseLookFitTests.NoNewGameDrawsAWellWithoutItsRoof` checks 30 new games.
 - For a sim run's failing test names use `TRX=<file> bash Tools/sim-tests.sh ...` and read the `.trx` (the script's own output is
   filtered and shows only the totals).
