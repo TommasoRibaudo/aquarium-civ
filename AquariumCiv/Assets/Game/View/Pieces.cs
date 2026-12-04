@@ -32,13 +32,7 @@ namespace AquariumCiv.View
                             p.seed % 2 == 0 ? Palette.Hide : Palette.Canvas, 0f, p.seed);
                         break;
                     }
-                    {
-                        int storeys = p.storeys > 0 ? p.storeys : town ? 2 : 1;
-                        float hd = Mathf.Min(d * 0.9f, town ? 0.32f : 0.42f), hw = w * 0.92f;
-                        float wallH = storeys > 1 ? 0.2f : town ? 0.27f : 0.3f;
-                        float roofH = Mathf.Clamp(hd * 0.62f, 0.2f, 0.3f);
-                        House(mb, Front(hd), hw, hd, wallH, roofH, Wall(p.seed), RoofColor(p.roof, p.seed, p.era), p.chimney, true, storeys, Phase(p.seed));
-                    }
+                    HomeLook(mb, p); // #894: the lot's house look (set A here; set C: #895), not today's House
                     break;
                 case PieceKind.Fire: if (p.variant == SimLayout.GrassFireVariant) { GrassFire(mb, Vector3.zero, Phase(p.seed)); GrassHeap(mb, GrassHeapAt); } else { Firepit(mb, Vector3.zero, true, Phase(p.seed)); if (camp) LogStack(mb, GrassHeapAt); } break; // sign-off 2026-11-14: the logs it is fed from
                 case PieceKind.Well:
@@ -83,14 +77,7 @@ namespace AquariumCiv.View
                     break;
                 case PieceKind.Tavern:
                     if (camp) { Firepit(mb, Vector3.zero, true, Phase(p.seed)); break; }
-                    House(mb, Front(0.34f), w * 0.9f, 0.34f, town ? 0.2f : 0.28f, 0.26f, Palette.PlasterWarm, town ? Palette.Terracotta : Palette.Thatch, true, true, town ? 2 : 1, Phase(p.seed));
-                    {
-                        var sign = new Vector3(w * 0.5f, 0, -d / 2f + 0.02f);
-                        mb.Box(sign + new Vector3(0, 0.16f, 0), new Vector3(0.02f, 0.32f, 0.02f), Palette.Timber);
-                        mb.Box(sign + new Vector3(-0.05f, 0.27f, 0), new Vector3(0.08f, 0.06f, 0.01f), Palette.Ember);
-                        mb.Box(new Vector3(-w * 0.25f, 0.04f, -d / 2f + 0.01f), new Vector3(0.18f, 0.016f, 0.05f), Palette.WoodLight);
-                        if (town) { Barrel(mb, new Vector3(w * 0.32f, 0, -d / 2f + 0.03f)); Barrel(mb, new Vector3(w * 0.42f, 0, -d / 2f + 0.07f)); }
-                    }
+                    TavernLook(mb, p); // #894: the village's thatched hall with its ale stake, the town's inn with its sign (in the box's lean)
                     break;
                 case PieceKind.Church:
                     if (camp) StandingStones(mb, Vector3.zero);

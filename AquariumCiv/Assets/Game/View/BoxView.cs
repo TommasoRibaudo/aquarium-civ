@@ -816,7 +816,7 @@ namespace AquariumCiv.View
             {
                 var e = Hash.New();
                 e.Add((int)p.kind); e.Add(p.x); e.Add(p.z); e.Add(p.yaw); e.Add(p.w); e.Add(p.d); e.Add((int)p.era); e.Add((int)p.roof);
-                e.Add(p.storeys); e.Add(p.chimney); e.Add(p.seed); e.Add(p.variant); e.Add(p.live);
+                e.Add(p.storeys); e.Add(p.chimney); e.Add(p.seed); e.Add(p.variant); e.Add(p.live); e.Add((int)p.houseSet); e.Add(p.houseLook); // #894
                 if (!p.live) e.Add(p.grow); // #632: a live piece's grow scales its own object (SyncLivePieces), not the chunk
                 float r = PieceRadius(p) + (p.kind == PieceKind.Fire ? 0.6f : 0f);
                 Into(parts[3], p.x - r, p.z - r, p.x + r, p.z + r, e.h);
@@ -1546,7 +1546,7 @@ namespace AquariumCiv.View
                 if (!p.live) continue;
                 var e = Hash.New();
                 e.Add((int)p.kind); e.Add(p.x); e.Add(p.z); e.Add(p.yaw); e.Add(p.w); e.Add(p.d); e.Add((int)p.era); e.Add((int)p.roof);
-                e.Add(p.storeys); e.Add(p.chimney); e.Add(p.variant);
+                e.Add(p.storeys); e.Add(p.chimney); e.Add(p.variant); e.Add((int)p.houseSet); e.Add(p.houseLook); // #894
                 if (!livePieces.TryGetValue(p.seed, out var o) || o.go == null || o.key != e.h)
                 {
                     if (o.go != null) { Kill(o.go.GetComponent<MeshFilter>().sharedMesh); Kill(o.go); }
@@ -1561,7 +1561,7 @@ namespace AquariumCiv.View
                     livePieces[p.seed] = o;
                 }
                 liveGone.Remove(p.seed);
-                float sink = p.kind == PieceKind.Home && p.era != Era.Camp ? 0.04f : 0f;
+                float sink = 0f; // #894: was 0.04 for a village or town home (today's House sat its 0.1 u footing in the ground); the house looks stand on it with a footing below
                 var foot = land.OnGround(p.x, p.z) - Vector3.up * sink;
                 float s = Mathf.Max(0.02f, p.grow);
                 o.go.transform.localScale = Vector3.one * s;
@@ -1579,7 +1579,7 @@ namespace AquariumCiv.View
         {
             // Each piece gets its own builder seeded by its seed, so its look doesn't change when others are added.
             var lb = MeshBuilder.Rent(p.seed * 7919 + (int)p.era * 31 + seed);
-            float sink = p.kind == PieceKind.Home && p.era != Era.Camp ? 0.04f : 0f;
+            float sink = 0f; // #894: was 0.04 for a village or town home (today's House sat its 0.1 u footing in the ground); the house looks stand on it with a footing below
             lb.M = Matrix4x4.TRS(land.OnGround(p.x, p.z) - Vector3.up * sink, Quaternion.Euler(0, p.yaw, 0), Vector3.one * Mathf.Max(0.02f, p.grow));
             Pieces.LiveSails = sailsApart; // #202: this may be a worker thread
             Pieces.Draw(lb, p, LotGround(lb));
