@@ -1328,3 +1328,12 @@ space and numbers, so a builder reads like the Python and the renders stay the r
 - **Check it offline:** a net8 console project can compile `MeshBuilder.cs` + the new file against the real `UnityEngine.CoreModule.dll` (Vector3, Matrix4x4, Color, Mathf run fine outside Unity) with a copy of `Palette.cs` whose `H()` parses the hex itself (`ColorUtility` is an engine call) and its `RoleAccent` cut. Print `TriangleCount` and the bounds per building, write a PLY in Blender space (`x, z, y`, each triangle reversed), and render it in Blender Workbench with `shading.show_backface_culling = True`: an inward face shows as a hole. ~10 s a round, no Editor.
 - **Parts the lift buried:** after the roof lift, several of the script's ridge caps, t2's chimneys and the turf hut's smoke hole sat under the roof and never showed in the approved renders. Look for them before porting (compare a part's top with `z0 + t + h·0.02/(d/2) + h`); leave them out or lift them on purpose.
 - **The designs are bigger than the lots** (a home lot is ~0.41 × 0.46 u; the longhouses are 0.6+ long): fitting evenly made them ~0.6 scale. The port caps the scale (0.85) and shortens the long body instead, down to 75 % of its length, then scales down only if still too wide.
+
+### 2026-12-04 · Shooting a house's front in PlayMode (#894 Editor pass) [verified]
+- The player's camera turns only from yaw -30 to 55 (`BoxCamera.minYaw/maxYaw`), and many homes face away from it, so a "close
+  shot" at the default yaw shows backs. To see a door, set `rig.minYaw/maxYaw` wide, `rig.yaw = DeltaAngle(0, box yaw + piece
+  yaw + 20)` (the camera sits at `target + Euler(pitch, yaw) * back`, and a lot's front is its local -z), shoot, restore.
+  `HouseLookShots.Front` does it.
+- `EcoDebug.SkipToNextSeason()` needs about a second of frames before the next call takes: call it in a loop with a 1 s wait,
+  not every frame (the first call after a load repeated the season).
+- House look cost (Editor, PC): "All homes" rebuild of 6-7 homes ~130-150 ms in the call; one house upgrade 80-180 ms.
