@@ -1,0 +1,5 @@
+profile,checkins_per_day,trips_per_day,send_share,mean_len_h,finds_per_trip,finds_per_day,uniques_per_day,completion_mean,completion_p10,decos_at_peak,early_share,cat_early_share,finds_first2d,finds_last2d,day_cap10,day_cap12
+light,1.846,1.81,0.981,7.98,2.35,4.189,3.878,0.717,0.585,20.125,0.133,0.115,1.603,2.252,6.917,6.988
+regular,3.452,3.339,0.968,5.255,1.635,5.406,4.789,0.885,0.783,25.188,0.068,0.06,1.519,1.221,5.322,5.73
+keen,4.969,4.702,0.946,3.812,1.176,5.482,4.831,0.893,0.804,25.34,0.045,0.041,1.207,0.813,5.287,5.62
+hourly,16.37,11.079,0.677,2.307,0.571,6.31,5.184,0.958,0.891,26.923,0.025,0.024,0.789,0.265,4.59,4.914

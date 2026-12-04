@@ -1,0 +1,75 @@
+== Baseline: 400 boxes per profile; village day 1,5, town day 4, peak day 10; uniques 46, decorations 31
+light    check-ins/d 1,8  trips/d 1,81  len 8,0h  finds/trip 2,35  finds/d 4,19  uniq/d 3,88  completion 72 % (p10 58 %)  decos 20,1  early 13,3 % (cat 11,5 %, met cat 35 %)  finds/trip first2d 1,60 last2d 2,25  cap10 day 6,9 cap12 day 7,0
+regular  check-ins/d 3,5  trips/d 3,34  len 5,3h  finds/trip 1,64  finds/d 5,41  uniq/d 4,79  completion 88 % (p10 78 %)  decos 25,2  early 6,8 % (cat 6,0 %, met cat 20 %)  finds/trip first2d 1,52 last2d 1,22  cap10 day 5,3 cap12 day 5,7
+keen     check-ins/d 5,0  trips/d 4,70  len 3,8h  finds/trip 1,18  finds/d 5,48  uniq/d 4,83  completion 89 % (p10 80 %)  decos 25,3  early 4,5 % (cat 4,1 %, met cat 15 %)  finds/trip first2d 1,21 last2d 0,81  cap10 day 5,3 cap12 day 5,6
+hourly   check-ins/d 16,4  trips/d 11,08  len 2,3h  finds/trip 0,57  finds/d 6,31  uniq/d 5,18  completion 96 % (p10 89 %)  decos 26,9  early 2,5 % (cat 2,4 %, met cat 8 %)  finds/trip first2d 0,79 last2d 0,26  cap10 day 4,6 cap12 day 4,9
+hourly / regular: finds per day ×1,17, uniques per day ×1,08; light / regular finds per day ×0,77
+Room open, median day (light / regular / keen / hourly):
+  Desk        2,0    1,6    1,6    1,5   never(light) 0 %
+  Rug         2,3    1,9    1,8    1,8   never(light) 0 %
+  Sill        3,3    2,6    2,3    2,3   never(light) 0 %
+  Hallway     4,0    3,3    3,3    3,3   never(light) 0 %
+  Bathroom    4,3    4,3    4,3    4,3   never(light) 0 %
+  Kitchen     5,3    5,0    4,9    4,9   never(light) 0 %
+  Sofa        6,3    6,0    5,9    5,9   never(light) 0 %
+  Attic       8,0    6,8    6,8    6,7   never(light) 1 %
+First decoration of each set, median day (light / regular / keen / hourly), never(light):
+  Desk set           2,4    2,0    1,9    1,7   never(light) 1 %
+  Rug set            5,4    2,9    2,8    2,6   never(light) 5 %
+  Sill set           4,3    3,3    2,8    2,5   never(light) 1 %
+  Hallway set        5,3    3,7    3,6    3,5   never(light) 2 %
+  Bathroom set       5,0    4,7    4,7    4,5   never(light) 1 %
+  Kitchen set        6,3    5,3    5,3    5,3   never(light) 1 %
+  Sofa set           7,0    6,6    6,6    6,4   never(light) 3 %
+  Attic set          8,9    7,3    7,3    6,9   never(light) 12 %
+  the stolen doll    3,9    2,6    2,5    1,8   never(light) 0 %
+  the cat's bell     8,4    7,3    7,0    6,8   never(light) 8 %
+== Trip length vs reward (single trips, endless finds, cat at the 'M' level all day)
+  no gear (village)                       2,0 h: finds 0,54  early 9 % (cat 9 %)
+  no gear (village)                       4,5 h: finds 1,14  early 22 % (cat 20 %)
+  no gear (village)                       9,0 h: finds 1,27  early 44 % (cat 34 %)
+  village kit, 5 pts                      2,0 h: finds 0,68  early 6 % (cat 6 %)
+  village kit, 5 pts                      4,5 h: finds 1,44  early 14 % (cat 13 %)
+  village kit, 5 pts                      9,0 h: finds 1,60  early 25 % (cat 21 %)
+  town kit, 9 pts                         2,0 h: finds 0,68  early 4 % (cat 4 %)
+  town kit, 9 pts                         4,5 h: finds 1,47  early 11 % (cat 10 %)
+  town kit, 9 pts                         9,0 h: finds 1,66  early 21 % (cat 17 %)
+  town party of 3, 15 pts                 2,0 h: finds 0,77  early 4 % (cat 4 %)
+  town party of 3, 15 pts                 4,5 h: finds 2,01  early 9 % (cat 9 %)
+  town party of 3, 15 pts                 9,0 h: finds 3,29  early 15 % (cat 15 %)
+  best kit, 13 pts (attic)                2,0 h: finds 0,65  early 4 % (cat 4 %)
+  best kit, 13 pts (attic)                4,5 h: finds 1,46  early 10 % (cat 9 %)
+  best kit, 13 pts (attic)                9,0 h: finds 1,67  early 21 % (cat 15 %)
+== Cadence: finds per day by check-ins per day (133 boxes each, no skipped days)
+  card 2 / 4.5 / 9 h (recommended)    2/day: finds/d 4,52  completion 77 %  trips/d 2,0
+  card 2 / 4.5 / 9 h (recommended)    4/day: finds/d 5,71  completion 92 %  trips/d 3,9
+  card 2 / 4.5 / 9 h (recommended)   16/day: finds/d 6,32  completion 95 %  trips/d 11,0
+  card 4.5 / 9 h                      2/day: finds/d 4,51  completion 77 %  trips/d 2,0
+  card 4.5 / 9 h                      4/day: finds/d 5,81  completion 93 %  trips/d 3,9
+  card 4.5 / 9 h                     16/day: finds/d 6,86  completion 99 %  trips/d 6,2
+  card 1 / 2 / 4 / 8 h                2/day: finds/d 4,63  completion 79 %  trips/d 2,0
+  card 1 / 2 / 4 / 8 h                4/day: finds/d 5,88  completion 94 %  trips/d 4,0
+  card 1 / 2 / 4 / 8 h               16/day: finds/d 5,28  completion 87 %  trips/d 14,0
+  one length, 4 h                     2/day: finds/d 2,96  completion 52 %  trips/d 2,0
+  one length, 4 h                     4/day: finds/d 5,34  completion 89 %  trips/d 4,0
+  one length, 4 h                    16/day: finds/d 6,73  completion 98 %  trips/d 6,8
+== Runaway: diminishing vs linear points
+  keen, diminishing: finds/trip first 2 days 1,22, last 2 days 0,77 (×0,63); completion 89 %; bonus at 6 pts 30 %, at 12 34 %
+  keen, linear:      finds/trip first 2 days 1,22, last 2 days 0,85 (×0,69); completion 92 %; bonus at 6 pts 60 %, at 12 120 %
+== Sensitivity sweeps (200 boxes per run; regular player unless named)
+  baseline: completion regular 88 %, light 71 %; early 6,8 %; hourly/regular 1,19; attic open day 6,8
+  search rolls / hour (0.8)             0.6: compl 77 % light 62 % early 7 % chore 1,20 |      1.0: compl 94 % light 75 % early 6 % chore 1,18
+  base find chance (.50/.42/.36)      -0.08: compl 82 % light 65 % early 7 % chore 1,21 |    +0.08: compl 92 % light 76 % early 7 % chore 1,18
+  bag size (2)                            1: compl 83 % light 59 % early 7 % chore 1,26 |        3: compl 90 % light 75 % early 6 % chore 1,16
+  gear bonus cap (35 %)                20 %: compl 83 % light 66 % early 9 % chore 1,22 |     50 %: compl 91 % light 75 % early 4 % chore 1,16
+  cat meetings (×1)                    ×0.5: compl 89 % light 72 % early 4 % chore 1,16 |       ×2: compl 87 % light 67 % early 11 % chore 1,18
+  heeds the paw mark (70 %)            30 %: compl 88 % light 71 % early 7 % chore 1,18 |    100 %: compl 88 % light 71 % early 6 % chore 1,17
+  health (3)                              2: compl 87 % light 69 % early 9 % chore 1,20 |        4: compl 88 % light 72 % early 6 % chore 1,18
+  fight base (0.60)                    0.45: compl 87 % light 71 % early 7 % chore 1,18 |     0.75: compl 87 % light 71 % early 6 % chore 1,19
+  rest after bruising (6 h)             3 h: compl 88 % light 71 % early 7 % chore 1,20 |     12 h: compl 87 % light 71 % early 7 % chore 1,19
+  town airships (2)                       1: compl 83 % light 67 % early 6 % chore 1,03 |        3: compl 88 % light 71 % early 7 % chore 1,25
+  town party size (3)                     1: compl 78 % light 49 % early 10 % chore 1,32 |        2: compl 85 % light 65 % early 7 % chore 1,23
+  room opening pace (×1)               ×0.5: compl 88 % light 71 % early 6 % chore 1,18 |     ×1.5: compl 89 % light 71 % early 7 % chore 1,16
+  trip card (2/4.5/9 h)             1/2/4/8: compl 89 % light 72 % early 7 % chore 0,98 |    4.5/9: compl 88 % light 71 % early 7 % chore 1,26
+  box length 7 days: compl 69 % light 52 % early 7 % chore 1,31 attic day 5,0
+  box length 14 days: compl 96 % light 91 % early 6 % chore 1,14 attic day 9,5
