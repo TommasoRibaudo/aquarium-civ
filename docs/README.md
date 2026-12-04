@@ -37,6 +37,7 @@ aquarium — you have to look after it (clean up, keep it healthy) or it degrade
 | 28 | [research/28-keeper-interactions.md](research/28-keeper-interactions.md) | More ways the Keeper and the people meet (#54): what exists, ~25 game references, 18 ranked ideas, top 5 (held finger and tap-wave already half built) |
 | 29 | [research/29-relics-audit.md](research/29-relics-audit.md) | Relics audit for P10 (#448): every relic job kept/moved/dropped, the removal checklist with file:line, jobs with no home |
 | 30 | [research/30-house-map.md](research/30-house-map.md) | The house map for P10 (#449): one house for every box, room order and table (finds, bugs, hazards, glimpses), the cat's rules |
+| 31 | [research/31-item-catalogue.md](research/31-item-catalogue.md) | P10 item catalogue (#450): 18 equipment, 31 decorations in room sets, special items (doll, mask, breadcrumb, cat's bell), names per belief stage, carry-over, the scale problem |
 | 32 | [research/32-p10-art-plan.md](research/32-p10-art-plan.md) | P10 art plan (#454): build in code (kits as blockout only), postcards as a rendered 3D set, rooms, bugs and the cat, worn gear slots, decorations by size, airship options |
 | 33 | [research/33-vine-into-overgrowth.md](research/33-vine-into-overgrowth.md) | The vine folds into the forest-edge overgrowth (#685): code audit, the fly-buzz sound finding, the removal plan and checklist |
 
