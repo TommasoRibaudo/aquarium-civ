@@ -3352,6 +3352,8 @@ beat, new roofs for the taverns and shared buildings, sound (none: every beat re
 
 ## B86. People use the house pieces: tavern seats, the ale stake, barrels, the home woodpile, the hurdle, the mead hall porch, the inn gallery (#894, #895 follow-up, 2026-12-04)
 
+**Status:** clips approved by the owner 2026-12-04 (all 8). Next: Editor build, then AnimLab.
+
 **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's ask (2026-12-04: specs for how people use the new house pieces); CLAUDE.md "People use
