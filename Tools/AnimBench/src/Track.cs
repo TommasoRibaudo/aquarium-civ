@@ -194,7 +194,7 @@ namespace AnimBench
                 Series(w, "squash", i => F[i].Pose.squash);
                 SeriesV(w, "armL", i => F[i].Pose.armL);
                 SeriesV(w, "armR", i => F[i].Pose.armR);
-                Series(w, "extend", i => F[i].Pose.extend ? 1f : 0f);
+                Series(w, "extend", i => DollMotion.StrikeGrip(F[i].Pose, F[i].Prop) /* owner 2026-12-04: the grip the tool is turned by, 0 carried .. 1 struck */);
                 Series(w, "hit", i => F[i].Pose.hit);
                 Series(w, "walking", i => F[i].Walking ? 1f : 0f);
                 Series(w, "speed", i => F[i].Speed);

@@ -1,9 +1,11 @@
 {
  "name": "431-pen-build",
  "knownGaps": [
+  "headFirst",
+  "hitNear",
   "react"
  ],
- "notes": "#431 B18.a the duck pen's build (PenScenes.PenBuild, abridged to 4 of its 17 stakes and 4 of its 16 spans, the ones beside the gate): two villagers, each on its own stretch of the ring, drive stakes in a ring 0.4 u across (the grey dots; 3 Hammer strikes each, Chips in game), weave branches between them (both arms x 60<->80, 2 s a span, a Stick for the branch), then the first sets the gate's two stakes and both stand back, hands on hips. Every number [est] until the owner signs off the clip.",
+ "notes": "#431 B18.a the duck pen's build (PenScenes.PenBuild, abridged to 4 of its 17 stakes and 4 of its 16 spans, the ones beside the gate): two villagers, each on its own stretch of the ring, drive stakes in a ring 0.4 u across (the grey dots; 3 Hammer strikes each, Chips in game), weave branches between them (both arms x 60<->80, 2 s a span, a Stick for the branch), then the first sets the gate's two stakes and both stand back, hands on hips. Every number [est] until the owner signs off the clip. Owner 2026-12-04: the stake drives stand a hammer's length off the stake (CampPose.StrikeStand: StakeReach 0.21, StakeSide 20), so the head, not the handle, lands on it. The stakes struck are marked at their tops (0.1 u). Known gap (hitNear, headFirst): a builder's first strike after a long walk lands while they are still turning round to the stake (they arrive facing away; the stake part's first contact is 0.43 s in), so the head swings past it; every later strike is on the stake. Pre-existing staging, hidden before by the reversed grip (the head hugged the body).",
  "duration": 19.19,
  "fps": 30,
  "warmup": 0.5,
@@ -29,6 +31,7 @@
    "kind": "stake",
    "pos": [
     0.055,
+    0.1,
     -0.192
    ],
    "radius": 0.01
@@ -38,6 +41,7 @@
    "kind": "stake",
    "pos": [
     0.119,
+    0.1,
     -0.161
    ],
    "radius": 0.01
@@ -164,6 +168,7 @@
    "kind": "stake",
    "pos": [
     -0.119,
+    0.1,
     -0.161
    ],
    "radius": 0.01
@@ -173,6 +178,7 @@
    "kind": "stake",
    "pos": [
     -0.055,
+    0.1,
     -0.192
    ],
    "radius": 0.01
@@ -182,6 +188,7 @@
    "kind": "stake",
    "pos": [
     -0.055,
+    0.1,
     -0.192
    ],
    "radius": 0.012
@@ -191,6 +198,7 @@
    "kind": "stake",
    "pos": [
     0.055,
+    0.1,
     -0.192
    ],
    "radius": 0.012
@@ -209,20 +217,27 @@
       -0.45
      ],
      "to": [
-      0.065,
-      -0.226
+      0.1143,
+      -0.3935
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      0.1773,
+      0.6045
+     ]
     },
     {
      "t": 2.34,
      "dur": 1.5,
      "pos": [
-      0.065,
-      -0.226
+      0.1143,
+      -0.3935
      ],
-     "face": "stake0",
+     "face": [
+      0.1773,
+      0.6045
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -233,24 +248,31 @@
      "t": 3.84,
      "dur": 0.58,
      "from": [
-      0.065,
-      -0.226
+      0.1143,
+      -0.3935
      ],
      "to": [
-      0.14,
-      -0.189
+      0.245,
+      -0.329
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      -0.0452,
+      0.628
+     ]
     },
     {
      "t": 4.42,
      "dur": 1.5,
      "pos": [
-      0.14,
-      -0.189
+      0.245,
+      -0.329
      ],
-     "face": "stake1",
+     "face": [
+      -0.0452,
+      0.628
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -261,8 +283,8 @@
      "t": 6.41,
      "dur": 0.39,
      "from": [
-      0.14,
-      -0.189
+      0.245,
+      -0.329
      ],
      "to": [
       0.104,
@@ -325,20 +347,27 @@
       -0.161
      ],
      "to": [
-      -0.061,
-      -0.212
+      -0.1153,
+      -0.3931
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      0.4823,
+      0.4087
+     ]
     },
     {
      "t": 13.04,
      "dur": 1.5,
      "pos": [
-      -0.061,
-      -0.212
+      -0.1153,
+      -0.3931
      ],
-     "face": "gateL",
+     "face": [
+      0.4823,
+      0.4087
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -349,24 +378,31 @@
      "t": 14.54,
      "dur": 0.75,
      "from": [
-      -0.061,
-      -0.212
+      -0.1153,
+      -0.3931
      ],
      "to": [
-      0.061,
-      -0.212
+      0.1153,
+      -0.3931
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      0.1729,
+      0.6052
+     ]
     },
     {
      "t": 15.29,
      "dur": 1.5,
      "pos": [
-      0.061,
-      -0.212
+      0.1153,
+      -0.3931
      ],
-     "face": "gateR",
+     "face": [
+      0.1729,
+      0.6052
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -377,8 +413,8 @@
      "t": 16.79,
      "dur": 0.5,
      "from": [
-      0.061,
-      -0.212
+      0.1153,
+      -0.3931
      ],
      "to": [
       0.079,
@@ -415,20 +451,27 @@
       -0.4
      ],
      "to": [
-      -0.14,
-      -0.189
+      -0.245,
+      -0.329
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      0.5924,
+      0.2175
+     ]
     },
     {
      "t": 2.83,
      "dur": 1.5,
      "pos": [
-      -0.14,
-      -0.189
+      -0.245,
+      -0.329
      ],
-     "face": "stake15",
+     "face": [
+      0.5924,
+      0.2175
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -439,24 +482,31 @@
      "t": 4.33,
      "dur": 0.58,
      "from": [
-      -0.14,
-      -0.189
+      -0.245,
+      -0.329
      ],
      "to": [
-      -0.065,
-      -0.226
+      -0.1143,
+      -0.3935
      ],
      "style": "Stand",
-     "prop": "Hammer"
+     "prop": "Hammer",
+     "face": [
+      0.479,
+      0.4115
+     ]
     },
     {
      "t": 4.91,
      "dur": 1.5,
      "pos": [
-      -0.065,
-      -0.226
+      -0.1143,
+      -0.3935
      ],
-     "face": "stake16",
+     "face": [
+      0.479,
+      0.4115
+     ],
      "style": "Stand",
      "pose": "StakeDrive",
      "prop": "Hammer",
@@ -467,8 +517,8 @@
      "t": 6.41,
      "dur": 0.77,
      "from": [
-      -0.065,
-      -0.226
+      -0.1143,
+      -0.3935
      ],
      "to": [
       -0.171,

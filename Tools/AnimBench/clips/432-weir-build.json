@@ -1,9 +1,11 @@
 {
   "name": "432-weir-build",
   "knownGaps": [
+    "headFirst",
+    "hitNear",
     "react"
   ],
-  "notes": "#432 B19 the weir\u0027s build (WeirScenes.WeirBuild, the game\u0027s own timeline): two villagers take the stakes from the bundle on the bank, wade into the canal\u0027s mouth (the pond behind, the canal toward the camera) and drive the stakes along the fence\u0027s two arms (2 Hammer strikes each; a Ring on the water answers each), weave the wattle, and the first sets the basket trap in the gap at the V\u0027s point. Both wade out and stand back on the bank. Every number [est] until the owner signs off the clip.",
+  "notes": "#432 B19 the weir's build (WeirScenes.WeirBuild, the game's own timeline): two villagers take the stakes from the bundle on the bank, wade into the canal's mouth (the pond behind, the canal toward the camera) and drive the stakes along the fence's two arms (2 Hammer strikes each; a Ring on the water answers each), weave the wattle, and the first sets the basket trap in the gap at the V's point. Both wade out and stand back on the bank. Every number [est] until the owner signs off the clip. Owner 2026-12-04: the stake drives stand a hammer's length off the stake (CampPose.StrikeStand: StakeReach 0.21, StakeSide 20), so the head, not the handle, lands on it. The stakes struck are marked at their tops (0.06 u). Known gap (hitNear, headFirst): a builder's first strike after a long walk lands while they are still turning round to the stake (they arrive facing away; the stake part's first contact is 0.43 s in), so the head swings past it; every later strike is on the stake. Pre-existing staging, hidden before by the reversed grip (the head hugged the body).",
   "duration": 24.289,
   "fps": 30,
   "warmup": 0.5,
@@ -133,6 +135,7 @@
       "kind": "stake",
       "pos": [
         -0.1,
+        0.06,
         0
       ],
       "radius": 0.008,
@@ -143,6 +146,7 @@
       "kind": "stake",
       "pos": [
         -0.082,
+        0.06,
         -0.009
       ],
       "radius": 0.008,
@@ -153,6 +157,7 @@
       "kind": "stake",
       "pos": [
         -0.063,
+        0.06,
         -0.018
       ],
       "radius": 0.008,
@@ -163,6 +168,7 @@
       "kind": "stake",
       "pos": [
         -0.045,
+        0.06,
         -0.026
       ],
       "radius": 0.008,
@@ -173,6 +179,7 @@
       "kind": "stake",
       "pos": [
         -0.026,
+        0.06,
         -0.035
       ],
       "radius": 0.008,
@@ -183,6 +190,7 @@
       "kind": "stake",
       "pos": [
         0.1,
+        0.06,
         0
       ],
       "radius": 0.008,
@@ -193,6 +201,7 @@
       "kind": "stake",
       "pos": [
         0.082,
+        0.06,
         -0.009
       ],
       "radius": 0.008,
@@ -203,6 +212,7 @@
       "kind": "stake",
       "pos": [
         0.063,
+        0.06,
         -0.018
       ],
       "radius": 0.008,
@@ -213,6 +223,7 @@
       "kind": "stake",
       "pos": [
         0.045,
+        0.06,
         -0.026
       ],
       "radius": 0.008,
@@ -223,6 +234,7 @@
       "kind": "stake",
       "pos": [
         0.026,
+        0.06,
         -0.035
       ],
       "radius": 0.008,
@@ -296,11 +308,11 @@
           ],
           "to": [
             -0.1,
-            -0.035
+            -0.21
           ],
           "face": [
-            -0.1,
-            0
+            0.242,
+            0.7297
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -311,11 +323,11 @@
           "t": 4.604,
           "pos": [
             -0.1,
-            -0.035
+            -0.21
           ],
           "face": [
-            -0.1,
-            0
+            0.242,
+            0.7297
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -327,15 +339,15 @@
           "t": 5.604,
           "from": [
             -0.1,
-            -0.035
+            -0.21
           ],
           "to": [
             -0.082,
-            -0.044
+            -0.219
           ],
           "face": [
-            -0.082,
-            -0.009
+            0.26,
+            0.7207
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -346,11 +358,11 @@
           "t": 6.031,
           "pos": [
             -0.082,
-            -0.044
+            -0.219
           ],
           "face": [
-            -0.082,
-            -0.009
+            0.26,
+            0.7207
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -362,15 +374,15 @@
           "t": 7.031,
           "from": [
             -0.082,
-            -0.044
+            -0.219
           ],
           "to": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "face": [
-            -0.063,
-            -0.018
+            0.279,
+            0.7117
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -381,11 +393,11 @@
           "t": 7.459,
           "pos": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "face": [
-            -0.063,
-            -0.018
+            0.279,
+            0.7117
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -397,15 +409,15 @@
           "t": 8.459,
           "from": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "to": [
             -0.045,
-            -0.061
+            -0.236
           ],
           "face": [
-            -0.045,
-            -0.026
+            0.297,
+            0.7037
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -416,11 +428,11 @@
           "t": 8.886,
           "pos": [
             -0.045,
-            -0.061
+            -0.236
           ],
           "face": [
-            -0.045,
-            -0.026
+            0.297,
+            0.7037
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -432,15 +444,15 @@
           "t": 9.886,
           "from": [
             -0.045,
-            -0.061
+            -0.236
           ],
           "to": [
             -0.026,
-            -0.07
+            -0.245
           ],
           "face": [
-            -0.026,
-            -0.035
+            0.316,
+            0.6947
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -451,11 +463,11 @@
           "t": 10.314,
           "pos": [
             -0.026,
-            -0.07
+            -0.245
           ],
           "face": [
-            -0.026,
-            -0.035
+            0.316,
+            0.6947
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -467,11 +479,11 @@
           "t": 11.314,
           "from": [
             -0.026,
-            -0.07
+            -0.245
           ],
           "to": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "face": [
             -0.063,
@@ -486,7 +498,7 @@
           "t": 11.968,
           "pos": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "face": [
             -0.063,
@@ -501,7 +513,7 @@
           "t": 14.368,
           "from": [
             -0.063,
-            -0.053
+            -0.228
           ],
           "to": [
             0.06,
@@ -684,11 +696,11 @@
           ],
           "to": [
             0.1,
-            -0.035
+            -0.21
           ],
           "face": [
-            0.1,
-            0
+            0.442,
+            0.7297
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -699,11 +711,11 @@
           "t": 3.207,
           "pos": [
             0.1,
-            -0.035
+            -0.21
           ],
           "face": [
-            0.1,
-            0
+            0.442,
+            0.7297
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -715,15 +727,15 @@
           "t": 4.207,
           "from": [
             0.1,
-            -0.035
+            -0.21
           ],
           "to": [
             0.082,
-            -0.044
+            -0.219
           ],
           "face": [
-            0.082,
-            -0.009
+            0.424,
+            0.7207
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -734,11 +746,11 @@
           "t": 4.634,
           "pos": [
             0.082,
-            -0.044
+            -0.219
           ],
           "face": [
-            0.082,
-            -0.009
+            0.424,
+            0.7207
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -750,15 +762,15 @@
           "t": 5.634,
           "from": [
             0.082,
-            -0.044
+            -0.219
           ],
           "to": [
             0.063,
-            -0.053
+            -0.228
           ],
           "face": [
-            0.063,
-            -0.018
+            0.405,
+            0.7117
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -769,11 +781,11 @@
           "t": 6.061,
           "pos": [
             0.063,
-            -0.053
+            -0.228
           ],
           "face": [
-            0.063,
-            -0.018
+            0.405,
+            0.7117
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -785,15 +797,15 @@
           "t": 7.061,
           "from": [
             0.063,
-            -0.053
+            -0.228
           ],
           "to": [
             0.045,
-            -0.061
+            -0.236
           ],
           "face": [
-            0.045,
-            -0.026
+            0.387,
+            0.7037
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -804,11 +816,11 @@
           "t": 7.489,
           "pos": [
             0.045,
-            -0.061
+            -0.236
           ],
           "face": [
-            0.045,
-            -0.026
+            0.387,
+            0.7037
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -820,15 +832,15 @@
           "t": 8.489,
           "from": [
             0.045,
-            -0.061
+            -0.236
           ],
           "to": [
             0.026,
-            -0.07
+            -0.245
           ],
           "face": [
-            0.026,
-            -0.035
+            0.368,
+            0.6947
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -839,11 +851,11 @@
           "t": 8.916,
           "pos": [
             0.026,
-            -0.07
+            -0.245
           ],
           "face": [
-            0.026,
-            -0.035
+            0.368,
+            0.6947
           ],
           "style": "Stand",
           "prop": "Hammer",
@@ -855,7 +867,7 @@
           "t": 9.916,
           "pos": [
             0.026,
-            -0.07
+            -0.245
           ],
           "face": [
             0,
@@ -870,11 +882,11 @@
           "t": 11.314,
           "from": [
             0.026,
-            -0.07
+            -0.245
           ],
           "to": [
             0.063,
-            -0.053
+            -0.228
           ],
           "face": [
             0.063,
@@ -889,7 +901,7 @@
           "t": 11.968,
           "pos": [
             0.063,
-            -0.053
+            -0.228
           ],
           "face": [
             0.063,
@@ -904,7 +916,7 @@
           "t": 14.368,
           "from": [
             0.063,
-            -0.053
+            -0.228
           ],
           "to": [
             0.06,

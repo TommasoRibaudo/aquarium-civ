@@ -194,6 +194,31 @@ namespace AquariumCiv.View
 
         public static Quaternion ToolGrip(PropKind kind) => Quaternion.Euler(StrikeTip(kind), 0f, 0f) * Quaternion.Euler(180f, 0f, 0f);
 
+        /// <summary>Owner 2026-12-04 ("the guy hitting with the handle while keeping the hammer top close to himself"): a tool that strikes with
+        /// its head (hammer, axe, hoe). In the carried grip it stands upright in the fist, so with the arm swung forward it turns head-back.</summary>
+        public static bool Strikes(PropKind kind) => kind is PropKind.Hammer or PropKind.Axe or PropKind.Hoe;
+
+        /// <summary>Owner 2026-12-04: the arm angles (x, degrees forward) over which a striking tool turns from the carried grip to
+        /// <see cref="ToolGrip"/>. Walking and standing with it carried keep the arm at or behind <see cref="HoldArm"/> (x about -35 ± 12).</summary>
+        public const float StrikeArmFrom = 25f, StrikeArmTo = 55f;
+
+        /// <summary>Owner 2026-12-04, every beat: how far the hand tool is turned from the carried grip (0) to <see cref="ToolGrip"/> (1).
+        /// 1 on a move that swings it (<see cref="DollPose.extend"/>); for a striking tool (<see cref="Strikes"/>) also on a hit and as the
+        /// right arm swings forward or up (<see cref="StrikeArmFrom"/> to <see cref="StrikeArmTo"/>, eased), so a scene's own pose that taps
+        /// with a hammer strikes head first without setting the flag. PegDollView.ApplyArms and AnimBench's Bench both turn the tool by it.</summary>
+        public static float StrikeGrip(in DollPose p, PropKind kind)
+        {
+            if (p.extend) return 1f;
+            if (!Strikes(kind)) return 0f;
+            if (p.hit > 0f) return 1f;
+            return Smooth(0f, 1f, (p.armR.x - StrikeArmFrom) / (StrikeArmTo - StrikeArmFrom));
+        }
+
+        /// <summary>The hand tool's rotation in the arm's frame for a <see cref="StrikeGrip"/> of <paramref name="k"/>: <paramref name="rest"/>
+        /// (the carried grip) turned toward <see cref="ToolGrip"/>, the wrist rolling the head over the top as the arm comes up.</summary>
+        public static Quaternion GripRotation(Quaternion rest, PropKind kind, float k) =>
+            k <= 0f ? rest : k >= 1f ? ToolGrip(kind) : Quaternion.Slerp(rest, ToolGrip(kind), k);
+
         /// <summary>#401: degrees a striking tool's handle leans forward of the arm while it is swung (the fist turns the tool out).
         /// The hoe most: a long handle held near its end, the blade meeting the row ahead.</summary>
         public static float StrikeTip(PropKind kind) => kind switch
