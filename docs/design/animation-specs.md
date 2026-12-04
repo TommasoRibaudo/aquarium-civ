@@ -3099,3 +3099,250 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
   morning at the plaza (set out, browse, buy, carry home), the kids at the fruit stall (both endings).
 - people-and-things.md: a **Market plaza** row (W set out, mind the stall, haggle, pack up · L browse, buy, carry home, show the
   shopping, kids loiter, beg a fruit, tag round the stalls).
+
+---
+
+## B85. House upgrades: the material pile, the roofing beat, the first new roof of each era (#897, 2026-12-04)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: decisions.md 2026-12-04 ("The upgrade is watched: materials pile by the door first, then a short
+roofing beat ...; the first upgrade of each era is a staged moment"; and "catch-ups (tent → hut) are ordinary beats with no card; each
+era's staged first is the first house to get the era's second look"), research 24 §4.5 (A for every upgrade, C for the first of each
+era), #853 (rare first), research 16 §4 (moments wait for the Keeper). The looks themselves are #894 (set A) and #895 (set C), drawn
+from `F:/GameDev-media/686-houses/houses.py`.
+
+### The one thing, in a sentence
+When a house's turn comes, a pile of its new roof stands by its door; then one person hands the material up a ladder, another puts
+the new roof on in three strips from the eave up, a brush pass gives the walls their new colour, and the household comes out to look.
+The first new roof of each era is done by the neighbours, passing the bundles hand to hand.
+
+### B85.0 The sim it reads (merged in #893, `Sim/Settle/Settlement.HouseLooks.cs`; rules, not a beat)
+| | |
+|---|---|
+| **Who is next** | `Settlement.LookPending` (a `Lot`, or null): one home at a time, the one nearest the green. `LookPendingSince` is the month it became pending. `NextLookOf(lot, out era, out look)` says what it becomes; `IsCatchUp(lot)` says it is behind the box's era (its next look is the era's **first** look: tent → hut, hut → town house); `LookPendingIsEraFirst` says it will be the **first second look of the era** (the staged first; never a catch-up) |
+| **When the view finishes it** | the beat's done beat calls `CompletePendingLook()`: the lot takes its look, and the era's first writes its chronicle line (`SimCore.HouseLookLine`). Until then the house is drawn in its **old** look with the beat's strips and wall panels laid over it as view overlays, so the swap at the end has no pop |
+| **When nobody watched** | the month step completes it off-camera: a catch-up after **2 game months** (`CatchUpPendingMaxMonths`; about **10 real minutes**, one game year being one real hour), a second look after **9 game months** (`PendingMaxMonths`; about **45 real minutes**). Catch-ups come one every 3 game months (15 real minutes) after an era change, centre first; second looks at most one a game year (one an hour) |
+| **Which beat** | by the step the lot takes (table B85.1): a second look in the village or town → **R.a**; a camp tent's second look → **R.c**; a catch-up camp → village → **R.b**; a catch-up village → town → **R.d**. If `LookPendingIsEraFirst`: the staged first, **S.a** (village, town) or **S.b** (camp) |
+| **When it may play** | daylight (view hours 8 to 16), no rain or snow, not during a meal, sleep, a held moment, a ritual or a choice (D, "The work still gets done"), and **only while the house is on screen** with its door side toward the camera (the HomeMend rule, `dot(front, toCam) ≥ −0.2`). The ordinary beats never move the camera: they are life, seen if the Keeper is looking there. The staged firsts are held moments and take the camera (B85.3) |
+| **Who** | the household's grown-ups first (`settle.homes` head and partner); else the nearest free grown-ups (`VGrown`, as HomeMend). Needs two (R.c needs one). If they are not free, it waits for the next free block; the sim's own wait is the backstop |
+
+### B85.1 The material pile (by the door while the house is pending)
+**Where:** on the ground beside the door, on the side the ladder will go (the camera-facing long side), 0.06 u off the wall and 0.08 u
+to the side of the door frame, never across the door or on a path cell (the `Life/RackSites.cs` rule). If that spot is a path, the
+other side of the door. **Size:** about 0.1 × 0.08 u, 0.05–0.07 u high (25–30 px on the phone), built in code from flat-colour boxes
+and prisms. The ladder lies along its top from the start (it is the ladder of the beat).
+
+**How it appears:** it is state, not an event, so it shows the same whether the player watched or not (offline-safe; research 24 §4.5).
+The view draws it whenever `LookPending` is the lot, sized by how long it has waited: **two items** at first, **a third** once a third
+of the wait has passed, **full** (four items) at two thirds. The middle step is where a neighbour brings a bundle if anyone is watching
+(B85.6 L.b); unwatched, the item just stands there. If the lot becomes pending while on screen, the first two items `Pop` on one after
+the other (0.3 s apart), no carry (a carry per house would be too much for a thing that comes every 15 minutes in a catch-up wave).
+It shrinks by one item per roof strip during the beat and is gone at `CompletePendingLook`. View only: nothing saved beyond `LookPending`.
+
+| Step (era · set) | Kind | Pile | Strip colours (old → new) | Wall pass | Ladder |
+|---|---|---|---|---|---|
+| Camp, tent a → b (A and C) | second look; the camp's first is S.b | a pot of ochre (R `Pot`, tinted), a rolled pelt (R `Pelt`), a short hurdle (N, 0.1 × 0.06 u) | no roof (the band) | R.c's band round the tent, ochre | none |
+| Camp → village, A (tent → wattle hut) | catch-up, R.b | woven hurdle panels (N, 2 leaning) + straw bundles (R `Bundle`, `ThatchOld`) | none → old thatch | daub slapped on, ochre-brown | short 0.18 (2 rungs) |
+| Camp → village, C (tent → turf hut) | catch-up, R.b | turf squares stacked (R+ `Block`, green top, loam sides) + 2 poles (R `Pole`) | none → turf (`GrassB`) | turf laid in three courses | short (1 rung) |
+| Village a → b, A (wattle hut → timber frame) | second look; S.a if the era's first | **straw bundles**, fresh gold (`Thatch`), tied with a dark band | `ThatchOld` → `Thatch` | limewash brush, daub → pale plaster | the B54.p ladder drawn to the eave (0.3 u, 4 rungs) |
+| Village a → b, C (turf hut → plank longhouse) | second look; S.a if the era's first | **shingles in tied stacks** (R+ `Block`, thin, `Shingle`) + 2 planks | turf → `Shingle` | tar brush, turf-brown → `Tar` planks | the same (0.24 u, 3 rungs) |
+| Village → town, A (hut or frame → jettied house) | catch-up, R.d | **tiles in stacks** (`Terracotta`) + 2 squared timbers (R `Log`) | thatch → `Terracotta` | limewash | **tall** 0.52 u (N, 7 rungs) |
+| Village → town, C (→ red board house) | catch-up, R.d | **tiles in stacks** + a pot of red (`FaluRed`) | turf or shingle → `Terracotta` | red paint, white trims | tall |
+| Town a → b, A (jettied → stone and slate) | second look; S.a if the era's first | **slates in stacks** (`Slate`) + 2 dressed stones (R+ `Block`, `RockLight`) | `Terracotta` → `Slate` | the ground floor tapped into stone (`Hammer`, grey `Chips`), three panels | tall |
+| Town a → b, C (red boards → ochre boards on stone) | second look; S.a if the era's first | **slates in stacks** + a pot of ochre | `Terracotta` → `Slate` | ochre brush on the upper floor | tall |
+
+Value contrast old → new is what reads on the phone: dark old thatch to fresh gold, green turf to grey shingle, orange tile to grey
+slate, brown daub to pale limewash. Each pair is checked on the AnimLab shot at 750 × 1334.
+
+### B85.2 The ordinary beats (life; no camera move, no caption, no card)
+
+#### R.a The roofing beat (a second look in the village or town; also the base of R.b and R.d) · ~33 s
+Cast: the **roofer** (the household head, else the first free grown-up) and the **hander** (the second). Where: the camera-facing
+long side; the ladder at the eave 0.12 u to the side of the door, the pile at its foot.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 The ladder | 0–3.5 s (town 0–5 s) | the hander walks to the pile, lifts the ladder off it (`FiddleHandsPose` 0.7 s, lean 20) and swings it up against the eave (the ladder rotates 70° → 0° over 0.5 s, `Back` 0.3 s, a `Dust` at its foot). The roofer climbs, 0.25 s a rung (`VillageGeo.RungUp` per rung, HomeMend's climb with both arms x 120), and at the top steps sideways onto the slope (0.4 s, a small `Bounce`) | R HomeMend's set-up and climb; R+ the B54.p ladder drawn at the eave's height + 0.04 (village 0.16–0.34 u) |
+| 2 Strip 1, the eave | 3.5–9.5 s | **hander:** at the pile, lean 30 and lift an item (0.8 s, it `Pop`s from the pile to the shoulder, `PropSlot.Shoulder`), climb two rungs (0.7 s), **hand it up** (arms x 160, 0.4 s → the item jumps to the roofer's hands, `Pop`; B7.b's hand-off, upward). **roofer** (N `RoofStand`, below): takes it (arms x 150 → 60, 0.4 s), lays it (lean +20, arms push out 0.04 u, 0.5 s, `Jolt`), **three taps** (`Hammer`, arm x 110 → 145, 0.6 s each, `Chips` in the new material's colour) → `hit` on the third: **the strip swaps**: the old band goes in a puff of `Chips` in the old colour and the new band `Pop`s (scale 0.9 → 1.06 → 1, `Back` 0.35 s). The hander climbs down during the taps | R HomeMend's taps, B7.b, `Bundle`, `Pop`, `Chips`. N `RoofStand`, the hand-up, the strip swap |
+| 3 Strip 2, the middle | 9.5–15.5 s | the roofer shuffles up the slope to the next band (two small steps, 0.5 s, up by a third of the slope's rise); the same hand-up, lay, taps, swap | as 2 |
+| 4 Strip 3, the ridge | 15.5–21.5 s | the same; the ridge roll or ridge tiles come with the third strip. The roofer never stands on the ridge: the last band is worked from just under it, arms up (x 150) | as 2 |
+| 5 Down | 21.5–24 s | the roofer shuffles down to the eave and climbs down (0.2 s a rung); **the ladder stays leaning** (taken away at dusk, unseen: the same as the offline trace) | R the climb, reversed |
+| 6 The walls | 24–29 s | the hander takes the bucket (R `Bucket`) and the brush (R+ `Broom` at 0.6 length: a limewash brush) from the pile, dips (arm x 40, 0.4 s, `Droplets`), and brushes the camera-facing wall in **three vertical panels**, left to right: up and down twice per panel (arm x 90 → 150 → 90, 1.2 s), a side step of 0.06 u between panels; each panel's colour wipes top to bottom behind the brush (0.6 s, two `Droplets` in the new colour). The far walls change with the third panel. Town A (stone): the roofer taps the ground floor instead (three panels, `Hammer` 2 taps each, grey `Chips`, the stones `Pop` in) while the hander brushes the upper floor. Otherwise the roofer stands back 0.15 u and watches (`HipsPose`) | R `Bucket`, `Droplets`, `HipsPose`, `Hammer`, `Chips`. N the brush loop, the panel wipe |
+| 7 Done | 29–33 s | **`CompletePendingLook()`**: the rest of the new look comes in at once under a low `Dust` puff at the base (0.4 s): footing, frame posts, chimney, windows, door, yard bits (bench, barrel). The household members at home (up to 3, kids too) come out of the door one by one (0.5 s apart), step 0.15 u out, **look up** at the roof (`LookUp` 1.2 s); one nods (`NodPose`) at the roofer, who nods back. All go back to their day | R `LookUp`, `NodPose`, the door walk |
+
+**N `RoofStand`** (the one new pose; AnimBench first): feet at the roof's height under the doll (`offset.y` = the roof surface there,
+from the look's eave and ridge heights: village 0.2–0.45 u, town 0.48–0.7 u); lean **+12 into the slope**, squash 0.9 (bent knees read
+as a crouch), the near arm down on the roof (x 40) when not working, the body square to the slope's fall line. It stands on the
+camera-facing slope, 0.08 u in from the gable on the ladder's side, so the roofer is never hidden behind the ridge. **New look work
+(with #894/#895):** `Pieces` draws each roof in **three height bands** (eave, middle, ridge), so the view can show the old roof above the
+line and the new one below it (the strips are the new roof's own bands, not a separate mesh); the walls likewise in three vertical
+panels for the wipe. Both roof slopes swap together (the far one is not seen).
+
+**How it reads on a phone:** a doll up a ladder handing something up, a doll crouched on the roof tapping, and the roof's colour
+climbing in three steps from the eave. The colour steps are the read (each band 40–60 px wide); the taps and the hand-up are the motion.
+Then the wall turns pale behind a brush.
+
+#### R.b Tent to hut (catch-up camp → village) · ~31 s
+The same pair. The tent has no roof to swap, so the hut goes up where it stood.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 Tent down | 0–5 s | one pulls two pegs (crouch, squash 0.8, arm x 40 tug, `Jolt`, 0.6 s each); the hide slumps (the tent squashes to 0.15 of its height over 0.8 s, `Dust`); both crouch and roll it (arms x 50, 1 s), carry it to the pile and drop it (`Squash`): it is a rolled `Pelt` now | R+ the tent's raise (B40) reversed; R `Pelt`. N the slump |
+| 2 Walls | 5–15 s | **A:** each carries a woven hurdle panel from the pile and stands it on the hut's line (lean 20, `Pop`), three panels round the camera side (the back walls come with the third); then both slap daub on (arm x 60 → 30, three slaps each, brown `Mud` flecks; the wall turns from wattle to daub in two halves). **C:** each carries a turf square and lays it (lean 30, `Squash`): the wall rises a third per course, three courses, `Grass` bits | R `Squash`, `Mud`, `Grass`. N the hurdle panel, the course rise |
+| 3 The roof | 15–27 s | R.a's strips 1–3, 4 s each (the short ladder has one or two rungs, so the hand-up is quick); A: old-thatch bundles, C: turf squares (green `Grass` bits as the chips) | R R.a |
+| 4 In | 27–31 s | **`CompletePendingLook()`** (the hut's door, smoke hole and woodpile come in under the `Dust` puff); the household's kids run in first through the new door (`Run`, gone), the grown-ups follow; the last turns at the door and looks at where the tent stood (`Look` 1 s) | R `Run`, `Look` |
+
+No brush pass here (the daub and the turf are the walls).
+
+#### R.c The painted band (a camp tent's second look) · ~14 s
+One grown-up of the household. Dips the brush in the ochre pot (arm x 40, 0.4 s), walks round the camera side of the tent painting the
+band in **three arcs** (arm x 90, a sideways sweep z ±40, 1.2 s each, a side step round the tent between them; each arc appears behind
+the brush with ochre `Droplets`), hangs the rolled pelt over the door (arms x 150, `Pop`), stands the hurdle on the weather side (lift,
+`Squash`, `Pop`), steps back and nods. `CompletePendingLook()` at the nod. A kid of the household, if near, dips a finger and adds a
+dot to the band (arm x 70, 0.6 s, a dot `Pop`s; it stays, a view-only mark on that tent) [est]. Reuse: R+ R.a's brush loop, `NodPose`.
+Note: the camp's second look needs the era to be 8 game years old (`EraYearsBeforeSecondLook`), so many boxes never see it.
+
+#### R.d Up a storey (catch-up village → town) · ~44 s
+The hut or longhouse becomes a two-storey town house, so the roof cannot just be swapped. The same pair, the **tall ladder** (N, 0.52 u).
+
+| # | Time | Beats |
+|---|---|---|
+| 1 The ladder | 0–5 s | as R.a 1, the tall ladder (7 rungs) |
+| 2 Old roof off | 5–10 s | the roofer pulls the old roof off **ridge to eave** in three bands (1.5 s each: arms x 150 → 60, a pull; the band goes in a puff of the old colour, an old bundle `Arc`s down onto the pile) |
+| 3 The upper storey | 10–18 s | the hander hands up two squared timbers (R.a's hand-up with a `Log`); for each the roofer, standing on the top rungs, sets it (arms x 120, `Jolt`) and taps three times: first the corner posts `Pop` up, then the upper walls (plain wood) |
+| 4 New roof | 18–36 s | R.a 2–4 at the new height (tiles) |
+| 5 Walls, done | 36–44 s | R.a 6 (limewash for A; red with white trims for C), then R.a 7 |
+
+Open question 2 asks whether this variant is worth its length.
+
+### B85.3 The staged first: the first new roof of each era (rare first, #853)
+`LookPendingIsEraFirst`: the first home of the era to take its **second** look (the first new roof; it stands by the green, since the
+nearest home goes first). Once per era per box, so at most three times in a box's life (camp, village, town). **A held moment**, staged
+by CampLife as a `CampScene` like B81 and B82: the director plays it ahead of common moments (#853: a first beats a wedding), and it
+takes the #783 lean (`HeldMomentLean.BeginScene`) toward the house's camera side, so the line, the ladder and the door all show. If the
+Keeper is away it waits like any held moment, up to the sim's 9-month wait (open question 4); on return it is the **welcome moment**.
+
+#### S.a The first new roof (village and town) · ~52 s
+Cast: the **roofer** and the **hander**, two neighbours, the best-fit free grown-ups (a woodcutter or builder first) [est]; up to **6
+neighbours** in the line; up to **3 kids** with small bundles; **the eldest** free grown-up beside the line; **the household**, who do
+not work: if at home they are inside, if out at work they walk home for the end (open question 1). Where: the first's pile is
+**bigger** (6–8 items) and stands 0.6–0.8 u out from the door toward the green, on open ground, so the line has room; the ladder as R.a.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 Gather | 0–7 s | the neighbours come from where they are, 1–2 s apart; the hander sets the ladder and the roofer climbs (R.a 1); the neighbours stand in **a zigzag line** from the pile to the ladder's foot, 0.15 u apart, every other one 0.03 u to the side (B73 2); the kids stand at the pile; the eldest at the line's head | R B73's line (`MomentStagePlan.Woodpile` spacing) |
+| 2 Pass it along | 7–31 s | **B73's `PassLog` with the pile's items instead of logs**: each passer turns to the giver (yaw −70°, arms x 80, 0.25 s), takes it (`Pop`), swings to the next (yaw +70°, 0.3 s) → `hit`; 0.65 s a hop, a new item every 1.2 s, so the arms go in a wave. The hander, two rungs up, takes each from the last in line and hands it up (R.a 2). The roofer lays and taps; **a strip swaps every 8 s** (eave, middle, ridge). **The kids** run the small ones (the item at 0.6 scale) from the pile to the ladder's foot one at a time (`Run`, set down with `Squash`, run back); 1 time in 2 by hash, one drops it and it bursts in a puff of straw (a clatter of `Chips` for slates), the kid jumps back with arms up and the next passer laughs (B73 7, `Laugh` 0.6 s). **The eldest** points up at each new strip as it pops (`PointPose` raised to x 150, 0.8 s) and nods | R `PassLog`, B73 6–7, `Run`, `Laugh`, `PointPose`, `NodPose`; R.a's hand-up and strips |
+| 3 The walls | 31–38 s | the roofer comes down (R.a 5); **two** brush the wall now (the hander and the first in line), from the middle outward, one panel each, then the last together (R.a 6, 2.3 s a panel). The line breaks into **a half ring on the camera side**, 0.3–0.5 u from the wall | R R.a 6 |
+| 4 Done | 38–42 s | **`CompletePendingLook()`** (the rest of the look in under the `Dust` puff; the chronicle line is written now). Everyone steps back 0.05 u and **looks up** (`LookUp` 1.5 s, one after another 0.2 s apart, not all at once) | R `LookUp` |
+| 5 The household comes out | 42–52 s | the household come out of the door one by one (0.6 s apart: the head, the partner, the old one, the kids; if they were out, they walk in from the street and stop at the door), step out 0.2 u, turn and look up at the roof (`LookUp` 1.5 s). The head turns to the neighbours and **claps once**; everyone claps (B2.e's end clap, `Clap` 1 s). A kid of the house runs once round the house (`Run`, 3 s) while the neighbours drift back to their day, one patting the roofer on the back (arm x 90, 0.4 s). **Caption** here (B85.4) | R `Clap`, `Run`, B2.e |
+
+**How it reads on a phone:** a zigzag row of six dolls with things moving down it in a wave to a ladder, kids running beside it, the
+roof's colour climbing in three steps, then a family coming out of a door and everyone clapping. The line is the read (it is the B73
+log line); the roof steps are the payoff.
+
+#### S.b The first painted band (camp) · ~24 s
+R.c played as a held moment, with everyone free (at most 8) in a half ring on the camera side. The household paints the three arcs;
+**every kid of the camp** comes up in turn and dabs a dot on the band (arm x 70, 0.6 s, a dot `Pop`s; at most 4); the eldest hangs the
+pelt over the door; everyone claps (B2.e's end clap). `CompletePendingLook()` at the clap, then the caption. This matches the merged
+camp line ("painted a band round their tent, and everyone came to look").
+
+### B85.4 Words (the chronicle line; writing-events.md)
+Told once, on one surface: **watched**, it is the held moment's caption at S.a 5 or S.b's clap, and the History line; **away**
+(completed off-camera after the wait), the return card. Catch-ups and ordinary second looks have **no** line, card or bubble.
+
+The merged line (`SimCore.HouseLookText`) is: *"{who}'s family put a new roof on their hut, and the neighbours came out to watch. It
+was the first new roof in the village."* It says the neighbours watched; in S.a they do the work. Proposed instead [est]:
+
+- Village, set A: *"The neighbours passed straw up to {who}'s roof, hand to hand. It was the first new roof in the village."* (19 words)
+- Village, set C: the same with *"shingles"*; town: *"slates"* and *"in the town"*.
+- No head alive: *"... up to the {family} family's roof ..."*, else *"... up to a family's roof ..."* (never "someone").
+- Camp (S.b, unchanged): *"{who}'s family painted a band round their tent, and everyone came to look. It was the first in the camp."*
+
+Checklist: names a person and a thing in this box (the roof, the straw); one picture (the hand-to-hand line); closed world; it says
+"roof", so the era's word for a home (hut, house) never clashes; under 30 words; no dashes; British spelling. Gated on the state: a roof
+that exists, in the material its set uses.
+
+### B85.5 Offline, traces, and how many beats a visit
+- **The pile is the promise.** A house pending while the Keeper is away shows its pile on return (B85.1).
+- **On return:** the pending house (at most one: the sim keeps one at a time) plays its beat the next time it is on screen in daylight,
+  dry, with free people. That is the **one roofing beat per visit** from the backlog. A staged first pending on return is the welcome
+  moment instead.
+- **Finished while away** (the sim's wait ran out): the house shows its new look, plus **a trace until the first dusk after the
+  return**: **loose material on the ground** (3–5 flecks, 0.02 u, in the old roof's colour: straw, turf crumbs, tile chips) in a 0.2 u
+  fan under the camera-facing eave, and **the ladder left leaning** at the eave. At dusk both go (unseen). Traces on at most **3
+  houses**, the most recent changes [est]. Next morning a household grown-up **sweeps** the flecks at the door (the homes' existing
+  sweep; no new clip).
+- **Finished off-camera while the Keeper watches** (the house was off screen when its wait ran out): the same trace, no beat. If the
+  house *is* on screen at that moment (say it rained all along), the view plays the trace only: the ladder `Pop`s in, leaning, the
+  flecks fall in a `Dust` puff and the look swaps under the puff (0.4 s). Never a silent pop.
+- **During a long watch:** a house that becomes pending while the Keeper watches plays its beat when it can (open question 3).
+
+### B85.6 People use everything (the pile, the ladder, the beat)
+| # | When · who · how often | Beats | Reuse | Cheat |
+|---|---|---|---|---|
+| L.a Kids watch from the fence | during any roofing beat (R.a–d; S.a has its own kids' line): 1–2 free kids within 1.5 u; **often** | they sit on the top rail of the nearest fence or hurdle within 0.6 u of the house (B58.k's sit), else on the ground 0.3 u off, never nearer the ladder than 0.25 u; they look up at the roofer (`LookUp`), and at each strip's pop **cheer** (arms up x 170, a bounce 0.03 u, 0.5 s); at the done beat they hop down and run off | R B58.k, `LookUp`, `Cheer` | **"Roofing: kids watch from the fence"** |
+| L.b A neighbour brings a bundle | while a house is pending, at the pile's third-of-the-wait step, if the house is on screen; a free grown-up from the nearest other home; **sometimes** (else the item just appears) | walks over with one item on the shoulder (C3.d's bring), drops it on the pile (lean 30, `Squash`: the pile grows), and if someone of the household is at the door they stop and talk (B50.b's meet, 4 s, the laugh at the end) | R C3.d, B50.b | **"Roofing: a neighbour brings a bundle"** |
+| L.c Kids on the pile | while a house is pending; a kid (3+), daylight, a grown-up within 0.6 u; **sometimes** | climbs onto the pile (+0.04 u, a wiggle roll ±8°, 0.5 s) and sits on it swinging the legs (`Sit`, 4–8 s); or two kids play king of the pile (one pushes the other off: a stumble back and a laugh, B2.c's tumble) | R `Sit`, B2.c | **"Roofing: kids on the pile"** |
+| W The sweep | the morning after a beat or a trace | the household sweeps the flecks at the door (the homes' existing sweep) | R | with "Roofing: off-camera trace" |
+
+Kids stay safe: never on the ladder or the roof, never under the eave being worked (chips fall there), 0.25 u from the ladder's foot.
+
+### B85.7 Debug cheats (one block "House upgrades (#897)" in `View/SliceDebugPanel.cs`, tagged `// #897`, beside #893's cheats)
+- **"Play the roofing beat"**: makes the home next in line pending (`Settlement.DebugPendingNow`, whatever its age and the pace), sets
+  daylight and dry weather, ends busy moments (`HeldMomentStage.DebugEndPlaying`), moves the camera to the house (a Show-me fly-to) and
+  plays its variant (R.a, R.b, R.c or R.d by B85.0). The result line names the house, its set and the step ("A: wattle hut → timber
+  frame"). If it is the era's first, it plays S.a or S.b and says so.
+- **"Stage the first upgrade"**: clears the era's first flag and makes the nearest home whose next look is the era's **second** look
+  pending (finishing any waiting catch-ups first), then plays S.a (S.b in a camp). Needs a small sim debug, `Settlement.DebugStageEraFirst()`
+  (clear the era's bit in `lookFirstEras`; pick the nearest home in the era's first look). Press again: it replays on the next house.
+- **"Roofing: material pile now"**: `DebugPendingNow` only, the pile at its full size (to judge it).
+- **"Roofing: tent to hut"**, **"Roofing: up a storey"**: jump to a box where that catch-up is next (a fresh village with tents left; a
+  fresh town with huts left: the era moves on, the homes keep their look) and play R.b or R.d.
+- **"Roofing: off-camera trace"**: completes the pending house as if the Keeper were away (`CompletePendingLook` with no beat) and
+  leaves the trace (B85.5).
+- **"Roofing: kids watch from the fence"**, **"Roofing: a neighbour brings a bundle"**, **"Roofing: kids on the pile"**: B85.6.
+
+### B85.8 Reuse, new, AnimBench, tests
+- **Reused:** HomeMend's (B57.d) set-up, climb and taps; the B54.p ladder; `Hammer`, `Chips`, `Pop`, `Dust`, `Jolt`, `Squash`,
+  `Droplets`, `Mud`, `Grass`; B7.b's hand-off; B73's line (`PassLog`), kids' line, fumble and laugh; C3.d's bring; B50.b; B58.k; B2.e's
+  clap; `LookUp`, `NodPose`, `PointPose`, `HipsPose`, `Run`, `Sit`; the props `Bundle`, `Bucket`, `Broom`, `Pot`, `Pelt`, `Log`, `Pole`,
+  `Block`; `HeldMomentLean` and the CampScene staging.
+- **New:** the pose `RoofStand` and its shuffle; the hand-up (B7.b upward, arms x 160); the brush loop and the panel wipe; the tent
+  slump; the hurdle panel and the turf course; the tall ladder (0.52 u) and the ladder drawn at any length; the pile (built in code per
+  row of B85.1); `Pieces` roofs in three height bands and walls in three panels (with #894/#895); the trace flecks.
+- **AnimBench can show:** every doll's motion and timing (the climb as `offset.y`, `RoofStand` on a raised `offset.y`, the hand-up, the
+  taps, the brush strokes, the line's wave, the kids' run, the household's look-up), the hand-offs as `arc` objects between hands, and
+  the strips and items as plain objects with `showAt`/`hideAt`. **It lacks:** houses and roofs (no drawn kind: any other kind is a grey
+  dot), the ladder, the roof slope (the ground is flat, so the roofer floats at its height), the wall wipe, the pile's look, the door.
+  Proposed small extension (no game change): two drawn kinds in `render.py`, `house` (a box with a prism roof, state `strips` 0–3 and
+  `wall` 0–3, in the old and new colours) and `ladder` (a lean and a length). Then the clips below read without the Editor; the real
+  look is AnimLab's.
+- **Clips (AnimBench, then one AnimLab render each):** `897-roofing-thatch` (R.a, set A village), `897-roofing-town` (R.a, tall ladder,
+  the stone taps), `897-tent-to-hut` (R.b, A and C), `897-up-a-storey` (R.d), `897-camp-band` (R.c), `897-first-roof` (S.a: 6 neighbours,
+  3 kids, the eldest, the household), `897-kids-fence` (L.a). Each asserts motion (the roofer's taps hit the roof band; the hand-up arcs
+  land in the roofer's hands).
+- **Tests (when built):** pure: the variant picker (era, set, `IsCatchUp`, `LookPendingIsEraFirst` → R.a/b/c/d or S.a/b, and the pile's
+  items), the pile's size by `LookPendingSince`, the beat's order (strips eave to ridge, `CompletePendingLook` called once, at the done
+  beat), R.a within 25–35 s. PlayMode: the cheat plays the beat and the house ends in its next look; the staged first writes one chronicle
+  line, and a second staged first in the same era never plays; a house finished off-camera shows the trace until dusk; work minutes stay
+  within 5 % (D).
+- **Screenshot check:** at 750 × 1334: the pile by a hut's door; R.a mid strip 2 (two colours on one roof); S.a's line; the trace.
+
+### B85.9 Open questions for the owner (★ = recommended)
+1. **Who roofs the first new roof?** ★ The neighbours (two on the ladder and roof, the rest in the line), and the household comes out
+   (or comes home) at the end to see it: the surprise is the read. Or: the household roofs it and the neighbours pass the bundles.
+2. **Into the town (a hut becomes a two-storey house):** ★ its own variant R.d (old roof off, the upper storey goes up, the new roof on;
+   ~44 s, the change reads). Or: the ordinary R.a with the upper storey appearing under a dust puff at the start (~33 s, cheaper, but
+   the house jumps).
+3. **During a long watch:** ★ every house whose turn comes while the Keeper watches plays its beat, no closer than 10 real minutes
+   apart [est] (a catch-up wave brings one every 15 minutes; second looks one an hour). Or: strictly one roofing beat per visit, the rest
+   finish with the trace even while watched.
+4. **The staged first while the Keeper is away:** ★ keep the merged wait (9 game months, about 45 real minutes), then it finishes
+   off-camera and the return card tells it. Or: hold it longer for the Keeper (the era's other new roofs wait behind it, since one house
+   waits at a time).
+5. **The chronicle line:** ★ the new wording in B85.4 ("The neighbours passed straw up to {who}'s roof, hand to hand. It was the first
+   new roof in the village."), which matches S.a. Or: keep the merged line ("... and the neighbours came out to watch ...").
+
+**Not in this spec (to stay small):** the meal outside the house after the first (research 24 C; a later row), the time-lapse showing a
+beat, new roofs for the taverns and shared buildings, sound (none: every beat reads with the sound off).
