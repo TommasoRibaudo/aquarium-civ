@@ -94,9 +94,13 @@ def checkout():
     return sh(f"git -C {WT} rev-parse HEAD")[1].strip()
 
 
-def record(b, name, status, dur, commit, cls):
+def record(b, name, status, dur, commit, cls, message=""):
     t = b["tests"].setdefault(name, {})
     t.update(status=status, duration=round(float(dur or 0), 2), date=f"{datetime.date.today()}", commit=commit[:10], cls=cls)
+    if status == "Failed":
+        t["message"] = " ".join((message or "").split())[:400]  # why it failed, for the report and the issue
+    else:
+        t.pop("message", None)
 
 
 def run_sim(b, commit):
@@ -121,7 +125,9 @@ def run_sim(b, commit):
         h, mi, s = u.get("duration", "0:0:0").split(":")
         st = {"Passed": "Passed", "Failed": "Failed"}.get(u.get("outcome"), "Skipped")
         cls = m.get("className")
-        record(b, f"sim:{cls}.{u.get('testName')}", st, int(h) * 3600 + int(mi) * 60 + float(s), commit, "sim:" + cls.split(".")[-1])
+        msg = u.find(f"{ns}Output/{ns}ErrorInfo/{ns}Message")
+        record(b, f"sim:{cls}.{u.get('testName')}", st, int(h) * 3600 + int(mi) * 60 + float(s), commit, "sim:" + cls.split(".")[-1],
+               msg.text if msg is not None else "")
         n += 1
     log(f"sim: {n} results, exit {rc}")
 
@@ -135,11 +141,20 @@ def editmode_assemblies():
     return sorted(out)
 
 
+COMMENTS_AND_STRINGS = re.compile(r'//[^\n]*|/\*.*?\*/|@"(?:""|[^"])*"|\$?"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\'', re.S)
+
+
+def strip_comments(src):
+    """C# source with comments, strings and chars blanked (newlines kept). Without it, prose such as
+    "// the class doesn't ..." became test classes "doesn", "in", "is" that ran for up to 40 min each (2026-12-04)."""
+    return COMMENTS_AND_STRINGS.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), src)
+
+
 def playmode_classes():
     """Classes with at least one non-[Explicit] test, in the PlayMode assemblies (folders named PlayTests)."""
     out = set()
     for f in glob.glob(f"{WT}/AquariumCiv/Assets/**/PlayTests/**/*.cs", recursive=True):
-        src = open(f, encoding="utf-8-sig", errors="replace").read()
+        src = strip_comments(open(f, encoding="utf-8-sig", errors="replace").read())
         for m in re.finditer(r"((?:\[[^\]]*\]\s*)*)(?:public|internal)?\s*(?:sealed\s+|abstract\s+|static\s+)*(?:partial\s+)?class\s+(\w+)", src):
             attrs, cls = m.group(1), m.group(2)
             if "abstract" in src[m.start():m.end()] or re.search(r"\bExplicit\b", attrs):
@@ -198,7 +213,8 @@ def file_issues(b, commit):
         pass
     for cls, names in sorted(fails.items()):
         body = (f"The nightly dev baseline (Tools/test-baseline.py) has {len(names)} failing test(s) in `{cls}` on dev "
-                f"{commit[:10]} ({datetime.date.today()}):\n\n" + "\n".join(f"- `{n}`" for n in names[:30]) +
+                f"{commit[:10]} ({datetime.date.today()}):\n\n" + "\n".join(f"- `{n}`" + (f": {b['tests'][n]['message'][:200]}" if b["tests"][n].get("message") else "")
+                                                                    for n in names[:30]) +
                 "\n\nNothing that already fails on dev may stay failing (user rule 2026-11-25). Fix the test or the game, "
                 "or show it is a flake and fix the flake (docs/tooling.md, \"How to write a PlayMode test\"). "
                 "Run it alone and in its batch before closing. Part of #817.")
@@ -232,6 +248,11 @@ def report(b):
              "| Class | Pass | Fail | Time (s) | Last run |", "|---|---|---|---|---|"]
     for k, c in sorted(cls.items(), key=lambda x: (-x[1]["fail"], -x[1]["time"])):
         lines.append(f"| {k} | {c['pass']} | {c['fail']} | {c['time']:.0f} | {c['date']} |")
+    fails = sorted((t.get("cls", "?"), n, t) for n, t in b["tests"].items() if t.get("status") == "Failed")
+    if fails:
+        lines += ["", "## Failures", ""]
+        for c, n, t in fails:
+            lines.append(f"- **{c}** `{n.split('.')[-1]}` ({t.get('date', '')}): {t.get('message') or '(no message recorded)'}")
     open(f"{DIR}/report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
     return "\n".join(lines[:4])
 
@@ -288,7 +309,7 @@ def main():
                 for t in r.get("results", []):
                     full = t.get("FullName", "")
                     cls = full.split("(")[0].split(".")[-2] if "." in full else key  # a partial filter can catch other classes
-                    record(b, full, t.get("Status"), t.get("Duration"), commit, cls)
+                    record(b, full, t.get("Status"), t.get("Duration"), commit, cls, t.get("Message", ""))
                 s = r.get("summary", {})
                 last[key] = {"date": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "secs": round(took),
                              "passed": s.get("passed"), "failed": s.get("failed")}
