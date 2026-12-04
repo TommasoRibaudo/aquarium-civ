@@ -1,0 +1,41 @@
+profile,set,p10,p50,p90,never
+light,Desk set,2.301,2.357,3.343,0.003
+regular,Desk set,1.747,1.955,2.645,0.003
+keen,Desk set,1.753,1.95,2.647,0
+hourly,Desk set,1.607,1.722,3.339,0
+light,Rug set,2.951,5.306,8.971,0.055
+regular,Rug set,2.304,2.927,4.33,0
+keen,Rug set,1.975,2.837,3.843,0
+hourly,Rug set,1.897,2.55,3.332,0
+light,Sill set,3.929,4.288,6.942,0.015
+regular,Sill set,2.645,3.313,4.336,0
+keen,Sill set,2.477,2.719,3.8,0
+hourly,Sill set,2.386,2.463,3.318,0
+light,Hallway set,4.314,5.282,6.918,0.01
+regular,Hallway set,3.526,3.672,4.526,0
+keen,Hallway set,3.467,3.642,4.351,0
+hourly,Hallway set,3.392,3.463,3.733,0
+light,Bathroom set,4.92,4.968,6.317,0.005
+regular,Bathroom set,4.531,4.736,5.648,0
+keen,Bathroom set,4.462,4.656,5.464,0
+hourly,Bathroom set,4.415,4.505,4.744,0
+light,Kitchen set,5.942,6.343,8.331,0.025
+regular,Kitchen set,5.299,5.354,6.326,0
+keen,Kitchen set,5.297,5.356,5.962,0
+hourly,Kitchen set,5.284,5.328,5.623,0
+light,Sofa set,6.923,6.973,8.945,0.02
+regular,Sofa set,6.334,6.619,7.639,0
+keen,Sofa set,6.325,6.607,7.322,0
+hourly,Sofa set,5.955,6.384,6.596,0
+light,Attic set,8.31,8.945,,0.15
+regular,Attic set,6.95,7.331,8.317,0
+keen,Attic set,6.928,7.329,8.267,0.003
+hourly,Attic set,6.787,6.874,7.342,0
+light,the stolen doll,3.302,3.939,5.92,0
+regular,the stolen doll,2.376,2.645,3.299,0
+keen,the stolen doll,2.304,2.45,2.669,0
+hourly,the stolen doll,1.787,1.833,2.289,0
+light,the cat's bell,8.303,8.373,9.944,0.083
+regular,the cat's bell,6.933,7.3,7.632,0
+keen,the cat's bell,6.837,6.95,7.337,0
+hourly,the cat's bell,6.767,6.798,6.83,0

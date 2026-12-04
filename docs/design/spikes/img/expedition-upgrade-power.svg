@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="900" height="480" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Trip power over the box, by upgrade (3-4 a day)</text>
+<text x="20" y="45" font-size="12" fill="#666666">What a trip could bring if the room were full: min(bag, search rolls × find chance). Real finds fall below it as rooms run dry.</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#666666" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/><text x="88" y="66" font-size="12" fill="#191919">old rule: party of 3</text>
+<line x1="226" y1="62" x2="244" y2="62" stroke="#ec4647" stroke-width="3" stroke-linecap="round"/><text x="250" y="66" font-size="12" fill="#191919">neutral party, no upgrade</text>
+<line x1="421" y1="62" x2="439" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="445" y="66" font-size="12" fill="#191919">A. hold, 3 steps</text>
+<line x1="556.6" y1="62" x2="574.6" y2="62" stroke="#f2a600" stroke-width="3" stroke-linecap="round"/><text x="580.6" y="66" font-size="12" fill="#191919">B. town airship</text>
+<line x1="685.6" y1="62" x2="703.6" y2="62" stroke="#00b894" stroke-width="3" stroke-linecap="round"/><text x="709.6" y="66" font-size="12" fill="#191919">C. maps (by hour)</text>
+<line x1="64" y1="80" x2="82" y2="80" stroke="#008a17" stroke-width="3" stroke-linecap="round"/><text x="88" y="84" font-size="12" fill="#191919">C'. maps (by trip)</text>
+<line x1="212.8" y1="80" x2="230.8" y2="80" stroke="#6a4ce2" stroke-width="3" stroke-linecap="round"/><text x="236.8" y="84" font-size="12" fill="#191919">recommended: hold, 2 steps</text>
+<line x1="64" y1="428" x2="876" y2="428" stroke="#ececec" stroke-width="1"/><text x="56" y="432" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="387.5" x2="876" y2="387.5" stroke="#ececec" stroke-width="1"/><text x="56" y="391.5" font-size="11" text-anchor="end" fill="#666666">0.5</text>
+<line x1="64" y1="347" x2="876" y2="347" stroke="#ececec" stroke-width="1"/><text x="56" y="351" font-size="11" text-anchor="end" fill="#666666">1</text>
+<line x1="64" y1="306.5" x2="876" y2="306.5" stroke="#ececec" stroke-width="1"/><text x="56" y="310.5" font-size="11" text-anchor="end" fill="#666666">1.5</text>
+<line x1="64" y1="266" x2="876" y2="266" stroke="#ececec" stroke-width="1"/><text x="56" y="270" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="64" y1="225.5" x2="876" y2="225.5" stroke="#ececec" stroke-width="1"/><text x="56" y="229.5" font-size="11" text-anchor="end" fill="#666666">2.5</text>
+<line x1="64" y1="185" x2="876" y2="185" stroke="#ececec" stroke-width="1"/><text x="56" y="189" font-size="11" text-anchor="end" fill="#666666">3</text>
+<line x1="64" y1="144.5" x2="876" y2="144.5" stroke="#ececec" stroke-width="1"/><text x="56" y="148.5" font-size="11" text-anchor="end" fill="#666666">3.5</text>
+<line x1="64" y1="104" x2="876" y2="104" stroke="#ececec" stroke-width="1"/><text x="56" y="108" font-size="11" text-anchor="end" fill="#666666">4</text>
+<text x="111.76" y="446" font-size="11" text-anchor="middle" fill="#666666">2</text>
+<text x="207.29" y="446" font-size="11" text-anchor="middle" fill="#666666">3</text>
+<text x="302.82" y="446" font-size="11" text-anchor="middle" fill="#666666">4</text>
+<text x="398.35" y="446" font-size="11" text-anchor="middle" fill="#666666">5</text>
+<text x="493.88" y="446" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="589.41" y="446" font-size="11" text-anchor="middle" fill="#666666">7</text>
+<text x="684.94" y="446" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="780.47" y="446" font-size="11" text-anchor="middle" fill="#666666">9</text>
+<text x="876" y="446" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<line x1="64" y1="428" x2="876" y2="428" stroke="#bdbdbd"/>
+<text x="470" y="468" font-size="12" text-anchor="middle" fill="#666666">real day of the box</text>
+<text transform="translate(16 266) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">finds a full room would give</text>
+<line x1="302.82" y1="104" x2="302.82" y2="428" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="306.82" y="116" font-size="11" fill="#666666">town</text>
+<path d="M87.88,289.63 L135.65,288.48 L183.41,284.52 L231.18,289.06 L278.94,281.44 L326.71,280.52 L374.47,238.73 L422.24,270.73 L470,233.68 L517.76,293.39 L565.53,255.72 L613.29,286.23 L661.06,238.9 L708.82,282.7 L756.59,236.41 L804.35,279.92" fill="none" stroke="#666666" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M87.88,289.63 L135.65,287.67 L183.41,283.72 L231.18,287.61 L278.94,281.47 L326.71,297.89 L374.47,287.71 L422.24,293.84 L470,282.95 L517.76,310.87 L565.53,292.62 L613.29,308.94 L661.06,287.77 L708.82,302.85 L756.59,286.85 L804.35,308.96" fill="none" stroke="#ec4647" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,287.35 L135.65,287.04 L183.41,254.75 L231.18,275.6 L278.94,249.3 L326.71,282.1 L374.47,245.39 L422.24,278.44 L470,238.63 L517.76,306.24 L565.53,271.24 L613.29,304.29 L661.06,259.27 L708.82,291.41 L756.59,252.86 L804.35,294.55" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,289.63 L135.65,287.67 L183.41,283.72 L231.18,287.61 L278.94,281.47 L326.71,288.3 L374.47,247.81 L422.24,279.41 L470,246.22 L517.76,307.49 L565.53,271.67 L613.29,301.11 L661.06,265.12 L708.82,295.75 L756.59,262.07 L804.35,298.75" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,288.92 L135.65,284.1 L183.41,280.45 L231.18,286.7 L278.94,276.72 L326.71,294.02 L374.47,283.2 L422.24,284.24 L470,272.9 L517.76,305.68 L565.53,286.35 L613.29,295.7 L661.06,270.46 L708.82,286.22 L756.59,264.54 L804.35,284.78" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,288.65 L135.65,283.1 L183.41,280.09 L231.18,286.89 L278.94,276.18 L326.71,293.34 L374.47,282.99 L422.24,282.9 L470,272.83 L517.76,306.03 L565.53,285.83 L613.29,295.46 L661.06,269.14 L708.82,288.38 L756.59,265.47 L804.35,283.8" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,287.35 L135.65,287.04 L183.41,254.75 L231.18,275.42 L278.94,248.97 L326.71,285.77 L374.47,244.52 L422.24,283.7 L470,247.85 L517.76,308.53 L565.53,276.69 L613.29,296.71 L661.06,259.81 L708.82,297.01 L756.59,257.57 L804.35,293.12" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
