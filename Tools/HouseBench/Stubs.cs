@@ -4,5 +4,5 @@ namespace AquariumCiv.View
 {
     public enum PieceKind { Home, Tavern }
     public class PieceData { public PieceKind kind; public float w, d; public AquariumCiv.Sim.Era era; public AquariumCiv.Sim.Settle.HouseSet houseSet; public int houseLook; public int seed; }
-    public static partial class Pieces { public static float Phase(int seed) => 0.3f; }
+    public static partial class Pieces { public static float Phase(int seed) => 0.3f; public const float DoorLineH = 0.022f; }
 }

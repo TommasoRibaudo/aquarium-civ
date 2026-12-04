@@ -37,7 +37,7 @@ namespace AquariumCiv.View
                 case PieceKind.Fire: if (p.variant == SimLayout.GrassFireVariant) { GrassFire(mb, Vector3.zero, Phase(p.seed)); GrassHeap(mb, GrassHeapAt); } else { Firepit(mb, Vector3.zero, true, Phase(p.seed)); if (camp) LogStack(mb, GrassHeapAt); } break; // sign-off 2026-11-14: the logs it is fed from
                 case PieceKind.Well:
                     if (town) Fountain(mb, Vector3.zero, p.seed);
-                    else Well(mb, Vector3.zero, !camp);
+                    else Well(mb, Vector3.zero, !camp && p.variant != SimLayout.WellUnroofed); // #919: no roof where a home stands by it
                     break;
                 case PieceKind.Woodpile: Woodpile(mb, Vector3.zero, 0f); break;
                 case PieceKind.DryingRack: DryingRack(mb, Vector3.zero); break;
@@ -311,6 +311,9 @@ namespace AquariumCiv.View
         /// phone zoom). Pieces.House, set A and set C use it.</summary>
         public const float DoorLineH = 0.022f;
 
+        /// <summary>#919: <see cref="House"/>'s eave past each gable as a share of the roof's width, below 0.065 u (a house under 0.54 u wide).</summary>
+        public const float NarrowEave = 0.12f;
+
         /// <summary>The half-timbered house: stone footing, plaster walls, timber posts, a gable roof along x with an
         /// overhang, a door and windows on the front (-z), optional chimney and jettied upper storeys. #896: the windows are dark by
         /// day (dark glass, or with <paramref name="glass"/> false a shutter hole and a warm line under the door at night) and light at
@@ -319,9 +322,10 @@ namespace AquariumCiv.View
         {
             mb.Box(at + new Vector3(0, 0.05f, 0), new Vector3(w + 0.05f, 0.1f, d + 0.05f), Palette.Stone);
             float y0 = at.y + 0.1f;
+            float jut1 = Mathf.Min(0.025f, w * 0.06f); // #919: each upper storey's jetty, smaller on a narrow house (under 0.42 u)
             for (int s = 0; s < storeys; s++)
             {
-                float jut = s * 0.025f;
+                float jut = s * jut1;
                 float sw = w + 2 * jut, sd = d + 2 * jut;
                 var c = new Vector3(at.x, y0 + wallH / 2f, at.z);
                 mb.Box(c, new Vector3(sw, wallH, sd), s == 0 ? wall : Color.Lerp(wall, Palette.PlasterWarm, 0.4f));
@@ -345,11 +349,14 @@ namespace AquariumCiv.View
                 if (s == 0) mb.Box(new Vector3(at.x - sw * 0.2f, wy - 0.045f, at.z - sd / 2f - 0.012f), new Vector3(0.1f, 0.015f, 0.02f), Palette.Timber); // sill
                 y0 += wallH;
             }
-            float top = y0, ww = w + 2 * (storeys - 1) * 0.025f, dd = d + 2 * (storeys - 1) * 0.025f;
+            float top = y0, ww = w + 2 * (storeys - 1) * jut1, dd = d + 2 * (storeys - 1) * jut1;
             float oh = 0.065f, half = dd / 2f + oh;
+            // #919: the eave past each gable follows the house's width (at most 0.065 u, as on a home-sized house): a narrow house (the town
+            // workshop's, 0.2 u) had a roof half as wide again as its walls
+            float ohx = Mathf.Min(oh, Mathf.Max(0.025f, ww * NarrowEave));
             float slope = Mathf.Sqrt(half * half + roofH * roofH), ang = Mathf.Atan2(roofH, half) * Mathf.Rad2Deg;
             for (int s = -1; s <= 1; s += 2)
-                mb.Box(new Vector3(at.x, top + roofH / 2f, at.z + s * half / 2f), new Vector3(ww + 2 * oh, 0.034f, slope), roof, Quaternion.Euler(s * ang, 0, 0), true);
+                mb.Box(new Vector3(at.x, top + roofH / 2f, at.z + s * half / 2f), new Vector3(ww + 2 * ohx, 0.034f, slope), roof, Quaternion.Euler(s * ang, 0, 0), true);
             foreach (int s in new[] { -1, 1 })
             {
                 float x = at.x + s * ww / 2f;

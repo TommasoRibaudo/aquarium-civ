@@ -29,6 +29,9 @@ namespace AquariumCiv.View
         public static readonly Color Plaster = H("#EFE3CC"), PlasterWarm = H("#E8D2AE"), Timber = H("#6A4B36"), WoodLight = H("#A47B55");
         public static readonly Color Thatch = H("#CFA65E"), Terracotta = H("#C66F4E"), Slate = H("#6E7C8C"), Stone = H("#B3ACA0");
         public static readonly Color Canvas = H("#E2D3B3"), Hide = H("#B98C62"), WindowLit = H("#FFD98A"), Door = H("#5A3D2B");
+        /// <summary>#896: a window by day (decision 2026-12-04, "dark by day, lit at night"): dark glass (a little blue: the sky in it),
+        /// or a shutter hole where the house has no glass (a village house). At night the lamp lights both with <see cref="WindowLit"/>.</summary>
+        public static readonly Color WindowGlass = H("#3A4552"), ShutterHole = H("#2E241C");
         public static readonly Color Fire = H("#FF9A3C"), FireCore = H("#FFE07A"), Ember = H("#C4432B"), Glow = H("#FFB25C");
         // fire: per-vertex ramps (core gold to orange, body orange to red-orange, tongues red to deep red), halo, sparks, smoke, ground pool
         public static readonly Color FlameCoreA = H("#FFC247"), FlameCoreB = H("#FF9A2E"), FlameBodyA = H("#FF7A1F"), FlameBodyB = H("#E5481F");
@@ -52,6 +55,5 @@ namespace AquariumCiv.View
         /// purpose: they are the only strong colour a camp person wears, so the eye finds people first.
         /// </summary>
         public static readonly Color[] Accents = { H("#E0402A"), H("#F2B630"), H("#2E86C8"), H("#1FA38A"), H("#D9487E"), H("#F07A1E") };
-
     }
 }

@@ -4,6 +4,7 @@ static class Program
     static float S(float c) => c <= 0.0031308f ? c * 12.92f : 1.055f * Mathf.Pow(c, 1f / 2.4f) - 0.055f;
     static int Main(string[] a)
     {
+        if (a.Length > 0 && a[0] == "fit") return Fit.Run();
         string outDir = a[0]; float hw = float.Parse(a[1], CultureInfo.InvariantCulture), hd = float.Parse(a[2], CultureInfo.InvariantCulture),
             tw = float.Parse(a[3], CultureInfo.InvariantCulture), td = float.Parse(a[4], CultureInfo.InvariantCulture);
         var items = new (string n, Era e, int look, bool tav)[] { ("wattle", Era.Village, 0, false), ("frame", Era.Village, 1, false), ("jetty", Era.Town, 0, false), ("stone", Era.Town, 1, false), ("tavern_v", Era.Village, 0, true), ("tavern_t", Era.Town, 0, true) };

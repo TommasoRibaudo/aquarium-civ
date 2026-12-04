@@ -1354,3 +1354,23 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - Several clip JSONs (`431-pen-build`, `432-weir-build`) are CRLF in the index: write them back with CRLF (Python `newline=''`, `\r\n` joins)
   or the whole file shows as changed. The `.cs` files are LF in the index; Python's default `open()` turning CRLF into LF there is harmless.
 - Check a blob's line endings with `git ls-files --eol <file>`; Git Bash's `grep -c $'\r'` miscounts (CRs in LF files, none in CRLF ones).
+
+### 2026-12-04 · #919: a look's "bug" is often not the look (house shots)
+- Two owner findings on the #894/#895 shots were not house looks at all. The "house too small for its roof" was the **town workshop**
+  (`PiecesTown.TradeWorkshop` → `Pieces.House` at 0.48 of the lot, ~0.2 u, two storeys: 0.065 u gable eaves and a 0.025 u jetty sized for a
+  home). The "lean-to running into the well" was the **well's own thatch roof**: the first well stands at a fixed spot off the green (`open`,
+  no cells claimed), often after the first homes, and home placement skipped `open` lots, so 17 of 30 seeds had a home lot within 0.22 u of
+  its middle (seed 7, the shots' box, 0.08). Before porting a fix, match the piece: Fronts shots set every home to one set and look, so a
+  building that matches neither is another kind (render its builder in a scratch harness next to the looks).
+- `Tools/HouseBench` had gone stale (`Palette.WindowGlass`, `Pieces.DoorLineH`, set C's `SetCFace`): it now compiles set C too, and
+  `HouseBench fit` sweeps every look over every home and tavern lot size (EditMode twin: `HouseLookFitTests`).
+- Engine-only calls in an offline copy of a `Pieces` builder: `Quaternion.Euler(a, 0, 0)` → `new Quaternion(sin(a/2), 0, 0, cos(a/2))`
+  (the constructor and `Quaternion * Vector3` are plain C#).
+- A placement probe runs in `Tools/SimTests` (an `[Explicit]` test that grows seeds and prints distances, ~4 s for 30 seeds); a
+  layout-changing fix there is checked with `bash Tools/sim-tests.sh --all`. Reserving the first well's spot in the placers (the real fix,
+  `F:/GameDev-media/686-houses/fix-919/first-well-spot-sim-fix.patch`) moved enough lots to break 5 layout-bound sim tests
+  (DanceClearTests KidsRing town 3 / village 7 / town 7: "two tables"; SquareCentreTests / SquareNetworkTests on seed 7's squares), so
+  #919 shipped the view guard only (`SimLayout.WellUnroofed`: no roof where a home lot reaches under it). Seed 21 still has the well's
+  ring inside a home lot: that needs the placement fix.
+- For a sim run's failing test names use `TRX=<file> bash Tools/sim-tests.sh ...` and read the `.trx` (the script's own output is
+  filtered and shows only the totals).

@@ -246,6 +246,28 @@ namespace AquariumCiv.View
         /// <summary>#656/#677: <see cref="PieceData.variant"/> of a camp fire of dry grass and twigs (0 = the log fire).</summary>
         public const int GrassFireVariant = 1;
 
+        /// <summary>#919: a well drawn without its roof (<see cref="Pieces.Well"/>): a home's lot reaches under where the roof would be. The
+        /// first well stands at a fixed spot off the green without claiming cells (Settlement.FirstWellDX), often after the first homes, so a
+        /// home can stand right by it (seed 7: 0.08 u from its middle) and the 0.3 u roof ran into the house's. Lots never move, so the view
+        /// drops the roof; the well keeps its stone ring, water and bucket.</summary>
+        public const int WellUnroofed = 1;
+        /// <summary>#919: the well's roof across (<see cref="Pieces.Well"/>: 0.3 u).</summary>
+        public const float WellRoofSpan = 0.3f;
+
+        static bool WellCrowded(Settlement st, float x, float z, float yaw, ReplayFrame replay)
+        {
+            foreach (var o in st.Lots)
+            {
+                if (!Encyclopedia.IsHome(o.kind) || (replay != null ? !replay.Shows(o) : o.retired)) continue;
+                if (SiteMap.RectGap(x, z, yaw, WellRoofSpan, WellRoofSpan, o.x, o.z, o.yaw, o.w, o.d) < 0.01f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A small home (a cottage, or a village hut off the paths) draws on this share of its lot's width and depth, centred (#919:
+        /// HouseLookFitTests fits every house look to these sizes).</summary>
+        public const float SmallHomeW = 0.82f, SmallHomeD = 0.85f;
+
         /// <summary>#284: how much of a building stands, 0..1, while its tent is being raised (the camp view sets it; null = all of them stand).</summary>
         public static Func<int, float> BuildingGrow;
 
@@ -312,7 +334,10 @@ namespace AquariumCiv.View
             // (the cheer); this stand-in covers only the moment before the cheer, a replay of those years and older saves, on the
             // same spot (Settlement: green + (0.17, -0.1)) and looking the same, so the handover shows nothing.
             if (greenEra >= Era.Village && !HasOpenWell(st))
-                L.Add(PieceKind.Well, green.x + FirstWellDX, green.y + FirstWellDZ, 0f, 0.3f, 0.3f, greenEra, 19000);
+            {
+                var wp = L.Add(PieceKind.Well, green.x + FirstWellDX, green.y + FirstWellDZ, 0f, 0.3f, 0.3f, greenEra, 19000);
+                if (WellCrowded(st, wp.x, wp.z, 0f, replay)) wp.variant = WellUnroofed; // #919: as the sim's well (below)
+            }
 
             // ---- ground: yards, commons, the Keeper's shapings. A replay's finished years leave them out; its last step grows them in (#196) ----
             float live = replay != null ? replay.liveShare : 1f;
@@ -378,7 +403,7 @@ namespace AquariumCiv.View
                         float dg = Vector2.Distance(new Vector2(l.x, l.z), green);
                         bool big = !cottage && (tier >= PathNet.PathTier || he == Era.Town);
                         bool two = he == Era.Town && !cottage && (tier >= PathNet.Road || dg < 1.1f);
-                        var p = Home(big ? l.w : l.w * 0.82f, big ? l.d : l.d * 0.85f);
+                        var p = Home(big ? l.w : l.w * SmallHomeW, big ? l.d : l.d * SmallHomeD);
                         p.roof = big || he == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
                         p.storeys = two ? 2 : 1;
                         p.chimney = big && h < 0.5f;
@@ -410,9 +435,13 @@ namespace AquariumCiv.View
                         break;
                     case LotKind.TimberYard: P(PieceKind.Lumbermill, l.w, l.d).variant = 1; break;
                     case LotKind.Well:
+                    {
                         // The first well stands as the moment showed it, so the sim taking over changes nothing on screen.
-                        P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
+                        var wp = P(PieceKind.Well, 0.3f, 0.3f);
+                        wp.yaw = l.open ? 0f : l.yaw;
+                        if (WellCrowded(st, l.x, l.z, wp.yaw, replay)) wp.variant = WellUnroofed; // #919
                         break;
+                    }
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
                     case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene weaves them (CampLife.Pens: span by span), then the whole weave
                         P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0

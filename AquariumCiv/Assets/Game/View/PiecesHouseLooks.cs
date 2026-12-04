@@ -53,15 +53,16 @@ namespace AquariumCiv.View
 
         /// <summary>A design's ground-floor body (W0 along x, D front to back) and its bounds past the body (houses.py's units): the eaves
         /// left and right, the eave or step in front, the eave behind; the shortest the body may be squeezed to. Side props (a woodpile, a
-        /// hurdle, barrels, a chimney at the gable) and the taverns' tables out front are left out of the bounds and may stand a little
-        /// past the lot, as they do in the renders.</summary>
+        /// hurdle, barrels, a chimney at the gable) are left out of the bounds, so they don't shrink the house: #919, each is pulled in to
+        /// stay inside the lot (<see cref="HouseKit.Side"/>), or moved or left out where the lot has no room beside the house. The taverns'
+        /// hanging sign and ale stake reach a little over the street in front, above head height.</summary>
         struct ASize { public float W0, D, padL, padR, front, back, minFrac; }
 
         static ASize SizeOf(ADesign k) => k switch
         {
             ADesign.Wattle => new ASize { W0 = 0.44f, D = 0.32f, padL = 0.06f, padR = 0.06f, front = 0.076f, back = 0.06f, minFrac = 0.75f },
             ADesign.Frame => new ASize { W0 = 0.48f, D = 0.34f, padL = 0.05f, padR = 0.05f, front = 0.083f, back = 0.075f, minFrac = 0.75f },
-            ADesign.Jetty => new ASize { W0 = 0.46f, D = 0.34f, padL = 0.04f, padR = 0.04f, front = 0.085f, back = 0.05f, minFrac = 0.75f },
+            ADesign.Jetty => new ASize { W0 = 0.46f, D = 0.34f, padL = 0.04f, padR = 0.04f, front = 0.094f, back = 0.05f, minFrac = 0.75f },
             ADesign.Stone => new ASize { W0 = 0.5f, D = 0.36f, padL = 0.03f, padR = 0.03f, front = 0.045f, back = 0.045f, minFrac = 0.85f },
             ADesign.TavernV => new ASize { W0 = 0.72f, D = 0.38f, padL = 0.08f, padR = 0.08f, front = 0.09f, back = 0.08f, minFrac = 0.75f },
             _ => new ASize { W0 = 0.64f, D = 0.38f, padL = 0.04f, padR = 0.04f, front = 0.085f, back = 0.05f, minFrac = 0.75f },
@@ -75,7 +76,11 @@ namespace AquariumCiv.View
         /// Returns the design-to-lot matrix (houses.py's x, y, z to the lot's x, y, z is the kit's, not here); <paramref name="scale"/> is
         /// (k * squeeze, k, k) and <paramref name="frontZ"/> the lot z of the body's front wall.
         /// </summary>
-        static Matrix4x4 FitHouse(in ASize a, float w, float d, out Vector3 scale, out float frontZ)
+        static Matrix4x4 FitHouse(in ASize a, float w, float d, out Vector3 scale, out float frontZ) => FitHouse(a, w, d, out scale, out frontZ, out _, out _);
+
+        /// <summary><see cref="FitHouse(in ASize, float, float, out Vector3, out float)"/>, with the lot's left and right sides in the drawing's
+        /// space (houses.py's x): #919, the side props stay between them (<see cref="HouseKit.Side"/>).</summary>
+        static Matrix4x4 FitHouse(in ASize a, float w, float d, out Vector3 scale, out float frontZ, out float lotL, out float lotR)
         {
             if (w <= 0f) w = a.W0 + a.padL + a.padR;
             if (d <= 0f) d = a.D + a.front + a.back;
@@ -85,6 +90,7 @@ namespace AquariumCiv.View
             float cx = (a.padR - a.padL) / 2f, cy = (a.back - a.front) / 2f;
             scale = new Vector3(k * fx, k, k);
             frontZ = (-a.D / 2f - cy) * k;
+            lotL = (-w / 2f + cx * k) / scale.x; lotR = (w / 2f + cx * k) / scale.x; // the lot's x = scale.x * x - cx * k
             var m = Matrix4x4.identity; // a scale and a shift (no TRS: the offline harness runs without the engine)
             m.m00 = scale.x; m.m11 = scale.y; m.m22 = scale.z; m.m03 = -cx * k; m.m23 = -cy * k;
             return m;
@@ -95,8 +101,8 @@ namespace AquariumCiv.View
             var k = DesignOf(era, look, tavern);
             var a = SizeOf(k);
             var saved = mb.M;
-            mb.M = saved * FitHouse(a, w, d, out _, out _);
-            var kit = new HouseKit(mb, seed, Phase(seed));
+            mb.M = saved * FitHouse(a, w, d, out _, out _, out float lotL, out float lotR);
+            var kit = new HouseKit(mb, seed, Phase(seed)) { LotL = lotL, LotR = lotR };
             kit.Box(new Vector3(0f, 0f, -0.03f), new Vector3(a.W0 + 0.02f, a.D + 0.02f, 0.06f), k == ADesign.Wattle ? Palette.Timber : Palette.Stone, bare: true); // a footing under the ground: shows only on a slope
             switch (k)
             {
@@ -232,6 +238,18 @@ namespace AquariumCiv.View
             readonly List<System.Action> frames = new();
 
             public HouseKit(MeshBuilder mb, int seed, float lampPhase) { this.mb = mb; rng = new System.Random(seed); p0 = lampPhase; p1 = Mathf.Repeat(lampPhase + 0.17f, 1f); }
+
+            /// <summary>#919: the lot's left and right sides in houses.py's x (<see cref="FitHouse(in ASize, float, float, out Vector3, out float, out float, out float)"/>).</summary>
+            public float LotL = -99f, LotR = 99f;
+
+            /// <summary>#919: where a side prop of half-width <paramref name="half"/> drawn at <paramref name="x"/> goes so it stays inside the lot:
+            /// pulled in towards the house, never nearer the middle than <paramref name="inner"/> (its x against the wall). NaN when even
+            /// there it would leave the lot (the caller leaves it out or moves it).</summary>
+            public float Side(float x, float half, float inner)
+            {
+                if (x >= 0f) { float m = LotR - half; return m < inner ? float.NaN : Mathf.Min(x, m); }
+                float n = LotL + half; return n > inner ? float.NaN : Mathf.Max(x, n);
+            }
 
             /// <summary>houses.py's rng.uniform (the house's own dice: wall tilt, stones, chimney wobble).</summary>
             public float Uni(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -772,6 +790,9 @@ namespace AquariumCiv.View
             public void Pot(float x, float y, Color? col = null) => Prism(new Vector3(x, y, 0), 0.02f, 0.026f, 0.035f, 7, col ?? Palette.Terracotta, top: HHole);
         }
 
+        /// <summary>#919: a <see cref="HouseKit.Woodpile"/> turned 90° (its logs along y): half its width across x with three logs and with two.</summary>
+        const float Woodpile3Half = 0.051f, Woodpile2Half = 0.034f;
+
         // ---------------- the six builders (houses.py, family A, style PLAIN) ----------------
         /// <summary>Village, first look: a wattle hut under a hipped thatch with a smoke hole; a woodpile, a hurdle, a pot. No lit window.</summary>
         static void V1Wattle(HouseKit k)
@@ -789,8 +810,13 @@ namespace AquariumCiv.View
             k.Door(b, Front, 0.08f, 0.1f, 0.17f, HouseKit.DoorKind.Hide, 0.03f);
             k.Window(b, Front, -0.1f, 0.15f, 0.05f, 0.045f, HouseKit.Win.Hole);
             k.Hip(0, 0, 0.03f + wh, w, d, 0.3f, HThatchOld, oh: 0.06f, t: 0.05f, rim: HThatchDark, ridge: 0.05f, smoke: true);
-            k.Woodpile(w / 2f + 0.09f, 0.04f, 90f, 3);
-            k.Hurdle(new Vector2(-w / 2f - 0.12f, 0.2f), new Vector2(-w / 2f - 0.12f, -0.12f));
+            // #919: the woodpile and the hurdle stand inside the lot (they stood up to 0.056 u past its sides): pulled in against the wall, the
+            // woodpile two logs wide where three don't fit (houses.py's stood 0.09 off the wall, wider than any home lot's room)
+            float wx = k.Side(w / 2f + 0.09f, Woodpile3Half, w / 2f + Woodpile3Half - 0.004f);
+            if (!float.IsNaN(wx)) k.Woodpile(wx, 0.04f, 90f, 3);
+            else if (!float.IsNaN(wx = k.Side(w / 2f + 0.09f, Woodpile2Half, w / 2f + 0.03f))) k.Woodpile(wx, 0.04f, 90f, 2);
+            float hx = k.Side(-w / 2f - 0.12f, 0.008f, -w / 2f - 0.03f);
+            if (!float.IsNaN(hx)) k.Hurdle(new Vector2(hx, 0.2f), new Vector2(hx, -0.12f));
             k.Pot(0.2f, -d / 2f - 0.05f);
         }
 
@@ -811,15 +837,24 @@ namespace AquariumCiv.View
             for (int sx = -1; sx <= 1; sx += 2) k.Box(new Vector3(sx * (w / 2f + 0.006f), 0, ze + rh * 0.4f), new Vector3(0.012f, tw, rh * 0.8f), Palette.Timber);
             k.Gable(0, 0, ze, w, d, rh, Palette.Thatch, oh: 0.075f, ohx: 0.05f, t: 0.045f, rim: HThatchDark, sag: SSag, bulge: SBulge, nseg: 3, nx: 4);
             // (houses.py's ridge roll sits inside the lifted thatch, unseen: left out)
-            k.ChimneyStone(w / 2f + 0.035f, 0.03f, 0f, ze + rh + 0.07f);
+            // #919: the chimney stands against the gable inside the lot (it stood up to 0.018 u past it): set into the wall as far as needed
+            float cx = k.Side(w / 2f + 0.035f, 0.045f, w / 2f);
+            k.ChimneyStone(float.IsNaN(cx) ? w / 2f : cx, 0.03f, 0f, ze + rh + 0.07f);
             k.Window(b, Front, -0.13f, z0 + 0.15f, 0.07f, 0.065f, HouseKit.Win.Horn);
             k.Window(b, Left, 0f, z0 + 0.15f, 0.06f, 0.055f, HouseKit.Win.Hole);
             k.Door(b, Front, 0.1f, 0.1f, 0.18f, HouseKit.DoorKind.Plank, 0.02f, Palette.WoodLight, line: true); // fresh planks: the door reads against the dark frame
             k.Bench(-0.12f, -d / 2f - 0.06f, 0.15f);
-            // a lean-to log store on the side
-            k.Box(new Vector3(-w / 2f - 0.06f, 0.02f, 0.06f), new Vector3(0.01f, 0.2f, 0.12f), Palette.Timber);
-            k.Box(new Vector3(-w / 2f - 0.045f, 0.02f, 0.135f), new Vector3(0.1f, 0.22f, 0.012f), HThatchOld, R3.Rot(y: -22f));
-            k.Woodpile(-w / 2f - 0.045f, 0.02f, 90f, 3);
+            // a lean-to log store on the side. #919: it reached 0.027 u past the lot; it is as deep as the lot's room beside the wall allows
+            // (houses.py's 0.093 u at most; s scales its depth), the log pile two logs wide when it is shallow
+            float s = Mathf.Clamp01((-k.LotL - w / 2f - 0.002f) / 0.0935f);
+            if (s > 0.4f)
+            {
+                k.Box(new Vector3(-w / 2f - 0.06f * s, 0.02f, 0.06f), new Vector3(0.01f, 0.2f, 0.12f), Palette.Timber);
+                k.Box(new Vector3(-w / 2f - 0.045f * s, 0.02f, 0.135f), new Vector3(0.1f * s, 0.22f, 0.012f), HThatchOld, R3.Rot(y: -22f));
+                float lx = k.Side(-w / 2f - 0.045f, Woodpile3Half, -w / 2f - Woodpile3Half + 0.006f);
+                if (!float.IsNaN(lx)) k.Woodpile(lx, 0.02f, 90f, 3);
+                else if (!float.IsNaN(lx = k.Side(-w / 2f - 0.045f, Woodpile2Half, -w / 2f - 0.02f))) k.Woodpile(lx, 0.02f, 90f, 2);
+            }
         }
 
         /// <summary>Town, first look: a jettied timber house on a stone footing, a tile roof, a brick chimney, a green painted door under a
@@ -849,7 +884,11 @@ namespace AquariumCiv.View
             k.Window(bu, Left, 0f, zu + 0.11f, 0.06f, 0.06f, HouseKit.Win.Glazed);
             k.Door(b, Front, 0.1f, 0.095f, 0.17f, HouseKit.DoorKind.Hood, z0 - 0.01f, HDoorGreen); // painted: the door must read against the studs
             k.FBox(b, Front, 0.1f, z0 - 0.012f, 0.13f, 0.02f, 0.05f, Palette.RockLight); // the doorstep
-            k.Barrel(w / 2f + 0.05f, -d / 2f + 0.03f);
+            // #919: houses.py's barrel beside the house stood 0.03 u past the lot (no home lot has room beside the footing): then it stands at
+            // the front corner, clear of the step
+            float bx = k.Side(w / 2f + 0.05f, 0.034f, w / 2f + 0.015f + 0.034f);
+            if (!float.IsNaN(bx)) k.Barrel(bx, -d / 2f + 0.03f);
+            else k.Barrel(w / 2f - 0.03f, -d / 2f - 0.05f);
         }
 
         /// <summary>Town, second look: stone and slate, a plastered upper floor, a dormer, two stone chimneys, painted shutters and flower
