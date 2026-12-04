@@ -88,7 +88,7 @@ namespace AquariumCiv.View
                     if (town) TownWatermill(mb, Vector3.zero, w, d, Phase(p.seed));
                     else Watermill(mb, Vector3.zero, w, d, Phase(p.seed));
                     break;
-                case PieceKind.Smithy: Smithy(mb, Vector3.zero, w, d, Phase(p.seed)); break;
+                case PieceKind.Smithy: Smithy(mb, Vector3.zero, w, d, Phase(p.seed), town); break;
                 case PieceKind.Dyer: Dyer(mb, Vector3.zero, w, d); break;
                 case PieceKind.Shop:
                     if (camp) { Teepee(mb, Vector3.zero, 0.16f, 0.46f, Palette.Canvas, 0f, p.seed); Crates(mb, new Vector3(w * 0.3f, 0, -d * 0.3f)); break; }
@@ -97,7 +97,7 @@ namespace AquariumCiv.View
                 case PieceKind.Workshop:
                     if (camp) { LeanTo(mb); break; }
                     if (town) { TradeWorkshop(mb, w, d, TradeOf(p), Phase(p.seed), p.seed); break; }
-                    House(mb, Front(0.3f) + new Vector3(-w * 0.1f, 0, 0), w * 0.66f, 0.3f, 0.24f, 0.2f, Wall(p.seed), town ? Palette.Slate : Palette.Thatch, true, true, 1, Phase(p.seed));
+                    House(mb, Front(0.3f) + new Vector3(-w * 0.1f, 0, 0), w * 0.66f, 0.3f, 0.24f, 0.2f, Wall(p.seed), town ? Palette.Slate : Palette.Thatch, true, true, 1, Phase(p.seed), glass: town);
                     Shed(mb, new Vector3(w * 0.32f, 0, d * 0.05f), 0.16f, 0.22f, 0.17f, Palette.WoodLight, Palette.Timber);
                     Crates(mb, new Vector3(w * 0.25f, 0, -d * 0.32f));
                     break;
@@ -109,7 +109,7 @@ namespace AquariumCiv.View
                 case PieceKind.Bakery:
                     if (camp) { Teepee(mb, Vector3.zero, 0.16f, 0.46f, Palette.Canvas, 0f, p.seed); break; } // a camp has no bakery; only a stray save gets here
                     if (town) { TownBakery(mb, w, d, Phase(p.seed), p.seed); break; }
-                    House(mb, Front(0.3f), w * 0.8f, 0.3f, 0.2f, 0.18f, Palette.PlasterWarm, Palette.Terracotta, true, true, 1, Phase(p.seed));
+                    House(mb, Front(0.3f), w * 0.8f, 0.3f, 0.2f, 0.18f, Palette.PlasterWarm, Palette.Terracotta, true, true, 1, Phase(p.seed), glass: false); // the village bakery (the town's is TownBakery)
                     break;
                 case PieceKind.Barn:
                     if (camp) { DryingRack(mb, Vector3.zero); break; }
@@ -134,7 +134,7 @@ namespace AquariumCiv.View
         /// <summary>A shop: a two-storey town house (one in the village) with a striped awning and crates out front.</summary>
         public static void Shop(MeshBuilder mb, Vector3 at, float w, float d, bool town, float lampPhase, int seed)
         {
-            House(mb, at, w, d, town ? 0.2f : 0.26f, 0.22f, Wall(seed), RoofColor(RoofStyle.Auto, seed, Era.Town), false, true, town ? 2 : 1, lampPhase);
+            House(mb, at, w, d, town ? 0.2f : 0.26f, 0.22f, Wall(seed), RoofColor(RoofStyle.Auto, seed, Era.Town), false, true, town ? 2 : 1, lampPhase, glass: town);
             var aw = at + new Vector3(0, 0.27f, -d / 2f - 0.05f);
             mb.Box(aw, new Vector3(w * 0.85f, 0.012f, 0.11f), Palette.Tunics[Mathf.Abs(seed) % Palette.Tunics.Length], Quaternion.Euler(-18, 0, 0), true);
             Crates(mb, at + new Vector3(-w * 0.3f, 0, -d / 2f - 0.09f));
@@ -144,7 +144,7 @@ namespace AquariumCiv.View
         public static void Guildhall(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase, int seed)
         {
             mb.Box(at + new Vector3(0, 0.04f, 0), new Vector3(w + 0.08f, 0.08f, d + 0.08f), Palette.RockDark);
-            House(mb, at + new Vector3(0, 0.05f, 0), w, d, 0.22f, 0.26f, Palette.PlasterWarm, Palette.Slate, true, true, 2, lampPhase);
+            House(mb, at + new Vector3(0, 0.05f, 0), w, d, 0.22f, 0.26f, Palette.PlasterWarm, Palette.Slate, true, true, 2, lampPhase, glass: false); // the village's (the town's is TownGuildhall)
             var pole = at + new Vector3(-w * 0.45f, 0, -d / 2f - 0.04f);
             mb.Box(pole + new Vector3(0, 0.3f, 0), new Vector3(0.018f, 0.6f, 0.018f), Palette.Timber);
             mb.sway = 0.4f;
@@ -307,9 +307,15 @@ namespace AquariumCiv.View
         public static Color Wall(int seed) => Land.Hash3(seed, 6, 2) < 0.35f ? Palette.PlasterWarm : Palette.Plaster;
 
         // ---------------- houses ----------------
+        /// <summary>#894: the height of the warm line under a village door at night (#896's was 0.008 u, too thin to see at the default
+        /// phone zoom). Pieces.House, set A and set C use it.</summary>
+        public const float DoorLineH = 0.022f;
+
         /// <summary>The half-timbered house: stone footing, plaster walls, timber posts, a gable roof along x with an
-        /// overhang, a door and windows on the front (-z), optional chimney and jettied upper storeys.</summary>
-        public static void House(MeshBuilder mb, Vector3 at, float w, float d, float wallH, float roofH, Color wall, Color roof, bool chimney, bool timber = true, int storeys = 1, float lampPhase = 0.5f)
+        /// overhang, a door and windows on the front (-z), optional chimney and jettied upper storeys. #896: the windows are dark by
+        /// day (dark glass, or with <paramref name="glass"/> false a shutter hole and a warm line under the door at night) and light at
+        /// dusk (<see cref="MeshBuilder.Window"/>).</summary>
+        public static void House(MeshBuilder mb, Vector3 at, float w, float d, float wallH, float roofH, Color wall, Color roof, bool chimney, bool timber = true, int storeys = 1, float lampPhase = 0.5f, bool glass = true)
         {
             mb.Box(at + new Vector3(0, 0.05f, 0), new Vector3(w + 0.05f, 0.1f, d + 0.05f), Palette.Stone);
             float y0 = at.y + 0.1f;
@@ -326,19 +332,16 @@ namespace AquariumCiv.View
                     mb.Box(new Vector3(at.x, y0 + wallH - 0.015f, at.z - sd / 2f - 0.003f), new Vector3(sw, 0.03f, 0.012f), Palette.Timber);
                     if (s > 0) mb.Box(new Vector3(at.x, y0 + 0.012f, at.z - sd / 2f - 0.004f), new Vector3(sw, 0.024f, 0.014f), Palette.Timber);
                 }
-                float wy = y0 + wallH * 0.6f;
-                mb.emission = 0.35f;
-                mb.lamp = Mathf.Repeat(lampPhase + s * 0.17f, 1f);
-                if (s == 0) mb.Box(new Vector3(at.x - sw * 0.2f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.075f, 0.07f, 0.012f), Palette.WindowLit);
+                float wy = y0 + wallH * 0.6f, ph = lampPhase + s * 0.17f;
+                var pane = glass ? Palette.WindowGlass : Palette.ShutterHole;
+                if (s == 0) mb.Window(new Vector3(at.x - sw * 0.2f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.075f, 0.07f, 0.012f), ph, pane);
                 else
                 {
-                    mb.Box(new Vector3(at.x - sw * 0.22f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.065f, 0.06f, 0.012f), Palette.WindowLit);
-                    mb.Box(new Vector3(at.x + sw * 0.22f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.065f, 0.06f, 0.012f), Palette.WindowLit);
+                    mb.Window(new Vector3(at.x - sw * 0.22f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.065f, 0.06f, 0.012f), ph, pane);
+                    mb.Window(new Vector3(at.x + sw * 0.22f, wy, at.z - sd / 2f - 0.006f), new Vector3(0.065f, 0.06f, 0.012f), ph, pane);
                 }
-                mb.Box(new Vector3(at.x + sw / 2f + 0.006f, wy, at.z), new Vector3(0.012f, 0.065f, 0.07f), Palette.WindowLit);
-                mb.Box(new Vector3(at.x - sw / 2f - 0.006f, wy, at.z), new Vector3(0.012f, 0.065f, 0.07f), Palette.WindowLit);
-                mb.emission = 0f;
-                mb.lamp = -1f;
+                mb.Window(new Vector3(at.x + sw / 2f + 0.006f, wy, at.z), new Vector3(0.012f, 0.065f, 0.07f), ph, pane);
+                mb.Window(new Vector3(at.x - sw / 2f - 0.006f, wy, at.z), new Vector3(0.012f, 0.065f, 0.07f), ph, pane);
                 if (s == 0) mb.Box(new Vector3(at.x - sw * 0.2f, wy - 0.045f, at.z - sd / 2f - 0.012f), new Vector3(0.1f, 0.015f, 0.02f), Palette.Timber); // sill
                 y0 += wallH;
             }
@@ -354,6 +357,9 @@ namespace AquariumCiv.View
                 if (s > 0) mb.Tri(a, b, c, wall); else mb.Tri(c, b, a, wall);
             }
             mb.Box(new Vector3(at.x + w * 0.18f, at.y + 0.1f + 0.09f, at.z - d / 2f - 0.006f), new Vector3(0.1f, 0.18f, 0.012f), Palette.Door);
+            // #896, research 24 section 3.1: a house with no glass shows a warm line under its door at night (the hearth inside);
+            // #894: DoorLineH tall, so it reads at the default phone zoom
+            if (!glass) mb.Window(new Vector3(at.x + w * 0.18f, at.y + 0.1f + DoorLineH / 2f, at.z - d / 2f - 0.0135f), new Vector3(0.088f, DoorLineH, 0.006f), lampPhase + 0.09f, Palette.ShutterHole); // by day: the dark gap under the door
             if (chimney) mb.Box(new Vector3(at.x + ww * 0.28f, top + roofH * 0.75f, at.z + dd * 0.12f), new Vector3(0.07f, roofH * 0.9f, 0.07f), Palette.Stone);
         }
 
@@ -1035,9 +1041,7 @@ namespace AquariumCiv.View
             mb.Prism(at, 0.13f, 0.085f, h, 8, body, topCol: body);
             mb.Prism(at + Vector3.up * h, 0.105f, 0.0f, 0.14f, 8, stone ? Palette.Slate : Palette.Thatch);
             mb.Box(at + new Vector3(0, 0.08f, -0.125f), new Vector3(0.07f, 0.13f, 0.02f), Palette.Door);
-            mb.emission = 0.3f; mb.lamp = lampPhase;
-            mb.Box(at + new Vector3(0, 0.34f, -0.1f), new Vector3(0.045f, 0.05f, 0.02f), Palette.WindowLit);
-            mb.emission = 0f; mb.lamp = -1f;
+            mb.Window(at + new Vector3(0, 0.34f, -0.1f), new Vector3(0.045f, 0.05f, 0.02f), lampPhase, stone ? Palette.WindowGlass : Palette.ShutterHole); // #896
             var hub = at + new Vector3(0, h - 0.02f, -0.13f);
             mb.Box(hub, new Vector3(0.04f, 0.04f, 0.05f), Palette.Timber);
             if (sails) WindmillSails(mb, hub, yaw * 0.13f);
@@ -1061,7 +1065,7 @@ namespace AquariumCiv.View
                 mb.Box(at + new Vector3(0, 0.02f, 0), new Vector3(w, 0.04f, d), Palette.Stone);
                 foreach (var (x, z) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1), (0, -1), (0, 1) })
                     mb.Box(at + new Vector3(x * (w / 2f - 0.03f), 0.12f, z * (d / 2f - 0.03f)), new Vector3(0.05f, 0.2f, 0.05f), Palette.Stone);
-                House(mb, at + new Vector3(0, 0.12f, 0), w - 0.02f, d - 0.02f, 0.18f, 0.2f, Palette.PlasterWarm, Palette.Terracotta, false, true, 1, lampPhase);
+                House(mb, at + new Vector3(0, 0.12f, 0), w - 0.02f, d - 0.02f, 0.18f, 0.2f, Palette.PlasterWarm, Palette.Terracotta, false, true, 1, lampPhase, glass: town);
             }
             else Shed(mb, at, w - 0.06f, d - 0.06f, 0.22f, Palette.Terracotta, Palette.Timber);
             Crates(mb, at + new Vector3(-w * 0.2f, 0, -d * 0.1f));
@@ -1083,11 +1087,9 @@ namespace AquariumCiv.View
                 var a = new Vector3(nave.x - nw / 2f, at.y + 0.38f, z); var b = new Vector3(nave.x, at.y + 0.38f + rh * (nw / 2f) / half, z); var c = new Vector3(nave.x + nw / 2f, at.y + 0.38f, z);
                 if (s < 0) mb.Tri(a, b, c, Palette.Stone); else mb.Tri(c, b, a, Palette.Stone);
             }
-            mb.emission = 0.3f; mb.lamp = lampPhase;
             for (int k = -1; k <= 1; k++)
                 foreach (int s in new[] { -1, 1 })
-                    mb.Box(nave + new Vector3(s * (nw / 2f + 0.006f), 0.26f, k * nd * 0.28f), new Vector3(0.012f, 0.1f, 0.045f), Palette.WindowLit);
-            mb.emission = 0f; mb.lamp = -1f;
+                    mb.Window(nave + new Vector3(s * (nw / 2f + 0.006f), 0.26f, k * nd * 0.28f), new Vector3(0.012f, 0.1f, 0.045f), lampPhase, Palette.WindowGlass); // #896
             var tower = at + new Vector3(0, 0, -d / 2f + 0.12f);
             mb.Box(tower + new Vector3(0, 0.33f, 0), new Vector3(0.2f, 0.66f, 0.2f), Palette.Stone);
             mb.Prism(tower + new Vector3(0, 0.66f, 0), 0.15f, 0f, 0.3f, 4, Palette.Slate, Quaternion.Euler(0, 45, 0));
@@ -1106,7 +1108,7 @@ namespace AquariumCiv.View
 
         public static void Watermill(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase)
         {
-            House(mb, at + new Vector3(0, 0, -0.03f), w * 0.78f, d * 0.6f, 0.28f, 0.2f, Palette.Stone, Palette.Slate, true, false, 1, lampPhase);
+            House(mb, at + new Vector3(0, 0, -0.03f), w * 0.78f, d * 0.6f, 0.28f, 0.2f, Palette.Stone, Palette.Slate, true, false, 1, lampPhase, glass: false); // the village's (the town's is TownWatermill)
             var axle = at + new Vector3(w * 0.12f, 0.12f, d / 2f + 0.03f);
             var rot = Quaternion.Euler(0, 0, 90);
             mb.Prism(axle - new Vector3(0.04f, 0, 0), 0.17f, 0.17f, 0.08f, 10, Palette.Timber, rot, true, true, Palette.WoodLight);
@@ -1117,9 +1119,9 @@ namespace AquariumCiv.View
             }
         }
 
-        public static void Smithy(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase)
+        public static void Smithy(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase, bool glass = false)
         {
-            House(mb, at + new Vector3(0, 0, 0.04f), w * 0.8f, d * 0.55f, 0.24f, 0.18f, Palette.Stone, Palette.Slate, false, false, 1, lampPhase);
+            House(mb, at + new Vector3(0, 0, 0.04f), w * 0.8f, d * 0.55f, 0.24f, 0.18f, Palette.Stone, Palette.Slate, false, false, 1, lampPhase, glass);
             var ch = at + new Vector3(w * 0.28f, 0, 0.1f);
             mb.Box(ch + new Vector3(0, 0.3f, 0), new Vector3(0.09f, 0.6f, 0.09f), Palette.RockDark);
             mb.emission = 1f;

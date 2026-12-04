@@ -41,12 +41,8 @@ namespace AquariumCiv.View
             }
         }
 
-        static void LampBox(MeshBuilder mb, Vector3 c, Vector3 size, float phase)
-        {
-            mb.emission = 0.35f; mb.lamp = Mathf.Repeat(phase, 1f);
-            mb.Box(c, size, Palette.WindowLit);
-            mb.emission = 0f; mb.lamp = -1f;
-        }
+        /// <summary>A town window: dark glass by day, lit at dusk (#896).</summary>
+        static void LampBox(MeshBuilder mb, Vector3 c, Vector3 size, float phase) => mb.Window(c, size, phase, Palette.WindowGlass);
 
         /// <summary>A barrel: staves and two iron hoops.</summary>
         public static void Barrel(MeshBuilder mb, Vector3 p, float r = 0.03f, float h = 0.075f)

@@ -21,8 +21,13 @@ namespace AquariumCiv.View
         public Matrix4x4 M = Matrix4x4.identity;
         /// <summary>Per-face brightness jitter (0.04 = ±4 %), so flat faces don't look machine-made.</summary>
         public float jitter = 0.035f;
-        /// <summary>Written into UV0 of every new face: wind sway weight and emission (0 = lit, 1 = full glow).</summary>
+        /// <summary>Written into UV0 of every new face: wind sway weight and emission (0 = lit, 1 = full glow; <see cref="DayDark"/> on a
+        /// window, #896).</summary>
         public float sway, emission;
+        /// <summary>#896: <see cref="emission"/> of a window that is dark by day. The face's colour is its day look (dark glass, a shutter
+        /// hole) and gets no glow; its lamp lights it at night with the window glow (<see cref="Palette.WindowLit"/>, in the Stylized
+        /// shader) instead of its own colour.</summary>
+        public const float DayDark = -1f;
         /// <summary>
         /// Below 0: not a lamp. 0..1: the face is a lamp (a window, a lantern) with this phase; the shader lights it with
         /// the global night level (<see cref="NightLamps"/>), each lamp at its own moment, flickering as it comes on.
@@ -192,6 +197,16 @@ namespace AquariumCiv.View
         }
 
         /// <summary>A box centred on <paramref name="c"/> (local), optionally rotated, without its bottom face by default.</summary>
+        /// <summary>#896: a window (or any lit opening): <paramref name="day"/> by day, lit at night with the window glow, coming on at
+        /// <paramref name="phase"/> in the dusk (<see cref="NightLamps"/>). Leaves <see cref="emission"/> and <see cref="lamp"/> as they were.</summary>
+        public void Window(Vector3 c, Vector3 size, float phase, Color day, Quaternion? rot = null)
+        {
+            float e = emission, l = lamp;
+            emission = DayDark; lamp = Mathf.Repeat(phase, 1f);
+            Box(c, size, day, rot);
+            emission = e; lamp = l;
+        }
+
         public void Box(Vector3 c, Vector3 size, Color col, Quaternion? rot = null, bool bottom = false)
         {
             var r = rot ?? Quaternion.identity;
