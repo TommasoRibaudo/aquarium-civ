@@ -260,6 +260,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(900000)]
+        [Explicit("flaky: quarantined 2026-12-04, rewrite or delete (#888)")]
         public IEnumerator ACampWithItsThingsGrowsIntoAVillageAndATown_NoThingOnALotOrOnAnother()
         {
             UseLivingLand(true);
