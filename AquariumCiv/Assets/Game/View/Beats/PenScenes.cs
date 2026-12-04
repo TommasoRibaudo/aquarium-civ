@@ -166,11 +166,11 @@ namespace AquariumCiv.View
             {
                 int b = Mathf.Min(n - 1, i * n / (Stakes + 1)), m = ms[b];
                 var stake = RingPoint(centre, front, StakeAngle(i));
-                var stand = RingPoint(centre, front, StakeAngle(i), RingR + StandOut);
+                var stand = StrikeStand(stake, stake - centre, StakeReach, StakeSide, out var aim); // owner 2026-12-04: a hammer's length out, so the head lands on the stake
                 float w = WalkTime(cur[b], stand, Walk);
-                s.Part(m, t[b], t[b] + w, stand, stake, DollStyle.Stand, null, PropKind.Hammer, Walk); t[b] += w;
+                s.Part(m, t[b], t[b] + w, stand, aim, DollStyle.Stand, null, PropKind.Hammer, Walk); t[b] += w;
                 float strike = StakeStrikes * StrikeEvery;
-                s.Part(m, t[b], t[b] + strike, stand, stake, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
+                s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
                 for (int k = 0; k < StakeStrikes; k++) s.Fx(t[b] + (k + 0.86f) * StrikeEvery, CampFxKind.Chips, G(stake, 0.1f), 0.4f, 3);
                 t[b] += strike; cur[b] = stand;
             }
@@ -204,10 +204,10 @@ namespace AquariumCiv.View
             foreach (float deg in new[] { -GateHalf, GateHalf })
             {
                 var stake = RingPoint(centre, front, deg);
-                var stand = RingPoint(centre, front, deg, RingR + StandOut * 0.6f);
+                var stand = StrikeStand(stake, stake - centre, StakeReach, StakeSide, out var aim); // owner 2026-12-04: the head lands on the stake
                 float w = WalkTime(cur[0], stand, Walk);
-                s.Part(g, tg, tg + w, stand, stake, DollStyle.Stand, null, PropKind.Hammer, Walk); tg += w;
-                s.Part(g, tg, tg + StakeStrikes * StrikeEvery, stand, stake, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
+                s.Part(g, tg, tg + w, stand, aim, DollStyle.Stand, null, PropKind.Hammer, Walk); tg += w;
+                s.Part(g, tg, tg + StakeStrikes * StrikeEvery, stand, aim, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
                 for (int k = 0; k < StakeStrikes; k++) s.Fx(tg + (k + 0.86f) * StrikeEvery, CampFxKind.Chips, G(stake, 0.12f), 0.4f, 3);
                 tg += StakeStrikes * StrikeEvery; cur[0] = stand;
             }

@@ -270,8 +270,31 @@ namespace AquariumCiv.View
         }
 
         // ================================================================== B57.d homes mended and dressed
+        /// <summary>B57.d: three hammer taps on the wall from the ladder's rungs (<see cref="VillageGeo.RungUp"/>), one every 0.6 s, the other hand on the ladder.</summary>
+        public static void WallTapPose(ref DollPose p, float t, float len)
+        {
+            p.offset.y += VillageGeo.RungUp;
+            Tap(ref p, t, 0.6f, 140f, 172f); // owner 2026-12-04: the contact (the chips, 0.3 s in) at the low end of the swing, x 140, the head on the wall up by the rung; it was at the top (x 110 <-> 145)
+            p.armL = new Vector3(120f, 0f, -14f);
+        }
+
+        /// <summary>B58.j: three hammer taps on the straightened post, kneeling, one every 0.6 s, the other hand on the post.</summary>
+        public static void PostTapPose(ref DollPose p, float t, float len)
+        {
+            KneelPose(ref p, 1f, len);
+            Tap(ref p, t, 0.6f, 130f, 165f); // owner 2026-12-04: the contact (the chips) at the low end of the swing, x 130, the head on the post; it was at the top (x 70 <-> 125)
+            p.armL = new Vector3(70f, 0f, -12f);
+        }
+
+        /// <summary>AnimBench: a pose by name (the clips' <c>"pose"</c>), null when unknown.</summary>
+        public static CampPoseFn PoseOf(string name) => name switch
+        {
+            "WallTap" => WallTapPose, "PostTap" => PostTapPose, "PenMendTap" => CampScenes6.PenMendTapPose,
+            _ => null,
+        };
+
         /// <summary>B57.d: someone of the household sets a short ladder against the front wall (<paramref name="foot"/>, leaning to <paramref name="wall"/>),
-        /// climbs onto its rungs (<see cref="VillageGeo.RungUp"/>) and taps three times with the hammer (x 110 → 140, <c>Chips</c> at the wall), climbs
+        /// climbs onto its rungs (<see cref="VillageGeo.RungUp"/>) and taps three times with the hammer (x 172 down to 140, the head on the wall: <c>Chips</c>), climbs
         /// down, then fixes the home's next thing at <paramref name="extraAt"/> (both hands, 1 s → <see cref="VillageFx.Extra"/>: a pop), steps back and
         /// nods. <see cref="CampScene.a"/>: the first tap; <see cref="CampScene.b"/>–<see cref="CampScene.c"/>: the ladder stands (CampLife draws it).</summary>
         public static CampScene HomeMend(int who, Vector2 at, Vector2 foot, Vector2 wall, Vector2 extraAt, Vector2 toCam, float tapH, float t0)
@@ -288,13 +311,7 @@ namespace AquariumCiv.View
             CampPoseFn climb = (ref DollPose p, float u, float l) => { float k = In(u, 0f, l); p.offset.y += VillageGeo.RungUp * k; p.armL = new Vector3(120f, 0f, -14f); p.armR = new Vector3(120f, 0f, 14f); };
             var c1 = s.Part(m, t, t + 0.8f, up, wall, DollStyle.Stand, climb, PropKind.None, 0.15f); c1.poseWalking = true; t += 0.8f;
             s.a = t + 0.3f;
-            s.Part(m, t, t + 2f, up, wall, DollStyle.Stand, (ref DollPose p, float u, float l) =>
-            {
-                p.offset.y += VillageGeo.RungUp;
-                float ph = Mathf.Repeat(u / 0.6f, 1f);
-                p.armR = new Vector3(ph < 0.5f ? Mathf.Lerp(110f, 145f, Smooth(ph * 2f)) : Mathf.Lerp(145f, 110f, Smooth((ph - 0.5f) * 2f)), 0f, 8f);
-                p.armL = new Vector3(120f, 0f, -14f);
-            }, PropKind.Hammer);
+            s.Part(m, t, t + 2f, up, wall, DollStyle.Stand, WallTapPose, PropKind.Hammer);
             for (int i = 0; i < 3; i++) s.Fx(t + 0.3f + i * 0.6f, CampFxKind.Chips, G(wall, tapH), 0.45f, 3);
             t += 2f;
             CampPoseFn down = (ref DollPose p, float u, float l) => { float k = 1f - In(u, 0f, l); p.offset.y += VillageGeo.RungUp * k; p.armL = new Vector3(120f * k, 0f, -14f); p.armR = new Vector3(120f * k, 0f, 14f); };
@@ -833,19 +850,15 @@ namespace AquariumCiv.View
             s.a = t + 0.7f;
             Do(s, s.a, VillageFx.PostStraight, post);
             t += 1.2f;
-            s.Part(m, t, t + 0.4f, kneel, post, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f, l); p.lean -= 8f * Bump(u, 0f, l); }, PropKind.Hammer); t += 0.4f;
-            s.Part(m, t, t + 1.8f, kneel, post, DollStyle.Stand, (ref DollPose p, float u, float l) =>
-            {
-                KneelPose(ref p, 1f, l);
-                float ph = Mathf.Repeat(u / 0.6f, 1f);
-                p.armR = new Vector3(ph < 0.5f ? Mathf.Lerp(70f, 125f, Smooth(ph * 2f)) : Mathf.Lerp(125f, 70f, Smooth((ph - 0.5f) * 2f)), 0f, 8f);
-                p.armL = new Vector3(70f, 0f, -12f);
-            }, PropKind.Hammer);
+            // owner 2026-12-04: the hammer taken up on the knees, shuffling back a hammer's length so its head (not the handle) meets the post
+            var tapAt = StrikeStand(post, outward, KneelTapReach, KneelTapSide, out var aim);
+            s.Part(m, t, t + 0.4f, tapAt, aim, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f, l); p.lean -= 8f * Bump(u, 0f, l); }, PropKind.Hammer, Vector2.Distance(kneel, tapAt) / 0.38f).poseWalking = true; t += 0.4f;
+            s.Part(m, t, t + 1.8f, tapAt, aim, DollStyle.Stand, PostTapPose, PropKind.Hammer);
             for (int i = 0; i < 3; i++) { s.Fx(t + 0.3f + i * 0.6f, CampFxKind.Chips, G(post, VillageGeo.FenceTop + 0.04f), 0.4f, 3); Do(s, t + 0.3f + i * 0.6f, VillageFx.PostTap, post); }
             s.b = t + 1.5f;
             t += 1.8f;
-            s.Part(m, t, t + 0.8f, kneel, post, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f - In(u, 0f, l), l); NodPose(ref p, u, l); }, PropKind.Hammer); t += 0.8f;
-            Go(s, m, t, 1.2f, kneel + Unit(toCam, outward) * 0.3f, kneel + toCam, Walk);
+            s.Part(m, t, t + 0.8f, tapAt, aim, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f - In(u, 0f, l), l); NodPose(ref p, u, l); }, PropKind.Hammer); t += 0.8f;
+            Go(s, m, t, 1.2f, tapAt + Unit(toCam, outward) * 0.3f, tapAt + toCam, Walk);
             return s;
         }
 

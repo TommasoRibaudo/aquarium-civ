@@ -188,13 +188,13 @@ namespace AquariumCiv.View
                 for (int i = 0; i < stakes; i++)
                 {
                     var stake = Local(centre, down, Vector3.Lerp(end, tip, i / (float)(stakes - 1)));
-                    var stand = stake + down * 0.035f; // on the downstream side of the fence
+                    var stand = StrikeStand(stake, down, StakeReach, StakeSide, out var aim); // on the downstream side of the fence, a hammer's length off (owner 2026-12-04: the head lands on the stake)
                     float ww = WalkTime(cur[b], stand, Wade);
-                    var wp = s.Part(m, t[b], t[b] + ww, stand, stake, DollStyle.Stand, WadePose, PropKind.Hammer, Wade); wp.poseWalking = true;
+                    var wp = s.Part(m, t[b], t[b] + ww, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer, Wade); wp.poseWalking = true;
                     s.Fx(t[b] + ww * 0.5f, CampFxKind.WaterRing, G(Vector2.Lerp(cur[b], stand, 0.5f), 0.005f), 0.4f);
                     t[b] += ww;
                     float strike = StakeStrikes * StrikeEvery;
-                    s.Part(m, t[b], t[b] + strike, stand, stake, DollStyle.Stand, StakePose, PropKind.Hammer);
+                    s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakePose, PropKind.Hammer);
                     for (int q = 0; q < StakeStrikes; q++) s.Fx(t[b] + (q + 0.86f) * StrikeEvery, CampFxKind.WaterRing, G(stake, 0.005f), 0.5f);
                     t[b] += strike; cur[b] = stand;
                 }

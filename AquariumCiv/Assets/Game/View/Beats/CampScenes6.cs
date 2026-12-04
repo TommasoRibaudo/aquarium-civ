@@ -989,8 +989,16 @@ namespace AquariumCiv.View
         public const float PenHalf = ConsequenceMeshes.PenHalf * PropGeo.S, PenTop = 0.085f * PropGeo.S;
 
         /// <summary>B54.v: a grown-up kneels outside the gnawed corner <paramref name="gap"/> (<paramref name="outward"/>: away from the pen), binds a
-        /// new rail on (both hands working, 1.5 s), then three hammer taps (x 70 to 115, each a puff of chips) and the corner is whole
+        /// new rail on (both hands working, 1.5 s), then shuffles back a hammer's length and taps three times (x 160 down to 125, the head on the rail, each a puff of chips) and the corner is whole
         /// (<see cref="PropFx.Look"/> 1). <see cref="CampScene.a"/>: the first tap.</summary>
+        /// <summary>B54.v: three hammer taps on the new rail, kneeling, one every 0.6 s, the other hand on the rail.</summary>
+        public static void PenMendTapPose(ref DollPose p, float t, float len)
+        {
+            KneelPose(ref p, 1f, len);
+            Tap(ref p, t, 0.6f, 125f, 160f); // owner 2026-12-04: the contact (the chips) at the low end of the swing, x 125, the head on the rail; it was at the top (x 70 <-> 115)
+            p.armL = new Vector3(60f, 0f, -14f);
+        }
+
         public static CampScene PenMend(int who, Vector2 at, Vector2 gap, Vector2 outward, Vector2 toCam, float t0)
         {
             outward = Unit(outward, Vector2.right); toCam = Unit(toCam, Vector2.down);
@@ -1002,19 +1010,15 @@ namespace AquariumCiv.View
             s.Part(m, t, t + 1.5f, kneel, gap, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, u, l); FiddleHandsPose(ref p, u, l); });
             t += 1.5f;
             s.a = t + 0.3f;
-            s.Part(m, t, t + 1.8f, kneel, gap, DollStyle.Stand, (ref DollPose p, float u, float l) =>
-            {
-                KneelPose(ref p, 1f, l);
-                float ph = Mathf.Repeat(u / 0.6f, 1f);
-                p.armR = new Vector3(ph < 0.5f ? Mathf.Lerp(70f, 115f, Smooth(ph * 2f)) : Mathf.Lerp(115f, 70f, Smooth((ph - 0.5f) * 2f)), 0f, 8f);
-                p.armL = new Vector3(60f, 0f, -14f);
-            }, PropKind.Hammer);
+            // owner 2026-12-04: a hammer's length back on the knees (the shuffle opens the first tap, poseWalking) so its head meets the rail
+            var tapAt = StrikeStand(gap, kneel - gap, KneelTapReach, KneelTapSide, out var aim);
+            s.Part(m, t, t + 1.8f, tapAt, aim, DollStyle.Stand, PenMendTapPose, PropKind.Hammer, Vector2.Distance(kneel, tapAt) / 0.28f).poseWalking = true;
             for (int i = 0; i < 3; i++) { s.Fx(t + 0.3f + i * 0.6f, CampFxKind.Chips, G(gap, PenTop * 0.7f), 0.5f, 3); Jolt(s, t + 0.3f + i * 0.6f); }
             Look(s, t + 1.6f, 1);
             t += 1.8f;
-            s.Part(m, t, t + 0.7f, kneel, gap, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f, l); NodPose(ref p, u, l); }, PropKind.Hammer);
+            s.Part(m, t, t + 0.7f, tapAt, aim, DollStyle.Stand, (ref DollPose p, float u, float l) => { KneelPose(ref p, 1f, l); NodPose(ref p, u, l); }, PropKind.Hammer);
             t += 0.7f;
-            Go(s, m, t, 1f, kneel + toCam * 0.25f, kneel + toCam, Walk);
+            Go(s, m, t, 1f, tapAt + toCam * 0.25f, tapAt + toCam, Walk);
             return s;
         }
 

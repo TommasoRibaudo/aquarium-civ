@@ -708,5 +708,44 @@ namespace AquariumCiv.View
         public static Vector3 Lerp(Vector3 x, Vector3 y, float k) => Vector3.LerpUnclamped(x, y, k);
         /// <summary>A seated pose (low, squashed), as the Sit loop and the meal draw it.</summary>
         public static void Seated(ref DollPose p) { p.offset.y = -0.03f; p.squash = 0.78f; }
+
+        /// <summary>Owner 2026-12-04 (the head strikes, never the handle): a hammer's tap every <paramref name="every"/> s, the contact at
+        /// <paramref name="hitAt"/> of each cycle (where the scene's chips land): the arm comes down fast from <paramref name="high"/> onto
+        /// the work at <paramref name="low"/>, rests there a moment (<paramref name="contact"/>), then rises slowly back. The contact is the
+        /// low end of the swing, where the tool (turned head first by DollMotion.StrikeGrip) meets the work.</summary>
+        public static float TapArm(float t, float every, float low, float high, float hitAt, out bool contact)
+        {
+            float x = Mathf.Repeat(t / every - hitAt, 1f); // 0 on the contact
+            contact = x < 0.12f;
+            if (contact) return low;
+            if (x < 0.72f) return Mathf.Lerp(low, high, Smooth((x - 0.12f) / 0.6f));
+            float d = (x - 0.72f) / 0.28f;
+            return Mathf.Lerp(high, low, d * d); // down fast, quickest on the contact
+        }
+
+        /// <summary>Owner 2026-12-04: a hammer held head first reaches about 0.2 u from the doll's root, to the right-arm side (AnimBench
+        /// grip-* clips, measured at the contact): standing on a stake (PenScenes.StakeDrivePose, arm x 95, lean 16) and kneeling at a tap
+        /// (x 125 to 130, KneelPose's lean 30). A beat that strikes stands this far off its target (<see cref="StrikeStand"/>): nearer, the
+        /// head goes past the work and the handle crosses it.</summary>
+        public const float StakeReach = 0.21f, StakeSide = 20f, KneelTapReach = 0.19f, KneelTapSide = 22f;
+
+        /// <summary>Owner 2026-12-04: where to stand (box-local x, z) to strike <paramref name="target"/> from its <paramref name="away"/> side with a
+        /// tool held head first, and the point to face: <paramref name="reach"/> u off, turned so the head, <paramref name="side"/> degrees to the
+        /// right-arm side of straight ahead, lands on it (as DollMotion.ChopStand does for the axe).</summary>
+        public static Vector2 StrikeStand(Vector2 target, Vector2 away, float reach, float side, out Vector2 face)
+        {
+            away = away.sqrMagnitude > 1e-8f ? away.normalized : Vector2.down;
+            var stand = target + away * reach;
+            float front = Mathf.Atan2(-away.y, -away.x) - side * Mathf.Deg2Rad;
+            face = stand + new Vector2(Mathf.Cos(front), Mathf.Sin(front));
+            return stand;
+        }
+
+        /// <summary><see cref="TapArm"/> on the right arm (x, the given roll), the contact a <see cref="DollPose.hit"/>.</summary>
+        public static void Tap(ref DollPose p, float t, float every, float low, float high, float hitAt = 0.5f, float roll = 8f)
+        {
+            p.armR = new Vector3(TapArm(t, every, low, high, hitAt, out bool contact), 0f, roll);
+            if (contact) p.hit = 1f;
+        }
     }
 }
