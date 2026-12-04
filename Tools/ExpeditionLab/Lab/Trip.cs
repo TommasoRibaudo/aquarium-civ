@@ -44,14 +44,22 @@ namespace ExpeditionLab
     {
         public int fg, fi, sa, sp, n = 1, extraCarry;
         public double catAdj, rareMult = 1;
+        public double fiX, saX;                 // non-gear points: maps (finds), companions (safety)
+        public int shipCarry, shipHealth;       // the airship's upgrades: the hold, the town's ship
         public bool climb, light;
         public int Points => fg + fi + sa + sp;
 
-        public static Party Of(IList<Notable> members, IList<Item> packs)
+        /// <summary>
+        /// The party's points. Old rule (neutral = false): every member's trait and worn gear sum. Neutral rule (owner,
+        /// 2026-12-04): only the lead's count; companions add <paramref name="companionSafety"/> safety points, once.
+        /// </summary>
+        public static Party Of(IList<Notable> members, IList<Item> packs, bool neutral = false, double companionSafety = 0)
         {
             var p = new Party { n = members.Count };
+            if (neutral && members.Count > 1) p.saX += companionSafety;
             for (int i = 0; i < members.Count; i++)
             {
+                if (neutral && i > 0) break;
                 var m = members[i];
                 var f = Traits.Fx(m.trait);
                 p.fg += f.fg; p.fi += f.fi; p.sa += f.sa; p.sp += f.sp;
@@ -87,6 +95,9 @@ namespace ExpeditionLab
         public double findBonus;
         public bool early, catMet, catBruise, bruised;
         public int left;                     // finds left behind (bag full)
+        public int carry;                    // the bag on this trip
+        public int salvage;                  // pieces of salvage for the hold (on the hull, not in the bag)
+        public double potential;             // expected finds if the room were full: min(bag, rolls × find chance)
         public int dropped;                  // finds dropped running home
         public List<Item> items = new List<Item>();
         public Notable[] members;
@@ -116,15 +127,17 @@ namespace ExpeditionLab
         {
             var tr = new TripRec { send = start, len = len, room = room.id, party = p.n, kitPts = p.Points };
             double luck = Rng.N(rng) * k.luckSd;
-            int health = k.healthBase + k.healthPerMember * (p.n - 1);
-            int carry = k.carryBase + k.carryPerMember * (p.n - 1) + p.extraCarry;
-            double bFi = k.Bonus(p.fi), bFg = k.Bonus(p.fg), bSa = Math.Max(0, k.Bonus(p.sa)), bSp = k.Bonus(p.sp);
+            int health = k.healthBase + k.healthPerMember * (p.n - 1) + p.shipHealth;
+            int carry = k.carryBase + k.carryPerMember * (p.n - 1) + p.extraCarry + p.shipCarry;
+            double bFi = k.Bonus(p.fi + p.fiX), bFg = k.Bonus(p.fg), bSa = Math.Max(0, k.Bonus(p.sa + p.saX)), bSp = k.Bonus(p.sp);
+            tr.carry = carry;
             tr.findBonus = bFi;
             double t = start + k.travelH, end = start + len - k.travelH;
             double onSpot = Math.Max(0.25, end - t);
             double rolls = onSpot * k.rollsPerHour * Math.Max(0.2, 1 + bSp);
             double perStep = rolls * 0.25 / onSpot, acc = rng.NextDouble();   // a random phase: stochastic rounding
             double pFind = Math.Clamp(k.baseFindByTier[room.tier] + bFi + luck, 0.05, 0.95);
+            tr.potential = Math.Min(carry, rolls * pFind);
             const double dt = 0.25;
             while (t < end - 1e-9)
             {

@@ -18,6 +18,8 @@ namespace ExpeditionLab
         public double[] roomOpenH = Enumerable.Repeat(-1.0, 8).ToArray();
         public double[] setFirstH = Enumerable.Repeat(-1.0, 8).ToArray();
         public double dollH = -1, bellH = -1;
+        public List<double> holdStepH = new List<double>();   // when each step of the hold was built
+        public int partsFound;
         public List<Sample> samples = new List<Sample>();
         public int uniquesFound, decosFound, placed, shelf;
         public int notablesLost;   // must stay 0: nobody dies
@@ -37,7 +39,8 @@ namespace ExpeditionLab
         readonly List<TripRec> active = new List<TripRec>();
         readonly bool[] open = new bool[8];
         readonly int[] tripsTo = new int[8];
-        int matches, raisins, tripsVillage, tripsTown;
+        int matches, raisins, tripsVillage, tripsTown, parts, holdLevel;
+        readonly double[] hoursIn = new double[8];
         bool bell;
 
         public static readonly int UniquesTotal = Catalogue.Uniques.Count();
@@ -70,6 +73,8 @@ namespace ExpeditionLab
                 // 1. Unpack what came home while the Keeper was away: the return scene waits for them.
                 for (int j = active.Count - 1; j >= 0; j--)
                     if (active[j].ret <= t) { Unpack(active[j], t); active.RemoveAt(j); }
+
+                BuildHold(t, era);
 
                 // 2. Rooms open.
                 for (int r = 0; r < 8; r++)
@@ -146,9 +151,10 @@ namespace ExpeditionLab
             if (best < 0) return;
             var rm = Catalogue.Rooms[best];
 
-            // Who: the best explorers who are home.
+            // Who: the best explorers who are home (the lead first).
             int partyMax = era == 1 ? k.partyVillage : k.partyTown;
             var members = avail.Take(partyMax).ToArray();
+            int visitsBefore = tripsTo[best];
 
             // What they carry: the room's opener first, then the strongest pack items.
             int packSlots = era == 1 ? k.packVillage : k.packTown;
@@ -179,7 +185,10 @@ namespace ExpeditionLab
             // How long: the longest trip on the card that is home by the next visit.
             double len = k.tripMenu.Where(m => m <= expectedGap + 0.5).DefaultIfEmpty(k.tripMenu.Min()).Max();
 
-            var party = Party.Of(members, packs);
+            var party = Party.Of(members, packs, k.partyNeutral, k.partySafety);
+            party.fiX = Math.Min(k.mapMax, (k.mapByTrip ? visitsBefore : hoursIn[best]) * k.mapPerHour);   // the people's map of this room
+            party.shipCarry = holdLevel * k.holdCarryPerStep + (era == 2 ? k.townShipCarry : 0);
+            party.shipHealth = era == 2 ? k.townShipHealth : 0;
             tripsTo[best]++;
             int tripNo = tripsVillage + tripsTown + 1;
             bool opened = party.Opens(rm.need);
@@ -204,6 +213,12 @@ namespace ExpeditionLab
             if (best == 0 && tripNo >= k.dollTrip && pool.Remove(Catalogue.Doll)) tr.items.Add(Catalogue.Doll);   // a sure find, towed home
             if (best == 7 && tripsTo[7] >= k.bellAtticTrip && pool.Remove(Catalogue.Bell)) tr.items.Add(Catalogue.Bell);   // the deed's item
             tr.members = members; tr.packs = packs;
+            hoursIn[best] += Math.Max(0, tr.ret - tr.send - 2 * k.travelH);
+            if (k.holdCosts.Length > 0 && PartsStillWanted())
+            {
+                double sv = Math.Max(0, tr.ret - tr.send - 2 * k.travelH) * k.salvagePerHour;
+                tr.salvage = (int)Math.Floor(sv + rng.NextDouble());
+            }
             tr.leadPts = members[0].WornPoints;
             foreach (var m in members) { m.backAt = tr.ret; m.led++; if (tr.bruised) m.restUntil = tr.ret + k.restH; }
             if (era == 1) tripsVillage++; else tripsTown++;
@@ -234,6 +249,27 @@ namespace ExpeditionLab
                     case Kind.Doll: res.dollH = t; break;
                     case Kind.Bell: res.bellH = t; bell = true; break;
                 }
+            }
+            parts += tr.salvage; res.partsFound += tr.salvage;
+            BuildHold(t, t >= k.townDay * 24 ? 2 : 1);
+        }
+
+        /// <summary>Salvage drops only while the hold still has steps the salvage in hand doesn't pay for.</summary>
+        bool PartsStillWanted()
+        {
+            int need = 0;
+            for (int i = holdLevel; i < k.holdCosts.Length; i++) need += k.holdCosts[i];
+            return need > parts;
+        }
+
+        /// <summary>The shipwrights build the next step of the hold as soon as the salvage is in (the village builds only the first steps).</summary>
+        void BuildHold(double t, int era)
+        {
+            while (holdLevel < k.holdCosts.Length && parts >= k.holdCosts[holdLevel] && (era == 2 || holdLevel < k.holdVillageSteps))
+            {
+                parts -= k.holdCosts[holdLevel];
+                holdLevel++;
+                res.holdStepH.Add(t);
             }
         }
 

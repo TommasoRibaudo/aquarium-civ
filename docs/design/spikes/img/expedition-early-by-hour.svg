@@ -28,16 +28,16 @@
 <line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
 <text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">hour the trip leaves (phone clock)</text>
 <text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">trips home early (%)</text>
-<path d="M95.44,329.41 L158.33,343.13 L221.22,370.13 L284.11,357.32 L347,355.67 L409.89,371.03 L472.78,378.95 L535.67,348.59 L598.56,294.19" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M95.44,177.42 L158.33,230.37 L221.22,307.58 L284.11,357.58 L347,356.82 L409.89,357.03 L472.78,361.57 L535.67,343.66 L598.56,278.44" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M95.44,291.45 L158.33,303.56 L221.22,287.06 L284.11,248.73 L347,281.95 L409.89,365.97 L472.78,369.84 L535.67,355.58 L598.56,303.43" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M95.44,350 L158.33,352.94 L221.22,365.66 L284.11,361.55 L347,333.2 L409.89,284.01 L472.78,299.33 L535.67,345.65 L598.56,292.23" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M95.44,339.95 L158.33,373.72 L221.22,370.64 L284.11,372.15 L347,347.96 L409.89,323.36 L472.78,331.88 L535.67,341.49 L598.56,280.59" fill="none" stroke="#ee7fac" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M95.44,319.82 L158.33,342.44 L221.22,358.37 L284.11,378.8 L347,365.57 L409.89,373.73 L472.78,352.5 L535.67,308.52 L598.56,231.69" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="636" y="227.69" width="8" height="3" rx="1" fill="#008a17"/><text x="648" y="235.69" font-size="11" fill="#191919">Sofa</text>
-<rect x="636" y="274.44" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="282.44" font-size="11" fill="#191919">Rug</text>
-<rect x="636" y="288.44" width="8" height="3" rx="1" fill="#ee7fac"/><text x="648" y="296.44" font-size="11" fill="#191919">Kitchen</text>
-<rect x="636" y="302.44" width="8" height="3" rx="1" fill="#f2a600"/><text x="648" y="310.44" font-size="11" fill="#191919">Hallway</text>
-<rect x="636" y="316.44" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="324.44" font-size="11" fill="#191919">Desk</text>
-<rect x="636" y="330.44" width="8" height="3" rx="1" fill="#00b894"/><text x="648" y="338.44" font-size="11" fill="#191919">Sill</text>
+<path d="M95.44,343.65 L158.33,343.69 L221.22,371.06 L284.11,362.12 L347,354.22 L409.89,357.95 L472.78,367.7 L535.67,360.21 L598.56,310.45" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,191.07 L158.33,205.27 L221.22,306.93 L284.11,355.93 L347,354.44 L409.89,365.23 L472.78,351.06 L535.67,349.61 L598.56,299.3" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,300.63 L158.33,317.55 L221.22,276.11 L284.11,248.73 L347,298.78 L409.89,358.5 L472.78,372.97 L535.67,345.32 L598.56,335.55" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,357.34 L158.33,354.05 L221.22,366.82 L284.11,359.89 L347,332.27 L409.89,290.39 L472.78,261.81 L535.67,364.06 L598.56,313.25" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,328 L158.33,364.77 L221.22,371.11 L284.11,369.14 L347,353.28 L409.89,321.69 L472.78,305.39 L535.67,316.1 L598.56,264.9" fill="none" stroke="#ee7fac" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,313.51 L158.33,335.14 L221.22,359.03 L284.11,377.15 L347,356.43 L409.89,350.8 L472.78,364.97 L535.67,306.54 L598.56,214.69" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="636" y="210.69" width="8" height="3" rx="1" fill="#008a17"/><text x="648" y="218.69" font-size="11" fill="#191919">Sofa</text>
+<rect x="636" y="260.9" width="8" height="3" rx="1" fill="#ee7fac"/><text x="648" y="268.9" font-size="11" fill="#191919">Kitchen</text>
+<rect x="636" y="295.3" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="303.3" font-size="11" fill="#191919">Rug</text>
+<rect x="636" y="309.3" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="317.3" font-size="11" fill="#191919">Desk</text>
+<rect x="636" y="323.3" width="8" height="3" rx="1" fill="#f2a600"/><text x="648" y="331.3" font-size="11" fill="#191919">Hallway</text>
+<rect x="636" y="337.3" width="8" height="3" rx="1" fill="#00b894"/><text x="648" y="345.3" font-size="11" fill="#191919">Sill</text>
 </svg>

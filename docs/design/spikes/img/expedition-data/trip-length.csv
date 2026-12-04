@@ -1,116 +1,116 @@
 kit,len_h,finds,early,cat_early,finds_per_hour
 no gear (village),1,0.192,0.033,0.033,0.192
-no gear (village),1.5,0.367,0.068,0.067,0.245
-no gear (village),2,0.541,0.09,0.089,0.271
-no gear (village),2.5,0.712,0.118,0.115,0.285
-no gear (village),3,0.872,0.151,0.146,0.291
-no gear (village),3.5,0.973,0.179,0.169,0.278
-no gear (village),4,1.05,0.209,0.192,0.262
-no gear (village),4.5,1.142,0.224,0.203,0.254
-no gear (village),5,1.194,0.245,0.22,0.239
-no gear (village),5.5,1.241,0.271,0.245,0.226
-no gear (village),6,1.232,0.312,0.268,0.205
-no gear (village),6.5,1.277,0.316,0.276,0.196
-no gear (village),7,1.282,0.347,0.291,0.183
-no gear (village),7.5,1.289,0.371,0.302,0.172
-no gear (village),8,1.254,0.407,0.328,0.157
-no gear (village),8.5,1.234,0.433,0.351,0.145
-no gear (village),9,1.267,0.438,0.344,0.141
-no gear (village),9.5,1.252,0.458,0.353,0.132
-no gear (village),10,1.222,0.483,0.373,0.122
-no gear (village),10.5,1.217,0.503,0.37,0.116
-no gear (village),11,1.199,0.526,0.383,0.109
-no gear (village),11.5,1.186,0.538,0.371,0.103
-no gear (village),12,1.192,0.544,0.382,0.099
+no gear (village),1.5,0.368,0.067,0.067,0.245
+no gear (village),2,0.539,0.089,0.089,0.27
+no gear (village),2.5,0.715,0.115,0.114,0.286
+no gear (village),3,0.878,0.148,0.148,0.293
+no gear (village),3.5,0.981,0.169,0.168,0.28
+no gear (village),4,1.071,0.197,0.194,0.268
+no gear (village),4.5,1.164,0.206,0.204,0.259
+no gear (village),5,1.213,0.229,0.224,0.243
+no gear (village),5.5,1.268,0.25,0.244,0.231
+no gear (village),6,1.281,0.273,0.263,0.213
+no gear (village),6.5,1.319,0.287,0.277,0.203
+no gear (village),7,1.311,0.314,0.298,0.187
+no gear (village),7.5,1.318,0.337,0.322,0.176
+no gear (village),8,1.324,0.351,0.328,0.166
+no gear (village),8.5,1.296,0.383,0.356,0.153
+no gear (village),9,1.341,0.381,0.357,0.149
+no gear (village),9.5,1.355,0.382,0.349,0.143
+no gear (village),10,1.308,0.415,0.376,0.131
+no gear (village),10.5,1.302,0.434,0.391,0.124
+no gear (village),11,1.306,0.445,0.393,0.119
+no gear (village),11.5,1.295,0.451,0.403,0.113
+no gear (village),12,1.292,0.468,0.403,0.108
 village kit, 5 pts,1,0.234,0.016,0.016,0.234
 village kit, 5 pts,1.5,0.463,0.038,0.038,0.309
 village kit, 5 pts,2,0.678,0.056,0.056,0.339
-village kit, 5 pts,2.5,0.896,0.077,0.077,0.358
-village kit, 5 pts,3,1.108,0.087,0.085,0.369
-village kit, 5 pts,3.5,1.238,0.092,0.088,0.354
-village kit, 5 pts,4,1.327,0.123,0.12,0.332
-village kit, 5 pts,4.5,1.436,0.138,0.132,0.319
-village kit, 5 pts,5,1.49,0.147,0.139,0.298
-village kit, 5 pts,5.5,1.544,0.16,0.15,0.281
-village kit, 5 pts,6,1.546,0.184,0.169,0.258
-village kit, 5 pts,6.5,1.583,0.189,0.174,0.244
-village kit, 5 pts,7,1.596,0.206,0.182,0.228
-village kit, 5 pts,7.5,1.613,0.209,0.185,0.215
-village kit, 5 pts,8,1.615,0.223,0.193,0.202
-village kit, 5 pts,8.5,1.597,0.237,0.197,0.188
-village kit, 5 pts,9,1.605,0.247,0.21,0.178
-village kit, 5 pts,9.5,1.577,0.273,0.226,0.166
-village kit, 5 pts,10,1.581,0.277,0.228,0.158
-village kit, 5 pts,10.5,1.575,0.285,0.233,0.15
-village kit, 5 pts,11,1.555,0.305,0.242,0.141
-village kit, 5 pts,11.5,1.565,0.305,0.241,0.136
-village kit, 5 pts,12,1.559,0.316,0.239,0.13
+village kit, 5 pts,2.5,0.89,0.078,0.078,0.356
+village kit, 5 pts,3,1.111,0.085,0.085,0.37
+village kit, 5 pts,3.5,1.239,0.089,0.089,0.354
+village kit, 5 pts,4,1.326,0.123,0.123,0.331
+village kit, 5 pts,4.5,1.451,0.129,0.129,0.322
+village kit, 5 pts,5,1.502,0.135,0.134,0.3
+village kit, 5 pts,5.5,1.548,0.153,0.151,0.281
+village kit, 5 pts,6,1.565,0.17,0.168,0.261
+village kit, 5 pts,6.5,1.601,0.175,0.172,0.246
+village kit, 5 pts,7,1.613,0.189,0.184,0.23
+village kit, 5 pts,7.5,1.626,0.197,0.192,0.217
+village kit, 5 pts,8,1.649,0.197,0.192,0.206
+village kit, 5 pts,8.5,1.626,0.216,0.209,0.191
+village kit, 5 pts,9,1.638,0.217,0.211,0.182
+village kit, 5 pts,9.5,1.601,0.245,0.236,0.168
+village kit, 5 pts,10,1.622,0.238,0.228,0.162
+village kit, 5 pts,10.5,1.62,0.245,0.231,0.154
+village kit, 5 pts,11,1.622,0.25,0.236,0.147
+village kit, 5 pts,11.5,1.606,0.268,0.249,0.14
+village kit, 5 pts,12,1.606,0.271,0.251,0.134
 town kit, 9 pts,1,0.237,0.014,0.014,0.237
 town kit, 9 pts,1.5,0.462,0.031,0.031,0.308
-town kit, 9 pts,2,0.679,0.043,0.043,0.339
-town kit, 9 pts,2.5,0.895,0.055,0.055,0.358
-town kit, 9 pts,3,1.12,0.068,0.065,0.373
-town kit, 9 pts,3.5,1.243,0.08,0.077,0.355
-town kit, 9 pts,4,1.359,0.093,0.088,0.34
-town kit, 9 pts,4.5,1.472,0.106,0.099,0.327
-town kit, 9 pts,5,1.506,0.121,0.112,0.301
-town kit, 9 pts,5.5,1.559,0.129,0.12,0.284
-town kit, 9 pts,6,1.603,0.144,0.13,0.267
-town kit, 9 pts,6.5,1.655,0.15,0.133,0.255
-town kit, 9 pts,7,1.648,0.167,0.144,0.235
-town kit, 9 pts,7.5,1.647,0.183,0.155,0.22
-town kit, 9 pts,8,1.662,0.187,0.162,0.208
-town kit, 9 pts,8.5,1.654,0.201,0.168,0.195
-town kit, 9 pts,9,1.661,0.208,0.175,0.185
-town kit, 9 pts,9.5,1.654,0.223,0.169,0.174
-town kit, 9 pts,10,1.638,0.234,0.182,0.164
-town kit, 9 pts,10.5,1.637,0.244,0.181,0.156
-town kit, 9 pts,11,1.632,0.251,0.184,0.148
-town kit, 9 pts,11.5,1.612,0.273,0.198,0.14
-town kit, 9 pts,12,1.626,0.262,0.193,0.136
-town party of 3, 15 pts,1,0.265,0.016,0.016,0.265
-town party of 3, 15 pts,1.5,0.538,0.028,0.028,0.358
-town party of 3, 15 pts,2,0.771,0.038,0.038,0.386
-town party of 3, 15 pts,2.5,1.058,0.052,0.052,0.423
-town party of 3, 15 pts,3,1.27,0.063,0.063,0.423
-town party of 3, 15 pts,3.5,1.55,0.071,0.071,0.443
-town party of 3, 15 pts,4,1.774,0.075,0.075,0.444
-town party of 3, 15 pts,4.5,2.012,0.087,0.087,0.447
-town party of 3, 15 pts,5,2.254,0.102,0.102,0.451
-town party of 3, 15 pts,5.5,2.497,0.105,0.105,0.454
-town party of 3, 15 pts,6,2.631,0.118,0.118,0.439
-town party of 3, 15 pts,6.5,2.828,0.124,0.124,0.435
-town party of 3, 15 pts,7,2.983,0.128,0.128,0.426
-town party of 3, 15 pts,7.5,3.1,0.132,0.132,0.413
-town party of 3, 15 pts,8,3.167,0.142,0.142,0.396
-town party of 3, 15 pts,8.5,3.234,0.147,0.146,0.381
-town party of 3, 15 pts,9,3.295,0.149,0.149,0.366
-town party of 3, 15 pts,9.5,3.393,0.145,0.145,0.357
-town party of 3, 15 pts,10,3.407,0.159,0.158,0.341
-town party of 3, 15 pts,10.5,3.438,0.159,0.158,0.327
-town party of 3, 15 pts,11,3.454,0.16,0.159,0.314
-town party of 3, 15 pts,11.5,3.412,0.185,0.183,0.297
-town party of 3, 15 pts,12,3.463,0.182,0.179,0.289
+town kit, 9 pts,2,0.681,0.043,0.043,0.34
+town kit, 9 pts,2.5,0.897,0.055,0.055,0.359
+town kit, 9 pts,3,1.123,0.066,0.066,0.374
+town kit, 9 pts,3.5,1.238,0.081,0.081,0.354
+town kit, 9 pts,4,1.366,0.087,0.087,0.342
+town kit, 9 pts,4.5,1.481,0.1,0.099,0.329
+town kit, 9 pts,5,1.513,0.114,0.113,0.303
+town kit, 9 pts,5.5,1.566,0.125,0.124,0.285
+town kit, 9 pts,6,1.612,0.131,0.13,0.269
+town kit, 9 pts,6.5,1.652,0.139,0.137,0.254
+town kit, 9 pts,7,1.675,0.145,0.142,0.239
+town kit, 9 pts,7.5,1.67,0.163,0.159,0.223
+town kit, 9 pts,8,1.692,0.16,0.157,0.211
+town kit, 9 pts,8.5,1.694,0.17,0.166,0.199
+town kit, 9 pts,9,1.688,0.183,0.177,0.188
+town kit, 9 pts,9.5,1.693,0.189,0.178,0.178
+town kit, 9 pts,10,1.704,0.185,0.172,0.17
+town kit, 9 pts,10.5,1.667,0.212,0.196,0.159
+town kit, 9 pts,11,1.686,0.208,0.192,0.153
+town kit, 9 pts,11.5,1.664,0.226,0.205,0.145
+town kit, 9 pts,12,1.678,0.215,0.196,0.14
+old rule: town party of 3, 15 pts,1,0.265,0.016,0.016,0.265
+old rule: town party of 3, 15 pts,1.5,0.538,0.028,0.028,0.358
+old rule: town party of 3, 15 pts,2,0.771,0.038,0.038,0.386
+old rule: town party of 3, 15 pts,2.5,1.058,0.052,0.052,0.423
+old rule: town party of 3, 15 pts,3,1.27,0.063,0.063,0.423
+old rule: town party of 3, 15 pts,3.5,1.55,0.071,0.071,0.443
+old rule: town party of 3, 15 pts,4,1.774,0.075,0.075,0.444
+old rule: town party of 3, 15 pts,4.5,2.012,0.087,0.087,0.447
+old rule: town party of 3, 15 pts,5,2.254,0.102,0.102,0.451
+old rule: town party of 3, 15 pts,5.5,2.497,0.105,0.105,0.454
+old rule: town party of 3, 15 pts,6,2.631,0.118,0.118,0.439
+old rule: town party of 3, 15 pts,6.5,2.828,0.124,0.124,0.435
+old rule: town party of 3, 15 pts,7,2.983,0.128,0.128,0.426
+old rule: town party of 3, 15 pts,7.5,3.1,0.132,0.132,0.413
+old rule: town party of 3, 15 pts,8,3.167,0.142,0.142,0.396
+old rule: town party of 3, 15 pts,8.5,3.234,0.147,0.146,0.381
+old rule: town party of 3, 15 pts,9,3.295,0.149,0.149,0.366
+old rule: town party of 3, 15 pts,9.5,3.393,0.145,0.145,0.357
+old rule: town party of 3, 15 pts,10,3.407,0.159,0.158,0.341
+old rule: town party of 3, 15 pts,10.5,3.438,0.159,0.158,0.327
+old rule: town party of 3, 15 pts,11,3.454,0.16,0.159,0.314
+old rule: town party of 3, 15 pts,11.5,3.412,0.185,0.183,0.297
+old rule: town party of 3, 15 pts,12,3.463,0.182,0.179,0.289
 best kit, 13 pts (attic),1,0.22,0.015,0.015,0.22
 best kit, 13 pts (attic),1.5,0.449,0.029,0.029,0.299
 best kit, 13 pts (attic),2,0.647,0.041,0.041,0.324
-best kit, 13 pts (attic),2.5,0.878,0.057,0.056,0.351
-best kit, 13 pts (attic),3,1.084,0.062,0.058,0.361
-best kit, 13 pts (attic),3.5,1.25,0.076,0.073,0.357
-best kit, 13 pts (attic),4,1.361,0.087,0.082,0.34
-best kit, 13 pts (attic),4.5,1.455,0.104,0.093,0.323
-best kit, 13 pts (attic),5,1.537,0.122,0.111,0.307
-best kit, 13 pts (attic),5.5,1.591,0.118,0.103,0.289
-best kit, 13 pts (attic),6,1.602,0.142,0.121,0.267
-best kit, 13 pts (attic),6.5,1.661,0.138,0.118,0.255
-best kit, 13 pts (attic),7,1.663,0.155,0.124,0.238
-best kit, 13 pts (attic),7.5,1.662,0.18,0.136,0.222
-best kit, 13 pts (attic),8,1.679,0.181,0.138,0.21
-best kit, 13 pts (attic),8.5,1.688,0.188,0.14,0.199
-best kit, 13 pts (attic),9,1.666,0.209,0.152,0.185
-best kit, 13 pts (attic),9.5,1.657,0.221,0.157,0.174
-best kit, 13 pts (attic),10,1.652,0.24,0.157,0.165
-best kit, 13 pts (attic),10.5,1.631,0.255,0.17,0.155
-best kit, 13 pts (attic),11,1.643,0.257,0.156,0.149
-best kit, 13 pts (attic),11.5,1.628,0.266,0.169,0.142
-best kit, 13 pts (attic),12,1.597,0.294,0.184,0.133
+best kit, 13 pts (attic),2.5,0.878,0.055,0.055,0.351
+best kit, 13 pts (attic),3,1.084,0.058,0.057,0.361
+best kit, 13 pts (attic),3.5,1.253,0.075,0.074,0.358
+best kit, 13 pts (attic),4,1.369,0.083,0.082,0.342
+best kit, 13 pts (attic),4.5,1.473,0.093,0.092,0.327
+best kit, 13 pts (attic),5,1.553,0.112,0.111,0.311
+best kit, 13 pts (attic),5.5,1.603,0.107,0.105,0.291
+best kit, 13 pts (attic),6,1.621,0.129,0.127,0.27
+best kit, 13 pts (attic),6.5,1.676,0.125,0.123,0.258
+best kit, 13 pts (attic),7,1.682,0.136,0.132,0.24
+best kit, 13 pts (attic),7.5,1.7,0.149,0.142,0.227
+best kit, 13 pts (attic),8,1.719,0.146,0.137,0.215
+best kit, 13 pts (attic),8.5,1.728,0.152,0.141,0.203
+best kit, 13 pts (attic),9,1.71,0.166,0.154,0.19
+best kit, 13 pts (attic),9.5,1.705,0.178,0.163,0.18
+best kit, 13 pts (attic),10,1.72,0.179,0.159,0.172
+best kit, 13 pts (attic),10.5,1.726,0.176,0.156,0.164
+best kit, 13 pts (attic),11,1.714,0.192,0.161,0.156
+best kit, 13 pts (attic),11.5,1.702,0.204,0.173,0.148
+best kit, 13 pts (attic),12,1.681,0.221,0.184,0.14

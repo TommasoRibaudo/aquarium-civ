@@ -66,13 +66,14 @@ namespace ExpeditionLab
         public List<(double y, string label)> hRefs = new List<(double, string)>();
         public List<(double x, string label)> vRefs = new List<(double, string)>();
         public int W = 780, H = 440;
+        public double top = 84;   // room above the plot for the title and the legend (raise it for a long legend)
         public bool endLabels = true;
 
         public string Render()
         {
             var sb = new StringBuilder();
             F.Head(sb, W, H, title, subtitle);
-            double L = 64, R = endLabels ? 150 : 24, T = 84, B = 52;
+            double L = 64, R = endLabels ? 150 : 24, T = top, B = 52;
             double pw = W - L - R, ph = H - T - B;
             double X(double x) => L + (x - x0) / (x1 - x0) * pw;
             double Y(double y) => T + ph - (y - y0) / (y1 - y0) * ph;
@@ -204,12 +205,13 @@ namespace ExpeditionLab
         public List<(double y, string label)> hRefs = new List<(double, string)>();
         public bool valueLabels;
         public int W = 780, H = 420;
+        public double top = 84;
 
         public string Render()
         {
             var sb = new StringBuilder();
             F.Head(sb, W, H, title, subtitle);
-            double L = 64, R = 24, T = 84, B = 52;
+            double L = 64, R = 24, T = top, B = 52;
             double pw = W - L - R, ph = H - T - B;
             double Y(double y) => T + ph - (y - y0) / (y1 - y0) * ph;
             F.Legend(sb, groups.Select(g => (g.name, g.color, false)), L, 66, W - 20);

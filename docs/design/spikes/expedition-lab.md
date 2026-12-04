@@ -24,9 +24,20 @@ doesn't set final values. The spec and play tests have the last word.
 
 ---
 
+> **Changed 2026-12-04 (owner's call, decisions.md "Expedition power: party size is not the driver"; [research 34](../../research/34-expedition-upgrades.md)).**
+> Party size no longer drives finds: the bag is 2 for any party, only the lead's traits and gear count, companions add
+> one flat safety point, and health is 4 for everyone. **The power jump now comes from the airship's hold**, built by the
+> people in 2 steps from salvage (bag 3 in the village, 4 in the town). §7 and §10 follow the new rule (changes marked
+> **[changed]**). **The plots and CSVs in `img/` were redrawn under the new rule (2026-12-04).** The numbers quoted in
+> the text of §1-§6 are still from the **first run, under the old party rule** (+1 bag and +1 health per member, points
+> summed); where they differ, trust the plots, research 34 §3 and
+> `img/expedition-data/summary-2026-12-04-party-neutral.txt`. The headline numbers are almost the same: regular 86-87 %,
+> light 70-71 %, chore 1.16-1.17, light ÷ regular 0.77.
+
 **Short answer: yes, with three rules that carry the balance.**
-1. **The bag, not the gear, caps a trip.** A notable carries 2 finds (+1 per extra party member, +1 with the twist
-   tie). Long trips and good gear fill the bag sooner; they never fill it twice.
+1. **The bag, not the gear, caps a trip.** A notable carries 2 finds (+1 with the twist tie; first run: +1 per extra
+   party member, **[changed]** now +1 per step of the airship's hold instead). Long trips and good gear fill the bag
+   sooner; they never fill it twice.
 2. **The card offers trips sized to real gaps: about 2 h, 4.5 h and an overnight 9 h.** The overnight trip is what
    keeps a 2-a-day player at 0.77× a regular player's finds. With a single 4 h length, they'd get 0.52×.
 3. **Finds are unique per box**, so a room runs dry and the map moves on. Checking in every waking hour then gets
@@ -36,7 +47,8 @@ With these, a regular player (3–4 a day) brings home **88 %** of box 1's 46 un
 room is open by day 6.8. **7 %** of trips come home early, and the cat turns up on **1 in 5** trips. Gear raises the
 find chance by 3 % at first and 13 % by the end, never more than 35 %, and finds per trip *fall* late in the box (the
 rooms run dry). So there is no runaway. The big lever this lab didn't expect is **party size in the town**, not gear
-(§6).
+(§6). **[changed]** The owner ruled that out (people are plentiful, a full party is no choice): the airship's hold
+replaces it (research 34).
 
 ![Trip length vs finds](img/expedition-trip-length.svg)
 
@@ -290,7 +302,8 @@ Each knob moved alone, 200 boxes per run (full table: `img/expedition-data/sensi
 
 ## 6. What surprised me
 
-- **Party size, not gear, is the power curve.** A town party of 3 carries 4 finds and has 5 health. It turns a 9 h
+- **Party size, not gear, is the power curve** (first run; **[changed]** 2026-12-04: the owner ruled it out, and the
+  hold now carries this jump, research 34). A town party of 3 carries 4 finds and has 5 health. It turns a 9 h
   trip from 1.7 finds into 3.3. Together with 2 airships, **up to 6 of the town's 9 notables can be away at once**,
   which empties roles (research 20 §2: the mill stands still). Party size 2 costs 3 points of completion and makes
   checking in more pay less (1.23). Worth a call (open question 1).
@@ -309,30 +322,32 @@ Each knob moved alone, 200 boxes per run (full table: `img/expedition-data/sensi
 
 ## 7. Recommended numbers for the spec (#453)
 
-All [est]. These are the `Knobs.cs` defaults.
+All [est]. These are the `Knobs.cs` defaults. **[changed] 2026-12-04**: party, bag, health and the new airship's hold
+row follow the owner's call and research 34.
 
 | Area | Number |
 |---|---|
 | **Era clock** (assumed) | Village day 1.5, town day 4, peak day 10. Expeditions from the village on |
 | **Trip card** | **Quick look 2 h · Day trip 4.5 h · Overnight 9 h**, door to door, 15 min flight each way. The card defaults to the one home by the player's usual next visit |
 | **Airships** | Village 1, town 2 |
-| **Party** | Village 1; town up to 3 (**consider 2**, open question 1) |
+| **Party** **[changed]** | Village 1; town up to 3, **as flavour**: only the lead's traits and worn gear count on the rolls (plus the pack); a party of 2-3 adds 1 safety point, once. No bag or health per member. Up to 3 or up to 2 is a roles call, not a balance one (research 34 open question 4) |
+| **The airship's hold** **[new]** | Trips pick up salvage at 0.3 pieces an hour out (on the hull, not in the bag). **Step 1**: 3 salvage, built in the village, bag +1 (regular ~day 2.4, light ~3.0). **Step 2**: 6 salvage, needs the town, bag +1 (~day 4.3 / 4.9). No third step in box 1. The people build it in the tank. Fallback: the town's bigger airship (+2 bag, +1 health at the town era) |
 | **Pack slots** | Village 1, town 2. Worn: hand, head, arm |
 | **Search** | 0.8 rolls an hour on the spot. Base find chance 50 / 42 / 36 % by room tier (village rooms 1; bathroom and kitchen 2; sofa and attic 3) |
 | **Luck** | One draw per trip, sd 8 % |
 | **Points → bonus** | 35 % × (1 − e^(−points / 3)): +10 % for the first point, +30 % at 6, never 35 %. Negative points −10 % each |
-| **Bag** | 2 finds, +1 per extra party member, +1 twist tie. Past it: left behind (a postcard) |
+| **Bag** **[changed]** | 2 finds for any party (was +1 per extra member), +1 per step of the hold, +1 twist tie: 2 → 3 (village) → 4 (town), 5 with the twist tie. Past it: left behind (a postcard) |
 | **Drop table** | Each unique once per box. Weight 1, rare 0.35 (×2 dreamer); consumables 0.5. Deep finds need the room's opener (kitchen: a climb; sofa: light; attic: both) |
 | **Story finds** | The doll: sure, on the first desk trip from the 3rd trip on. The bell: sure, on the first attic trip. Pen nib: a rare drop from the 5th desk trip |
-| **Health and danger** | Health 3 (+1 per extra member). Bugs 0.15–0.42 an hour by room (×2 cockroaches at night in the kitchen and bathroom). Fight 60 % − 7 % per tier above 1. Falls 3 % an hour (+30 % per tier) |
+| **Health and danger** **[changed]** | Health 4 for everyone (was 3, +1 per extra member). Bugs 0.15–0.42 an hour by room (×2 cockroaches at night in the kitchen and bathroom). Fight 60 % − 7 % per tier above 1. Falls 3 % an hour (+30 % per tier) |
 | **The cat** | 0.04 / 0.12 / 0.30 meetings an hour (low / mid / high, research 30 §4.2), at most one a trip. Dodge 45 % + safety + trait. ×0.4 after the bell. A paw mark on the map at high hours |
 | **Coming home early** | At 0 health or a missed dodge. One find is dropped and stays findable. Bruised notables rest 6 h. Nobody is ever lost |
 | **Rooms open** (trips sent in the era *and* hours since the era began) | Desk 0 / 0 h · rug 1 / 6 h · sill 3 / 18 h · hallway 4 / 36 h · bathroom 0 / 0 h · kitchen 2 / 20 h · sofa 4 / 44 h · attic 7 / 64 h |
 | **Bathroom door** | Shut on 20 % of visits |
 | **Placing cap** | Research 31's 12 binds from day ~5.7. Either **6 in the village and 12 in the town** with a free swap to the finds shelf, or a cap of ~16 [est] |
-| **Targets to keep in play tests** | Every hour ÷ 3–4 a day < 1.5. 2 a day ≥ 0.65× and ≥ 60 % of the box. Early 5–15 %. Regular completion 80–92 % |
+| **Targets to keep in play tests** | Every hour ÷ 3–4 a day < 1.5. 2 a day ≥ 0.65× and ≥ 60 % of the box. Early 5–15 %. Regular completion 80–92 %. **[new]** A party of 3 finds within a few points of one notable; the hold is built no more than a day later by a 2-a-day player |
 
-## 8. Tests (`dotnet test Tools/ExpeditionLab/Tests`: 11 passed)
+## 8. Tests (`dotnet test Tools/ExpeditionLab/Tests`: 16 passed; **[changed]** 5 new for the party-neutral rule and the hold, research 34 §3.2)
 
 | Test | What it checks |
 |---|---|
@@ -355,7 +370,7 @@ Like the Ecology Lab, the tests aren't in CI. CI's sim job runs `Tools/SimTests`
 - **No recall mid-trip** (research 20 §3.3), no mid-trip postcards as events, no time-of-year (ants in spring,
   spiders in autumn), no shut doors except the bathroom, no vacuum day.
 - **Empty roles cost nothing here.** A notable away is just unavailable; the tank's side (the mill stands still)
-  isn't modelled. That's why big parties look free.
+  isn't modelled. That's why big parties look free. (Under the new rule they're also worth nothing extra.)
 - **The player is a script.** It picks the room with most left, heeds the paw 70 % of the time, gives gear to the
   finder and places decorations until the cap. Real players will pick worse and better.
 - **The send is always taken.** A real player may skip a send for an event choice (open question 2).
@@ -364,8 +379,9 @@ Like the Ecology Lab, the tests aren't in CI. CI's sim job runs `Tools/SimTests`
 
 ## 10. Open questions for the owner
 
-1. **Town party size: up to 3, or up to 2?** 3 is the biggest power jump in the lab, and with 2 airships it can empty
-   6 of 9 notables' roles. 2 costs 3 points of completion and keeps more of the town at home.
+1. ~~**Town party size: up to 3, or up to 2?**~~ **[changed]** Answered 2026-12-04: party size must not drive finds;
+   the power jump moves to an upgrade (research 34 recommends the airship's hold). Up to 3 or 2 is now only about how
+   many roles stand empty (research 34 open question 4).
 2. **Is sending a trip the visit's "one choice", or does it sit beside the event choice?** A regular player sends on
    97 % of visits. If the send *is* the visit's choice, events lose their slot. If it's a separate, lighter tap,
    that's two choices a visit.

@@ -26,11 +26,31 @@ namespace ExpeditionLab
         public bool linearBonus = false;
         public double bonusPerPoint = 0.10, bonusMax = 0.35, bonusK = 3.0;
 
-        // Carrying
-        public int carryBase = 2, carryPerMember = 1;
+        // Carrying. The bag no longer grows per party member (owner, 2026-12-04: party size is not the driver).
+        public int carryBase = 2, carryPerMember = 0;
+
+        // The party (owner, 2026-12-04): only the lead's traits and worn gear count on the rolls (plus the pack);
+        // companions add a small flat safety bonus and nothing else. partyNeutral = false is the old rule (every
+        // member's points summed, +1 bag and +1 health per extra member): see OldParty().
+        public bool partyNeutral = true;
+        public double partySafety = 1.0;         // safety points for a party of 2 or more (flat, not per member)
+
+        // Upgrades (research 34). Each is off at 0 / empty; the defaults are the recommendation.
+        // A. The hold: the airship's hold is enlarged in steps the shipwrights build from salvage (a scrap of linen, a
+        //    rubber band, a bit of wicker) that every trip picks up by the hour out, on top of its finds (it rides on
+        //    the hull, not in the bag). Each step: +holdCarryPerStep to the bag.
+        public int[] holdCosts = { 3, 6 };             // salvage per step; the first holdVillageSteps steps can be built in the village
+        public int holdVillageSteps = 1, holdCarryPerStep = 1;
+        public double salvagePerHour = 0.3;     // pieces of salvage per hour out (stochastic rounding), while steps are left
+        // B. The town's airship: the town rebuilds the airship bigger (an era step, no cost, no choice).
+        public int townShipCarry = 0, townShipHealth = 0;
+        // C. Maps: every hour spent in a room adds to the people's map of it; the map adds finds points there, up to a cap.
+        //    (By hour, not by trip: by trip it pays the player who sends most often, research 34 §4.)
+        public double mapPerHour = 0, mapMax = 0;
+        public bool mapByTrip = false;           // the per-trip variant (mapPerHour then means points per trip), for the comparison
 
         // Health and danger (nobody dies: at 0 health they fly home bruised)
-        public int healthBase = 3, healthPerMember = 1;
+        public int healthBase = 4, healthPerMember = 0;   // per extra member: 0 since 2026-12-04 (party neutral; was 1)
         public double fightBase = 0.60, fightTierPenalty = 0.07;
         public double roachNightMult = 2.0, bugMult = 1.5;
         public double fallRate = 0.03, fallTierMult = 0.3;
@@ -65,11 +85,28 @@ namespace ExpeditionLab
             k.baseFindByTier = (double[])baseFindByTier.Clone();
             k.openTrips = (int[])openTrips.Clone();
             k.openHours = (double[])openHours.Clone();
+            k.holdCosts = (int[])holdCosts.Clone();
             return k;
         }
 
         /// <summary>Points on a stat → added chance on that roll.</summary>
-        public double Bonus(int points)
+        /// <summary>The #451 lab's first rule: a party of 3 carries 2 more, has 2 more health and sums everyone's points.</summary>
+        public Knobs OldParty()
+        {
+            var k = Clone();
+            k.partyNeutral = false; k.carryPerMember = 1; k.healthBase = 3; k.healthPerMember = 1; k.partySafety = 0;
+            return k;
+        }
+
+        /// <summary>No upgrade at all (party neutral, nothing grows): the floor the upgrades are measured against.</summary>
+        public Knobs NoUpgrades()
+        {
+            var k = Clone();
+            k.holdCosts = new int[0]; k.townShipCarry = 0; k.townShipHealth = 0; k.mapPerHour = 0; k.mapMax = 0;
+            return k;
+        }
+
+        public double Bonus(double points)
         {
             if (points <= 0) return points * bonusPerPoint;
             if (linearBonus) return points * bonusPerPoint;

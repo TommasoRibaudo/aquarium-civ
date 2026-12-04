@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="900" height="480" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Finds per trip over the box, by upgrade (3-4 a day)</text>
+<text x="20" y="45" font-size="12" fill="#666666">Mean finds per trip by the day it left (half-day bins).</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#666666" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/><text x="88" y="66" font-size="12" fill="#191919">old rule: party of 3</text>
+<line x1="226" y1="62" x2="244" y2="62" stroke="#ec4647" stroke-width="3" stroke-linecap="round"/><text x="250" y="66" font-size="12" fill="#191919">neutral party, no upgrade</text>
+<line x1="421" y1="62" x2="439" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="445" y="66" font-size="12" fill="#191919">A. hold, 3 steps</text>
+<line x1="556.6" y1="62" x2="574.6" y2="62" stroke="#f2a600" stroke-width="3" stroke-linecap="round"/><text x="580.6" y="66" font-size="12" fill="#191919">B. town airship</text>
+<line x1="685.6" y1="62" x2="703.6" y2="62" stroke="#00b894" stroke-width="3" stroke-linecap="round"/><text x="709.6" y="66" font-size="12" fill="#191919">C. maps (by hour)</text>
+<line x1="64" y1="80" x2="82" y2="80" stroke="#008a17" stroke-width="3" stroke-linecap="round"/><text x="88" y="84" font-size="12" fill="#191919">C'. maps (by trip)</text>
+<line x1="212.8" y1="80" x2="230.8" y2="80" stroke="#6a4ce2" stroke-width="3" stroke-linecap="round"/><text x="236.8" y="84" font-size="12" fill="#191919">recommended: hold, 2 steps</text>
+<line x1="64" y1="428" x2="876" y2="428" stroke="#ececec" stroke-width="1"/><text x="56" y="432" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="374" x2="876" y2="374" stroke="#ececec" stroke-width="1"/><text x="56" y="378" font-size="11" text-anchor="end" fill="#666666">0.5</text>
+<line x1="64" y1="320" x2="876" y2="320" stroke="#ececec" stroke-width="1"/><text x="56" y="324" font-size="11" text-anchor="end" fill="#666666">1</text>
+<line x1="64" y1="266" x2="876" y2="266" stroke="#ececec" stroke-width="1"/><text x="56" y="270" font-size="11" text-anchor="end" fill="#666666">1.5</text>
+<line x1="64" y1="212" x2="876" y2="212" stroke="#ececec" stroke-width="1"/><text x="56" y="216" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="64" y1="158" x2="876" y2="158" stroke="#ececec" stroke-width="1"/><text x="56" y="162" font-size="11" text-anchor="end" fill="#666666">2.5</text>
+<line x1="64" y1="104" x2="876" y2="104" stroke="#ececec" stroke-width="1"/><text x="56" y="108" font-size="11" text-anchor="end" fill="#666666">3</text>
+<text x="111.76" y="446" font-size="11" text-anchor="middle" fill="#666666">2</text>
+<text x="207.29" y="446" font-size="11" text-anchor="middle" fill="#666666">3</text>
+<text x="302.82" y="446" font-size="11" text-anchor="middle" fill="#666666">4</text>
+<text x="398.35" y="446" font-size="11" text-anchor="middle" fill="#666666">5</text>
+<text x="493.88" y="446" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="589.41" y="446" font-size="11" text-anchor="middle" fill="#666666">7</text>
+<text x="684.94" y="446" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="780.47" y="446" font-size="11" text-anchor="middle" fill="#666666">9</text>
+<text x="876" y="446" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<line x1="64" y1="428" x2="876" y2="428" stroke="#bdbdbd"/>
+<text x="470" y="468" font-size="12" text-anchor="middle" fill="#666666">real day of the box</text>
+<text transform="translate(16 266) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">finds per trip</text>
+<line x1="302.82" y1="104" x2="302.82" y2="428" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="306.82" y="116" font-size="11" fill="#666666">town</text>
+<path d="M87.88,278.32 L135.65,235.48 L183.41,265.88 L231.18,273.07 L278.94,268.33 L326.71,246.66 L374.47,209.03 L422.24,242.78 L470,214.63 L517.76,266.26 L565.53,194.27 L613.29,246.34 L661.06,230.91 L708.82,276.17 L756.59,254.49 L804.35,312.87" fill="none" stroke="#666666" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M87.88,274.26 L135.65,231.09 L183.41,261.14 L231.18,273.07 L278.94,269.34 L326.71,289.36 L374.47,270.81 L422.24,275.72 L470,268.15 L517.76,287.13 L565.53,232.29 L613.29,277.7 L661.06,274.15 L708.82,291.83 L756.59,278.94 L804.35,304.21" fill="none" stroke="#ec4647" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,275.06 L135.65,230.5 L183.41,224.93 L231.18,232.86 L278.94,227.47 L326.71,257.71 L374.47,218.18 L422.24,247.1 L470,213.19 L517.76,268.87 L565.53,212.93 L613.29,275.21 L661.06,253.12 L708.82,299.13 L756.59,277.04 L804.35,320" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,274.26 L135.65,231.09 L183.41,261.14 L231.18,273.07 L278.94,269.34 L326.71,262.23 L374.47,213.83 L422.24,240.08 L470,220.36 L517.76,278.26 L565.53,219.93 L613.29,261.27 L661.06,256.19 L708.82,292.35 L756.59,269.68 L804.35,317.96" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,273.5 L135.65,226.4 L183.41,258.04 L231.18,272.99 L278.94,264.32 L326.71,277.8 L374.47,267.6 L422.24,269.24 L470,257.16 L517.76,285.57 L565.53,223.9 L613.29,267.24 L661.06,248.87 L708.82,274.09 L756.59,271.34 L804.35,290.96" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,273.5 L135.65,225.2 L183.41,258.92 L231.18,276.54 L278.94,260.06 L326.71,276.8 L374.47,268.29 L422.24,260.06 L470,256.44 L517.76,282.96 L565.53,224.83 L613.29,265.25 L661.06,248.16 L708.82,277.74 L756.59,266.36 L804.35,295.04" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.88,275.06 L135.65,230.5 L183.41,224.93 L231.18,232.86 L278.94,224.69 L326.71,262.23 L374.47,217.03 L422.24,256.82 L470,229.68 L517.76,274.09 L565.53,210.13 L613.29,260.77 L661.06,249.1 L708.82,290.26 L756.59,272.53 L804.35,315.42" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

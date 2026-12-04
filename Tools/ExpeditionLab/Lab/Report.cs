@@ -86,6 +86,14 @@ namespace ExpeditionLab
         static void Save(string name, string svg) => File.WriteAllText(Path.Combine(imgDir, name), svg);
         static void Csv(string name, string text) => File.WriteAllText(Path.Combine(dataDir, name), text);
 
+        /// <summary>Only the upgrades section (research 34), for quick rounds: --only upgrades.</summary>
+        public static void UpgradesOnly(string img, string data, int n)
+        {
+            imgDir = img; dataDir = data;
+            Directory.CreateDirectory(img); Directory.CreateDirectory(data);
+            Upgrades(new Knobs(), n);
+        }
+
         public static void All(string img, string data, int n)
         {
             imgDir = img; dataDir = data;
@@ -97,6 +105,7 @@ namespace ExpeditionLab
             Cadence(k, Math.Max(60, n / 3));
             Runaway(k, Math.Max(60, n / 2));
             Sweeps(k, Math.Max(60, n / 2));
+            Upgrades(k, Math.Max(100, n / 2));
             File.WriteAllText(Path.Combine(data, "summary.txt"), log.ToString());
         }
 
@@ -313,7 +322,7 @@ namespace ExpeditionLab
             ("no gear (village)", 1, 0, 0, 0, 0, 1),
             ("village kit, 5 pts", 1, 1, 1, 3, 0, 1),
             ("town kit, 9 pts", 2, 2, 2, 5, 0, 1),
-            ("town party of 3, 15 pts", 2, 4, 4, 7, 0, 3),
+            ("old rule: town party of 3, 15 pts", 2, 4, 4, 7, 0, 3),
             ("best kit, 13 pts (attic)", 3, 2, 5, 7, -1, 1),
         };
 
@@ -338,7 +347,7 @@ namespace ExpeditionLab
                 var e = new Series { name = kit.name, color = Pal.S[i] };
                 for (double L = 1; L <= 12 + 1e-9; L += 0.5)
                 {
-                    var (f, ea, c) = SingleTrips(k, kit.tier, L, kit.fg, kit.fi, kit.sa, kit.sp, kit.party, 4000, 17 + i * 1000 + (int)(L * 10));
+                    var (f, ea, c) = SingleTrips(kit.party == 3 ? k.OldParty() : k, kit.tier, L, kit.fg, kit.fi, kit.sa, kit.sp, kit.party, 4000, 17 + i * 1000 + (int)(L * 10));
                     s.pts.Add((L, f)); e.pts.Add((L, ea * 100));
                     csv.AppendLine($"{kit.name},{Stat.C(L)},{Stat.C(f)},{Stat.C(ea)},{Stat.C(c)},{Stat.C(f / L)}");
                     if (Math.Abs(L - 2) < 1e-9 || Math.Abs(L - 4.5) < 1e-9 || Math.Abs(L - 9) < 1e-9)
@@ -432,6 +441,183 @@ namespace ExpeditionLab
             var (de, dl) = bd.FindsEarlyLate(); var (le, ll) = bl.FindsEarlyLate();
             Say($"  keen, diminishing: finds/trip first 2 days {de:0.00}, last 2 days {dl:0.00} (×{dl / de:0.00}); completion {bd.Completion:P0}; bonus at 6 pts {k.Bonus(6):P0}, at 12 {k.Bonus(12):P0}");
             Say($"  keen, linear:      finds/trip first 2 days {le:0.00}, last 2 days {ll:0.00} (×{ll / le:0.00}); completion {bl.Completion:P0}; bonus at 6 pts {lin.Bonus(6):P0}, at 12 {lin.Bonus(12):P0}");
+        }
+
+        // ---------------------------------------------------------------- upgrades (research 34): party neutral + what replaces the party's jump
+        public static List<(string name, string color, Knobs k)> UpgradeConfigs(Knobs k)
+        {
+            var none = k.NoUpgrades();
+            var hold = none.Clone(); hold.holdCosts = (int[])UpgradeHold.Clone();
+            var ship = none.Clone(); ship.townShipCarry = UpgradeShipCarry; ship.townShipHealth = UpgradeShipHealth;
+            var maps = none.Clone(); maps.mapPerHour = UpgradeMapPerHour; maps.mapMax = UpgradeMapMax;
+            return new List<(string, string, Knobs)>
+            {
+                ("old rule: party of 3", Pal.Text2, none.OldParty()),
+                ("neutral party, no upgrade", Pal.S[7], none),
+                ("A. hold, 3 steps", Pal.S[0], hold),
+                ("B. town airship", Pal.S[3], ship),
+                ("C. maps (by hour)", Pal.S[2], maps),
+                ("C'. maps (by trip)", Pal.S[5], MapsByTrip(maps)),
+                ("recommended: hold, 2 steps", Pal.S[6], k),
+            };
+        }
+        static Knobs MapsByTrip(Knobs m) { var x = m.Clone(); x.mapByTrip = true; x.mapPerHour = 0.5; return x; }
+        // The single-upgrade settings tried alone (the recommendation in Knobs may combine them differently).
+        public static int[] UpgradeHold = { 3, 5, 8 };
+        public static int UpgradeShipCarry = 2, UpgradeShipHealth = 1;
+        public static double UpgradeMapPerHour = 0.1, UpgradeMapMax = 3;
+
+        static string Q(string s) => s.Contains(',') ? "\"" + s + "\"" : s;
+
+        public static void Upgrades(Knobs k, int n)
+        {
+            var cfgs = UpgradeConfigs(k);
+            Say($"== Upgrades: party neutral, and what replaces the party of 3 ({n} boxes per profile and config)");
+            var res = cfgs.Select(c => (c.name, c.color, c.k, b: Profile.All.Select(p => Batch.Run(c.k, p, n, 7000)).ToArray())).ToList();
+            var csv = new StringBuilder("config,profile,completion,completion_p10,finds_per_day,finds_per_trip,early_share,finds_first2d,finds_last2d,parts_per_box,hold_steps,hold_step1_day,hold_step2_day,hold_step3_day\n");
+            foreach (var (name, _, kk, b) in res)
+            {
+                foreach (var x in b)
+                {
+                    var (fe, fl) = x.FindsEarlyLate();
+                    double StepDay(int i) { var xs = x.boxes.Where(bx => bx.holdStepH.Count > i).Select(bx => bx.holdStepH[i] / 24).ToList(); return xs.Count < x.boxes.Count / 2 ? double.NaN : Stat.Pct(xs, 0.5); }
+                    csv.AppendLine(string.Join(",", Q(name), x.profile.name, Stat.C(x.Completion), Stat.C(x.CompletionP10), Stat.C(x.FindsPerDay), Stat.C(x.FindsPerTrip), Stat.C(x.EarlyShare), Stat.C(fe), Stat.C(fl),
+                        Stat.C(x.boxes.Average(bx => (double)bx.partsFound)), Stat.C(x.boxes.Average(bx => (double)bx.holdStepH.Count)), Stat.C(StepDay(0)), Stat.C(StepDay(1)), Stat.C(StepDay(2))));
+                }
+                var (ke, kl) = b[2].FindsEarlyLate();
+                double StepDayR(int i) { var xs = b[1].boxes.Where(bx => bx.holdStepH.Count > i).Select(bx => bx.holdStepH[i] / 24).ToList(); return xs.Count < b[1].boxes.Count / 2 ? double.NaN : Stat.Pct(xs, 0.5); }
+                Say($"  {name,-34} completion light {b[0].Completion:P0} regular {b[1].Completion:P0} (p10 {b[1].CompletionP10:P0}) keen {b[2].Completion:P0} hourly {b[3].Completion:P0} | finds/trip regular {b[1].FindsPerTrip:0.00} | chore {b[3].FindsPerDay / b[1].FindsPerDay:0.00} light/reg {b[0].FindsPerDay / b[1].FindsPerDay:0.00} | keen late/early {kl / ke:0.00} | early {b[1].EarlyShare:P1} | hold steps day {StepDayR(0):0.0}/{StepDayR(1):0.0}/{StepDayR(2):0.0}, salvage {b[1].boxes.Average(bx => (double)bx.partsFound):0.0}");
+            }
+            Csv("upgrades.csv", csv.ToString());
+
+            // completion by player type
+            var bc = new BarChart
+            {
+                title = "Each upgrade against the old party of 3: the box's finds by player", subtitle = $"Unique finds home by the peak (day {k.peakDay}), % of {Box.UniquesTotal}. Party neutral in every bar but the grey one.",
+                yLabel = "unique finds home by the peak (%)", y0 = 0, y1 = 100, yStep = 20, yFormat = "0", valueLabels = true, W = 900, H = 480, top = 104,
+                cats = Profile.All.Select(p => p.label).ToList(), groups = res.Select(r => (r.name, r.color)).ToList(),
+            };
+            bc.v = new double[4, res.Count];
+            for (int g = 0; g < res.Count; g++) for (int c = 0; c < 4; c++) bc.v[c, g] = Math.Round(res[g].b[c].Completion * 100);
+            Save("expedition-upgrade-completion.svg", bc.Render());
+
+            // the three checks: chore, light, runaway
+            var rc = new BarChart
+            {
+                title = "The checks: chore, the light player, runaway", subtitle = "Every hour ÷ 3-4 a day (finds a day; keep < 1.5) · 2 a day ÷ 3-4 a day (keep ≥ 0.65) · 5 a day's finds per trip, last 2 days ÷ first 2 (keep < 1.3).",
+                yLabel = "ratio", y0 = 0, y1 = 1.6, yStep = 0.2, valueLabels = true, W = 900, H = 480, top = 104,
+                cats = new List<string> { "chore: hourly ÷ regular", "light ÷ regular", "runaway: late ÷ early (keen)" }, groups = res.Select(r => (r.name, r.color)).ToList(),
+            };
+            rc.v = new double[3, res.Count];
+            for (int g = 0; g < res.Count; g++)
+            {
+                var b = res[g].b; var (ke, kl) = b[2].FindsEarlyLate();
+                rc.v[0, g] = Math.Round(b[3].FindsPerDay / b[1].FindsPerDay, 2); rc.v[1, g] = Math.Round(b[0].FindsPerDay / b[1].FindsPerDay, 2); rc.v[2, g] = Math.Round(kl / ke, 2);
+            }
+            rc.hRefs.Add((1.5, "1.5")); rc.hRefs.Add((0.65, "0.65")); rc.hRefs.Add((1.3, "1.3"));
+            Save("expedition-upgrade-checks.svg", rc.Render());
+
+            // finds per trip over the box (regular), and the trip's power if the room were full
+            var fpt = new LineChart
+            {
+                title = "Finds per trip over the box, by upgrade (3-4 a day)", subtitle = "Mean finds per trip by the day it left (half-day bins).",
+                xLabel = "real day of the box", yLabel = "finds per trip", x0 = k.villageDay, x1 = k.peakDay, y0 = 0, y1 = 3, xStep = 1, yStep = 0.5,
+            };
+            var pow = new LineChart
+            {
+                title = "Trip power over the box, by upgrade (3-4 a day)", subtitle = "What a trip could bring if the room were full: min(bag, search rolls × find chance). Real finds fall below it as rooms run dry.",
+                xLabel = "real day of the box", yLabel = "finds a full room would give", x0 = k.villageDay, x1 = k.peakDay, y0 = 0, y1 = 4, xStep = 1, yStep = 0.5,
+            };
+            var csvF = new StringBuilder("config,day,finds_per_trip,potential_per_trip,bag\n");
+            foreach (var (name, color, _, b) in res)
+            {
+                var s1 = new Series { name = name, color = color, dashed = name.StartsWith("old") };
+                var s2 = new Series { name = name, color = color, dashed = name.StartsWith("old") };
+                for (double d = k.villageDay; d < k.peakDay - 0.5; d += 0.5)
+                {
+                    var ts = b[1].Trips.Where(t => t.send >= d * 24 && t.send < (d + 0.5) * 24).ToList();
+                    if (ts.Count < 20) continue;
+                    double f = ts.Average(t => (double)t.Finds), pt = ts.Average(t => t.potential), bag = ts.Average(t => (double)t.carry);
+                    s1.pts.Add((d + 0.25, f)); s2.pts.Add((d + 0.25, pt));
+                    csvF.AppendLine($"{Q(name)},{Stat.C(d + 0.25)},{Stat.C(f)},{Stat.C(pt)},{Stat.C(bag)}");
+                }
+                fpt.series.Add(s1); pow.series.Add(s2);
+            }
+            fpt.vRefs.Add((k.townDay, "town")); pow.vRefs.Add((k.townDay, "town"));
+            fpt.endLabels = false; pow.endLabels = false; fpt.W = pow.W = 900; fpt.H = pow.H = 480; fpt.top = pow.top = 104;
+            Save("expedition-upgrade-finds-per-trip.svg", fpt.Render());
+            Save("expedition-upgrade-power.svg", pow.Render());
+            Csv("upgrade-finds-per-trip.csv", csvF.ToString());
+
+            // cadence: finds a day by check-ins, relative to 4 a day
+            int[] per = { 1, 2, 3, 4, 5, 8, 12, 16 };
+            int nc = Math.Max(60, n / 3);
+            var cc = new LineChart
+            {
+                title = "Check-ins a day vs finds a day, by upgrade (the chore shape)", subtitle = "Finds a day ÷ the same config at 4 check-ins a day. Flat past 4 = checking in more barely pays.",
+                xLabel = "check-ins per day", yLabel = "finds a day ÷ 4-a-day", x0 = 0, x1 = 16, y0 = 0, y1 = 1.6, xStep = 2, yStep = 0.2,
+            };
+            var csvC = new StringBuilder("config,checkins_per_day,finds_per_day,completion,relative\n");
+            foreach (var (name, color, kk) in cfgs)
+            {
+                var vals = per.Select(p => Batch.Run(kk, Profile.Fixed(p), nc, 5000 + p * 31)).ToArray();
+                double f4 = vals[Array.IndexOf(per, 4)].FindsPerDay;
+                var s = new Series { name = name, color = color, markers = true, dashed = name.StartsWith("old") };
+                for (int i = 0; i < per.Length; i++)
+                {
+                    s.pts.Add((per[i], vals[i].FindsPerDay / f4));
+                    csvC.AppendLine($"{Q(name)},{per[i]},{Stat.C(vals[i].FindsPerDay)},{Stat.C(vals[i].Completion)},{Stat.C(vals[i].FindsPerDay / f4)}");
+                }
+                cc.series.Add(s);
+            }
+            cc.endLabels = false; cc.W = 900; cc.H = 480; cc.top = 104;
+            cc.hRefs.Add((1.5, "chore limit 1.5")); cc.vRefs.Add((2, "")); cc.vRefs.Add((5, "target 2-5"));
+            Save("expedition-upgrade-cadence.svg", cc.Render());
+            Csv("upgrade-cadence.csv", csvC.ToString());
+
+            // single trips: what one 4.5 h and one 9 h trip can bring, endless finds, town kit (9 points), tier-2 room
+            Say("  single trips, town kit (fg 2, fi 2, sa 5), tier 2, endless finds: 4.5 h / 9 h finds, early");
+            var kits = new (string name, Knobs kk, int party, double fiX, int shipCarry, int shipHealth)[]
+            {
+                ("one notable, no upgrade", k.NoUpgrades(), 1, 0, 0, 0),
+                ("old party of 3 (15 pts)", k.NoUpgrades().OldParty(), 3, 0, 0, 0),
+                ("neutral party of 3", k.NoUpgrades(), 3, 0, 0, 0),
+                ("hold +1", k.NoUpgrades(), 1, 0, 1, 0),
+                ("hold +2", k.NoUpgrades(), 1, 0, 2, 0),
+                ("town airship (+2 bag, +1 health)", k.NoUpgrades(), 1, 0, UpgradeShipCarry, UpgradeShipHealth),
+                ("map full (+3 finds points)", k.NoUpgrades(), 1, UpgradeMapMax, 0, 0),
+            };
+            var csvS = new StringBuilder("kit,len_h,finds,early\n");
+            foreach (var kit in kits)
+            {
+                var line = $"    {kit.name,-36}";
+                foreach (var L in new[] { 4.5, 9.0 })
+                {
+                    var (f, e) = SingleTripsUp(kit.kk, L, kit.party, kit.fiX, kit.shipCarry, kit.shipHealth, 4000, 77 + (int)(L * 10));
+                    line += $" {L} h: {f:0.00} ({e:P0} early)";
+                    csvS.AppendLine($"{Q(kit.name)},{Stat.C(L)},{Stat.C(f)},{Stat.C(e)}");
+                }
+                Say(line);
+            }
+            Csv("upgrade-single-trips.csv", csvS.ToString());
+        }
+
+        /// <summary>Single trips with the town kit of §3.1 (9 points on the lead; the old rule's party of 3 sums 15).</summary>
+        static (double finds, double early) SingleTripsUp(Knobs k, double len, int party, double fiX, int shipCarry, int shipHealth, int n, int seed)
+        {
+            var room = new Room { id = 9, tier = 2, bugRate = 0.2, need = Need.None, cat = "MMMMM" };
+            var rng = new Random(seed);
+            double finds = 0, early = 0;
+            bool summed = !k.partyNeutral && party == 3;
+            var p = summed ? new Party { fg = 4, fi = 4, sa = 7, n = 3 } : new Party { fg = 2, fi = 2, sa = 5, n = party };
+            if (k.partyNeutral && party > 1) p.saX = k.partySafety;
+            p.fiX = fiX; p.shipCarry = shipCarry; p.shipHealth = shipHealth;
+            for (int i = 0; i < n; i++)
+            {
+                var tr = TripSim.Resolve(k, room, 10 + rng.NextDouble() * 8, len, p, false, rng, () => Dummy, _ => { });
+                finds += tr.Finds; if (tr.early) early++;
+            }
+            return (finds / n, early / n);
         }
 
         // ---------------------------------------------------------------- sensitivity

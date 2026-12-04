@@ -1,0 +1,113 @@
+config,day,finds_per_trip,potential_per_trip,bag
+old rule: party of 3,1.75,1.386,1.708,2
+old rule: party of 3,2.25,1.783,1.722,2
+old rule: party of 3,2.75,1.501,1.771,2
+old rule: party of 3,3.25,1.435,1.715,2
+old rule: party of 3,3.75,1.478,1.809,2
+old rule: party of 3,4.25,1.679,1.821,4
+old rule: party of 3,4.75,2.028,2.337,4
+old rule: party of 3,5.25,1.715,1.942,4.18
+old rule: party of 3,5.75,1.976,2.399,4.336
+old rule: party of 3,6.25,1.498,1.662,4.29
+old rule: party of 3,6.75,2.164,2.127,4.38
+old rule: party of 3,7.25,1.682,1.75,4.41
+old rule: party of 3,7.75,1.825,2.335,4.51
+old rule: party of 3,8.25,1.406,1.794,4.44
+old rule: party of 3,8.75,1.607,2.365,4.431
+old rule: party of 3,9.25,1.066,1.828,4.41
+"neutral party, no upgrade",1.75,1.424,1.708,2
+"neutral party, no upgrade",2.25,1.823,1.732,2
+"neutral party, no upgrade",2.75,1.545,1.781,2
+"neutral party, no upgrade",3.25,1.435,1.733,2
+"neutral party, no upgrade",3.75,1.469,1.809,2
+"neutral party, no upgrade",4.25,1.284,1.606,2
+"neutral party, no upgrade",4.75,1.456,1.732,2
+"neutral party, no upgrade",5.25,1.41,1.656,2.1
+"neutral party, no upgrade",5.75,1.48,1.791,2.243
+"neutral party, no upgrade",6.25,1.304,1.446,2.271
+"neutral party, no upgrade",6.75,1.812,1.671,2.311
+"neutral party, no upgrade",7.25,1.392,1.47,2.382
+"neutral party, no upgrade",7.75,1.425,1.731,2.435
+"neutral party, no upgrade",8.25,1.261,1.545,2.415
+"neutral party, no upgrade",8.75,1.38,1.743,2.484
+"neutral party, no upgrade",9.25,1.146,1.47,2.472
+"A. hold, 3 steps",1.75,1.416,1.736,2.026
+"A. hold, 3 steps",2.25,1.829,1.74,2.696
+"A. hold, 3 steps",2.75,1.88,2.139,2.946
+"A. hold, 3 steps",3.25,1.807,1.881,2.994
+"A. hold, 3 steps",3.75,1.857,2.206,3
+"A. hold, 3 steps",4.25,1.577,1.801,3.972
+"A. hold, 3 steps",4.75,1.943,2.254,4.148
+"A. hold, 3 steps",5.25,1.675,1.846,4.82
+"A. hold, 3 steps",5.75,1.989,2.338,5.239
+"A. hold, 3 steps",6.25,1.473,1.503,5.251
+"A. hold, 3 steps",6.75,1.991,1.935,5.361
+"A. hold, 3 steps",7.25,1.415,1.527,5.452
+"A. hold, 3 steps",7.75,1.619,2.083,5.49
+"A. hold, 3 steps",8.25,1.193,1.686,5.44
+"A. hold, 3 steps",8.75,1.398,2.162,5.51
+"A. hold, 3 steps",9.25,1,1.647,5.481
+B. town airship,1.75,1.424,1.708,2
+B. town airship,2.25,1.823,1.732,2
+B. town airship,2.75,1.545,1.781,2
+B. town airship,3.25,1.435,1.733,2
+B. town airship,3.75,1.469,1.809,2
+B. town airship,4.25,1.535,1.725,4
+B. town airship,4.75,1.983,2.225,4
+B. town airship,5.25,1.74,1.834,4.175
+B. town airship,5.75,1.923,2.244,4.312
+B. town airship,6.25,1.386,1.488,4.309
+B. town airship,6.75,1.927,1.93,4.445
+B. town airship,7.25,1.544,1.567,4.465
+B. town airship,7.75,1.591,2.011,4.519
+B. town airship,8.25,1.256,1.633,4.478
+B. town airship,8.75,1.466,2.049,4.47
+B. town airship,9.25,1.019,1.596,4.467
+C. maps (by hour),1.75,1.431,1.717,2
+C. maps (by hour),2.25,1.867,1.777,2
+C. maps (by hour),2.75,1.574,1.822,2
+C. maps (by hour),3.25,1.435,1.744,2
+C. maps (by hour),3.75,1.516,1.868,2
+C. maps (by hour),4.25,1.391,1.654,2
+C. maps (by hour),4.75,1.485,1.788,2
+C. maps (by hour),5.25,1.47,1.775,2.11
+C. maps (by hour),5.75,1.582,1.915,2.259
+C. maps (by hour),6.25,1.319,1.51,2.314
+C. maps (by hour),6.75,1.89,1.749,2.359
+C. maps (by hour),7.25,1.488,1.633,2.442
+C. maps (by hour),7.75,1.659,1.945,2.499
+C. maps (by hour),8.25,1.425,1.75,2.507
+C. maps (by hour),8.75,1.451,2.018,2.598
+C. maps (by hour),9.25,1.269,1.768,2.472
+C'. maps (by trip),1.75,1.431,1.72,2
+C'. maps (by trip),2.25,1.878,1.789,2
+C'. maps (by trip),2.75,1.566,1.826,2
+C'. maps (by trip),3.25,1.402,1.742,2
+C'. maps (by trip),3.75,1.555,1.874,2
+C'. maps (by trip),4.25,1.4,1.663,2
+C'. maps (by trip),4.75,1.479,1.79,2
+C'. maps (by trip),5.25,1.555,1.791,2.12
+C'. maps (by trip),5.75,1.588,1.916,2.277
+C'. maps (by trip),6.25,1.343,1.506,2.324
+C'. maps (by trip),6.75,1.881,1.755,2.356
+C'. maps (by trip),7.25,1.507,1.636,2.452
+C'. maps (by trip),7.75,1.665,1.961,2.525
+C'. maps (by trip),8.25,1.391,1.724,2.507
+C'. maps (by trip),8.75,1.497,2.007,2.56
+C'. maps (by trip),9.25,1.231,1.78,2.495
+"recommended: hold, 2 steps",1.75,1.416,1.736,2.026
+"recommended: hold, 2 steps",2.25,1.829,1.74,2.696
+"recommended: hold, 2 steps",2.75,1.88,2.139,2.946
+"recommended: hold, 2 steps",3.25,1.807,1.884,2.994
+"recommended: hold, 2 steps",3.75,1.882,2.21,3
+"recommended: hold, 2 steps",4.25,1.535,1.756,3.907
+"recommended: hold, 2 steps",4.75,1.953,2.265,3.97
+"recommended: hold, 2 steps",5.25,1.585,1.781,4.195
+"recommended: hold, 2 steps",5.75,1.836,2.224,4.314
+"recommended: hold, 2 steps",6.25,1.425,1.475,4.242
+"recommended: hold, 2 steps",6.75,2.017,1.868,4.369
+"recommended: hold, 2 steps",7.25,1.548,1.621,4.456
+"recommended: hold, 2 steps",7.75,1.656,2.076,4.505
+"recommended: hold, 2 steps",8.25,1.275,1.617,4.473
+"recommended: hold, 2 steps",8.75,1.44,2.104,4.534
+"recommended: hold, 2 steps",9.25,1.042,1.665,4.434

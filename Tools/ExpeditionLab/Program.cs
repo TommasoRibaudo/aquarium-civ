@@ -9,6 +9,7 @@ namespace ExpeditionLab
     ///   dotnet run -c Release                   → docs/design/spikes/img/expedition-*.svg + img/expedition-data/*.csv
     ///   dotnet run -c Release -- --boxes 100    → fewer boxes per profile (quick tuning rounds)
     ///   dotnet run -c Release -- --out DIR      → elsewhere
+    ///   dotnet run -c Release -- --only upgrades → only research 34's upgrade comparison
     /// </summary>
     public static class Program
     {
@@ -17,13 +18,18 @@ namespace ExpeditionLab
             string repo = FindRepo();
             string img = Path.Combine(repo, "docs/design/spikes/img");
             int boxes = 400;
+            bool upgradesOnly = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--out" && i + 1 < args.Length) img = Path.GetFullPath(args[++i]);
                 if (args[i] == "--boxes" && i + 1 < args.Length) boxes = int.Parse(args[++i]);
+                if (args[i] == "--only" && i + 1 < args.Length && args[++i] == "upgrades") upgradesOnly = true;
             }
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
             var sw = Stopwatch.StartNew();
-            Report.All(img, Path.Combine(img, "expedition-data"), boxes);
+            if (upgradesOnly) Report.UpgradesOnly(img, Path.Combine(img, "expedition-data"), boxes);
+            else Report.All(img, Path.Combine(img, "expedition-data"), boxes);
             Console.WriteLine($"done in {sw.Elapsed.TotalSeconds:0.0} s → {img}");
             return 0;
         }

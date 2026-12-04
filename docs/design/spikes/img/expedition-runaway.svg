@@ -31,12 +31,12 @@
 <line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
 <text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">points on Finds</text>
 <text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">finds per trip</text>
-<path d="M64,304.55 L111.17,288.16 L158.33,278.67 L205.5,270.96 L252.67,267.39 L299.83,266.29 L347,263.06 L394.17,261.78 L441.33,260.45 L488.5,260.55 L535.67,260.62 L582.83,260 L630,258.93" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M64,304.55 L111.17,287.97 L158.33,274.97 L205.5,262.6 L252.67,255.95 L299.83,251.69 L347,249.41 L394.17,248.79 L441.33,247.93 L488.5,248.69 L535.67,249.95 L582.83,249.32 L630,247.93" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M64,296.14 L111.17,274.17 L158.33,259.16 L205.5,246.15 L252.67,237.05 L299.83,233.51 L347,226.63 L394.17,224.7 L441.33,220.71 L488.5,220.63 L535.67,220.06 L582.83,218.41 L630,218.05" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
-<path d="M64,296.14 L111.17,273.94 L158.33,252.91 L205.5,227.89 L252.67,205.51 L299.83,189.58 L347,178.43 L394.17,177.08 L441.33,174.84 L488.5,175.39 L535.67,177.71 L582.83,176.47 L630,175.49" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
-<rect x="636" y="171.49" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="179.49" font-size="11" fill="#191919">linear, no bag cap</text>
-<rect x="636" y="214.05" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="222.05" font-size="11" fill="#191919">diminishing, no bag cap</text>
-<rect x="636" y="243.93" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="251.93" font-size="11" fill="#191919">linear +10 %/point</text>
-<rect x="636" y="257.93" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="265.93" font-size="11" fill="#191919">diminishing (recommended)</text>
+<path d="M64,301.44 L111.17,285.51 L158.33,275.82 L205.5,268.05 L252.67,264.46 L299.83,264.23 L347,260.24 L394.17,259.69 L441.33,259.62 L488.5,257.57 L535.67,257.7 L582.83,257.81 L630,256.27" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,301.44 L111.17,285.31 L158.33,272.02 L205.5,260.47 L252.67,253.31 L299.83,250.02 L347,247.06 L394.17,246.68 L441.33,246.7 L488.5,245.79 L535.67,246.24 L582.83,246.83 L630,245.86" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,293.55 L111.17,271.13 L158.33,256.01 L205.5,242.78 L252.67,233.8 L299.83,232.73 L347,223.67 L394.17,222.34 L441.33,219.57 L488.5,216.89 L535.67,215.97 L582.83,215.88 L630,214.07" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M64,293.55 L111.17,270.85 L158.33,249.51 L205.5,225.55 L252.67,202.6 L299.83,187.19 L347,174.92 L394.17,174.52 L441.33,172.5 L488.5,170.79 L535.67,171.91 L582.83,172.24 L630,171.74" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<rect x="636" y="167.74" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="175.74" font-size="11" fill="#191919">linear, no bag cap</text>
+<rect x="636" y="210.07" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="218.07" font-size="11" fill="#191919">diminishing, no bag cap</text>
+<rect x="636" y="241.86" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="249.86" font-size="11" fill="#191919">linear +10 %/point</text>
+<rect x="636" y="255.86" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="263.86" font-size="11" fill="#191919">diminishing (recommended)</text>
 </svg>

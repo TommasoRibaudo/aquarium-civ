@@ -40,6 +40,7 @@ aquarium — you have to look after it (clean up, keep it healthy) or it degrade
 | 31 | [research/31-item-catalogue.md](research/31-item-catalogue.md) | P10 item catalogue (#450): 18 equipment, 31 decorations in room sets, special items (doll, mask, breadcrumb, cat's bell), names per belief stage, carry-over, the scale problem |
 | 32 | [research/32-p10-art-plan.md](research/32-p10-art-plan.md) | P10 art plan (#454): build in code (kits as blockout only), postcards as a rendered 3D set, rooms, bugs and the cat, worn gear slots, decorations by size, airship options |
 | 33 | [research/33-vine-into-overgrowth.md](research/33-vine-into-overgrowth.md) | The vine folds into the forest-edge overgrowth (#685): code audit, the fly-buzz sound finding, the removal plan and checklist |
+| 34 | [research/34-expedition-upgrades.md](research/34-expedition-upgrades.md) | What drives expedition power (#451, owner: not party size): games' dispatch upgrades, candidates, the lab rerun party-neutral; recommends the airship's hold built from salvage |
 
 ## Design documents
 | File | Topic |
