@@ -3329,7 +3329,10 @@ Kids stay safe: never on the ladder or the roof, never under the eave being work
   within 5 % (D).
 - **Screenshot check:** at 750 × 1334: the pile by a hut's door; R.a mid strip 2 (two colours on one roof); S.a's line; the trace.
 
-### B85.9 Open questions for the owner (★ = recommended)
+### B85.9 Open questions for the owner (answered by the owner 2026-12-04, all five as the starred option)
+
+**Status: spec approved by the owner 2026-12-04 (★ for all five). The clips still need the owner's sign-off in the AnimLab review before merge.**
+
 1. **Who roofs the first new roof?** ★ The neighbours (two on the ladder and roof, the rest in the line), and the household comes out
    (or comes home) at the end to see it: the surprise is the read. Or: the household roofs it and the neighbours pass the bundles.
 2. **Into the town (a hut becomes a two-storey house):** ★ its own variant R.d (old roof off, the upper storey goes up, the new roof on;
