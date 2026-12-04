@@ -644,6 +644,8 @@ class Scene:
                 dr.line([a, b], fill=PAL["WoodLight"], width=max(2, int(0.009 * s)))
                 dr.ellipse([b[0] - 3, b[1] - 3, b[0] + 3, b[1] + 3], fill=PAL["RockLight"])
             prims.append((dep, draw))
+        elif kind in B86_KINDS:  # B86: the house pieces and the things people move about on them
+            self.b86_prims(o, f, cam, prims, kind, p, rad)
         else:
             col = {"ball": PAL["Accents"][0], "berry": (181, 40, 60), "fish": PAL["Water"], "basket": PAL["Thatch"],
                    "stash": PAL["Hide"], "tent": PAL["Canvas"], "songbird": (190, 100, 60), "mat": (185, 140, 98), "patch": (120, 30, 90), "snare": (150, 120, 80), "sack": (200, 180, 130), "spray": PAL["Water"], "snowball": (245, 248, 252)}.get(kind, (140, 140, 140))
@@ -662,6 +664,266 @@ class Scene:
                 ry = rr * sq
                 dr.ellipse([x - rr * (1 + (1 - sq) * 0.5), y + rr - ry * 2 * 0.5 - ry, x + rr * (1 + (1 - sq) * 0.5), y + rr], fill=col, outline=darker(col, 0.6)) if kind == "stash" else                     dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=col, outline=darker(col, 0.6))
             prims.append((dep, draw))
+
+
+# ----------------------------------------------------------------------------------------------- B86: the house pieces
+B86_KINDS = {"house", "bench", "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "roof", "mug", "log", "cloth", "spigot", "table", "panel", "puff"}
+DAUB, BROWN_BUSH = (214, 196, 160), (150, 112, 62)
+
+
+def _b86_axes(yaw_deg):
+    """The facing (sin, cos) of a yaw, and the right-hand side seen from in front (the street side)."""
+    y = math.radians(yaw_deg)
+    fx, fz = math.sin(y), math.cos(y)
+    return (fx, fz), (-fz, fx)
+
+
+def _b86_pt(base, fwd, right, x, h, o):
+    """base (x, z) + right * x + fwd * o at height h."""
+    return (base[0] + right[0] * x + fwd[0] * o, h, base[1] + right[1] * x + fwd[1] * o)
+
+
+def _jolt(ch, f):
+    act = ch["act"][f] if "act" in ch else ""
+    if not act.startswith("jolt"):
+        return 0.0
+    g = f
+    while g > 0 and ch["act"][g - 1] == act:
+        g -= 1
+    age = (f - g) / 30.0
+    return math.sin(age * 40.0) * max(0.0, 1.0 - age / 0.25)
+
+
+def _b86_prims(self, o, f, cam, prims, kind, p, rad):
+    ch = o["ch"]
+    s = cam.scale
+    st = dict(o.get("state") or {})
+    for k_, v_ in ch.items():
+        if isinstance(v_, list) and f < len(v_) and isinstance(v_[f], (int, float)) and k_ not in ("yaw", "visible"):
+            st[k_] = v_[f]
+    def sv(name, default=0.0):
+        v = ch.get(name)
+        if isinstance(v, list) and f < len(v):
+            return v[f]
+        return st.get(name, default)
+    yaw = ch["yaw"][f]
+    fwd, right = _b86_axes(yaw)
+    base = (p[0], p[2])
+    jolt = _jolt(ch, f)
+    W = lambda d: max(1, int(d * s))
+
+    def poly(pts, fill, outline=None, width=1):
+        def fn(dr, pts=pts):
+            dr.polygon([cam.px(q) for q in pts], fill=fill, outline=outline or darker(fill, 0.6))
+        return fn
+
+    if kind == "house":
+        w, dep = o.get("size", [0.6, 0.3])
+        eave, roof = sv("eave", 0.24), sv("roof", 0.25)
+        pt = lambda x, h, oo=0.0: _b86_pt(base, fwd, right, x, h, oo)
+        def draw(dr):
+            # the roof first (it slopes back from the eave over the front), then the wall, the door, the windows
+            rf = [pt(-w / 2 - 0.04, eave, 0.05), pt(w / 2 + 0.04, eave, 0.05), pt(w / 2, eave + roof, -dep / 2), pt(-w / 2, eave + roof, -dep / 2)]
+            dr.polygon([cam.px(q) for q in rf], fill=PAL["Thatch"], outline=darker(PAL["Thatch"], 0.6))
+            wall = [pt(-w / 2, 0, 0), pt(w / 2, 0, 0), pt(w / 2, eave, 0), pt(-w / 2, eave, 0)]
+            dr.polygon([cam.px(q) for q in wall], fill=DAUB, outline=darker(DAUB, 0.6))
+            dx, dw, dh = sv("doorX"), sv("doorW", 0.1), sv("doorH", 0.15)
+            dr.polygon([cam.px(q) for q in [pt(dx - dw / 2, 0, 0.001), pt(dx + dw / 2, 0, 0.001), pt(dx + dw / 2, dh, 0.001), pt(dx - dw / 2, dh, 0.001)]], fill=(52, 38, 30))
+            wy, ww, wh = sv("winY", 0.15), sv("winW", 0.06), sv("winH", 0.05)
+            for k in ("win0", "win1"):
+                if k in st:
+                    x = st[k]
+                    dr.polygon([cam.px(q) for q in [pt(x - ww / 2, wy - wh / 2, 0.001), pt(x + ww / 2, wy - wh / 2, 0.001), pt(x + ww / 2, wy + wh / 2, 0.001), pt(x - ww / 2, wy + wh / 2, 0.001)]], fill=(70, 66, 70))
+            uy, uw, uh = sv("upY", 0.33), sv("upW", 0.06), sv("upH", 0.06)
+            for k in ("upWin0", "upWin1"):
+                if k in st:
+                    x = st[k]
+                    dr.polygon([cam.px(q) for q in [pt(x - uw / 2, uy - uh / 2, 0.001), pt(x + uw / 2, uy - uh / 2, 0.001), pt(x + uw / 2, uy + uh / 2, 0.001), pt(x - uw / 2, uy + uh / 2, 0.001)]], fill=(70, 66, 70))
+            if "gdoorX" in st:  # g.0: the gallery door, glazed (the middle upper window run down to the floor)
+                x, gw, gh = st["gdoorX"], st.get("gdoorW", 0.06), st.get("gdoorH", 0.13)
+                g0 = 0.23
+                dr.polygon([cam.px(q) for q in [pt(x - gw / 2, g0, 0.001), pt(x + gw / 2, g0, 0.001), pt(x + gw / 2, g0 + gh, 0.001), pt(x - gw / 2, g0 + gh, 0.001)]], fill=(96, 112, 126), outline=PAL["Plaster"])
+                dr.line([cam.px(pt(x, g0, 0.002)), cam.px(pt(x, g0 + gh, 0.002))], fill=PAL["Plaster"], width=W(0.004))
+        prims.append((1e9, draw))
+        return
+    if kind == "gallery":
+        w, dep = o.get("size", [0.49, 0.085])
+        g0, up = p[1], sv("railUp", 0.06)
+        door = sv("doorX", 0.07)
+        pt = lambda x, h, oo: _b86_pt(base, fwd, right, x, h, oo)
+        def floor(dr):
+            for x in (-w / 2 + 0.01, w / 2 - 0.01):  # its posts at the two ends
+                dr.line([cam.px(pt(x, 0, dep)), cam.px(pt(x, g0, dep))], fill=PAL["Bark"], width=W(0.014))
+            dr.polygon([cam.px(q) for q in [pt(-w / 2, g0, 0), pt(w / 2, g0, 0), pt(w / 2, g0, dep), pt(-w / 2, g0, dep)]], fill=PAL["WoodLight"], outline=darker(PAL["WoodLight"], 0.6))
+            dr.polygon([cam.px(q) for q in [pt(-w / 2, g0 - 0.014, dep), pt(w / 2, g0 - 0.014, dep), pt(w / 2, g0, dep), pt(-w / 2, g0, dep)]], fill=PAL["Bark"])
+        prims.append((1e9 - 1, floor))
+        n = 12
+        for k in range(n):
+            x0, x1 = -w / 2 + k * w / n, -w / 2 + (k + 1) * w / n
+            a, b = pt(x0, g0 + up, dep), pt(x1, g0 + up, dep)
+            def rail(dr, a=a, b=b, x0=x0):
+                dr.line([cam.px(pt(x0, g0, dep)), cam.px(pt(x0, g0 + up, dep))], fill=PAL["Plaster"], width=W(0.005))
+                dr.line([cam.px(a), cam.px(b)], fill=PAL["Plaster"], width=W(0.011))
+            prims.append((cam.depth(((a[0] + b[0]) / 2, g0 + up, (a[2] + b[2]) / 2)) - 0.02, rail))
+        return
+    if kind == "roof":  # b: the porch's lean-to, an outline over everything (heads under it are the AnimLab check)
+        w, edge = o.get("size", [0.24, 0.11])
+        eh, wh = sv("edgeH", 0.19), p[1]
+        pt = lambda x, h, oo: _b86_pt(base, fwd, right, x, h, oo)
+        q = [pt(-w / 2 - 0.03, eh, edge), pt(w / 2 + 0.03, eh, edge), pt(w / 2 + 0.03, wh, 0), pt(-w / 2 - 0.03, wh, 0)]
+        def draw(dr):
+            pts = [cam.px(x) for x in q]
+            dr.line(pts + [pts[0]], fill=(120, 84, 60), width=W(0.006))
+            for k in range(1, 5):
+                u = k / 5.0
+                a = pt(-w / 2 - 0.03 + (w + 0.06) * u, eh, edge); b = pt(-w / 2 - 0.03 + (w + 0.06) * u, wh, 0)
+                dr.line([cam.px(a), cam.px(b)], fill=(150, 110, 80), width=W(0.002))
+        prims.append((-1e9, draw))
+        return
+    if kind == "bench":
+        ln = (o.get("size") or [rad * 2])[0]
+        top, n = p[1] + 0.006 * jolt, 6
+        for k in range(n):
+            x0, x1 = -ln / 2 + k * ln / n, -ln / 2 + (k + 1) * ln / n
+            q = [_b86_pt(base, fwd, right, x0, top, -0.02), _b86_pt(base, fwd, right, x1, top, -0.02), _b86_pt(base, fwd, right, x1, top, 0.02), _b86_pt(base, fwd, right, x0, top, 0.02)]
+            fr = [_b86_pt(base, fwd, right, x0, top, 0.02), _b86_pt(base, fwd, right, x1, top, 0.02), _b86_pt(base, fwd, right, x1, top - 0.012, 0.02), _b86_pt(base, fwd, right, x0, top - 0.012, 0.02)]
+            legs = [x for x in (-ln * 0.38, ln * 0.38) if x0 <= x < x1]
+            def draw(dr, q=q, fr=fr, legs=legs):
+                for x in legs:
+                    dr.line([cam.px(_b86_pt(base, fwd, right, x, 0, 0.0)), cam.px(_b86_pt(base, fwd, right, x, top, 0.0))], fill=PAL["Bark"], width=W(0.014))
+                dr.polygon([cam.px(x) for x in q], fill=PAL["WoodLight"], outline=darker(PAL["WoodLight"], 0.6))
+                dr.polygon([cam.px(x) for x in fr], fill=darker(PAL["WoodLight"], 0.8))
+            prims.append((cam.depth(_b86_pt(base, fwd, right, (x0 + x1) / 2, top * 0.5, 0.0)), draw))
+        return
+    if kind in ("barrel", "log", "mug", "spigot"):
+        tilt = sv("tilt", 0.0)
+        if kind == "barrel":
+            r, h, col, band = rad, 0.06, PAL["WoodLight"], PAL["Iron"]
+        elif kind == "log":
+            r, h, col, band, tilt = 0.012, 0.07, PAL["Bark"], None, 90.0
+        elif kind == "mug":
+            r, h, col, band = 0.01, 0.022, (172, 160, 150), None
+        else:
+            r, h, col, band = 0.006, 0.014, PAL["Iron"], None
+        lying = tilt > 45.0
+        c = (p[0], p[1] + (r if lying else 0.0) + 0.004 * jolt, p[2])
+        if kind in ("mug", "spigot") and ch["act"][f] == "held":
+            c = (p[0], p[1] - h / 2, p[2])
+        def shadow(dr, c=c):
+            x, y = cam.px((c[0], 0, c[2]))
+            rx = (h / 2 if lying else r) * s
+            dr.ellipse([x - rx, y - rx * 0.45, x + rx, y + rx * 0.45], fill=darker(PAL["GrassA"], 0.82))
+        if c[1] < 0.03 or kind == "barrel":
+            prims.append((None, shadow))
+        if lying:
+            ax = (math.cos(math.radians(yaw)) if kind != "log" else fwd[0], 0.0, -math.sin(math.radians(yaw)) if kind != "log" else fwd[1])
+            a = (c[0] - ax[0] * h / 2, c[1], c[2] - ax[2] * h / 2); b = (c[0] + ax[0] * h / 2, c[1], c[2] + ax[2] * h / 2)
+            def draw(dr, a=a, b=b):
+                dr.line([cam.px(a), cam.px(b)], fill=darker(col, 0.6), width=W(2 * r) + 2)
+                dr.line([cam.px(a), cam.px(b)], fill=col, width=W(2 * r))
+                for e in (a, b):
+                    x, y = cam.px(e); rr = r * s
+                    dr.ellipse([x - rr * 0.6, y - rr, x + rr * 0.6, y + rr], fill=darker(col, 0.85), outline=darker(col, 0.6))
+            prims.append((cam.depth(c), draw))
+        else:
+            def draw(dr, c=c):
+                x0, y0 = cam.px(c); x1, y1 = cam.px((c[0], c[1] + h, c[2]))
+                rr = r * s; ry = rr * max(0.25, math.sin(math.radians(cam.pitch)))
+                dr.rectangle([x0 - rr, y1, x0 + rr, y0], fill=col)
+                dr.ellipse([x0 - rr, y0 - ry, x0 + rr, y0 + ry], fill=col, outline=darker(col, 0.6))
+                dr.line([(x0 - rr, y1), (x0 - rr, y0)], fill=darker(col, 0.6)); dr.line([(x0 + rr, y1), (x0 + rr, y0)], fill=darker(col, 0.6))
+                if band:
+                    for k in (0.2, 0.78):
+                        bx, by = cam.px((c[0], c[1] + h * k, c[2]))
+                        dr.arc([bx - rr, by - ry, bx + rr, by + ry], 0, 180, fill=band, width=W(0.004))
+                dr.ellipse([x1 - rr, y1 - ry, x1 + rr, y1 + ry], fill=darker(col, 0.85) if kind != "mug" else (120, 80, 40), outline=darker(col, 0.6))
+            prims.append((cam.depth((c[0], c[1] + h / 2, c[2])), draw))
+        return
+    if kind == "post":
+        top = p[1]
+        a, b = (p[0], 0, p[2]), (p[0] + 0.004 * jolt, top, p[2])
+        def draw(dr):
+            dr.line([cam.px(a), cam.px(b)], fill=PAL["Bark"], width=W(2 * max(rad, 0.006)))
+        prims.append((cam.depth((p[0], top / 2, p[2])), draw))
+        return
+    if kind == "rail":  # f: the hurdle: stakes every 0.07 u and three woven bands
+        ln = (o.get("size") or [rad * 2])[0]
+        top = p[1]
+        n = max(4, int(ln / 0.035))
+        wob = 0.01 * jolt
+        for k in range(n):
+            x0, x1 = -ln / 2 + k * ln / n, -ln / 2 + (k + 1) * ln / n
+            def draw(dr, x0=x0, x1=x1):
+                for i in range(int(math.ceil(x0 / 0.07)), int(math.floor(x1 / 0.07)) + 1):
+                    x = i * 0.07
+                    if x0 <= x < x1:
+                        dr.line([cam.px(_b86_pt(base, fwd, right, x, 0, 0)), cam.px(_b86_pt(base, fwd, right, x, top + 0.02, wob))], fill=PAL["Bark"], width=W(0.008))
+                for j, hh in enumerate((0.02, 0.043, 0.066)):
+                    col = PAL["Thatch"] if j % 2 else mix(PAL["Thatch"], PAL["Bark"], 0.4)
+                    dr.line([cam.px(_b86_pt(base, fwd, right, x0, hh * top / 0.07, wob * hh / top)), cam.px(_b86_pt(base, fwd, right, x1, hh * top / 0.07, wob * hh / top))], fill=col, width=W(0.014))
+            prims.append((cam.depth(_b86_pt(base, fwd, right, (x0 + x1) / 2, top * 0.5, 0)), draw))
+        return
+    if kind == "pile":  # e: two rows of logs along the facing
+        ln, wd = o.get("size", [0.1, 0.09])
+        top = p[1]
+        rr = top / 4.0
+        rows = [(0, 3), (1, 2)]
+        for row, cnt in rows:
+            for i in range(cnt):
+                x = (i - (cnt - 1) / 2.0) * (rr * 2.05)
+                h = rr + row * rr * 1.8
+                a = _b86_pt(base, fwd, right, x, h, -ln / 2); b = _b86_pt(base, fwd, right, x, h, ln / 2)
+                def draw(dr, a=a, b=b):
+                    dr.line([cam.px(a), cam.px(b)], fill=darker(PAL["Bark"], 0.6), width=W(2 * rr) + 2)
+                    dr.line([cam.px(a), cam.px(b)], fill=PAL["Bark"], width=W(2 * rr))
+                    x_, y_ = cam.px(b); r_ = rr * s
+                    dr.ellipse([x_ - r_ * 0.7, y_ - r_, x_ + r_ * 0.7, y_ + r_], fill=PAL["WoodLight"], outline=darker(PAL["Bark"], 0.6))
+                prims.append((cam.depth(((a[0] + b[0]) / 2, h, (a[2] + b[2]) / 2)) + 0.01 * (1 - row), draw))
+        return
+    if kind == "alestake":  # c: the ale stake's pole from the wall out to the bush
+        tip = (sv("tx"), sv("ty"), sv("tz"))
+        a = (p[0], p[1], p[2])
+        def draw(dr):
+            dr.line([cam.px(a), cam.px(tip)], fill=PAL["Bark"], width=W(0.012))
+        prims.append((cam.depth(a), draw))
+        return
+    if kind == "bushball":
+        br = sv("brown", 0.0)
+        col = mix(PAL["LeafB"], BROWN_BUSH, max(0.0, min(1.0, br)))
+        c = (p[0], p[1] + 0.006 * jolt, p[2])
+        def draw(dr):
+            x, y = cam.px(c); r_ = rad * s
+            dr.ellipse([x - r_, y - r_ * 0.9, x + r_, y + r_ * 0.9], fill=col, outline=darker(col, 0.6))
+            dr.ellipse([x - r_ * 0.3, y - r_ * 0.7, x + r_ * 0.5, y + r_ * 0.1], fill=mix(col, (255, 255, 255), 0.15))
+        prims.append((cam.depth(c) - 0.01, draw))
+        return
+    if kind in ("cloth", "panel", "table"):
+        col = {"cloth": PAL["Tunics"][1], "panel": PAL["Thatch"], "table": PAL["WoodLight"]}[kind]
+        if kind == "panel" and sv("brown", 0) > 0.5:
+            col = mix(PAL["Thatch"], PAL["Bark"], 0.5)
+        hw, hh = {"cloth": (0.018, 0.02), "panel": (0.045, 0.04), "table": (0.1, 0.012)}[kind]
+        c = (p[0], p[1], p[2])
+        def draw(dr):
+            x, y = cam.px(c)
+            dr.rectangle([x - hw * s, y - hh * s, x + hw * s, y + hh * s], fill=col, outline=darker(col, 0.6))
+        prims.append((cam.depth(c), draw))
+        return
+    if kind == "puff":
+        fxk = int(st.get("fx", 0))
+        col = (120, 170, 220) if fxk == 4 else (205, 190, 160) if fxk == 3 else PAL["Bark"] if fxk == 9 else BROWN_BUSH if fxk in (6, 11) else (200, 200, 200)
+        t0 = None
+        def draw(dr):
+            x, y = cam.px(p)
+            for i in range(4):
+                a = i * 1.7
+                rr_ = max(2, 0.008 * s)
+                xx, yy = x + math.cos(a) * 0.02 * s, y + math.sin(a) * 0.012 * s - i * 0.004 * s
+                dr.ellipse([xx - rr_, yy - rr_, xx + rr_, yy + rr_], fill=col)
+        prims.append((cam.depth(p) - 0.02, draw))
+        return
+
+
+Scene.b86_prims = _b86_prims
 
 
 # ----------------------------------------------------------------------------------------------- sheet

@@ -222,6 +222,8 @@ namespace AnimBench
         public int LastStir = int.MinValue;
         public bool ArcLaunched, Startled;
         public float RippleT = -1f; public int Ripples; // #360
+        /// <summary>B86: a carried thing's current place and tilt, and the step it is moving to.</summary>
+        public Vector3 CarryPos; public float CarryTilt; public int CarryStep = -1; public Vector3 CarryFrom; public float CarryTiltFrom; public bool CarryPlaced;
     }
 
     public sealed partial class Simulator
@@ -351,7 +353,7 @@ namespace AnimBench
             d.Speed = Mathf.Lerp(d.Speed, inst, dt > 0f ? 1f - Mathf.Exp(-dt * 10f) : 1f);
             d.Placed = true;
             if (d.Speed > Bench.WalkStarts) d.Walking = true; else if (d.Speed < Bench.WalkStops) d.Walking = false;
-            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue; // #700 carry legs; #705 side step: part of the beat
+            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue && !seg.BeatStep; // #700 carry legs; #705 side step: part of the beat
 
             var style = seg.Style;
             var kind = seg.Activity ?? ActivityKind.None;
@@ -594,6 +596,13 @@ namespace AnimBench
                     break;
                 }
             }
+            if (s.Carry != null) StepCarry(o, ref f, t);
+            if ((JoltKinds.Contains(s.Kind) || (s.State != null && s.State.ContainsKey("jolt"))) && f.Visible)
+            {
+                // B86: a house piece (or a thing on it) jolts on a hit aimed at it: act "jolt n" over the contact (and a frame after) (the view's small wobble)
+                foreach (var dd in dolls) if (dd.Placed && dd.Last.Pose.hit > 0.5f && dd.Spec.Segments[dd.Last.Segment].Target == s.Id) { if (o.RippleT < 0f || t - o.RippleT > 0.15f) o.Ripples++; o.RippleT = t; }
+                if (live && o.RippleT >= 0f && t - o.RippleT < 0.03f) f.Act = "jolt " + o.Ripples;
+            }
             if (s.Arc != null) StepArc(o, ref f, t);
             StepBall(o, ref f, t); // #358
             StepSpray(o, ref f, t); // #359
@@ -638,16 +647,54 @@ namespace AnimBench
             f.Phase = p.phase;
         }
 
+        /// <summary>B86: the kinds that answer a hit aimed at them with a jolt (the house pieces and the things set on them); any other object
+        /// does with <c>"state": {"jolt": 1}</c> (the B86 benches: older clips' benches, stakes and tables keep their own answers).</summary>
+        static readonly HashSet<string> JoltKinds = new HashSet<string> { "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "house", "spigot", "mug", "log", "puff" };
+
+        /// <summary>B86: a carried thing (<see cref="ObjectSpec.Carry"/>): at the step it is in, eased there from where it was over the step's move (and arc).</summary>
+        void StepCarry(ObjectState o, ref ObjectFrame f, float t)
+        {
+            var c = o.Spec.Carry;
+            int i = -1;
+            for (int k = 0; k < c.Count; k++) if (c[k].T <= t + 1e-4f) i = k;
+            if (i < 0) { f.Visible = false; f.Act = ""; return; }
+            var st = c[i];
+            if (st.At == "gone") { f.Visible = false; f.Act = "gone"; o.CarryStep = i; return; }
+            var target = st.Point ?? Anchor(st.At, null);
+            if (i != o.CarryStep)
+            {
+                o.CarryFrom = o.CarryPlaced ? o.CarryPos : target; o.CarryTiltFrom = o.CarryPlaced ? o.CarryTilt : st.Tilt; o.CarryStep = i;
+            }
+            float u = st.Move > 1e-4f ? Mathf.Clamp01((t - st.T) / st.Move) : 1f;
+            float e = u * u * (3f - 2f * u);
+            var p = Vector3.LerpUnclamped(o.CarryFrom, target, e) + Vector3.up * (st.Arc * 4f * u * (1f - u));
+            o.CarryPos = p; o.CarryTilt = Mathf.Lerp(o.CarryTiltFrom, st.Tilt, e); o.CarryPlaced = true;
+            f.Pos = p; f.State["tilt"] = o.CarryTilt;
+            f.Act = u < 1f ? "moving" : st.Point.HasValue ? "set" : "held";
+            int dot = st.At != null ? st.At.IndexOf('.') : -1;
+            if (dot > 0 && st.At.EndsWith(".front") && DollById(st.At.Substring(0, dot)) is DollState fd) f.Yaw = fd.Last.BodyYaw + 90f; // rolled across the way they go
+            // in the hands of someone indoors (hidden): indoors with them
+            if (st.Point == null && dot > 0 && DollById(st.At.Substring(0, st.At.IndexOf('.'))) is DollState hd && hd.Last.Style == DollStyle.Hidden) f.Visible = false;
+        }
+
         Vector3 Anchor(string a, Vector3? point)
         {
             if (point.HasValue) return point.Value;
             if (string.IsNullOrEmpty(a)) return Vector3.zero;
+            int bar = a.IndexOf('|');
+            if (bar > 0) return (Anchor(a.Substring(0, bar), null) + Anchor(a.Substring(bar + 1), null)) * 0.5f; // B86: between two people's hands
             int dot = a.LastIndexOf('.');
             string id = dot > 0 ? a.Substring(0, dot) : a, part = dot > 0 ? a.Substring(dot + 1) : "";
             var d = DollById(id);
             if (d != null)
             {
                 if (part == "basket" && d.Last.PropFrame.HasValue) return d.Last.PropFrame.Value.Point(new Vector3(0f, 0.04f, 0f)); // #361: the basket's rim (BerryPickView.BasketTop)
+                if (part == "hands") return (d.Last.HandL + d.Last.HandR) * 0.5f; // B86: hugged between both hands
+                if (part == "front" || part == "back") // B86: rolled on the ground before them (a barrel's radius up); on the back
+                {
+                    float yr = d.Last.BodyYaw * Mathf.Deg2Rad; var fw = -new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr)); // the doll's front is local -z
+                    return part == "front" ? new Vector3(d.Pos.x, 0.027f, d.Pos.y) + fw * 0.075f : new Vector3(d.Pos.x, 0.12f * d.Spec.Scale, d.Pos.y) - fw * 0.05f;
+                }
                 return part switch { "tip" => d.Last.Tip, "handL" => d.Last.HandL, "head" => d.Last.Head, _ => d.Last.HandR };
             }
             var o = ObjectById(id) ?? throw new ClipException($"arc anchor '{a}' is neither a doll nor an object");

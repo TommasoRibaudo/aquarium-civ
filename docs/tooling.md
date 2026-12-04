@@ -1314,3 +1314,12 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - Several clip JSONs (`431-pen-build`, `432-weir-build`) are CRLF in the index: write them back with CRLF (Python `newline=''`, `\r\n` joins)
   or the whole file shows as changed. The `.cs` files are LF in the index; Python's default `open()` turning CRLF into LF there is harmless.
 - Check a blob's line endings with `git ls-files --eol <file>`; Git Bash's `grep -c $'\r'` miscounts (CRs in LF files, none in CRLF ones).
+
+## 2026-12-04: a beat's back-step turned the doll round (AnimBench and PeopleView)
+- A camp part that moves (a knee shuffle back a mallet's length, the step back onto a bench) is a walk to both PeopleView and
+  AnimBench: the doll turns to the way it moves (faces the velocity), so a 0.1 u shuffle back spun the hammerer round and the first
+  strike missed. Fix (B86): `CampPart.step = true` (HousePieceScenes' `Who.Move` sets it, and on the hold right after): no walking legs,
+  the doll keeps the part's `face`. AnimBench reads it as the segment's `"beatStep": true`.
+- Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
+  and the pose's clock restarted there: a one-frame drop from the seat to the ground).
+

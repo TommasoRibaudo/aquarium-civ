@@ -165,6 +165,17 @@ Not modelled: crowd easing and catch-up glides (the doll stands on the clip's po
 - A new principle goes in `src/Principles.cs` (add it to `All`). Test it in `Tools/AnimBench.Tests/PrincipleTests.cs`
   with one clip that passes and one that fails.
 
+- B86 (the house pieces, `HousePieceClipTests` writes the `b86-*` clips from `View/Beats/HousePieceScenes.cs`):
+  - drawn kinds `house` (a flat front: door, windows, `gdoorX` the gallery door; state numbers), `gallery`, `roof` (the porch, an
+    outline), `bench`, `barrel`, `post`, `rail` (the hurdle), `pile`, `alestake`, `bushball` (state `brown` 0..1), `mug`, `log`,
+    `cloth`, `panel`, `table`, `spigot`, `puff` (an effect shown from `showAt` to `hideAt`, a hit target);
+  - an object's `"carry": [{"t", "at", "move", "arc", "tilt"}]`: where a carried thing is from `t` on (`"id.hand"`, `"id.handL"`,
+    `"id.hands"`, `"a.hand|b.handL"` between two people, `"id.front"` rolled before them, `"id.back"`, `[x, y, z]`, `"gone"`), eased
+    there over `move` s; it is hidden while its holder is hidden (indoors);
+  - those kinds (and any object with `"state": {"jolt": 1}`) answer a hit aimed at them with act `jolt n`;
+  - a segment's `"beatStep": true` (`CampPart.step`): a beat's own little move (a knee shuffle back, the back-step onto a seat), no
+    walking legs and no turn to the way it goes, as PeopleView.
+
 ## Gotchas
 
 - Run it from Bash. It uses `/c/Python311/python` (override with `ANIMBENCH_PYTHON`). It finds ffmpeg on PATH, then
