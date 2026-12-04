@@ -74,6 +74,9 @@ namespace AquariumCiv.EditorTools
         static Vector2 followAt;
         static bool followSet;
         static string goSeen = "";
+        /// <summary>#861 step 2b: the "moveout" follow's people (the newest move to a square house: its household), found once per clip.</summary>
+        static readonly List<int> moveKeys = new List<int>();
+        static bool moveKeysSet;
         static int ecologyWas = -1;
 
         // ------------------------------------------------------------------ session
@@ -160,7 +163,7 @@ namespace AquariumCiv.EditorTools
             lateFrames = 0;
             cutListFrame = -999;
             recFrames = Mathf.RoundToInt(s.seconds * s.fps) + 1;
-            followSet = false; followY = float.NaN; goSeen = "";
+            followSet = false; followY = float.NaN; goSeen = ""; moveKeysSet = false; moveKeys.Clear();
             pv.HandDriven = true;
             Time.captureDeltaTime = 1f / s.fps;
             if (cam == null)
@@ -282,6 +285,11 @@ namespace AquariumCiv.EditorTools
         /// <summary>waitFollow: the follow has its thing (a thing follow's focus, or a doll on a hunt step / at play / wading with the spear).</summary>
         static bool FollowFound(PeopleView pv)
         {
+            if (spec.follow == "moveout")
+            {
+                foreach (var a in pv.Activities) if (MoveKeys(pv).Contains(a.who.Key) && pv.TryGetDollFeet(a.who, out _)) return true;
+                return false;
+            }
             if (spec.follow is "hunt" or "play" or "spear")
             {
                 foreach (var a in pv.Activities)
@@ -290,6 +298,20 @@ namespace AquariumCiv.EditorTools
                 return false;
             }
             return ThingFocus(out _);
+        }
+
+        /// <summary>#861 step 2b "moveout" follow: the household of the newest move to a square house (LifePlanner.MoveOutCast), the movers
+        /// the cheat "Move a young household to the square now" sets walking.</summary>
+        static List<int> MoveKeys(PeopleView pv)
+        {
+            if (moveKeysSet) return moveKeys;
+            var sim = AquariumCiv.Game.GameClock.Instance != null ? AquariumCiv.Game.GameClock.Instance.Sim : null;
+            var moves = sim?.State.settle?.moves;
+            if (moves == null || moves.Count == 0 || pv.Planner == null) return moveKeys; // no move yet: look again next frame
+            pv.Planner.MoveOutCast(moves[moves.Count - 1], moveKeys, out _, out _);
+            moveKeysSet = true;
+            Debug.Log($"[AnimLab] moveout follow: {moveKeys.Count} movers ({string.Join(",", moveKeys)})");
+            return moveKeys;
         }
 
         /// <summary>Where the cameras look this frame: the followed doll (eased), else the spec's focus.</summary>
@@ -310,10 +332,11 @@ namespace AquariumCiv.EditorTools
                 var pts = new List<Vector3>();
                 foreach (var a in pv.Activities)
                 {
-                    bool pick = spec.follow == "hunt" ? a.hunt != HuntPhase.None : spec.follow == "play" ? a.kind == ActivityKind.Play : spec.follow == "spear" && SpearFishingView.Wading(a.who.Key);
+                    bool pick = spec.follow == "hunt" ? a.hunt != HuntPhase.None : spec.follow == "play" ? a.kind == ActivityKind.Play
+                        : spec.follow == "moveout" ? MoveKeys(pv).Contains(a.who.Key) : spec.follow == "spear" && SpearFishingView.Wading(a.who.Key);
                     if (pick && pv.TryGetDollFeet(a.who, out var w)) pts.Add(w);
                 }
-                if (pts.Count == 0 && spec.follow != "hunt" && spec.follow != "play" && spec.follow != "spear")
+                if (pts.Count == 0 && spec.follow != "hunt" && spec.follow != "play" && spec.follow != "spear" && spec.follow != "moveout")
                     foreach (var v in Resources.FindObjectsOfTypeAll<PegDollView>())
                         if (v.gameObject.activeInHierarchy && v.name.Contains(spec.follow)) { pts.Add(v.transform.position); break; }
                 if (pts.Count > 0)

@@ -1261,3 +1261,22 @@ then pauses the clock: paused first (HandDriven, timeScale 0), no wolf ever came
 (4) "Trail the hunters now" said "...; a wolf trails them" even when no hunt started ("no deer to stalk"): it now says "no hunt, so no
 wolf trails". Press it again a second later: right after placing, the deer may all be at the water. `WolfTrailPlayTests` (category
 WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) was tested.
+
+### 2026-12-03 · AnimLab live clip of a grown town's move-out (#861 step 2b)
+- **A live request that grows a town needs `"ecology": 0`.** With the living land (ecology 1) `SimLayoutSource.DebugSkipYears`
+  grew seed 7 to year 180 and it stayed a camp of 5 (the box's chunks say `why: eco`). The town shots (`PavingShots861`) build with
+  `livingLand: false` too. Grow in an `{"until": ...}` step: a ternary that returns "ready" or else skips a year and says "growing".
+- **The move-out cheat needs room on the square.** Grown past the church square with the rule on, the natural moves had already
+  filled the square ("nobody moved: no room for a full-size house on the squares away from the old door"), and the follow then
+  tracked an old household. Use TownhouseTests' recipe: `Settlement.TownhousesEnabled = false` while growing until
+  `ChurchSquare() != null` (seed 7: year 52), then on, then `StoryDirectorView.MoveOutNow()` through `CampCheats.Later`.
+  Request: `Tools/animlab/clips/p9/p9-861-move-out.json`.
+- **New follow `"moveout"`** (`AnimLabLive.MoveKeys`): the household of the newest move (`LifePlanner.MoveOutCast`), found once per
+  clip, logged `[AnimLab] moveout follow: N movers`. Works with `waitFollow`.
+- In Git Bash `pgrep -f "animlab.sh live"` does not see the running script: an `until ! pgrep ...` wait ends at once. Wait for the
+  background run's own notification instead.
+- **Sim tests that pin a 130-year town per seed differ between SimTests (CoreCLR) and the Editor (Mono)**: float results differ, so the
+  grown towns differ (seed 17: offline the church square is fronted 5 times, in the Editor 0, with the baseline also 1 vs 0).
+  `SquareFrontageTests.AGrownTownLinesTheChurchSquareAndThePlaza` passes offline and fails in the Editor. It now prints every seed's
+  counts in its messages and allows one seed with no gain (`NoGainSeeds`); in the Editor 2 seeds (11, 17) leave the church square
+  unfronted against `ChurchMisses = 1`. Still open: judge such rules across seeds per runtime, not by offline numbers alone.

@@ -140,7 +140,10 @@ namespace AquariumCiv.View.PlayTests
                 var seeds = Seeds(box.layout);
                 var want = f.buildings.Where(b => b.lotId > 0 && b.type != BuildingType.Camp).Select(b => SimLayout.SeedOfLot(b.lotId)).ToList();
                 foreach (int s in want) Assert.IsTrue(seeds.Contains(s), "year " + year + ": a lot of the records is drawn");
-                var other = sim.Settlement.Lots.Where(l => l.kind != AquariumCiv.Sim.Settle.LotKind.Camp && l.buildingId > 0 && !f.buildings.Any(b => b.lotId == l.id)).ToList();
+                // #861 step 2b: a square house is no economy building (no record): it stands from its founding month (ReplayFrame.Shows)
+                foreach (var l in sim.Settlement.Lots.Where(l => l.kind == AquariumCiv.Sim.Settle.LotKind.SquareHome && !l.retired))
+                    Assert.AreEqual(l.foundedMonth <= f.month, seeds.Contains(SimLayout.SeedOf(l)), "year " + year + ": square house " + l.id + " (founded month " + l.foundedMonth + ") drawn from its founding");
+                var other = sim.Settlement.Lots.Where(l => l.kind != AquariumCiv.Sim.Settle.LotKind.Camp && l.kind != AquariumCiv.Sim.Settle.LotKind.SquareHome && l.buildingId > 0 && !f.buildings.Any(b => b.lotId == l.id)).ToList();
                 foreach (var l in other) Assert.IsFalse(seeds.Contains(SimLayout.SeedOf(l)), "year " + year + ": lot " + l.id + " (" + l.kind + ", founded month " + l.foundedMonth + ", retired " + l.retired + ") did not stand yet");
                 Assert.AreEqual(f.paths.Count > 0, box.layout.paths.Count > 0, "year " + year + ": paths");
                 Assert.AreEqual(0, box.layout.villagers.Count, "no standing people in a replay");
