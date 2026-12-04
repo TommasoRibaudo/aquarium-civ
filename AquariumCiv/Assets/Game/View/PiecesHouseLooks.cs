@@ -118,14 +118,18 @@ namespace AquariumCiv.View
             public float frontZ, hw;
             public float doorX, doorY, doorTop;
             public float windowX, windowY, windowH;
+            /// <summary>The front window already has a flower box (set A's stone house, set C's stone and boards): CampLife draws none of
+            /// its own there (a mend tends it).</summary>
+            public bool windowFlowers;
         }
 
-        /// <summary>The front of a home drawn with a house look; false for a camp's tent (CampLife keeps its own numbers). Set C homes use set
-        /// A's numbers for the same era and look until #895 gives its own.</summary>
+        /// <summary>The front of a home drawn with a house look; false for a camp's tent (CampLife keeps its own numbers). Set C homes use
+        /// set C's own door and window (<see cref="SetCFace"/>).</summary>
         public static bool HomeLookFace(PieceData p, out HomeFace f)
         {
             f = default;
             if (p == null || p.kind != PieceKind.Home || p.era == Era.Camp) return false;
+            if (p.houseSet == HouseSet.C && SetCFace(p.era, p.houseLook, p.w, p.d, out f)) return true; // #895's own door and window
             var k = DesignOf(p.era, p.houseLook, false);
             var a = SizeOf(k);
             FitHouse(a, p.w, p.d, out var s, out float fz);
@@ -142,6 +146,7 @@ namespace AquariumCiv.View
             f.hw = s.x * a.W0;
             f.doorX = s.x * du; f.doorY = s.y * (dz0 + dh / 2f); f.doorTop = s.y * (dz0 + dh);
             f.windowX = s.x * wu; f.windowY = s.y * wv; f.windowH = s.y * wh;
+            f.windowFlowers = k == ADesign.Stone;
             return true;
         }
 
@@ -883,8 +888,8 @@ namespace AquariumCiv.View
             k.Door(b, Front, 0f, 0.09f, 0.17f, HouseKit.DoorKind.Painted, 0f, Palette.Tunics[1]);
         }
 
-        /// <summary>The village tavern: a long thatched hall with a louvre, a wide open door, horn windows, an ale stake, a trestle table and
-        /// benches out front, barrels at the side.</summary>
+        /// <summary>The village tavern: a long thatched hall with a louvre, a wide open door, horn windows, an ale stake, a bench along
+        /// the front wall, barrels at the front corner.</summary>
         static void TavernV(HouseKit k)
         {
             const float w = 0.72f, d = 0.38f, z0 = 0.04f, wh = 0.24f;
@@ -899,14 +904,16 @@ namespace AquariumCiv.View
             k.Door(b, Front, 0.04f, 0.13f, 0.18f, HouseKit.DoorKind.Wide, 0.03f);
             foreach (float uu in new[] { -0.25f, 0.27f }) k.Window(b, Front, uu, z0 + 0.14f, 0.07f, 0.06f, HouseKit.Win.Horn);
             k.AleStake(b, Front, 0.04f, ze - 0.02f);
-            k.Table(-0.2f, -d / 2f - 0.15f, 0.22f);
-            foreach (var (x, y) in new[] { (w / 2f + 0.06f, -0.08f), (w / 2f + 0.06f, 0f), (w / 2f + 0.13f, -0.04f) }) k.Barrel(x, y);
-            k.Barrel(w / 2f + 0.07f, -0.04f, 0.07f, lying: true);
-            k.Pot(0.2f, -d / 2f - 0.04f, Palette.Rock);
+            // #894 Editor pass: the render's trestle table and side barrels stood 0.1 u into the street and past the lot's side (a tavern lot
+            // has no room round the hall): a bench along the front wall under the window and the barrels at the front corner, inside the lot,
+            // as set C's mead hall does
+            k.Bench(-0.2f, -d / 2f - 0.035f, 0.2f);
+            k.Barrel(w / 2f - 0.04f, -d / 2f - 0.045f); k.Barrel(w / 2f - 0.105f, -d / 2f - 0.048f); k.Barrel(w / 2f - 0.07f, -d / 2f - 0.046f, 0.07f);
+            k.Pot(0.15f, -d / 2f - 0.04f, Palette.Rock);
         }
 
         /// <summary>The town tavern: stone below, a jettied plastered upper floor with cross-braced timbers, a tile roof, two brick
-        /// chimneys, a carriage arch, a hanging sign, lanterns, a table out front and barrels at the side.</summary>
+        /// chimneys, a carriage arch, a hanging sign, lanterns, a bench under the big window and barrels at the front corner.</summary>
         static void TavernT(HouseKit k)
         {
             const float w = 0.64f, d = 0.38f, z0 = 0.06f, g = 0.23f, u = 0.21f, jt = 0.035f;
@@ -930,8 +937,10 @@ namespace AquariumCiv.View
             k.Door(b, Front, 0.02f, 0.1f, 0.17f, HouseKit.DoorKind.Hood, z0 - 0.02f, HTavernDoor);
             k.HangSign(bu, Front, -0.06f, zu + 0.03f);
             k.Lantern(b, Front, -0.06f, z0 + 0.17f); k.Lantern(b, Front, 0.1f, z0 + 0.17f);
-            k.Table(-0.17f, -d / 2f - 0.17f, 0.22f);
-            k.Barrel(-w / 2f - 0.05f, -0.12f); k.Barrel(-w / 2f - 0.05f, -0.05f); k.Barrel(-w / 2f - 0.05f, -0.085f, 0.07f);
+            // #894 Editor pass: the table stood 0.16 u into the street and the barrels past the lot's side: a bench under the big window and
+            // the barrels at the front right corner, inside the lot (set C's inn: a bench under its gallery)
+            k.Bench(-0.17f, -d / 2f - 0.035f, 0.2f);
+            k.Barrel(w / 2f - 0.03f, -d / 2f - 0.045f); k.Barrel(w / 2f - 0.03f, -d / 2f - 0.045f, 0.07f);
         }
     }
 }

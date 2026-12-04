@@ -1267,6 +1267,7 @@ namespace AquariumCiv.View
                         for (int k = 0; k < n; k++)
                         {
                             int kind = ExtraKind(home, k);
+                            if (kind == 0 && Pieces.HomeLookFace(home, out var hf) && hf.windowFlowers) continue; // #894: the look has its own flower box (the mend tends it)
                             var lp = ExtraLocal(home, kind);
                             var at = LotPoint(home, lp.x, lp.z);
                             var t = VPiece(root, material, used++, VMesh(kind == 0 ? 10 : kind == 1 ? 11 : 12, kind == 1 ? Mathf.Abs(home.seed) % 6 : 0));

@@ -32,6 +32,30 @@ namespace AquariumCiv.View
             built = true;
         }
 
+        /// <summary>#894/#895: a set C home's door and front window in the lot (for CampLife's door, lantern and mended things: the
+        /// numbers of <see cref="SetCHouse.Turf"/>, <see cref="SetCHouse.Plank"/>, <see cref="SetCHouse.Boards"/> and
+        /// <see cref="SetCHouse.StoneBoards"/>; keep them in step). The turf hut has no window: its "window" is the turf beside the door.</summary>
+        static bool SetCFace(Era era, int look, float lw, float ld, out HomeFace f)
+        {
+            f = default;
+            if (era != Era.Village && era != Era.Town) return false;
+            float W0, D, padL, padR, front, back, minFrac = 0.75f, bodyD, du, dz0, dh, wu, wv, wh;
+            if (era == Era.Village && look == 0) { W0 = 0.6f; D = 0.3f; padL = padR = 0.03f; front = 0.11f; back = 0.05f; bodyD = D + 0.048f; du = -0.12f; dz0 = 0f; dh = 0.15f; wu = 0.12f; wv = 0.08f; wh = 0.04f; }
+            else if (era == Era.Village) { W0 = 0.56f; D = 0.32f; padL = padR = 0.035f; front = 0.085f; back = 0.05f; bodyD = D; du = 0.06f; dz0 = 0.02f; dh = 0.17f; wu = -0.15f; wv = 0.17f; wh = 0.045f; }
+            else if (look == 0) { W0 = 0.46f; D = 0.34f; padL = padR = 0.055f; front = 0.09f; back = 0.05f; bodyD = D; du = 0.1f; dz0 = 0.05f; dh = 0.17f; wu = -0.12f; wv = 0.17f; wh = 0.075f; }
+            else { W0 = 0.5f; D = 0.36f; padL = padR = 0.03f; front = 0.07f; back = 0.045f; minFrac = 0.85f; bodyD = D; du = 0f; dz0 = 0f; dh = 0.17f; wu = 0f; wv = 0.14f; wh = 0.075f; }
+            float W = SetCHouse.FitOf(lw, ld, W0, D, padL, padR, front, back, out float k, out float cx, out float cy, minFrac), fx = W / W0;
+            if (era == Era.Town && look != 0) wu = -Mathf.Min(0.15f, W / 2f - 0.1f); // StoneBoards' left window
+            else wu *= fx;
+            du *= fx;
+            f.frontZ = (-bodyD / 2f - cy) * k;
+            f.hw = W * k;
+            f.doorX = (du - cx) * k; f.doorY = (dz0 + dh / 2f) * k; f.doorTop = (dz0 + dh) * k;
+            f.windowX = (wu - cx) * k; f.windowY = wv * k; f.windowH = wh * k;
+            f.windowFlowers = era == Era.Town && look != 0; // StoneBoards' ground windows have their flower boxes
+            return true;
+        }
+
         /// <summary>#895: one set C building, drawn in the Blender script's space and units.</summary>
         sealed class SetCHouse
         {
@@ -101,7 +125,11 @@ namespace AquariumCiv.View
             /// [-W/2 - padL, W/2 + padR] across and [-D/2 - front, D/2 + back] in depth (eaves and props included), centred on the lot.
             /// Returns W, the body length to build with.
             /// </summary>
-            float Fit(float w, float d, float W0, float D, float padL, float padR, float front, float back, float minFrac = ShortenMin)
+            float Fit(float w, float d, float W0, float D, float padL, float padR, float front, float back, float minFrac = ShortenMin) =>
+                FitOf(w, d, W0, D, padL, padR, front, back, out k, out cx, out cy, minFrac);
+
+            /// <summary><see cref="Fit"/> without a house: the scale <paramref name="k"/>, the script-space centre and the body length W.</summary>
+            public static float FitOf(float w, float d, float W0, float D, float padL, float padR, float front, float back, out float k, out float cx, out float cy, float minFrac = ShortenMin)
             {
                 if (w <= 0f) w = W0 + padL + padR;
                 if (d <= 0f) d = D + front + back;
