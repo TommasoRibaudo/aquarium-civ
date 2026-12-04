@@ -30,6 +30,8 @@ aquarium — you have to look after it (clean up, keep it healthy) or it degrade
 | 18 | [research/18-placed-life-and-ecosystems.md](research/18-placed-life-and-ecosystems.md) | Life you place: the Keeper stocks the box once the land is ready (thicket, rabbits, deer, ducks, fish), the ecosystems ladder, what the people do with each species |
 | 19 | [research/19-wolves-and-the-first-dogs.md](research/19-wolves-and-the-first-dogs.md) | Wolves you place: real wolf behaviour, how other games do wolves, the no-harm rules, the scenes and choices, and the arc from scraps and a lost pup to the camp's dogs |
 | 21 | [research/21-writing-events.md](research/21-writing-events.md) | Writing the tank's events and history: the AgentGameTemplate event research, every player-facing line rated (Named, Matters, Remembered, Seen, World fit), what to weed out, the new events, issues #713 to #723 ([full inventory](research/21-writing-events-inventory.md)) |
+| 24 | [research/24-buildings-age.md](research/24-buildings-age.md) | Buildings age with the town (#686): what reads too modern in today's houses, how other games and real villages show houses improving, two looks per era, the centre-first upgrade rule, how the upgrade is watched |
+| 25 | [research/25-smokehouse-and-tannery.md](research/25-smokehouse-and-tannery.md) | Smokehouse and tannery for the town era (#878): real smokehouses and tanneries, how games make them read, two options per building, work and life uses, cheats, placement |
 
 ## Design documents
 | File | Topic |
