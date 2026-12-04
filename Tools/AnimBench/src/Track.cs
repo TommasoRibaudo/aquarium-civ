@@ -221,6 +221,7 @@ namespace AnimBench
                 w.WriteString("id", o.Spec.Id);
                 w.WriteString("kind", o.Spec.Kind);
                 w.WriteNumber("radius", o.Spec.Radius);
+                if (o.Spec.Look.Count > 0) { w.WritePropertyName("look"); w.WriteStartObject(); foreach (var kv in o.Spec.Look) w.WriteString(kv.Key, kv.Value); w.WriteEndObject(); } // #897
                 if (o.Spec.Size != Vector2.zero) { w.WritePropertyName("size"); w.WriteStartArray(); Num(w, o.Spec.Size.x); Num(w, o.Spec.Size.y); w.WriteEndArray(); }
                 w.WritePropertyName("ch"); w.WriteStartObject();
                 SeriesV(w, "pos", i => F[i].Pos);

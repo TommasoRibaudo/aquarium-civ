@@ -131,6 +131,18 @@ FeatherPick: `fletcher`; DucklingLine: `start`, `count`, `kid`, `laugher`). The 
 way PeopleView walks a doll to a part's spot. It adds the objects `mother` (kind `duck`) and `duckling1..n` (kind `duckling`), posed by the
 plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aimed at the mother.
 
+**The house upgrades (#897, B85).** A clip-level `"roofScene"` block builds the dolls and the objects from the game's own
+`View/Beats/HouseUpgradeScenes*.cs` (`src/RoofClip.cs`): `{"step": "Roofing" | "TentToHut" | "CampBand" | "UpAStorey" | "FirstRoof",
+"shape": "Hut" | "Frame" | "Jetty" | "Stone", "to" (UpAStorey), "set": "A" | "C", "stone" (R.a's town tap), "house", "front", "side",
+"roofer", "hander", "household": ["grown" | "kid", ...], "kids" + "fence" (L.a), "neighbours", "lineKids", "eldest" (S.a), "dotKid" (R.c),
+"seed", "look": {"roofOld", "roofNew", "wallOld", "wallNew", "lowNew", "walls", "item", "tent", "band"}}` (look values are palette names).
+It adds the objects `house` (kind `house`: walls in three panels that wipe top to bottom, the roof in three height bands that swap one by
+one, the door; driven by the plan's marks), `tent` (kind `camptent`), `ladder` (any number of rungs; lies, then leans), `pile`,
+`item1..n` (carried by `legs`: on the pile, in a doll's hands, passed hand to hand as an arc the `arcs` principle checks) and a `marker`
+per hit (strip, panel, post, band arc) for `hitNear`. Heights on the ladder and the roof go in `DollPose.lift`, not `offset`: the style
+blend starts from the last pose, so an offset height is counted twice for 0.1 s at each walk-to-stand change. `RoofBeatsTests` reads
+the plan back from `Clip.Roof`.
+
 ## The principles (research 17 §4, without pixels)
 
 | id | passes when |

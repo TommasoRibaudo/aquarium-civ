@@ -1,0 +1,77 @@
+{
+ "name": "897-kids-fence",
+ "notes": "#897 B85.6 L.a on R.a (village A): two kids sit on the top rail of a fence 0.4 u from the house, look up at the roofer, cheer at each strip's pop (arms up, a bounce), and at the done beat hop down and run off. Built by HouseUpgradeScenes.Roofing with RoofCast.kids. Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   -0.05,
+   -0.05
+  ],
+  "span": 1.4,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "Roofing",
+  "shape": "Hut",
+  "set": "A",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "roofer": [
+   -0.15,
+   -0.6
+  ],
+  "hander": [
+   0.45,
+   -0.5
+  ],
+  "household": [
+   "grown"
+  ],
+  "kids": [
+   [
+    -0.5,
+    -0.45
+   ],
+   [
+    -0.37,
+    -0.45
+   ]
+  ],
+  "fence": [
+   [
+    -0.6,
+    -0.45
+   ],
+   [
+    -0.27,
+    -0.45
+   ]
+  ],
+  "look": {
+   "roofOld": "ThatchOld",
+   "roofNew": "Thatch",
+   "wallOld": "Daub",
+   "wallNew": "Plaster",
+   "item": "Thatch"
+  }
+ }
+}

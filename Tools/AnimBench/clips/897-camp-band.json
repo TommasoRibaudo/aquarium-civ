@@ -1,0 +1,49 @@
+{
+ "name": "897-camp-band",
+ "notes": "#897 B85.2 R.c (a camp tent's second look): the painter dips the brush in the ochre pot, paints the band round the camera side in three arcs, hangs the rolled pelt over the door, stands the hurdle on the weather side, steps back and nods (done); a kid of the household dips a finger and adds a dot. Built by HouseUpgradeScenes.CampBand. Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.05,
+   -0.05
+  ],
+  "span": 1.0,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "CampBand",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "roofer": [
+   -0.4,
+   -0.4
+  ],
+  "dotKid": [
+   0.35,
+   -0.45
+  ],
+  "look": {
+   "tent": "Hide",
+   "band": "Ochre",
+   "item": "Hide"
+  }
+ }
+}

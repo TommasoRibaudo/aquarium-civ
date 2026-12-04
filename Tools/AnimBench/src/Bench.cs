@@ -222,6 +222,8 @@ namespace AnimBench
         public int LastStir = int.MinValue;
         public bool ArcLaunched, Startled;
         public float RippleT = -1f; public int Ripples; // #360
+        /// <summary>#897: the pass being flown and where it left the giver's hands.</summary>
+        public CarryLeg Leg; public Vector3 LegFrom;
     }
 
     public sealed partial class Simulator
@@ -268,6 +270,7 @@ namespace AnimBench
                 if (i >= 0) track.Record(i, t, dolls.ConvertAll(d => d.Last), objects.ConvertAll(o => o.Last));
             }
             track.ArcEvents.AddRange(ArcEvents); // #358
+            track.ArcEvents.AddRange(clip.ArcEvents); // #897
             track.Finish();
             return track;
         }
@@ -594,11 +597,44 @@ namespace AnimBench
                     break;
                 }
             }
+            if (s.Drive != null && !s.Drive(t, f.State)) f.Visible = false; // #897
+            if (s.Legs != null) StepLegs(o, ref f, t); // #897
             if (s.Arc != null) StepArc(o, ref f, t);
             StepBall(o, ref f, t); // #358
             StepSpray(o, ref f, t); // #359
             if (t < s.ShowAt || t >= s.HideAt) f.Visible = false; // #432: an object shown only for a while
             o.Last = f;
+        }
+
+        /// <summary>#897: between a doll's hands (a bundle held at the chest, overhead on the ladder).</summary>
+        Vector3 Hands(string id)
+        {
+            var d = DollById(id);
+            if (d == null || !d.Placed) return Vector3.zero;
+            return (d.Last.HandL + d.Last.HandR) * 0.5f + new Vector3(0f, 0.012f, 0f);
+        }
+
+        /// <summary>#897: a carried bundle rides its plan's legs: hidden on the pile (the pile draws it), in the holder's hands, along an arc from
+        /// the giver's hands to the taker's (the taker's hands followed live), laid on the roof until its strip swaps.</summary>
+        void StepLegs(ObjectState o, ref ObjectFrame f, float t)
+        {
+            CarryLeg leg = null;
+            foreach (var l in o.Spec.Legs) if (t >= l.T0 && t < l.T1) { leg = l; break; }
+            if (leg == null) { f.Visible = false; f.Act = "gone"; return; }
+            switch (leg.Kind)
+            {
+                case RoofLegKind.Pile: f.Visible = false; f.Pos = leg.Point; f.Act = "pile"; break;
+                case RoofLegKind.Laid: f.Pos = leg.Point; f.Act = "laid"; break;
+                case RoofLegKind.Held: f.Pos = Hands(leg.Doll); f.Act = "held " + leg.Doll; break;
+                case RoofLegKind.Pass:
+                {
+                    if (o.Leg != leg) { o.Leg = leg; o.LegFrom = Hands(leg.Doll); }
+                    float u = Mathf.Clamp01((t - leg.T0) / Mathf.Max(1e-3f, leg.T1 - leg.T0));
+                    f.Pos = Vector3.Lerp(o.LegFrom, leg.To != null ? Hands(leg.To) : leg.Point, u) + Vector3.up * (leg.Height * 4f * u * (1f - u)); // to a doll's hands, or thrown onto a point
+                    f.Act = "passed"; f.Phase = u;
+                    break;
+                }
+            }
         }
 
         void StepRabbit(ObjectState o, ref ObjectFrame f, float t, float dt)

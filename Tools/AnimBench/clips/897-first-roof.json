@@ -1,0 +1,104 @@
+{
+ "name": "897-first-roof",
+ "notes": "#897 B85.3 S.a, the first new roof of the village (set A, wattle hut -> timber frame; held moment): two neighbours on the ladder and roof; six neighbours in B73's zigzag line pass the straw hand to hand (a bundle every 1.2 s, 0.65 s a hop), the hander hands each up, a strip every ~8 s; three kids run small bundles to the ladder's foot (one drops it: a puff, a jump back, the nearest passer laughs); the eldest points up at each new strip; two brush the walls; done, everyone looks up; the household come out, look up, the head claps once and all clap; a kid of the house runs round it; the neighbours drift off, one patting the roofer. Built by HouseUpgradeScenes.FirstRoof. Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.45,
+   -0.25
+  ],
+  "span": 2.0,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "FirstRoof",
+  "shape": "Hut",
+  "set": "A",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "seed": 11,
+  "roofer": [
+   0.9,
+   -0.4
+  ],
+  "hander": [
+   0.8,
+   -0.7
+  ],
+  "neighbours": [
+   [
+    1.4,
+    -0.2
+   ],
+   [
+    1.3,
+    -0.9
+   ],
+   [
+    1.5,
+    -0.6
+   ],
+   [
+    0.6,
+    -1.2
+   ],
+   [
+    1.6,
+    -1.0
+   ],
+   [
+    0.9,
+    -1.3
+   ]
+  ],
+  "lineKids": [
+   [
+    1.3,
+    -1.3
+   ],
+   [
+    1.5,
+    -1.4
+   ],
+   [
+    1.1,
+    -1.5
+   ]
+  ],
+  "eldest": [
+   1.7,
+   -0.5
+  ],
+  "household": [
+   "grown",
+   "grown",
+   "kid"
+  ],
+  "look": {
+   "roofOld": "ThatchOld",
+   "roofNew": "Thatch",
+   "wallOld": "Daub",
+   "wallNew": "Plaster",
+   "item": "Thatch"
+  }
+ }
+}

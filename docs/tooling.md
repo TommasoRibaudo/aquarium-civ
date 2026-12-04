@@ -1294,3 +1294,13 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - **Tilted ("wonky") walls lift one top corner** by `(w/2)·sin(tilt)`: drop the wall top by that much; the eave hides the gap.
 - Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
   artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
+
+### 2026-12-04 · AnimBench: a camp pose's height belongs in `lift`, not `offset.y` (#897) [verified]
+- A CampPart pose that raises a doll (ladder, roof, top rail) by adding the height to `pose.offset.y` makes the doll jump up by that
+  height again for ~0.1 s at every walk-to-stand change: `PeopleView` (and AnimBench's copy) blends from `d.pose`, which already holds
+  the overlay, and then the overlay is added a second time. On a roof at 0.5 u that is a doll popping up half a house. Put heights in
+  `pose.lift` (box units, not scaled by the doll, and `DollMotion.Blend` takes it from the new pose). `HomeMend` (B57.d) still uses
+  offset for its two-rung climb: small enough not to show, but the same bug.
+- AnimBench's new `roofScene` block (houses, ladders, piles, items carried hand to hand): see `Tools/AnimBench/README.md`.
+- Feet checks in tests: `DollFrame.Body.O` is the feet (ground + offset·scale + lift); assert it against the surface frame by frame.
+

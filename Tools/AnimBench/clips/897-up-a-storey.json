@@ -1,0 +1,59 @@
+{
+ "name": "897-up-a-storey",
+ "notes": "#897 B85.2 R.d, set A (wattle hut -> two-storey jettied house, a catch-up): the tall ladder; the old thatch pulled off ridge to eave, each bundle thrown onto the pile; two squared timbers handed up and tapped in from the top rungs (the corner posts, then the upper walls); three strips of tiles on the bare rafters; the walls limewashed; done, the household out. Built by HouseUpgradeScenes.UpAStorey. Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.1,
+   0.15
+  ],
+  "span": 1.5,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "UpAStorey",
+  "shape": "Hut",
+  "to": "Jetty",
+  "set": "A",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "roofer": [
+   -0.15,
+   -0.6
+  ],
+  "hander": [
+   0.45,
+   -0.55
+  ],
+  "household": [
+   "grown",
+   "kid"
+  ],
+  "look": {
+   "roofOld": "ThatchOld",
+   "roofNew": "Terracotta",
+   "wallOld": "Daub",
+   "wallNew": "Plaster",
+   "item": "Terracotta"
+  }
+ }
+}
