@@ -66,7 +66,10 @@ namespace AquariumCiv.View
         /// <summary>The ladder's top over the eave's edge, its foot out per unit of height, its centre from the door.</summary>
         public const float LadderOver = 0.04f, LadderLean = 0.27f, LadderFromDoor = 0.12f;
         /// <summary>The roofer stands this far in from the gable on the ladder's side; and on the slope this far above a band's lower edge.</summary>
-        public const float StandIn = 0.1f, FeetUp = 0.05f, TapAhead = 0.17f;
+        public const float StandIn = 0.1f, FeetUp = 0.05f;
+        /// <summary>Owner 2026-12-04: where the hammer's head lands from a tapper on the slope (the arm at <see cref="TapLow"/>, held head first):
+        /// this far along the band toward the roof's middle, this many degrees to the right-arm side of straight ahead (AnimBench, measured).</summary>
+        public const float TapReach = 0.2f, TapSide = 21f;
         /// <summary>The roofer's waiting spot beside the ladder's top (along, up the slope).</summary>
         public const float TakeSide = 0.075f, TakeUp = 0.05f;
         /// <summary>One strip's length in R.a and the tall ladder's height.</summary>
@@ -589,9 +592,11 @@ namespace AquariumCiv.View
         /// third: the strip swaps). Returns the swap's time. <paramref name="laid"/>: the items they hold, laid on the band.</summary>
         static float LayAndTap(CampScene s, RoofPlan plan, Doer r, RoofHouse house, int band, IList<RoofItem> laid)
         {
-            var face = house.RoofXZ(house.StandU, 1f);
-            float fAt = house.BandF(band) + RoofGeo.TapAhead;
-            var tapAt = house.Roof(house.StandU, Mathf.Min(0.97f, fAt));
+            // owner 2026-12-04 (the head strikes): a hammer held head first reaches ~0.2 u, so the roofer turns across the slope and lays and
+            // taps beside them, toward the roof's middle, on the level line of their own band (any pitch: the head lands at the feet's height)
+            var tapXZ = r.at - house.Along * (house.side * RoofGeo.TapReach);
+            var tapAt = new Vector3(tapXZ.x, house.TopY(house.BandF(band)), tapXZ.y);
+            StrikeStand(tapXZ, r.at - tapXZ, RoofGeo.TapReach, RoofGeo.TapSide, out var face);
             r.Do(0.5f, face, LayPose);
             float layT = r.t - 0.1f;
             s.Fx(layT, CampFxKind.Jolt, tapAt, 0.4f);
@@ -770,6 +775,9 @@ namespace AquariumCiv.View
             }
         }
 
+        /// <summary>Town A's stone taps from the ground: the contact arm, and the height on the wall where the head lands (AnimBench, measured).</summary>
+        const float StoneTapLow = 90f, StoneTapUp = 0.15f;
+
         // ================================================================== R.a the roofing beat
         /// <summary>B85.2 R.a (~33 s): the hander sets the ladder, the roofer climbs onto the slope; three strips from the eave up (hand-up, lay,
         /// three taps → the strip swaps); the roofer comes down (the ladder stays); the walls are brushed panel by panel (town A <paramref name="stone"/>:
@@ -802,18 +810,19 @@ namespace AquariumCiv.View
                 r.Until(wallsFrom, house.DoorAt);
                 for (int i = 0; i < 3; i++)
                 {
-                    var spot = house.Ground(house.PanelU(i) + 0.03f, 0.08f);
-                    r.WalkTo(spot, Walk, PropKind.Hammer);
+                    // owner 2026-12-04 (the head strikes): a hammer's reach off the wall, turned so the head lands on the panel
                     var wallAt = house.Ground(house.PanelU(i) + 0.03f, 0f);
+                    var spot = StrikeStand(wallAt, house.front, StakeReach, StakeSide, out var aim);
+                    r.WalkTo(spot, Walk, PropKind.Hammer);
                     float tapFrom = r.t;
-                    r.Do(1.2f, wallAt, (ref DollPose p, float u, float l) =>
+                    r.Do(1.2f, aim, (ref DollPose p, float u, float l) =>
                     {
                         float w = Mathf.Repeat(u, 0.6f);
-                        p.armR = new Vector3(w < 0.35f ? Mathf.Lerp(60f, 120f, Smooth(w / 0.35f)) : w < 0.5f ? Mathf.Lerp(120f, 60f, (w - 0.35f) / 0.15f) : 60f, 0f, 10f);
+                        p.armR = new Vector3(w < 0.35f ? Mathf.Lerp(StoneTapLow, 150f, Smooth(w / 0.35f)) : w < 0.5f ? Mathf.Lerp(150f, StoneTapLow, (w - 0.35f) / 0.15f) : StoneTapLow, 0f, 10f);
                         p.lean += 10f;
                         if (u >= 1.1f) p.hit = 1f;
                     }, PropKind.Hammer);
-                    var at = G3(wallAt, 0.1f);
+                    var at = G3(wallAt, StoneTapUp);
                     for (int k = 0; k < 2; k++) s.Fx(tapFrom + 0.5f + k * 0.6f, CampFxKind.Chips, at, 0.4f, 3);
                     Mark(s, plan, tapFrom + 1.1f, HouseFx.Stone, i, at);
                     plan.hits.Add(new RoofHit { member = r.m, time = tapFrom + 1.1f, len = 0.1f, what = HouseFx.Stone, index = i, at = at });

@@ -3179,6 +3179,12 @@ camera-facing slope, 0.08 u in from the gable on the ladder's side, so the roofe
 line and the new one below it (the strips are the new roof's own bands, not a separate mesh); the walls likewise in three vertical
 panels for the wipe. Both roof slopes swap together (the far one is not seen).
 
+**The taps, head first (owner 2026-12-04, with the hammer-grip fix):** a hammer held head first reaches ~0.2 u, and on a 50–62° slope
+the surface up the fall line is out of reach. So the roofer lays and taps **beside them**: turned across the slope toward the roof's
+middle, on the level line of their band, 0.2 u off and 21° to the right-arm side (`RoofGeo.TapReach`/`TapSide`, `CampPose.StrikeStand`);
+between strips they face up the slope again. R.d's timbers are tapped on the front wall 0.17 u beside the ladder at the new wall plate;
+town A's stone taps stand a hammer's reach off the panel (`StakeReach`). AnimBench's `headFirst` and `hitNear` pass on every tap.
+
 **How it reads on a phone:** a doll up a ladder handing something up, a doll crouched on the roof tapping, and the roof's colour
 climbing in three steps from the eave. The colour steps are the read (each band 40–60 px wide); the taps and the hand-up are the motion.
 Then the wall turns pale behind a brush.

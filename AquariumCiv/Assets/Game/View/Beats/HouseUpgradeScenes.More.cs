@@ -276,6 +276,10 @@ namespace AquariumCiv.View
         }
 
         // ================================================================== R.d up a storey
+        /// <summary>R.d: the timbers are tapped home on the front wall this far along it from the ladder (toward the middle), at this height over
+        /// the roofer's feet on the top rungs (where the head lands, arm x 60, held head first: AnimBench, measured).</summary>
+        const float StoreyTapAlong = 0.17f, StoreyTapUp = 0.07f; // the head on the new wall plate
+
         /// <summary>B85.2 R.d (~44 s): the tall ladder; the roofer pulls the old roof off ridge to eave (three bands, each old bundle thrown down
         /// onto the pile); two squared timbers handed up, each set and tapped from the top rungs (the corner posts pop up, then the upper walls);
         /// R.a's three strips at the new height (tiles); R.a's walls and done beat. <paramref name="after"/>: the two-storey house it becomes (its
@@ -328,8 +332,11 @@ namespace AquariumCiv.View
                 var it = NextOnPile(plan, 1);
                 float up = HandUp(s, plan, h, r, after, it, st0, 3 * RoofGeo.RungUp);
                 r.Until(up + 0.1f, wallFace, ClimbPose(10f));
+                // owner 2026-12-04 (the head strikes): set and tapped on the wall beside the ladder, a hammer's reach off, turned to it
+                var setXZ = after.Ground(after.LadderU - after.side * StoreyTapAlong, 0f);
+                var setAt = G3(setXZ, r.y + StoreyTapUp);
+                StrikeStand(setXZ, r.at - setXZ, (setXZ - r.at).magnitude, RoofGeo.TapSide, out wallFace);
                 r.Do(0.6f, wallFace, (ref DollPose p, float u, float l) => { float q = Bump(u, 0f, l); p.armL = new Vector3(120f - 70f * q, 0f, -10f); p.armR = new Vector3(120f - 70f * q, 0f, 10f); p.lean += 10f * q; });
-                var setAt = G3(after.Ground(after.LadderU - after.side * 0.06f, 0f), after.eave - 0.02f);
                 r.Do(0.5f, wallFace, (ref DollPose p, float u, float l) => { p.armL = new Vector3(120f, 0f, -10f); p.armR = new Vector3(120f, 0f, 10f); p.lean += 10f * Bump(u, 0f, l); });
                 float setT = r.t - 0.1f;
                 Lay(it, setAt, setT, setT + 2.2f);
@@ -338,7 +345,7 @@ namespace AquariumCiv.View
                 r.Do(3 * RoofGeo.Tap, wallFace, (ref DollPose p, float u, float l) =>
                 {
                     int q = Mathf.Min(2, Mathf.FloorToInt(u / RoofGeo.Tap)); float w = u - q * RoofGeo.Tap;
-                    p.armR = new Vector3(w < 0.35f ? Mathf.Lerp(90f, 145f, Smooth(w / 0.35f)) : w < 0.5f ? Mathf.Lerp(145f, 90f, (w - 0.35f) / 0.15f) : 90f, 0f, 10f);
+                    p.armR = new Vector3(w < 0.35f ? Mathf.Lerp(RoofGeo.TapLow, RoofGeo.TapHigh, Smooth(w / 0.35f)) : w < 0.5f ? Mathf.Lerp(RoofGeo.TapHigh, RoofGeo.TapLow, (w - 0.35f) / 0.15f) : RoofGeo.TapLow, 0f, 10f);
                     p.armL = new Vector3(110f, 0f, -14f);
                     if (q == 2 && w >= 0.5f) p.hit = 1f;
                 }, PropKind.Hammer);
