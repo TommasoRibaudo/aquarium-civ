@@ -40,6 +40,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareCentreTests.cs" /><!-- #861 step 2b: nearby squares and the free ground between them as one town centre -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareFrontageTests.cs" /><!-- #861 step 2: buildings line the squares, road mouths open (branch to compare) -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/TownhouseTests.cs" /><!-- #861 step 2b: young households move out to terraced townhouses on the church square (branch to compare) -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/HouseLookTests.cs" /><!-- #893 house looks: sets, the upgrade rule, the era change, the save -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PensTests.cs" /><!-- #431 the duck pen and the fish pond -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/WeirTests.cs" /><!-- #432 the weir and the morning lift -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/BarnRuleTests.cs" /><!-- #791 every village has a barn -->

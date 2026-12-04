@@ -21,10 +21,12 @@ namespace AquariumCiv.Tests
             return h;
         }
 
+        /// <summary>#893: the house-look line is left out: it names the household of the home nearest the green, which comes from placement
+        /// (floats that differ between Mono and CoreCLR), and it is text only (HouseLookTests shows the economy is unchanged).</summary>
         internal static uint Fingerprint(SimState s)
         {
             string fp = s.population + "|" + s.month + "|" + s.rng.state + "|" + s.econRng.state + "|" + s.storyRng.state + "|" +
-                        string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" + string.Join("/", s.chronicle.Where(c => c.kind != "wish").Select(c => c.text)) + "|" +
+                        string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" + string.Join("/", s.chronicle.Where(c => c.kind != "wish" && c.kind != SimCore.HouseLookKind).Select(c => c.text)) + "|" +
                         string.Join(",", s.notables.Select(n => n.FullName + n.age.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
             return Fnv(fp);
         }

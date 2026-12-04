@@ -91,6 +91,13 @@ namespace AquariumCiv.Sim
         public float x, z, yaw, w, d;
         public Era look;
         public long foundedMonth;
+        /// <summary>#893 (#686): a home's house look at that month (<see cref="Settle.Settlement.LookAt"/>): its set, the era whose look it shows
+        /// (behind <see cref="look"/> while the era's wave has not reached it) and which of that era's two looks. <see cref="hasHouseLook"/>
+        /// false: not a home, or no look logged.</summary>
+        public bool hasHouseLook;
+        public Settle.HouseSet houseSet;
+        public Era houseEra;
+        public int houseLook;
     }
 
     [Serializable]
@@ -430,10 +437,12 @@ namespace AquariumCiv.Sim
                 var end = h.ends.Find(e => e.buildingId == b.id);
                 if (end != null && end.month <= month) continue;
                 var look = h.looks.LastOrDefault(l => l.buildingId == b.id && l.month <= month);
+                var house = lot != null ? Settle.HouseLooks.At(s.settle.houseLooks, lot.id, month) : null; // #893
                 r.buildings.Add(new BuildingAt
                 {
                     id = b.id, type = b.type, lotId = b.lotId, x = b.x, z = b.z, yaw = b.yaw, w = b.w, d = b.d,
                     look = (Era)(look?.look ?? era), foundedMonth = appeared,
+                    hasHouseLook = house != null, houseSet = house?.set ?? default, houseEra = house?.era ?? default, houseLook = house?.look ?? 0,
                 });
             }
             int cells = s.settle?.tier?.Length ?? 0;
