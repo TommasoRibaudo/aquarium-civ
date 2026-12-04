@@ -124,7 +124,7 @@ namespace AquariumCiv.View
                     // the roofer takes it at the ladder's top
                     var tface = house.OnLadder(RoofGeo.HandRungs * RoofGeo.RungUp);
                     r.Until(Tn + 0.15f, tface, group.Count > 0 ? (CampPoseFn)((ref DollPose p, float u, float l) => { RoofStandPose(ref p, u, l); HoldPose(ref p, u, l); }) : RoofStandPose);
-                    r.Do(0.6f, tface, TakePose);
+                    r.Do(RoofGeo.Take, tface, TakePose);
                     group.Add(it);
                 }
                 Shuffle(r, house, house.StandU, house.BandF(g), g > 0 ? 0.5f : 0.35f, PropKind.None, true);
@@ -251,7 +251,7 @@ namespace AquariumCiv.View
             }
 
             // ---- 5 the household come out (0.6 s apart), look up; the head claps once, everyone claps; a kid runs once round the house
-            float outAt = done + 2.2f + FirstLookApart * ring.Count;
+            float outAt = done + 1.6f + FirstLookApart * ring.Count;
             var homeOut = new List<Vector2>();
             for (int i = 0; i < hh.Count; i++)
             {
@@ -285,10 +285,11 @@ namespace AquariumCiv.View
                 break;
             }
             // the neighbours drift back to their day; one pats the roofer on the back first
-            float drift = allClap + 1.4f;
+            float drift = allClap + 1.0f; // as the clap ends
             if (n > 1)
             {
-                var pat = line[0];
+                var pat = line[0]; // the nearest of the line to the roofer
+                for (int j = 1; j < n - 1; j++) if ((line[j].at - r.at).sqrMagnitude < (pat.at - r.at).sqrMagnitude) pat = line[j];
                 pat.Until(drift, r.at);
                 pat.WalkTo(r.at - house.front * 0.0f + Rot(house.front, 90f) * 0.08f);
                 pat.Do(0.5f, r.at, (ref DollPose p, float u, float l) => { float k = Bump(u, 0f, 0.4f); p.armR = Lerp(p.armR, new Vector3(90f, 0f, -10f), k); });
@@ -298,7 +299,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < ring.Count; i++)
             {
                 var d = ring[i];
-                d.Until(Mathf.Max(d.t, drift + 0.3f * i), ringC, null, d == h || d == brusher ? PropKind.Broom : PropKind.None);
+                d.Until(Mathf.Max(d.t, drift + 0.15f * i), ringC, null, d == h || d == brusher ? PropKind.Broom : PropKind.None);
                 var away = d.at + (d.at - ringC).normalized * 0.5f;
                 if (kids.Contains(d)) d.WalkTo(away, KidRun, PropKind.None, PropSlot.Hand, true);
                 else d.WalkTo(away, Walk, d == h || d == brusher ? PropKind.Broom : PropKind.None);

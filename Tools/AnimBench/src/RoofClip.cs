@@ -158,6 +158,7 @@ namespace AnimBench
                 state["storey"] = plan.Count(HouseFx.Storey, t);
                 state["walls"] = plan.Count(HouseFx.WallPart, t);
                 state["daub"] = plan.Count(HouseFx.Daub, t);
+                for (int k = 0; k < 2; k++) { float at = plan.When(HouseFx.Daub, k); state["daub" + k] = at >= 0f && t >= at ? 1f : 0f; } // each half by its own mark
                 state["done"] = plan.doneAt >= 0f && t >= plan.doneAt ? 1f : 0f;
                 state["arcs"] = plan.Count(HouseFx.BandArc, t);
                 state["pelt"] = plan.Count(HouseFx.PeltUp, t);
@@ -166,6 +167,13 @@ namespace AnimBench
                 float slump = plan.When(HouseFx.TentSlump);
                 state["slump"] = slump < 0f ? 0f : Mathf.Clamp01((t - slump) / 0.8f);
                 state["tentGone"] = plan.Count(HouseFx.TentGone, t);
+                // the insides (owner 2026-12-04): render.py draws the rafters and the dark inside from these alone
+                var sh = plan.Shell(t);
+                state["rafters"] = sh.rafters;
+                state["inside"] = (float)sh.inside;
+                state["roofOn"] = sh.roof;
+                state["popBand"] = sh.popBand;
+                state["popScale"] = sh.popScale;
                 return true;
             };
             c.Objects.Add(spec);

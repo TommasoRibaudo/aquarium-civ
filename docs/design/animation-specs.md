@@ -3194,6 +3194,10 @@ The same pair. The tent has no roof to swap, so the hut goes up where it stood.
 | 4 In | 27–31 s | **`CompletePendingLook()`** (the hut's door, smoke hole and woodpile come in under the `Dust` puff); the household's kids run in first through the new door (`Run`, gone), the grown-ups follow; the last turns at the door and looks at where the tent stood (`Look` 1 s) | R `Run`, `Look` |
 
 No brush pass here (the daub and the turf are the walls).
+AnimBench (2026-12-04): the work overlaps like a building site. The roofer stands the first wall part, the hander (nearer the pile) the
+second and third; **A:** each slaps daub on the half they stood as soon as it stands. The roofer, free first, brings the ladder as the
+last wall part stands and climbs; the hander hands up from **one rung** (the short ladder). Strips ~4.3 s each [est]; the done beat at
+~34–36 s and the clip ~39–41 s, against the ~31 s above (the walks between the pile, the walls and the ladder take the rest).
 
 #### R.c The painted band (a camp tent's second look) · ~14 s
 One grown-up of the household. Dips the brush in the ochre pot (arm x 40, 0.4 s), walks round the camera side of the tent painting the
@@ -3201,6 +3205,9 @@ band in **three arcs** (arm x 90, a sideways sweep z ±40, 1.2 s each, a side st
 the brush with ochre `Droplets`), hangs the rolled pelt over the door (arms x 150, `Pop`), stands the hurdle on the weather side (lift,
 `Squash`, `Pop`), steps back and nods. `CompletePendingLook()` at the nod. A kid of the household, if near, dips a finger and adds a
 dot to the band (arm x 70, 0.6 s, a dot `Pop`s; it stays, a view-only mark on that tent) [est]. Reuse: R+ R.a's brush loop, `NodPose`.
+AnimBench (2026-12-04): the pelt lies between the last arc and the door, the hurdle just past the last arc, and the weather side is
+at the tent's side (not behind it), so each walk is a step or two; the nod is a step back toward the camera. ~15 s from the dip to the
+nod [est].
 Note: the camp's second look needs the era to be 8 game years old (`EraYearsBeforeSecondLook`), so many boxes never see it.
 
 #### R.d Up a storey (catch-up village → town) · ~44 s
@@ -3215,6 +3222,31 @@ The hut or longhouse becomes a two-storey town house, so the roof cannot just be
 | 5 Walls, done | 36–44 s | R.a 6 (limewash for A; red with white trims for C), then R.a 7 |
 
 Open question 2 asks whether this variant is worth its length.
+
+#### The opened house: rafters over a dark inside (owner 2026-12-04, after the AnimBench clips)
+The owner on the clips: they "look fine", but "when you remove the roof, or you show just the walls, you can see that the house behind
+is empty". Chosen: **rafters + a dark inside**. An opened house reads as a building site, never an empty shell.
+
+- **Under every roof** there are **rafters** (at the gable pitch, 5 across the length [est], from the eave's edge to the ridge) and
+  **battens** (one across each of the three bands, plus the ridge beam). Under them, a **dark inside**: a dark ceiling at the wall plate
+  (the boards of the floor above), dark fill under the roof (the far slope's underside, the gables' inner faces), and a dark **floor**
+  with the walls' inner faces where there is no roof frame yet.
+- **When they show** (`RoofPlan.Shell(t)` in `View/Beats/HouseUpgradeScenes.cs` says which, per moment; tests read it):
+  - **R.d:** each old band pulled off (ridge first) leaves its rafters bare over the dark attic; the old rafters stay until the corner
+    posts pop up (~4.5 s [est]: the skeleton reads), then the upper floor shows as dark boards at the old eave; the upper walls bring the
+    new roof's bare rafters, which read ~4.5 s before the first strip covers them.
+  - **R.b:** while the walls rise, the dark floor and the walls' inner faces; from the third wall part, the bare rafters over a dark
+    attic, ~4 s before the roofer climbs on and the strips cover them.
+  - **R.a, S.a (and R.b, R.d):** a strip swaps in place, so the roof is never open, except under a strip while it **pops in** (scale
+    0.9 → 1.06 → 1, `Back` 0.35 s): its band's rafters and the dark inside show in the gap.
+  - Never through a finished roof or wall.
+- **What the game's house meshes must provide (Editor phase):** each look's `Pieces` builder gives every roof a **rafter layer** (rafters +
+  battens per height band, under the band's own mesh) and a **dark interior** (ceiling at the wall plate, the dark fill under the roof, a
+  floor), both hidden by default. **`CampLife` shows them from `RoofPlan.Shell`** when strips are off or not yet on (and under a popping
+  strip), and hides them again when the roof is whole. #894/#895's builders (`View/PiecesHouseLooks.cs`, `View/PiecesHouseSetC.cs`, on
+  the combined branch `vs/894-895-houses`) **don't have them yet**: they need the two layers before the Editor phase of #897.
+- **AnimBench** draws the same from the house's `rafters` / `inside` / `popBand` channels (`render.py`, the `house` kind), from those
+  channels alone.
 
 ### B85.3 The staged first: the first new roof of each era (rare first, #853)
 `LookPendingIsEraFirst`: the first home of the era to take its **second** look (the first new roof; it stands by the green, since the
@@ -3310,7 +3342,8 @@ Kids stay safe: never on the ladder or the roof, never under the eave being work
   `Block`; `HeldMomentLean` and the CampScene staging.
 - **New:** the pose `RoofStand` and its shuffle; the hand-up (B7.b upward, arms x 160); the brush loop and the panel wipe; the tent
   slump; the hurdle panel and the turf course; the tall ladder (0.52 u) and the ladder drawn at any length; the pile (built in code per
-  row of B85.1); `Pieces` roofs in three height bands and walls in three panels (with #894/#895); the trace flecks.
+  row of B85.1); `Pieces` roofs in three height bands and walls in three panels (with #894/#895); the rafter layer and the dark
+  interior under every roof ("The opened house", B85.2; not in #894/#895's builders yet); the trace flecks.
 - **AnimBench can show:** every doll's motion and timing (the climb as `offset.y`, `RoofStand` on a raised `offset.y`, the hand-up, the
   taps, the brush strokes, the line's wave, the kids' run, the household's look-up), the hand-offs as `arc` objects between hands, and
   the strips and items as plain objects with `showAt`/`hideAt`. **It lacks:** houses and roofs (no drawn kind: any other kind is a grey

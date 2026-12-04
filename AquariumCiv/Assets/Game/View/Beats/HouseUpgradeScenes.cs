@@ -75,6 +75,8 @@ namespace AquariumCiv.View
         public const float Tap = 0.6f, TapLow = 60f, TapHigh = 135f;
         /// <summary>The brush: up and down twice in 1.2 s; a panel's wipe 0.6 s behind it.</summary>
         public const float Brush = 1.2f, Wipe = 0.6f;
+        /// <summary>The roofer's take of a handed-up bundle (arms x 150 → 60).</summary>
+        public const float Take = 0.4f;
     }
 
     /// <summary>#897: a house's frame for the beat: where its camera-facing long side is, its sizes, its door and the ladder's side.
@@ -199,6 +201,78 @@ namespace AquariumCiv.View
             foreach (var it in items) if (it.legs.Count > 0 && it.legs[0].kind == RoofLegKind.Pile && t >= it.legs[0].from && t < it.legs[0].to) n++;
             return n;
         }
+
+        /// <summary>A new strip's pop: 0.9 → 1.06 → 1 over this long (B85.2 R.a 2, <c>Back</c> 0.35 s).</summary>
+        public const float PopSeconds = 0.35f;
+
+        /// <summary>The strip's scale <paramref name="since"/> seconds into its pop.</summary>
+        public static float PopScale(float since)
+        {
+            float u = Mathf.Clamp01(since / PopSeconds);
+            return u < 0.6f ? Mathf.Lerp(0.9f, 1.06f, u / 0.6f) : Mathf.Lerp(1.06f, 1f, (u - 0.6f) / 0.4f);
+        }
+
+        /// <summary>What of the house's insides shows at <paramref name="t"/> (owner 2026-12-04: an opened house shows rafters over a dark inside,
+        /// never an empty shell). R.d: the old roof's bands come off ridge to eave onto bare rafters; the corner posts take the old rafters
+        /// away and leave the upper floor (dark boards at the old eave); the upper walls bring the new roof's bare rafters, covered strip by
+        /// strip. R.b: the floor and the walls' inner faces while the walls rise, then the bare rafters over a dark attic until the strips are
+        /// on. R.a and S.a: only under a strip while it pops in.</summary>
+        public HouseShell Shell(float t)
+        {
+            var sh = new HouseShell { popBand = -1, popScale = 1f, roof = 1 };
+            if (step == RoofStep.CampBand) { sh.roof = 0; return sh; }
+            int strips = Count(HouseFx.Strip, t);
+            if (strips > 0)
+            {
+                float since = t - When(HouseFx.Strip, strips - 1);
+                if (since < PopSeconds) { sh.popBand = strips - 1; sh.popScale = PopScale(since); }
+            }
+            int bare = 0;
+            bool floorOnly = false, upperFloor = false;
+            switch (step)
+            {
+                case RoofStep.UpAStorey:
+                    int storey = Count(HouseFx.Storey, t);
+                    if (storey == 0) { int off = Count(HouseFx.StripOff, t); for (int k = 3 - off; k < 3; k++) bare |= 1 << k; }
+                    else if (storey == 1) { sh.roof = 0; upperFloor = true; }
+                    else { sh.roof = 2; for (int k = strips; k < 3; k++) bare |= 1 << k; }
+                    break;
+                case RoofStep.TentToHut:
+                    int walls = Count(HouseFx.WallPart, t);
+                    if (walls >= 3) for (int k = strips; k < 3; k++) bare |= 1 << k;
+                    else { sh.roof = 0; floorOnly = walls > 0; }
+                    break;
+            }
+            if (sh.popBand >= 0 && sh.roof != 0) bare |= 1 << sh.popBand;
+            sh.rafters = sh.roof != 0 ? bare : 0;
+            sh.inside = sh.rafters != 0 || upperFloor ? HouseInside.Attic : floorOnly ? HouseInside.Floor : HouseInside.None;
+            return sh;
+        }
+    }
+
+    /// <summary>#897: the dark inside an opened house shows (the view's house meshes provide both layers under every roof).</summary>
+    public enum HouseInside
+    {
+        None,
+        /// <summary>A dark ceiling at the wall plate (the boards of the floor above) and dark fill under the roof (the back slope's underside,
+        /// the gables' inner faces).</summary>
+        Attic,
+        /// <summary>No roof frame yet (R.b's walls rising): the dark floor and the walls' inner faces.</summary>
+        Floor,
+    }
+
+    /// <summary>#897: the house's insides at a moment (<see cref="RoofPlan.Shell"/>).</summary>
+    public struct HouseShell
+    {
+        /// <summary>Which bands of the standing roof's camera-facing slope show bare rafters and battens (bit k: band k, 0 the eave).</summary>
+        public int rafters;
+        /// <summary>The roof frame standing: 0 none, 1 the house's own (R.d: the old one), 2 R.d's new roof at the upper eave.</summary>
+        public int roof;
+        public HouseInside inside;
+        /// <summary>The strip popping in (−1 none) and its scale; the rafters and the inside show under it.</summary>
+        public int popBand;
+        public float popScale;
+        public bool Open => rafters != 0 || inside != HouseInside.None;
     }
 
     /// <summary>#897: who plays the beat and where they start. Keys are people keys (CampScene.Add).</summary>
@@ -409,7 +483,7 @@ namespace AquariumCiv.View
         static float SetLadder(CampScene s, RoofPlan plan, Doer h, RoofHouse house)
         {
             var atPile = plan.ladderLies + house.front * 0.07f;
-            h.WalkTo(atPile);
+            if ((h.at - atPile).magnitude > 0.01f) h.WalkTo(atPile);
             plan.ladderLift = h.t;
             h.Do(0.7f, plan.ladderLies, (ref DollPose p, float u, float l) => { FiddleHandsPose(ref p, u, l); p.lean += 20f * Bump(u, 0f, l); });
             var foot = SteadyAt(house);
@@ -534,17 +608,17 @@ namespace AquariumCiv.View
         /// <summary>R.a 2–4 (one strip): the hander lifts an item off the pile (0.8 s), climbs two rungs (0.7 s), hands it up (0.4 s); the roofer
         /// takes it, shuffles up to the band, lays it, taps three times → the strip swaps; then shuffles back to the ladder's top. The hander climbs
         /// down during the taps. Both start at <paramref name="s0"/>. Returns the strip's swap time.</summary>
-        static float Strip(CampScene s, RoofPlan plan, Doer h, Doer r, RoofHouse house, int band, float s0, bool last)
+        static float Strip(CampScene s, RoofPlan plan, Doer h, Doer r, RoofHouse house, int band, float s0, bool last, int handRungs = RoofGeo.HandRungs)
         {
             var it = NextOnPile(plan);
-            float up = HandUp(s, plan, h, r, house, it, s0, RoofGeo.HandRungs * RoofGeo.RungUp);
-            // the roofer: waits beside the ladder's top, takes it, up to the band, lays, taps
-            var tface = house.OnLadder(RoofGeo.HandRungs * RoofGeo.RungUp);
+            float up = HandUp(s, plan, h, r, house, it, s0, handRungs * RoofGeo.RungUp);
+            // the roofer: waits beside the ladder's top, takes it (0.4 s), up to the band, lays, taps
+            var tface = house.OnLadder(handRungs * RoofGeo.RungUp);
             r.Until(up + 0.1f, tface, RoofStandPose);
-            r.Do(0.6f, tface, TakePose);
+            r.Do(RoofGeo.Take, tface, TakePose);
             if (band > 0 || (r.at - house.RoofXZ(house.StandU, house.BandF(0))).magnitude > 0.01f) Shuffle(r, house, house.StandU, house.BandF(band), band > 0 ? 0.5f : 0.35f, PropKind.None, true);
             float swap = LayAndTap(s, plan, r, house, band, new[] { it });
-            r.Do(0.25f, house.RoofXZ(house.StandU, 1f), RoofStandPose);
+            r.Do(0.15f, house.RoofXZ(house.StandU, 1f), RoofStandPose);
             if (!last) Shuffle(r, house, house.TakeU, RoofGeo.TakeUp, 0.5f);
             return swap;
         }

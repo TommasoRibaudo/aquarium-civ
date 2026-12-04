@@ -303,6 +303,7 @@ def look_col(o, key, default):
 
 
 HOUSE_BIAS = 0.25  # house faces draw before a doll standing on them or in front of them (nobody walks behind a house in these clips)
+INSIDE_BIAS = 3.0  # the dark inside (#897, owner 2026-12-04) draws before every other face of the house: anything standing covers it
 
 
 def _poly(prims, cam, pts, col, bias=HOUSE_BIAS, outline=True, normal=None):
@@ -344,6 +345,15 @@ def house_prims(o, ch, f, cam, prims):
     wall_new = look_col(o, "wallNew", wall_old)
     low_new = look_col(o, "lowNew", None)
     course = (o.get("look") or {}).get("walls") == "course"
+    # the insides (owner 2026-12-04, RoofPlan.Shell): rafters + battens on these front bands, the dark inside, the strip popping in
+    rafters, inside, roof_on = int(st("rafters")), int(st("inside")), int(st("roofOn", 1.0))
+    pop_band, pop_scale = int(st("popBand", -1.0)), st("popScale", 1.0)
+    dark_floor = darker(PAL.get("Loam", (120, 90, 60)), 0.42)
+    dark_board = darker(PAL["Timber"], 0.5)
+    dark_fill = darker(PAL["Timber"], 0.36)
+    dark_wall = darker(wall_old, 0.42)
+    rafter_col = PAL["Timber"]
+    batten_col = PAL.get("WoodLight", mix(PAL["Timber"], (230, 210, 170), 0.4))
 
     def P(u, out, y):
         return (p[0] + fx * out + ax * u, y, p[2] + fz * out + az * u)
@@ -366,12 +376,25 @@ def house_prims(o, ch, f, cam, prims):
         if mode == 1:
             if course:
                 return wall_old
-            half_new = daub >= (1 if i == 0 else 2)
+            half_new = st("daub%d" % (0 if i == 0 else 1), 1.0 if daub >= (1 if i == 0 else 2) else 0.0) > 0.5
             return wall_new if half_new else wall_old
         if low_new is not None and y1 <= floor_y + 1e-4:
             return low_new if stone > i else wall_old
         return wall_new if wipes[i] >= 1.0 else wall_old
 
+    side_walls_up = top > 0 and (mode != 1 or course or walls >= 3)
+    if inside == 2:  # Floor: no roof frame yet; the floor and the inner faces of the walls that stand
+        _poly(prims, cam, [P(-hw, hd, 0.003), P(hw, hd, 0.003), P(hw, -hd, 0.003), P(-hw, -hd, 0.003)], dark_floor, bias=INSIDE_BIAS + 0.1, normal=N(0, 0, 1))
+        if side_walls_up:
+            for su in (-1, 1):
+                _poly(prims, cam, [P(su * hw, hd, top), P(su * hw, -hd, top), P(su * hw, -hd, 0), P(su * hw, hd, 0)], dark_wall, bias=INSIDE_BIAS, normal=N(-su, 0, 0))
+            _poly(prims, cam, [P(hw, -hd, top), P(-hw, -hd, top), P(-hw, -hd, 0), P(hw, -hd, 0)], dark_wall, bias=INSIDE_BIAS, normal=N(0, 1, 0))
+    if inside == 1:  # Attic: a dark ceiling at the wall plate (the boards of the floor above); the roof() below adds the fill under the roof
+        ce = top if top > 0 else eave
+        _poly(prims, cam, [P(-hw, hd, ce), P(hw, hd, ce), P(hw, -hd, ce), P(-hw, -hd, ce)], dark_board, bias=INSIDE_BIAS + 0.1, normal=N(0, 0, 1))
+        for j in range(1, 6):  # the boards' joints
+            uu = -hw + j * w / 6
+            _seg(prims, cam, P(uu, hd, ce + 0.001), P(uu, -hd, ce + 0.001), darker(dark_board, 0.75), 0.004, INSIDE_BIAS + 0.05)
     # front wall: three panels (R.a 6), each wiping top to bottom behind the brush
     if top > 0:
         for i in range(3):
@@ -390,7 +413,7 @@ def house_prims(o, ch, f, cam, prims):
                     _poly(prims, cam, [P(u0, hd, y1), P(u1, hd, y1), P(u1, hd, y0), P(u0, hd, y0)], col, normal=N(0, 1, 0))
         side_new = (mode != 1 and panels >= 3 and wipe >= 1.0) or (mode == 1 and daub >= 2)
         sc = wall_new if side_new else wall_old
-        if mode != 1 or course or walls >= 3:
+        if side_walls_up:
             for su in (-1, 1):
                 _poly(prims, cam, [P(su * hw, hd, top), P(su * hw, -hd, top), P(su * hw, -hd, 0), P(su * hw, hd, 0)], sc, normal=N(su, 0, 0))
             _poly(prims, cam, [P(hw, -hd, top), P(-hw, -hd, top), P(-hw, -hd, 0), P(hw, -hd, 0)], sc, normal=N(0, -1, 0))
@@ -410,7 +433,8 @@ def house_prims(o, ch, f, cam, prims):
 
     # the roof
     def roof(e, rs, ov, th, laid, gone, bare):
-        """laid: bands drawn new; gone: bands removed from the top (R.d); bare: unlaid bands show only rafters."""
+        """laid: bands drawn new; gone: bands removed from the top (R.d); bare: unlaid bands are not covered yet.
+        The rafters + battens (channel rafters) and the attic fill (inside 1) come from RoofPlan.Shell, never from here."""
         run = hd + ov
         ohx = ov * 0.7
 
@@ -421,33 +445,44 @@ def house_prims(o, ch, f, cam, prims):
             return P(su * (hw + ohx), run * (1 - fr), y_at(fr))
         nrm = N(0, rs, run)
         for k in range(3):
-            if gone and k >= 3 - gone:
-                continue
             f0, f1 = k / 3, (k + 1) / 3
-            if k < laid:
-                col = roof_new
-            elif bare:
+            if rafters & (1 << k):
+                # five rafters at the gable pitch over this band, a batten across them
                 for j in range(5):
                     uu = -hw + j * w / 4
-                    _seg(prims, cam, P(uu, run * (1 - f0), y_at(f0)), P(uu, run * (1 - f1), y_at(f1)), PAL["Timber"], 0.008, HOUSE_BIAS)
+                    _seg(prims, cam, P(uu, run * (1 - f0), y_at(f0) - 0.004), P(uu, run * (1 - f1), y_at(f1) - 0.004), rafter_col, 0.013, HOUSE_BIAS + 0.02)
+                fb = (k + 0.5) / 3
+                _seg(prims, cam, P(-hw - ohx, run * (1 - fb), y_at(fb)), P(hw + ohx, run * (1 - fb), y_at(fb)), batten_col, 0.009, HOUSE_BIAS + 0.01)
+                if k == 2:  # the ridge beam
+                    _seg(prims, cam, P(-hw - ohx * 0.5, 0, y_at(1)), P(hw + ohx * 0.5, 0, y_at(1)), rafter_col, 0.014, HOUSE_BIAS + 0.01)
+            if (gone and k >= 3 - gone) or (bare and k >= laid):
                 continue
-            else:
-                col = roof_old
-            _poly(prims, cam, [ring(f1, -1), ring(f1, 1), ring(f0, 1), ring(f0, -1)], col, normal=nrm)
+            col = roof_new if k < laid else roof_old
+            pts = [ring(f1, -1), ring(f1, 1), ring(f0, 1), ring(f0, -1)]
+            if k == pop_band and abs(pop_scale - 1.0) > 1e-3:
+                c = tuple(sum(q[i] for q in pts) / 4 for i in range(3))
+                pts = [tuple(c[i] + (q[i] - c[i]) * pop_scale for i in range(3)) for q in pts]
+            _poly(prims, cam, pts, col, normal=nrm)
         if not bare or laid >= 3:
             back = roof_new if laid >= 3 else roof_old
-            if not gone:
-                _poly(prims, cam, [P(-hw - ohx, 0, y_at(1)), P(hw + ohx, 0, y_at(1)), P(hw + ohx, -run, y_at(0)), P(-hw - ohx, -run, y_at(0))], back, normal=N(0, rs, -run))
-        # the gable ends' triangles (wall colour) under the roof
-        if not gone and (not bare or laid > 0):
-            sc2 = wall_new if ((mode != 1 and panels >= 3 and wipe >= 1.0) or done or (mode == 1 and daub >= 2)) else wall_old
+            _poly(prims, cam, [P(-hw - ohx, 0, y_at(1)), P(hw + ohx, 0, y_at(1)), P(hw + ohx, -run, y_at(0)), P(-hw - ohx, -run, y_at(0))], back, normal=N(0, -rs, run))
+        # the gable ends (wall colour) up to the roof's underside: they stand with the roof frame
+        sc2 = wall_new if ((mode != 1 and panels >= 3 and wipe >= 1.0) or done or (mode == 1 and daub >= 2)) else wall_old
+
+        def gable(su):
+            return [P(su * hw, hd, e), P(su * hw, hd, e + th), P(su * hw, 0, e + th + rs), P(su * hw, -hd, e + th), P(su * hw, -hd, e)]
+        for su in (-1, 1):
+            _poly(prims, cam, gable(su), sc2, normal=N(su, 0, 0))
+        if inside == 1:
+            # the attic's dark fill: the back slope's underside and the gables' inner faces (drawn first: everything else covers them)
+            _poly(prims, cam, [P(-hw, 0, e + th + rs), P(hw, 0, e + th + rs), P(hw, -hd, e + th), P(hw, -hd, e - 0.002), P(-hw, -hd, e - 0.002), P(-hw, -hd, e + th)], dark_fill, bias=INSIDE_BIAS, outline=False, normal=N(0, rs, -run))
             for su in (-1, 1):
-                _poly(prims, cam, [P(su * hw, hd, e), P(su * hw, 0, e + rs * 1.0), P(su * hw, -hd, e)], sc2, normal=N(su, 0, 0))
+                _poly(prims, cam, gable(su), dark_fill, bias=INSIDE_BIAS, outline=False, normal=N(-su, 0, 0))
 
     if mode == 2:
-        if storey == 0 and old_off < 3:
+        if roof_on == 1 and storey == 0:
             roof(eave, rise, over, thick, 0, old_off, False)
-        if storey >= 2:
+        if roof_on == 2 or storey >= 2:
             roof(st("e1"), st("rise1"), st("over1"), st("thick1"), strips, 0, True)
     elif mode == 1:
         if walls >= 3:

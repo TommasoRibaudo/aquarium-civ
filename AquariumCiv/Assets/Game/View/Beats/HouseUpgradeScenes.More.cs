@@ -33,6 +33,27 @@ namespace AquariumCiv.View
         /// <summary>A pose with the hit on for [<paramref name="at"/>, +0.1 s).</summary>
         static CampPoseFn WithHit(CampPoseFn pose, float at) => (ref DollPose p, float t, float l) => { pose(ref p, t, l); if (t >= at && t < at + 0.1f) p.hit = 1f; };
 
+        /// <summary>R.b A: daub slapped on half <paramref name="k"/> of the front (0 left, 1 right with the side and back walls), three slaps (arm x
+        /// 60 → 30, 0.5 s each, Mud flecks), from <paramref name="from"/>.</summary>
+        static void Daub(CampScene s, RoofPlan plan, Doer d, RoofHouse house, int k, float from)
+        {
+            float u = (k == 0 ? -1f : 1f) * house.w * 0.25f;
+            var wall = house.Ground(u, 0f);
+            if ((d.at - house.Ground(u, 0.08f)).magnitude > 0.01f) d.WalkTo(house.Ground(u, 0.08f));
+            d.Until(from, wall);
+            float st = d.t;
+            var at = G3(wall, house.eave * 0.5f);
+            d.Do(3 * 0.5f, wall, WithHit((ref DollPose p, float t, float l) =>
+            {
+                float w = Mathf.Repeat(t, 0.5f);
+                p.armR = new Vector3(w < 0.3f ? Mathf.Lerp(30f, 75f, Smooth(w / 0.3f)) : Mathf.Lerp(75f, 30f, Mathf.Clamp01((w - 0.3f) / 0.15f)), 0f, 10f);
+                p.lean += 8f;
+            }, 1.4f));
+            for (int j = 0; j < 3; j++) s.Fx(st + 0.45f + j * 0.5f, CampFxKind.Droplets, at, 0.35f, 2);
+            Mark(s, plan, st + 1.4f, HouseFx.Daub, k, at);
+            Hit(plan, d.m, st + 1.4f, HouseFx.Daub, k, at);
+        }
+
         // ================================================================== R.b tent to hut
         /// <summary>B85.2 R.b (~31 s): one pulls two pegs, the hide slumps, both roll it and it goes on the pile as a rolled pelt; the walls go up
         /// (A: three hurdle panels, then the daub slapped on in two halves; C: three turf courses); the ladder, R.a's three strips on the bare
@@ -77,9 +98,11 @@ namespace AquariumCiv.View
             h.Do(0.4f, plan.pileAt, (ref DollPose p, float u, float l) => { p.lean += 22f * Bump(u, 0f, l); p.armL = new Vector3(40f, 0f, -10f); p.armR = new Vector3(40f, 0f, 10f); });
             Lay(rolled, G3(plan.pileAt - along * house.side * 0.09f, 0.02f), h.t - 0.2f, 1e6f);
             s.Fx(h.t - 0.2f, CampFxKind.Dust, G3(plan.pileAt, 0.01f), 0.5f, 3);
-            // ---- 2 walls: three wall parts (A hurdles at the front left, front right, then the rest; C the three turf courses)
-            var who = new[] { r, h, h }; // both at once, the hander (back from the pile first) the third
-            float wallT = r.t;
+            // ---- 2 walls: three wall parts (A hurdles at the front left, front right, then the rest; C the three turf courses). The roofer
+            // the first, the hander (nearer the pile) the second and the third. A: each slaps daub on the half they stood as soon as it
+            // stands (a building site: the work overlaps); the right half's colour takes the side and back walls with it.
+            var who = new[] { r, h, h };
+            float wallT = r.t, wallsUp = 0f;
             for (int i = 0; i < 3; i++)
             {
                 var d = who[i];
@@ -108,37 +131,20 @@ namespace AquariumCiv.View
                 Mark(s, plan, setT, HouseFx.WallPart, i, at);
                 Hit(plan, d.m, setT, HouseFx.WallPart, i, at);
                 s.Fx(setT, setC ? CampFxKind.Grass : CampFxKind.Jolt, at, 0.5f, 3);
-            }
-            if (!setC)
-            {   // the daub, three slaps each (arm x 60 → 30, Mud flecks): the roofer the left half, the hander the right
-                float dt = Mathf.Max(r.t, h.t) + 0.6f;
-                for (int k = 0; k < 2; k++)
-                {
-                    var d = k == 0 ? r : h;
-                    float u = (k == 0 ? -1f : 1f) * house.w * 0.25f;
-                    d.WalkTo(house.Ground(u, 0.08f));
-                    d.Until(dt, house.Ground(u, 0f));
-                    float st = d.t;
-                    var wall = house.Ground(u, 0f);
-                    var at = G3(wall, house.eave * 0.5f);
-                    d.Do(3 * 0.5f, wall, WithHit((ref DollPose p, float t, float l) =>
-                    {
-                        float w = Mathf.Repeat(t, 0.5f);
-                        p.armR = new Vector3(w < 0.3f ? Mathf.Lerp(30f, 75f, Smooth(w / 0.3f)) : Mathf.Lerp(75f, 30f, Mathf.Clamp01((w - 0.3f) / 0.15f)), 0f, 10f);
-                        p.lean += 8f;
-                    }, 1.4f));
-                    for (int j = 0; j < 3; j++) s.Fx(st + 0.45f + j * 0.5f, CampFxKind.Droplets, at, 0.35f, 2);
-                    Mark(s, plan, st + 1.4f, HouseFx.Daub, k, at);
-                    Hit(plan, d.m, st + 1.4f, HouseFx.Daub, k, at);
-                }
+                wallsUp = Mathf.Max(wallsUp, setT);
+                if (!setC && i < 2) Daub(s, plan, d, house, i, d.t + 0.2f);
             }
             // ---- 3 the roof: the ladder, R.a's three strips on the bare rafters
+            // the roofer (free first) brings the ladder as the last wall part stands and climbs; the bare rafters read a beat before
             plan.ladderLies = plan.pileAt + along * house.side * 0.06f;
-            float stood = SetLadder(s, plan, h, house);
-            float onRoof = RooferUp(r, house, stood);
-            // the short ladder makes the hand-up quick (B85.2 R.b 3: ~4 s a strip): the hander starts the next lift before the roofer is back
-            float s0 = Mathf.Max(onRoof - 2.4f, stood + 0.2f);
-            for (int band = 0; band < 3; band++) { Strip(s, plan, h, r, house, band, s0, band == 2); s0 = Mathf.Max(h.t, r.t - 2.4f); }
+            r.WalkTo(plan.ladderLies + front * 0.07f);
+            r.Until(Mathf.Max(r.t, wallsUp - 0.9f), plan.ladderLies); // the ladder lands on the eave just after it stands
+            float stood = SetLadder(s, plan, r, house);
+            float onRoof = RooferUp(r, house, Mathf.Max(stood, wallsUp + 0.6f));
+            // the short ladder makes the hand-up quick (B85.2 R.b 3: ~4 s a strip): one rung up, and the hander starts the next lift before
+            // the roofer is back
+            float s0 = Mathf.Max(onRoof - 2.4f, h.t);
+            for (int band = 0; band < 3; band++) { Strip(s, plan, h, r, house, band, s0, band == 2, 1); s0 = Mathf.Max(h.t, r.t - 2.4f); }
             RooferDown(r, house);
             // ---- 4 in: the kids run in through the new door, the grown-ups follow; the last turns and looks where the tent stood
             float done = Mathf.Max(r.t, h.t) + 0.2f;
@@ -156,9 +162,9 @@ namespace AquariumCiv.View
                 d.WalkTo(door + front * 0.02f, kid ? KidRun : Walk, PropKind.None, PropSlot.Hand, kid);
                 d.Do(0.3f, door - front, null, PropKind.None, DollStyle.Hidden);
             }
-            float lastIn = tIn + 0.35f * watchers.Count + 0.6f;
+            float lastIn = tIn + 0.35f * watchers.Count + 0.2f;
             h.Until(lastIn, door); h.WalkTo(door + front * 0.02f); h.Do(0.3f, door - front, null, PropKind.None, DollStyle.Hidden);
-            r.Until(h.t, door); r.WalkTo(door + front * 0.03f);
+            r.Until(lastIn + 0.5f, door); r.WalkTo(door + front * 0.06f); r.Until(h.t, door);
             r.Do(1f, house.centre + front * 0.1f + along * 0.4f, null, PropKind.None, DollStyle.Look);
             r.Do(0.3f, door - front, null, PropKind.None, DollStyle.Hidden);
             return s;
@@ -182,10 +188,10 @@ namespace AquariumCiv.View
             var potAt = tent + Rot(toCam, 75f) * (TentR + 0.12f);
             plan.pileAt = potAt;
             var pelt = PileItem(plan, 0, 4); var hurdle = PileItem(plan, 1, 2);
-            // the pelt and the hurdle lie where the last arc ends (the weather side, away from the pot), so the walks stay short (~14 s)
-            var itemsAt = tent + Rot(toCam, -80f) * (TentR + 0.14f);
-            pelt.legs[0] = new RoofLeg { kind = RoofLegKind.Laid, from = -1f, to = 1e6f, at = G3(itemsAt + toCam * 0.04f, 0.015f) };
-            hurdle.legs[0] = new RoofLeg { kind = RoofLegKind.Laid, from = -1f, to = 1e6f, at = G3(itemsAt - toCam * 0.05f, 0.015f) };
+            // the pelt lies between the last arc and the door, the hurdle just past the last arc on the weather side (away from the pot), so
+            // every walk is a step or two (~14 s)
+            pelt.legs[0] = new RoofLeg { kind = RoofLegKind.Laid, from = -1f, to = 1e6f, at = G3(tent + Rot(toCam, -30f) * (TentR + 0.13f), 0.015f) };
+            hurdle.legs[0] = new RoofLeg { kind = RoofLegKind.Laid, from = -1f, to = 1e6f, at = G3(tent + Rot(toCam, -78f) * (TentR + 0.12f), 0.015f) };
             var p0 = new Doer(s, c.roofer, c.rooferAt);
             plan.roofer = p0.m;
             // dip
@@ -213,7 +219,7 @@ namespace AquariumCiv.View
             }
             // the pelt over the door
             var peltSpot = new Vector2(pelt.legs[0].at.x, pelt.legs[0].at.z);
-            p0.WalkTo(peltSpot + toCam * 0.07f);
+            p0.WalkTo(peltSpot + Rot(toCam, -30f) * 0.06f);
             p0.Do(0.6f, peltSpot, LiftPose);
             var l0 = pelt.legs[0]; l0.to = p0.t - 0.2f; pelt.legs[0] = l0;
             pelt.legs.Add(new RoofLeg { kind = RoofLegKind.Held, from = p0.t - 0.2f, to = 1e6f, member = p0.m });
@@ -227,12 +233,13 @@ namespace AquariumCiv.View
             Hit(plan, p0.m, peltT, HouseFx.PeltUp, 0, doorAt);
             // the hurdle on the weather side (away from the pot)
             var hSpot = new Vector2(hurdle.legs[0].at.x, hurdle.legs[0].at.z);
-            p0.WalkTo(hSpot + Rot(toCam, -60f) * 0.07f);
+            p0.WalkTo(hSpot + Rot(toCam, -60f) * 0.06f);
             p0.Do(0.6f, hSpot, LiftPose);
             var h0 = hurdle.legs[0]; h0.to = p0.t - 0.2f; hurdle.legs[0] = h0;
             hurdle.legs.Add(new RoofLeg { kind = RoofLegKind.Held, from = p0.t - 0.2f, to = 1e6f, member = p0.m });
-            var weather = tent + Rot(toCam, -125f) * (TentR + 0.07f);
-            p0.WalkTo(weather + Rot(toCam, -95f) * 0.09f, Walk * 0.85f, PropKind.None, PropSlot.Hand, false, HoldPose);
+            var weatherDir = Rot(toCam, -108f);
+            var weather = tent + weatherDir * (TentR + 0.07f);
+            p0.WalkTo(weather + weatherDir * 0.08f, Walk * 0.85f, PropKind.None, PropSlot.Hand, false, HoldPose);
             var hAt = G3(weather, 0.04f);
             p0.Do(0.6f, weather, WithHit((ref DollPose p, float t, float l) => { float k = Bump(t, 0f, l); p.lean += 20f * k; p.squash = Mathf.Min(p.squash, 1f - 0.1f * k); p.armL = new Vector3(60f - 25f * k, 0f, -10f); p.armR = new Vector3(60f - 25f * k, 0f, 10f); }, 0.4f));
             float hT = p0.t - 0.2f;
@@ -257,8 +264,8 @@ namespace AquariumCiv.View
                 k.Do(0.8f, tent + toCam, CheerPose);
                 k.WalkTo(k.at + toCam * 0.3f + along * 0.25f, KidRun, PropKind.None, PropSlot.Hand, true);
             }
-            // step back and nod: done
-            var back = tent + Rot(toCam, -15f) * (TentR + 0.3f);
+            // step back toward the camera and nod: done
+            var back = p0.at + toCam * 0.1f;
             p0.WalkTo(back);
             p0.Do(0.8f, tent, (ref DollPose p, float u, float l) => { NodPose(ref p, u, l); HipsPose(ref p, u, l); });
             float done = p0.t - 0.6f;

@@ -76,6 +76,81 @@ namespace AnimBenchTests
                 Assert.AreEqual(p.When(HouseFx.Strip, hit.index), hit.time, 1f / c.Fps, "the strip pops on the tap");
         }
 
+        // owner 2026-12-04: "when you remove the roof, or you show just the walls, you can see that the house behind is empty". An opened house
+        // shows rafters and battens over a dark inside (RoofPlan.Shell -> the house's rafters/inside channels, which render.py draws from alone).
+        [TestCase("897-up-a-storey")]
+        [TestCase("897-tent-to-hut")]
+        [TestCase("897-tent-to-hut-turf")]
+        public void AnOpenRoof_ShowsRaftersOverADarkInside_NeverAnEmptyShell(string clip)
+        {
+            var t = Run(clip, out var c);
+            var house = t.Object("house");
+            bool storeyStep = c.Roof.step == RoofStep.UpAStorey;
+            int skeleton = 0;
+            for (int i = 0; i < house.Frames.Length; i++)
+            {
+                var s = house.Frames[i].State;
+                int V(string k) => s.TryGetValue(k, out var v) ? Mathf.RoundToInt(v) : 0;
+                // which bands of the camera's slope are uncovered, worked out here from the beat's own counts (not from Shell)
+                int bare = 0, strips = V("strips"); bool noRoof = false;
+                if (storeyStep)
+                {
+                    int storey = V("storey");
+                    if (storey == 0) { for (int k = 3 - V("oldOff"); k < 3; k++) bare |= 1 << k; }
+                    else if (storey == 1) noRoof = true;
+                    else for (int k = strips; k < 3; k++) bare |= 1 << k;
+                }
+                else
+                {
+                    int walls = V("walls");
+                    if (walls >= 3) for (int k = strips; k < 3; k++) bare |= 1 << k;
+                    else noRoof = walls > 0;
+                }
+                int rafters = V("rafters"), inside = V("inside"), pop = V("popBand");
+                string at = $"{clip} at {t.Times[i]:0.00}s";
+                if (bare != 0 || noRoof)
+                {
+                    Assert.AreNotEqual((int)HouseInside.None, inside, $"{at}: the house is open, so its dark inside is drawn");
+                    Assert.AreEqual(bare, rafters & bare, $"{at}: every uncovered band shows its rafters and battens");
+                    if (bare != 0) { Assert.AreEqual((int)HouseInside.Attic, inside, $"{at}: the attic's dark fill under the bare rafters"); skeleton++; }
+                }
+                else if (pop < 0)
+                {
+                    Assert.AreEqual(0, rafters, $"{at}: no rafters through a finished roof");
+                    Assert.AreEqual((int)HouseInside.None, inside, $"{at}: no dark inside through a finished roof or wall");
+                }
+                else Assert.AreEqual(1 << pop, rafters, $"{at}: only the popping strip shows the rafters under it");
+            }
+            Assert.Greater(skeleton, 3 * c.Fps, $"{clip}: the bare rafters read for seconds, not frames (frames: {skeleton})");
+            // the skeleton reads before the next thing covers it: at least 0.5 s
+            var p = c.Roof;
+            if (storeyStep)
+            {
+                Assert.That(p.When(HouseFx.Storey, 0) - p.When(HouseFx.StripOff, 0), Is.GreaterThan(0.5f), "the old rafters bare before the posts go up");
+                Assert.That(p.When(HouseFx.Strip, 0) - p.When(HouseFx.Storey, 1), Is.GreaterThan(0.5f), "the new rafters bare before the first strip");
+            }
+            else Assert.That(p.When(HouseFx.Strip, 0) - p.When(HouseFx.WallPart, 2), Is.GreaterThan(0.5f), "the rafters bare before the first strip");
+        }
+
+        [TestCase("897-roofing-thatch")]
+        [TestCase("897-first-roof")]
+        public void AFinishedRoof_ShowsNothingInside_ExceptUnderAPoppingStrip(string clip)
+        {
+            var t = Run(clip, out _);
+            var house = t.Object("house");
+            int popping = 0;
+            for (int i = 0; i < house.Frames.Length; i++)
+            {
+                var s = house.Frames[i].State;
+                int pop = Mathf.RoundToInt(s["popBand"]), rafters = Mathf.RoundToInt(s["rafters"]), inside = Mathf.RoundToInt(s["inside"]);
+                if (pop < 0) { Assert.AreEqual(0, rafters + inside, $"{clip} at {t.Times[i]:0.00}s: the roof is whole: nothing inside shows"); continue; }
+                popping++;
+                Assert.AreEqual(1 << pop, rafters, "the rafters show under the strip popping in (0.9 -> 1.06 -> 1)");
+                Assert.AreEqual((int)HouseInside.Attic, inside);
+            }
+            Assert.That(popping, Is.GreaterThan(0), "each strip pops in");
+        }
+
         [TestCase("897-roofing-thatch", 3)]
         [TestCase("897-roofing-town", 3)]
         [TestCase("897-tent-to-hut", 3)]
@@ -107,9 +182,15 @@ namespace AnimBenchTests
             float beat = ra.Roof.doneAt - ra.Roof.ladderLift;
             Assert.That(beat, Is.InRange(25f, 35f), "R.a ~33 s from the ladder off the pile to the done beat");
             Run("897-first-roof", out var sa);
-            Assert.That(sa.Duration, Is.InRange(45f, 62f), "S.a ~52 s");
+            Assert.That(sa.Duration, Is.InRange(45f, 58f), "S.a ~52 s");
             Run("897-camp-band", out var rc);
-            Assert.That(rc.Roof.doneAt, Is.InRange(10f, 24f), "R.c ~14 s of work before the nod");
+            Assert.That(rc.Roof.doneAt, Is.InRange(10f, 20f), "R.c ~14 s of work before the nod");
+            Run("897-tent-to-hut", out var rb);
+            Assert.That(rb.Roof.doneAt, Is.InRange(25f, 38f), "R.b ~31 s (done at ~27 s)");
+            float strip = (rb.Roof.When(HouseFx.Strip, 2) - rb.Roof.When(HouseFx.Strip, 0)) / 2f;
+            Assert.That(strip, Is.InRange(3.5f, 5f), "R.b's strips ~4 s each (the short ladder: a one-rung hand-up)");
+            Run("897-up-a-storey", out var rd);
+            Assert.That(rd.Roof.doneAt, Is.InRange(36f, 48f), "R.d ~44 s");
         }
 
         // ---- the new poses (B85 N)

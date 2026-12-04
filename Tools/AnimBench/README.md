@@ -142,6 +142,10 @@ one, the door; driven by the plan's marks), `tent` (kind `camptent`), `ladder` (
 per hit (strip, panel, post, band arc) for `hitNear`. Heights on the ladder and the roof go in `DollPose.lift`, not `offset`: the style
 blend starts from the last pose, so an offset height is counted twice for 0.1 s at each walk-to-stand change. `RoofBeatsTests` reads
 the plan back from `Clip.Roof`.
+An opened house (owner 2026-12-04) shows rafters and battens over a dark inside: the house's `rafters` (a bit per front band), `inside`
+(1 the attic: a dark ceiling at the wall plate + the fill under the roof; 2 the floor + the walls' inner faces) and `popBand`/`popScale`
+channels come from the game's `RoofPlan.Shell(t)`, and `render.py` draws the insides from those channels alone (`INSIDE_BIAS`: they draw
+before every other face of the house, so anything standing covers them).
 
 ## The principles (research 17 §4, without pixels)
 
