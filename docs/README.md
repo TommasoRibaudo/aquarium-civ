@@ -32,6 +32,12 @@ aquarium — you have to look after it (clean up, keep it healthy) or it degrade
 | 21 | [research/21-writing-events.md](research/21-writing-events.md) | Writing the tank's events and history: the AgentGameTemplate event research, every player-facing line rated (Named, Matters, Remembered, Seen, World fit), what to weed out, the new events, issues #713 to #723 ([full inventory](research/21-writing-events-inventory.md)) |
 | 24 | [research/24-buildings-age.md](research/24-buildings-age.md) | Buildings age with the town (#686): what reads too modern in today's houses, how other games and real villages show houses improving, two looks per era, the centre-first upgrade rule, how the upgrade is watched |
 | 25 | [research/25-smokehouse-and-tannery.md](research/25-smokehouse-and-tannery.md) | Smokehouse and tannery for the town era (#878): real smokehouses and tanneries, how games make them read, two options per building, work and life uses, cheats, placement |
+| 26 | [research/26-show-me.md](research/26-show-me.md) | Show me on stories (#688): what the fly-to does today (camera and echo aim apart, kinds that land on nothing), how games make jumps pay off, options A-D |
+| 27 | [research/27-forest-tending.md](research/27-forest-tending.md) | What the tweezers tend in a forest (#330): the sapling half settled by #724/the spade; the Keeper's tree shoots (C1) reshaped, options and costs |
+| 28 | [research/28-keeper-interactions.md](research/28-keeper-interactions.md) | More ways the Keeper and the people meet (#54): what exists, ~25 game references, 18 ranked ideas, top 5 (held finger and tap-wave already half built) |
+| 29 | [research/29-relics-audit.md](research/29-relics-audit.md) | Relics audit for P10 (#448): every relic job kept/moved/dropped, the removal checklist with file:line, jobs with no home |
+| 30 | [research/30-house-map.md](research/30-house-map.md) | The house map for P10 (#449): one house for every box, room order and table (finds, bugs, hazards, glimpses), the cat's rules |
+| 33 | [research/33-vine-into-overgrowth.md](research/33-vine-into-overgrowth.md) | The vine folds into the forest-edge overgrowth (#685): code audit, the fly-buzz sound finding, the removal plan and checklist |
 
 ## Design documents
 | File | Topic |
