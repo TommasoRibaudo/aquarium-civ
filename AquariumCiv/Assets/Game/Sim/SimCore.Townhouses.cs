@@ -34,7 +34,7 @@ namespace AquariumCiv.Sim
         }
 
         /// <summary>Debug (the panel's "Move a young household to the square now"): the move at once, skipping the waits between moves and
-        /// new houses (never the crowded home, the church square or the room). What happened.</summary>
+        /// new houses, and moves a couple with kids from any home (Settlement.FindMover family) so 2+ carry; never without the church square or the room. What happened.</summary>
         public string DebugMoveOutNow()
         {
             var st = Settlement;

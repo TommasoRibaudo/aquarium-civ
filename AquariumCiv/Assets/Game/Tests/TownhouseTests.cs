@@ -97,6 +97,7 @@ namespace AquariumCiv.Tests
                         var now = st.HomeOf(head);
                         if (now == null || now.id != mv.toLot || now.kind != LotKind.SquareHome) r.problems.Add($"move {i}: {head.name} lives in {now?.id} ({now?.kind}), not the square house {mv.toLot}");
                         if (mv.partner >= 0 && st.HomeOf(sim.FindNotable(mv.partner))?.id != mv.toLot) r.problems.Add($"move {i}: the partner stayed behind");
+                        if (sim.State.notables.Count(n => n.alive && st.HouseholdHead(n).id == head.id) < 2) r.problems.Add($"move {i}: {head.name} moved alone (a household is never one person)");
                     }
                     if (sim.State.month % 12 == 0)
                         r.yearly.Add($"{sim.State.month / 12} {sim.State.era} pop {sim.State.population} notables {string.Join(",", sim.State.notables.Select(n => n.id + (n.alive ? "" : "+")))} buildings {string.Join(",", sim.State.buildings.Select(b => b.type))}");
@@ -291,6 +292,10 @@ namespace AquariumCiv.Tests
             string said = sim.DebugMoveOutNow();
             StringAssert.Contains("moved", said);
             Assert.AreEqual(1, sim.State.settle.moves.Count, said);
+            // the cheat shows the carry: a couple (2+ people walk their things over), never one person alone
+            var mv = sim.State.settle.moves[0];
+            Assert.GreaterOrEqual(mv.partner, 0, said + ": the cheat moves a couple");
+            Assert.GreaterOrEqual(sim.State.notables.Count(n => n.alive && sim.Settlement.HouseholdHead(n).id == mv.head), 2, said);
             Assert.AreEqual(1, sim.Settlement.SquareHomes().Count, "a house stands");
             Assert.AreEqual(pop, sim.State.population);
         }

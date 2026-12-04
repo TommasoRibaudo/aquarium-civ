@@ -47,6 +47,12 @@ namespace AquariumCiv.EditorTools
         /// <summary>"hunt" (whoever is on a hunt step), "play" (the kids at play), a doll name substring, or "" (the fixed focus).</summary>
         public string follow = "";
         public float fx, fz, span = 1.5f, closeSpan = 0.6f, yaw = 28f, pitch = 34f;
+        /// <summary>The close camera's pitch (negative: <see cref="pitch"/>, as before).</summary>
+        public float closePitch = -1f;
+        /// <summary>2026-12-03 move-out reshoot: the near clip plane sits this many spans in front of the focus (0 = off), so roofs and tree
+        /// crowns between the camera and the movers are cut off; the cutaway hides whole renderers only, and the box's houses and trees are
+        /// drawn in shared chunk meshes it can't hide.</summary>
+        public float nearCut = 0f;
         public int dw = 480, dh = 360, cw = 360, ch = 360;
     }
 
@@ -163,7 +169,7 @@ namespace AquariumCiv.EditorTools
             lateFrames = 0;
             cutListFrame = -999;
             recFrames = Mathf.RoundToInt(s.seconds * s.fps) + 1;
-            followSet = false; followY = float.NaN; goSeen = ""; moveKeysSet = false; moveKeys.Clear();
+            followSet = false; closeSet = false; followY = float.NaN; goSeen = ""; moveKeysSet = false; moveKeys.Clear();
             pv.HandDriven = true;
             Time.captureDeltaTime = 1f / s.fps;
             if (cam == null)
@@ -308,9 +314,23 @@ namespace AquariumCiv.EditorTools
             var sim = AquariumCiv.Game.GameClock.Instance != null ? AquariumCiv.Game.GameClock.Instance.Sim : null;
             var moves = sim?.State.settle?.moves;
             if (moves == null || moves.Count == 0 || pv.Planner == null) return moveKeys; // no move yet: look again next frame
-            pv.Planner.MoveOutCast(moves[moves.Count - 1], moveKeys, out _, out _);
+            var m = moves[moves.Count - 1];
+            pv.Planner.MoveOutCast(m, moveKeys, out _, out _);
             moveKeysSet = true;
-            Debug.Log($"[AnimLab] moveout follow: {moveKeys.Count} movers ({string.Join(",", moveKeys)})");
+            // the camera stands over the square, looking from the square at the new house's front: the open paving between it and
+            // the movers' last steps, no roofs in the way (2026-12-03 owner: the first clip's close camera was behind roofs and trees)
+            var st = sim.Settlement;
+            var to = st.Lots.Find(l => l.id == m.toLot);
+            var sq = st.ChurchSquare();
+            var box = Object.FindAnyObjectByType<BoxView>();
+            if (to != null && sq != null && box != null)
+            {
+                var a = box.Root.TransformPoint(new Vector3(to.x, 0f, to.z));
+                var b = box.Root.TransformPoint(new Vector3(sq.x, 0f, sq.z));
+                var toCam = new Vector2(b.x - a.x, b.z - a.z);
+                if (toCam.sqrMagnitude > 1e-6f) YawOverride = AquariumCiv.View.CampLife.YawFor(toCam.normalized);
+            }
+            Debug.Log($"[AnimLab] moveout follow: {moveKeys.Count} movers ({string.Join(",", moveKeys)}), yaw {(YawOverride.HasValue ? YawOverride.Value.ToString("0") : "spec")}");
             return moveKeys;
         }
 
@@ -353,16 +373,38 @@ namespace AquariumCiv.EditorTools
             return followAt;
         }
 
-        static void Aim(Vector2 focus, float span, float aspect)
+        /// <summary>The close camera's focus: for "moveout" the first mover still walking (the grown-up with the bundle; the movers spread
+        /// out, and their middle is empty ground), eased; else the wide camera's focus.</summary>
+        static Vector2 CloseFocus(PeopleView pv, Vector2 wide)
         {
+            if (spec.follow != "moveout") return wide;
+            var want = closeSet ? closeAt : wide;
+            foreach (int key in MoveKeys(pv))
+            {
+                bool found = false;
+                foreach (var a in pv.Activities)
+                    if (a.who.Key == key && pv.TryGetDollFeet(a.who, out var w)) { want = new Vector2(w.x, w.z); found = true; break; }
+                if (found) break;
+            }
+            closeAt = closeSet ? Vector2.Lerp(closeAt, want, 0.15f) : want;
+            closeSet = true;
+            return closeAt;
+        }
+        static Vector2 closeAt;
+        static bool closeSet;
+
+        static void Aim(Vector2 focus, float span, float aspect, float pitch = -1f)
+        {
+            if (pitch < 0f) pitch = spec.pitch;
             float y = 0f;
             var box = Object.FindAnyObjectByType<BoxView>();
             if (box != null) y = box.SurfaceHeight(focus.x, focus.y);
             var target = float.IsNaN(followY) ? new Vector3(focus.x, y + 0.07f, focus.y) : new Vector3(focus.x, followY, focus.y); // #708/#709: the glass fish, the nest
             float hfov = 2f * Mathf.Atan(Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * aspect);
             float dist = span * 0.5f / Mathf.Tan(hfov * 0.5f);
-            cam.transform.position = target + Quaternion.Euler(spec.pitch, YawOverride ?? AquariumCiv.View.CampLife.LabCamYaw ?? spec.yaw, 0) * Vector3.back * dist;
+            cam.transform.position = target + Quaternion.Euler(pitch, YawOverride ?? AquariumCiv.View.CampLife.LabCamYaw ?? spec.yaw, 0) * Vector3.back * dist;
             cam.transform.LookAt(target);
+            cam.nearClipPlane = spec.nearCut > 0f ? Mathf.Max(0.05f, dist - spec.nearCut * span) : 0.05f;
             cam.aspect = aspect;
             aimTarget = target;
         }
@@ -461,7 +503,7 @@ namespace AquariumCiv.EditorTools
                 if (!found && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
                 else
                 {
-                    followMet = true; followSet = false;
+                    followMet = true; followSet = false; closeSet = false;
                     // polish-p9 (#443): a follow that never found its thing records a clip with no subject (20 s of village, no wolf): say so,
                     // and end the clip as an ERROR so animlab.sh does not post it as done
                     followMissed = !found;
@@ -473,7 +515,7 @@ namespace AquariumCiv.EditorTools
             {
                 var until = pv.Camp.UntilA;
                 if ((until == null || until.Value > spec.lead) && warmFrames < Mathf.RoundToInt((spec.warm + 30f) * spec.fps)) warmFrames++;
-                else { leadMet = true; followSet = false; /* the camera snaps onto the use, not easing in from the last focus */ Debug.Log($"[AnimLab] lead met: recording from {warmFrames / spec.fps:0.0} s ({(until.HasValue ? until.Value.ToString("0.0") : "no scene")} s before the hit)"); }
+                else { leadMet = true; followSet = false; closeSet = false; /* the camera snaps onto the use, not easing in from the last focus */ Debug.Log($"[AnimLab] lead met: recording from {warmFrames / spec.fps:0.0} s ({(until.HasValue ? until.Value.ToString("0.0") : "no scene")} s before the hit)"); }
             }
             if (frame >= warmFrames)
             {
@@ -482,7 +524,7 @@ namespace AquariumCiv.EditorTools
                 string dir = Path.Combine(spec.outDir, "frames");
                 Aim(focus, spec.span, spec.dw / (float)spec.dh);
                 Shoot(spec.dw, spec.dh, Path.Combine(dir, $"d_{f:00000}.jpg"));
-                Aim(focus, spec.closeSpan, spec.cw / (float)spec.ch);
+                Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch);
                 Shoot(spec.cw, spec.ch, Path.Combine(dir, $"c_{f:00000}.jpg"));
             }
             else Focus(pv);

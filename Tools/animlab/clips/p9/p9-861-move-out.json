@@ -1,6 +1,6 @@
 {
  "name": "p9-861-move-out",
- "notes": "#861 step 2b: a young household carries its things from the old door to its new house on the church square (cheat 'Move a young household to the square now'; the porters' carry poses). Grown with the move-out rule off until the church square stands (TownhouseTests' recipe), so the cheat's house has room.",
+ "notes": "#861 step 2b: a young household carries its things from the old door to its new house on the church square (cheat 'Move a young household to the square now', a couple with kids first; the porters' carry poses). Camera lower and closer (wide 38, close 30 following the first mover, under the tree crowns; the near clip plane cuts the roofs and crowns in front of the focus), its yaw set by the moveout follow from the church square toward the new house (2026-12-03 reshoot). Grown with the move-out rule off until the church square stands (TownhouseTests' recipe), so the cheat's house has room.",
  "animlab": {
   "issue": 861
  },
@@ -25,9 +25,11 @@
   "waitFollow": true,
   "follow": "moveout",
   "yaw": 28,
-  "pitch": 50,
-  "span": 1.6,
-  "closeSpan": 0.6,
+  "pitch": 38,
+  "span": 1.4,
+  "closeSpan": 0.5,
+  "closePitch": 30,
+  "nearCut": 0.5,
   "lead": -1,
   "cutaway": true
  }

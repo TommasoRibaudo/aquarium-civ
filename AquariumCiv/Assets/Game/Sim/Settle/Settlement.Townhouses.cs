@@ -100,7 +100,7 @@ namespace AquariumCiv.Sim.Settle
         /// A young household moves out of a crowded family home into a house on a square: an empty one if one stands empty, else a new one on
         /// the church square (then the plaza) when the last went up at least <see cref="EveryYears"/> ago. <paramref name="now"/> (the debug
         /// cheat "Move a young household to the square now") skips the waits (the church square's first years, the years between houses) and
-        /// takes a home of <see cref="DebugFullAt"/> when none is crowded, but never the church square or the room. Null (and why) when
+        /// moves a couple with kids first (FindMover family: any home, so the beat has 2+ carriers), but never without the church square or the room. Null (and why) when
         /// nobody moves.
         /// </summary>
         public MoveOut TryMoveOut(bool now, out string why)
@@ -115,6 +115,8 @@ namespace AquariumCiv.Sim.Settle
             Notable head = null, partner = null, parent = null; Lot from = null;
             bool anyEmpty = EmptySquareHome() != null;
             int need = anyEmpty ? FullAt : CrowdedAt, floor = now ? Math.Min(need, DebugFullAt) : need;
+            // the cheat shows the beat: of every home it may take, a couple with kids first (2+ people carry), not the most crowded home
+            if (now) FindMover(out head, out partner, out from, out parent, floor, family: true);
             for (int at = need; at >= floor && head == null; at--) FindMover(out head, out partner, out from, out parent, at);
             if (head == null) { why = "no young household in a crowded home"; return null; }
             var to = EmptySquareHomeFor(from);
@@ -123,6 +125,7 @@ namespace AquariumCiv.Sim.Settle
                 // the empty houses are all next door to this household: only a crowded home may have a new one built
                 head = null;
                 floor = now ? Math.Min(CrowdedAt, DebugFullAt) : CrowdedAt;
+                if (now) FindMover(out head, out partner, out from, out parent, floor, family: true);
                 for (int at = CrowdedAt; at >= floor && head == null; at--) FindMover(out head, out partner, out from, out parent, at);
                 if (head == null) { why = "the empty houses are next door to the crowded home"; return null; }
                 to = EmptySquareHomeFor(from);
@@ -179,11 +182,13 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>
         /// The household that moves: its head is a grown-up (<see cref="SimCore.AdultAge"/>) who heads a household of its own, the head or
         /// the partner at most <see cref="YoungMaxAge"/>, living in a home (a square house too: its children grow up) with at least <paramref name="crowdedAt"/>
-        /// named people, at least two of them staying behind. A household whose parent (the head's or the partner's, heading a household of
+        /// named people, at least two of them staying behind, and never one living alone (a couple, or a head with a child: decisions.md
+        /// 2026-12-03 "not living alone"; 2026-12-03 fix: a single grown-up moved alone). A household whose parent (the head's or the partner's, heading a household of
         /// their own) lives there first (it is their parents' house; otherwise it is the family house siblings share after the parents),
-        /// then a couple, then the younger; ties by a hash. <paramref name="parent"/> is that parent, or null. False when there is none.
+        /// then a couple, then the younger; ties by a hash. <paramref name="family"/> (the cheat, to show the carry): any grown household of two or more,
+        /// young or not, crowded home or not: a couple first, the most children (up to three), two left behind, young, then as above. <paramref name="parent"/> is that parent, or null. False when there is none.
         /// </summary>
-        public bool FindMover(out Notable head, out Notable partner, out Lot from, out Notable parent, int crowdedAt = CrowdedAt)
+        public bool FindMover(out Notable head, out Notable partner, out Lot from, out Notable parent, int crowdedAt = CrowdedAt, bool family = false)
         {
             head = partner = parent = null; from = null;
             var res = Residents();
@@ -199,13 +204,16 @@ namespace AquariumCiv.Sim.Settle
             {
                 if (!n.alive || n.age < SimCore.AdultAge || HouseholdHead(n) != n) continue;
                 var home = HomeOf(n);
-                if (home == null || !res.TryGetValue(home.id, out int under) || under < crowdedAt) continue;
-                if (under - (members.TryGetValue(n.id, out int mine) ? mine : 1) < 2) continue;
+                if (home == null || !res.TryGetValue(home.id, out int under) || (!family && under < crowdedAt)) continue;
+                int mine = members.TryGetValue(n.id, out int mm) ? mm : 1;
+                if (mine < 2 || (!family && under - mine < 2)) continue; // never one living alone; two stay behind (the cheat: preferred, below)
                 var p = n.partnerId >= 0 ? S.notables.Find(q => q.id == n.partnerId && q.alive) : null;
-                if (n.age > YoungMaxAge && (p == null || p.age > YoungMaxAge)) continue;
+                bool young = n.age <= YoungMaxAge || (p != null && p.age <= YoungMaxAge);
+                if (!family && !young) continue;
                 var elder = ParentUnder(n, home) ?? (p != null ? ParentUnder(p, home) : null);
                 // their parents' house first, a couple first, then the younger; ties by a hash
                 float sc = (elder != null ? 200f : 0f) + (p != null ? 100f : 0f) - Math.Min(n.age, p?.age ?? 99f) + 0.01f * Terrain.Hash3(Seed, n.id, 79);
+                if (family) sc += (p != null ? 4000f : 0f) + 1000f * Math.Min(3, mine - (p != null ? 2 : 1)) + (under - mine >= 2 ? 600f : 0f) + (young ? 300f : 0f);
                 if (sc <= best) continue;
                 best = sc; head = n; partner = p; from = home; parent = elder;
             }
