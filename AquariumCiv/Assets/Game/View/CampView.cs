@@ -59,6 +59,8 @@ namespace AquariumCiv.View
         public int HidesShown { get; private set; }
         public bool FrameShown => frame != null && frame.activeSelf;
         public int RaisingsActive => active.Count;
+        /// <summary>Tests: the buildings whose tent is rising now.</summary>
+        public IEnumerable<int> ActiveRaisingIds => active.Keys;
         public int RaisingsStarted { get; private set; }
         public int MomentsPlayed { get; private set; }
         public int Leans { get; private set; }
@@ -104,7 +106,7 @@ namespace AquariumCiv.View
             if (sim == boundSim) return;
             if (boundSim != null) { boundSim.TentRaised -= OnTent; boundSim.CampBegan -= OnCamp; }
             boundSim = sim;
-            pending.Clear(); active.Clear(); shownStep.Clear(); lineSaid.Clear(); foundersHeld = false;
+            pending.Clear(); active.Clear(); shownStep.Clear(); lineSaid.Clear(); foundersHeld = false; firstTentId = -1;
             if (sim == null) return;
             sim.TentRaised += OnTent;
             sim.CampBegan += OnCamp;
@@ -115,7 +117,13 @@ namespace AquariumCiv.View
             if (b == null) return;
             // Hidden from the moment it is built until its planned raising starts (the layout asks GrowOf).
             pending.Add(new Pending { id = b.id, first = first });
+            if (first) firstTentId = b.id;
         }
+
+        /// <summary>clipfix5 (Tester1Fix Camp_GateAtNight): the camp's first tent (the moment, with its line). The founders' hold (#656) takes
+        /// every hut out of the queue and puts them back on the set-down; the first tent is a hut, and it came back as an ordinary raising, so its
+        /// line was never said. Kept here, it goes back in as the first.</summary>
+        int firstTentId = -1;
 
         void OnCamp(Building b) { MomentsPlayed++; }
 
@@ -192,27 +200,32 @@ namespace AquariumCiv.View
                     if (b.type != BuildingType.Hut || active.ContainsKey(b.id)) continue;
                     bool queued = false;
                     foreach (var q in pending) if (q.id == b.id) { queued = true; break; }
-                    if (!queued) pending.Add(new Pending { id = b.id });
+                    if (!queued) pending.Add(new Pending { id = b.id, first = b.id == firstTentId && !lineSaid.Contains(b.id) });
                 }
                 FounderRaisings++; // a release after a set-down (a tent still going up from before simply carries on)
                 refresh = true;
             }
 
             // raisings waiting for their lot (one at a time: a second waits for the first to stand)
+            bool firstUnderWay = false;
+            foreach (var a in active.Values) if (a.first) { firstUnderWay = true; break; }
             for (int i = 0; i < pending.Count; i++)
             {
                 var p = pending[i];
                 if (!p.placed) { p.placed = true; sim.Settlement?.PlacePending(); } // the lot comes now, not at the month's end (as the shaping show does)
-                if (active.Count > 0) continue; // one tent at a time
+                // one tent at a time, but the camp's first tent (the moment, with its line) never waits behind another raising (clipfix4: the
+                // founders' tent going up after the set-down held it, and the moment's line was never said): it goes up beside it, with other
+                // builders (LifePlanner.ChooseBuilders takes nobody already raising a tent)
+                if (active.Count > 0 && !(p.first && !firstUnderWay)) continue;
                 if (planner.BeginTentRaising(p.id, now, p.first, out var plan))
                 {
                     pending.RemoveAt(i--);
                     active[p.id] = plan; shownStep[p.id] = 0;
                     RaisingsStarted++;
-                    if (p.first) Lean(sim, plan);
+                    if (p.first) { Lean(sim, plan); firstUnderWay = true; }
                     refresh = true;
                 }
-                else if ((p.waited += dt) > GiveUpSeconds)
+                else if (active.Count == 0 && (p.waited += dt) > GiveUpSeconds) // the first tent with nobody free beside a raising waits for it, as any other
                 {
                     pending.RemoveAt(i--); GaveUp++; refresh = true; // nobody to raise it: it just stands
                 }

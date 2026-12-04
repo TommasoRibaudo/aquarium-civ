@@ -92,6 +92,16 @@ namespace AquariumCiv.View
 
         // ================================================================== a frame
 
+        /// <summary>#441 (B21.a): when the pack howls, the chatter goes off (<see cref="AquariumCiv.Sim.Eco.WolfNight.HushSeconds"/>): every bubble fades and none
+        /// starts until this real time (Time.unscaledTime).</summary>
+        public static float HushUntil = -1f;
+        public static bool Hushed => Time.unscaledTime < HushUntil;
+        public static void Hush(float seconds) => HushUntil = Mathf.Max(HushUntil, Time.unscaledTime + seconds);
+        /// <summary>Tests: frames the chatter was held quiet by a hush.</summary>
+        public int HushedFrames { get; private set; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetHush() { HushUntil = -1f; }
+
         /// <summary>One step: the groups (twice a second), the plan, new sounds. <paramref name="quiet"/> and <paramref name="realLine"/> are the director's.</summary>
         public void Step(PeopleView pv, BoxCamera cam, SimCore sim, bool quiet, bool realLine)
         {
@@ -108,6 +118,13 @@ namespace AquariumCiv.View
             }
             Zoom01 = Zoom01Of(cam);
             hour = pv.Now.hour;
+            if (Hushed)
+            {   // #441 (B21.a): the pack howls: every bubble fades and no new one starts until the hush ends
+                foreach (var d in live) if (d.fadeFrom < 0) d.fadeFrom = now;
+                HushedFrames++;
+                watch.Stop(); Note(t0);
+                return;
+            }
             var tick = Plan.Tick(now, groups, sim.State.seed, Zoom01, realLine, quiet, Effective);
             foreach (var s in tick.fade)
             {

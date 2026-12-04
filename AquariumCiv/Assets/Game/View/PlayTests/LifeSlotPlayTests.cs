@@ -358,7 +358,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual("The bushes are ready in your kit.", GameUiPanel.Toasts.Current, "it says what is ready, and where");
             Assert.AreEqual(wiggles0 + 1, hud.LifeWiggles, "the Kit wiggles");
             Assert.IsTrue(hud.LifeDotShown, "a dot on the Kit");
-            Assert.AreEqual("Kit ·", hud.KitWord, "a dot that reads");
+            Assert.AreEqual("Kit", hud.KitWord, "p9-ui-polish: the dot alone, no stray '·' in the word");
             Assert.IsTrue(hud.KitDotPulsing, "and it pulses");
             yield return Shot("660-kit-waits");
             yield return Frames(60);

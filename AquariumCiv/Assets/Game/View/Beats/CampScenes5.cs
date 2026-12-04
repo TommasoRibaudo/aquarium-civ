@@ -287,14 +287,14 @@ namespace AquariumCiv.View
         // ================================================================== B40.a kids peek out of the tents
         public const float PeekLook = 1f;
 
-        /// <summary>B40.a: a kid inside the door (0.04 u in) pops the head out (Peek, a lean out), looks left and right (yaw ±30, 1 s), ducks back in
+        /// <summary>B40.a: a kid at the door (tester p9: was 0.04 u in) pops the head out (Peek, a lean out), looks left and right (yaw ±30, 1 s), ducks back in
         /// (0.2 s), pops out again and runs out. <paramref name="out1"/>: from the tent out of its door. <see cref="CampScene.a"/>: the first pop.</summary>
         public static CampScene TentPeek(int kid, Vector2 door, Vector2 out1, float t0)
         {
             out1 = Unit(out1, Vector2.down);
             var s = new CampScene(CampUse.TentPeek, t0, door + out1 * 0.05f) { holdFocus = true };
             int m = s.Add(kid);
-            var inside = door - out1 * 0.04f;
+            var inside = door; // tester p9: at the door, not 0.04 u in (the probe found the kid inside the hut's footprint)
             var face = door + out1;
             float t = 0f;
             s.Part(m, t, t + 0.6f, inside, face, DollStyle.Hidden, null, PropKind.None, Snap); t += 0.6f; // in the tent: the doll waits unseen at the door

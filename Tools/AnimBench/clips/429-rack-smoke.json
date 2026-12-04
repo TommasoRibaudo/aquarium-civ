@@ -1,0 +1,230 @@
+{
+  "name": "429-rack-smoke",
+  "notes": "B16.c #429 the smoking rack: the hang and the fan. As 543-fish-rack, the hanger carries the fish basket to the camp's one rack (a small smoky fire under its middle: FishRackPieces.SmokeFire, drawn here as a fire; FishRackView sends a grey Steam puff up from it every 0.8 s while fish hang, not modelled here) and plays HangFish, now 5.2 s (LifePlanner.HangBlockSeconds = FishRackSpot.HangSeconds 3.2 + FanSeconds 2): the fish go up one at a time as before (reaches to the bar, arm x 70 -> 150 every 0.6 s, RackSmokeBeats.HangAndFan; the fish Pop on at FishRackSpot.HangFraction, unchanged in seconds), then the hanger bends over the low fire (lean 18) and fans the smoke with the right hand (arm z 40 <-> 80 at 2 Hz) for 2 s, then walks back to the pond.",
+  "duration": 12.0,
+  "fps": 30,
+  "warmup": 0,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.03,
+      0.0
+    ],
+    "span": 0.62
+  },
+  "sheet": {
+    "from": 2.4,
+    "to": 8.0,
+    "frames": 24,
+    "columns": 6
+  },
+  "expect": {
+    "reactSeconds": 0.2,
+    "arcReach": 0.2,
+    "arcs": [
+      {
+        "kind": "fish",
+        "by": "hanger",
+        "target": "rack"
+      }
+    ]
+  },
+  "objects": [
+    {
+      "id": "rack",
+      "kind": "rack",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "radius": 0.2
+    },
+    {
+      "id": "smokeFire",
+      "kind": "fire",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "radius": 0.035
+    },
+    {
+      "id": "fish0",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        0
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          0
+        ],
+        "t0": 3.26,
+        "t1": 3.51,
+        "height": 0.04
+      }
+    },
+    {
+      "id": "fish1",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        -0.0327
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          -0.0327
+        ],
+        "t0": 3.68,
+        "t1": 3.93,
+        "height": 0.04
+      }
+    },
+    {
+      "id": "fish2",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        0.0327
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          0.0327
+        ],
+        "t0": 4.11,
+        "t1": 4.36,
+        "height": 0.04
+      }
+    },
+    {
+      "id": "fish3",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        -0.0655
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          -0.0655
+        ],
+        "t0": 4.54,
+        "t1": 4.79,
+        "height": 0.04
+      }
+    },
+    {
+      "id": "fish4",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        0.0655
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          0.0655
+        ],
+        "t0": 4.96,
+        "t1": 5.21,
+        "height": 0.04
+      }
+    },
+    {
+      "id": "fish5",
+      "kind": "fish",
+      "pos": [
+        0.0,
+        0.182,
+        -0.0982
+      ],
+      "arc": {
+        "by": "hanger",
+        "from": "hanger.hand",
+        "to": [
+          0.0,
+          0.182,
+          -0.0982
+        ],
+        "t0": 5.39,
+        "t1": 5.64,
+        "height": 0.04
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "hanger",
+      "seed": 543,
+      "role": "fisher",
+      "prop": "FishBasket",
+      "slot": "Hand",
+      "phase": 0,
+      "timeline": [
+        {
+          "label": "carry the fish basket",
+          "activity": "Carry",
+          "from": [
+            -0.9,
+            0.35
+          ],
+          "to": [
+            -0.16,
+            0.0
+          ],
+          "face": "rack",
+          "dur": 2.6
+        },
+        {
+          "label": "hang the fish up, then fan the smoke",
+          "activity": "HangFish",
+          "pos": [
+            -0.16,
+            0.0
+          ],
+          "face": "rack",
+          "target": "rack",
+          "dur": 5.2,
+          "endBeat": true
+        },
+        {
+          "label": "back to the pond",
+          "activity": "Walk",
+          "prop": "None",
+          "from": [
+            -0.16,
+            0.0
+          ],
+          "to": [
+            -0.9,
+            0.35
+          ],
+          "dur": 4.2
+        }
+      ]
+    }
+  ]
+}

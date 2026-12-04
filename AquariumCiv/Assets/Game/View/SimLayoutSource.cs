@@ -36,7 +36,7 @@ namespace AquariumCiv.View
         SimCore preview;
         BoxView box;
         long seenMonth = -1;
-        int seenCoverEdits;
+        int seenCoverEdits, seenDen = -1;
         Era seenEra;
         bool seenAny;
         readonly List<int> waveOrder = new();
@@ -241,6 +241,7 @@ namespace AquariumCiv.View
             }
             if (sim.State.era > seenEra && waveOnEraChange && !MomentLook) { StartWave(seenEra); return; }
             if (sim.CoverEdits != seenCoverEdits) { seenCoverEdits = sim.CoverEdits; Box.Refresh(); } // a cheat rewrote the cover
+            if (sim.WolfDen != seenDen) { seenDen = sim.WolfDen; Box.Refresh(); } // #883: the den's tree gives way to its clearing
             if (sim.State.month != seenMonth || sim.State.era != seenEra) Box.Refresh();
         }
 

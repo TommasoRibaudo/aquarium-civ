@@ -1003,6 +1003,8 @@
 }
 .kg-tool > .kg-tool-dot { position: absolute; right: 38.5px; top: 22px; display: none; }
 .kg-tool--life > .kg-tool-dot { display: flex; }
+/* p9-ui-polish (tester p9, crops/kit_dot): one signal on the Kit: while the New tag is up, the dot waits under it */
+.kg-tool--new > .kg-tool-dot { display: none; }
 /* #660: the dot that reads ("Kit ·") breathes: a halo grows and fades, about once a second (GameHud.SetKitPulse toggles the class) */
 .kg-dot-halo {
     position: absolute; left: -2.75px; top: -2.75px; right: -2.75px; bottom: -2.75px; border-radius: 50%;

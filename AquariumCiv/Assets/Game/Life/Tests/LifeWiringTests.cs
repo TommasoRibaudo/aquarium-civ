@@ -201,7 +201,16 @@ namespace AquariumCiv.Life.Tests
                                 px = w.x; pz = w.z;
                             }
                             float hours = Math.Max(LifePlanner.MinWalk, Math.Min(LifePlanner.MaxWalk, walked / LifePlanner.WalkSpeed));
-                            Assert.AreEqual(hours, tr.end - tr.start, 1e-3f, $"{who}: the walk to work takes the route's time");
+                            if (walked / LifePlanner.WalkSpeed <= LifePlanner.MaxWalk)
+                                Assert.AreEqual(hours, tr.end - tr.start, 1e-3f, $"{who}: the walk to work takes the route's time");
+                            else
+                            {
+                                // A route longer than MaxWalk is already walked faster than the pace; one that sets off before WorkStart, in the
+                                // quicker dawn hours, is set off a little earlier so it never reads as a rush (PaceNightWalks, #206). So: at
+                                // least the cap, never longer than the route at the walking pace (#862: seed 1234's plaza moved a home to 6.5 u).
+                                Assert.GreaterOrEqual(tr.end - tr.start, hours - 1e-3f, $"{who}: a long walk to work takes at least the cap");
+                                Assert.LessOrEqual(tr.end - tr.start, walked / LifePlanner.WalkSpeed + 1e-3f, $"{who}: and never longer than the route at the walking pace");
+                            }
                             timed++;
                         }
                     }

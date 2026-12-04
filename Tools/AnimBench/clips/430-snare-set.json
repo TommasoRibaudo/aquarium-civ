@@ -1,0 +1,22 @@
+{
+  "name": "430-snare-set",
+  "notes": "#430 B17.d dusk: a hunter kneels at a rabbit run at the meadow's edge and sets a loop (both hands at the ground, a 1.5 s fiddle); a small stake and loop stay (0.03 u). BerryRabbitScenes.SnareSet's times (the walk from 0.6 u off).",
+  "duration": 7.2, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.1, -0.05], "span": 0.9 },
+  "sheet": { "from": 2.6, "to": 7.1, "frames": 24, "columns": 6 },
+  "objects": [
+    { "id": "thicket", "kind": "bush", "pos": [-0.15, 0.22], "berries": 0, "radius": 0.13 },
+    { "id": "snare", "kind": "snare", "pos": [0, 0], "radius": 0.012 }
+  ],
+  "dolls": [
+    { "id": "hunter", "seed": 4304, "face": "snare",
+      "timeline": [
+        { "t": 0, "dur": 3.0, "from": [0.6, -0.3], "to": [0.047, -0.052], "style": "Stand", "label": "walk in" },
+        { "t": 3.0, "dur": 1.5, "pos": [0.047, -0.052], "style": "Stand", "pose": "Fiddle", "label": "set the loop" },
+        { "t": 4.5, "dur": 0.5, "pos": [0.047, -0.052], "style": "Stand", "pose": "StandUp" },
+        { "t": 5.0, "dur": 0.6, "pos": [0.047, -0.052], "style": "Stand", "pose": "BerryRabbit.Nod", "endBeat": true },
+        { "t": 5.6, "dur": 1.39, "from": [0.047, -0.052], "to": [0.249, -0.199], "face": [0.8, -0.6], "style": "Stand", "label": "off home" },
+        { "t": 6.99, "pos": [0.249, -0.199], "face": [0.8, -0.6], "style": "Stand" }
+      ] }
+  ]
+}

@@ -1103,7 +1103,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.a The duck pen
 | | |
 |---|---|
-| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes |
+| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes. Sign-off 2026-12-03: each span shows woven as its weave ends (the finished pen has its rails); a builder who waits watches (arms at rest), the stand-back is hands low at the hips |
 | Life | evening: a kid with a `Stick` walks the ducks into the pen (the ducks waddle ahead in a line, the kid behind with the stick out); morning: the gate opens and they waddle to the water |
 | Eggs | from now on from the pen: a villager reaches over the fence; no charge, the tame duck only quacks (two head jabs) |
 | 3-s read | "ducks herded into a little fence" |
@@ -1111,7 +1111,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.b The fish pond
 | | |
 |---|---|
-| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s) |
+| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s). Sign-off 2026-12-03: the digger watches the carrier (no long hands-on-hips: it read as a T-pose); the water shows once the cut is closed, level over a dug hollow with banks of turned earth, no reeds on it, the fish on the water |
 | Life | a villager feeds it (B15.d's throw) and scoops one out now and then with a basket (a fish `Pop`s up, `Droplets`) |
 | 3-s read | "someone scooping a fish from a small pool" |
 
@@ -1197,7 +1197,12 @@ old doe goes down behind a bush, and the ravens come.*
 
 ---
 
-## B22. The meat thief, the scraps choice and the grey wolf (#442)
+## B22. The meat thief, the scraps choice and the grey wolf (#442): cut 2026-12-03 (owner)
+
+*Cut 2026-12-03 (owner, the P9 sign-off: "do not see anything, just remove"; nothing reads at night). Nothing in the game plays
+B22 now: the theft, the choice (6.1), the thorn ring at the rack, the bone pile and the grey wolf at the scraps, their cheats, tests
+and clips were removed. The thorn weave and the torch stake live on in B26's thorn fence; the grey wolf's pale face stays as one
+wolf's look in the pack. The rows below are kept as design history.*
 
 ### B22.a The meat thief
 *A wolf slinks to the drying rack; a hunter shouts, everyone waves their arms and a torch; the wolf grabs a strip and
@@ -1295,8 +1300,8 @@ trots off, tail up.*
 ### B25.b On guard
 | | |
 |---|---|
-| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes, B22.a's thief): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
-| Then | from the first guard on, the meat thief scenes stop |
+| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes; B22.a's thief was cut 2026-12-03): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
+| Then | from the first guard on, the meat thief scenes stop (B22 cut 2026-12-03: nothing left to stop) |
 | 3-s read | "a dog barking at the dark; the eyes go away" |
 | Cheat | **"Wolves come near (guard)"** |
 
@@ -2134,7 +2139,7 @@ the tents** (decisions.md 2026-11-07).
 ##### B55.a Driving the wolves off: shouts and torches
 | | |
 |---|---|
-| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes, B22.a's thief, a bold wolf on the scraps path). Every time it happens; at most once a night |
+| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes; B22.a's thief and the scraps path were cut 2026-12-03). Every time it happens; at most once a night |
 | Beats | one stands and points (arm x 90) with two head jabs (a shout); another takes a burning stick from the fire (a torch: B29.b's ember tip, bigger, with a small flame; `Sparks` float off it every 0.3 s); together they walk 0.3 u toward the wolf, **never closer than 0.6 u**, waving both arms and the torch (arm x 150 ↔ 170 at 3 Hz), shouting (head jabs); the wolf `Alert`s, backs off 0.2 u, turns and trots into the dark. End beat: they stand 2 s looking after it; the torch goes back in the fire (`Log` arc) |
 | Props | torch: a `Stick` with a flame tip 0.03 u (N) |
 | On a phone | at night, the torch's sparks and the waving arms against the dark; the wolf's eye dots leaving |
@@ -3025,10 +3030,10 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
 ### B84.0 The plaza (rules, not a beat)
 | | |
 |---|---|
-| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller) |
+| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller). *Look changed 2026-12-02 (owner, decisions.md, #861 step 3): earth while it's a village market; paved once it's a town — the plaza is drawn only in a town, so it is paved all over like the squares (no earth floor, no dirt fringe), the stalls on the paving* |
 | When | in a town, the first time the market hall stands and the box is a town (the stalls appear then today); one per box |
 | Where | **beside the market hall's door**, the hall on one side of it; **off the green** (green distance 0.6–1.2 u, never on green cells), on a path, on flat ground (slope ≤ 0.3), kept off the wood (as #865); placed through `Placer` like any lot, so homes and fields go round it |
-| The stalls | **3 to 5** stalls (3 as now, +1 at pop 34 and +1 at pop 46 [est]) on three sides of the plaza, counters facing in; the fourth side open to the path. They stay view pieces built from the plaza lot (so nothing new is saved for them); their goods follow the stock as now |
+| The stalls | **3 to 5** stalls (3 as now, +1 at pop 34 and +1 at pop 46 [est]) on three sides of the plaza, counters facing in; the fourth side open to the path. They stay view pieces built from the plaza lot (so nothing new is saved for them); their goods follow the stock as now. **Capped at what fits the plaza (owner, 2026-12-03; no bigger plaza):** the population's count only while every counter stands inside the plaza with a person's width (0.1 u) between any two, at least 1 (`TownStalls.PlazaStalls(pop, w, d)`): a full 0.72 x 0.62 plaza holds 4 (the back row flush with the back edge), a shrunk 0.61 x 0.53 one (every town in seeds 1, 7, 11, 23) 2, one on each side wall. Keepers past the last counter mind the market hall's own stall |
 | The green | from the plaza's day on, **no stalls on the green**: the square is the town's gathering place (B83) |
 | The shops | new shops prefer to face the plaza (`nearKinds` Plaza) instead of the green's rim; the green's rim is no longer offered to shops. Shops already built stay where they are |
 | Old saves | lots are saved and never re-placed, so: a town that loads with a market hall and no plaza **gets its plaza once on load** (a settle migration, `SettleState.Version` 1 → 2), placed by the same rule on free ground; its stalls move there at once (they are view pieces). If no ground fits, the stalls stay on the green's rim as today and the planner shops there. Nothing already built moves |

@@ -1126,3 +1126,159 @@ Batch-3 clips (`Tools/animlab/clips/69x-*`, `714-*`, `721-*`) carry a `"live"` s
   5. **Seeding a new worktree's `Library` with a copy of another worktree's (same Unity version, near commit) skips the first full import:** 2.7 GB copied in a few minutes; the Editor opened in ~2 min.
 - **2026-11-30 · Test runs stalling one after another in a long Editor session.** [seen, cause not proven] In one Editor session (opened 22:21, 22 domain reloads, a second Editor open on a worktree, 7.6 GB RAM free) three PlayMode classes stalled in a row: `ChoiceScenePlayTests` twice (play mode on, frames advancing at ~120 fps, timeScale 1, but the test coroutine no longer stepped, so its unscaled-time `Until` never timed out; #841), and `StatuePlayTests` after a TearDown with play mode already off. After `Tools/restart-editor.sh`, Statue (7/7, 511 s), Travellers and the smoke test passed. When a second class stalls in one session, restart the Editor before blaming the code. After the stall guard stops a run, play mode can stay on and `test status` stays "running": `editor.playmode stop`, `test cancel` and `console clear` before the next run, or it fails with "This cannot be used during play mode". `NewStartPlayTests` has silent waits of up to 150 s, so run it with `STALL_S=400`.
 - **2026-12-01 · #655 frame cost: where it went and the fix.** [verified, Editor numbers] `FrameCostProbe.WhereTheFrameGoes` (Explicit, run with `bash Tools/shot.sh FrameCostProbe.WhereTheFrameGoes`; rows go to `Temp/agent/frame-cost.tsv`) loads the living-land camp and village (seed 7), turns vsync and the frame cap off, and measures 300 frames with each layer off in turn. The glass, shadows and post-processing barely move the CPU cost (shadows halve the draws and triangles, but that is GPU work). The people were the cost: in the village (34 planned) `PeopleView` took 8-10 ms of a 17-20 ms frame, and it grew over a minute. The profiler markers in `PeopleView` (`People.Replan/Animate/Scenes/Dolls/Look/Place/Hooks/PositionAt/Slot`) narrowed it to `LifePlanner.PositionAt`. Offline (`Tools/SimTests/PositionAtBench.cs`, Explicit), each call cost 148 us, and 2 x 25 us of that, several times a call, was `SimCore.EcoPondCells` / `EcoGrownTrees`: `EcoModel.Live()` counted all 3,600 cells on every read (`Sync`, `IsValidPlace` and `SettlePlacePositions.Ready` each ask). **Fix:** `Live()` keeps a copy of the cover and recounts only when the bytes differ, compared 8 at a time (a `ReadOnlySpan<byte>.SequenceEqual` is vectorized on .NET 8 but byte by byte on the Editor's Mono, which kept 90 us a call). Village before → after: frame 16.8-20.2 → 11.9 ms, scripts 12-15 → 7 ms, `PositionAt` 2.9-6.2 → 0.24-0.36 ms, with no growth; camp 11.0 → 9.5 ms. The rest of the village frame: dolls' posing ~1.5 ms, look 0.3, the scene systems 0.25-0.7. The phone numbers before/after still need a device build (the issue's "done when").
+- **2026-12-01 · Making sounds without ears (#447).** [verified] Freesound's search page lists CC0 hits without login
+  (`/search/?q=...&f=license:"Creative Commons 0"`; each result has `data-sound-id`, `data-duration`); the sound page (`/s/<id>/`) states
+  the license and holds the `-hq.mp3` preview URL. To cut without listening: a 50 ms RMS envelope plus an autocorrelation f0 track (numpy)
+  finds the events and tells a howl's steady pitch from noise; an `ffmpeg showspectrumpic` grid of the results (no `drawtext`: it segfaults
+  here without a fontconfig) shows clicks and steps (the child's "scale" was stepped notes, not a glide). Loudness: match the loud part's
+  RMS (frames within 20 dB of the loudest) to the existing cue's, then cap the peak; `ebur128` reads -70 LUFS for clips under 0.4 s.
+  ffmpeg's `rubberband` stretch drops the tail unless the input is padded (`apad`), and then flushes a full-scale burst at the end of the
+  padding: cut the stretched output to the first few seconds before using it. A pitch contour (a howl from one sung note) is a
+  time-varying resample in numpy (cumulative read rate), fitted to the stretched source's length.
+
+### 2026-12-01: offline-csc passes a test file that Unity rejects (missing asmdef reference)
+`Tools/offline-csc.py` compiled `Tests/PensTests.cs` (#431) with no errors, but Unity failed with CS0234 ("Life does not
+exist") and the restart then sat at the **Enter Safe Mode?** dialog until restart-editor.sh gave up after 10 min. Cause:
+`AquariumCiv.Sim.Tests.asmdef` didn't reference `AquariumCiv.Life`, and offline-csc doesn't check asmdef references
+for test assemblies. Fix: add the reference. After you edit an asmdef, `unity recompile` alone isn't enough: run
+`AssetDatabase.ImportAsset(<asmdef>, ForceUpdate)` through `unity command script eval`, wait for `ready`, then recompile.
+In Git Bash give `--project-path F:/GameDev/AquariumCiv` (forward slashes): `F:\GameDev\...` arrives with the
+backslashes stripped.
+
+### 2026-12-02: an `Until(cond, "..." + x.Status())` message is stale
+The message string is built when `Until` is called, i.e. when the wait **starts**, not when it times out. #441's
+WolfNight test showed "no wolf watching yet" for hours of debugging while the wolves were watching the whole time; the
+real gate was elsewhere (no thrower within reach). Pass a `Func<string>` or read the status after the wait fails
+(`yield return Until(...)` then `Assert.Fail(x.Status())` in the timeout path) when the message must say what's true at the timeout.
+
+### 2026-12-02: media to keep lives in F:/GameDev-media/, never under AquariumCiv/Temp
+Sign-off media under `Temp/agent/signoff-p9` was lost around 16:54. Unity empties `<project>/Temp` whenever the Editor quits
+(`restart-editor.sh`, the 120-reload auto-restart in `run-tests.sh`/`shot.sh`, a crash), and several tools clear their own
+folders there: `SaveSandbox` (`playtest-save`, at the start of every PlayMode batch), `AnimLabLive.Load` (`animlab/save`),
+`animlab.sh` (`out/<clip>/frames`), `QuadReel`, `StoryEventShots`, `PolishNight1MediaShots`, `HeroWishProof`. This time the
+Editor had been up since 15:08 (no restart) and the 15:14-15:24 paving shots in `Temp/agent/paving` survived; no repo code
+deletes `signoff-p9`, and `Temp/agent` itself changed at 16:54:38, 20 s after a GlassPlayTests rerun and 40 s after
+`SaveSandbox` reset `playtest-save`: consistent with a shell `rm -rf`/`mkdir` of the folder by an agent. Either way Temp is
+scratch. Shots, sheets and recordings that the user or a sign-off page needs go to `F:/GameDev-media/<topic>/`: in a play
+test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` overrides) and pass a rooted name to
+`Shot(Media + "paving/x")` (`PavingShots861` does); copy AnimLab/AnimBench output there before you link it.
+
+### 2026-12-03: p9 sign-off live clips, AnimLab follows and cheats you press twice
+- `AnimLabLive` follows now also take `"fire"` (the camp's fire point), `"spear"` (dolls `SpearFishingView.Wading`) and `"go:<A>|<B>"`
+  (the middle of active objects whose name starts with a part: `go:Hunting wolf|Raven`). Requests: `Tools/animlab/clips/p9/*.json`
+  (made by a script; one `animlab.sh live` per request, restart every 3). A setup step can arm a per-frame probe: an
+  `EditorApplication.update` lambda from `script eval` that writes a file under `F:/GameDev-media/` (see p9-429-spear's).
+- **Many camp cheats place first and only play on the second press** ("ducks called: press again in a moment", "a thicket placed by
+  the camp: press again"): call the cheat once as a setup step, wait, then `CampCheats.Later(3f, ...)` it. Ducks need longer than
+  3 x 2 s. The duck pen, fish pond and weir uses need a village (`StageVillage`) with water (`EcoDebug.Table(0.3f)`). `SetSnare` must
+  finish before `CheckSnare`. The pen guard needs 'Wolves at the pen now' + 'Ask: pen' first. See the `[CampLife] later:` line in Editor.log.
+- `ShowMeDirector.BubblesOn = false` did not stop the big sun bubble over the church bench clip. Village clips at pitch 58 still lost the
+  square behind roofs: use `CampCheats.FrontYaw`/`AnimLabLive.YawOverride`.
+- `run-tests.sh` filter_type is empty (name), `assembly` or `category`. "test" matches nothing, and the summary then repeats the last run's result.
+
+### 2026-12-03: p9 reshoot: why live clips missed their scenes, and the new AnimLab live options
+[verified] Four causes, each fixed in the tool or the request (`Tools/animlab/clips/p9/make_reshoot.py` writes the requests):
+1. **The duck cheats had no pond.** `StageCamp` makes no water, so `Ducklings`/`EggRun` said "ducks called: press again" for ever
+   (`EcoPondCells` 0, ducks shown 0). Call `EcoDebug.Table(0.3f)` first (it skips a season: set the hour again after). `EggRun` then said
+   "no eggs: the flock is at its floor" with the 2 ducks the cheat places: set `sim.State.eco.ducks` to 8 first.
+2. **`go:` follows found nothing:** `Object.FindObjectsByType` skips `HideFlags.DontSave` objects, and the wolves' holders (Wolves, Pack
+   hunt, Wolf trail, Wolf night) are DontSave. The follow now walks `Resources.FindObjectsOfTypeAll<Transform>()` (scene objects only).
+3. **The wolves run on `Time.unscaledTime`, which `Time.captureDeltaTime` does not slow** (measured: capture 1/600 s, `Time.time` +0.86 s
+   while `unscaledTime` +5 s). WolfView, PackHuntView, WolfTrailView and WolfNightView therefore played sped up while frames rendered
+   slower than real time. Live option `"realtime": true` waits each frame until 1/fps of real time has passed (use fps 20).
+4. **The pen guard needs the 'Ask: pen' answer:** with a grown dog the circling leaves `DuckPenGuard` None. A request sets
+   `sim.State.eco.penGuard = 2` (Dogs, what the answer does) before `PenGuardNow`.
+New live options (`prep.py` passes them): `"waitFollow"` keeps warming (at most 30 s more) until the follow finds its thing; `"cutaway"` hides
+every renderer between the camera and the focus (roofs, walls, trees; not dolls, not things wider than 2.5 u); `"hide": "RitualBubbles|..."`
+hides objects by name prefix (the sun/note/heart symbol bubbles are `RitualBubbles`, which `BubblesOn = false` leaves on). A setup step may
+be `{"until": "<C# expression>", "match": "<regex>", "tries": N}`: `animlab.sh` polls it every 2 s instead of fixed "waiting" steps (the
+expression may press the cheat itself, e.g. `SetSnare()` until "a snare set at"). Windows Python prints CRLF: strip `
+` before `seq`.
+Start `animlab.sh live` with the Bash tool's `run_in_background`, never a trailing `&`: the `&` job outlived its call half-way, and when
+play mode was stopped under it, its next steps ran in edit mode (`Begin` made `AnimLabLiveCamera` in the scene: delete it).
+More learned on the takes: the game clock runs ~0.5 h per real second between setup steps (set the hour again right before the
+cheat, or a 10 h hunt starts at night); a new pond's Arrival watch holds a cheat's fisher at Watch@Arrival (wait for no Arrival activity);
+`go:Wolf ` also matched "Wolf things" (PeopleView's holder at the origin, which halved the focus): name the dolls (`go:Wolf 0|Wolf 1|...`);
+the pack hunt clip found its wolves only as the first clip of a session; `lead` waits 30 s for scenes that are not CampScenes (the pen guard).
+Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dry at the bank stand in the hand-driven recording, #441 knock
+(the wolves stand inside the den's trees), #443 no trailing wolf drawn.
+- `OpenBox` defaults to 1179x2556; pass w/h for 1080x1920. `Shot` at other sizes changes the Game view size, which IMGUI and UITK follow.
+
+### 2026-12-03: tester playthroughs from a fresh box (long loops by touch)
+- A tester loop that skips seasons (`EcoDebug.SkipSeasons(1)`) lands in the evening close (`EveningTalkView`), which **hides the HUD**:
+  the next Kit tap fails ("Kit opens the kit"). Tap the land once (e.g. 0.5 W, 0.12 H) to leave the close before any HUD tap.
+- The era moment's Watch tap opens "Wipe for a clear view?" when the glass is grimy: tap `moment-wipe-no` (Watch anyway) or wipe first.
+- The knock only lands where the tap ray hits a **glass pane**; a tap on a wolf seen through the open top is a ground ring, not a knock.
+  Aim knock taps below the front rim.
+- A per-frame probe MonoBehaviour (doll drawn position vs building rects, `SquareFurniture.Covers`, stall footprints, fire ring, frames
+  over 250 ms) added by the test is a cheap way to catch people inside things during a long watch. Farm rects include their fields: ignore them.
+
+### 2026-12-03: clipfix5 verify: live follows of wolves, and a knock test that passes when wolves vanish
+- `go:` follows match by name prefix: `"Pup "` also matched the camp dogs' pups ("Pup <name>") by the fire. Wolves are `Wolf <id>` / `Pup <id>`:
+  list the digits (`Wolf 0|...|Wolf 9`) instead.
+- `"cutaway"` hid the followed wolves themselves (it spares only `PegDollView`; a QuadDoll has no component). `AnimLabLive.CutAway` now spares
+  anything under an object the `go:` follow names. [verified: compiles; the knock clip still missed for another reason]
+- p9-441-knock: the game side works (a per-frame `EditorApplication.update` probe writing `WolfView.LocalPositions` + `Status()` to
+  `F:/GameDev-media/signoff-p9/441/knock-probe.txt` showed both wolves step out ~0.7 u, look, bolt, gone ~5.5 s later), but the recording
+  camera swings from the den to the fire at the knock. Unsolved: debug the `go:` focus at that moment next.
+- `WolfNightPlayTests.TheKnock_*` would pass even if knocked wolves vanished at once (it only waits for `Shown <= far`); it now waits for
+  `WolfView.KnockStepMax` (the step out of the trees) before the alert shot.
+
+### 2026-12-03: polish-p9 resume: a restart mid-batch, plaza walk tests, choice shots, the knock camera
+- **A machine restart killed the Editor mid-batch.** `run-tests.sh` reported the stall, but `AquariumCiv/Temp/agent/test-runs/summary.txt`
+  went with it (Unity wipes `Temp/` on the next open). Copy a summary you still need out of `Temp/` before restarting; after a restart,
+  reopen the Editor, re-take the health gate and rerun only the classes whose results were lost.
+- The sim walk grid marks a cell blocked when its **centre** is on a stall. On a yawed plaza the counters' cell-centre mask sealed the lanes
+  and the front (seed 7: one plaza cell crossed). `Settlement.OnAStall` now tests with `-TownStalls.WalkInset` (0.02): five route cells.
+- `PeopleView` keep-off (`footKeep`) for **walking** dolls made walkers brake around each other (9 brakes per walker-minute in
+  `CrowdsEaseAroundEachOtherInTheTown`). Walkers stay on the path net; keep-off is for standers only.
+- Small plazas (under ~0.65 wide): the old `0.6 * hw` test called side counters "back" ones and a side counter stood past the plaza's front,
+  on the green. `TownStalls.IsSide(w, x)` is the one test now (sim, view facing, tests), and the side row's z is clamped inside the plaza.
+- Two market scenes could pick the same counter front (StallBuy + StallBrowse on one spot: "no two dolls on the same spot" in `ADay`).
+  `CampLife.StallFree` checks `ThingBusy` and the browsing list.
+- Seed 4242 has no plaza ("no room beside the market hall"): plaza shots use seed 7 and `PlazaNow` after `StageVillage(town)`.
+- **Choice shots: `Config.dilemmas` is off in the Editor**, so `DebugRaiseLifeChoice` returns null. Set
+  `GameClock.Instance.config.dilemmas = true` in the shot, then poll with `Until`.
+- **#441 knock camera, solved:** the `go:` follow lost its wolves as they slipped behind the den trunk, and `AnimLabLive.Focus` then eased
+  to (0,0), the camp, which looked like "the camera swings to the fire". A lost follow now holds its last spot. `go:` also logs
+  `[AnimLab] go: follow frame N: count: names` whenever the matches change: grep Editor.log for it when a follow drifts.
+- **2026-12-02 · Blender headless `--factory-startup` keeps the default cube** (and camera/light): a scene script must delete
+  `bpy.data.objects` first or the cube fills the render. **ffmpeg `drawtext` segfaults here without a font** (no fontconfig
+  file): pass `fontfile='C\:/Windows/Fonts/arial.ttf'`. Owner renders of code-built pieces: port the few `Pieces` functions
+  to Python boxes (F:/GameDev-media/889-winter/winter.py: Box/Prism/Tri in Unity space, mapped (x, y, z) -> (x, z, y)). [verified]
+
+### 2026-12-03: a live AnimLab clip with no subject (#443 trail, #441 eyes) came from a shared box
+[verified] The p9-443-trail re-shoot showed 20 s of village and no wolf; p9-441-eyes showed only the fire by a house. The game was
+fine (the request alone, on a fresh box, drew and followed the wolf from frame 0). Cause: `animlab.sh live` ran all queued requests in
+**one box**, and the p9-431 pen/pond requests before them had grown it into a village (`StageVillage`). In a village the trailing wolf
+never comes out (no lawful wait spot: homes' ring, villagers; #891), so `"waitFollow"` gave up after 30 s and recorded anyway.
+Fixes: (1) `animlab.sh live` loads a **fresh box (the request's own seed) for every request** after the first (`AnimLabLive.Load`,
+same play session). (2) A `waitFollow` that never finds its thing now ends the clip as `ERROR: the follow ... never found its thing`
+(logged `[AnimLab] follow NOT found`), so no subject-less clip is posted as done. (3) New follow `"eyes"`: the wolves watching at the
+firelight's edge (`WolfView.WatchersNow`, aimed 0.9 of the way from the fire to them: at 0.5 the close camera held only empty ground);
+found once a wolf watches. The eyes request uses it (realtime, 20 fps) and presses "Eyes now", waits for `watchers [1-9]`, and only
+then pauses the clock: paused first (HandDriven, timeScale 0), no wolf ever came to watch.
+(4) "Trail the hunters now" said "...; a wolf trails them" even when no hunt started ("no deer to stalk"): it now says "no hunt, so no
+wolf trails". Press it again a second later: right after placing, the deer may all be at the water. `WolfTrailPlayTests` (category
+WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) was tested.
+
+### 2026-12-03 · AnimLab live clip of a grown town's move-out (#861 step 2b)
+- **A live request that grows a town needs `"ecology": 0`.** With the living land (ecology 1) `SimLayoutSource.DebugSkipYears`
+  grew seed 7 to year 180 and it stayed a camp of 5 (the box's chunks say `why: eco`). The town shots (`PavingShots861`) build with
+  `livingLand: false` too. Grow in an `{"until": ...}` step: a ternary that returns "ready" or else skips a year and says "growing".
+- **The move-out cheat needs room on the square.** Grown past the church square with the rule on, the natural moves had already
+  filled the square ("nobody moved: no room for a full-size house on the squares away from the old door"), and the follow then
+  tracked an old household. Use TownhouseTests' recipe: `Settlement.TownhousesEnabled = false` while growing until
+  `ChurchSquare() != null` (seed 7: year 52), then on, then `StoryDirectorView.MoveOutNow()` through `CampCheats.Later`.
+  Request: `Tools/animlab/clips/p9/p9-861-move-out.json`.
+- **New follow `"moveout"`** (`AnimLabLive.MoveKeys`): the household of the newest move (`LifePlanner.MoveOutCast`), found once per
+  clip, logged `[AnimLab] moveout follow: N movers`. Works with `waitFollow`.
+- In Git Bash `pgrep -f "animlab.sh live"` does not see the running script: an `until ! pgrep ...` wait ends at once. Wait for the
+  background run's own notification instead.
+- **Sim tests that pin a 130-year town per seed differ between SimTests (CoreCLR) and the Editor (Mono)**: float results differ, so the
+  grown towns differ (seed 17: offline the church square is fronted 5 times, in the Editor 0, with the baseline also 1 vs 0).
+  `SquareFrontageTests.AGrownTownLinesTheChurchSquareAndThePlaza` passes offline and fails in the Editor. It now prints every seed's
+  counts in its messages and allows one seed with no gain (`NoGainSeeds`); in the Editor 2 seeds (11, 17) leave the church square
+  unfronted against `ChurchMisses = 1`. Still open: judge such rules across seeds per runtime, not by offline numbers alone.
+- **2026-12-03 · Fixed: assert what a rule guarantees on both runtimes, not per-seed counts.** [verified] `AGrownTownLinesTheChurchSquareAndThePlaza` now checks (a) no seed has fewer fronts on any square than today, (b) the five seeds together gain at least `MinGain` (5) fronts, (c) at least `ChurchFrontedSeeds` (3) seeds front the church square. Offline (CoreCLR) 11 -> 23 fronts, church fronted on 4 seeds; Editor (Mono) 10 -> 18, on 3. Any Sim test that grows a box for decades and pins a per-seed number will differ the same way: write the bound from both runtimes' runs.
+- **2026-12-03 · AnimLab live: cut roofs and tree crowns with the near clip plane (`nearCut`), not the cutaway.** [verified] The cutaway hides whole renderers, and the box draws its houses and trees in shared chunk meshes, so the move-out clip's close camera stayed behind roofs. A request's `"nearCut": k` puts the near plane k spans in front of the focus (0.5 on the move-out: roofs and crowns in front of the movers are clipped, the ground round them stays). `"closePitch"` gives the close camera its own pitch (30 there: it looks under the crowns), and the `moveout` follow's close camera follows the first mover (the middle of four spread-out movers is empty ground) with its yaw from the church square toward the new house. Look first at fps 4 (a 161-frame render, ~5 min) before the 24 fps clip.

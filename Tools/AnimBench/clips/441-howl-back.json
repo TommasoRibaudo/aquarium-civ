@@ -1,0 +1,27 @@
+{
+  "name": "441-howl-back",
+  "notes": "#441 B21.a, the kid (1 evening in 3): the pack's howl starts at 0; everyone at the fire turns to the wood (the grown-up: ListenSit). At 1.2 s a kid stands (0.4 s), cups the hands to the mouth (both arms x 130, 0.3 s) and howls back (head up: the peg tips back 14 and stretches, 2 s); at 3.9 s the grown-up beside it reaches up and pulls it down by the arm (0.5 s); the kid sits; at 5.4 s the wolves answer (a short sit-howl, WolfView: not drawn here) and the kid grins (two bounces, a lean back, 1.6 s). Every number [est].",
+  "duration": 8.0,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.08, 0.2], "span": 0.6 },
+  "sheet": { "from": 1.0, "to": 7.4, "frames": 24, "columns": 6 },
+  "expect": { "neighbourRadius": 0.6, "reactSeconds": 0.2 },
+  "objects": [
+    { "id": "fire", "kind": "fire", "pos": [0, 0] },
+    { "id": "wood", "kind": "tree", "pos": [0.9, 0.8] }
+  ],
+  "dolls": [
+    { "id": "kid", "kid": true, "seed": 4421, "pos": [0.16, 0.24], "face": "fire",
+      "timeline": [
+        { "t": 0, "dur": 1.2, "style": "Sit", "pose": "ListenSit", "label": "listen" },
+        { "t": 1.2, "dur": 6.8, "style": "Sit", "pose": "KidHowlBackL", "label": "howl back", "endBeat": true }
+      ] },
+    { "id": "grown", "seed": 4422, "pos": [-0.02, 0.29], "face": "fire",
+      "timeline": [
+        { "t": 0, "dur": 3.9, "style": "Sit", "pose": "ListenSit", "label": "listen" },
+        { "t": 3.9, "dur": 1.0, "style": "Sit", "pose": "PullDownR", "label": "pull down" },
+        { "t": 4.9, "style": "Sit" }
+      ] }
+  ]
+}

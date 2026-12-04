@@ -207,6 +207,7 @@ namespace AquariumCiv.View.Tests
                 int jumps = 0, nightJumps = 0, onLot = 0, stacked = 0, frames = 0, busySamples = 0, busyAdults = 0, adultSamples = 0, wet = 0;
                 var styles = new HashSet<string>();
                 var jumpLog = new List<string>();
+                var wetLog = new List<string>();
                 var lotLog = new List<string>();
                 var stackLog = new List<string>();
                 while (people.Now.hour < 22.5f && frames < 4000)
@@ -232,7 +233,12 @@ namespace AquariumCiv.View.Tests
                     {
                         styles.Add(DollMotion.StyleOf(a.kind).ToString());
                         if (!people.TryGetDollPosition(a.who, out var pos)) continue;
-                        if (a.kind != ActivityKind.Swim && a.kind != ActivityKind.Splash && land.IsWater(pos.x, pos.y)) wet++;
+                        bool spearing = a.kind == ActivityKind.Fish && a.prop == AquariumCiv.Life.Prop.Spear; // #429 (B16.b): knee-deep in the shallows on purpose
+                        if (a.kind != ActivityKind.Swim && a.kind != ActivityKind.Splash && !spearing && land.IsWater(pos.x, pos.y))
+                        {
+                            wet++;
+                            if (wetLog.Count < 10) wetLog.Add($"{people.Now} ({pos.x:0.00},{pos.y:0.00}) {people.Describe(a)} [{a.source}] {people.DebugSpotOf(a.who)}");
+                        }
                         int cell = Sim.Settle.SiteMap.CellAt(pos.x, pos.y);
                         if (!a.moving && !people.IsWalking(a.who) && a.place.kind != PlaceKind.Field && a.place.kind != PlaceKind.Pasture && a.kind != ActivityKind.Sleep &&
                             people.Planner.StageOf(a.who) != LifeStage.Baby && cell >= 0 && settle.WalkCost(cell) == 0
@@ -271,7 +277,7 @@ namespace AquariumCiv.View.Tests
                 }
                 Assert.Less(frames, 4000, "the clock ran through the day");
                 Assert.AreEqual(0, jumps, "no doll teleports (> 0.25 u in a 100 ms frame):\n" + string.Join("\n", jumpLog));
-                Assert.AreEqual(0, wet, "nobody stands in the pond unless swimming");
+                Assert.AreEqual(0, wet, "nobody stands in the pond unless swimming or spearing:\n" + string.Join("\n", wetLog));
                 Assert.AreEqual(0, stacked, "no two dolls stand on the same spot:\n" + string.Join("\n", stackLog));
                 Assert.AreEqual(0, onLot, "nobody stands inside a building's lot (a ring round the market runs round the houses):\n" + string.Join("\n", lotLog));
                 TestContext.WriteLine($"styles seen: {string.Join(", ", styles)}; busy {busyAdults}/{adultSamples}; night rushes {nightJumps}; {people.Status()}");

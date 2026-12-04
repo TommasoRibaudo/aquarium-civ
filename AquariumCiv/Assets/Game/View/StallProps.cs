@@ -26,6 +26,10 @@ namespace AquariumCiv.View
 
         /// <summary>How many stalls stand, how many carry anything, and the fullest one's level (tests).</summary>
         public int StallCount => stalls.Count;
+        /// <summary>#862: is stall i's counter bare now (CampLife.StallBare: before the stallholder sets out, after the packing up)?</summary>
+        public static System.Func<int, bool> Bare;
+        /// <summary>#862: the "Stalls" stock cheat shows the stock whatever the hour (its counters are never bare after it).</summary>
+        public static bool ShowStock;
         public int Stocked { get; private set; }
         public int FullestLevel { get; private set; }
         /// <summary>The level of each stall, in order (tests, the debug panel).</summary>
@@ -80,7 +84,7 @@ namespace AquariumCiv.View
                 var (f, r) = shown[i];
                 bool on = i < stalls.Count;
                 var stock = on ? TownStalls.StockFor(sim, i, stalls.Count) : default;
-                on = on && !stock.Empty;
+                on = on && !stock.Empty && !(Bare != null && !ShowStock && Bare(i)); // #862: bare before the setting out and after the packing up
                 if (i < stalls.Count) Levels.Add(stock.Level);
                 if (f.gameObject.activeSelf != on) f.gameObject.SetActive(on);
                 if (!on) continue;
@@ -143,6 +147,7 @@ namespace AquariumCiv.View
             TownStalls.DebugStock(how, sim.State.population, out float food, out float wood);
             sim.State.food = food;
             sim.State.wood = wood;
+            ShowStock = true; // #862
             v.Refresh(sim);
             return $"stalls {how}: {string.Join(" ", v.Levels)}";
         }

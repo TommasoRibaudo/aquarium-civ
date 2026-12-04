@@ -12,7 +12,7 @@ namespace AquariumCiv.Tests
     /// proof that none of it touches the economy.</summary>
     public class CardsTests
     {
-        static readonly string[] KnowTooMuch = { "mirror for signalling the Keeper", "from the glass's shadow", "the Keeper has a cat", "city beyond the glass" };
+        static readonly string[] KnowTooMuch = { "mirror for signalling the Keeper", "from the glass's shadow", "the Keeper has a cat", "dreamt of the Keeper's room" };
         static readonly string[] StandIns = { "a stick that throws a shadow", "a better basket", "the Bright One sneezed", "knocked back" };
 
         static void Watched(SimCore sim, int years, System.Action<SimCore> yearly = null)

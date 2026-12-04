@@ -1,0 +1,29 @@
+{
+  "name": "862-browse",
+  "notes": "#862 B84.b browsing: a shopper with the empty basket walks the stalls slowly (walk x 0.7), stops 0.12 u in front of a counter, leans in, picks one item up and holds it up to look (arm x 120, 1 s, the head tilted), puts it back and moves on to the next stall. The stallholder leans toward them and spreads a hand over the goods. Counters at the origin and at x 0.32 (grey dots). Every number [est] until the owner signs off the clip.",
+  "duration": 10, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.16, 0.0], "span": 1.1, "yaw": 28, "pitch": 30 },
+  "sheet": { "from": 0.2, "to": 9.8, "frames": 24, "columns": 6 },
+  "knownGaps": ["react"],
+  "objects": [ { "id": "stallA", "kind": "stall", "pos": [0, 0], "radius": 0.06 }, { "id": "stallB", "kind": "stall", "pos": [0.32, 0], "radius": 0.06 } ],
+  "dolls": [
+    { "id": "shopper", "seed": 8622, "prop": "Basket", "slot": "Arms",
+      "timeline": [
+        { "t": 0, "dur": 2.6, "from": [-0.35, -0.3], "to": [0, -0.12], "style": "Stand", "face": [0, 0] },
+        { "t": 2.6, "dur": 0.4, "pos": [0, -0.12], "face": [0, 0], "style": "Stand", "pose": "LeanIn" },
+        { "t": 3.0, "dur": 1.2, "pos": [0, -0.12], "face": [0, 0], "style": "Stand", "pose": "LookAtItem", "label": "look at it" },
+        { "t": 4.2, "dur": 0.5, "pos": [0, -0.12], "face": [0, 0], "style": "Stand", "pose": "PutBack", "target": "stallA", "label": "put back" },
+        { "t": 4.7, "dur": 2.3, "from": [0, -0.12], "to": [0.32, -0.12], "style": "Stand", "face": [0.32, 0] },
+        { "t": 7.0, "dur": 0.4, "pos": [0.32, -0.12], "face": [0.32, 0], "style": "Stand", "pose": "LeanIn" },
+        { "t": 7.4, "dur": 1.2, "pos": [0.32, -0.12], "face": [0.32, 0], "style": "Stand", "pose": "LookAtItem" },
+        { "t": 8.6, "dur": 0.5, "pos": [0.32, -0.12], "face": [0.32, 0], "style": "Stand", "pose": "PutBack", "target": "stallB" },
+        { "t": 9.1, "pos": [0.32, -0.12], "face": [0.32, 0], "style": "Stand", "endBeat": true }
+      ] },
+    { "id": "holder", "seed": 8623, "pos": [0, 0.09], "face": [0, -0.12],
+      "timeline": [
+        { "t": 0, "dur": 2.6, "style": "Stand", "pose": "HandsOnCounter" },
+        { "t": 2.6, "dur": 1.0, "style": "Stand", "pose": "SpreadHand", "label": "spreads a hand" },
+        { "t": 3.6, "style": "Stand", "pose": "HandsOnCounter" }
+      ] }
+  ]
+}

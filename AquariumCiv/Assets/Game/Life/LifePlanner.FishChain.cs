@@ -17,7 +17,7 @@ namespace AquariumCiv.Life
     public sealed partial class LifePlanner
     {
         /// <summary>The hang beat at the rack (real seconds, as the tip's), and the take-down's (view hours).</summary>
-        public const float HangBlockSeconds = 3.2f, TakeDownHours = 0.3f;
+        public const float HangBlockSeconds = FishRackSpot.HangSeconds + FishRackSpot.FanSeconds, TakeDownHours = 0.3f; // #429: the hanging, then the fanning of the smoke
 
         /// <summary>The camp's fish chain runs on a living land's camp: the rack stands by the fire there (no ecology, no rack: the old fish stick to the stash).</summary>
         bool FishRackOn => era == Era.Camp && sim != null && sim.EcologyOn;
@@ -26,8 +26,42 @@ namespace AquariumCiv.Life
         Prop FishCarry => FishRackOn ? Prop.FishBasket : Prop.FishStick;
         Place FishDest => FishRackOn ? FishRackPlace : stash;
 
-        /// <summary>The camp fisher's work: the pond, the rod, the catch carried to the fish rack (the stash where there is no rack).</summary>
-        Work FishWork() => W(Pond, ActivityKind.Fish, Prop.Rod, FishCarry, FishDest, 0.25f);
+        /// <summary>The camp fisher's work: the pond, the rod, the catch carried to the fish rack (the stash where there is no rack). #429 (B16.b):
+        /// on a living land's camp some of the blocks are spearing in the shallows instead (<see cref="SpearShare"/>), never on a frozen pond.</summary>
+        Work FishWork()
+        {
+            var w = W(Pond, ActivityKind.Fish, Prop.Rod, FishCarry, FishDest, 0.25f);
+            return SpearsToday ? Alt(w, Pond, ActivityKind.Fish, Prop.Spear, SpearShare) : w;
+        }
+
+        /// <summary>#429: the share of a camp fisher's blocks spent spearing knee-deep rather than at the line [est].</summary>
+        public const float SpearShare = 0.35f;
+
+        /// <summary>#429: the camp spears fish on the day being planned: the camp's rack chain (a living land's camp; a town has no racks, #878),
+        /// not in winter nor on ice (the fish stock and the water are FishingOn's, as every fishing).</summary>
+        bool SpearsToday => FishRackOn && dayInfo.day != long.MinValue && dayInfo.season != Season.Winter && !AquariumCiv.Sim.Eco.PondIce.Frozen(sim, dayInfo.day)
+            && SpearShoreOn(dayInfo.day);
+
+        long spearShoreDay = long.MinValue; bool spearShoreOk;
+
+        /// <summary>polish-p9 Pass 4 (#429): there is water fit to spear in that day: shallows really under the water on the main pond, 0.6 u
+        /// from the camp's fire (<see cref="AquariumCiv.Sim.Eco.PondShore.SpearShore"/>, the stand the view wades from). None: no spearing.</summary>
+        bool SpearShoreOn(long day)
+        {
+            if (day != spearShoreDay) { spearShoreDay = day; spearShoreOk = SpearSpot(0, out _, out _, out _, out _); }
+            return spearShoreOk;
+        }
+
+        /// <summary>polish-p9 Pass 4 (#429): a spearer's bank stand (slot <paramref name="slot"/>) and the water point it faces: on the main pond,
+        /// the shallows under it really wet, away from the camp's fire. False: no water fit to spear in.</summary>
+        public bool SpearSpot(int slot, out float x, out float z, out float faceX, out float faceZ)
+        {
+            x = z = faceX = faceZ = 0f;
+            if (sim == null || !FirePoint(out float fx, out float fz)) return false;
+            float ax = fx, az = fz;
+            if (positions.TryGetPosition(Pond, out float px, out float pz)) { ax = px; az = pz; }
+            return AquariumCiv.Sim.Eco.PondShore.SpearShore(sim, ax, az, slot, fx, fz, out x, out z, out faceX, out faceZ);
+        }
 
         // ---------------------------------------------------------------- the day's rack-keeper
 

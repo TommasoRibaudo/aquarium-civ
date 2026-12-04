@@ -106,7 +106,7 @@ docs can be edited in parallel). Keys are chronicle kinds, dilemma ids and callb
 | The woodpile | `camp_winter` opt 1 (woodpile roof), `winter_wood_*` callbacks, the travellers' log pile |
 | Berry bushes, baskets | `camp_winter` opt 0, `winter_baskets_*` callbacks, the berrying walk (#721) |
 | The first dog and its line | `lost_pup`, dog lines (first dog, litter, grey muzzle, guard), `role_appointed` captain (with a dog) |
-| Wolves, the meat rack | `wolf_thief`, `wolf_kill`, white wolf moment |
+| Wolves, the meat rack | ~~`wolf_thief`~~ (cut 2026-12-03, owner: #442's meat thief and its choice are gone), `wolf_kill`, white wolf moment |
 | Deer, the white stag, the chief's antlers | `white_stag` (antlers over the chief's tent), restraint rulings |
 | The travellers' camp | `camp_travellers` opt 1, `travellers_notch` (now the coal line), `travellers_wave`, first-load line |
 | The far-shore family, their boat | `village_hill_family`, `hill_*` callbacks, the lookout tower |

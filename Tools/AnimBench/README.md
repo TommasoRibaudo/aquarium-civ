@@ -86,6 +86,7 @@ doll-level fields as defaults and can override any of them.
 and `state` (free numbers). These kinds are drawn: `rabbit`, `bush`, `tree`, `fire`, `water`/`pond`/`puddle`, `spear`,
 `ball`, `berry`, `fish`, `basket`, `tent`, `stash`. Any other kind is drawn as a grey dot.
 
+- Any object takes `"showAt": t` and `"hideAt": t` (#432): drawn only from `showAt` until `hideAt` (the weir's trap at rest, then lifted).
 - `rabbit` runs the real `Sim.Eco.RabbitHerd.Scare` against every visible doll. Its schedule is a fixed grazing spot,
   all green. `"hunted": {"by": "hunter", "until": t}` is RabbitView's rule: it ignores everyone until the hunt's resolve
   time, and only sits up with the hunter within 0.8 u. `"scared": false` makes a prop rabbit.
@@ -123,6 +124,12 @@ y at 0, the surface), `"tree"` (the trunk), `"base"` and `"covers"` (hide and se
 each splash's aimed droplets: every splash is an arc event (`arcs`: they leave the hands and land on the partner). A splash or a
 jump in is a hit on the water (it answers "ripple"), a slap on the trunk a hit on the tree ("sway"); wading sinks the doll. The
 snowball is the `"ball"` object. The games' puffs and shakes are logged in the simulator (`PlayFxLog`).
+
+**The ducks (#428).** A clip-level `"duckScene"` block builds the dolls and the ducks from the game's B15 timelines (`View/Beats/DuckBeats.cs`,
+`src/DuckClip.cs`): `{"use": "EggRun" | "FeatherPick" | "DucklingLine", "bank", "toWater", ...}` (EggRun: `gatherer`, `kids`, `duckStart`;
+FeatherPick: `fletcher`; DucklingLine: `start`, `count`, `kid`, `laugher`). The CampScene's parts become segments cut at every part's start, the
+way PeopleView walks a doll to a part's spot. It adds the objects `mother` (kind `duck`) and `duckling1..n` (kind `duckling`), posed by the
+plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aimed at the mother.
 
 ## The principles (research 17 §4, without pixels)
 

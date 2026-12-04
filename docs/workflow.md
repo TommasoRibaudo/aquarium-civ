@@ -107,8 +107,10 @@ Run it by hand with `python -I Tools/test-baseline.py --hours 2` (background), o
 **Rules that go with the tiers**
 - A failure is **NEW** (yours) or **KNOWN** (on dev already, has an issue): §5.7.
 - **Rerun only what failed:** `bash Tools/run-tests.sh "rerun|<tag>"`. Never rerun a whole batch for a one-line fix.
-- **Two runs that disagree = a flaky test** = a bug in the test: stop rerunning, fix it by the PlayMode test rules
-  (tooling.md "How to write a PlayMode test") or file it. At most two runs of a class per ticket.
+- **Two runs that disagree, or a test failing on dev = a flaky test** = a bad test: stop rerunning, mark it
+  `[Explicit("flaky: ... (#888)")]` and add it to the single quarantine issue #888 (rewritten by the PlayMode test rules,
+  tooling.md "How to write a PlayMode test", or deleted, in one sitting). No per-test issues (owner, 2026-12-02).
+  At most two runs of a class per ticket.
 - **Waiting is mechanical:** long things run in the background (the no-poll hook refuses foreground waits);
   `run-tests.sh`'s stall guard wakes you if the Editor hangs, and its restart guard restarts the Editor at 120 reloads.
 - **Shots are not tests:** they never ride in a test batch; `shot.sh` refuses a whole shot class unless `ALL=1`.

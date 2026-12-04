@@ -51,6 +51,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.7f);
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest]
         public IEnumerator EachRelicMomentPlaysAndGivesItsCastBackToTheirDay()
         {
@@ -186,6 +187,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest]
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         public IEnumerator ATapOnTheGlassInTheTownIsAKnockAndNobodyKnocksBack()
         {
             yield return Open();

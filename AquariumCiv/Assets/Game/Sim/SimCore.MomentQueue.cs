@@ -268,6 +268,13 @@ namespace AquariumCiv.Sim
             var p = MomentPacing;
             waiting = waiting.Where(m => m.retryAt <= p.watchedMinutes + 1e-9).ToList(); // t2-polish: one that couldn't be staged waits a little
             if (waiting.Count == 0) return "waiting for its people";
+            if (DebugOnlyKind is MomentKind only)
+            {   // a cheat for one kind ("White wolf now"): that one plays, no other waiting moment is released with it (sign-off shots 2026-12-02)
+                var mine = waiting.FirstOrDefault(m => m.kind == only);
+                if (mine == null) return $"no {only} moment waiting";
+                picks = new List<HeldMoment> { mine };
+                return null;
+            }
             var size = MomentSize;
             if (p.welcomeDue) { picks = new List<HeldMoment> { waiting[0] }; return null; } // the welcome: the top one, on the open
             if (p.visitPlayed >= MomentRules.VisitCap(size)) return "this visit has had its moments";
@@ -465,6 +472,9 @@ namespace AquariumCiv.Sim
             CardMoment(m, MomentCardReason.Cheat);
             return true;
         }
+
+        /// <summary>Debug: while set, only a waiting moment of this kind is released (a cheat that stages one kind sets it around its check).</summary>
+        public MomentKind? DebugOnlyKind;
 
         /// <summary>Debug: the next moment may play now: the budget is full, the rest and the visit's cap are lifted, and the kind
         /// rule forgets the last one. The view starts it on its next check.</summary>

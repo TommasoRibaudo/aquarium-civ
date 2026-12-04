@@ -203,6 +203,7 @@ namespace AnimBench
                 Series(w, "step", i => F[i].Step);
                 SeriesS(w, "hunt", i => F[i].Hunt.ToString());
                 SeriesS(w, "prop", i => F[i].Prop.ToString());
+                Series(w, "spearUp", i => F[i].SpearUp ?? -999f); // #429 polish-p9 Pass 2: AnimLab aims the real spear with it (PegDollView.AimSpear); -999 none
                 SeriesV(w, "handR", i => F[i].HandR);
                 SeriesV(w, "handL", i => F[i].HandL);
                 SeriesV(w, "tip", i => F[i].Tip);

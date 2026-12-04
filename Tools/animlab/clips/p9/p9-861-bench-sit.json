@@ -1,0 +1,35 @@
+{
+ "name": "p9-861-bench-sit",
+ "notes": "#861: old ones sit on the church square bench, as after the service. The camera turns 60 deg off the church front: from the front a roof covers this bench (the cutaway does not hide it).",
+ "animlab": {
+  "issue": 861
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(13.0f, true, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   {
+    "until": "AquariumCiv.View.CampCheats.ChurchSquareNow()",
+    "match": "church square (stands|placed)",
+    "tries": 10
+   },
+   "var y = AquariumCiv.View.CampCheats.FrontYaw(AquariumCiv.View.PieceKind.Church); AquariumCiv.EditorTools.AnimLabLive.YawOverride = y + -60.0f; return \"yaw \" + y;",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(13.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.ChurchBenchSitNow());"
+  ],
+  "warm": 0.5,
+  "seconds": 12,
+  "fps": 30,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 34,
+  "follow": "camp",
+  "span": 1.5,
+  "closeSpan": 0.6,
+  "lead": 1.0,
+  "cutaway": true,
+  "hide": "RitualBubbles"
+ }
+}

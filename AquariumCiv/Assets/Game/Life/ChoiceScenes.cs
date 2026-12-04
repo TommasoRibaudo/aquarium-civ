@@ -259,6 +259,8 @@ namespace AquariumCiv.Life
         public readonly List<(PersonRef who, float x, float z)> people = new List<(PersonRef, float, float)>();
         /// <summary>The strangers' spots (<see cref="ChoiceStand.Travellers"/>): drawn by the view, not people of the box yet.</summary>
         public readonly List<(float x, float z)> travellers = new List<(float, float)>();
+        /// <summary>What each of <see cref="people"/> holds while they wait (the wolves' choices: thorns, a bow, the pole); empty: nothing.</summary>
+        public readonly List<AquariumCiv.Life.Prop> props = new List<AquariumCiv.Life.Prop>();
         public ChoiceProp Prop => rule.prop;
     }
 

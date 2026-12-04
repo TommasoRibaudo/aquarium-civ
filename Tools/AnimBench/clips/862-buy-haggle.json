@@ -1,0 +1,33 @@
+{
+  "name": "862-buy-haggle",
+  "notes": "#862 B84.c a buy, haggled (1 in 4): two head jabs each, the shopper's hand up flat, the stallholder's arms out; then the point (0.6 s), the hand-over across the counter (1 s), the coin on the counter and swept in (1 s), into the basket (0.5 s), a nod each (0.6 s), and the shopper turns away with the full basket. Counter: the grey dot at the origin. Every number [est] until the owner signs off the clip.",
+  "duration": 8.5, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0, 0], "span": 0.8, "yaw": 28, "pitch": 30 },
+  "sheet": { "from": 0.2, "to": 8.3, "frames": 24, "columns": 6 },
+  "knownGaps": ["react"],
+  "objects": [ { "id": "counter", "kind": "stall", "pos": [0, 0], "radius": 0.06 } ],
+  "dolls": [
+    { "id": "shopper", "seed": 8624, "pos": [0, -0.12], "face": [0, 0.09], "prop": "Basket", "slot": "Arms",
+      "timeline": [
+        { "t": 0, "dur": 2.0, "style": "Stand", "pose": "HaggleShopper", "label": "haggle" },
+        { "t": 2.0, "dur": 0.6, "style": "Stand", "pose": "PointAt", "label": "point" },
+        { "t": 2.6, "dur": 1.0, "style": "Stand", "pose": "HandAcross", "label": "take it" },
+        { "t": 3.6, "dur": 1.0, "style": "Stand", "pose": "Pay", "target": "counter", "label": "the coin" },
+        { "t": 4.6, "dur": 0.5, "style": "Stand", "pose": "IntoBasket", "label": "into the basket" },
+        { "t": 5.1, "dur": 0.6, "style": "Stand", "pose": "NodOnce", "prop": "FoodBasket", "label": "a nod" },
+        { "t": 5.7, "dur": 1.6, "from": [0, -0.12], "to": [-0.05, -0.45], "style": "Stand", "prop": "FoodBasket", "face": [-0.05, -0.6] },
+        { "t": 7.3, "pos": [-0.05, -0.45], "style": "Stand", "prop": "FoodBasket", "endBeat": true }
+      ] },
+    { "id": "holder", "seed": 8625, "pos": [0, 0.09], "face": [0, -0.12],
+      "timeline": [
+        { "t": 0, "dur": 2.0, "style": "Stand", "pose": "HaggleHolder" },
+        { "t": 2.0, "dur": 0.6, "style": "Stand", "pose": "HandsOnCounter" },
+        { "t": 2.6, "dur": 1.0, "style": "Stand", "pose": "HandAcross", "label": "hands it over" },
+        { "t": 3.6, "dur": 0.55, "style": "Stand", "pose": "HandsOnCounter" },
+        { "t": 4.15, "dur": 0.45, "style": "Stand", "pose": "SweepCoin", "label": "sweeps the coin" },
+        { "t": 4.6, "dur": 0.5, "style": "Stand", "pose": "HandsOnCounter" },
+        { "t": 5.1, "dur": 0.6, "style": "Stand", "pose": "NodOnce" },
+        { "t": 5.7, "style": "Stand", "pose": "HandsOnCounter", "endBeat": true }
+      ] }
+  ]
+}

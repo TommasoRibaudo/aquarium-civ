@@ -58,8 +58,10 @@ Every time something runs in Unity (open, recompile, eval, tests, builds, import
 - **Failures are marked NEW or KNOWN** against the nightly dev baseline (`F:/GameDev-baseline/`). NEW = yours: fix it.
   KNOWN = already fails on dev and has its own "Fails on dev: <Class>" issue: don't hunt it inside your ticket, and
   don't rerun the base commit to prove it. Rerun only what failed: `bash Tools/run-tests.sh "rerun|<tag>"`.
-- **A flaky test is a bug in the test.** Two runs that disagree → stop rerunning; fix it under the PlayMode test rules
-  (docs/tooling.md), or file it, in its own ticket. Never rerun a class more than twice in one ticket.
+- **A flaky test is a bad test: quarantine it, don't hunt it** (owner, 2026-12-02). Two runs that disagree, or a test
+  that also fails on dev → mark it `[Explicit("flaky: ... (#888)")]` and add it to the one quarantine issue (#888,
+  rewrite or delete later in one sitting). No issue per test, no Editor hours on it. Never rerun a class more than twice
+  in one ticket. Routine `run-tests.sh` batches are normal work: just run them.
 - **Shots and recordings never run as a batch:** `bash Tools/shot.sh Class.Method` reruns only the shot you changed.
 - **New PlayMode tests follow the rules** in docs/tooling.md: build state with the cached boxes and cheats (no long
   time skips), wait for conditions (`Until` throws), no fixed wait over 1 s, reset what you touch. A logic-only check

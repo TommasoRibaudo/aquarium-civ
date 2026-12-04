@@ -52,6 +52,16 @@ namespace AquariumCiv.View.PlayTests
             return "nobody found there";
         }
 
+        /// <summary>#429 (B16.b): is the fisher at <paramref name="at"/> in the shallows by design? A spearer wades knee-deep, and a fisher whose
+        /// spear block just ended walks out of the water to the line's stand on the shore (still walking: not standing at the line yet).</summary>
+        static bool InTheShallowsAt(PeopleView pv, Vector2 at)
+        {
+            foreach (var a in pv.Activities)
+                if (a.kind == ActivityKind.Fish && pv.TryGetDollPosition(a.who, out var p) && (p - at).sqrMagnitude < 0.02f * 0.02f)
+                    return a.prop == AquariumCiv.Life.Prop.Spear || pv.IsWalking(a.who);
+            return false;
+        }
+
         static int Fishers(PeopleView pv, List<Vector2> feet)
         {
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
@@ -123,7 +133,9 @@ namespace AquariumCiv.View.PlayTests
                 }
                 foreach (var f in settled)
                 {
-                    Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground");
+                    // #429 (B16.b): a camp spearer wades knee-deep into the shallows by design (SpearFishingView.WadeStand, 0.14 u out), and
+                    // walks out of them when the next block is the line: the dry-ground rule is the line fisher's, standing at the line
+                    if (!InTheShallowsAt(pv, f)) Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground ({WhoStandsAt(pv, f)})");
                     Assert.LessOrEqual(NearestWater(Sim, f.x, f.y), 0.3f, $"step {step}: within 0.3 u of open water ({WhoStandsAt(pv, f)}; pond cells {Sim.EcoPondCells})"); // #867
                     checks++;
                 }

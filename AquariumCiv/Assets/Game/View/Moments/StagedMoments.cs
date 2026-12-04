@@ -27,7 +27,7 @@ namespace AquariumCiv.View
     public static partial class StagedMoments
     {
         /// <summary>The kinds staged here.</summary>
-        public static readonly MomentKind[] Kinds = { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader, MomentKind.Festival, MomentKind.Ritual };
+        public static readonly MomentKind[] Kinds = { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader, MomentKind.Festival, MomentKind.Ritual, MomentKind.WhiteWolf }; // #441: the white wolf's own scene (B21.d)
         /// <summary>A moment waiting for the morning gives up after this long (real seconds) and waits again (the director's own
         /// limit is 3 watched minutes).</summary>
         public const float MaxWaitSeconds = 150f;
@@ -132,6 +132,7 @@ namespace AquariumCiv.View
         static bool Fits(MomentKind kind, ViewTime at)
         {
             if (!LifePlanner.HeldMomentFits(at, LifePlanner.HeldMomentSeconds(kind))) return false;
+            if (kind == MomentKind.WhiteWolf) return AquariumCiv.Sim.Eco.WolfNight.AtDusk(at.hour); // #441 (B21.d): at dusk only; it waits for the evening
             if (kind != MomentKind.Ritual) return true;
             var end = LifeClock.Advance(at, LifePlanner.HeldMomentSeconds(kind));
             return end.day == at.day && end.hour <= RitualLatest;
@@ -271,13 +272,29 @@ namespace AquariumCiv.View
         {
             x = z = 0f; face = null;
             if (lives.Count == 0) return false;
-            if (!Find(a, now, out _, out var sc, out var m, out int i, out float secs)) return false;
+            if (!Find(a, now, out var live, out var sc, out var m, out int i, out float secs)) return false;
             var st = m.steps[i];
-            if (st.travel && (a.moving || a.enRoute)) return false; // the planner walks them there along the paths
+            var fire = new Vector2(sc.plan.geo.fireX, sc.plan.geo.fireZ);
+            bool atFire = !sc.plan.geo.onSquare; // a church square's middle is no fire
+            Vector2? drawn = live.pv != null ? live.pv.DrawnAt(a.who.Key) : null;
+            // polish-p9 Pass 4 (#441): the planner's route to the moment's place ends in the fire (the place is the fire): its last stretch,
+            // near the fire, is the moment's own, round the fire to the spot
+            // Pass 5: at the white wolf whatever the place (live: 0.33 u on a leg into a place that was not the fire)
+            if (st.travel && (a.moving || a.enRoute) && !(atFire && (a.place.kind == PlaceKind.Fire || sc.kind == MomentKind.WhiteWolf) && drawn is Vector2 dn && (dn - fire).magnitude < TakeOverNearFire))
+                return false; // the planner walks them there along the paths
             var at = MomentBeats.Spot(sc.plan, m, i, secs, out face);
+            // polish-p9 Pass 4 (#441): the walk to the spot goes round the fire's ring, never through it (the white wolf's crowd crossed it at 0.27 u)
+            if (atFire && drawn is Vector2 p && (st.travel || (p - at).magnitude > 0.15f) && (p - at).magnitude > 0.01f)
+            {
+                float r = Mathf.Clamp((at - fire).magnitude - 0.03f, CrowdAvoid.FireKeep, MomentStagePlan.WatchFireClear);
+                if (CrowdAvoid.RoundFire(p.x, p.y, at.x, at.y, fire.x, fire.y, r, out float wx, out float wz)) { at = new Vector2(wx, wz); face = null; }
+            }
             x = at.x; z = at.y;
             return true;
         }
+
+        /// <summary>polish-p9 Pass 4 (#441): within this of the fire a traveller's walk is the moment's (round the fire), not the planner's route into it.</summary>
+        public const float TakeOverNearFire = 1.0f;
 
         static void PoseHook(in PersonActivity a, PegDollView view, ref DollPose pose)
         {

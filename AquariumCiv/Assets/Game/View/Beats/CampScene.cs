@@ -328,6 +328,88 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #862 the market plaza (View/Beats/MarketScenes.cs, View/CampLife.Market.cs). Appended: keep these last.
+        /// <summary>B84.a: a stallholder carries the crate out and sets out the goods (morning).</summary>
+        StallSetOut,
+        /// <summary>B84.a: the same backwards at 16 h: the goods into the crate, the crate to the hall.</summary>
+        StallPackUp,
+        /// <summary>B84.b: a shopper looks over the goods at a stall or two.</summary>
+        StallBrowse,
+        /// <summary>B84.c: a buy (point, hand over, pay, into the basket, a nod each; 1 in 4 haggled first).</summary>
+        StallBuy,
+        /// <summary>B84.d: the shopping carried home (1 trip in 3 shown to someone met on the way).</summary>
+        ShopCarry,
+        /// <summary>B84.e: kids hang about the fruit stall; one reaches and is shooed off, or given one to share.</summary>
+        StallKids,
+        /// <summary>B84.e: the kids' tag round the stalls (B2.a kept on the plaza).</summary>
+        StallTag,
+        /// <summary>B84.e: two kids crawl under a stall's counter and giggle (B54.s's under-the-table).</summary>
+        StallUnder,
+        // #861 the church (View/Beats/ChurchScenes.cs). Appended: keep these last.
+        /// <summary>B83.a: the church dressed for a big day (the garland over the door, the bunting to two poles), and taken down next morning.</summary>
+        ChurchDress, ChurchUndress,
+        /// <summary>B83.b: the service seen from outside: in, the kid who slips out, the stream out and the chat.</summary>
+        ChurchService,
+        /// <summary>B83.c: the long table carried out in two halves, the benches, the bowls; the ones who wait outside.</summary>
+        ChurchTableOut, ChurchWait,
+        /// <summary>B83.d: the wedding at the church: two rows, in, out, petals, the dance.</summary>
+        ChurchWedding,
+        // #431 the duck pen and the fish pond (View/Beats/PenScenes.cs, View/CampLife.Pens.cs). Appended: keep these last.
+        /// <summary>B18.a: 2-3 villagers drive the pen's stakes and weave branches between them; the gate.</summary>
+        PenBuild,
+        /// <summary>B18.b: the fish pond dug with the stick, its cut closed with stones, the fish carried over in a basket.</summary>
+        PondDig,
+        // #432 the weir (View/Beats/WeirScenes.cs, View/CampLife.Weir.cs). Appended after #431's: keep these last.
+        /// <summary>B19 build: two villagers wade in and drive the weir's stakes across the canal's mouth (Rings), weave the wattle, set the trap.</summary>
+        WeirBuild,
+        /// <summary>B19: the morning lift: two villagers wade knee-deep and lift the basket trap together; fish flapping inside, or empty.</summary>
+        WeirLift,
+        // #442 / #443 (P9 batch 2) the wolves at the rack, the bone spot and the ravens' kill (View/Beats/WolfScenes.cs, View/CampLife.Wolves.cs). Appended after batch 3's (#862, #861, #431, #432): keep these last.
+        /// <summary>#442's four uses (B22: the meat thief, the thorn ring at the rack, the bone pile, the grey wolf at the scraps) were cut
+        /// 2026-12-03 (owner): nothing plays them; the names stay so every later use keeps its number (Roll's dice, never inserted).</summary>
+        CutMeatThief,
+        CutThornRing,
+        CutBonePile,
+        CutGreyWolf,
+        /// <summary>B23.b, take it: the hunters shout the wolves off their kill and carry the meat home on the pole.</summary>
+        KillTake,
+        /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
+        KillLeave,
+        // #446 the wolves at the duck pen (View/Beats/PenWolfScenes.cs, View/CampLife.PenWolves.cs). Appended after #442 / #443's: keep these last.
+        /// <summary>B26 night: two wolves trot once round the duck pen (no people; the ducks huddle).</summary>
+        PenNight,
+        /// <summary>B26 morning: villagers find the paw prints round the pen, crouch to look and point along them.</summary>
+        PenTracks,
+        /// <summary>B26, a thorn fence: villagers lay and weave thorny branches round the pen and drive a torch stake by the gate.</summary>
+        PenThorns,
+        /// <summary>B26, the dogs keep watch (seen once): the dog asleep at the gate wakes, trots out and barks; the wolves turn back.</summary>
+        PenGuard,
+        // #430 small scenes for berries and rabbits (View/Beats/BerryRabbitScenes.cs, View/CampLife.Berries.cs). Appended: keep these last.
+        /// <summary>B17.b: a songbird on the bush being picked is shooed, circles once and lands back; the gatherer slumps.</summary>
+        SongbirdShoo,
+        /// <summary>B17.c: the berries tipped and spread on the drying mat by a tent (late summer), or sacked to the stash (autumn).</summary>
+        DryingMat,
+        /// <summary>B17.d: a snare set at dusk at a rabbit run at the meadow's edge.</summary>
+        SnareSet,
+        /// <summary>B17.d: the snare checked the next morning (mostly empty: a shrug, the loop reset; sometimes a rabbit, home as B6).</summary>
+        SnareCheck,
+        // #428 the ducks (View/Beats/DuckBeats.cs, View/CampLife.Ducks.cs). Appended: keep these last.
+        /// <summary>B15.a: a gatherer wades to the nest, lifts an egg, the mother duck charges, the run out with the egg held high.</summary>
+        EggRun,
+        /// <summary>B15.b: after the moult the fletcher picks up feathers on the bank and holds each up to the light.</summary>
+        FeatherPick,
+        /// <summary>B15.c: the mother with her ducklings in a line, a kid waddling behind them.</summary>
+        DucklingLine,
+        // polish-p9 Pass 2. Appended: keep these last.
+        /// <summary>B21.b (#441): eyes at the firelight: the nearest grown-up still up walks to the fire and throws a stick on it (WolfNightView lays the throw).</summary>
+        StickThrow,
+        // #861 the church square's benches (owner 2026-12-02; View/Beats/ChurchScenes.cs, View/CampLife.Church.Bench.cs). Appended: keep these last.
+        /// <summary>Old ones sit on a church square bench after the rest-day service, dozing, a word now and then.</summary>
+        ChurchBenchSit,
+        /// <summary>A pair chats on a church square bench in the evening, a laugh halfway.</summary>
+        ChurchBenchChat,
+        /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
+        ChurchBenchKid,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -335,7 +417,10 @@ namespace AquariumCiv.View
     public enum QuadAct { Stand, Sit, Lie, Sleep, PlayBow, Sniff, Bark, Alert, Chew, Growl, Wag, HeadDown, LieThump }
 
     /// <summary>#694: what a dog carries in its mouth for a part.</summary>
-    public enum QuadHeld { None, Stick, Fish, Hide }
+    public enum QuadHeld { None, Stick, Fish, Hide,
+        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone (both unused since #442 was cut, 2026-12-03),
+        /// the hunters' leftovers bundle.</summary>
+        Strip, Bone, Bundle }
 
     /// <summary>#694: one stretch of a scene's dog (<see cref="actor"/> 0) or visiting wolf (1): it goes to <see cref="pos"/> at
     /// <see cref="speed"/> (the gait from the speed), then does <see cref="act"/> facing <see cref="face"/>.</summary>
@@ -415,7 +500,14 @@ namespace AquariumCiv.View
         /// <see cref="CampFx.scale"/>). CampLife.Props handles it.</summary>
         Prop,
         /// <summary>#695: something happens to a village thing (what: <see cref="CampFx.count"/>, a <see cref="VillageFx"/>). CampLife.Village handles it.</summary>
-        Village }
+        Village,
+        /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
+        /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
+        Sound }
+
+    /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
+    /// the cues). New ones go at the end.</summary>
+    public enum WildSound { Bark, GuardBark, PupWhine, PupYips, SoloHowl, Chorus, ChildHowl, Ravens }
 
     /// <summary>#693: what a <see cref="CampFxKind.Prop"/> does to the scene's prop (or draws beside it).</summary>
     public enum PropFx { None,
@@ -564,6 +656,9 @@ namespace AquariumCiv.View
             parts[member].Add(p);
             return p;
         }
+
+        /// <summary>#447: a wild voice at the ground spot <paramref name="at"/> (the dog's, the pup's) at <paramref name="time"/>.</summary>
+        public void Sound(float time, WildSound what, Vector2 at, float volume = 1f) => Fx(time, CampFxKind.Sound, new Vector3(at.x, 0.04f, at.y), volume, (int)what);
 
         public void Fx(float time, CampFxKind kind, Vector3 at, float scale = 1f, int count = 0, CampAnchor anchor = CampAnchor.Ground, int member = -1) =>
             fx.Add(new CampFx { time = time, kind = kind, at = at, scale = scale, count = count, anchor = anchor, member = member });

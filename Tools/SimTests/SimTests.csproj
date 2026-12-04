@@ -34,6 +34,14 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CardsTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/RelicTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleTests.cs" />
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/MarketPlazaTests.cs" /><!-- #862 the market plaza -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChurchSquareTests.cs" /><!-- #861 the church square, the grown town square -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareNetworkTests.cs" /><!-- #861 step 1: the squares join the road network -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareCentreTests.cs" /><!-- #861 step 2b: nearby squares and the free ground between them as one town centre -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareFrontageTests.cs" /><!-- #861 step 2: buildings line the squares, road mouths open (branch to compare) -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/TownhouseTests.cs" /><!-- #861 step 2b: young households move out to terraced townhouses on the church square (branch to compare) -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/PensTests.cs" /><!-- #431 the duck pen and the fish pond -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/WeirTests.cs" /><!-- #432 the weir and the morning lift -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/BarnRuleTests.cs" /><!-- #791 every village has a barn -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleFieldGroundTests.cs" /><!-- #768 fields on damp fertile ground -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/TroddenGroundTests.cs" /><!-- #523 -->
@@ -62,10 +70,15 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PlacedLifeTests.cs" /><!-- #420-#422 deer, ducks, fish, floors, restraint -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DeerCampTests.cs" /><!-- #699 -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/WolfPackTests.cs" /><!-- #437 the wolf pack -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/WolfScrapsTests.cs" /><!-- #442/#443 the thief, the scraps, the trail, the kill -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/PenWolvesTests.cs" /><!-- #446 the wolves at the duck pen -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChoiceAnswersInViewTests.cs" /><!-- p9-ui-polish: each wolf choice lays out two labelled answers in view -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DogLineTests.cs" /><!-- #438 the dog line -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/PackHuntTests.cs" /><!-- #440 the pack hunt: the plan, the sight rule, the tent ring -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/WolfContactTests.cs" /><!-- #437 no wolf plan has contact, against the real planner -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/VillageDeerHuntTests.cs" /><!-- 2026-11-08 the village hunts deer, half as often -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/CampSpreadTests.cs" /><!-- #521 the first camp days spread out -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/NewStartTests.cs" /><!-- #656/#677 the carried stock, wild wood, the fire, hunger -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapePouchTests.cs" /><!-- #726 seeds and bushes earned -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapeSeedTests.cs" /><!-- #727 more trees from earned seeds -->
@@ -134,6 +147,7 @@
     <Compile Include="AnimalCapsLabTests.cs" /><!-- #710: every kind under its cap; the census table -->
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
     <Compile Include="BarnLab.cs" /><!-- #791: how often a village has no barn -->
+    <Compile Include="ChurchSquareProbe.cs" /><!-- #861: [Explicit] a church town dumped for the square-look renders -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

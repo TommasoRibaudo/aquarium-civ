@@ -1,0 +1,10 @@
+{
+  "name": "428-ducklings",
+  "notes": "#428 B15.c ducklings in a line (DuckBeats.DucklingScene): the mother waddles from the meadow to the water with four ducklings behind her (0.04 u apart, each 0.25 s behind the one before); a kid within 1.5 u comes up behind the line and copies the waddle (roll +-10 at 2 Hz, arms out like wings z -+60) 0.15 u behind the last duckling; the ducks reach the water and slide in, the kid stops at the edge and flaps the arms twice; another kid laughs. AnimLab: cheat 'Ducklings now'.",
+  "fps": 30,
+  "warmup": 0,
+  "camera": { "view": "default", "focus": [0.0, -0.3], "span": 1.5 },
+  "sheet": { "from": 1.0, "to": 13.0, "frames": 24, "columns": 6 },
+  "objects": [ { "id": "pond", "kind": "pond", "pos": [0.0, 0.0, 0.5], "size": [1.6, 1.0] } ],
+  "duckScene": { "use": "DucklingLine", "bank": [0.0, 0.0], "toWater": [0.0, 1.0], "start": [-0.15, -0.6], "count": 4, "kid": [-0.6, -1.0], "laugher": [0.6, -0.9] }
+}

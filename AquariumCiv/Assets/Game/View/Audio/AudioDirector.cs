@@ -34,6 +34,7 @@ namespace AquariumCiv.View
         readonly Ducker ducker = new();
         readonly HapticGate haptics = new();
         readonly AmbienceFader fader = new();
+        readonly HowlDip howlDip = new(); // #447: a howl dips the ambience a little at dusk
         Voice[] voices;
         AudioSource[] amb;
         readonly Dictionary<string, AudioClip> clips = new();
@@ -61,6 +62,8 @@ namespace AquariumCiv.View
         /// <summary>Era-moment cues played, in order (cue ids; tests).</summary>
         public readonly List<string> MomentLog = new();
         public float MusicDuck => ducker.Gain;
+        /// <summary>#447: the ambience's level under a howl at dusk (1 none; <see cref="HowlDip.DipGain"/> at the deepest).</summary>
+        public float HowlDipGain => howlDip.Gain;
         /// <summary>#692 (B32.d): the ambience's level under a scene (1 none; the quiet visit after a death sets 0.7). Eased at 0.4 a second.</summary>
         public static float SceneDip = 1f;
         float sceneDip = 1f;
@@ -363,6 +366,7 @@ namespace AquariumCiv.View
             float bus = Gain(SoundBus.Ambience);
             sceneDip = Mathf.MoveTowards(sceneDip, Mathf.Clamp01(SceneDip), dt * 0.4f); // #692 B32.d: the hush under a quiet visit, eased in and out
             bus *= sceneDip;
+            bus *= howlDip.Tick(dt, gate.AnyAmbienceDucking(Time.unscaledTime), input.hour); // #447
             for (int i = 0; i < amb.Length; i++)
             {
                 var src = amb[i];

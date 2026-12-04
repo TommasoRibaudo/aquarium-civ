@@ -1,0 +1,214 @@
+{
+  "name": "861-bench-kid",
+  "notes": "#861 (owner 2026-12-02) a kid on the church square\u0027s bench (ChurchScenes.BenchKid): runs to the near end, climbs up (a knee up, 0.5 s), walks the seat to the other end arms out and wobbling (B57.j\u0027s log balance), stands tall and waves both arms over the head, jumps off forward (an arc, dust, a squash), laughs and runs off. Every number [est].",
+  "duration": 7.96,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.372,
+      0.205
+    ],
+    "span": 0.8,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 7.66,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "react"
+  ],
+  "objects": [
+    {
+      "id": "church",
+      "kind": "church",
+      "pos": [
+        0,
+        0,
+        0.55
+      ],
+      "radius": 0.2
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "pos": [
+        0.372,
+        0.069,
+        0.205
+      ],
+      "radius": 0.035
+    }
+  ],
+  "dolls": [
+    {
+      "id": "kid",
+      "seed": 8611,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.91,
+          "from": [
+            0.239,
+            -0.422
+          ],
+          "to": [
+            0.448,
+            0.112
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 1.91,
+          "dur": 0.25,
+          "pos": [
+            0.448,
+            0.112
+          ],
+          "style": "Stand",
+          "face": [
+            0.41,
+            0.158
+          ]
+        },
+        {
+          "t": 2.16,
+          "dur": 0.4,
+          "from": [
+            0.448,
+            0.112
+          ],
+          "to": [
+            0.41,
+            0.158
+          ],
+          "style": "Stand",
+          "pose": "BenchClimb",
+          "label": "walk"
+        },
+        {
+          "t": 2.56,
+          "dur": 0.1,
+          "pos": [
+            0.41,
+            0.158
+          ],
+          "style": "Stand",
+          "face": [
+            0.334,
+            0.251
+          ],
+          "pose": "BenchClimb",
+          "label": "BenchClimb"
+        },
+        {
+          "t": 2.66,
+          "dur": 1.5,
+          "from": [
+            0.41,
+            0.158
+          ],
+          "to": [
+            0.334,
+            0.251
+          ],
+          "style": "Stand",
+          "pose": "BenchBalance",
+          "label": "walk"
+        },
+        {
+          "t": 4.16,
+          "dur": 1.2,
+          "pos": [
+            0.334,
+            0.251
+          ],
+          "style": "Stand",
+          "face": [
+            -0.44,
+            -0.382
+          ],
+          "pose": "BenchWave",
+          "label": "BenchWave"
+        },
+        {
+          "t": 5.36,
+          "dur": 0.4,
+          "from": [
+            0.334,
+            0.251
+          ],
+          "to": [
+            0.241,
+            0.175
+          ],
+          "style": "Stand",
+          "pose": "BenchJump",
+          "label": "walk"
+        },
+        {
+          "t": 5.76,
+          "dur": 0.05,
+          "pos": [
+            0.241,
+            0.175
+          ],
+          "style": "Stand",
+          "face": [
+            -0.533,
+            -0.458
+          ],
+          "pose": "BenchJump",
+          "label": "BenchJump"
+        },
+        {
+          "t": 5.81,
+          "dur": 0.8,
+          "pos": [
+            0.241,
+            0.175
+          ],
+          "style": "Laugh",
+          "face": [
+            -0.533,
+            -0.458
+          ]
+        },
+        {
+          "t": 6.61,
+          "dur": 0.6,
+          "from": [
+            0.241,
+            0.175
+          ],
+          "to": [
+            0.009,
+            -0.015
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 7.21,
+          "dur": 0.25,
+          "pos": [
+            0.009,
+            -0.015
+          ],
+          "style": "Stand",
+          "face": [
+            -0.765,
+            -0.648
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -80,8 +80,12 @@ namespace AquariumCiv.View
         {
             var a = Palette.Accents[Mathf.Abs(seed) % Palette.Accents.Length];
             var stripe = Color.Lerp(a, Palette.Plaster, 0.15f);
-            mb.Box(at + new Vector3(0, 0.05f, 0), new Vector3(0.26f, 0.1f, 0.12f), Palette.WoodLight);
-            mb.Box(at + new Vector3(0, 0.05f, -0.061f), new Vector3(0.26f, 0.05f, 0.004f), stripe); // a painted front board
+            // #862 (B84.e): the counter is a top on legs, open underneath at its ends and back (the kids crawl under it, B54.s), with a
+            // painted board along its customer side.
+            mb.Box(at + new Vector3(0, 0.0925f, 0), new Vector3(0.26f, 0.015f, 0.12f), Palette.WoodLight);
+            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+                mb.Box(at + new Vector3(x * 0.118f, 0.0425f, z * 0.05f), new Vector3(0.014f, 0.085f, 0.014f), Palette.WoodLight);
+            mb.Box(at + new Vector3(0, 0.055f, -0.058f), new Vector3(0.26f, 0.05f, 0.004f), stripe); // a painted front board
             foreach (var (x, z) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
                 mb.Box(at + new Vector3(x * 0.12f, 0.13f + (z > 0 ? 0.03f : 0f), z * 0.055f), new Vector3(0.016f, 0.26f + (z > 0 ? 0.06f : 0f), 0.016f), Palette.Timber);
             const int n = 4;

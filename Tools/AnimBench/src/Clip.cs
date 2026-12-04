@@ -83,6 +83,7 @@ namespace AnimBench
             if (root["toddle"] is JsonObject td) c.Toddle = ToddleSpec.Parse(td); // 2026-11-06
             if (root["meal"] is JsonObject ml) c.Meal = MealSpec.Parse(ml); // #365
             if (root["moment"] is JsonObject mo) c.Moment = MomentClip.Expand(c, mo, root["duration"] == null); // #370: the dolls from the game's staged-moment plan
+            if (root["duckScene"] is JsonObject dk) DuckClip.Expand(c, dk, root["duration"] == null); // #428: the dolls and the ducks from the game's B15 timelines
             if (c.Dolls.Count == 0 && c.Objects.Count == 0) throw new ClipException("a clip needs at least one doll or object");
             var ids = new HashSet<string>();
             foreach (var d in c.Dolls) if (!ids.Add(d.Id)) throw new ClipException($"duplicate id '{d.Id}'");
@@ -227,6 +228,8 @@ namespace AnimBench
         public bool Bowl;
         public PropSlot Slot = PropSlot.Hand;
         public float Pace = 1f;
+        /// <summary>#429: the fish's bite rate for a Fish segment (FishBites; 1 = a full pond, 0 = at the floor).</summary>
+        public float Rate = 1f;
         public int? Step;
         public int Steps;
         public int Count;
@@ -353,6 +356,7 @@ namespace AnimBench
                 if (Get("bowl") != null) seg.Bowl = bool.Parse(Get("bowl").ToString().ToLowerInvariant()); // #365
                 if (Get("slot") != null) seg.Slot = Clip.Enum<PropSlot>(Get("slot").ToString(), sw + " slot");
                 seg.Pace = Get("pace") is JsonValue pv ? (float)pv.GetValue<double>() : 1f;
+                seg.Rate = Get("rate") is JsonValue rv ? (float)rv.GetValue<double>() : 1f; // #429
                 if (so["step"] != null) seg.Step = Clip.Int(so, "step", 0);
                 seg.Count = Get("count") is JsonValue cv ? (int)cv.GetValue<double>() : 0;
                 seg.AtRack = Get("atRack")?.ToString(); seg.Role = Get("role")?.ToString();
@@ -369,7 +373,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = LastEveningScenes.PoseOf(seg.PoseName) ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose");
+                    seg.Pose = (seg.PoseName.StartsWith("BerryRabbit.") ? BerryRabbitScenes.PoseOf(seg.PoseName.Substring(12)) : null) /* #430: Scoop, SetDown and Nod are also #431's and #862's names */ ?? LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks; #430 the berries' and rabbits'
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;
@@ -402,12 +406,18 @@ namespace AnimBench
         public bool HeldBefore = true;
         /// <summary>#362: from this clip time the object is gone (a spear pulled out of the ground, a berry eaten).</summary>
         public float HideAt = float.MaxValue;
+        /// <summary>#429: not drawn before this (a fish that comes up on the spear at the strike's contact).</summary>
+        public float ShowAt = float.MinValue;
+        /// <summary>#429: shown from <see cref="ShowAt"/> riding its anchor (a fish on the spear): not a throw, the arcs principle skips it.</summary>
+        public bool Rides => ShowAt > float.MinValue;
     }
 
     public sealed class ObjectSpec
     {
         public string Id, Kind;
         public Vector3 Pos;
+        /// <summary>#432: drawn only from <see cref="ShowAt"/> until <see cref="HideAt"/> (clip seconds; any kind).</summary>
+        public float ShowAt = float.MinValue, HideAt = float.MaxValue;
         public float Radius, Yaw;
         public Vector2 Size;
         public readonly Dictionary<string, float> State = new Dictionary<string, float>();
@@ -433,6 +443,10 @@ namespace AnimBench
         public float DropEvery = 5f;
         /// <summary>#370: a "bundle" (the newborn) rides between this doll's hands.</summary>
         public string Follows;
+        /// <summary>#430 (B17.b): a "songbird" flies <see cref="BerryRabbitScenes.BirdAt"/> from its perch at <see cref="Pos"/>, its clock zero at this clip time.</summary>
+        public float BirdT0;
+        /// <summary>#428: a "duck" or "duckling" posed by the game's B15 timeline (DuckClip).</summary>
+        public Func<float, AquariumCiv.View.DuckFrame> Duck;
 
         static float DefaultRadius(string kind) => kind switch
         {
@@ -459,10 +473,13 @@ namespace AnimBench
             s.Scared = Clip.Bool(o, "scared", true);
             s.PickedBy = Clip.Str(o, "pickedBy");
             s.Follows = Clip.Str(o, "follows");
+            s.ShowAt = Clip.Num(o, "showAt", float.MinValue); // #432
+            s.HideAt = Clip.Num(o, "hideAt", float.MaxValue);
+            s.BirdT0 = Clip.Num(o, "birdT0", 0f); // #430
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
             if (o["arc"] is JsonObject a)
             {
-                var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), By = Clip.Str(a, "by") };
+                var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), ShowAt = Clip.Num(a, "showAt", float.MinValue), By = Clip.Str(a, "by") };
                 if (a["from"] is JsonArray) arc.FromPoint = Clip.XYZ(a["from"], w + " arc.from"); else arc.From = Clip.Str(a, "from");
                 if (a["to"] is JsonArray) arc.ToPoint = Clip.XYZ(a["to"], w + " arc.to"); else arc.To = Clip.Str(a, "to");
                 if (arc.T1 <= arc.T0) throw new ClipException($"{w} arc: t1 must be after t0");

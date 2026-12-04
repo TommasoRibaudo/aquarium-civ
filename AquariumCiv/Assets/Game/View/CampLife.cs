@@ -88,7 +88,7 @@ namespace AquariumCiv.View
 
         public void Reset()
         {
-            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories();
+            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetWolves(); ResetPenWolves(); ResetBerries(); ResetDucks();
             fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
         }
 
@@ -119,10 +119,14 @@ namespace AquariumCiv.View
             StepTeller(acts); // B76: the Keeper's pick tells tonight's story
             if (sim != null && planner != null && sim.State.era != Era.Camp) StepVillage(acts, time); // #695: the village's and the town's things
             if (sim != null && planner != null) StepStories(acts, time); // #722: the story events' things (the fruit, the marks, the second stone), every era
+            if (sim != null && planner != null && meals != null) StepWolves(acts, time); // #443: the kill's answers (every era; #442's thief cut 2026-12-03)
+            if (sim != null && planner != null) StepPenWolves(acts, time); // #446: the wolves at the duck pen (wherever a pen stands)
+            if (sim != null && planner != null) StepBerries(acts, time); // #430: the songbird, the drying mat (camp and village), the snare
             if (sim == null || planner == null || sim.State.era != Era.Camp) { StepPot(acts, time, false); return; }
             StepTree(acts, time); // #692 part 2: the Keeper's tree visits (no fire needed)
             StepLand(acts, time); // #692 part 3: grass, saplings, rocks, fallen branches
             StepAnimals(acts, time); // #692 part 4: frogs, deer, a rabbit kit, the ducks
+            StepDucks(acts, time); // #428: the egg run, the feathers, the ducklings' line
             StepCamp(acts, time); // #692 part 5: the rest of the camp
             StepDogs(acts, time); // #694: the dogs and the wolves in the people's day
             bool fire = meals.HasFire && planner.FireNow != CampFireStage.None;
@@ -149,7 +153,7 @@ namespace AquariumCiv.View
 
         /// <summary>B55.a / B25.b: a wolf at night: the guard and the drive-off are the one use that may keep (or get) a grown-up up past bedtime.
         /// They go back to bed when it ends (their plan is Sleep, so they walk to the tent).</summary>
-        static bool WakesForWolves(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff;
+        static bool WakesForWolves(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.StickThrow;
 
         /// <summary>B3 tester fixes (the tester: camp uses held people through meals and bedtime): whoever's plan has gone to sleep (or a nap)
         /// or to eat leaves the use they are in, as #695's village uses do. Not a cheat's scene; the wolves' guard and drive-off keep their
@@ -413,7 +417,7 @@ namespace AquariumCiv.View
             int hunter = Nobody;
             var hunts = planner.HuntsOn(now.day);
             if (hunts != null) foreach (var h in hunts) if (h.caught && h.hunter.Key != 0) { hunter = h.hunter.Key; break; }
-            if (hunter != Nobody && byKey.ContainsKey(hunter)) hunter = Nobody;
+            if (hunter != Nobody && (byKey.ContainsKey(hunter) || !At(hunter).HasValue)) hunter = Nobody; // the day's hunter off view (in a tent, hidden): the nearest grown-up roasts it
             if (hunter == Nobody) hunter = Nearest(acts, fire, force ? 6f : BorrowReach, a => IsGrown(a), null, !force);
             if (hunter == Nobody) return "no hunter near the fire";
             int turner = Nobody;
@@ -632,9 +636,11 @@ namespace AquariumCiv.View
             if (helper == Nobody && force) helper = Nearest(acts, meals.Fire, 9f, a => IsKid(a), new[] { cook }, false); // the cheat: a big kid carries the water
             if (helper == Nobody) return "no helper";
             if (!(Stash is Vector2 stash)) return "no stash";
+            // the day's cook (CookKey) is taken without the drawn check Nearest makes: off view (in a tent, hidden) they can't fill it
+            if (!(At(cook) is Vector2 cookAt) || !(At(helper) is Vector2 helperAt)) return "the cook or the helper is not on view";
             bool fish = sim != null && sim.StewOn(now.day) == StewKind.Fish;
             potState = PotState.Cold; potForcedCold = false; meals.BowlStack = false;
-            var s = CampScenes1.PotFill(cook, helper, At(cook).Value, At(helper).Value, stash, meals.PotColdSpot, meals.PotHotSpot, fish, time, out _, out _);
+            var s = CampScenes1.PotFill(cook, helper, cookAt, helperAt, stash, meals.PotColdSpot, meals.PotHotSpot, fish, time, out _, out _);
             Add(Thing(s, ThingPot));
             doneToday.Add(CampUse.PotFill);
             return $"pot filled: cook {cook}, helper {helper}";
@@ -753,9 +759,12 @@ namespace AquariumCiv.View
             DrawCamp(root, material, time, groundAt); // #692 part 5: lanterns, toys, strips, gifts, boats, the swing, crowns
             DrawProps(root, material, time, groundAt); // #693: the basket tower, the split log, the ladder, the flour
             DrawDogs(root, material, time, groundAt); // #694: the dogs, the visiting wolf, the fetch stick
+            DrawWolves(root, material, time, groundAt); // #443: the meat on the pole
+            DrawPenWolves(root, material, time, groundAt); // #446: the wolves round the duck pen, the prints, the thorn fence and its torch
             DrawVillage(root, material, time, groundAt); // #695: the scarecrow, a home's things, the ladder, the buckets, the grid, the posts
             DrawRituals(root, material, time, groundAt); // S-ritual: the log heap, the ladder, the board, the small basket, the empty basket carried, the rod on the boat
             DrawStories(root, material, time, groundAt); // #722: the fruit on the tree, the marks on its trunk, the second stone rolled in
+            DrawBerries(root, material, time, groundAt); // #430: the songbird, the drying mat and its patch, the snare's stake and loop
         }
 
         void FireFx(Transform root, float time, Func<float, float, float> groundAt)
@@ -789,7 +798,7 @@ namespace AquariumCiv.View
                 case CampFxKind.Flare: o.fire = true; HitFx.Puff(PuffKind.Sparks, world + Vector3.up * 0.02f * root.lossyScale.y, Vector3.up, f.scale * 1.3f, o); break; // the flare stand-in, as the thrown log's (#370)
                 case CampFxKind.Steam: HitFx.Puff(PuffKind.Steam, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Dust: o.groundY = world.y; HitFx.Puff(PuffKind.Dust, world, Vector3.up, f.scale, o); break;
-                case CampFxKind.Droplets: HitFx.Puff(PuffKind.Droplets, world, Vector3.up, f.scale, o); break;
+                case CampFxKind.Droplets: HitFx.Puff(PuffKind.Droplets, world, s.use == CampUse.WeirLift ? Vector3.down : Vector3.up, f.scale, o); break; // #432 (B19): the lifted trap's water pours down
                 case CampFxKind.Ring: HitFx.Puff(PuffKind.Ring, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Grass: HitFx.Puff(PuffKind.Grass, world, Vector3.up, f.scale, o); break;
                 case CampFxKind.Jolt:
@@ -812,6 +821,7 @@ namespace AquariumCiv.View
                 case CampFxKind.WaterRing: case CampFxKind.WaterDrops: case CampFxKind.Leave: case CampFxKind.Creak: case CampFxKind.BushSway: FireCamp(root, s, f, world); break; // #692 part 5
                 case CampFxKind.Prop: FireProp(s, f); break; // #693
                 case CampFxKind.Village: FireVillage(s, f); break; // #695
+                case CampFxKind.Sound: WolfSounds.Play((WildSound)f.count, world, f.scale > 0f ? f.scale : 1f); break; // #447
             }
             if (s.use == CampUse.FeatherTie && f.kind == CampFxKind.Jolt && sim != null && s.kind >= 0) { sim.MarkPoleFeatherTied(s.kind); s.kind = -1; }
         }
@@ -975,8 +985,11 @@ namespace AquariumCiv.View
             DestroyCamp();
             DestroyProps();
             DestroyDogs();
+            DestroyWolves();
+            DestroyPenWolves();
             DestroyVillage();
             DestroyStories();
+            DestroyBerries();
         }
 
         // ================================================================== cheats (SliceDebugPanel "#692")
@@ -995,7 +1008,7 @@ namespace AquariumCiv.View
             int before = scenes.Count;
             forcing = true;
             string r;
-            try { r = IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
+            try { r = IsPenWolfUse(use) ? ForcePenWolf(use) : IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
             finally { forcing = false; }
             if (scenes.Count > before) forced = scenes[^1];
             return r + ended;

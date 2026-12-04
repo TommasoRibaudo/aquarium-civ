@@ -280,12 +280,12 @@ namespace AquariumCiv.View.PlayTests
             Assert.That(Ui.Q<Label>("shaping-banner").text, Does.StartWith("Shower"));
             var (x, z) = Spot(1.3f, 0.6f, false);
             var p = Sv.ScreenOf(x, z);
-            float yaw = Cam.yaw;
+            float yaw = Cam.yaw; var target0 = Cam.target;
             yield return Drag(new[] { p, p + new Vector2(420, 0) }, 14f);
             yield return Frames(12);
             Assert.AreEqual(0, Sim.State.nudges.Count, "a drag places nothing");
             Assert.AreEqual(K.Rain, Sv.Tool, "the tool stays in hand");
-            Assert.Greater(Mathf.Abs(Cam.yaw - yaw), 1f, "and the camera orbited");
+            Assert.IsTrue(Mathf.Abs(Cam.yaw - yaw) > 1f || (Cam.target - target0).magnitude > 0.02f, "and the camera moved (#587: one finger pans)");
             yield return WaitAtMost(() => Cam.GestureMoved == false, 2f);
 
             yield return TapAt(Sv.ScreenOf(x, z));
@@ -303,12 +303,12 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(3);
             var (x, z) = Spot(1.3f, 0.6f);
             var p = Sv.ScreenOf(x, z);
-            float yaw = Cam.yaw;
+            float yaw = Cam.yaw; var target0 = Cam.target;
             yield return Drag(new[] { p, p + new Vector2(420, 0) }, 8f);
             yield return Frames(12);
             Assert.AreEqual(0, Sim.State.nudges.Count, "a slow drag places nothing");
             Assert.AreEqual(K.Herd, Sv.Tool);
-            Assert.Greater(Mathf.Abs(Cam.yaw - yaw), 1f, "it orbits");
+            Assert.IsTrue(Mathf.Abs(Cam.yaw - yaw) > 1f || (Cam.target - target0).magnitude > 0.02f, "it moves the camera (#587: one finger pans)");
 
             yield return TapAt(Sv.ScreenOf(x, z));
             yield return Frames(4);

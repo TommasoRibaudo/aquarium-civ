@@ -165,6 +165,8 @@ namespace AquariumCiv.Sim
             RelicsStep(); // no dice: the Keeper Doll, the Lens, quotes (SimCore.Relics.cs)
             CardsStep(); // no dice: teaser threads, story links (SimCore.Cards.cs)
             SettleStep(); // no dice: where the new buildings go, paths wear in (SimCore.Settle.cs, Sim/Settle)
+            PensStep(); // no dice: #431 the duck pen and the fish pond, at most two (SimCore.Pens.cs)
+            WeirStep(); // no dice: #432 the weir where the canal leaves the pond, once (SimCore.Weir.cs)
             PeakStep(); // no dice: leaders for the book, the town's peak (SimCore.EraMoment.cs)
             HistoryStep(); // no dice: records for the time-lapse and the book (SimCore.History.cs)
             EnsureCrowdNames(); // no dice: anyone new in the crowd gets a first name (SimCore.Crowd.cs)
@@ -361,6 +363,9 @@ namespace AquariumCiv.Sim
             int bp = Bearers(p.family), bq = Bearers(q.family);
             return bp < bq ? p.family : bq < bp ? q.family : (p.id < q.id ? p.family : q.family);
         }
+
+        /// <summary>p9-ui-polish: what the people's place is called now (tribe, camp, village, town), for the HUD's words.</summary>
+        public string PlaceNoun => EraNoun(State.era);
 
         string EraNoun(Era era) => era switch { Era.Camp => BeforeCamp ? "tribe" : "camp", // P8 (#285): before the camp gate the group is the tribe
              Era.Village => "village", _ => "town" };

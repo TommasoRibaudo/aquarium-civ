@@ -25,6 +25,9 @@ namespace AquariumCiv.EditorTools
         public float[] f;
         /// <summary>Per frame: "Kind/Slot" (e.g. "Spear/Hand", "None/Hand").</summary>
         public string[] prop;
+        /// <summary>#429 (polish-p9 Pass 2): per frame, the spear's point in degrees above level (PegDollView.AimSpear; -999 none). Without it
+        /// the lab's spear kept SpearAim's near-level aim, so the strike pointed out at chest height, 0.26-0.33 u off AnimBench's tip.</summary>
+        public float[] spearUp;
     }
 
     [Serializable]

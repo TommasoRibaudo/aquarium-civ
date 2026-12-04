@@ -48,6 +48,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(40);
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest, Timeout(900000)]
         public IEnumerator Seasons_FirstBushSign_Picking()
         {

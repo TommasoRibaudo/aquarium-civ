@@ -1,0 +1,557 @@
+{
+ "name": "431-pen-build",
+ "knownGaps": [
+  "react"
+ ],
+ "notes": "#431 B18.a the duck pen's build (PenScenes.PenBuild, abridged to 4 of its 17 stakes and 4 of its 16 spans, the ones beside the gate): two villagers, each on its own stretch of the ring, drive stakes in a ring 0.4 u across (the grey dots; 3 Hammer strikes each, Chips in game), weave branches between them (both arms x 60<->80, 2 s a span, a Stick for the branch), then the first sets the gate's two stakes and both stand back, hands on hips. Every number [est] until the owner signs off the clip.",
+ "duration": 19.19,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "span": 1.0,
+  "yaw": 28,
+  "pitch": 34,
+  "focus": [
+   0.05,
+   -0.05
+  ]
+ },
+ "sheet": {
+  "from": 0.2,
+  "to": 18.99,
+  "frames": 24,
+  "columns": 6
+ },
+ "objects": [
+  {
+   "id": "stake0",
+   "kind": "stake",
+   "pos": [
+    0.055,
+    -0.192
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake1",
+   "kind": "stake",
+   "pos": [
+    0.119,
+    -0.161
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake2",
+   "kind": "stake",
+   "pos": [
+    0.168,
+    -0.109
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake3",
+   "kind": "stake",
+   "pos": [
+    0.195,
+    -0.043
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake4",
+   "kind": "stake",
+   "pos": [
+    0.198,
+    0.028
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake5",
+   "kind": "stake",
+   "pos": [
+    0.176,
+    0.095
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake6",
+   "kind": "stake",
+   "pos": [
+    0.131,
+    0.151
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake7",
+   "kind": "stake",
+   "pos": [
+    0.07,
+    0.187
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake8",
+   "kind": "stake",
+   "pos": [
+    0.0,
+    0.2
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake9",
+   "kind": "stake",
+   "pos": [
+    -0.07,
+    0.187
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake10",
+   "kind": "stake",
+   "pos": [
+    -0.131,
+    0.151
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake11",
+   "kind": "stake",
+   "pos": [
+    -0.176,
+    0.095
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake12",
+   "kind": "stake",
+   "pos": [
+    -0.198,
+    0.028
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake13",
+   "kind": "stake",
+   "pos": [
+    -0.195,
+    -0.043
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake14",
+   "kind": "stake",
+   "pos": [
+    -0.168,
+    -0.109
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake15",
+   "kind": "stake",
+   "pos": [
+    -0.119,
+    -0.161
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "stake16",
+   "kind": "stake",
+   "pos": [
+    -0.055,
+    -0.192
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "gateL",
+   "kind": "stake",
+   "pos": [
+    -0.055,
+    -0.192
+   ],
+   "radius": 0.012
+  },
+  {
+   "id": "gateR",
+   "kind": "stake",
+   "pos": [
+    0.055,
+    -0.192
+   ],
+   "radius": 0.012
+  }
+ ],
+ "dolls": [
+  {
+   "id": "builder1",
+   "seed": 4310,
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 2.34,
+     "from": [
+      -0.35,
+      -0.45
+     ],
+     "to": [
+      0.065,
+      -0.226
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 2.34,
+     "dur": 1.5,
+     "pos": [
+      0.065,
+      -0.226
+     ],
+     "face": "stake0",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "stake0",
+     "label": "stake 0"
+    },
+    {
+     "t": 3.84,
+     "dur": 0.58,
+     "from": [
+      0.065,
+      -0.226
+     ],
+     "to": [
+      0.14,
+      -0.189
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 4.42,
+     "dur": 1.5,
+     "pos": [
+      0.14,
+      -0.189
+     ],
+     "face": "stake1",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "stake1",
+     "label": "stake 1"
+    },
+    {
+     "t": 6.41,
+     "dur": 0.39,
+     "from": [
+      0.14,
+      -0.189
+     ],
+     "to": [
+      0.104,
+      -0.211
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 6.8,
+     "dur": 2.0,
+     "pos": [
+      0.104,
+      -0.211
+     ],
+     "face": [
+      0.088,
+      -0.179
+     ],
+     "style": "Stand",
+     "pose": "Weave",
+     "prop": "Stick",
+     "label": "weave 0"
+    },
+    {
+     "t": 8.8,
+     "dur": 0.58,
+     "from": [
+      0.104,
+      -0.211
+     ],
+     "to": [
+      0.171,
+      -0.161
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 9.38,
+     "dur": 2.0,
+     "pos": [
+      0.171,
+      -0.161
+     ],
+     "face": [
+      0.146,
+      -0.137
+     ],
+     "style": "Stand",
+     "pose": "Weave",
+     "prop": "Stick",
+     "label": "weave 1"
+    },
+    {
+     "t": 11.76,
+     "dur": 1.28,
+     "from": [
+      0.171,
+      -0.161
+     ],
+     "to": [
+      -0.061,
+      -0.212
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 13.04,
+     "dur": 1.5,
+     "pos": [
+      -0.061,
+      -0.212
+     ],
+     "face": "gateL",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "gateL",
+     "label": "gate stake"
+    },
+    {
+     "t": 14.54,
+     "dur": 0.75,
+     "from": [
+      -0.061,
+      -0.212
+     ],
+     "to": [
+      0.061,
+      -0.212
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 15.29,
+     "dur": 1.5,
+     "pos": [
+      0.061,
+      -0.212
+     ],
+     "face": "gateR",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "gateR",
+     "label": "gate stake"
+    },
+    {
+     "t": 16.79,
+     "dur": 0.5,
+     "from": [
+      0.061,
+      -0.212
+     ],
+     "to": [
+      0.079,
+      -0.276
+     ],
+     "style": "Stand"
+    },
+    {
+     "t": 17.29,
+     "dur": 1.6,
+     "pos": [
+      0.079,
+      -0.276
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "StandBack",
+     "endBeat": true
+    }
+   ]
+  },
+  {
+   "id": "builder2",
+   "seed": 4311,
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 2.83,
+     "from": [
+      0.4,
+      -0.4
+     ],
+     "to": [
+      -0.14,
+      -0.189
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 2.83,
+     "dur": 1.5,
+     "pos": [
+      -0.14,
+      -0.189
+     ],
+     "face": "stake15",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "stake15",
+     "label": "stake 15"
+    },
+    {
+     "t": 4.33,
+     "dur": 0.58,
+     "from": [
+      -0.14,
+      -0.189
+     ],
+     "to": [
+      -0.065,
+      -0.226
+     ],
+     "style": "Stand",
+     "prop": "Hammer"
+    },
+    {
+     "t": 4.91,
+     "dur": 1.5,
+     "pos": [
+      -0.065,
+      -0.226
+     ],
+     "face": "stake16",
+     "style": "Stand",
+     "pose": "StakeDrive",
+     "prop": "Hammer",
+     "target": "stake16",
+     "label": "stake 16"
+    },
+    {
+     "t": 6.41,
+     "dur": 0.77,
+     "from": [
+      -0.065,
+      -0.226
+     ],
+     "to": [
+      -0.171,
+      -0.161
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 7.18,
+     "dur": 2.0,
+     "pos": [
+      -0.171,
+      -0.161
+     ],
+     "face": [
+      -0.146,
+      -0.137
+     ],
+     "style": "Stand",
+     "pose": "Weave",
+     "prop": "Stick",
+     "label": "weave 14"
+    },
+    {
+     "t": 9.18,
+     "dur": 0.58,
+     "from": [
+      -0.171,
+      -0.161
+     ],
+     "to": [
+      -0.104,
+      -0.211
+     ],
+     "style": "Stand",
+     "prop": "Stick"
+    },
+    {
+     "t": 9.76,
+     "dur": 2.0,
+     "pos": [
+      -0.104,
+      -0.211
+     ],
+     "face": [
+      -0.088,
+      -0.179
+     ],
+     "style": "Stand",
+     "pose": "Weave",
+     "prop": "Stick",
+     "label": "weave 15"
+    },
+    {
+     "t": 11.76,
+     "dur": 0.52,
+     "from": [
+      -0.104,
+      -0.211
+     ],
+     "to": [
+      -0.135,
+      -0.274
+     ],
+     "style": "Stand"
+    },
+    {
+     "t": 12.28,
+     "dur": 6.11,
+     "pos": [
+      -0.135,
+      -0.274
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "style": "Stand",
+     "pose": "StandBack",
+     "endBeat": true
+    }
+   ]
+  }
+ ]
+}

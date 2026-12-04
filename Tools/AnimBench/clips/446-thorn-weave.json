@@ -1,0 +1,461 @@
+{
+ "name": "446-thorn-weave",
+ "notes": "#446 B26, a thorn fence (PenWolfScenes.Thorns = #442's WolfScenes.ThornRing round the pen): two villagers carry armfuls of thorny branches to the duck pen (the ring of stakes, gate toward the camera) and set them down in turn just outside the stakes (ThornSetDown; 4 of the 12 bundles shown here, the gate left free), kneel and weave them (ThornWeave, #442's weave, 6 s), then one drives the torch stake in beside the gate (DriveStake) and both step back. The extra stakes mark the bundles and the torch stake. Every number [est].",
+ "duration": 14.6,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.0,
+   -0.15
+  ],
+  "span": 1.0
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 14.4,
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "neighbourRadius": 0.6,
+  "reactSeconds": 0.2
+ },
+ "objects": [
+  {
+   "id": "stake0",
+   "kind": "stake",
+   "pos": [
+    0.0551,
+    -0.1923
+   ]
+  },
+  {
+   "id": "stake1",
+   "kind": "stake",
+   "pos": [
+    0.119,
+    -0.1608
+   ]
+  },
+  {
+   "id": "stake2",
+   "kind": "stake",
+   "pos": [
+    0.1677,
+    -0.1089
+   ]
+  },
+  {
+   "id": "stake3",
+   "kind": "stake",
+   "pos": [
+    0.1953,
+    -0.0433
+   ]
+  },
+  {
+   "id": "stake4",
+   "kind": "stake",
+   "pos": [
+    0.1981,
+    0.0278
+   ]
+  },
+  {
+   "id": "stake5",
+   "kind": "stake",
+   "pos": [
+    0.1758,
+    0.0954
+   ]
+  },
+  {
+   "id": "stake6",
+   "kind": "stake",
+   "pos": [
+    0.1312,
+    0.1509
+   ]
+  },
+  {
+   "id": "stake7",
+   "kind": "stake",
+   "pos": [
+    0.07,
+    0.1873
+   ]
+  },
+  {
+   "id": "stake8",
+   "kind": "stake",
+   "pos": [
+    0.0,
+    0.2
+   ]
+  },
+  {
+   "id": "stake9",
+   "kind": "stake",
+   "pos": [
+    -0.07,
+    0.1873
+   ]
+  },
+  {
+   "id": "stake10",
+   "kind": "stake",
+   "pos": [
+    -0.1312,
+    0.1509
+   ]
+  },
+  {
+   "id": "stake11",
+   "kind": "stake",
+   "pos": [
+    -0.1758,
+    0.0954
+   ]
+  },
+  {
+   "id": "stake12",
+   "kind": "stake",
+   "pos": [
+    -0.1981,
+    0.0278
+   ]
+  },
+  {
+   "id": "stake13",
+   "kind": "stake",
+   "pos": [
+    -0.1953,
+    -0.0433
+   ]
+  },
+  {
+   "id": "stake14",
+   "kind": "stake",
+   "pos": [
+    -0.1677,
+    -0.1089
+   ]
+  },
+  {
+   "id": "stake15",
+   "kind": "stake",
+   "pos": [
+    -0.119,
+    -0.1608
+   ]
+  },
+  {
+   "id": "thorn11",
+   "kind": "stake",
+   "pos": [
+    -0.1319,
+    -0.2005
+   ]
+  },
+  {
+   "id": "thorn0",
+   "kind": "stake",
+   "pos": [
+    0.1319,
+    -0.2005
+   ]
+  },
+  {
+   "id": "thorn10",
+   "kind": "stake",
+   "pos": [
+    -0.2078,
+    -0.12
+   ]
+  },
+  {
+   "id": "thorn1",
+   "kind": "stake",
+   "pos": [
+    0.2078,
+    -0.12
+   ]
+  },
+  {
+   "id": "torch",
+   "kind": "stake",
+   "pos": [
+    0.09,
+    -0.29
+   ]
+  }
+ ],
+ "dolls": [
+  {
+   "id": "weaverA",
+   "seed": 4464,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.4,
+     "style": "Walk",
+     "from": [
+      -0.5,
+      -0.7
+     ],
+     "to": [
+      -0.1649,
+      -0.2506
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "prop": "Bundle",
+     "slot": "Arms",
+     "label": "thorns in the arms"
+    },
+    {
+     "t": 1.4,
+     "dur": 0.8,
+     "style": "Stand",
+     "pos": [
+      -0.1649,
+      -0.2506
+     ],
+     "pose": "ThornSetDown",
+     "face": [
+      0,
+      0
+     ],
+     "label": "sets a bundle down"
+    },
+    {
+     "t": 2.2,
+     "dur": 0.9,
+     "style": "Walk",
+     "from": [
+      -0.1649,
+      -0.2506
+     ],
+     "to": [
+      -0.2598,
+      -0.15
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "prop": "Bundle",
+     "slot": "Arms",
+     "label": "the next"
+    },
+    {
+     "t": 3.1,
+     "dur": 0.8,
+     "style": "Stand",
+     "pos": [
+      -0.2598,
+      -0.15
+     ],
+     "pose": "ThornSetDown",
+     "face": [
+      0,
+      0
+     ],
+     "label": "sets a bundle down"
+    },
+    {
+     "t": 3.9,
+     "dur": 6.0,
+     "style": "Stand",
+     "pos": [
+      -0.2685,
+      -0.155
+     ],
+     "pose": "ThornWeave",
+     "face": [
+      0,
+      0
+     ],
+     "label": "weaves (6 s)"
+    },
+    {
+     "t": 9.9,
+     "dur": 1.6,
+     "style": "Walk",
+     "from": [
+      -0.2685,
+      -0.155
+     ],
+     "to": [
+      0.09,
+      -0.36
+     ],
+     "face": [
+      0.09,
+      -0.29
+     ],
+     "prop": "Stick",
+     "label": "the torch stake"
+    },
+    {
+     "t": 11.5,
+     "dur": 1.4,
+     "style": "Stand",
+     "pos": [
+      0.09,
+      -0.36
+     ],
+     "pose": "DriveStake",
+     "face": [
+      0.09,
+      -0.29
+     ],
+     "label": "drives it in"
+    },
+    {
+     "t": 12.9,
+     "dur": 1.6,
+     "style": "Stand",
+     "pos": [
+      0.09,
+      -0.46
+     ],
+     "pose": "Nod",
+     "face": [
+      0,
+      0
+     ],
+     "label": "steps back, nods",
+     "endBeat": true
+    }
+   ]
+  },
+  {
+   "id": "weaverB",
+   "seed": 4465,
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 1.4,
+     "style": "Walk",
+     "from": [
+      0.5,
+      -0.7
+     ],
+     "to": [
+      0.1649,
+      -0.2506
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "prop": "Bundle",
+     "slot": "Arms",
+     "label": "thorns in the arms"
+    },
+    {
+     "t": 1.4,
+     "dur": 0.8,
+     "style": "Stand",
+     "pos": [
+      0.1649,
+      -0.2506
+     ],
+     "pose": "ThornSetDown",
+     "face": [
+      0,
+      0
+     ],
+     "label": "sets a bundle down"
+    },
+    {
+     "t": 2.2,
+     "dur": 0.9,
+     "style": "Walk",
+     "from": [
+      0.1649,
+      -0.2506
+     ],
+     "to": [
+      0.2598,
+      -0.15
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "prop": "Bundle",
+     "slot": "Arms",
+     "label": "the next"
+    },
+    {
+     "t": 3.1,
+     "dur": 0.8,
+     "style": "Stand",
+     "pos": [
+      0.2598,
+      -0.15
+     ],
+     "pose": "ThornSetDown",
+     "face": [
+      0,
+      0
+     ],
+     "label": "sets a bundle down"
+    },
+    {
+     "t": 3.9,
+     "dur": 6.0,
+     "style": "Stand",
+     "pos": [
+      0.2685,
+      -0.155
+     ],
+     "pose": "ThornWeave",
+     "face": [
+      0,
+      0
+     ],
+     "label": "weaves (6 s)"
+    },
+    {
+     "t": 9.9,
+     "dur": 3.0,
+     "style": "Stand",
+     "pos": [
+      0.2685,
+      -0.155
+     ],
+     "face": [
+      0.09,
+      -0.29
+     ],
+     "label": "watches"
+    },
+    {
+     "t": 12.9,
+     "dur": 1.6,
+     "style": "Walk",
+     "from": [
+      0.2685,
+      -0.155
+     ],
+     "to": [
+      0.3724,
+      -0.215
+     ],
+     "face": [
+      0,
+      0
+     ],
+     "label": "steps back"
+    }
+   ]
+  }
+ ]
+}

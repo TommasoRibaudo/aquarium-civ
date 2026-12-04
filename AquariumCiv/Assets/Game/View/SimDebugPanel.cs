@@ -44,6 +44,15 @@ namespace AquariumCiv.View
         // ---------- shared helpers (also for `script eval`) ----------
         static SimCore Sim => GameClock.Instance != null ? GameClock.Instance.Sim : SimLayoutSource.Find()?.Sim;
 
+        /// <summary>#431: the keeper's morning round (the feed, the egg over the fence, the scoop) or the evening herding starts now.</summary>
+        static string PenDutyNow(bool herd)
+        {
+            var pv = PeopleView.Find();
+            if (pv == null || pv.Planner == null) return "no PeopleView";
+            if (!pv.Planner.DebugStartPenDuty(pv.Now, herd, out var plan)) return "no duck pen or fish pond ('Duck pen now' first), or nobody to send";
+            return herd ? "a kid walks the pen's ducks in with a stick" : $"the keeper's round: feed{(plan.eggAt > plan.fedAt ? ", an egg over the fence" : "")}{(plan.scoop ? ", a fish scooped" : "")}";
+        }
+
         static string Done(string text)
         {
             if (GameClock.Instance != null && GameClock.Instance.Sim != null) GameClock.Instance.Save();
@@ -620,6 +629,7 @@ namespace AquariumCiv.View
                 if (GUILayout.Button("Deer to capacity")) last = Done($"{sim.DebugDeerToCap()} deer");
                 if (GUILayout.Button("White stag now")) last = Done(DeerScenesView.Instance != null ? DeerScenesView.Instance.DebugWhiteStagNow() : sim.DebugWhiteStagNow() ? "the white stag shows" : "it already has");
                 if (GUILayout.Button("Eggs now")) last = Done($"{sim.DebugEggsNow()} eggs in the nests");
+                if (GUILayout.Button("Pond full of fish")) last = Done($"{sim.DebugFishFull()} fish (the pond's cap): bites at {sim.FishBiteRate:0.00}"); // #429
                 GUILayout.EndHorizontal();
                 // #426: the deer hunt you watch (bows, the stalk, the arrow, the pole carry), the feast, the antlers
                 var dhs = DeerHuntStage.Instance;
@@ -654,29 +664,95 @@ namespace AquariumCiv.View
             // ---- #437/#438: the wolves and the dogs (placed-life spec §10) ----
             if (sim.EcologyOn && Section("Wolves and dogs (#437-#438)"))
             {
-                GUILayout.Label($"wolves {sim.EcoWolfCount} (pups {sim.EcoWolfPups}) · bold {sim.WolfBoldness:0.00} · {sim.WolfWayTaken} · kills {sim.WolfKillCount} · thefts {sim.WolfThefts} · dogs {sim.DogCount} · pen {sim.DuckPenGuard}");
+                GUILayout.Label($"wolves {sim.EcoWolfCount} (pups {sim.EcoWolfPups}) · bold {sim.WolfBoldness:0.00} · kills {sim.WolfKillCount} · dogs {sim.DogCount} · pen {sim.DuckPenGuard}");
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Ready wolves")) last = Done(sim.DebugReadyWolves() ? "the wolves' jar is open" : "no den spot, or placed already");
                 if (GUILayout.Button("Place wolves (far wood)")) { int c = sim.DebugPlaceWolves(); last = Done(c < 0 ? "no den spot, or placed already" : $"the pair at den cell {c}"); }
                 if (GUILayout.Button("Wolves bold (1)")) last = Done(sim.DebugWolvesBold() ? "boldness 1" : "no wolves");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Meat thief now")) last = Done(sim.DebugMeatThiefNow() ? "a wolf took from the rack" : "no wolves, or the thief is stopped");
                 if (GUILayout.Button("Wolves' kill now")) { var k = sim.DebugWolfKillNow(); last = Done(k == null ? "no prey to spare" : $"{k.Prey} at cell {k.cell}: the ravens circle"); }
-                if (GUILayout.Button("White wolf now")) last = Done(sim.DebugWhiteWolfNow() ? "the white wolf howls" : "no wolves, or it already has");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Lost pup now")) last = Done(sim.DebugLostPupNow() ? "a child found a pup" : "a dog came home already");
                 if (GUILayout.Button("Next dog generation")) last = Done($"{sim.DebugNextDogGeneration()} dogs");
-                if (GUILayout.Button("Wolves at the pen now")) last = Done(sim.DebugWolvesAtPenNow() ? "the pack circled the pen" : "no wolves, or it has already");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Ask: thief")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Thief) != null ? "the thief choice is open" : "no theft yet (meat thief now)");
                 if (GUILayout.Button("Ask: kill")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Kill) != null ? "the kill choice is open" : "no fresh kill (wolves' kill now)");
-                if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open" : "no circling, or no grown dog");
                 GUILayout.EndHorizontal();
+                // #446 (B26): the wolves at the duck pen, once: the night, the morning's tracks, the thorn fence or the dogs keep watch
+                GUILayout.Label(CampCheats.PenWolvesStatus());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Wolves at the pen now")) last = Done(CampCheats.PenWolvesNow());
+                if (GUILayout.Button("Ask: pen")) last = Done(sim.DebugRaiseLifeChoice(LifeChoices.Pen) != null ? "the pen choice is open (staged at the pen)" : "no circling, or no grown dog, or asked already");
+                if (GUILayout.Button("Pen guard night now")) last = Done(CampCheats.PenGuardNow());
+                GUILayout.EndHorizontal();
+                // end #446
+                // #440 (B20): the pack hunt, the kill behind the bush, the ravens
+                var phv = PackHuntView.Instance;
+                if (phv != null)
+                {
+                    GUILayout.Label(phv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Pack hunt now (catch)")) last = Done(phv.DebugHuntNow(true));
+                    if (GUILayout.Button("Pack hunt now (miss)")) last = Done(phv.DebugHuntNow(false));
+                    GUILayout.EndHorizontal();
+                }
+                // end #440
+                // #441 (B21): the howl answered, the eyes at the firelight's edge, the white wolf (the knock: tap the glass by a wolf)
+                var wnv = WolfNightView.Instance;
+                if (wnv != null)
+                {
+                    GUILayout.Label(wnv.Status());
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Howl now (with the kid)")) last = Done(wnv.DebugHowlNow());
+                    if (GUILayout.Button("Eyes now")) last = Done(wnv.DebugEyesNow());
+                    if (GUILayout.Button("White wolf now")) last = Done(wnv.DebugWhiteWolfNow());
+                    if (WolfView.Instance != null && GUILayout.Button("Knock by the wolves")) last = Done(WolfView.Instance.DebugKnockNow()); // clipfix5: the natural knock
+                    GUILayout.EndHorizontal();
+                }
+                // end #441
+                // #442 (B22, the meat thief and the grey wolf at the scraps) was cut 2026-12-03 (owner): its cheats went with it
+                // #443 (B23): the wolf trailing the hunters, the ravens' kill choice staged
+                var wtv = WolfTrailView.Instance;
+                if (wtv != null) GUILayout.Label(wtv.Status());
+                var camp443 = PeopleView.Find()?.Camp;
+                if (camp443 != null) GUILayout.Label(camp443.WolvesStatus());
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Trail the hunters now")) last = Done(wtv != null ? wtv.DebugTrailNow() : "no trail view");
+                if (GUILayout.Button("Ravens' kill now")) last = Done(CampCheats.RavensKillNow());
+                GUILayout.EndHorizontal();
+                // end #443
             }
             // ---- end #437/#438 ----
+            // ---- #431: the duck pen and the fish pond (B18) ----
+            if (sim.EcologyOn && Section("Duck pen and fish pond (#431)"))
+            {
+                GUILayout.Label($"pen {(sim.DuckPenStands ? "yes" : "no")} (ducks {sim.PenDucks}) · fish pond {(sim.FishPondStands ? "yes" : "no")} (fish {sim.PondFish}) · slots {AquariumCiv.Sim.SimCore.PenSlots(sim.State.era, sim.State.population)}");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Duck pen now")) { last = Done(sim.DebugDuckPenNow()); PeopleView.Find()?.Planner?.Invalidate(); }
+                if (GUILayout.Button("Fish pond now")) { last = Done(sim.DebugFishPondNow()); PeopleView.Find()?.Planner?.Invalidate(); }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Pen build scene")) last = CampCheats.PenBuild();
+                if (GUILayout.Button("Fish pond dig scene")) last = CampCheats.PondDig();
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Keeper's round now")) last = PenDutyNow(false);
+                if (GUILayout.Button("Herding now")) last = PenDutyNow(true);
+                GUILayout.EndHorizontal();
+            }
+            // ---- end #431 ----
+            // ---- #432: the weir and the morning lift (B19) ----
+            if (sim.EcologyOn && Section("Weir (#432)"))
+            {
+                GUILayout.Label($"weir {(sim.WeirStands ? "yes" : "no")} · canal {(sim.CanalFlows ? "flows" : "none")} · fish {sim.EcoFish} · lifts {sim.WeirLifts} ({sim.WeirFishCaught} fish)");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Build the weir now")) last = CampCheats.WeirBuild();
+                if (GUILayout.Button("Weir lift now")) last = CampCheats.WeirLift();
+                GUILayout.EndHorizontal();
+            }
+            // ---- end #432 ----
             if (Section("Fire (#65)"))
             {
                 GUILayout.BeginHorizontal();

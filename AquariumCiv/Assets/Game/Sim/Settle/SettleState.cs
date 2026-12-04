@@ -14,6 +14,29 @@ namespace AquariumCiv.Sim.Settle
         Outbuilding,
         Pasture, Orchard, Jetty, Quarry, Kiln, TimberYard,
         Bakery,
+        /// <summary>#862 (B84.0): the town's market plaza, an open square beside the market hall where the stalls stand. No economy
+        /// building (buildingId 0); it claims its cells so homes and fields go round it. Appended last so the saved ints stay.</summary>
+        Plaza,
+        /// <summary>#861 (B83.0): the church's own paved square in front of its door (about 1.1 x 0.9 u): the long table, the dance and the
+        /// waiting rows on a church day. No economy building; it claims its cells (homes and fields go round it) but people walk on it
+        /// (PathNet.Passable). Appended last so the saved ints stay.</summary>
+        ChurchSquare,
+        /// <summary>#431 (B18.a): the village's duck pen, a ring of woven stakes at the pond's edge with a gate toward the water. No economy
+        /// building; a lot of its own above the flood line (Settlement.EnsurePens). Appended after the plaza so the saved ints stay
+        /// (#861's ChurchSquare, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the village's fish pond, a small pool dug beside the pond (or off a canal), its cut closed with stones.
+        /// No economy building; a lot of its own above the flood line. Appended last.</summary>
+        FishPond,
+        /// <summary>#432 (B19): the weir, a fence of stakes across the canal where it leaves the pond, a woven basket trap in its gap. No
+        /// economy building; an open lot on the water (it claims no cells, so the canal still flows and every path still crosses: Settlement.AddWeirLot).
+        /// Appended after the fish pond so the saved ints stay.</summary>
+        Weir,
+        /// <summary>#861 step 2b (branch vs/861-step2b-townhouses, for the owner to compare): a house on the church square or the plaza, its
+        /// front and door toward it, that a young household moved into out of a crowded family home (Settlement.Townhouses.cs). A normal
+        /// full-size home of the town (the view dresses it as the era's home); no economy building (the economy's 20 slots are untouched).
+        /// Appended last so the saved ints stay.</summary>
+        SquareHome,
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
@@ -68,6 +91,15 @@ namespace AquariumCiv.Sim.Settle
         public int head, lot;
     }
 
+    /// <summary>#861 step 2b: a young household's move out of a crowded family home into a house: when, whose household (its
+    /// head and the partner, -1 none), the old home's lot, the new one's, and the parent whose house they left (-1 none).</summary>
+    [Serializable]
+    public class MoveOut
+    {
+        public long month;
+        public int head, partner = -1, fromLot, toLot, parent = -1;
+    }
+
     /// <summary>A notable family's yard.</summary>
     [Serializable]
     public class FamilyYard
@@ -91,7 +123,10 @@ namespace AquariumCiv.Sim.Settle
     [Serializable]
     public class SettleState
     {
-        public const int Version = 1;
+        /// <summary>1: placement (2026-10-29). 2 (#862): a town with a market hall gets its plaza once on load (<see cref="Settlement"/>'s
+        /// migration steps, which only add). 3 (#861): a box with a church gets its church square once on load, where the ground in
+        /// front of the door is free.</summary>
+        public const int Version = 3;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset
@@ -124,5 +159,8 @@ namespace AquariumCiv.Sim.Settle
         public long noLotSince = -1;
         /// <summary>Lots ever refused (a build that found nothing on its first try).</summary>
         public int noLotBuilds;
+        /// <summary>#861 step 2b: the young households that moved out of a crowded family home into a house on a square, in order
+        /// (Settlement.Townhouses.cs). Old saves: empty (nothing moves on load).</summary>
+        public List<MoveOut> moves = new List<MoveOut>();
     }
 }

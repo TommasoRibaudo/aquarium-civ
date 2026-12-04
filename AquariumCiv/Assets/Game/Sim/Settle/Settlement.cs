@@ -24,7 +24,7 @@ namespace AquariumCiv.Sim.Settle
     /// so placement can never shift the economy (SettleTests checks it). Runtime objects (the static land, the flow
     /// field buffers) are rebuilt from the save on load; a save from before placement is migrated from slots once.
     /// </summary>
-    public sealed class Settlement
+    public sealed partial class Settlement
     {
         readonly SimCore core;
         public SiteMap Map { get; private set; }
@@ -54,6 +54,8 @@ namespace AquariumCiv.Sim.Settle
         public long Month => S.month;
         public List<Lot> Lots => St.lots;
         public List<Yard> Yards => St.yards;
+        /// <summary>#861 step 2b: the commons (the town centre keeps off them).</summary>
+        public List<Commons> CommonsList => St.commons;
         public List<Nudge> Nudges => S.nudges;
         public SettleState State => St;
 
@@ -82,7 +84,313 @@ namespace AquariumCiv.Sim.Settle
             placer = new Placer(this);
             cluster = new ClusterPlacer(this, placer);
             if (fresh) Found();
+            else Migrate();
+            RefreshSquares();
             AssignHomes();
+        }
+
+        // ---------------- settle migrations (#862) ----------------
+        /// <summary>One step of a saved box's settlement up to <see cref="SettleState.Version"/>: a step only adds (lots are saved and never
+        /// re-placed, decisions.md 2026-10-29). #861 appends its church square here as the step to 3.</summary>
+        static readonly (int to, Action<Settlement> step)[] MigrationSteps =
+        {
+            (2, s => s.EnsurePlaza()), // #862 (B84.0): a town with a market hall and no plaza gets its plaza once
+            (3, s => s.EnsureChurchSquare()), // #861 (B83.0): a box with a church gets its church square once, where the ground in front is free
+        };
+
+        /// <summary>Run each migration step the saved settlement is older than, once, in order (B84.0's "a settle migration").</summary>
+        void Migrate()
+        {
+            foreach (var (to, step) in MigrationSteps)
+            {
+                if (St.version >= to) continue;
+                step(this);
+                St.version = to;
+            }
+            if (St.version < SettleState.Version) St.version = SettleState.Version;
+        }
+
+        /// <summary>#862: add one open lot of <paramref name="kind"/> (no economy building) where the round-1 placer finds room, unless one
+        /// stands already. Reusable by any "add a missing open lot once" step (#861's church square). Null when there is no room: nothing
+        /// else moves either way.</summary>
+        public Lot AddOpenLot(LotKind kind)
+        {
+            if (Has(kind)) return null;
+            var spec = Encyclopedia.Of(kind);
+            // its own id space: an added open lot never takes a number from the lots that come after it, whose sizes and jitter hash from
+            // their ids (taking nextLotId re-rolled every later lot and moved the town's church and festival ground, 2026-12-01)
+            int id = OpenLotIdBase + (int)kind;
+            var site = new Lot
+            {
+                id = id, kind = kind, foundedMonth = S.month,
+                w = spec.wMin + (spec.wMax - spec.wMin) * Terrain.Hash3(Seed, id, 11),
+                d = spec.dMin + (spec.dMax - spec.dMin) * Terrain.Hash3(Seed, id, 12),
+            };
+            MarkProps();
+            if (!placer.Place(site, null)) return null;
+            ClearWoodRound(site);
+            return site;
+        }
+
+        /// <summary>#862: added open lots (<see cref="AddOpenLot"/>) are numbered from here plus their kind: one of each kind per box.</summary>
+        public const int OpenLotIdBase = 1 << 20;
+
+        /// <summary>#862 (B84.0): does this box want its market plaza now? A standing market hall and no plaza yet. The plaza's ground is
+        /// laid out with the hall (village, pop 15), because by the time the box is a town the ground round the hall is all built on
+        /// (seeds 7, 11 and 1: no free spot within 1.4 u of the hall's door at year 60); it is drawn and used as the plaza, stalls and
+        /// all, once the box is a town (SimLayout, LifePlanner), which is when the spec has it appear.</summary>
+        public bool WantsPlaza() => S.era >= Era.Village && Has(LotKind.Market) && !Has(LotKind.Plaza);
+
+        /// <summary>#862 (B84.0): the market plaza, beside the market hall, when the hall gets its lot (also the migration of an older
+        /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
+        /// the green's rim and the planner shops there).</summary>
+        public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+
+        /// <summary>#861 (B83.0): the church square's lot id (an added open lot: <see cref="OpenLotIdBase"/> + its kind). Its cells are
+        /// walked on (PathNet.Passable) and never worn into a path.</summary>
+        public const int ChurchSquareLotId = OpenLotIdBase + (int)LotKind.ChurchSquare;
+
+        /// <summary>#861 (B83.0): the church square in front of the church's door, placed with the church (Placer keeps the church to
+        /// spots where it fits) and, for an older box, once on load. Null if it stands already, there is no church, or the ground in
+        /// front of the door is taken (the church day then falls back to the town square).</summary>
+        public Lot EnsureChurchSquare() => Church() != null ? AddOpenLot(LotKind.ChurchSquare) : null;
+
+        /// <summary>#861 step 1: the plaza's lot id (an added open lot, as the church square's).</summary>
+        public const int PlazaLotId = OpenLotIdBase + (int)LotKind.Plaza;
+
+        /// <summary>#861 step 1: a paved square's own lot (the church square or the plaza): walked across, never worn.</summary>
+        public static bool IsSquareLot(int lotId) => lotId == ChurchSquareLotId || lotId == PlazaLotId;
+
+        readonly List<int> grownTmp = new List<int>();
+
+        /// <summary>Sign-off 2026-12-03 (owner: capped at what fits the plaza): the stalls <paramref name="plaza"/> holds now
+        /// (<see cref="TownStalls.PlazaStalls(int, float, float)"/>: the population's wish, as many as fit a person's width apart, at least 1).</summary>
+        public int PlazaStallCount(Lot plaza) => plaza == null ? 0 : TownStalls.PlazaStalls(S.population, plaza.w, plaza.d);
+
+        /// <summary>#861 step 1: a world point under one of the town plaza's stall counters (<see cref="TownStalls.OnAStall"/>, as many as the
+        /// population sets up): the plaza is walked across, its stalls are not.</summary>
+        public bool OnAStall(Lot plaza, float x, float z)
+        {
+            float r = plaza.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), dx = x - plaza.x, dz = z - plaza.z;
+            // the plaza's own frame (SimLayout.PlazaStallSpots turns local (x, z) by the yaw: x → (cos, −sin), z → (sin, cos))
+            return TownStalls.OnAStall(plaza.w, plaza.d, PlazaStallCount(plaza), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
+        }
+
+        /// <summary>#861 step 1 (decisions.md 2026-12-02: the squares join the road network): mark the paved squares' cells on the map
+        /// (<see cref="SiteMap.square"/>): the church square; in a town the plaza (drawn only then: no road leads to bare grass) and the grown
+        /// town square's ring beyond the green (<see cref="TownSquare.GrownCells"/>, without the statue's ring: its cells are inside the square).
+        /// Every wear pass and on load; nothing saved.</summary>
+        public void RefreshSquares()
+        {
+            squareRefreshes++;
+            var sq = Map.square;
+            Array.Clear(sq, 0, sq.Length);
+            Array.Clear(Map.stalls, 0, SiteMap.N);
+            bool town = S.era == Era.Town;
+            var plaza = town ? Plaza() : null;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                int id = Map.lot[c];
+                if (id == ChurchSquareLotId || (town && id == PlazaLotId)) sq[c] = true;
+                if (plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
+            }
+            if (town)
+            {
+                TownSquare.GrownCells(this, S.population, null, grownTmp);
+                foreach (int c in grownTmp) sq[c] = true;
+            }
+            RefreshCentres(town);
+        }
+
+        /// <summary>#861 step 2b (decisions.md 2026-12-02: the free ground between nearby squares paved into one town centre): the town's
+        /// centres (<see cref="SquareCentres"/>), derived from the lots (never saved); empty before the town.</summary>
+        public List<SquareCentre> Centres { get; } = new List<SquareCentre>();
+        int centreKey = int.MinValue;
+
+        /// <summary>#861 step 2b: recompute the centres when what they hang on changed (the era, the square's size, the plaza's stalls, any lot,
+        /// yard, commons, ring or water cell), and mark their cells (<see cref="SiteMap.centreCell"/>).</summary>
+        void RefreshCentres(bool town)
+        {
+            int key;
+            unchecked
+            {
+                key = town ? 17 : 3;
+                if (town)
+                {
+                    key = key * 31 + (TownSquare.Grown(S.population) ? 1 : 0);
+                    key = key * 31 + PlazaStallCount(Plaza());
+                    key = key * 31 + Lots.Count;
+                    foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
+                    var flags = St.flags;
+                    for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0); // only what the centre reads (paths wearing in don't move it)
+                }
+            }
+            if (key == centreKey) return;
+            centreKey = key;
+            SquareCentres.Compute(this, S.era, S.population, Centres);
+            Array.Clear(Map.centreCell, 0, SiteMap.N);
+            foreach (var ce in Centres) foreach (int c in ce.cells) Map.centreCell[c] = true;
+        }
+
+        /// <summary>#861 step 2b: would a lot here (a lot-style rectangle) come within <paramref name="gap"/> of the town centre's paving? No lot
+        /// is ever laid on it, so the centre stays open as the town grows.</summary>
+        public bool OnTheCentre(float x, float z, float yaw, float w, float d, float gap = CentreGap)
+        {
+            foreach (var ce in Centres) if (ce.Touches(x, z, yaw, w, d, gap)) return true;
+            return false;
+        }
+
+        /// <summary>#861 step 2 (SquareFrontage): would a lot here keep clear of every road's mouth into a square? Always true before a square
+        /// stands or with the frontage off. The mouths are worked out again after each wear pass or new lot.</summary>
+        public bool ClearOfSquareMouths(float x, float z, float yaw, float w, float d)
+        {
+            if (!SquareFrontage.Active(this)) return true;
+            long key = (squareRefreshes * 1_000_003L + Lots.Count) * 8 + (int)S.era;
+            if (key != mouthKey) { SquareFrontage.Mouths(this, mouthCells); mouthKey = key; }
+            return SquareFrontage.ClearOfMouths(mouthCells, x, z, yaw, w, d);
+        }
+        long squareRefreshes, mouthKey = -1;
+        readonly List<int> mouthCells = new List<int>();
+
+        /// <summary>#861 step 2b: a new lot keeps this clear of the town centre's paving.</summary>
+        public const float CentreGap = 0.02f;
+        const byte CentreFlags = SiteMap.FCanal | SiteMap.FCommons | SiteMap.FYard | SiteMap.FRock;
+
+        /// <summary>#861: the church's lot standing now, or null.</summary>
+        public Lot Church()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.Church && !l.retired) return l;
+            return null;
+        }
+
+        /// <summary>#861: the church square standing now, or null.</summary>
+        public Lot ChurchSquare()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.ChurchSquare && !l.retired) return l;
+            return null;
+        }
+
+        /// <summary>#431: the duck pen's lot standing now, or null. Its gate is the lot's door (<see cref="Lot.doorX"/>, <see cref="Lot.doorZ"/>, toward
+        /// the water when the shore allows), the stake ring is <see cref="PenRingRadius"/> round its middle (#446 builds the wolves' night on it).</summary>
+        public Lot DuckPen() => Standing(LotKind.DuckPen);
+        /// <summary>#431: the fish pond's lot standing now, or null (its front, the closed cut, faces the water when the shore allows).</summary>
+        public Lot FishPondLot() => Standing(LotKind.FishPond);
+        /// <summary>#431 (B18.a): the stake ring's radius round the pen's middle.</summary>
+        public const float PenRingRadius = Encyclopedia.PenRing * 0.5f;
+        /// <summary>#431: the pen's gate, just inside the ring on the lot's front side (where the kid herds the ducks through).</summary>
+        public static void PenGate(Lot pen, out float x, out float z)
+        {
+            pen.Front(out float fx, out float fz);
+            x = pen.x + fx * PenRingRadius; z = pen.z + fz * PenRingRadius;
+        }
+
+        /// <summary>#432 (B19): the weir standing now, or null. Its front (<see cref="Lot.Front"/>) points down the canal, away from the pond; its
+        /// door (<see cref="Lot.doorX"/>, <see cref="Lot.doorZ"/>) is the dry bank beside it where the catch is tipped out.</summary>
+        public Lot Weir() => Standing(LotKind.Weir);
+
+        /// <summary>#432 [est]: the bank's spot, this far across from the weir's middle (past the fence's end, on dry ground).</summary>
+        public const float WeirBank = 0.15f;
+
+        /// <summary>#432 (B19): where the canal leaves the pond: a canal cell (not the pond, no lot, no path or bridge on it or beside it) with
+        /// the pond's water on one side and the canal going on the other, and dry ground on at least one bank. The first such cell (lowest
+        /// index, so the same in every run). False when no canal flows out of the pond. <paramref name="dx"/>, <paramref name="dz"/>: down the
+        /// canal (unit); <paramref name="sx"/>, <paramref name="sz"/>: toward the dry bank (unit).</summary>
+        public bool CanalMouth(out int cell, out float dx, out float dz, out float sx, out float sz)
+        {
+            cell = -1; dx = dz = sx = sz = 0f;
+            int best = -1, bestScore = -1;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                if (!Map.Canal(c) || Map.pond[c] || Map.lot[c] != 0) continue;
+                int i = SiteMap.I(c), j = SiteMap.J(c);
+                if (i < 1 || j < 1 || i >= SiteMap.NX - 1 || j >= SiteMap.NZ - 1) continue;
+                bool crossed = false;
+                for (int dj = -1; dj <= 1 && !crossed; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int nc = SiteMap.Index(i + di, j + dj);
+                        if (Map.Laid(nc) || Map.tier[nc] >= PathNet.PathTier) { crossed = true; break; }
+                    }
+                if (crossed) continue;
+                for (int k = 0; k < 4; k++)
+                {
+                    int di = k == 0 ? 1 : k == 1 ? -1 : 0, dj = k == 2 ? 1 : k == 3 ? -1 : 0;
+                    if (!Map.pond[SiteMap.Index(i + di, j + dj)]) continue; // the pond on this side: the canal runs the other way
+                    int on = SiteMap.Index(i - di, j - dj);
+                    bool goesOn = Map.Canal(on) && !Map.pond[on];
+                    int side = BankSide(i, j, -di, -dj);
+                    if (side == 0) continue;
+                    int score = goesOn ? 2 : 1;
+                    if (score <= bestScore) continue;
+                    bestScore = score; best = c;
+                    dx = -di; dz = -dj;
+                    sx = side * dj; sz = side * -di; // BankSide's side: (-fj, fi) of the flow (fi, fj) = (-di, -dj), times the side
+                }
+            }
+            if (best < 0) return false;
+            cell = best;
+            return true;
+        }
+
+        /// <summary>#432: which bank of a canal cell flowing (fi, fj) has dry, free ground to stand on: +1 its right, -1 its left, 0 neither.</summary>
+        int BankSide(int i, int j, int fi, int fj)
+        {
+            foreach (int side in new[] { 1, -1 })
+            {
+                int bi = i + side * -fj, bj = j + side * fi;
+                int bi2 = i + side * -fj * 2, bj2 = j + side * fi * 2;
+                if (bi2 < 0 || bj2 < 0 || bi2 >= SiteMap.NX || bj2 >= SiteMap.NZ) continue;
+                int b1 = SiteMap.Index(bi, bj), b2 = SiteMap.Index(bi2, bj2);
+                if (Map.Water(b1) || Map.Water(b2) || Map.lot[b2] != 0) continue;
+                return side;
+            }
+            return 0;
+        }
+
+        /// <summary>#432 (B19): lay the weir on the canal's mouth (<see cref="CanalMouth"/>), unless one stands. An open lot: it claims no cells,
+        /// so nothing else moves, the canal keeps its water and no path is cut. Null when no canal flows out of the pond.</summary>
+        public Lot AddWeirLot()
+        {
+            var had = Weir();
+            if (had != null) return null;
+            if (!CanalMouth(out int c, out float dx, out float dz, out float sx, out float sz)) return null;
+            float x = SiteMap.CXc(c) - dx * 0.03f, z = SiteMap.CZc(c) - dz * 0.03f; // a little up the cell, right where the water leaves the pond
+            var site = new Lot
+            {
+                id = OpenLotIdBase + (int)LotKind.Weir, kind = LotKind.Weir, foundedMonth = S.month, open = true,
+                x = x, z = z, yaw = MathF.Atan2(-dx, -dz) * (180f / MathF.PI), w = Encyclopedia.WeirW, d = Encyclopedia.WeirD,
+                doorX = x + sx * WeirBank, doorZ = z + sz * WeirBank,
+            };
+            site.door = SiteMap.CellAt(site.doorX, site.doorZ);
+            Lots.Add(site);
+            return site;
+        }
+
+        /// <summary>Debug and tests (#432): dig a channel from the pond to (x, z) as the Keeper's channel does. False when none can be dug.</summary>
+        public bool DebugDigCanal(float x, float z) => DigCanal(x, z);
+
+        /// <summary>Debug (#432 "Build the weir now"): dig a channel from the pond to (x, z), and keep it only if the weir can stand on its mouth
+        /// (<see cref="CanalMouth"/>: not crossed by a path, a bank to stand on). Otherwise the dig is undone and nothing changes: false.</summary>
+        public bool DebugDigCanalWithMouth(float x, float z)
+        {
+            var before = (byte[])Map.flags.Clone();
+            if (DigCanal(x, z) && CanalMouth(out _, out _, out _, out _, out _)) return true;
+            Array.Copy(before, Map.flags, before.Length);
+            Map.RecomputeWaterDist();
+            return false;
+        }
+
+        Lot Standing(LotKind k)
+        {
+            foreach (var l in Lots) if (l.kind == k && !l.retired) return l;
+            return null;
+        }
+
+        /// <summary>#862: the market plaza standing now, or null.</summary>
+        public Lot Plaza()
+        {
+            foreach (var l in Lots) if (l.kind == LotKind.Plaza && !l.retired) return l;
+            return null;
         }
 
         /// <summary>A new box, or a save from before placement (slots only): reserve the commons, find a spot for every
@@ -209,17 +517,20 @@ namespace AquariumCiv.Sim.Settle
         {
             if (S.era >= Era.Village)
                 foreach (var l in Lots) if (l.kind == LotKind.Camp) l.retired = true;
+            EnsurePlaza(); // #862 (B84.0): the town's market moves its stalls to a plaza of their own
             Outbuildings();
         }
 
         void Yearly()
         {
             ClearKeptOffWood(); // #865
+            EnsurePlaza(); // #862: no ground fitted the plaza: the land changes, try again once a year
             // Builds that found no lot try again once a year (the land changes: rings released, woods cut back).
             if (Waiting() > 0)
                 foreach (var b in S.buildings)
                     if (b.lotId == 0 && Processed(b)) TryPlace(b, null);
             if (S.era >= Era.Village) Outbuildings();
+            TownhouseYear(); // #861 step 2b: a young household may move out of a crowded family home to a house on a square
             // Lumber mills cut back the nearest woods a little every year.
             foreach (var s in Lots)
             {
@@ -314,6 +625,8 @@ namespace AquariumCiv.Sim.Settle
             }
             if (lot == null) return false;
             ClearWoodRound(lot);
+            if (lot.kind == LotKind.Church) EnsureChurchSquare(); // #861 (B83.0): the church's square comes with it
+            if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;
             if (answer != null) answer.lotId = lot.id;
@@ -397,7 +710,10 @@ namespace AquariumCiv.Sim.Settle
         public bool Claim(Lot site, float x, float z, float yaw, float w, float d, int door, bool allowGreen, bool needsPath = true)
         {
             site.x = x; site.z = z; site.yaw = yaw; site.w = w; site.d = d; site.door = door;
+            bool square = site.kind == LotKind.ChurchSquare || site.kind == LotKind.Plaza; // a square may lie on the centre (it joins it)
+            if (!square && OnTheCentre(x, z, yaw, w, d)) return false; // #861 step 2b: no lot is ever laid on the town centre (the placers' checks already keep off)
             SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
+            if (!square) foreach (int c in tmpCells) if (Map.centreCell[c]) return false;
             undoCells.Clear(); undoFlags.Clear();
             foreach (int c in tmpCells)
             {
@@ -467,7 +783,14 @@ namespace AquariumCiv.Sim.Settle
         void WearPass()
         {
             for (int g = 0; g < 4; g++) groups[g].Clear();
-            for (int c = 0; c < SiteMap.N; c++) if (Map.Green(c) && Map.lot[c] == 0) groups[0].Add(c);
+            RefreshSquares();
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                // #861 step 1: the squares are trip ends: the grown town square with the green (home trips end at its rim), the church
+                // square and the town's plaza with the gathering places (their cells never wear, so the roads stop at their edges)
+                if (Map.Green(c) && Map.lot[c] == 0) groups[0].Add(c);
+                else if (Map.Square(c) && Map.square[c]) groups[Map.lot[c] == 0 ? 0 : 3].Add(c); // step 2b: the centre between the squares is walked through, not a trip's end
+            }
             homes.Clear();
             foreach (var s in Lots)
             {
@@ -747,10 +1070,29 @@ namespace AquariumCiv.Sim.Settle
         /// placed (that is <see cref="KindSpec.woodMargin"/>'s other job, the church's only).</summary>
         public const float GatherWoodMargin = 0.25f;
 
+        /// <summary>[est] #861 step 2b (owner 2026-12-03: "you can destroy a few trees maybe?"): a move-out house on a square may stand in
+        /// the wood; the trees on its lot and a yard this wide round it are felled when it goes up (and none seed there again), as at a
+        /// church's raising (#769). Small: a yard, not a clearing; never the Keeper's tree nor a tree something hangs on.</summary>
+        public const float SquareHomeWoodMargin = 0.2f;
+
+        /// <summary>The living land's cover (Sim/Eco), or null when the ecology is off.</summary>
+        public byte[] EcoCover => S.eco != null && S.eco.on ? S.eco.cover : null;
+
         static float WoodMarginOf(LotKind k)
         {
             float m = Encyclopedia.Of(k).woodMargin;
-            return m > 0f ? m : k == LotKind.Market || k == LotKind.Well ? GatherWoodMargin : 0f;
+            if (m > 0f) return m;
+            if (k == LotKind.SquareHome) return SquareHomeWoodMargin;
+            return k == LotKind.Market || k == LotKind.Well || k == LotKind.Plaza || k == LotKind.ChurchSquare ? GatherWoodMargin : 0f; // #862: the plaza too; #861 the church square
+        }
+
+        /// <summary>A tree that is never felled for a lot: the Keeper's own, or one a placed thing hangs on.</summary>
+        bool TreeKept(int k)
+        {
+            if (S.eco != null && k == S.eco.treeCell) return true;
+            var props = S.consequenceProps;
+            if (props != null) foreach (var p in props) if (p.placed && p.anchor == PropAnchor.Tree && p.treeCell == k) return true;
+            return false;
         }
 
         /// <summary>#865: once a year, trees grown on a kept-off cell before the rule (an old box) are cleared, as at a church's raising.</summary>
@@ -762,7 +1104,7 @@ namespace AquariumCiv.Sim.Settle
             bool any = false;
             for (int k = 0; k < eco.cover.Length; k++)
             {
-                if (!WoodKeptOff(k) || k == eco.treeCell) continue;
+                if (!WoodKeptOff(k) || TreeKept(k)) continue;
                 var cv = (Eco.EcoCover)eco.cover[k];
                 if (cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) { eco.cover[k] = (byte)Eco.EcoCover.Grass; any = true; }
             }
@@ -775,12 +1117,18 @@ namespace AquariumCiv.Sim.Settle
             woodOff = null;
             float m = WoodMarginOf(lot.kind);
             var eco = S.eco;
+            if (m > 0f && lot.kind == LotKind.SquareHome)
+            {
+                // #861 step 2b: without the living land the wood is the map's forest layer (the view draws its trees from it)
+                SiteMap.RectCells(lot.x, lot.z, lot.yaw, lot.w, lot.d, m, tmpCells);
+                foreach (int k in tmpCells) if (Map.lot[k] == 0 && !TreeKept(k)) Map.Set(k, SiteMap.FForest, false);
+            }
             if (m <= 0f || eco == null || !eco.on || eco.cover == null) return;
             SiteMap.RectCells(lot.x, lot.z, lot.yaw, lot.w, lot.d, m, tmpCells);
             foreach (int k in tmpCells)
             {
                 var cv = (Eco.EcoCover)eco.cover[k];
-                if ((cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) && k != eco.treeCell) eco.cover[k] = (byte)Eco.EcoCover.Grass;
+                if ((cv == Eco.EcoCover.Seedling || cv == Eco.EcoCover.Young || cv == Eco.EcoCover.Tree) && !TreeKept(k)) eco.cover[k] = (byte)Eco.EcoCover.Grass;
             }
             SyncEco();
         }
@@ -830,11 +1178,21 @@ namespace AquariumCiv.Sim.Settle
             x = Map.greenX; z = Map.greenZ;
         }
 
-        /// <summary>The homes (people live there) standing now.</summary>
+        /// <summary>#862 (B84.0): where the town shops: the plaza's middle once it stands, else the market's centre (<see cref="MarketCentre"/>).</summary>
+        public bool PlazaCentre(out float x, out float z)
+        {
+            var p = Plaza();
+            if (p == null) { MarketCentre(out x, out z); return false; }
+            x = p.x; z = p.z;
+            return true;
+        }
+
+        /// <summary>The homes (people live there) standing now, but the move-out houses on the squares: a household gets one only by moving
+        /// out (#861 step 2b, <see cref="SquareHomes"/>), never by the hash pick, and the crowd's homes stay the economy's.</summary>
         public List<Lot> Homes()
         {
             var r = new List<Lot>();
-            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind)) r.Add(l);
+            foreach (var l in Lots) if (!l.retired && Encyclopedia.IsHome(l.kind) && l.kind != LotKind.SquareHome) r.Add(l);
             return r;
         }
 
@@ -905,6 +1263,9 @@ namespace AquariumCiv.Sim.Settle
 
         Lot PickHome(Notable head)
         {
+            // #861 step 2b: a child raised in a house on a square stays in it when grown (the house is the family's home)
+            if (head.parentId >= 0 && S.notables.Find(q => q.id == head.parentId) is Notable par && par.alive && par != head
+                && KeptHome(HouseholdHead(par).id) is Lot ph && ph.kind == LotKind.SquareHome) return ph;
             var list = HomesOf(head.family);
             if (list.Count == 0) return null;
             return list[(int)(Terrain.Hash3(Seed, head.id, 77) * list.Count) % list.Count];
@@ -983,7 +1344,7 @@ namespace AquariumCiv.Sim.Settle
             unchecked
             {
                 int h = 17;
-                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c];
+                for (int c = 0; c < SiteMap.N; c++) h = h * 31 + Map.tier[c] + (Map.square[c] ? 7 : 0) + (Map.centreCell[c] ? 13 : 0); // #861 step 1: path ends reach into the squares
                 return h;
             }
         }

@@ -12,11 +12,11 @@ namespace AquariumCiv.Sim
 
     /// <summary>
     /// #438 the dog line (docs/design/placed-life.md §5.7; research 19 §6.2, §7). A dog only ever comes from the lost-pup choice (6.2,
-    /// <see cref="LifeChoices.Pup"/>): in spring, a child finds a pup by the den (on the scraps path from the choice on; two springs after
-    /// the choice on the chase path; and, if the thief never came, from the third spring after the wolves were placed, so dogs are never
-    /// closed off); "leave it" asks again next spring. Brought home, the pup bonds to the child who found it (its keeper: both cards show
+    /// <see cref="LifeChoices.Pup"/>): in spring, a child finds a pup by the den, from the second spring after the wolves were placed (the
+    /// meat thief's choice that set it sooner or later was cut 2026-12-03, #442; an old save's answer still counts); "leave it" asks
+    /// again next spring. Brought home, the pup bonds to the child who found it (its keeper: both cards show
     /// it). At a year it is grown (a hide collar): it flushes rabbits for the hunters (<see cref="DogFlushBonus"/>), sometimes finds a
-    /// missed deer (<see cref="DogFindsMiss"/>), and guards at night (the first bark: boldness down, and the meat thief stops for good).
+    /// missed deer (<see cref="DogFindsMiss"/>), and guards at night (the first bark: boldness down).
     /// Every 2-3 game years a grown dog has a litter (2-3 pups) while there is room under the cap of 3: one pup stays, the others go
     /// back to the wild pack (a history line), so the dogs' ages stagger and the line goes on; each generation's look drifts toward "dog" (P0: +0.25 ear
     /// droop, coat patch and tail curl, -0.05 muzzle, +-0.1 by a hash). An old dog's
@@ -32,7 +32,7 @@ namespace AquariumCiv.Sim
 
         /// <summary>The pup was brought home (the dog arc starts) / a litter was born / a dog was gone between visits.</summary>
         public event Action<Dog> DogAdopted, DogBorn, DogGone;
-        /// <summary>The first guard bark (B25.b): from now on the meat thief stops.</summary>
+        /// <summary>The first guard bark (B25.b): the pack's boldness drops.</summary>
         public event Action<Dog> DogFirstGuard;
 
         static readonly string[] DogNames = { "Smoke", "Ash", "Pebble", "Moss", "Ember", "Burr", "Thistle", "Sorrel", "Bramble", "Fern", "Soot", "Hazel", "Flint", "Tansy" };
@@ -110,8 +110,12 @@ namespace AquariumCiv.Sim
             return first + 12L * (n - 1);
         }
 
-        /// <summary>The earliest month a pup can be found (spec §5.6 choice 2): the scraps path from the choice on; the chase path from the
-        /// second spring after it; no choice yet (the thief never came) from the third spring after the wolves came. -1 never (a dog came home).</summary>
+        /// <summary>#442 cut (2026-12-03): with no thief's answer, the lost pup can come from this spring after the wolves were placed.</summary>
+        public const int PupSpringAfterWolves = 2;
+        /// <summary>The earliest month a pup can be found (spec §5.6 choice 2): the second spring after the wolves came. #442's meat thief
+        /// (cut 2026-12-03, owner) set it by its answer; an old save that answered keeps that (the scraps path from the choice on, the chase
+        /// path from the second spring after it). Decided 2026-12-03 with the cut: the second spring (was the third, the "thief never came"
+        /// fallback), so a box still meets its first dog about as soon as the thief's answer brought it. -1 never (a dog came home).</summary>
         public long PupPathFrom
         {
             get
@@ -122,7 +126,7 @@ namespace AquariumCiv.Sim
                 {
                     (int)WolfWay.Scraps => e.wolfWayMonth,
                     (int)WolfWay.Chase => SpringAfter(e.wolfWayMonth, 2),
-                    _ => EcoM.Jar(LifeSpecies.Wolves).placedMonth < 0 ? -1 : SpringAfter(EcoM.Jar(LifeSpecies.Wolves).placedMonth, 3),
+                    _ => EcoM.Jar(LifeSpecies.Wolves).placedMonth < 0 ? -1 : SpringAfter(EcoM.Jar(LifeSpecies.Wolves).placedMonth, PupSpringAfterWolves),
                 };
                 return from < 0 ? -1 : Math.Max(from, e.pupNotBefore);
             }

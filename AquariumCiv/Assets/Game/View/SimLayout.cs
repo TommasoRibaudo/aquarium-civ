@@ -62,6 +62,9 @@ namespace AquariumCiv.View
             LotKind.Jetty => PieceKind.Jetty,
             LotKind.Quarry => PieceKind.Quarry,
             LotKind.Kiln => PieceKind.Kiln,
+            LotKind.DuckPen => PieceKind.DuckPen, // #431
+            LotKind.FishPond => PieceKind.FishPond, // #431
+            LotKind.Weir => PieceKind.Weir, // #432
             _ => PieceKind.Home,
         };
 
@@ -117,6 +120,7 @@ namespace AquariumCiv.View
             e.droplets = sim.EcoDroplets;
             var t = sim.EcoTree;
             e.treeCell = t.planted ? t.cell : -1;
+            e.denCell = sim.WolfDen; // #883
             e.treeStage = t.stage;
             // One need at a time (keepers-hands §4): thirst first, then weeds, then light.
             e.treeNeed = !t.planted ? 0 : t.water < 0.35f ? 1 : t.weeds > 0.5f ? 3 : t.light < 0.6f ? 2 : 0;
@@ -234,6 +238,11 @@ namespace AquariumCiv.View
         /// <summary>#656/#677: the camp fire's stage the box draws (NewStartView holds the grass fire while the first logs are carried
         /// home, then lets the log fire in); null = the sim's <see cref="SimCore.FireStage"/>.</summary>
         public static Func<SimCore, CampFireStage> FireStageShown;
+        /// <summary>#431 sign-off 2026-12-03: the duck pen's spans woven so far while its build scene plays (a bit mask, Pieces.PenSpans'
+        /// order; 0 = the stakes only). CampLife.Pens sets it and refreshes the box; cleared when the scene ends.</summary>
+        public static int PenWovenShown;
+        /// <summary>#431 sign-off 2026-12-03: the fish pond's dig scene has closed the cut: the water is in (CampLife.Pens).</summary>
+        public static bool PondWaterShown;
         /// <summary>#656/#677: <see cref="PieceData.variant"/> of a camp fire of dry grass and twigs (0 = the log fire).</summary>
         public const int GrassFireVariant = 1;
 
@@ -277,7 +286,8 @@ namespace AquariumCiv.View
             }
             else
             {
-                L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town && st.Has(LotKind.Market) ? ClearingKind.Cobble : ClearingKind.Green);
+                L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green); // #861 (B83.0): a town's green centre is its paved square
+                if (greenEra == Era.Town && replay == null) TownSquarePaving(L, sim);
                 // #588: the village keeps the old fire as a stone fire pit on the green (the dance, the story and supper gather there).
                 if (camp != null && greenEra == Era.Village) L.Add(PieceKind.Fire, camp.x, camp.z, 0f, 0.4f, 0.4f, Era.Village, SeedOf(camp));
             }
@@ -329,6 +339,7 @@ namespace AquariumCiv.View
                 {
                     case LotKind.Hut:
                     case LotKind.Cottage:
+                    case LotKind.SquareHome: // #861 step 2b: a young household's house on a square is a normal home of its era
                     {
                         bool cottage = l.kind == LotKind.Cottage;
                         if (e == Era.Camp)
@@ -381,13 +392,50 @@ namespace AquariumCiv.View
                         P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
                         break;
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
+                    case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene weaves them (CampLife.Pens: span by span), then the whole weave
+                        P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0
+                            : PenWovenShown > 0 ? Pieces.PenMaskVariant + PenWovenShown : 1;
+                        break;
+                    case LotKind.FishPond: // #431 (B18.b): the hole until the cut is closed (the water in: CampLife.Pens), then the rim's last stones
+                        P(PieceKind.FishPond, l.w, l.d).variant = sim.PenBuildSeen(LotKind.FishPond) || replay != null ? 0 : PondWaterShown ? 2 : 1;
+                        break;
+                    case LotKind.Weir: // #432 (B19): the stakes in a bundle on the bank until the build scene has played, then the fence
+                    {
+                        l.Front(out float wfx, out float wfz);
+                        float bank = (l.doorX - l.x) * -wfz + (l.doorZ - l.z) * wfx; // along the lot's local +x (the right of its front)
+                        P(PieceKind.Weir, l.w, l.d).variant = sim.WeirBuildSeen || replay != null ? 0 : bank >= 0f ? 1 : 2;
+                        break;
+                    }
+                    case LotKind.Plaza: // #862 (B84.0): the stalls round three sides facing in
+                    {
+                        if (e != Era.Town) break; // its ground is kept from the hall's raising (Settlement.WantsPlaza); a plaza in the town
+                        // #861 step 3 (decisions.md 2026-12-02, owner, overriding B84.0's packed earth round a cobbled middle): the plaza
+                        // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
+                        // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
+                        L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
+                        PlazaStalls(L, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
+                        break;
+                    }
+                    case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
+                        ChurchSquarePaving(L, l);
+                        ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
+                        break;
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
+            if (now == Era.Town && replay == null) CentrePaving(L, st); // #861 step 2b: nearby squares and the free ground between them as one paving
 
             // ---- paths: the settlement's curves, one run per tier (and per cobbled stretch) ----
+            L.townPaving = now == Era.Town; // #861 step 3: roads paved, the busiest path's cobbles drawn as earth (BoxView)
             bool Cob(PathCurve c, int k)
             {
+                if (now == Era.Town && L.pavings.Count > 0) // #861 step 1: where a road meets a paved square, the town cobbles it
+                {
+                    var q = new Vector2(c.x[k], c.z[k]);
+                    foreach (var pv in L.pavings)
+                        if (pv.kind == ClearingKind.Cobble || pv.kind == ClearingKind.Dirt)
+                            if ((q - pv.centre).magnitude < pv.radius + CobbleNearSquare && pv.Edge(q) < CobbleNearSquare) return true;
+                }
                 if (cobbled == null) return false;
                 int cell = SiteMap.CellAt(c.x[k], c.z[k]);
                 return cell >= 0 && cobbled(cell);
@@ -409,14 +457,16 @@ namespace AquariumCiv.View
                     {
                         var pts = new Vector2[end - start + 1];
                         for (int k = start; k <= end; k++) pts[k - start] = new Vector2(c.x[k], c.z[k]);
-                        L.Path(t0, pts).cobbled = c0;
+                        var run = L.Path(t0, pts);
+                        run.cobbled = c0;
+                        run.paved = now == Era.Town && t0 == PathTier.Road; // #861 step 3: a town's roads are paved like its squares
                     }
                     start = i; t0 = ti; c0 = ci;
                 }
             }
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
-            if (greenEra == Era.Town) MarketStalls(L, st, green, seed);
+            if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
 
             // ---- dug channels: canal cells joined to their canal or pond neighbours ----
             for (int c = 0; c < SiteMap.N; c++)
@@ -531,8 +581,136 @@ namespace AquariumCiv.View
         static readonly List<Yard> NoYards = new();
         static readonly List<Feature> NoFeatures = new();
 
-        /// <summary>Stalls the town's square holds (#34).</summary>
+        /// <summary>Stalls the town's square holds (#34); #862: the plaza's first three.</summary>
         public const int TownStalls = 3;
+
+        /// <summary>#861 step 1 [est]: the plaza's slab's rounded corners (step 3: one paved slab, no earth floor, no cobbled middle).</summary>
+        public const float PlazaCorner = AquariumCiv.Sim.SquareCentres.PlazaCorner;
+
+        /// <summary>#861 (B83.0): the town's square: the green's paving, widened in a grown town over free cells only (Sim.TownSquare.GrownCells),
+        /// so it stops short of every lot and yard. #861 step 1 (decisions.md 2026-12-02): one smooth paving slab over its outline
+        /// (Sim.TownSquare.Outline) instead of a cobble patch per cell; the statue stands on the bare base (no stones round it).</summary>
+        static void TownSquarePaving(BoxLayout L, SimCore sim)
+        {
+            var st = sim.Settlement;
+            if (st == null) return;
+            var sq = L.OutlineClearing(new Vector2(st.GreenX, st.GreenZ), AquariumCiv.Sim.TownSquare.Outline(st, sim.State.population), ClearingKind.Cobble);
+            if (sim.State.statueFor >= 0 && sim.FindStatueSite(out float sx, out float sz, out _))
+            {
+                sq.hole = new Vector2(sx, sz);
+                sq.holeR = StatueSpot.Footprint * 0.7071f + 0.03f; // the plinth and a hand round it
+            }
+        }
+
+        /// <summary>#861 step 1: in a town, a path's stretch this close to a paved square's edge is cobbled (the road meets the square in stone).</summary>
+        public const float CobbleNearSquare = 0.15f;
+
+        /// <summary>#861 (B83.0): the church square: one paved rounded rectangle over the lot, square to the church's front, in the town
+        /// square's stone, drawn by BoxView as its own slab (Paving) with the door's path ending at its edge.</summary>
+        static void ChurchSquarePaving(BoxLayout L, Lot l) =>
+            L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, ChurchSquareCorner, ClearingKind.Cobble);
+
+        /// <summary>#861 (owner 2026-12-02: "the church square looks like a piece of something on top of the terrain"): its furniture on the rim
+        /// (<see cref="ChurchSquareDress"/>: the benches the people sit on, a tree in a stone ring or planters, a lamp post), and the stone landing
+        /// from the church door down to it (the grass strip between them gone).</summary>
+        static void ChurchSquareFurniture(BoxLayout L, Lot l, Lot church, Era e)
+        {
+            if (church == null) return;
+            church.Front(out float fx, out float fz);
+            var front = new Vector2(fx, fz);
+            var items = new List<SquareItem>();
+            ChurchSquareDress.Items(AquariumCiv.Sim.Settle.SquareFurniture.Variant, new Vector2(l.x, l.z), front, l.w * 0.5f, l.d * 0.5f, items);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                if (it.kind == AquariumCiv.Sim.Settle.SquareThing.Lamp) L.Add(PieceKind.Lantern, it.at.x, it.at.y, it.Yaw + 90f, 0.1f, 0.1f, e, 86100 + i);
+                else L.Add(PieceKind.SquareFurniture, it.at.x, it.at.y, it.Yaw, it.halfLong * 2f, it.halfDeep * 2f, e, 86100 + i).variant = (int)it.kind;
+            }
+            // the door's face on the ground (ChurchDressing.DoorLocal: 1.4 cm in from the lot's front)
+            var face = new Vector2(church.x, church.z) + front * (church.d * 0.5f - DoorStepIn);
+            L.doorSteps.Add((face, front, DoorStepHalfW));
+        }
+
+        /// <summary>#861 [est]: the church door's face in from the church lot's front; the landing's half width (the door is 0.08 wide).</summary>
+        public const float DoorStepIn = 0.014f, DoorStepHalfW = 0.075f;
+
+        /// <summary>#861 [est]: the church square's rounded corners.</summary>
+        public const float ChurchSquareCorner = AquariumCiv.Sim.SquareCentres.ChurchCorner; // step 2a: shared with the sim's town centre
+
+        /// <summary>#861 step 2b (decisions.md 2026-12-02: the free ground between nearby squares paved into one town centre, like an old town
+        /// centre): each centre the settlement derived (Sim.SquareCentres, Settlement.Centres) as ONE paving slab over its edge field, its stones
+        /// square to the church square (else the plaza). The squares it holds stay clearings (grass, props and paths keep off) but draw no slab of
+        /// their own (<see cref="ClearingData.merged"/>: no inner kerb, no worn ring, no loose stones inside); the town square's statue keeps its bare
+        /// base; step 3: the plaza, paved all over now, is merged like the church square (its stalls stand on the centre's stones).</summary>
+        static void CentrePaving(BoxLayout L, Settlement st)
+        {
+            if (st == null || st.Centres.Count == 0) return;
+            var church = st.ChurchSquare();
+            var plaza = st.Plaza();
+            bool At(ClearingData pv, float x, float z) => (pv.centre - new Vector2(x, z)).sqrMagnitude < 1e-6f;
+            foreach (var ce in st.Centres)
+            {
+                float yaw = ce.Joins(AquariumCiv.Sim.SquareCentres.Church) && church != null ? church.yaw
+                          : ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null ? plaza.yaw : 0f;
+                var mine = new List<ClearingData>(L.pavings);
+                var f = L.FieldClearing(new Vector2(ce.x0, ce.z0), AquariumCiv.Sim.SquareCentre.Step, ce.nx, ce.nz, ce.edge,
+                    new Vector2(ce.minX, ce.minZ), new Vector2(ce.maxX, ce.maxZ), yaw, ClearingKind.Cobble);
+                foreach (var pv in mine)
+                {
+                    if (pv.Fielded || pv.lift > 0f) continue; // another centre; the plaza's cobbled middle stays its own slab on top
+                    if (ce.Joins(AquariumCiv.Sim.SquareCentres.Town) && pv.Outlined && At(pv, st.GreenX, st.GreenZ))
+                    {
+                        pv.merged = true;
+                        f.hole = pv.hole; f.holeR = pv.holeR;
+                    }
+                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Church) && church != null && pv.Rect && pv.kind == ClearingKind.Cobble && At(pv, church.x, church.z))
+                        pv.merged = true;
+                    else if (ce.Joins(AquariumCiv.Sim.SquareCentres.Plaza) && plaza != null && pv.Rect && pv.kind == ClearingKind.Cobble && At(pv, plaza.x, plaza.z))
+                        pv.merged = true; // step 3: the plaza is paved all over, one with the centre (no earth inset any more)
+                }
+            }
+        }
+
+        /// <summary>#862: a stall's counter as drawn (across, deep), and how far in from the plaza's edge its back stands.</summary>
+        public const float StallW = AquariumCiv.Sim.TownStalls.StallW, StallD = AquariumCiv.Sim.TownStalls.StallD, StallInset = AquariumCiv.Sim.TownStalls.StallInset;
+
+        /// <summary>#862 (B84.0): stalls a plaza holds at this population (Sim.TownStalls.PlazaStalls: 3 to 5).</summary>
+        public static int StallsFor(int population) => AquariumCiv.Sim.TownStalls.PlazaStalls(population);
+        /// <summary>Sign-off 2026-12-03: the stalls <paramref name="plaza"/> holds at this population (capped at what fits it, at least 1).</summary>
+        public static int StallsFor(int population, Lot plaza) => AquariumCiv.Sim.TownStalls.PlazaStalls(population, plaza.w, plaza.d);
+
+        /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
+        /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter
+        /// is 0.26 u across, Pieces.MarketStall). Each counter faces the middle. World (position, yaw, width).</summary>
+        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
+        {
+            var r = new List<(Vector2, float, float)>();
+            var local = new List<Vector2>();
+            foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add(new Vector2(lx, lz)); // #861 step 1: shared with the sim
+            var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
+            var c = new Vector2(plaza.x, plaza.z);
+            foreach (var p in local)
+            {
+                var wp = rot * new Vector3(p.x, 0f, p.y);
+                var at = c + new Vector2(wp.x, wp.z);
+                // the counter faces straight across the plaza (its own wall's normal), not the exact middle
+                bool side = AquariumCiv.Sim.TownStalls.IsSide(plaza.w, p.x); // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front)
+                var inward = rot * new Vector3(side ? -Mathf.Sign(p.x) : 0f, 0f, side ? 0f : -1f);
+                r.Add((at, Face(at, at + new Vector2(inward.x, inward.z)), StallW));
+            }
+            return r;
+        }
+
+        /// <summary>#862 (B84.0): the plaza's stalls, counters facing in (the customer side, local −z, toward the middle).</summary>
+        static void PlazaStalls(BoxLayout L, Lot plaza, int n, int seed)
+        {
+            int placed = 0;
+            foreach (var (at, yaw, w) in PlazaStallSpots(plaza, n))
+            {
+                L.Add(PieceKind.Stall, at.x, at.y, yaw, w, StallD, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
+                placed++;
+            }
+        }
 
         /// <summary>
         /// The town's busiest main path (user 2026-10-30, #90: cobbles only on the busiest path, not every main path): of

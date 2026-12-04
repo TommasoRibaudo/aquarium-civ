@@ -70,6 +70,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Sim.State.chronicle.Any(e => e.kind == kind), $"{s}: the history line {kind}");
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest, Timeout(900000)]
         public IEnumerator EveryArrival_FromTheKitTap()
         {

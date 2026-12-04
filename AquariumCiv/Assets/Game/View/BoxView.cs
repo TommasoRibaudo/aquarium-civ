@@ -59,6 +59,8 @@ namespace AquariumCiv.View
         /// <summary>The last <see cref="Refresh"/>: chunks rebuilt, total and AO milliseconds.</summary>
         [System.NonSerialized] public List<int> lastChunks = new();
         [System.NonSerialized] public double lastRefreshMs, lastAoMs;
+        /// <summary>The last incremental Refresh's phases, ms: fill, fields+hash, build, mesh+collider, AO, rest (the time-lapse test sums them).</summary>
+        [System.NonSerialized] public readonly double[] lastPhaseMs = new double[6];
 
         public const float GlassMargin = 0.1f;
         public const int ChunkCount = 4;
@@ -330,6 +332,9 @@ namespace AquariumCiv.View
             lastRefreshMs = sw.Elapsed.TotalMilliseconds;
             RebuildMsTotal += lastRefreshMs;
             lastAoMs = aoMs;
+            lastPhaseMs[0] = fillMs; lastPhaseMs[1] = prepMs - fillMs; lastPhaseMs[2] = lastChunks.Count == 0 ? 0 : buildMs - prepMs;
+            lastPhaseMs[3] = lastChunks.Count == 0 ? 0 : meshMs - buildMs; lastPhaseMs[4] = aoMs;
+            lastPhaseMs[5] = lastRefreshMs - lastPhaseMs[0] - lastPhaseMs[1] - lastPhaseMs[2] - lastPhaseMs[3] - aoMs;
             lastRefreshInfo = lastChunks.Count == 0
                 ? $"no chunk changed, {made} new people, {lastRefreshMs:0.0} ms"
                 : $"rebuilt chunk(s) {string.Join(",", lastChunks)} in {lastRefreshMs:0.0} ms (AO {aoMs:0.0} ms), {made} new people, {layout.pieces.Count} pieces, {ChunksWaiting} waiting " +
@@ -659,14 +664,86 @@ namespace AquariumCiv.View
             var mb = MeshBuilder.Rent(seed * 31 + k * 7);
             Terrain(mb, k);
             terrainVerts = mb.VertexCount;
+            // #861 dress 2: the ground's own vertices say so (UV1 = (0, GroundFlag): no lamp, no flame, no frame, no paving), so the shader lays
+            // winter's snow over its bare earth (paths, trails, worn rings) as over the grass; never the desert's, whose ground is sand
+            if (Co.look.setting != BoxSetting.DesertOasis)
+                for (int i = 0; i < terrainVerts; i++) if (mb.lamps[i] == Vector2.zero) mb.lamps[i] = new Vector2(0f, GroundFlag);
             foreach (var f in layout.fields)
                 if (f.polygon != null && f.polygon.Length >= 3 && ChunkOf(Centroid(f.polygon)) == k) FieldMesh(mb, f);
             foreach (var p in layout.pieces)
                 if (!p.live && ChunkOf(p.x, p.z) == k) PieceMesh(mb, p); // #632: live pieces are their own objects
             foreach (var br in layout.bridges)
-                if (ChunkOf(br.centre.x, br.centre.y) == k) Bridges.Build(mb, br, land.Height);
+                if (ChunkOf(br.centre.x, br.centre.y) == k) { int b0 = mb.VertexCount; Bridges.Build(mb, br, land.Height); mb.FlagBuilt(b0); } // #889: snow on the deck and rails
+            if (layout.pavings.Count > 0)
+            {
+                // #861: the paved squares, in the town square's stone (BoxView.Cobble's colours); step 1: the plaza's packed-earth floor, and
+                // a few loose stones on the worn ring round each square
+                var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
+                for (int q = 0; q < layout.pavings.Count; q++)
+                {
+                    var pv = layout.pavings[q];
+                    if (ChunkOf(pv.centre) != k) continue;
+                    var floor = pv.kind == ClearingKind.Dirt ? Color.Lerp(Co.dirt, Co.path, 0.25f) : Color.Lerp(stone, Co.rockDark, 0.55f);
+                    Paving.Build(mb, pv, land.Height, stone, floor, Co.rockLight, Color.Lerp(Co.dirt, Co.path, 0.25f)); // step 2b: a centre's plaza floor
+                    Paving.LooseStones(mb, pv, land.Height, stone, Co.rockLight, seed * 31 + q, layout.pavings,
+                        ribbons.Count > 0 ? (System.Func<Vector2, bool>)(p => PavedDist(p.x, p.y) < PavedRoads.HalfWidth + 0.01f) : null); // step 3: none on a road
+                }
+            }
+            foreach (var (face, front, halfW) in layout.doorSteps)
+            {
+                // #861 (owner 2026-12-02): the church door's stone step down to its square, in the squares' stone
+                if (ChunkOf(face.x, face.y) != k) continue;
+                var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
+                Paving.DoorStep(mb, face, front, halfW, land.Height, layout.pavings, stone, Color.Lerp(stone, Co.rockDark, 0.55f));
+            }
+            if (ribbons.Count > 0)
+            {
+                // #861 step 3: the town's paved roads, in the squares' stone and grout
+                var stone = Color.Lerp(Palette.Stone, Co.path, 0.2f);
+                int tris = 0;
+                foreach (var r in ribbons)
+                    if (ChunkOf(r.Mid) == k) tris += PavedRoads.Build(mb, r, land.Height, stone, Color.Lerp(stone, Co.rockDark, 0.55f), Co.rockLight);
+                roadTris[k] = tris;
+            }
+            else roadTris[k] = 0;
             Nature(mb, k);
             return mb;
+        }
+
+        /// <summary>#861 dress 2: UV1.y on the ground's own vertices (Stylized.shader SeasonColour: the earth's winter cover).</summary>
+        public const float GroundFlag = 7f;
+        /// <summary>#861 dress 2 [est]: the kerb's shade on the grass beside a paved square or road (a town's: no earth apron).</summary>
+        public const float KerbShade = 0.035f;
+
+        readonly int[] roadTris = new int[4];
+
+        /// <summary>#861 tweak: the buildings a paved road stops at (their lots, a few cm in from the edge [est]).</summary>
+        static readonly HashSet<PieceKind> RoadStops = new()
+        {
+            PieceKind.Home, PieceKind.Granary, PieceKind.Windmill, PieceKind.Lumbermill, PieceKind.Market, PieceKind.Tavern, PieceKind.Church,
+            PieceKind.Watermill, PieceKind.Smithy, PieceKind.Dyer, PieceKind.Shop, PieceKind.Workshop, PieceKind.Guildhall, PieceKind.Barn,
+            PieceKind.Kiln, PieceKind.Bakery,
+        };
+
+        System.Func<Vector2, bool> UnderBuilding()
+        {
+            var lots = new List<(Vector2 c, Vector2 a, Vector2 f, float hw, float hd)>();
+            foreach (var p in layout.pieces)
+            {
+                if (!RoadStops.Contains(p.kind) || p.grow < 0.5f) continue;
+                float r = p.yaw * Mathf.Deg2Rad;
+                lots.Add((p.Pos, new Vector2(Mathf.Cos(r), -Mathf.Sin(r)), new Vector2(Mathf.Sin(r), Mathf.Cos(r)), p.w * 0.5f - 0.03f, p.d * 0.5f - 0.03f));
+            }
+            if (lots.Count == 0) return null;
+            return q =>
+            {
+                foreach (var l in lots)
+                {
+                    var d = q - l.c;
+                    if (Mathf.Abs(Vector2.Dot(d, l.a)) < l.hw && Mathf.Abs(Vector2.Dot(d, l.f)) < l.hd) return true;
+                }
+                return false;
+            };
         }
 
         static Rect FieldBox(FieldData f)
@@ -720,7 +797,7 @@ namespace AquariumCiv.View
             foreach (var a in parts) System.Array.Clear(a, 0, ChunkCount);
             var g = Hash.New();
             g.Add(seed); g.Add(NX); g.Add(NZ); g.Add(layout.autoNature); g.Add(layout.autoTrees); g.Add(layout.natureDensity);
-            g.Add(layout.reeds); g.Add(bakeAO); g.Add(aoRays); g.Add(aoDistance);
+            g.Add(layout.reeds); g.Add(layout.townPaving); g.Add(bakeAO); g.Add(aoRays); g.Add(aoDistance);
             for (int k = 0; k < ChunkCount; k++) parts[0][k] = g.h + (uint)k;
             if (Eco)
                 for (int k = 0; k < ChunkCount; k++)
@@ -759,13 +836,15 @@ namespace AquariumCiv.View
                 for (int i = 0; i + 1 < path.points.Length; i++)
                 {
                     Vector2 a = path.points[i], b = path.points[i + 1];
-                    var e = Hash.New(); e.Add(a); e.Add(b); e.Add((int)path.tier); e.Add(path.cobbled);
+                    var e = Hash.New(); e.Add(a); e.Add(b); e.Add((int)path.tier); e.Add(path.cobbled); e.Add(path.paved);
                     Into(parts[5], Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y), e.h);
                 }
             }
+            foreach (var r in ribbons) Into(parts[5], r.min.x, r.min.y, r.max.x, r.max.y, r.hash); // #861 step 3: built in its middle's chunk
             foreach (var c in layout.clearings)
             {
-                var e = Hash.New(); e.Add(c.centre); e.Add(c.radius); e.Add((int)c.kind);
+                var e = Hash.New(); e.Add(c.centre); e.Add(c.radius); e.Add((int)c.kind); e.Add(c.halfW); e.Add(c.halfD); e.Add(c.yaw); e.Add(c.corner);
+                e.Add(c.merged); e.Add(c.inset); e.Add(c.lift); if (c.Fielded) { e.Add(c.fieldOrigin); e.Add(c.fieldNX); foreach (float v in c.field) e.Add(v); } // #861 step 2b
                 float r = c.radius + 0.12f;
                 Into(parts[6], c.centre.x - r, c.centre.y - r, c.centre.x + r, c.centre.y + r, e.h);
             }
@@ -817,6 +896,12 @@ namespace AquariumCiv.View
         readonly float[][] cobbleField = new float[3][];
         bool anyCobbled;
         float[] canalField, shoreField;
+        /// <summary>#861 step 3: the town's paved roads as ribbons (PavedRoads), and the distance to their centrelines (the ground under
+        /// them, where people stand on them); empty / null outside a town.</summary>
+        List<PavedRoads.Ribbon> ribbons = new();
+        float[] pavedField;
+        /// <summary>#861 step 3: triangles of paved road in the last full build (the step's cost check).</summary>
+        public int PavedRoadTris => roadTris[0] + roadTris[1] + roadTris[2] + roadTris[3];
         const float ShoreRange = 0.45f;
 
         /// <summary>Signed distance to the shoreline (negative in the pond), capped at ±<see cref="ShoreRange"/>, on the
@@ -845,7 +930,7 @@ namespace AquariumCiv.View
             for (int t = 0; t < 3; t++) Fill(ref pathField[t], PathRange);
             anyCobbled = false;
             foreach (var path in layout.paths)
-                if (path.cobbled && path.tier != PathTier.Road && path.points != null && path.points.Length > 0) { anyCobbled = true; break; }
+                if (!layout.townPaving && path.cobbled && path.tier != PathTier.Road && path.points != null && path.points.Length > 0) { anyCobbled = true; break; }
             if (anyCobbled) for (int t = 0; t < 3; t++) Fill(ref cobbleField[t], PathRange);
             Fill(ref canalField, CanalRange);
             foreach (var path in layout.paths)
@@ -870,7 +955,20 @@ namespace AquariumCiv.View
                 if (cn.Length == 1) Stamp(canalField, cn[0], cn[0], CanalRange);
                 for (int i = 0; i + 1 < cn.Length; i++) Stamp(canalField, cn[i], cn[i + 1], CanalRange);
             }
+            // #861 step 3: the town's roads as paved ribbons (stopping over a dug channel: the bridge carries the way)
+            // #861 tweak: a road stops at a building's lot (the sim's road data untouched)
+            ribbons = layout.townPaving ? PavedRoads.Ribbons(layout.paths, layout.pavings, q => CanalDist(q.x, q.y) < 0.1f, UnderBuilding()) : new List<PavedRoads.Ribbon>();
+            if (ribbons.Count == 0) pavedField = null;
+            else
+            {
+                Fill(ref pavedField, PathRange);
+                foreach (var r in ribbons)
+                    for (int i = 0; i + 1 < r.p.Length; i++) Stamp(pavedField, r.p[i], r.p[i + 1], PathRange);
+            }
         }
+
+        /// <summary>#861 step 3: distance to the nearest paved road's centreline (<see cref="PathRange"/> when far or none).</summary>
+        float PavedDist(float x, float z) => pavedField == null ? PathRange : Sample(pavedField, x, z, PathRange);
 
         static void Fill(ref float[] f, float v)
         {
@@ -927,6 +1025,25 @@ namespace AquariumCiv.View
             float h = land.Height(x, z);
             var ice = IceView.Instance; // #618: on a frozen pond big enough, people stand on the ice
             if (ice != null && ice.IceTop(x, z, out float iy) && iy > h) return iy;
+            if (layout != null)
+            {
+                float top = -1f, centreTop = -1f; // #861: people stand on the paving (step 1: on the higher slab where two lie one on the other, the plaza's middle)
+                bool onEarth = false;
+                foreach (var pv in layout.pavings)
+                {
+                    float dx = x - pv.centre.x, dz = z - pv.centre.y;
+                    if (dx * dx + dz * dz > pv.radius * pv.radius + 0.01f) continue;
+                    if (pv.merged || pv.Edge(new Vector2(x, z)) >= 0f) continue;
+                    float at = (pv.kind == ClearingKind.Dirt ? Paving.BaseLift : Paving.Top) + pv.lift;
+                    if (pv.Fielded) centreTop = Mathf.Max(centreTop, at); // step 2b: a town centre's stones, but not on the plaza's earth inside it
+                    else top = Mathf.Max(top, at);
+                    onEarth |= pv.inset;
+                }
+                if (!onEarth) top = Mathf.Max(top, centreTop);
+                if (top >= 0f) return h + top;
+                if (pavedField != null && PavedDist(x, z) < PavedRoads.HalfWidth && CanalDist(x, z) >= 0.1f)
+                    return h + Paving.Top - PavedRoads.Under; // #861 step 3: on a paved road's stones
+            }
             if (layout != null)
                 foreach (var b in layout.bridges)
                     if ((b.centre - new Vector2(x, z)).sqrMagnitude < 0.36f * 0.36f && Bridges.Deck(b, land.Height, new Vector2(x, z), out float y)) return Mathf.Max(h, y);
@@ -987,7 +1104,7 @@ namespace AquariumCiv.View
         public static float PieceRadius(PieceData p) => p.kind switch
         {
             PieceKind.Lantern => 0.08f,
-            PieceKind.Crates or PieceKind.Bench or PieceKind.LogSeat => 0.14f,
+            PieceKind.Crates or PieceKind.Bench or PieceKind.LogSeat or PieceKind.SquareFurniture => 0.14f, // #861: the church square's furniture
             PieceKind.Fire => 0.48f,
             PieceKind.Woodpile or PieceKind.DryingRack or PieceKind.Well => 0.2f,
             PieceKind.Jetty => 0.5f * Mathf.Sqrt(p.w * p.w + p.d * p.d) + 0.3f,
@@ -1009,7 +1126,7 @@ namespace AquariumCiv.View
             if (!land.Inside(p, r + GlassMargin)) return false;
             if (ShoreSD(p.x, p.y) < Mathf.Min(0.12f + r, ShoreRange * 0.999f)) return false;
             foreach (var (q, qr) in near) if ((p - q).sqrMagnitude < (qr + r) * (qr + r)) return false;
-            foreach (var c in layout.clearings) if (!Grassy(c.kind) && Vector2.Distance(p, c.centre) < c.radius + r) return false;
+            foreach (var c in layout.clearings) if (!Grassy(c.kind) && c.Edge(p) < r) return false;
             foreach (var f in layout.fields)
             {
                 var b = FieldBox(f);
@@ -1082,19 +1199,44 @@ namespace AquariumCiv.View
                 if (sd < 0.05f) return co.sand;
                 col = Grass(n, y);
             }
-            bool painted = false;
+            bool painted = false, paved = false;
 
             foreach (var c in layout.clearings)
             {
                 if (Eco && Grassy(c.kind)) continue; // P8: the living land's own cover says where it's green
                 float dx = x - c.centre.x, dz = z - c.centre.y, reach = c.radius + 0.2f;
                 if (dx * dx + dz * dz > reach * reach) continue;
+                if (c.Rect || c.Outlined || c.Fielded)
+                {
+                    if (c.merged || c.inset) continue; // step 2b: a square inside a town centre: the centre's own edge wears the ground
+                    // #861: a paved square (the church square; step 1: the plaza, the town square) is its own slab (Paving) and keeps the paths
+                    // off. Step 1 (decisions.md 2026-12-02): the ground round it is worn earth fading into the grass over Paving.Ring, and
+                    // under it the same earth, so a triangle half out from under the slab shows the worn ring, not a stepped fringe
+                    if (c.lift > 0f) continue; // a slab on another slab (the plaza's middle): the floor under it already wore the ground
+                    // step 2a: wider and stronger (the owner found it too faint): darker trodden earth by the kerb, fading out into the grass
+                    // dress 2 (owner 2026-12-02: "earth only made sense in the camp/village era"): a paved square (only a town has one) keeps
+                    // no earth apron: the grass runs up to the kerb, a little darker in its shade; under the slab the same, so a triangle
+                    // half out from under it fades from the kerb's shade into the grass (no yellow fringe, and nothing to stay yellow in winter)
+                    bool town = c.kind == ClearingKind.Cobble;
+                    float sd = c.Edge(p), ring = town ? KerbShade : Paving.Ring + 0.03f * (n - 0.5f);
+                    if (sd >= ring) continue;
+                    float worn = sd < 0f ? 1f : 1f - sd / ring;
+                    if (town) col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * worn);
+                    else
+                    {
+                        var earth = Color.Lerp(Color.Lerp(co.dirt, co.path, 0.3f), Color.Lerp(co.dirt, co.rockDark, 0.3f), worn * worn);
+                        col = Color.Lerp(col, earth, 0.92f * Mathf.Pow(worn, 1.3f));
+                    }
+                    painted = true;
+                    if (sd < 0f) paved = true;
+                    continue;
+                }
                 float d = Vector2.Distance(p, c.centre), r = c.radius + 0.08f * (n - 0.5f);
                 if (d > r + 0.12f) continue;
                 if (d > r)
                 {
                     if (c.kind == ClearingKind.Dirt) col = Color.Lerp(col, co.dirt, 0.35f);
-                    else if (c.kind == ClearingKind.Cobble) col = Color.Lerp(col, co.path, 0.6f); // a worn sandy edge round the square
+                    else if (c.kind == ClearingKind.Cobble && d < r + KerbShade) col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * (1f - (d - r) / KerbShade)); // dress 2: the kerb's shade, no sandy edge (a town's)
                     else if (c.kind == ClearingKind.Green) col = Color.Lerp(col, co.path, Eco ? 0.15f : 0.45f); // a trodden ring round the green
                     continue;
                 }
@@ -1124,13 +1266,28 @@ namespace AquariumCiv.View
                     painted = true;
                     break;
                 }
+            if (pavedField != null)
+            {
+                // #861 step 3: under a paved road the same worn earth as under a square (the slab hides it; a triangle half out from
+                // under it shows earth, not a stepped fringe), fading into the ground over a narrow ring outside the kerb
+                // dress 2: no earth by a paved road either (a town's): the kerb's shade on the grass, as by a paved square
+                float dr = PavedDist(x, z) - PavedRoads.HalfWidth, ring = KerbShade;
+                if (dr < ring)
+                {
+                    float worn = dr < 0f ? 1f : 1f - dr / ring;
+                    col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * worn);
+                    painted = true;
+                    if (dr < 0f) paved = true;
+                }
+            }
             float dc = CanalDist(x, z);
             if (dc < 0.05f) { col = Color.Lerp(co.waterDeep, co.water, dc / 0.05f); painted = true; }
             else if (dc < 0.075f) { col = Color.Lerp(col, Palette.Mud, 0.55f); painted = true; }
             float thrN = (n - 0.5f) * 0.03f;
             bool onPath = false;
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 3 && !paved; t++) // #861: a path ends at a paved square's edge (the door's path meets it, never crosses it)
             {
+                if (t == (int)PathTier.Road && pavedField != null && PavedDist(x, z) < PathRange * 0.7f) continue; // #861 step 3: the slab, not paint
                 float d = Sample(pathField[t], x, z, PathRange), w = PathWidth((PathTier)t) + thrN;
                 if (d >= w + 0.03f) continue; // past the most the edge frays: no noise needed (#631)
                 w += EdgeFray((PathTier)t, x, z);
@@ -1427,6 +1584,7 @@ namespace AquariumCiv.View
             Pieces.LiveSails = sailsApart; // #202: this may be a worker thread
             Pieces.Draw(lb, p, LotGround(lb));
             Pieces.LiveSails = false;
+            if (p.kind != PieceKind.Herd) lb.FlagBuilt(); // #889: roofs, sills, fence and wall tops take winter's snow (never the herd's animals)
             mb.AppendFree(lb);
         }
 
@@ -1467,6 +1625,7 @@ namespace AquariumCiv.View
                     else Pieces.Fence(fb, ground, new[] { A, B });
                 }
             }
+            fb.FlagBuilt(); // #889: the fence's posts and rails take winter's snow (the crops sway: the shader skips them)
             mb.AppendFree(fb);
         }
 

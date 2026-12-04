@@ -215,7 +215,9 @@ namespace AquariumCiv.Tests
             }
         }
             /// <summary>#865 (feedback: a town's wedding at the market was hidden by trees): wood grown round a market (an old box, before the
-        /// rule) is cleared within a year, and none comes back by the market's margin.</summary>
+        /// rule) is cleared within a year, and none comes back by the market's margin. #861: the town no longer gathers or weds at the
+        /// market (the square and the church square do; the church square's own margin is the next test); the market keeps its margin
+        /// for its shoppers and plaza, so this stays as it is.</summary>
         [Category("Slow")]
         [Test]
         public void TheWoodIsKeptOffTheMarketWhereTheTownGathers()
@@ -246,6 +248,47 @@ namespace AquariumCiv.Tests
                 Log($"seed {seed}: {grown} trees grown round the market, {left} left a year on");
                 Assert.AreEqual(0, left, $"seed {seed}: the wood round the market is cleared within a year");
             }
+        }
+
+        /// <summary>#861 (B83.0): the church square is where a town with a church holds its big days: wood grown on it and round it (an old
+        /// box) is cleared within a year, as the market's (#865), and the square's own cells stay open ground.</summary>
+        [Category("Slow")]
+        [Test]
+        public void TheWoodIsKeptOffTheChurchSquareWhereTheTownHoldsItsDays()
+        {
+            int checkedSeeds = 0;
+            foreach (var (seed, preset) in new[] { (7, 0), (11, 1), (3, 0) })
+            {
+                var cfg = new SimConfig { terrainPreset = preset, settle = true, buildingSlots = 40, ecology = true };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                void Month() { sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours; if (sim.State.eraReady) sim.AdvanceEra(); }
+                while (sim.State.month < 30 * 12L) Month();
+                if (sim.Settlement.Church() == null)
+                    for (int slot = 0; slot < cfg.buildingSlots && sim.AddBuildingAt(BuildingType.Church, slot) == null; slot++) { }
+                Month();
+                var sq = sim.Settlement.ChurchSquare();
+                if (sim.Settlement.Church() == null || sq == null) { Log($"seed {seed}: no church with its square"); continue; }
+                checkedSeeds++;
+                var cells = new List<int>(); var cover = sim.State.eco.cover; var map = sim.Settlement.Map;
+                SiteMap.RectCells(sq.x, sq.z, sq.yaw, sq.w, sq.d, Settlement.GatherWoodMargin, cells);
+                int grown = 0;
+                foreach (int k in cells)
+                {
+                    bool open = map.lot[k] == 0 || map.lot[k] == Settlement.ChurchSquareLotId;
+                    if (open && !map.Water(k) && cover[k] != (byte)AquariumCiv.Sim.Eco.EcoCover.Water) { cover[k] = (byte)AquariumCiv.Sim.Eco.EcoCover.Tree; grown++; }
+                }
+                Assume.That(grown, Is.GreaterThan(0), $"seed {seed}: room on and round the church square to grow trees on");
+                for (int i = 0; i < 13; i++) Month();
+                int left = 0;
+                foreach (int k in cells)
+                {
+                    var cv = (AquariumCiv.Sim.Eco.EcoCover)sim.State.eco.cover[k];
+                    if (k != sim.State.eco.treeCell && (cv == AquariumCiv.Sim.Eco.EcoCover.Seedling || cv == AquariumCiv.Sim.Eco.EcoCover.Young || cv == AquariumCiv.Sim.Eco.EcoCover.Tree)) left++;
+                }
+                Log($"seed {seed}: {grown} trees grown on and round the church square, {left} left a year on");
+                Assert.AreEqual(0, left, $"seed {seed}: the wood on and round the church square is cleared within a year");
+            }
+            Assert.Greater(checkedSeeds, 0, "at least one box with a church and its square");
         }
     }
 }

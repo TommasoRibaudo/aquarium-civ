@@ -1,0 +1,32 @@
+{
+ "name": "p9-431-pond-dig",
+ "notes": "B18.b: the fish pond is dug, closed and stocked. Sign-off 2026-12-03 (“the fish pond does not read”, a T-pose): the clip runs the whole dig (about 37 s: the hole to ~12 s, the cut closed and the water in at ~20 s, the fish carried in to ~35 s); the digger watches the carrier (no long hands-on-hips), and the finished pool shows its water, banks, stones and fish.",
+ "animlab": {
+  "issue": 431
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(10.0f, false, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; AquariumCiv.View.EcoDebug.Table(0.3f); return AquariumCiv.View.EcoDebug.DucksNow() + \" | fish \" + sim.DebugFishFull();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; var r = sim.DebugFishPondNow(); AquariumCiv.View.PeopleView.Find()?.Planner?.Invalidate(); return r;",
+   "return \"waiting for the camp\";",
+   "return \"waiting for the camp\";",
+   "return \"waiting for the camp\";",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.PondDig());"
+  ],
+  "warm": 0.5,
+  "seconds": 42,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 36,
+  "lead": 1.0
+ }
+}

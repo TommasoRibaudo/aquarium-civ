@@ -258,7 +258,7 @@ namespace AquariumCiv.View.PlayTests
             PeopleView.DebugSetHour(10f);
             yield return Frames(30);
             var pv = PeopleView.Find();
-            Assert.Greater(Sim.DebugEggsToNests(2), 0, "eggs in the nests");
+            Assert.Greater(Sim.DebugEggsToNests(LifePlanner.EggNestMin), 0, "eggs in the nests (#428: a nest of 3+)");
             EggPlan eplan = null;
             for (int t = 0; t < 40 && eplan == null; t++) { if (!pv.Planner.DebugStartEggGather(pv.Now, out eplan)) { eplan = null; yield return Frames(15); } }
             Assert.IsNotNull(eplan, "an egg gather started (a grown-up free, ducks, open water)");

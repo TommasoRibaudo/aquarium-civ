@@ -231,7 +231,7 @@ Not fully traced (read as strings only): the activity phrases of the person card
 
 **Common mechanics:** need the living land (`EcologyOn`); ride the small-choice slot (a waiting life choice takes the next small slot even when a big one would be next). The seasonal ones (thief, pup, white stag) are raised the moment their moment exists, ignoring the 3-hour gap (user 2026-11-08), but still wait for an open choice or open wish to end. All: `kind = WhichWay`, `size = Small`, `cast = None`, era Camp..Town. Option `done` = "The Keeper chose " + label + "." ; letDone "The people decided {n}." "Let them decide" = chief's trait: BoldTraits {brave, kind, dreamer, joker, singer, loud} -> option picked listed per item (`LifeDefaultOption`); WhiteStag: chief with trait in {kind, dreamer, singer} lets it be, else hunts.
 
-- id: **wolf_thief** (small_wolf_thief)
+- id: **wolf_thief** (small_wolf_thief): **cut 2026-12-03 (owner, #442)**: the theft, this choice and its lines are gone from the game; kept here as history.
   - system: Keeper's choice (small), after a theft
   - source: Sim/SimCore.Wolves.cs:40
   - trigger: wolves are placed AND a meat theft happened (`eco.thefts > 0`) AND no wolf path chosen yet AND not asked (`LifeWhyNot`). Theft itself (`WolfThiefMonth`): at most once per season, only while the Keeper watches, chance per month = (0.3 + 0.5*boldness)/3, never if food - 1 would drop below 1.5*population, never once stopped (thorns or a dog on guard). It takes a strip of meat (food -1) or, if >= 3 hides drying and a 0.3 roll, a hide.

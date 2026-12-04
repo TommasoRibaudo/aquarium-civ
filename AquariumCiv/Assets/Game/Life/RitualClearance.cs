@@ -37,7 +37,7 @@ namespace AquariumCiv.Life
             if (st == null) return best;
             foreach (var l in st.Lots)
             {
-                if (l.retired || l.open) continue;
+                if (l.retired || l.open || l.kind == LotKind.ChurchSquare) continue; // #861: the church square is open paving
                 float g = Gap(l, x, z);
                 if (g < best) best = g;
             }

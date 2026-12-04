@@ -43,6 +43,13 @@ namespace AquariumCiv.Audio
             return false;
         }
 
+        /// <summary>#447: a cue that dips the ambience (a howl) still sounding at <paramref name="now"/> (feed <see cref="HowlDip"/>).</summary>
+        public bool AnyAmbienceDucking(float now)
+        {
+            foreach (var v in voices) if (v.end > now && v.cue.ducksAmbience) return true;
+            return false;
+        }
+
         /// <summary>
         /// Asks to play <paramref name="cueId"/> at <paramref name="now"/>. <paramref name="semitones"/> shifts the pitch
         /// (the wave's rising knocks); <paramref name="volumeScale"/> scales the cue's volume (a soft chime on one pane,

@@ -47,6 +47,8 @@ namespace AnimBench
         public HuntPhase Hunt;
         public PropKind Prop;
         public PropSlot Slot;
+        /// <summary>#429: the spear's point, degrees above level (PegDollView.AimSpear: SpearBeats.SpearUp), or null for the carry/aim of SpearAim.</summary>
+        public float? SpearUp;
         public Frame Body, ArmL, ArmR;
         public Frame? PropFrame;
         public Vector3 HandL, HandR, Head;
@@ -174,7 +176,7 @@ namespace AnimBench
             else if (f.Slot == PropSlot.Hand)
             {
                 var rest = Quaternion.Inverse(Quaternion.Euler(-35f, 0, 10f)) * Quaternion.Euler(0, 0, IsTool(f.Prop) ? -ToolTilt : 0f) * rot;
-                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * SpearAim(pose.extend, pose.lean) : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : pose.extend ? DollMotion.ToolGrip(f.Prop) : rest; // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
+                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * (f.SpearUp.HasValue ? Quaternion.Euler(f.SpearUp.Value + pose.lean - 90f, 0f, 0f) : SpearAim(pose.extend, pose.lean)) /* #429: PegDollView.SpearAt */ : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : pose.extend ? DollMotion.ToolGrip(f.Prop) : rest; // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
                 var pr = f.ArmR.Child(pos * s, grip, Vector3.one * ps);
                 f.PropFrame = pr;
                 if (ToolTip(f.Prop) != Vector3.zero) f.Tip = pr.Point(ToolTip(f.Prop));
@@ -417,11 +419,15 @@ namespace AnimBench
             // #364, as PeopleView.Drive: the fishing runs on the block's seconds (consecutive Fish segments are one block); in the end beat the catch is on the stick
             float fishS = 0f, fishLeft = 99f;
             bool fishing = kind == ActivityKind.Fish && style == DollStyle.Fish;
-            if (fishing)
+            bool spearing = fishing && seg.Prop == PropKind.Spear; // #429 (B16.b), as PeopleView.Drive: a Fish block with the spear is spearing
+            if (spearing) fishing = false;
+            float? spearUp = null;
+            if (fishing || spearing)
             {
                 FishBlock(spec, si, out float blockStart, out float blockEnd);
                 fishS = Mathf.Max(0f, tc - blockStart); fishLeft = blockEnd - tc;
-                if (FishBeats.HoldsFish(spec.Seed, fishS, fishLeft)) { propKind = PropKind.Fish; propSlot = PropSlot.Hand; }
+                if (spearing ? SpearBeats.HoldsFish(spec.Seed, fishS, fishLeft, seg.Rate) : FishBeats.HoldsFish(spec.Seed, fishS, fishLeft, seg.Rate)) { propKind = PropKind.Fish; propSlot = PropSlot.Hand; }
+                if (spearing) spearUp = SpearBeats.SpearUp(fishS, spec.Seed, fishLeft, seg.Rate);
             }
             bool holds = propKind != PropKind.None && propKind != PropKind.Mask;
             d.Stride = Mathf.Repeat(d.Stride + DollMotion.Cadence(style, d.Speed) * Mathf.PI * dt, Mathf.PI * 2f);
@@ -458,14 +464,16 @@ namespace AnimBench
                 if (style == DollStyle.DrawWater) WaterBeats.Apply(ref pose, since, spec.Seed, seg.Queue);
                 else if (style == DollStyle.Walk && seg.Moves) WaterBeats.Heavy(ref pose, d.Stride);
             }
-            if (fishing) FishBeats.Apply(ref pose, fishS, spec.Seed, fishLeft); // #364
+            if (fishing) FishBeats.Apply(ref pose, fishS, spec.Seed, fishLeft, seg.Rate); // #364
+            else if (spearing) SpearBeats.Apply(ref pose, fishS, spec.Seed, fishLeft, seg.Rate); // #429
+            if (kind == ActivityKind.HangFish && style == DollStyle.Hang && !walking) RackSmokeBeats.HangAndFan(ref pose, since); // #429 (B16.c), as PeopleView.Drive
             if (bendTo.HasValue) ToddleFollow.CarerPose(ref pose, DollById(clip.Toddle.Toddler).Spec.Seed, clip.Clock + t); // 2026-11-06
             d.Pose = pose;
 
             var f = new DollFrame
             {
                 Pose = pose, Style = style, Pos = d.Pos, BodyYaw = d.Yaw, Yaw = d.Yaw + pose.yaw, Walking = walking, Speed = d.Speed,
-                Progress = progress, Since = since, Segment = si, Step = step, Hunt = seg.Hunt, Prop = propKind, Slot = propSlot,
+                Progress = progress, Since = since, Segment = si, Step = step, Hunt = seg.Hunt, Prop = propKind, Slot = propSlot, SpearUp = spearUp,
             };
             Bench.Place(ref f, spec.Scale);
             d.Last = f;
@@ -551,6 +559,21 @@ namespace AnimBench
                     f.Act = live && o.RippleT >= 0f && t - o.RippleT < 0.4f ? "pop " + o.Ripples : "";
                     break;
                 }
+                case "songbird": // #430 B17.b: the game's own flight (in, the hops, up and round once after the shoo, back, off)
+                {
+                    var off = BerryRabbitScenes.BirdAt(t - s.BirdT0, CampGeo5.HomeToCam, out bool flying, out bool shown);
+                    f.Pos = s.Pos + off; f.Visible = shown; f.Act = flying ? "fly" : "perch";
+                    break;
+                }
+                case "duck": case "duckling":
+                {
+                    // #428: the game's DuckFrame: where, the hop, the facing, the act, the wings, the neck, the tail
+                    if (s.Duck == null) break;
+                    var fr = s.Duck(Mathf.Max(0f, t));
+                    f.Pos = new Vector3(fr.pos.x, fr.hop, fr.pos.y); f.Yaw = fr.yaw; f.Act = fr.act.ToString();
+                    f.State["wing"] = fr.wing; f.State["neck"] = fr.neck; f.State["tail"] = fr.tail; f.State["land"] = fr.onLand ? 1f : 0f;
+                    break;
+                }
                 case "bush":
                 case "root": // #361: a spot of dry ground that gives up a root on each of the digger's hits
                 {
@@ -574,6 +597,7 @@ namespace AnimBench
             if (s.Arc != null) StepArc(o, ref f, t);
             StepBall(o, ref f, t); // #358
             StepSpray(o, ref f, t); // #359
+            if (t < s.ShowAt || t >= s.HideAt) f.Visible = false; // #432: an object shown only for a while
             o.Last = f;
         }
 
@@ -635,6 +659,7 @@ namespace AnimBench
         {
             var a = o.Spec.Arc;
             if (t >= a.HideAt) { f.Visible = false; f.Act = "gone"; return; }
+            if (t < a.ShowAt) { f.Visible = false; f.Pos = Anchor(a.From, a.FromPoint); f.Act = ""; return; } // #429
             if (t < a.T0)
             {
                 f.Visible = a.HeldBefore;

@@ -290,5 +290,34 @@ namespace AquariumCiv.Life.Tests
             }
             Assert.AreEqual(Once(), Once());
         }
+
+        /// <summary>polish-p9 Pass 4 (#441, the white wolf's crowd walked straight through the fire, 0.27 u from its middle): a walk that
+        /// follows <see cref="CrowdAvoid.RoundFire"/> each step goes round the fire's ring, never inside it, and still reaches its spot;
+        /// one that starts inside the ring (a bystander's slot) leaves it first.</summary>
+        [Test]
+        public void RoundFire_AWalkAcrossTheFireGoesRoundTheRing_AndArrives()
+        {
+            const float r = 0.42f, speed = 0.3f, dt = 0.02f;
+            foreach (var (px, pz, tx, tz) in new[] { (-0.7f, 0.02f, 0.65f, 0f), (0.1f, -0.8f, -0.05f, 0.7f), (0.2f, 0.05f, -0.6f, 0f), (0.6f, 0.6f, -0.5f, -0.55f), (-0.9f, 0.5f, -0.5f, 0.9f) })
+            {
+                float x = px, z = pz, min = float.MaxValue; bool startedInside = MathF.Sqrt(x * x + z * z) < r, outside = !startedInside;
+                int steps = 0;
+                for (; steps < 2000; steps++)
+                {
+                    float gx = tx, gz = tz;
+                    if (CrowdAvoid.RoundFire(x, z, tx, tz, 0f, 0f, r, out float wx, out float wz)) { gx = wx; gz = wz; }
+                    float dx = gx - x, dz = gz - z, d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (MathF.Sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z)) < 0.005f) break;
+                    float s = MathF.Min(d, speed * dt);
+                    if (d > 1e-6f) { x += dx / d * s; z += dz / d * s; }
+                    float fd = MathF.Sqrt(x * x + z * z);
+                    if (fd >= r) outside = true;
+                    if (outside) min = MathF.Min(min, fd);
+                }
+                Assert.Less(steps, 2000, $"from ({px}, {pz}) it reaches ({tx}, {tz})");
+                Assert.GreaterOrEqual(min, r - 0.01f, $"from ({px}, {pz}): never back inside the fire's ring once out of it (nearest {min:0.000})");
+            }
+            Assert.IsFalse(CrowdAvoid.RoundFire(-0.7f, 0.6f, 0.7f, 0.6f, 0f, 0f, r, out _, out _), "a way clear of the ring is walked straight");
+        }
     }
 }

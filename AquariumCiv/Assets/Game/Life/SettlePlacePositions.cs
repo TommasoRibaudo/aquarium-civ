@@ -252,6 +252,37 @@ namespace AquariumCiv.Life
                 case PlaceKind.Market:
                     st.MarketCentre(out x, out z);
                     return true;
+                case PlaceKind.Plaza: // #862: the plaza's open side, where the way meets it (the view stands people at the stalls), else the market's centre
+                {
+                    var pl = st.Plaza();
+                    if (pl == null) { st.MarketCentre(out x, out z); return true; }
+                    x = pl.doorX; z = pl.doorZ; // one point for the walk and the place, so a walk's time is the route's (LifeWiringTests)
+                    return true;
+                }
+                case PlaceKind.ChurchSquare: // #861: the church square's middle (one point for the walk and the place); the town square without one
+                {
+                    var cs = st.ChurchSquare();
+                    if (cs == null) { x = st.GreenX; z = st.GreenZ; return true; }
+                    x = cs.x; z = cs.z;
+                    return true;
+                }
+                case PlaceKind.DuckPen: // #431: outside the gate (the lot's door) or the pen's middle; before the lot stands, the pond's shore
+                case PlaceKind.FishPond:
+                {
+                    var l = p.kind == PlaceKind.DuckPen ? st.DuckPen() : st.FishPondLot();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
+                case PlaceKind.Weir: // #432: the bank beside it (the lot's door) or the trap in the water; before it stands, the pond's shore
+                {
+                    var l = st.Weir();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;

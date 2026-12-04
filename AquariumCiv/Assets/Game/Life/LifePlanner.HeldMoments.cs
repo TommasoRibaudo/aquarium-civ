@@ -88,6 +88,15 @@ namespace AquariumCiv.Life
             return end.day == at.day && end.hour <= HeldLatest;
         }
 
+        /// <summary>#861 (owner 2026-12-02): is (x, z) on (or within a step of) the church square's furniture (Sim.Settle.SquareFurniture)? Null: none.</summary>
+        public static Func<float, float, bool> SquareFurnitureAt(AquariumCiv.Sim.Settle.Settlement st)
+        {
+            var things = new List<AquariumCiv.Sim.Settle.SquareSpot>();
+            AquariumCiv.Sim.Settle.SquareFurniture.Of(st, things);
+            if (things.Count == 0) return null;
+            return (x, z) => { foreach (var t in things) if (t.Covers(x, z, 0.03f)) return true; return false; };
+        }
+
         /// <summary>#770: is (x, z) inside a building's footprint (a cell nobody can walk: a lot, its wall, the water)? Null when the box has no
         /// settlement layer. The dance rings and the kids' ring dance keep to cells where this is false.</summary>
         public static Func<float, float, bool> FootprintBlocked(SimCore sim)
@@ -107,6 +116,7 @@ namespace AquariumCiv.Life
             {
                 int c = AquariumCiv.Sim.Settle.SiteMap.CellAt(x, z);
                 if (c >= 0 && st.WalkCost(c) == 0) return true;
+                if (c >= 0 && st.Map.lot[c] == AquariumCiv.Sim.Settle.Settlement.PlazaLotId) return true; // #861 step 1: walked across, but the market's (no festival table or dance on it)
                 foreach (var r in rects)
                 {
                     float dx = x - r.x, dz = z - r.z;
@@ -157,7 +167,10 @@ namespace AquariumCiv.Life
             if (m == null) return NoHeld("no moment");
             Sync();
             EnsureDay(at.day);
-            var place = m.kind switch
+            // #861 (B83.c/d): in a town with a church the wedding and the feast and offering are held at the church square (the town square
+            // when none could be laid); the berrying and the woodpile keep their own ground (their end at the church's table is the view's).
+            bool atChurch = ChurchDays && (m.kind == MomentKind.Wedding || m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string rk && (rk == RitualKind.Feast || rk == RitualKind.Offering));
+            var place = atChurch ? ChurchDayPlace : m.kind switch
             {
                 MomentKind.Wedding => gather.IsNone ? fire : gather,
                 MomentKind.Newborn => GlassPlace,
@@ -165,11 +178,14 @@ namespace AquariumCiv.Life
             };
             if (place.IsNone) return NoHeld("no place to hold it");
             float fx, fz;
-            if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
+            if (atChurch) { if (!positions.TryGetPosition(place, out fx, out fz)) return NoHeld("no church square on the land"); }
+            else if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
             if (!positions.TryGetPosition(GlassPlace, out float gx, out float gz)) return NoHeld("no glass spot");
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
+            if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; geo.furniture = SquareFurnitureAt(sim.Settlement); } // #861
             if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string ritual) geo.spots = RitualTargets?.Invoke(sim, m, ritual) ?? new RitualSpots { ritual = ritual };
+            if (m.kind == MomentKind.WhiteWolf && sim.WhiteWolfSpot(out float rwx, out float rwz)) { geo.hasRidge = true; geo.ridgeX = rwx; geo.ridgeZ = rwz; } // #441 (B21.d)
 
             var cast = new MomentCast();
             var used = new HashSet<int>();
@@ -212,7 +228,7 @@ namespace AquariumCiv.Life
                 }
                 case MomentKind.Festival:
                 case MomentKind.Ruling: // #422: the notable who rules speaks behind the fire, the people round it (the festival's ring)
-                case MomentKind.WhiteWolf: // #437: everyone comes out round the fire and looks to the ridge (B21.d; its own beats: #441)
+                case MomentKind.WhiteWolf: // #437 / #441: everyone comes out and looks to the high ground (B21.d: MomentStagePlan.WhiteWolf)
                 case MomentKind.Ritual: // #721: the year's ritual, led by its named person (the festival's gathering until its own beats are signed off)
                 {
                     var speaker = (m.kind == MomentKind.Ruling || m.kind == MomentKind.Ritual) && A != null && A.Grown && Free(A, at) ? A

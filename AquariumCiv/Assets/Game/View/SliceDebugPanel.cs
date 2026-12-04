@@ -318,6 +318,10 @@ namespace AquariumCiv.View
             if (Btn("Fish on the rack")) last = FishRackView.DebugRack();
             if (Btn("Dried fish to pile")) last = FishRackView.DebugToPile();
             EndRow();
+            Row(); // #429: the fish (B16.b spearing, B16.c the smoking rack)
+            if (Btn("Spear a fish now")) last = SpearFishingView.DebugSpearNow(); // #429
+            if (Btn("Smoke the rack now")) last = FishRackView.DebugSmoke(); // #429
+            EndRow();
             Row(); // #705: the washing line
             if (Btn("Laundry now")) last = LaundryCheats.LaundryNow();
             if (Btn("Take in the washing")) last = LaundryCheats.TakeInNow();
@@ -395,6 +399,13 @@ namespace AquariumCiv.View
             if (Btn("A kid holds a rabbit kit")) last = CampCheats.KitHold(); // #692 B39.a
             if (Btn("Kids feed the ducks")) last = CampCheats.FeedDucks(); // #692 B15.d (B39.b)
             EndRow();
+            // #428 the ducks (B15.a-c; B15.d is "Kids feed the ducks" above): each places the ducks first if the box has none
+            Row(); // #428
+            if (Btn("Egg run now")) last = CampCheats.EggRun(); // #428 B15.a (3 eggs in the nest, a gatherer wades out, the mother charges)
+            if (Btn("Feathers now")) last = CampCheats.Feathers(); // #428 B15.b (the fletcher's beat now; white-tipped arrows from the next day)
+            if (Btn("Ducklings now")) last = CampCheats.Ducklings(); // #428 B15.c (a line of 4 on the bank, a kid waddles behind)
+            if (Btn("Duck marks")) last = CampCheats.DuckMarks(); // #428 readout
+            EndRow();
             // #692 part 5: the rest of the camp (each finds its thing; "Land: a wild tree and saplings" first for B44 and B53.d)
             Row(); // #692
             if (Btn("Kids peek out of the tents")) last = CampCheats.TentPeek(); // #692 B40.a
@@ -417,6 +428,14 @@ namespace AquariumCiv.View
             if (Btn("Kid climbs a tree")) last = CampCheats.ClimbTree(); // #692 B44.a
             if (Btn("Nap under a tree")) last = CampCheats.TreeNap(); // #692 B44.b
             if (Btn("Chat leaning on a tree")) last = CampCheats.TrunkLean(); // #692 B44.c
+            EndRow();
+            // #430 small scenes for berries and rabbits (B17.b-d; B17.a is "Berry kid now" above)
+            Row(); // #430
+            if (Btn("Songbird at the bush now")) last = CampCheats.SongbirdAtBush(); // #430 B17.b
+            if (Btn("Drying mat now")) last = CampCheats.DryingMat(); // #430 B17.c (press again: sacked to the stash; none in a town)
+            if (Btn("Set a snare now")) last = CampCheats.SetSnare(); // #430 B17.d (needs placed rabbits)
+            if (Btn("Check the snare now")) last = CampCheats.CheckSnare(); // #430 B17.d (a rabbit / empty by turns; the floor holds)
+            if (Btn("Berry and snare marks")) last = CampCheats.BerryMarks(); // #430 readout
             EndRow();
             Row(); // #692
             if (Btn("Skip stones")) last = CampCheats.SkipStones(); // #692 B45.a (alternates: three skips / a kid's plop)
@@ -556,6 +575,38 @@ namespace AquariumCiv.View
             if (Btn("Boat: sort the catch on it")) last = CampCheats.BoatSort(); // B77.a
             if (Btn("Boat: kids play house")) last = CampCheats.BoatHouse(); // B77.b
             if (Btn("Boat: kids shelter in the rain")) last = CampCheats.BoatRain(); // B77.b in rain
+            EndRow();
+            // #862 Market plaza (B84): "Jump: a town box" first, then "Plaza now"; the "Stalls" stock cycle stays where it is
+            Row(); // #862 Market plaza
+            if (Btn("Plaza now")) last = CampCheats.PlazaNow(); // #862 B84.0
+            if (Btn("Shoppers now")) last = CampCheats.ShoppersNow(); // #862 B84.b-c (3 browse, then buy; the plan walks them home)
+            if (Btn("A buy at the stalls now")) last = CampCheats.BuyNow(); // #862 B84.c (1 in 4 haggled)
+            if (Btn("Kids at the stalls now")) last = CampCheats.KidsAtStallsNow(); // #862 B84.e: in turn the fruit stall, tag round the stalls, under a counter
+            if (Btn("Stalls: set out")) last = CampCheats.StallsSetOut(); // #862 B84.a
+            if (Btn("Stalls: pack up")) last = CampCheats.StallsPackUp(); // #862 B84.a at 16 h
+            if (Btn("Show the shopping")) last = CampCheats.CarryHomeShow(); // #862 B84.d (the 1-in-3 meeting)
+            EndRow();
+            // #861 Where the town gathers (B83): "Jump: a town box" first (a town with a church); the existing "Play {ritual} now" use the church when one stands
+            Row(); // #861 the square and the church square
+            if (Btn("Square: next size")) last = CampCheats.SquareNextSize(); // #861 B83.0/e: the town's paving to the grown size and back
+            if (Btn("Gather: show the spot")) last = CampCheats.GatherShowSpot(); // #861 B83.e: each gathering kind's spot today, drawn 20 s
+            if (Btn("Gather: grass edge")) last = CampCheats.GrassEdgeToggle(); // #861 B83.0: the grass edge every warm evening / never / by the roll
+            if (Btn("Church square now")) last = CampCheats.ChurchSquareNow(); // #861 B83.0: an old box's church gets its square
+            if (Btn("Move a young household to the square now")) last = StoryDirectorView.MoveOutNow(); // #861 step 2b: a house on the church square, the things carried over
+            EndRow();
+            Row(); // #861 the church day
+            if (Btn("Church: dress it now")) last = CampCheats.ChurchDressNow(); // #861 B83.a
+            if (Btn("Church: undress")) last = CampCheats.ChurchUndress(); // #861 B83.a (the next morning's taking down)
+            if (Btn("Church: service now")) last = CampCheats.ChurchServiceNow(); // #861 B83.b (the kid slips out and is fetched)
+            if (Btn("Church: table out")) last = CampCheats.ChurchTableOut(); // #861 B83.c's setting up
+            if (Btn("Church: wait outside")) last = CampCheats.ChurchWaitOutside(); // #861 B83.c
+            if (Btn("Ritual at the church now")) last = CampCheats.RitualAtChurchNow(); // #861 B83.c (dressed, the table out, then the feast)
+            if (Btn("Wedding at the church now")) last = CampCheats.WeddingAtChurchNow(); // #861 B83.d
+            EndRow();
+            Row(); // #861 the church square's benches (owner 2026-12-02)
+            if (Btn("Church benches: sit now")) last = CampCheats.ChurchBenchSitNow(); // #861: old ones sit as after the service
+            if (Btn("Church benches: chat")) last = CampCheats.ChurchBenchChatNow(); // #861: a pair's evening chat
+            if (Btn("Church benches: kid climbs")) last = CampCheats.ChurchBenchKidNow(); // #861: a kid walks a bench and jumps off
             EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising
@@ -834,6 +885,16 @@ namespace AquariumCiv.View
                 if (Btn("Buzz success")) last = AudioDirector.DebugBuzz(AquariumCiv.Audio.HapticKind.Success);
                 if (Btn("Check clips")) last = AudioDirector.DebugCheckClips();
                 if (Btn("Bird call")) last = AudioDirector.DebugBirdCall();
+                EndRow();
+                // #447: the wild voices, each at the camera's focus (full level), and the solo howl from the far wood (the distance)
+                Row();
+                for (int i = 0; i < AquariumCiv.Audio.CueLibrary.WildVoices.Length; i++)
+                {
+                    if (i == 4) { EndRow(); Row(); }
+                    var w = AquariumCiv.Audio.CueLibrary.WildVoices[i];
+                    if (Btn("Play: " + w)) last = WolfSounds.DebugPlay(w, false);
+                }
+                if (Btn("Play: far howl")) last = WolfSounds.DebugPlay(AquariumCiv.Audio.CueLibrary.WolfHowlSolo, true);
                 EndRow();
             }
             // A building's card (#188): the next one round the box, and its builder's three wordings.

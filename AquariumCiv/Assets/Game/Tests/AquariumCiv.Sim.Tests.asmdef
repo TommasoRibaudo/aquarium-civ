@@ -3,6 +3,7 @@
     "rootNamespace": "AquariumCiv.Tests",
     "references": [
         "AquariumCiv.Sim",
+        "AquariumCiv.Life",
         "AquariumCiv.Game",
         "AquariumCiv.Moments",
         "AquariumCiv.Light",
