@@ -1,5 +1,10 @@
 # 24. Buildings age with the town (#686)
 
+> **Superseded in part (2026-12-04).** The owner decided the house looks after this note was written: see
+> `docs/decisions.md`, rows "House looks (#686): which sets", "House looks (#686): windows, era change, the upgrade"
+> and "House looks (#893): catch-up pace, the staged first". Where this note's proposals or open questions differ,
+> the decisions win. Keep this note for its references and the code findings (what reads too modern today).
+
 Research for the owner, 2026-12-04. Docs only: no code, no issues. **[unverified]** = could not be checked in a source
 (mostly how a game looks, from memory); **[est]** = my guess, to tune on renders and in play.
 
