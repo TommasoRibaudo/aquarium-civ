@@ -1294,3 +1294,10 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - **Tilted ("wonky") walls lift one top corner** by `(w/2)·sin(tilt)`: drop the wall top by that much; the eave hides the gap.
 - Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
   artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
+
+- **2026-12-04 · Nightly baseline ran fake test classes from comments.** `playmode_classes()` in `Tools/test-baseline.py`
+  matched `class <word>` anywhere in the source, so prose like "the class doesn't ..." became classes `doesn`, `in`, `is`;
+  each ran as a name filter (`pm-in` took 40 min and returned nothing). Fix: blank comments, strings and chars before the
+  scan (`strip_comments`); on dev it drops exactly those 3 of 146. The baseline also now keeps each failure's message
+  (`latest.json` `message`, a "Failures" section in `report.md`, and in the "Fails on dev" issue bodies); the messages were
+  already in `runs/<date>/<tag>.status.json` (`Message`), just never copied.
