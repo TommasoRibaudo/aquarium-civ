@@ -1294,3 +1294,25 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - **Tilted ("wonky") walls lift one top corner** by `(w/2)·sin(tilt)`: drop the wall top by that much; the eave hides the gap.
 - Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
   artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
+
+### 2026-12-04 · Porting houses.py builders to `Pieces` (#894, set A) [verified offline]
+`View/PiecesHouseLooks.cs` ports houses.py's set A line for line through a small kit (`HouseKit`) that keeps the script's own
+space and numbers, so a builder reads like the Python and the renders stay the reference:
+- **Space:** the script is x right, y back, z up; the lot is x right, y up, z back. The kit maps (x, y, z) to (x, z, y) per point.
+- **Winding: never trust the script's.** Cycles shades back faces, so houses.py mixes windings: `fbox`'s frame (ud, nn, up) is a
+  mirror on every face, `thick`/`slab` sides face in, one `gable_ends` triangle faces in. Every kit face is wound away from a
+  point inside its part (a box's centre, a prism's axis, a slab cell's middle minus half its thickness), as `TriOut` does.
+- **Jitter per face, not per triangle:** the script jitters each polygon once; `MeshBuilder.Tri` jitters each triangle, which
+  splits a quad's shade along its diagonal. The kit jitters once and writes both triangles with `TriC` (no jitter of its own).
+- **Fitting:** set A uses set C's rule (#895): one scale k = min(0.85, the lot over the drawing's bounds), a long body squeezed
+  along x first (to 75 %, 85 % for the stone house). A's squeeze is a matrix (x only); any axis stretch keeps the roof lift
+  rule true, since it maps "above the plate" to "above the plate". No `Matrix4x4.TRS` (an engine call): build the matrix by hand
+  so the harness below runs.
+- **Hidden parts:** after the roof lift, houses.py's ridge caps and the thatch ridge roll sit inside the roof slab: leave them out.
+- **BoxView no longer sinks homes** (it sank a village or town Home 0.04 u for the old 0.1 u footing; the looks stand on the
+  ground with a footing under it that shows only on slopes).
+- **Offline check, no Editor:** a net8 console against `UnityEngine.CoreModule.dll` (Vector3, Color, Matrix4x4 work outside the
+  engine; `ColorUtility`, `Matrix4x4.TRS`, `Quaternion.Euler` do not, so stub `Palette`'s hex parse) compiles `MeshBuilder.cs` and
+  the builder file with tiny stubs (Era, HouseSet, PieceData, `Pieces.Phase`), prints triangles and bounds per house and writes a PLY
+  (Blender space: (x, z, y), each triangle reversed). Blender 4.5 Workbench with backface culling renders it: a face wound inward
+  shows as a hole. #895's harness was the start; set A's copy: `Tools/HouseBench` (README).
