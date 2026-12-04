@@ -59,6 +59,8 @@ namespace AquariumCiv.View
         /// <summary>The last <see cref="Refresh"/>: chunks rebuilt, total and AO milliseconds.</summary>
         [System.NonSerialized] public List<int> lastChunks = new();
         [System.NonSerialized] public double lastRefreshMs, lastAoMs;
+        /// <summary>The last incremental Refresh's phases, ms: fill, fields+hash, build, mesh+collider, AO, rest (the time-lapse test sums them).</summary>
+        [System.NonSerialized] public readonly double[] lastPhaseMs = new double[6];
 
         public const float GlassMargin = 0.1f;
         public const int ChunkCount = 4;
@@ -330,6 +332,9 @@ namespace AquariumCiv.View
             lastRefreshMs = sw.Elapsed.TotalMilliseconds;
             RebuildMsTotal += lastRefreshMs;
             lastAoMs = aoMs;
+            lastPhaseMs[0] = fillMs; lastPhaseMs[1] = prepMs - fillMs; lastPhaseMs[2] = lastChunks.Count == 0 ? 0 : buildMs - prepMs;
+            lastPhaseMs[3] = lastChunks.Count == 0 ? 0 : meshMs - buildMs; lastPhaseMs[4] = aoMs;
+            lastPhaseMs[5] = lastRefreshMs - lastPhaseMs[0] - lastPhaseMs[1] - lastPhaseMs[2] - lastPhaseMs[3] - aoMs;
             lastRefreshInfo = lastChunks.Count == 0
                 ? $"no chunk changed, {made} new people, {lastRefreshMs:0.0} ms"
                 : $"rebuilt chunk(s) {string.Join(",", lastChunks)} in {lastRefreshMs:0.0} ms (AO {aoMs:0.0} ms), {made} new people, {layout.pieces.Count} pieces, {ChunksWaiting} waiting " +

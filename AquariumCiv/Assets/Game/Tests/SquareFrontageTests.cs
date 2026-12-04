@@ -14,16 +14,14 @@ namespace AquariumCiv.Tests
     {
         /// <summary>The seeds measured (7 and 4242 are the shot seeds).</summary>
         static readonly int[] Seeds = { 7, 4242, 11, 13, 17 };
-        /// <summary>The targets in a grown town (30 slots, as SquareCentreTests), the church not counted. Today (2026-12-03, seeds 7, 4242,
-        /// 11, 13, 17): the church square 0, 0, 0, 0, 1; the plaza 2, none, 1, 1, 1; together 2, 0, 1, 1, 2. Lined: the church square 1, 4,
-        /// 0, 1, 5; the plaza 2, none, 2, 1, 2; together 3, 4, 2, 2, 7. So on every seed: each square no fewer than today and the two
-        /// together more than today; and the church square fronted (at least <see cref="ChurchTarget"/>) on all seeds but
-        /// <see cref="ChurchMisses"/> (seed 11: its church square's ends stay open for the wedding's ring, the rest is built on).</summary>
-        public const int ChurchTarget = 1, ChurchMisses = 1;
-        /// <summary>Seeds allowed no gain at all. The Editor's Mono and CoreCLR (SimTests) differ in float results, so a 130-year town grows
-        /// differently: in the Editor (2026-12-03, merged into vs/polish-p9) seed 17 had church 0 / plaza 1 both today and lined, while
-        /// offline it gains 5. The rule is judged across the seeds, not per seed.</summary>
-        public const int NoGainSeeds = 1;
+        /// <summary>What the rule guarantees in a grown town (30 slots, as SquareCentreTests) on both runtimes. The Editor's Mono and CoreCLR
+        /// (SimTests) differ in float results, so a 130-year town grows differently per runtime and per-seed counts can't be pinned
+        /// (docs/tooling.md 2026-12-03). Fronts today -> lined, every square (the town square's 1 a seed included), seeds 7, 4242, 11, 13,
+        /// 17 (2026-12-03): offline 11 -> 23, the church square fronted on 4 seeds (all but 11); in the Editor 10 -> 18, fronted on 3
+        /// (seed 11: its church square's ends stay open for the wedding's ring; seed 17 grows another town there and stays unfronted).
+        /// So: (a) no seed has fewer fronts on any square than today; (b) all seeds together gain at least <see cref="MinGain"/> fronts;
+        /// (c) at least <see cref="ChurchFrontedSeeds"/> seeds have the church square fronted at least once.</summary>
+        public const int MinGain = 5, ChurchFrontedSeeds = 3;
 
         static readonly Dictionary<(int, bool), SimCore> Grown = new Dictionary<(int, bool), SimCore>();
         static readonly Dictionary<(int, bool), long> TownAt = new Dictionary<(int, bool), long>();
@@ -143,8 +141,9 @@ namespace AquariumCiv.Tests
         [Test]
         public void AGrownTownLinesTheChurchSquareAndThePlaza()
         {
-            int measured = 0, misses = 0, noGain = 0;
+            int measured = 0, churchFronted = 0, sumToday = 0, sumLined = 0;
             var all = new System.Text.StringBuilder();
+            var fewer = new List<string>();
             foreach (int seed in Seeds)
             {
                 var sim = GrownTown(seed, true);
@@ -154,16 +153,20 @@ namespace AquariumCiv.Tests
                 var n = SquareFrontage.Count(sim.Settlement); var b = SquareFrontage.Count(today.Settlement);
                 string both = $"seed {seed}: today {Counts(today)}; lined {Counts(sim)}";
                 all.Append(both).Append(" | ");
-                int plaza = n.TryGetValue(SquareCentres.Plaza, out int p) ? p : 0, plazaToday = b.TryGetValue(SquareCentres.Plaza, out int q) ? q : 0;
-                Assert.GreaterOrEqual(n[SquareCentres.Church], b[SquareCentres.Church], both);
-                Assert.GreaterOrEqual(plaza, plazaToday, both);
-                if (n[SquareCentres.Church] + plaza <= b[SquareCentres.Church] + plazaToday) noGain++;
-                if (n[SquareCentres.Church] < ChurchTarget) misses++;
+                foreach (var kv in b)
+                {
+                    int lined = n.TryGetValue(kv.Key, out int k) ? k : 0;
+                    if (lined < kv.Value) fewer.Add($"seed {seed} square {kv.Key}: {lined} < {kv.Value}");
+                    sumToday += kv.Value;
+                }
+                foreach (var kv in n) sumLined += kv.Value;
+                if (n.TryGetValue(SquareCentres.Church, out int c) && c >= 1) churchFronted++;
             }
-            TestContext.Progress.WriteLine(all.ToString());
+            TestContext.Progress.WriteLine(all + $"fronts today {sumToday}, lined {sumLined}, church fronted on {churchFronted} of {measured}");
             Assert.GreaterOrEqual(measured, 4, "towns with a church square among the seeds");
-            Assert.LessOrEqual(noGain, NoGainSeeds, "seeds where the two squares together gain no front: " + all);
-            Assert.LessOrEqual(misses, ChurchMisses, "seeds whose church square no building fronts: " + all);
+            Assert.IsEmpty(fewer, "(a) a square with fewer fronts than today: " + all);
+            Assert.GreaterOrEqual(sumLined, sumToday + MinGain, "(b) the seeds together gain fronts: " + all);
+            Assert.GreaterOrEqual(churchFronted, ChurchFrontedSeeds, "(c) seeds whose church square a building fronts: " + all);
         }
 
         /// <summary>Every lot laid once a square stands keeps <see cref="SquareFrontage.MouthClear"/> from every road mouth into a square as it was
