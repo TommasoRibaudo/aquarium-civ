@@ -96,6 +96,7 @@ namespace AquariumCiv.Sim.Settle
         {
             (2, s => s.EnsurePlaza()), // #862 (B84.0): a town with a market hall and no plaza gets its plaza once
             (3, s => s.EnsureChurchSquare()), // #861 (B83.0): a box with a church gets its church square once, where the ground in front is free
+            (4, s => s.MigrateLooks()), // #893 (#686): every home gets its house set (the lean from the seed) and its era's first look
         };
 
         /// <summary>Run each migration step the saved settlement is older than, once, in order (B84.0's "a settle migration").</summary>
@@ -399,6 +400,7 @@ namespace AquariumCiv.Sim.Settle
         {
             ClusterPlacer.ReserveCommons(Map, St, Seed);
             St.version = SettleState.Version;
+            FoundLean(); // #893: the founders' lean is fixed when the box is founded
             foreach (var n in S.nudges)
             {
                 if (n.x == 0f && n.z == 0f) SlotPosition(n.slot, out n.x, out n.z);
@@ -425,6 +427,7 @@ namespace AquariumCiv.Sim.Settle
             if (S.month % 3 == 0) WearPass();
             wearTicks += Stopwatch.GetTimestamp() - t1;
             monthsStepped++;
+            LookStep(); // #893: a waiting house takes its look when unwatched too long; the next house in line, at most one a year
             ClearBushes();
         }
 
@@ -735,6 +738,7 @@ namespace AquariumCiv.Sim.Settle
             site.doorX = x + fx * (d / 2f + 0.07f);
             site.doorZ = z + fz * (d / 2f + 0.07f);
             Lots.Add(site);
+            LookOnBuilt(site); // #893: a home is built in its set and its era's first look
             return true;
         }
 

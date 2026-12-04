@@ -36,7 +36,8 @@ namespace AquariumCiv.Tests
             {
                 var lot = b.lotId > 0 ? s.settle.lots.Find(l => l.id == b.lotId) : null;
                 if (lot == null || lot.retired) continue;
-                r.buildings.Add(new BuildingAt { id = b.id, type = b.type, lotId = b.lotId, x = b.x, z = b.z, yaw = b.yaw, w = b.w, d = b.d, look = s.era, foundedMonth = lot.foundedMonth });
+                r.buildings.Add(new BuildingAt { id = b.id, type = b.type, lotId = b.lotId, x = b.x, z = b.z, yaw = b.yaw, w = b.w, d = b.d, look = s.era, foundedMonth = lot.foundedMonth,
+                    hasHouseLook = lot.lookMonth >= 0, houseSet = lot.houseSet, houseEra = lot.lookMonth >= 0 ? lot.lookEra : default, houseLook = lot.look }); // #893
             }
             for (int i = 0; i < s.settle.tier.Length; i++)
             {
