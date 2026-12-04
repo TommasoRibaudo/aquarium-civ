@@ -1,0 +1,61 @@
+{
+ "name": "grip-hammer-carry",
+ "notes": "Owner 2026-12-04 (the head strikes, never the handle): the other side of the rule. Walking and standing with a hammer keeps the carried grip, upright in the fist (DollMotion.StrikeGrip is 0 with the arm at or behind x 25); the walk's arm swing never turns it out.",
+ "duration": 3.6,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.0,
+   0.0
+  ],
+  "span": 0.7
+ },
+ "sheet": {
+  "from": 0.1,
+  "to": 3.5,
+  "frames": 18,
+  "columns": 6
+ },
+ "knownGaps": [],
+ "objects": [],
+ "dolls": [
+  {
+   "id": "carrier",
+   "seed": 517,
+   "role": "carrier",
+   "prop": "Hammer",
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 2.4,
+     "from": [
+      -0.25,
+      0.05
+     ],
+     "to": [
+      0.2,
+      -0.05
+     ],
+     "style": "Stand",
+     "label": "walk"
+    },
+    {
+     "t": 2.4,
+     "dur": 1.2,
+     "pos": [
+      0.2,
+      -0.05
+     ],
+     "face": [
+      0.2,
+      -1.0
+     ],
+     "style": "Stand",
+     "label": "stand"
+    }
+   ]
+  }
+ ]
+}

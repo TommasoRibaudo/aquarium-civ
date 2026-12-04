@@ -176,7 +176,7 @@ namespace AnimBench
             else if (f.Slot == PropSlot.Hand)
             {
                 var rest = Quaternion.Inverse(Quaternion.Euler(-35f, 0, 10f)) * Quaternion.Euler(0, 0, IsTool(f.Prop) ? -ToolTilt : 0f) * rot;
-                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * (f.SpearUp.HasValue ? Quaternion.Euler(f.SpearUp.Value + pose.lean - 90f, 0f, 0f) : SpearAim(pose.extend, pose.lean)) /* #429: PegDollView.SpearAt */ : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : pose.extend ? DollMotion.ToolGrip(f.Prop) : rest; // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
+                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * (f.SpearUp.HasValue ? Quaternion.Euler(f.SpearUp.Value + pose.lean - 90f, 0f, 0f) : SpearAim(pose.extend, pose.lean)) /* #429: PegDollView.SpearAt */ : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : DollMotion.GripRotation(rest, f.Prop, DollMotion.StrikeGrip(pose, f.Prop)); // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
                 var pr = f.ArmR.Child(pos * s, grip, Vector3.one * ps);
                 f.PropFrame = pr;
                 if (ToolTip(f.Prop) != Vector3.zero) f.Tip = pr.Point(ToolTip(f.Prop));

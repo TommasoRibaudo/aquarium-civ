@@ -1342,3 +1342,15 @@ space and numbers, so a builder reads like the Python and the renders stay the r
 Unity clears `AquariumCiv/Temp/` when the Editor quits. `restart-editor.sh` (and run-tests.sh's automatic restart after 120 reloads)
 deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 2026-12-04. **Before any restart, copy the shots out**
 (e.g. to `F:/GameDev-media/<ticket>/`), or save them there to begin with.
+### 2026-12-04 · AnimBench: the hammer grip, and what a reversed tool was hiding
+
+- A scene pose (`CampPoseFn`) with a hand tool never set `DollPose.extend`, so the tool kept its carried grip (upright in the fist) while the
+  arm swung forward, and the head turned back at the body. The grip now follows the arm (`DollMotion.StrikeGrip`), in the game and the bench alike.
+- With the head out, a held hammer reaches about 0.2 u from the doll's root, 20° to the right-arm side (StakeReach / KneelTapReach in
+  `CampPose`). Beats staged 0.035 to 0.1 u from their target had "passed" `hitNear` only because the reversed head hugged the body.
+  Place a striker with `CampPose.StrikeStand(target, away, reach, side, out face)`; check with a `grip-*` clip (target mark at [x, y, z]).
+- A clip target given as `[x, z]` sits on the ground: give struck things their height (`[x, y, z]`), or `hitNear` measures to the ground.
+- The side strip is framed at y 0.06 and crops a doll up a ladder: use `"camera": {"view": "side", "sideYaw": 0, "span": 0.8}` for the main view.
+- Several clip JSONs (`431-pen-build`, `432-weir-build`) are CRLF in the index: write them back with CRLF (Python `newline=''`, `\r\n` joins)
+  or the whole file shows as changed. The `.cs` files are LF in the index; Python's default `open()` turning CRLF into LF there is harmless.
+- Check a blob's line endings with `git ls-files --eol <file>`; Git Bash's `grep -c $'\r'` miscounts (CRs in LF files, none in CRLF ones).

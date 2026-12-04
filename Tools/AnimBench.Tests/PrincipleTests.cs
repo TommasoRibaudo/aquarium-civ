@@ -35,6 +35,39 @@ namespace AnimBenchTests
         }
 
         [Test]
+        public void HeadFirst_PassesTheHammersStroke_FailsWhenTheFistIsNearerTheTarget()
+        {
+            // owner 2026-12-04: the head strikes, never the handle. On the stone where the head lands it passes; a stone at the doll's own
+            // feet (behind the swing) has the fist nearer it than the head, which is what a reversed hammer looks like from the target
+            var probe = Run(string.Format(HammerAt, "5", "5"));
+            var tip = probe.Dolls[0].Frames[probe.Hits.First().F0].Tip;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var good = Check(string.Format(HammerAt, tip.x.ToString(inv), tip.z.ToString(inv)), Principles.HeadFirst);
+            Assert.That(good.Applies && good.Pass, Is.True, string.Join("; ", good.Findings));
+            var bad = Check(string.Format(HammerAt, "0", "0"), Principles.HeadFirst);
+            Assert.That(bad.Pass, Is.False);
+            StringAssert.Contains("fist nearer", bad.Findings[0]);
+            Assert.That(Check(@"{ ""duration"": 2, ""dolls"": [ { ""id"": ""w"", ""activity"": ""Hammer"" } ] }", Principles.HeadFirst).Applies, Is.False, "no tool in the hand: n/a");
+        }
+
+        [Test]
+        public void StrikeGrip_TurnsAHammerHeadFirstOnlyWhenTheArmSwingsIt()
+        {
+            // owner 2026-12-04: a scene's own pose that swings a hammer forward (no extend flag) gets the strike grip; carrying it does not
+            var p = AquariumCiv.View.DollPose.Rest; p.armR = AquariumCiv.View.DollMotion.HoldArm;
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Hammer), Is.EqualTo(0f), "carried");
+            p.armR = new UnityEngine.Vector3(26f * 0.3f - 35f + 40f, 0f, 14f);
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Hammer), Is.EqualTo(0f), "a walk's arm swing");
+            p.armR = new UnityEngine.Vector3(95f, 0f, 8f);
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Hammer), Is.EqualTo(1f), "swung forward");
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Basket), Is.EqualTo(0f), "not a striking tool");
+            p.armR = new UnityEngine.Vector3(10f, 0f, 8f); p.hit = 1f;
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Axe), Is.EqualTo(1f), "on a hit");
+            p.hit = 0f; p.extend = true;
+            Assert.That(AquariumCiv.View.DollMotion.StrikeGrip(p, AquariumCiv.View.PropKind.Rod), Is.EqualTo(1f), "a move that swings any tool out");
+        }
+
+        [Test]
         public void HitNear_FailsAHitWithNoTarget()
         {
             var r = Check(@"{ ""duration"": 2, ""dolls"": [ { ""id"": ""w"", ""activity"": ""Chop"", ""prop"": ""Axe"" } ] }", Principles.HitNear);
