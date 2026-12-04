@@ -1337,3 +1337,8 @@ space and numbers, so a builder reads like the Python and the renders stay the r
 - `EcoDebug.SkipToNextSeason()` needs about a second of frames before the next call takes: call it in a loop with a 1 s wait,
   not every frame (the first call after a load repeated the season).
 - House look cost (Editor, PC): "All homes" rebuild of 6-7 homes ~130-150 ms in the call; one house upgrade 80-180 ms.
+
+### 2026-12-04 · Screenshots in `Temp/agent/` are lost on an Editor restart
+Unity clears `AquariumCiv/Temp/` when the Editor quits. `restart-editor.sh` (and run-tests.sh's automatic restart after 120 reloads)
+deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 2026-12-04. **Before any restart, copy the shots out**
+(e.g. to `F:/GameDev-media/<ticket>/`), or save them there to begin with.
