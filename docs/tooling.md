@@ -1282,3 +1282,15 @@ WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) wa
   unfronted against `ChurchMisses = 1`. Still open: judge such rules across seeds per runtime, not by offline numbers alone.
 - **2026-12-03 · Fixed: assert what a rule guarantees on both runtimes, not per-seed counts.** [verified] `AGrownTownLinesTheChurchSquareAndThePlaza` now checks (a) no seed has fewer fronts on any square than today, (b) the five seeds together gain at least `MinGain` (5) fronts, (c) at least `ChurchFrontedSeeds` (3) seeds front the church square. Offline (CoreCLR) 11 -> 23 fronts, church fronted on 4 seeds; Editor (Mono) 10 -> 18, on 3. Any Sim test that grows a box for decades and pins a per-seed number will differ the same way: write the bound from both runtimes' runs.
 - **2026-12-03 · AnimLab live: cut roofs and tree crowns with the near clip plane (`nearCut`), not the cutaway.** [verified] The cutaway hides whole renderers, and the box draws its houses and trees in shared chunk meshes, so the move-out clip's close camera stayed behind roofs. A request's `"nearCut": k` puts the near plane k spans in front of the focus (0.5 on the move-out: roofs and crowns in front of the movers are clipped, the ground round them stays). `"closePitch"` gives the close camera its own pitch (30 there: it looks under the crowns), and the `moveout` follow's close camera follows the first mover (the middle of four spread-out movers is empty ground) with its yaw from the church square toward the new house. Look first at fps 4 (a 161-frame render, ~5 min) before the 24 fps clip.
+
+### 2026-12-04 · Code-built houses in Blender (#686): roofs must clear the wall plates [verified]
+`F:/GameDev-media/686-houses/houses.py` builds whole house ladders from Box/Prism/slab calls (Blender space: x right, y back,
+front = -y, z up; `blender --background --factory-startup --python houses.py -- <out.png> lineup|village|town|solo <family>`;
+`dbg` mode lists faces that rise above the roof). Two traps cost an hour:
+- **A thick roof slab whose top surface starts at the wall top lets the frame poke through.** Plates, lintels and posts stand
+  ~1.3 cm proud of the wall, and past the wall line the roof surface drops by `h / (d/2)` per unit, so on a steep roof the plate
+  clears it as a thin brown line across the roof (it looked like a texture seam). Lift every roof by `t + h * 0.02 / (d/2)`
+  (its thickness plus its slope over 2 cm). The same rule applies when these builders are ported to `Pieces` (MeshBuilder).
+- **Tilted ("wonky") walls lift one top corner** by `(w/2)·sin(tilt)`: drop the wall top by that much; the eave hides the gap.
+- Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
+  artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
