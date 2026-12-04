@@ -3571,7 +3571,10 @@ its result line; with no such piece in the box it says so and points to the set 
 - **Screenshot check (750 × 1334):** a full A bench with a kid on its end; the mead hall porch in rain; the A village stake green and
   brown; the inn gallery with two leaners and a waver below; a kid on top of a woodpile.
 
-### B86.12 Open questions for the owner
+### B86 Open questions for the owner (answered by the owner 2026-12-04, all four as the starred option)
+
+**Status: spec approved by the owner 2026-12-04 (★ for all four). The clips still need the owner's sign-off before the build.**
+
 1. **How do people get up to the inn's gallery?** ★ A gallery door: the middle upper window becomes a glazed door; people go in at the
    street door and step out upstairs ~4 s later (the stair is inside, implied). Or: an outside stair at a gable (reads best, but the
    lot has no room); or a ladder at the gallery's end (reads as a building site).
