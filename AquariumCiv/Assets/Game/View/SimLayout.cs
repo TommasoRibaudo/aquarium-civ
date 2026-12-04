@@ -249,6 +249,23 @@ namespace AquariumCiv.View
         /// <summary>#284: how much of a building stands, 0..1, while its tent is being raised (the camp view sets it; null = all of them stand).</summary>
         public static Func<int, float> BuildingGrow;
 
+        /// <summary>#894: a home lot's house look (#893). <see cref="has"/> false: none logged (a save from before #893): drawn in the era it is shown in.</summary>
+        struct HomeLookAt { public bool has; public HouseSet set; public Era era; public int look; }
+
+        /// <summary>#894: live, the lot's own look; in a replay, the year's frame (<see cref="BuildingAt"/>'s house look), else the look log at
+        /// the frame's month (#861 step 2b's square homes have no building record).</summary>
+        static HomeLookAt HomeLookOf(Settlement st, Lot l, ReplayFrame replay)
+        {
+            if (replay != null)
+            {
+                if (replay.HouseLookOf(l.id, out var set, out var era, out int look)) return new HomeLookAt { has = true, set = set, era = era, look = look };
+                if (st.LookAt(l.id, replay.month, out var at)) return new HomeLookAt { has = true, set = at.set, era = at.era, look = at.look };
+                return new HomeLookAt { set = l.houseSet };
+            }
+            if (l.lookMonth >= 0) return new HomeLookAt { has = true, set = l.houseSet, era = l.lookEra, look = l.look };
+            return new HomeLookAt { set = l.houseSet };
+        }
+
         public static void Fill(BoxLayout L, SimCore sim, Func<Lot, Era> eraOf = null, Func<int, bool> cobbled = null, ReplayFrame replay = null)
         {
             L.Clear();
@@ -342,9 +359,14 @@ namespace AquariumCiv.View
                     case LotKind.SquareHome: // #861 step 2b: a young household's house on a square is a normal home of its era
                     {
                         bool cottage = l.kind == LotKind.Cottage;
-                        if (e == Era.Camp)
+                        // #894 (#893): a home is drawn from its own look (set, look era, which look), not the box's era: at an era change it
+                        // keeps its look until its turn comes, so neither the era wave nor the replay's era moves it. Never ahead of the wave.
+                        var look = HomeLookOf(st, l, replay);
+                        var he = look.has && look.era < e ? look.era : e;
+                        PieceData Home(float w, float d) { var hp = L.Add(PieceKind.Home, l.x, l.z, l.yaw, w, d, he, s); hp.houseSet = look.set; hp.houseLook = look.has && look.era == he ? look.look : 0; return hp; }
+                        if (he == Era.Camp)
                         {
-                            var tent = P(PieceKind.Home, l.w, l.d);
+                            var tent = Home(l.w, l.d);
                             if (replay == null && BuildingGrow != null && l.buildingId > 0)
                             {
                                 tent.grow = Mathf.Clamp(BuildingGrow(l.buildingId), 0.02f, 1f); // #284
@@ -354,10 +376,10 @@ namespace AquariumCiv.View
                         }
                         int tier = st.Tier(l.door);
                         float dg = Vector2.Distance(new Vector2(l.x, l.z), green);
-                        bool big = !cottage && (tier >= PathNet.PathTier || e == Era.Town);
-                        bool two = e == Era.Town && !cottage && (tier >= PathNet.Road || dg < 1.1f);
-                        var p = P(PieceKind.Home, big ? l.w : l.w * 0.82f, big ? l.d : l.d * 0.85f);
-                        p.roof = big || e == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
+                        bool big = !cottage && (tier >= PathNet.PathTier || he == Era.Town);
+                        bool two = he == Era.Town && !cottage && (tier >= PathNet.Road || dg < 1.1f);
+                        var p = Home(big ? l.w : l.w * 0.82f, big ? l.d : l.d * 0.85f);
+                        p.roof = big || he == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
                         p.storeys = two ? 2 : 1;
                         p.chimney = big && h < 0.5f;
                         break;
@@ -420,6 +442,7 @@ namespace AquariumCiv.View
                         ChurchSquarePaving(L, l);
                         ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
+                    case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
