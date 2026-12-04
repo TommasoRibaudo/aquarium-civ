@@ -240,6 +240,20 @@ namespace AquariumCiv.View
         }
 
         // ---- a. the taverns' seats ----
+        /// <summary>f.3/f.4 (owner 2026-12-04): up from the row, the weeding's end beat: straightens (lean 25 → 0), a hand to the small of the back,
+        /// a look along the row (0.8 s).</summary>
+        public static void UpFromRowPose(ref DollPose p, float t, float len)
+        {
+            float k = In(t, 0f, 0.35f);
+            p.lean += Mathf.Lerp(25f, -6f, k) * (1f - In(t, len - 0.2f, 0.2f)); p.squash = Mathf.Lerp(0.9f, 1f, k);
+            p.armL = new Vector3(-30f * Bump(t, 0.25f, 0.5f), 0f, -20f); p.yaw += 15f * Bump(t, 0.3f, 0.45f);
+        }
+        /// <summary>f.4 (owner 2026-12-04): the wave-off from the patch: the right hand up and flapping out (x 100, z 20 ↔ 60 at 3 Hz), a head shake.</summary>
+        public static void WaveOffPose(ref DollPose p, float t, float len)
+        {
+            float k = In(t, 0f, 0.2f) * (1f - In(t, len - 0.25f, 0.25f));
+            p.armR = Lerp(p.armR, new Vector3(100f, 0f, 40f + 20f * Mathf.Sin(t * 6f * Mathf.PI)), k); p.yaw += 8f * Mathf.Sin(t * 4f * Mathf.PI) * k; p.lean += 4f * k;
+        }
         /// <summary>a.1: sitting down onto the bench (0.3 s, Back): the lift to the seat, a little squash on landing.</summary>
         public static void BenchSitDownPose(ref DollPose p, float t, float len)
         {
@@ -806,7 +820,7 @@ namespace AquariumCiv.View
             ("HouseGalleryStepOut", GalleryStepOutPose), ("HouseGalleryWalk", GalleryWalkPose), ("HouseGalleryLeanA", GalleryLeanAPose), ("HouseGalleryLeanB", GalleryLeanBPose),
             ("HouseGalleryWaveToast", GalleryWaveToastPose), ("HouseStreetWaveToast", StreetWaveToastPose), ("HouseGalleryStepIn", GalleryStepInPose),
             ("HouseShakeCloth", ShakeClothPose), ("HouseDrape", DrapePose), ("HouseGalleryKid", GalleryKidPose), ("HouseBeckon", BeckonPose),
-            ("HouseKneel", KneelPose), ("HouseNod", NodPose), ("HouseCrouch", CrouchPose), ("HouseHips", HipsPose),
+            ("HouseKneel", KneelPose), ("HouseNod", NodPose), ("HouseCrouch", CrouchPose), ("HouseHips", HipsPose), ("HouseWaveOff", WaveOffPose), ("HouseUpFromRow", UpFromRowPose),
         };
 
         /// <summary>The poses by name (AnimBench clips' <c>"pose"</c>).</summary>
@@ -1468,12 +1482,13 @@ namespace AquariumCiv.View
         /// <summary>e.1: a household grown-up fetches an armful for the fire: at the pile's open end (<paramref name="end"/>, facing it along
         /// <paramref name="into"/>), bends and lifts three logs one by one into the arms (the hits), straightens with a small stagger back and
         /// walks in at the door; the smoke thickens soon after; the pile shows a log fewer. <see cref="CampScene.a"/>: the third log up.</summary>
-        public static HouseUse WoodFetch(int who, Vector2 at, Vector2 end, Vector2 into, HouseFront front, float t0)
+        public static HouseUse WoodFetch(int who, Vector2 at, Vector2 end, Vector2 into, HouseFront front, float t0, bool fromHome = false)
         {
             into = Unit(into, front.Right);
             var u = new HouseUse(new CampScene(CampUse.WoodFetch, t0, end) { holdFocus = true, p0 = end, p1 = into });
             var s = u.scene;
             var w = new Who(u, who, at);
+            if (fromHome) ComeOut(w, front, 0.4f); // the household: out of their own door for the fire's wood, and back in with it
             var stand = end - into * 0.06f;
             w.Go(stand, end);
             var logs = new HouseThing[3];
@@ -1483,6 +1498,9 @@ namespace AquariumCiv.View
             s.a = lift.from + 1.0f;
             Do(s, lift.to, HouseFx.PileLogs, end, 0f, -1, -1f);
             w.Move(stand - into * 0.02f, 0.3f, StaggerPose);
+            // round the hut's corner (a pile beside the wall stands behind the front), then in at the door
+            float side = Vector2.Dot(stand - front.mid, front.Right);
+            if (Vector2.Dot(stand - front.mid, front.outward) < 0.05f) w.Go(front.At(side, 0.07f));
             GoIn(w, front, 0.6f);
             foreach (var l in logs) l.Gone(w.t - 0.6f);
             Do(s, w.t + 1.5f, HouseFx.SmokeUp, front.mid, 0.3f);
@@ -1674,7 +1692,7 @@ namespace AquariumCiv.View
 
         /// <summary>f.3: two grown-ups lean on the hurdle's middle from either side, hands on its top, and chat over it (6–10 s, in turns), a shared
         /// laugh to end (both lean back), then each goes their way. <see cref="CampScene.a"/>: both leaning; <see cref="CampScene.b"/>: the laugh.</summary>
-        public static HouseUse HurdleChat(int a, Vector2 aAt, int b, Vector2 bAt, Vector2 middle, Vector2 hutSide, float chatFor, float t0)
+        public static HouseUse HurdleChat(int a, Vector2 aAt, int b, Vector2 bAt, Vector2 middle, Vector2 hutSide, float chatFor, float t0, bool aWeeds = false)
         {
             hutSide = Unit(hutSide, Vector2.right);
             var u = new HouseUse(new CampScene(CampUse.HurdleChat, t0, middle) { holdFocus = true, p0 = middle, p1 = hutSide });
@@ -1682,6 +1700,10 @@ namespace AquariumCiv.View
             var wa = new Who(u, a, aAt); var wb = new Who(u, b, bAt);
             const float Off = 0.06f;
             var sa = middle + hutSide * Off; var sb = middle - hutSide * Off;
+            // (owner 2026-12-04) the household one weeds the patch inside the hurdle (the Weed move: Pick) until the neighbour passing
+            // outside comes up to the fence; then up to it, and back to the row after
+            float weed = 0f;
+            if (aWeeds) { weed = Mathf.Max(2.5f, WalkTime(bAt, sb, Walk) - WalkTime(aAt, sa, Walk) - 0.3f); wa.Do(weed, null, DollStyle.Pick, aAt + Dir(aAt, sa, hutSide) * 0.1f); wa.Do(0.8f, UpFromRowPose, DollStyle.Stand, sb); }
             wa.Go(sa, middle); wb.Go(sb, middle);
             float both = Mathf.Max(wa.t, wb.t);
             wa.Until(both); wb.Until(both);
@@ -1691,16 +1713,19 @@ namespace AquariumCiv.View
             s.b = wa.t;
             wa.Do(1f, HurdleLaughPose); wb.Do(1f, HurdleLaughPose);
             wa.Go(aAt); wb.Go(bAt); // back the way each came (the hut side is a narrow gap to the wall)
+            if (aWeeds) { wa.Do(2.5f, null, DollStyle.Pick, aAt + Dir(aAt, sa, hutSide) * 0.1f); wa.Do(0.8f, UpFromRowPose); } // back to the row
             Done(s);
             return u;
         }
 
         /// <summary>f.4: kids at play: the first runs at the hurdle, hands on its top, hops over and lands (<paramref name="clips"/>, 1 time in 4: it
         /// clips the top, the hurdle wobbles and the kid looks back guiltily); the second (else nobody) climbs onto the top and sits swinging, then
-        /// slides off. <paramref name="point"/>: the climb point on the line; <paramref name="from"/>: the side they come from (unit); turned 90° left
-        /// it points to the run's open end, where they run off (the other side may be a narrow gap to a wall).
+        /// slides off. <paramref name="point"/>: the climb point on the line; <paramref name="from"/>: the side they come from (unit). Owner 2026-12-04:
+        /// the hurdle closes a veg patch, so they land by the cabbages, <paramref name="waver"/> (the grown-up weeding there, else nobody) looks up and
+        /// waves them off, and they hop back out and run home; the sitter slides off the street side.
         /// <see cref="CampScene.a"/>: over.</summary>
-        public static HouseUse HurdleClimb(int kidA, Vector2 aAt, int kidB, Vector2 bAt, Vector2 point, Vector2 from, bool clips, float sitFor, float t0)
+        public static HouseUse HurdleClimb(int kidA, Vector2 aAt, int kidB, Vector2 bAt, Vector2 point, Vector2 from, bool clips, float sitFor, float t0,
+            int waver = Nobody, Vector2 waverAt = default)
         {
             from = Unit(from, Vector2.left);
             var u = new HouseUse(new CampScene(CampUse.HurdleClimb, t0, point) { holdFocus = true, p0 = point, p1 = from });
@@ -1712,9 +1737,22 @@ namespace AquariumCiv.View
             s.a = a.t;
             a.Do(0.3f, LandPose);
             if (clips) { Do(s, hop.from + 0.2f, HouseFx.HurdleWobble, point, HousePieceGeo.HurdleTop); a.Do(0.9f, LookBackPose); }
-            // off along the far side of the line (the hut side may be a narrow gap to the wall), out past the run's open end
-            var open = Rot(from, 90f);
-            a.Go(landAt + open * 0.45f, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
+            float landed = a.t;
+            // (owner 2026-12-04) in among the cabbages: the grown-up in the patch looks up and waves them off; back over and away
+            if (waver != Nobody)
+            {
+                var g = new Who(u, waver, waverAt);
+                g.Until(landed - 1.1f, null, DollStyle.Pick);
+                g.Do(0.8f, UpFromRowPose, DollStyle.Stand, landAt);
+                g.Do(1.4f, WaveOffPose, DollStyle.Stand, landAt);
+                a.Until(landed + 0.9f, KidLookUpPose);
+                g.Do(2.5f, null, DollStyle.Pick, waverAt + (waverAt - landAt).normalized * 0.1f);
+                g.Do(0.8f, UpFromRowPose);
+            }
+            a.Do(0.25f, null, DollStyle.Stand, runUp);
+            a.Move(runUp, 0.45f, HurdleHopPose, runUp + from);
+            a.Do(0.25f, LandPose);
+            a.Go(aAt, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
             if (kidB != Nobody)
             {
                 var b = new Who(u, kidB, bAt, true);
@@ -1724,8 +1762,9 @@ namespace AquariumCiv.View
                 b.Do(0.2f, null, DollStyle.Stand, seat + from);
                 b.Move(seat, 0.6f, HurdleClimbPose, seat + from);
                 b.Do(Mathf.Max(2f, sitFor), HurdleSitPose, DollStyle.Sit);
-                b.Move(seat - from * 0.07f, 0.5f, HurdleSlideOffPose, seat - from);
-                b.Go(seat - from * 0.08f + open * 0.4f, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
+                // off the street side again (the patch is not for sliding into)
+                b.Move(seat + from * 0.07f, 0.5f, HurdleSlideOffPose, seat + from);
+                b.Go(bAt, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
             }
             Done(s);
             return u;

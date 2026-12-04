@@ -667,7 +667,7 @@ class Scene:
 
 
 # ----------------------------------------------------------------------------------------------- B86: the house pieces
-B86_KINDS = {"house", "bench", "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "roof", "mug", "log", "cloth", "spigot", "table", "panel", "puff"}
+B86_KINDS = {"hut", "smoke", "patch", "house", "bench", "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "roof", "mug", "log", "cloth", "spigot", "table", "panel", "puff"}
 DAUB, BROWN_BUSH = (214, 196, 160), (150, 112, 62)
 
 
@@ -745,6 +745,108 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
                 dr.polygon([cam.px(q) for q in [pt(x - gw / 2, g0, 0.001), pt(x + gw / 2, g0, 0.001), pt(x + gw / 2, g0 + gh, 0.001), pt(x - gw / 2, g0 + gh, 0.001)]], fill=(96, 112, 126), outline=PAL["Plaster"])
                 dr.line([cam.px(pt(x, g0, 0.002)), cam.px(pt(x, g0 + gh, 0.002))], fill=PAL["Plaster"], width=W(0.004))
         prims.append((1e9, draw))
+        return
+    if kind == "hut":  # B86 e/f: the set A wattle hut (v1_wattle at k 0.85): daub box on a timber footing, hipped thatch, smoke holes
+        w, dep = o.get("size", [0.374, 0.272])
+        eave, foot = sv("eave", 0.187), sv("foot", 0.0255)
+        reH, rtop, rhalf, oh = sv("roofEave", 0.166), sv("ridge", 0.516), sv("ridgeHalf", 0.0425), sv("overhang", 0.051)
+        pt = lambda x, h, oo=0.0: _b86_pt(base, fwd, right, x, h, oo)
+        cen = pt(0, eave * 0.5, -dep / 2)
+
+        def face(pts, col, extra=None, outline=None):
+            # one face, drawn only when it faces the camera (its centre moved along its outward normal comes nearer)
+            c = tuple(sum(q[i] for q in pts) / len(pts) for i in range(3))
+            a, b2, c2 = pts[0], pts[1], pts[2]
+            u_ = [b2[i] - a[i] for i in range(3)]; v_ = [c2[i] - a[i] for i in range(3)]
+            n = [u_[1] * v_[2] - u_[2] * v_[1], u_[2] * v_[0] - u_[0] * v_[2], u_[0] * v_[1] - u_[1] * v_[0]]
+            if sum(n[i] * (c[i] - cen[i]) for i in range(3)) < 0:
+                n = [-x for x in n]
+            ln_ = math.sqrt(sum(x * x for x in n)) or 1.0
+            ahead = tuple(c[i] + n[i] / ln_ * 0.01 for i in range(3))
+            if cam.depth(ahead) >= cam.depth(c):
+                return
+            def fn(dr, pts=pts, col=col, extra=extra):
+                dr.polygon([cam.px(q) for q in pts], fill=col, outline=outline or darker(col, 0.6))
+                if extra:
+                    extra(dr)
+            prims.append((cam.depth(c), fn))
+
+        hw = w / 2
+        # walls: front (door, window), back, the two sides (a patch of bare wattle on the right)
+        def front_bits(dr):
+            dx, dw, dh = sv("doorX", 0.068), sv("doorW", 0.085), sv("doorH", 0.145)
+            dr.polygon([cam.px(q) for q in [pt(dx - dw / 2, foot, 0.002), pt(dx + dw / 2, foot, 0.002), pt(dx + dw / 2, foot + dh, 0.002), pt(dx - dw / 2, foot + dh, 0.002)]], fill=darker(PAL["Hide"], 0.8), outline=darker(PAL["Hide"], 0.5))
+            dr.line([cam.px(pt(dx - dw / 2, foot + dh * 0.92, 0.003)), cam.px(pt(dx + dw / 2, foot + dh * 0.92, 0.003))], fill=PAL["Bark"], width=W(0.006))
+            wx, wy, ww, wh_ = sv("winX", -0.085), sv("winY", 0.128), sv("winW", 0.0425), sv("winH", 0.038)
+            dr.polygon([cam.px(q) for q in [pt(wx - ww / 2, wy - wh_ / 2, 0.002), pt(wx + ww / 2, wy - wh_ / 2, 0.002), pt(wx + ww / 2, wy + wh_ / 2, 0.002), pt(wx - ww / 2, wy + wh_ / 2, 0.002)]], fill=(48, 40, 36))
+        def right_bits(dr):
+            for r_ in range(4):
+                hh = 0.081 + r_ * 0.0145
+                dr.line([cam.px(pt(hw + 0.002, hh, -dep / 2 - 0.08)), cam.px(pt(hw + 0.002, hh, -dep / 2 + 0.005))], fill=mix(PAL["Thatch"], PAL["Bark"], 0.55), width=W(0.005))
+        for (q, col, ex) in (
+            ([pt(-hw, 0, 0), pt(hw, 0, 0), pt(hw, eave, 0), pt(-hw, eave, 0)], DAUB, front_bits),
+            ([pt(-hw, 0, -dep), pt(hw, 0, -dep), pt(hw, eave, -dep), pt(-hw, eave, -dep)], DAUB, None),
+            ([pt(hw, 0, 0), pt(hw, 0, -dep), pt(hw, eave, -dep), pt(hw, eave, 0)], darker(DAUB, 0.9), right_bits),
+            ([pt(-hw, 0, 0), pt(-hw, 0, -dep), pt(-hw, eave, -dep), pt(-hw, eave, 0)], darker(DAUB, 0.9), None)):
+            face(q, col, ex)
+        # the footing (timber), front and sides, and the corner posts
+        for (q, col) in (([pt(-hw - 0.008, 0, 0.008), pt(hw + 0.008, 0, 0.008), pt(hw + 0.008, foot, 0.008), pt(-hw - 0.008, foot, 0.008)], PAL["Bark"]),
+                         ([pt(hw + 0.008, 0, 0.008), pt(hw + 0.008, 0, -dep - 0.008), pt(hw + 0.008, foot, -dep - 0.008), pt(hw + 0.008, foot, 0.008)], darker(PAL["Bark"], 0.9)),
+                         ([pt(-hw - 0.008, 0, 0.008), pt(-hw - 0.008, 0, -dep - 0.008), pt(-hw - 0.008, foot, -dep - 0.008), pt(-hw - 0.008, foot, 0.008)], darker(PAL["Bark"], 0.9))):
+            face(q, col)
+        # the hipped thatch: front and back trapezoids to the ridge, the two side triangles (each with its smoke hole)
+        ey = dep / 2 + oh
+        e1, e2 = pt(-hw - oh, reH, -dep / 2 + ey), pt(hw + oh, reH, -dep / 2 + ey)
+        e3, e4 = pt(hw + oh, reH, -dep / 2 - ey), pt(-hw - oh, reH, -dep / 2 - ey)
+        r1, r2 = pt(-rhalf, rtop, -dep / 2), pt(rhalf, rtop, -dep / 2)
+        thatch = mix(PAL["Thatch"], PAL["Bark"], 0.25)
+        def hole(r, a, b2):
+            def fn(dr):
+                p_ = tuple(r[i] + (a[i] - r[i]) * 0.22 for i in range(3)); q_ = tuple(r[i] + (b2[i] - r[i]) * 0.22 for i in range(3))
+                dr.polygon([cam.px(r), cam.px(p_), cam.px(q_)], fill=(40, 32, 28))
+            return fn
+        face([e1, e2, r2, r1], thatch)
+        face([e3, e4, r1, r2], darker(thatch, 0.92))
+        face([e2, e3, r2], darker(thatch, 0.85), hole(r2, e2, e3))
+        face([e4, e1, r1], darker(thatch, 0.85), hole(r1, e4, e1))
+        return
+    if kind == "smoke":  # B86 e.1: smoke from the smoke hole; state "thick" 1: the fire just fed (x 1.5, darker)
+        thick = sv("thick", 0.0)
+        tt = f / 30.0
+        def draw(dr):
+            n = 7 if thick > 0.5 else 4
+            for i in range(n):
+                u = ((tt * 0.35 + i / n) % 1.0)
+                c = (p[0] + 0.03 * math.sin(u * 5 + i), p[1] + u * (0.2 if thick > 0.5 else 0.12), p[2])
+                x, y = cam.px(c); r_ = (0.014 + u * (0.035 if thick > 0.5 else 0.018)) * s
+                g = int(140 - 40 * thick + 70 * u)
+                dr.ellipse([x - r_, y - r_, x + r_, y + r_], fill=(g, g, g))
+        prims.append((-1e8, draw))
+        return
+    if kind == "patch":  # B86 f (owner 2026-12-04): the kitchen garden the hurdle closes: dark soil, rows of small greens
+        w, dep = o.get("size", [0.22, 0.24])
+        rows = int(sv("rows", 4))
+        pt = lambda x, oo: _b86_pt(base, fwd, right, x, 0.0, oo)
+        soil = (92, 70, 52)
+        def ground(dr):
+            dr.polygon([cam.px(q) for q in [pt(-w / 2, dep / 2), pt(w / 2, dep / 2), pt(w / 2, -dep / 2), pt(-w / 2, -dep / 2)]], fill=soil, outline=darker(soil, 0.7))
+            for r_ in range(rows):
+                xx = -w / 2 + (r_ + 0.5) * w / rows
+                dr.line([cam.px(pt(xx, dep / 2 - 0.02)), cam.px(pt(xx, -dep / 2 + 0.02))], fill=darker(soil, 0.8), width=W(0.012))
+        prims.append((None, ground))
+        for r_ in range(rows):
+            xx = -w / 2 + (r_ + 0.5) * w / rows
+            n = max(3, int((dep - 0.04) / 0.045))
+            for j in range(n):
+                oo = -dep / 2 + 0.03 + j * (dep - 0.06) / max(1, n - 1)
+                c = _b86_pt(base, fwd, right, xx, 0.0, oo)
+                big = 0.016 if r_ % 2 == 0 else 0.012  # cabbages and beans
+                col = (96, 150, 70) if r_ % 2 == 0 else (70, 128, 60)
+                def plant(dr, c=c, big=big, col=col):
+                    x, y = cam.px(c); r_ = big * s
+                    dr.ellipse([x - r_, y - r_ * 1.2, x + r_, y + r_ * 0.3], fill=col, outline=darker(col, 0.65))
+                    dr.ellipse([x - r_ * 0.45, y - r_ * 0.95, x + r_ * 0.35, y - r_ * 0.3], fill=mix(col, (230, 240, 200), 0.3))
+                prims.append((cam.depth(c), plant))
         return
     if kind == "gallery":
         w, dep = o.get("size", [0.49, 0.085])
@@ -867,6 +969,10 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
         ln, wd = o.get("size", [0.1, 0.09])
         top = p[1]
         rr = top / 4.0
+        def pshadow(dr):  # a contact shadow: it sits on the ground
+            q = [_b86_pt(base, fwd, right, x, 0, oo) for x, oo in ((-wd / 2 - 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, -ln / 2 - 0.01), (-wd / 2 - 0.01, -ln / 2 - 0.01))]
+            dr.polygon([cam.px(x) for x in q], fill=darker(PAL["GrassA"], 0.72))
+        prims.append((None, pshadow))
         rows = [(0, 3), (1, 2)]
         for row, cnt in rows:
             for i in range(cnt):

@@ -167,7 +167,7 @@ Not modelled: crowd easing and catch-up glides (the doll stands on the clip's po
 
 - B86 (the house pieces, `HousePieceClipTests` writes the `b86-*` clips from `View/Beats/HousePieceScenes.cs`):
   - drawn kinds `house` (a flat front: door, windows, `gdoorX` the gallery door; state numbers), `gallery`, `roof` (the porch, an
-    outline), `bench`, `barrel`, `post`, `rail` (the hurdle), `pile`, `alestake`, `bushball` (state `brown` 0..1), `mug`, `log`,
+    outline), `hut` (the set A wattle hut, v1_wattle at k 0.85: per-face drawing with backface culling, hipped thatch with smoke holes), `smoke` (rising puffs; state `thick` 1 for the fed fire), `patch` (a veg patch: dark soil, plant rows; state `rows`), `bench`, `barrel`, `post`, `rail` (the hurdle), `pile`, `alestake`, `bushball` (state `brown` 0..1), `mug`, `log`,
     `cloth`, `panel`, `table`, `spigot`, `puff` (an effect shown from `showAt` to `hideAt`, a hit target);
   - an object's `"carry": [{"t", "at", "move", "arc", "tilt"}]`: where a carried thing is from `t` on (`"id.hand"`, `"id.handL"`,
     `"id.hands"`, `"a.hand|b.handL"` between two people, `"id.front"` rolled before them, `"id.back"`, `[x, y, z]`, `"gone"`), eased

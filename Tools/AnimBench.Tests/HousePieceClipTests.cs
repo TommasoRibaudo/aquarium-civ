@@ -34,10 +34,16 @@ namespace AnimBenchTests
         // set A wattle hut: 0.374 × 0.272, the door at x +0.068; the woodpile beside the right gable (logs along the depth, open to the street);
         // the hurdle along the left side, 0.1 u off the wall, from 0.17 behind the front to 0.034 in front of it
         static readonly HouseFront Hut = new HouseFront(Vector2.zero, Out, 0.068f);
-        static Vector2 PileMid => Hut.At(0.265f, -0.1f);
-        static Vector2 PileEnd => Hut.At(0.265f, -0.05f);
-        static Vector2 HurdleMid => Hut.At(-0.289f, -0.136f);
-        static Vector2 HurdleA => Hut.At(-0.289f, 0.034f);
+        // v1_wattle (PiecesHouseLooks.V1Wattle at k 0.85): the woodpile at x w/2 + 0.09, 0.04 behind the middle, logs along the depth,
+        // its open end to the street; the hurdle line 0.12 off the left wall from 0.2 behind the middle to 0.12 before it
+        static Vector2 PileMid => Hut.At(0.264f, -0.165f);
+        static Vector2 PileEnd => Hut.At(0.264f, -0.115f);
+        static Vector2 HurdleMid => Hut.At(-0.289f, -0.17f);
+        // owner 2026-12-04: that hurdle closes a small veg patch beside the hut: #894's line is its hut side; the front, far and back
+        // sides close it (x −0.289 … −0.511, 0.034 … 0.306 behind the front)
+        static Vector2 PatchMid => Hut.At(-0.4f, -0.17f);
+        static Vector2 PatchFront => Hut.At(-0.4f, -0.034f);
+        static Vector3 SmokeHole => new Vector3(0.07f, 0.47f, 0.12f);
         // set C inn: the street door at x +0.07, the gallery across the front (0.49 wide, its floor 0.23 up, 0.085 deep), the bench under it at x −0.15
         static readonly HouseFront Inn = new HouseFront(Vector2.zero, Out, 0.07f);
 
@@ -75,8 +81,12 @@ namespace AnimBenchTests
             /// <summary>The front walls (nobody stands behind one unless hidden, in its doorway or up on the gallery): the front, its half width, the door's half width.</summary>
             public readonly List<(HouseFront f, float half, float door)> Walls = new List<(HouseFront, float, float)>();
             public Func<int, CampPart, string> Target = (k, p) => null;
-            public Vector2 Focus; public float Span = 1.2f;
+            public Vector2 Focus; public float Span = 1.2f, Yaw = 28f;
+            /// <summary>The hut's smoke hole (a thick smoke shown there for 10 s on each <see cref="HouseFx.SmokeUp"/>).</summary>
+            public Vector3? SmokeAt;
             public string[] KnownGaps = new string[0];
+            /// <summary>Members already at it before their first use (the weeder in the patch): seen doing their first part's move from the start, not hidden.</summary>
+            public readonly HashSet<int> Busy = new HashSet<int>();
             public void Who(int key, string id, bool kid = false) { Id[key] = id; if (kid) Kids.Add(key); }
             public HouseUse Add(HouseUse u, float at = 0f) { Uses.Add((u, at)); return u; }
         }
@@ -120,13 +130,22 @@ namespace AnimBenchTests
 
         static void HutPieces(Stage st)
         {
-            st.Objects.Add(Obj("house", "house", Hut.mid, 0f, 0.25f, YawOf(Out), new Vector2(0.374f, 0.272f), new JsonObject { ["doorX"] = 0.068, ["doorW"] = 0.085, ["doorH"] = 0.145, ["eave"] = 0.16, ["roof"] = 0.24, ["win0"] = -0.085, ["winY"] = 0.12, ["winW"] = 0.043, ["winH"] = 0.04 }));
+            st.Objects.Add(Obj("house", "hut", Hut.mid, 0f, 0.25f, YawOf(Out), new Vector2(0.374f, 0.272f), new JsonObject { ["eave"] = 0.187, ["foot"] = 0.0255, ["roofEave"] = 0.166, ["ridge"] = 0.516, ["ridgeHalf"] = 0.0425, ["overhang"] = 0.051, ["doorX"] = 0.068, ["doorW"] = 0.085, ["doorH"] = 0.145, ["winX"] = -0.085, ["winY"] = 0.128 }));
+            st.Objects.Add(Obj("smoke", "smoke", new Vector2(SmokeHole.x, SmokeHole.z), SmokeHole.y, 0.02f)); // the fire inside, always a little
+            st.SmokeAt = SmokeHole;
             st.Objects.Add(Obj("pile", "pile", PileMid, HousePieceGeo.PileTop, 0.05f, YawOf(Out), new Vector2(0.1f, 0.09f)));
             st.Solids.Add(new Solid { Id = "pile", at = PileMid, along = Out, halfAlong = 0.05f, halfAcross = 0.045f, top = HousePieceGeo.PileTop });
-            float len = (HurdleA - Hut.At(-0.289f, -0.306f)).magnitude;
-            st.Objects.Add(Obj("hurdle", "rail", HurdleMid, HousePieceGeo.HurdleTop, len * 0.5f, YawOf(Hut.Right), new Vector2(len, 0.016f)));
-            st.Objects.Add(Obj("stakeMid", "post", HurdleMid, HousePieceGeo.HurdleTop + 0.015f, 0.008f));
-            st.Solids.Add(new Solid { Id = "hurdle", at = HurdleMid, along = Out, halfAlong = len * 0.5f, halfAcross = 0.008f, top = HousePieceGeo.HurdleTop });
+            st.Objects.Add(Obj("patch", "patch", PatchMid, 0f, 0.1f, YawOf(Out), new Vector2(0.2f, 0.25f), new JsonObject { ["rows"] = 4 }));
+            void Fence(string id, Vector2 mid, Vector2 along, float len)
+            {
+                st.Objects.Add(Obj(id, "rail", mid, HousePieceGeo.HurdleTop, len * 0.5f, YawOf(new Vector2(along.y, -along.x)), new Vector2(len, 0.016f)));
+                st.Solids.Add(new Solid { Id = id, at = mid, along = along, halfAlong = len * 0.5f, halfAcross = 0.008f, top = HousePieceGeo.HurdleTop });
+            }
+            Fence("hurdleSide", HurdleMid, Out, 0.272f);           // #894's line, the hut side
+            Fence("hurdle", PatchFront, Hut.Right, 0.222f);        // the street side, where they lean and hop
+            Fence("hurdleFar", Hut.At(-0.511f, -0.17f), Out, 0.272f);
+            Fence("hurdleBack", Hut.At(-0.4f, -0.306f), Hut.Right, 0.222f);
+            st.Objects.Add(Obj("stakeMid", "post", PatchFront, HousePieceGeo.HurdleTop + 0.015f, 0.008f));
             st.Walls.Add((Hut, 0.187f, 0.043f));
         }
 
@@ -222,12 +241,12 @@ namespace AnimBenchTests
 
         static Stage Woodpile()
         {
-            var st = new Stage { Name = "b86-woodpile", Focus = Hut.At(0.18f, 0.12f), Span = 0.95f,
-                Notes = "B86 e.1 + e.4 at the set A wattle hut (HousePieceScenes.WoodFetch, PileClimb; generated by HousePieceClipTests): a grown-up comes to the pile's open end, bends and lifts three logs one by one into the arms (the hits), straightens with a little stagger and carries them in at the door. A kid climbs the pile in two hops, stands on top arms out swaying, crows and jumps off; a log rolls off as they jump: the kid looks at it, looks at the door, pushes it back (the hit) and runs off. Every number [est].",
+            var st = new Stage { Name = "b86-woodpile", Focus = Hut.At(0.1f, -0.22f), Span = 1.2f, Yaw = -32f, // the pile's side (the hut's right) to the camera
+                Notes = "B86 e.1 + e.4 at the set A wattle hut, a family's home (v1_wattle at k 0.85: daub walls on a timber footing, a hipped thatch with smoke holes, the hide door; its woodpile beside the right wall, logs along the depth, the open end to the street; the hurdle closing the veg patch on the left) (HousePieceScenes.WoodFetch, PileClimb; generated by HousePieceClipTests): the household's grown-up comes out of the hut door to the pile's open end, bends and lifts three logs one by one into the arms (the hits), straightens with a little stagger and carries them back in at the door; soon the smoke from the smoke hole thickens (the fire fed, 10 s). A kid climbs the pile in two hops, stands on top arms out swaying, crows and jumps off; a log rolls off as they jump: the kid looks at it, looks at the door, pushes it back (the hit) and runs off. Every number [est].",
                 KnownGaps = new string[0] };
             HutPieces(st);
             st.Who(50, "fetcher"); st.Who(51, "kid", true);
-            var e1 = st.Add(HousePieceScenes.WoodFetch(50, Hut.At(0.6f, 0.45f), PileEnd, -Out, Hut, 0f));
+            var e1 = st.Add(HousePieceScenes.WoodFetch(50, Hut.Inside, PileEnd, -Out, Hut, 0f, true));
             st.Add(HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f), e1.scene.Length - 2f);
             st.Target = (k, p) => p.pose == (CampPoseFn)HousePieceScenes.LogsUpPose ? "pile" : p.pose == (CampPoseFn)HousePieceScenes.PushLogPose ? "@log" : null;
             return st;
@@ -235,16 +254,16 @@ namespace AnimBenchTests
 
         static Stage Hurdle()
         {
-            var st = new Stage { Name = "b86-hurdle", Focus = Hut.At(-0.3f, 0.0f), Span = 1.0f,
-                Notes = "B86 f.1 + f.3 + f.4 at the set A wattle hut's hurdle (HousePieceScenes.HurdleMend, HurdleChat, HurdleClimb; generated by HousePieceClipTests): a grown-up kneels at the middle stake on the hut side, pushes it straight (the hit) and taps it in with a mallet a mallet's length off (three strikes, head first: the hits, bark chips), gets up and nods. Two grown-ups lean on the hurdle's middle from either side, hands on its top, chat in turns, laugh together and go. A kid runs at the hurdle, hands on its top and hops over (it clips the top: the hurdle wobbles and the kid looks back guiltily); a second climbs onto the top, sits swinging and slides off. Every number [est].",
+            var st = new Stage { Name = "b86-hurdle", Focus = Hut.At(-0.25f, 0.0f), Span = 1.2f,
+                Notes = "B86 f.1 + f.3 + f.4 (owner 2026-12-04: the wattle hut's hurdle closes the family's small veg patch beside it, cabbage and bean rows on dark soil; the uses are about the patch) at the set A wattle hut (the woodpile clip's hut) (HousePieceScenes.HurdleMend, HurdleChat, HurdleClimb; generated by HousePieceClipTests): a grown-up of the house kneels at the patch's street-side fence where its middle stake leans (animals would get in), pushes it straight (the hit), shuffles back a mallet's length along the fence and taps it in (three strikes, head first: the hits, bark chips), gets up, nods and goes. Inside the patch the household one weeds a row (the Weed move); a neighbour passing in the street comes up to the fence, the weeder gets up and comes over: both lean on the fence, hands on its top, chat in turns, laugh together; the neighbour goes on and the weeder goes back to the row. A kid runs at the fence, hands on its top and hops over into the patch by the cabbages (clipping the top: the fence wobbles, a guilty look back); the weeder looks up and waves them off; the kid hops back out and runs home. A second kid climbs onto the fence top, sits swinging and slides off the street side. Every number [est].",
                 KnownGaps = new string[0] };
             HutPieces(st);
-            st.Who(60, "mender"); st.Who(61, "hutGrownup"); st.Who(62, "neighbour"); st.Who(63, "kidA", true); st.Who(64, "kidB", true);
-            var hut = Hut.Right; // from the hurdle toward the hut
-            var f1 = st.Add(HousePieceScenes.HurdleMend(60, Hut.At(-0.24f, 0.45f), HurdleMid, hut, 0f));
-            var f3 = st.Add(HousePieceScenes.HurdleChat(61, Hut.At(-0.235f, 0.5f), 62, Hut.At(-0.8f, 0.3f), HurdleMid + Out * 0.0f, hut, 7f, 0f), f1.scene.Length - 1.5f);
-            var point = Hut.At(-0.289f, -0.03f);
-            st.Add(HousePieceScenes.HurdleClimb(63, Hut.At(-0.75f, 0.35f), 64, Hut.At(-0.7f, 0.45f), point, -hut, true, 3f, 0f), f1.scene.Length - 1.5f + f3.scene.Length - 1f);
+            st.Who(60, "mender"); st.Who(61, "weeder"); st.Busy.Add(61); st.Who(62, "neighbour"); st.Who(63, "kidA", true); st.Who(64, "kidB", true);
+            var weedAt = Hut.At(-0.43f, -0.2f);
+            var f1 = st.Add(HousePieceScenes.HurdleMend(60, Hut.At(0.068f, 0.2f), PatchFront, Out, 0f));
+            float at3 = f1.scene.Length - 1.5f;
+            var f3 = st.Add(HousePieceScenes.HurdleChat(61, weedAt, 62, Hut.At(-1.0f, 0.3f), PatchFront, -Out, 7f, 0f, true), at3);
+            st.Add(HousePieceScenes.HurdleClimb(63, Hut.At(-0.15f, 0.6f), 64, Hut.At(-0.8f, 0.5f), Hut.At(-0.46f, -0.034f), Out, true, 3f, 0f, 61, weedAt), at3 + f3.scene.Length);
             st.Target = (k, p) => p.pose == (CampPoseFn)HousePieceScenes.PushStakePose || p.pose == (CampPoseFn)HousePieceScenes.StakeTapPose ? "stakeMid"
                 : p.pose == (CampPoseFn)HousePieceScenes.HurdleHopPose ? "hurdle" : null;
             return st;
@@ -330,6 +349,10 @@ namespace AnimBenchTests
                 }
             puffs = new List<(string, float, Vector3)>();
             int n = 0;
+            if (st.SmokeAt.HasValue)
+                foreach (var (u, off) in st.Uses)
+                    foreach (var f in u.scene.fx.Where(f => HousePieceScenes.FxOf(f) == HouseFx.SmokeUp))
+                        list.Add(new JsonObject { ["id"] = "smokeThick" + (++n), ["kind"] = "smoke", ["pos"] = V3(st.SmokeAt.Value), ["radius"] = 0.02, ["showAt"] = R(f.time + off), ["hideAt"] = R(f.time + off + 10f), ["state"] = new JsonObject { ["thick"] = 1 } });
             foreach (var (u, off) in st.Uses)
                 foreach (var f in u.scene.fx)
                     if (f.kind is CampFxKind.Droplets or CampFxKind.Dust or CampFxKind.Chips or CampFxKind.Grass or CampFxKind.Leaves && f.anchor == CampAnchor.Ground)
@@ -363,11 +386,13 @@ namespace AnimBenchTests
                 var first = parts[0];
                 float start = first.p.from + first.off;
                 var cur = StartOf(first.u, key);
-                if (start > 1e-3f) segs.Add(new JsonObject { ["t"] = 0, ["dur"] = R(start), ["pos"] = V(cur), ["hidden"] = true });
-                float lastEnd = start;
+                bool busy = start > 1e-3f && st.Busy.Contains(key); // already at it: their first part runs from the clip's start
+                if (start > 1e-3f && !busy) segs.Add(new JsonObject { ["t"] = 0, ["dur"] = R(start), ["pos"] = V(cur), ["hidden"] = true });
+                float lastEnd = busy ? 0f : start;
                 foreach (var (p, off, u) in parts)
                 {
                     float from = p.from + off, len = p.to - p.from;
+                    if (busy && p == first.p) { len += from; from = 0f; }
                     if (len <= 1e-4f) continue;
                     if (from > lastEnd + 1e-3f) segs.Add(new JsonObject { ["t"] = R(lastEnd), ["dur"] = R(from - lastEnd), ["pos"] = V(cur), ["style"] = "Stand" });
                     var to = p.keepSpot ? cur : p.pos;
@@ -399,6 +424,7 @@ namespace AnimBenchTests
                         if (p.step) r["beatStep"] = true;
                         if ((p.face - to).sqrMagnitude > 1e-6f && !p.keepSpot) r["face"] = V(p.face);
                         if (poseName != null) { r["pose"] = poseName; r["label"] = poseName; }
+                        if (p.pose == (CampPoseFn)HousePieceScenes.UpFromRowPose) r["endBeat"] = true; // the weeding's end, seen once
                         string tgt = TargetOf(st, key, p, from + wt, from + len, puffs, thingIds, u);
                         if (tgt != null) r["target"] = tgt;
                         segs.Add(r);
@@ -406,7 +432,8 @@ namespace AnimBenchTests
                     cur = to; lastEnd = from + len;
                 }
                 // done with every use while the clip goes on: they have left the picture (the director gives them back to their day)
-                if (dur - lastEnd > 1.5f) segs.Add(new JsonObject { ["t"] = R(lastEnd + 0.4f), ["dur"] = R(dur - lastEnd - 0.4f), ["pos"] = V(cur), ["hidden"] = true });
+                if (dur - lastEnd > 1e-3f && st.Busy.Contains(key)) segs.Add(new JsonObject { ["t"] = R(lastEnd), ["dur"] = R(dur - lastEnd), ["pos"] = V(cur), ["style"] = "Stand", ["face"] = V(first.p.face) }); // stays in the patch
+                else if (dur - lastEnd > 1.5f) segs.Add(new JsonObject { ["t"] = R(lastEnd + 0.4f), ["dur"] = R(dur - lastEnd - 0.4f), ["pos"] = V(cur), ["hidden"] = true });
                 var d = new JsonObject { ["id"] = st.Id[key], ["seed"] = 8600 + key };
                 if (st.Kids.Contains(key)) d["kid"] = true;
                 d["timeline"] = segs;
@@ -418,7 +445,7 @@ namespace AnimBenchTests
             {
                 ["name"] = st.Name, ["notes"] = st.Notes,
                 ["duration"] = R(dur), ["fps"] = 30, ["warmup"] = 0.5,
-                ["camera"] = new JsonObject { ["view"] = "default", ["focus"] = V(st.Focus), ["span"] = R(st.Span), ["yaw"] = 28, ["pitch"] = 32 },
+                ["camera"] = new JsonObject { ["view"] = "default", ["focus"] = V(st.Focus), ["span"] = R(st.Span), ["yaw"] = R(st.Yaw), ["pitch"] = 32 },
                 ["sheet"] = new JsonObject { ["from"] = 0.2, ["to"] = R(dur - 0.3f), ["frames"] = 24, ["columns"] = 6 },
                 ["knownGaps"] = gaps, ["objects"] = o2, ["dolls"] = dolls,
             };
@@ -490,10 +517,11 @@ namespace AnimBenchTests
             yield return ("e.2 WoodStack", HousePieceScenes.WoodStack(50, Hut.At(0.6f, 0.45f), Hut.At(0.45f, 0.3f), PileEnd, -Out, 0f));
             yield return ("e.3 PileSit", HousePieceScenes.PileSit(52, Hut.At(0.6f, 0.45f), PileMid, Out, 53, Hut, 6f, 0f));
             yield return ("e.4 PileClimb", HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f));
-            yield return ("f.1 HurdleMend", HousePieceScenes.HurdleMend(60, Hut.At(-0.24f, 0.45f), HurdleMid, Hut.Right, 0f));
+            yield return ("f.1 HurdleMend", HousePieceScenes.HurdleMend(60, Hut.At(0.068f, 0.2f), PatchFront, Out, 0f));
             yield return ("f.2 HurdlePanel", HousePieceScenes.HurdlePanel(60, Hut.At(0.1f, 0.4f), HurdleMid, Out, Hut.Right, PileMid, 0f));
-            yield return ("f.3 HurdleChat", HousePieceScenes.HurdleChat(61, Hut.At(-0.235f, 0.5f), 62, Hut.At(-0.8f, 0.3f), HurdleMid, Hut.Right, 7f, 0f));
-            yield return ("f.4 HurdleClimb", HousePieceScenes.HurdleClimb(63, Hut.At(-0.75f, 0.35f), 64, Hut.At(-0.7f, 0.45f), Hut.At(-0.289f, -0.03f), -Hut.Right, true, 3f, 0f));
+            yield return ("f.3 HurdleChat", HousePieceScenes.HurdleChat(61, Hut.At(-0.43f, -0.2f), 62, Hut.At(-1.0f, 0.3f), PatchFront, -Out, 7f, 0f, true));
+            yield return ("f.4 HurdleClimb", HousePieceScenes.HurdleClimb(63, Hut.At(-0.15f, 0.6f), 64, Hut.At(-0.8f, 0.5f), Hut.At(-0.46f, -0.034f), Out, true, 3f, 0f, 61, Hut.At(-0.43f, -0.2f)));
+            yield return ("f.4 HurdleClimb alone", HousePieceScenes.HurdleClimb(63, Hut.At(-0.15f, 0.6f), Nobody, default, Hut.At(-0.46f, -0.034f), Out, false, 3f, 0f));
             yield return ("g.0+g.2+g.3 GalleryEvening", HousePieceScenes.GalleryEvening(new[] { 70, 71 }, new[] { Inn.At(-0.6f, 0.45f), Inn.At(0.6f, 0.5f) }, 72, Inn.At(-0.8f, 0.35f), Inn, 16f, 0f));
             yield return ("g.1 GalleryAir", HousePieceScenes.GalleryAir(73, Inn.At(0.5f, 0.4f), Inn, 0f));
             yield return ("g.1 ClothsIn", HousePieceScenes.ClothsIn(73, Inn.At(0.5f, 0.4f), Inn, 0f));
@@ -732,6 +760,29 @@ namespace AnimBenchTests
             Assert.AreEqual(3, t.Hits.Count(h => h.Target == "stakeMid" && t.Doll(h.Doll).Frames[h.F0].Prop == PropKind.Hammer), "three strikes");
             var hd = Principles.CheckHeadFirst(t);
             Assert.IsTrue(hd.Pass, string.Join("; ", hd.Findings));
+        }
+
+        /// <summary>Owner 2026-12-04 (the pile "flying in the air"): every frame the woodpile stands on the ground plane at #894's spot beside the
+        /// hut's right wall, clear of it, and its logs lie on the pile until a hand takes them.</summary>
+        [Test]
+        public void ClipWoodpile_ThePileSitsOnTheGroundBesideTheHut()
+        {
+            var t = Run("b86-woodpile", out _);
+            var pile = t.Object("pile");
+            Assert.IsNotNull(pile, "no pile");
+            for (int f = 0; f < t.Count; f++)
+            {
+                var o = pile.Frames[f];
+                Assert.IsTrue(o.Visible, $"the pile is gone at frame {f}");
+                Assert.AreEqual(HousePieceGeo.PileTop, o.Pos.y, 1e-4f, $"frame {f}: the pile's top is off its height (its base is off the ground)");
+                Assert.AreEqual(0f, (new Vector2(o.Pos.x, o.Pos.z) - PileMid).magnitude, 1e-3f, $"frame {f}: the pile moved");
+            }
+            float inner = Vector2.Dot(PileMid - Hut.mid, Hut.Right) - 0.045f;
+            Assert.Greater(inner - 0.187f, 0.02f, "the pile touches the hut's right wall");
+            Assert.Less(HousePieceGeo.PileTop, 0.166f * 0.5f, "the pile reaches up to the eave");
+            foreach (var log in t.Objects.Where(o => o.Spec.Kind == "log"))
+                for (int f = 0; f < t.Count; f++)
+                    if (log.Frames[f].Visible) Assert.GreaterOrEqual(log.Frames[f].Pos.y, 0f, $"{log.Spec.Id} under the ground at frame {f}");
         }
 
         [Test]
