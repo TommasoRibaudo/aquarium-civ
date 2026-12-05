@@ -199,6 +199,7 @@ namespace AquariumCiv.Sim.Settle
         /// <see cref="HomeChurchClear"/>, of every other building by <see cref="HomeGap"/>.</summary>
         string HomeRoom(Candidate c)
         {
+            if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
             foreach (var o in w.Lots)
             {
                 if (!SquareFrontage.IsBuilding(o)) continue;
@@ -581,6 +582,7 @@ namespace AquariumCiv.Sim.Settle
                     if (SiteMap.PointRectDist(m.yx, m.yz, o.x, o.z, o.yaw, o.w, o.d) < m.yr) return "yard";
                 }
             float gapCluster = strict ? ClusterGap : RelaxedGap, gapOther = strict ? OtherGap : RelaxedGap;
+            if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;
@@ -664,6 +666,7 @@ namespace AquariumCiv.Sim.Settle
             if (w.OnTheCentre(c.x, c.z, c.yaw, c.w, c.d)) return "centre";
             if (SiteMap.PointRectDist(k.x, k.z, c.x, c.z, c.yaw, c.w, c.d) < k.r * 0.85f) return "yard";
             if (!w.ClearOfSquareMouths(c.x, c.z, c.yaw, c.w, c.d)) return "mouth"; // #861 step 2
+            if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;

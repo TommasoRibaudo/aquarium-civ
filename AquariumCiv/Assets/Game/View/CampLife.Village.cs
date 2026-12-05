@@ -342,6 +342,13 @@ namespace AquariumCiv.View
         /// <summary>Where a home's thing sits (lot-local x, y, z): 0 the flower box under the window, 1 over the door, 2 the herbs beside the door.</summary>
         static Vector3 ExtraLocal(PieceData home, int kind)
         {
+            if (Pieces.HomeLookFace(home, out var hf)) // #894: the house look's own window and door
+                return kind switch
+                {
+                    0 => new Vector3(hf.windowX, hf.windowY - hf.windowH / 2f - 0.04f, hf.frontZ - 0.03f),
+                    1 => new Vector3(hf.doorX, hf.doorY, hf.frontZ - 0.016f),
+                    _ => new Vector3(hf.doorX + 0.09f, hf.doorTop + 0.01f, hf.frontZ - 0.012f),
+                };
             HomeFront(home, out float fz, out float hw, out float wallH);
             float wy = 0.1f + wallH * 0.6f;
             return kind switch
@@ -698,6 +705,7 @@ namespace AquariumCiv.View
             HomeFront(home, out float fz, out float hw, out _);
             outward = LotDir(home, 0f, -1f);
             float dx = home.w * 0.18f;
+            if (Pieces.HomeLookFace(home, out var hf)) { fz = hf.frontZ; dx = hf.doorX; } // #894: the house look's door
             door = LotPoint(home, dx, fz);
             lantern = LotPoint(home, dx + 0.075f, fz - HouseLanternOut);
         }
@@ -803,14 +811,16 @@ namespace AquariumCiv.View
                 if (Vector2.Dot(front, ToCam(home.Pos)) < (force ? 0.35f : -0.2f)) continue; // [est] the mend happens where it can be seen: the front toward the camera
                 if (force && Blocked(home.Pos + front * (home.d * 0.5f + 0.3f), 0.25f, home)) continue; // the cheat: nothing stands in front of it
                 HomeFront(home, out float fz, out float hw, out float wallH);
-                var wall = LotPoint(home, -hw * 0.2f - 0.08f, fz);
-                var foot = LotPoint(home, -hw * 0.2f - 0.08f, fz - 0.095f);
+                float wx = -hw * 0.2f - 0.08f, reach = 0.1f + wallH * 0.85f;
+                if (Pieces.HomeLookFace(home, out var hf)) { fz = hf.frontZ; wx = hf.windowX - 0.08f; reach = hf.windowY + 0.075f; } // #894: the house look's window
+                var wall = LotPoint(home, wx, fz);
+                var foot = LotPoint(home, wx, fz - 0.095f);
                 if (done >= MaxExtras) { homeExtras[home.seed] = done = MaxExtras - 1; } // the cheat: the newest thing goes on again
                 var ex = ExtraLocal(home, ExtraKind(home, done));
                 var exAt = LotPoint(home, ex.x, ex.z);
                                 int who = VGrown(acts, home.Pos, force); // [est] the nearest free grown-up (the planner keeps no public home per person)
                 if (who == Nobody) return "no grown-up free";
-                var s = VillageScenes.HomeMend(who, At(who).Value, foot, wall, exAt, ToCam(home.Pos), 0.1f + wallH * 0.85f, time);
+                var s = VillageScenes.HomeMend(who, At(who).Value, foot, wall, exAt, ToCam(home.Pos), reach, time);
                 s.kind = home.seed;
                 return StartV(s, ThingHomeBase + Mathf.Abs(home.seed) % 100, CampUse.HomeMend);
             }
@@ -1257,6 +1267,7 @@ namespace AquariumCiv.View
                         for (int k = 0; k < n; k++)
                         {
                             int kind = ExtraKind(home, k);
+                            if (kind == 0 && Pieces.HomeLookFace(home, out var hf) && hf.windowFlowers) continue; // #894: the look has its own flower box (the mend tends it)
                             var lp = ExtraLocal(home, kind);
                             var at = LotPoint(home, lp.x, lp.z);
                             var t = VPiece(root, material, used++, VMesh(kind == 0 ? 10 : kind == 1 ? 11 : 12, kind == 1 ? Mathf.Abs(home.seed) % 6 : 0));

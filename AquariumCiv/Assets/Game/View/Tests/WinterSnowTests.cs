@@ -26,7 +26,7 @@ namespace AquariumCiv.View.Tests
         {
             var mb = Draw(PieceKind.Home, Era.Village);
             Assert.AreEqual(mb.verts.Count, mb.lamps.Count);
-            Assert.Greater(Enumerable.Range(0, mb.verts.Count).Count(i => Built(mb.lamps[i]) && mb.normals[i].y > 0.6f && mb.normals[i].y < 0.95f), 0,
+            Assert.Greater(Enumerable.Range(0, mb.verts.Count).Count(i => Built(mb.lamps[i]) && mb.normals[i].y > 0.5f && mb.normals[i].y < 0.95f), 0, // #894: the wattle hut's thatch is steep (normal y ~0.59)
                 "the pitched roof's up faces are flagged");
             Assert.IsFalse(mb.lamps.Any(l => l.x > 0.5f && Mathf.Approximately(l.y, MeshBuilder.BuiltFlag)), "no lamp turned into a built face");
             Assert.IsTrue(mb.lamps.Any(l => l.x > 0.5f && l.x < 1.5f), "the windows are still lamps");

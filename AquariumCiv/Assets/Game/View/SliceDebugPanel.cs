@@ -608,6 +608,15 @@ namespace AquariumCiv.View
             if (Btn("Church benches: chat")) last = CampCheats.ChurchBenchChatNow(); // #861: a pair's evening chat
             if (Btn("Church benches: kid climbs")) last = CampCheats.ChurchBenchKidNow(); // #861: a kid walks a bench and jumps off
             EndRow();
+            // #894 House looks (#893, #686): "Jump: a village box" / "a town box" first; the house set A / C on the home nearest the screen's middle
+            Row(); // #894 the looks
+            if (Btn("Next house upgrades now")) last = CampCheats.HouseUpgradeNow(); // #893: the next in line takes its next look (no beat)
+            if (Btn("Next house in line now")) last = CampCheats.HousePendingNow(); // #893: its pile by the door; the beat plays it
+            if (Btn("All homes: first look")) last = CampCheats.AllHomesToLook(0); // #894 shots: a whole village or town in look 0
+            if (Btn("All homes: second look")) last = CampCheats.AllHomesToLook(1); // #894 shots: look 1
+            if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
+            if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
+            EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising
             if (Btn("Statue: raise now")) last = CampCheats.StatueRaiseNow(); // #776 B81.a (the held scene; names the person)

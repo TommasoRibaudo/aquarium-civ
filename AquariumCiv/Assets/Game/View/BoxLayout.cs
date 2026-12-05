@@ -52,6 +52,10 @@ namespace AquariumCiv.View
         public int seed;
         /// <summary>A per-kind look switch (barn or shed; an outcrop's deposit: 0 stone, 1 clay, 2 ore; a timber yard).</summary>
         public int variant;
+        /// <summary>#894 (#893): a home's house set and which of its look era's two looks it shows (<see cref="era"/> is then the lot's look
+        /// era, which can be behind the box's). A tavern: the box's lean. Pieces.HomeLook / Pieces.TavernLook draw from them.</summary>
+        public AquariumCiv.Sim.Settle.HouseSet houseSet;
+        public int houseLook;
         /// <summary>0..1: how much of the piece is there (the time-lapse grows a new building in and shrinks a cleared one away, #78).</summary>
         public float grow = 1f;
         /// <summary>#632: drawn apart from its ground chunk while it grows (a tent being raised): <see cref="grow"/> scales its own
