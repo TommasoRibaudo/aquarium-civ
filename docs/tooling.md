@@ -1323,3 +1323,8 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
   and the pose's clock restarted there: a one-frame drop from the seat to the ground).
 
+
+### 2026-12-04 · run-tests.sh: a bad spec reports the LAST run's result
+`bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
+previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
+(empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
