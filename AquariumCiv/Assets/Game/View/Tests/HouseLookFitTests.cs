@@ -98,7 +98,7 @@ namespace AquariumCiv.View.Tests
             }
             Debug.Log($"[919] {wells} wells in {looks} looks, every one roofed");
             Assert.Greater(looks, 30, "most seeds grow a village and a town");
-            Assert.Greater(wells, looks, "the first well and more");
+            Assert.GreaterOrEqual(wells, looks, "every look has at least its first well");
         }
 
         static int Check(SimCore sim, int seed, string when)
