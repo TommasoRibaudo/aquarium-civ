@@ -8,6 +8,10 @@ Builds the house looks (`View/PiecesHouseLooks.cs`) outside Unity: triangles and
 
     dotnet bin/Debug/net8.0/HouseBench.dll fit        # #919: every look of both sets on every home and tavern lot size: how far it reaches past the lot
     FIT_WHO=1 dotnet bin/Debug/net8.0/HouseBench.dll fit   # ... and which parts (by colour and height)
+    dotnet bin/Debug/net8.0/HouseBench.dll windows    # owner 2026-12-06: a back window on every look, set C's gable glints, windows dark by day
+    HB_SET=C dotnet bin/Debug/net8.0/HouseBench.dll <outDir> ...                        # set C's PLYs (setc.ply, setc-night.ply)
+    dotnet build -nologo -v q -p:ViewSrc=<dir> -o <binDir>                               # a "before" bench from `git show <commit>:<file>` copies of the three View files
+    render.py views: lineup, back, <i> (one house, front), b<i> (from behind), g<i> (its right gable)
 
 The bench compiles both sets (`PiecesHouseLooks.cs`, `PiecesHouseSetC.cs`); the lineup renders set A. `fit` is the offline twin of
 `View/Tests/HouseLookFitTests` (EditMode).

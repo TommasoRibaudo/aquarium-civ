@@ -836,8 +836,9 @@ namespace AquariumCiv.View
                 int step = (k + 1) / 2 * (k % 2 == 1 ? 1 : -1);
                 float a = a0 + step * 1.0f; // ~0.3 u apart on the arc: stalls and their crates never touch
                 var p = green + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (SiteMap.GreenR * 0.74f);
-                if (!StallSpot(st, map, p)) continue;
-                L.Add(PieceKind.Stall, p.x, p.y, Face(p, green), 0.3f, 0.22f, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
+                float yaw = Face(p, green);
+                if (!StallSpot(st, map, p) || !StallClearOfLots(st, p, yaw)) continue;
+                L.Add(PieceKind.Stall, p.x, p.y, yaw, 0.3f, 0.22f, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
                 placed++;
             }
         }
@@ -854,6 +855,25 @@ namespace AquariumCiv.View
             if (c < 0 || map.Water(c) || map.lot[c] != 0) return false;
             foreach (var l in st.Lots)
                 if (!l.retired && (l.open || l.kind == LotKind.Well) && Vector2.Distance(p, new Vector2(l.x, l.z)) < 0.3f) return false;
+            return true;
+        }
+
+        /// <summary>Tester 2026-12-04: how far a town stall's drawn parts reach in its own frame (front at −z): the counter's footprint
+        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.</summary>
+        public const float StallFrontReach = 0.175f;
+
+        /// <summary>Tester 2026-12-04: does a green-rim stall at <paramref name="p"/> facing <paramref name="yaw"/> keep its whole drawn
+        /// footprint (not only its middle's cell) off every standing lot? The middle-cell test let a stall's side or back stand in a house.</summary>
+        public static bool StallClearOfLots(Settlement st, Vector2 p, float yaw)
+        {
+            float depth = StallD * 0.5f + StallFrontReach, mid = (StallD * 0.5f - StallFrontReach) * 0.5f; // local z of the drawn middle
+            float r = yaw * Mathf.Deg2Rad;
+            float cx = p.x + mid * Mathf.Sin(r), cz = p.y + mid * Mathf.Cos(r);
+            foreach (var l in st.Lots)
+            {
+                if (l.retired || l.open || l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare) continue;
+                if (SiteMap.RectGap(cx, cz, yaw, StallW, depth, l.x, l.z, l.yaw, l.w, l.d) < 0.01f) return false;
+            }
             return true;
         }
 

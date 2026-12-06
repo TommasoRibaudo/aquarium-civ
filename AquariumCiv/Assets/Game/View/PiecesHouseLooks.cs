@@ -371,10 +371,10 @@ namespace AquariumCiv.View
             /// <summary>#896's window: an opening (glass, a horn pane, a shutter hole, a door line) that shows <paramref name="day"/> by day
             /// and lights with the window glow (<see cref="Palette.WindowLit"/>) at night, at the lamp phase <paramref name="phase"/>
             /// (<see cref="MeshBuilder.Window"/>, <see cref="MeshBuilder.DayDark"/>).</summary>
-            public void Lit(HBody b, int f, float u, float v, float w, float h, float depth, Color day, float phase)
+            public void Lit(HBody b, int f, float u, float v, float w, float h, float depth, Color day, float phase, float outw = 0f)
             {
                 mb.lamp = Mathf.Repeat(phase, 1f); mb.emission = MeshBuilder.DayDark;
-                FBox(b, f, u, v, w, h, depth, day);
+                FBox(b, f, u, v, w, h, depth, day, 0f, outw);
                 mb.lamp = -1f; mb.emission = 0f;
             }
 
@@ -610,6 +610,28 @@ namespace AquariumCiv.View
                 }
             }
 
+            /// <summary>Owner 2026-12-06: the one small window on a house's back wall (every look; the back faces away from the door), in
+            /// the look's own style at about 20-40 triangles: a shutter hole under a lintel with a shutter, a horn pane in a timber surround,
+            /// or glass in a timber (glazed) or white surround with one glazing bar and a sill. #896: dark by day (the horn pane pale, as on
+            /// the front), lit at night.</summary>
+            public void BackWindow(HBody b, float u, float v, float w, float h, Win kind)
+            {
+                var T = Palette.Timber;
+                b.Gap(Back, u, w + 0.03f, v - h / 2f - 0.012f, v + h / 2f + 0.014f);
+                if (kind == Win.Hole)
+                {
+                    Lit(b, Back, u, v, w, h, 0.004f, Palette.ShutterHole, Ph(v));
+                    FBox(b, Back, u, v + h / 2f + 0.008f, w + 0.03f, 0.016f, 0.012f, T);
+                    FBox(b, Back, u - w * 0.8f, v, w * 0.55f, h, 0.008f, Palette.WoodLight, 0f, 0.006f);
+                    return;
+                }
+                var fr = kind == Win.White ? Palette.Plaster : T;
+                FBox(b, Back, u, v, w + 0.024f, h + 0.024f, 0.006f, fr);
+                Lit(b, Back, u, v, w, h, 0.004f, kind == Win.Horn ? HHorn : HGlass, Ph(v), 0.006f);
+                FBox(b, Back, u, v, 0.006f, h, 0.004f, fr, 0f, 0.01f);
+                if (kind != Win.Horn) FBox(b, Back, u, v - h / 2f - 0.015f, w + 0.03f, 0.01f, 0.018f, fr);
+            }
+
             public enum DoorKind { Hide, Wide, Plank, Hood, Painted }
 
             /// <summary>houses.py's door. Every door is painted or light so it reads against the timber at phone size (owner 2026-12-04).</summary>
@@ -809,6 +831,7 @@ namespace AquariumCiv.View
             k.FBox(b, Front, -0.15f, 0.07f, 0.06f, 0.05f, 0.003f, HWattle);
             k.Door(b, Front, 0.08f, 0.1f, 0.17f, HouseKit.DoorKind.Hide, 0.03f);
             k.Window(b, Front, -0.1f, 0.15f, 0.05f, 0.045f, HouseKit.Win.Hole);
+            k.BackWindow(b, 0.08f, 0.11f, 0.05f, 0.045f, HouseKit.Win.Hole); // owner 2026-12-06: one small window on the back, low enough to show under the eaves
             k.Hip(0, 0, 0.03f + wh, w, d, 0.3f, HThatchOld, oh: 0.06f, t: 0.05f, rim: HThatchDark, ridge: 0.05f, smoke: true);
             // #919: the woodpile and the hurdle stand inside the lot (they stood up to 0.056 u past its sides): pulled in against the wall, the
             // woodpile two logs wide where three don't fit (houses.py's stood 0.09 off the wall, wider than any home lot's room)
@@ -841,6 +864,7 @@ namespace AquariumCiv.View
             float cx = k.Side(w / 2f + 0.035f, 0.045f, w / 2f);
             k.ChimneyStone(float.IsNaN(cx) ? w / 2f : cx, 0.03f, 0f, ze + rh + 0.07f);
             k.Window(b, Front, -0.13f, z0 + 0.15f, 0.07f, 0.065f, HouseKit.Win.Horn);
+            k.BackWindow(b, 0.1f, z0 + 0.1f, 0.06f, 0.055f, HouseKit.Win.Horn); // owner 2026-12-06
             k.Window(b, Left, 0f, z0 + 0.15f, 0.06f, 0.055f, HouseKit.Win.Hole);
             k.Door(b, Front, 0.1f, 0.1f, 0.18f, HouseKit.DoorKind.Plank, 0.02f, Palette.WoodLight, line: true); // fresh planks: the door reads against the dark frame
             k.Bench(-0.12f, -d / 2f - 0.06f, 0.15f);
@@ -879,6 +903,7 @@ namespace AquariumCiv.View
             // (houses.py's ridge cap sits inside the lifted roof, unseen: left out)
             k.ChimneyBrick(0.12f, 0.07f, ze, ze + rh + 0.08f);
             k.Window(b, Front, -0.12f, z0 + 0.12f, 0.08f, 0.07f, HouseKit.Win.Glazed);
+            k.BackWindow(b, -0.1f, z0 + 0.12f, 0.07f, 0.065f, HouseKit.Win.Glazed); // owner 2026-12-06
             k.Window(bu, Front, -0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed, flowers: true);
             k.Window(bu, Front, 0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed);
             k.Window(bu, Left, 0f, zu + 0.11f, 0.06f, 0.06f, HouseKit.Win.Glazed);
@@ -927,6 +952,7 @@ namespace AquariumCiv.View
             foreach (float uu in new[] { -0.15f, 0.15f }) k.Window(b, Front, uu, 0.15f, 0.075f, 0.075f, HouseKit.Win.White, acc, true);
             foreach (float uu in new[] { -0.15f, 0f, 0.15f }) k.Window(b, Front, uu, zu + 0.11f, 0.06f, 0.065f, HouseKit.Win.White);
             k.Window(b, Right, 0, 0.15f, 0.07f, 0.07f, HouseKit.Win.White, acc);
+            k.BackWindow(b, 0.12f, 0.15f, 0.065f, 0.065f, HouseKit.Win.White); // owner 2026-12-06
             k.Door(b, Front, 0f, 0.09f, 0.17f, HouseKit.DoorKind.Painted, 0f, Palette.Tunics[1]);
         }
 
@@ -945,6 +971,7 @@ namespace AquariumCiv.View
             k.Louvre(0.18f, 0f, ze + rh - 0.01f);
             k.Door(b, Front, 0.04f, 0.13f, 0.18f, HouseKit.DoorKind.Wide, 0.03f);
             foreach (float uu in new[] { -0.25f, 0.27f }) k.Window(b, Front, uu, z0 + 0.14f, 0.07f, 0.06f, HouseKit.Win.Horn);
+            k.BackWindow(b, 0.2f, z0 + 0.1f, 0.06f, 0.055f, HouseKit.Win.Horn); // owner 2026-12-06
             k.AleStake(b, Front, 0.04f, ze - 0.02f);
             // #894 Editor pass: the render's trestle table and side barrels stood 0.1 u into the street and past the lot's side (a tavern lot
             // has no room round the hall): a bench along the front wall under the window and the barrels at the front corner, inside the lot,
@@ -973,6 +1000,7 @@ namespace AquariumCiv.View
             k.ChimneyBrick(-0.18f, 0.06f, ze, ze + rh + 0.1f, 0.08f); k.ChimneyBrick(0.2f, 0.06f, ze, ze + rh + 0.06f);
             foreach (float uu in new[] { -0.22f, 0f, 0.22f }) k.Window(bu, Front, uu, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed, flowers: uu != 0f);
             k.Window(b, Front, -0.17f, z0 + 0.11f, 0.15f, 0.08f, HouseKit.Win.Glazed);
+            k.BackWindow(b, -0.15f, z0 + 0.11f, 0.07f, 0.065f, HouseKit.Win.Glazed); // owner 2026-12-06
             // a carriage arch on the right
             k.FBox(b, Front, 0.2f, z0 + 0.06f, 0.13f, 0.18f, 0.004f, HHole);
             k.FBox(b, Front, 0.2f, z0 + 0.155f, 0.16f, 0.025f, 0.012f, Palette.RockLight);

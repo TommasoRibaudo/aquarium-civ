@@ -1377,3 +1377,33 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
   the fallback for old saves only (lots never move); `HouseLookFitTests.NoNewGameDrawsAWellWithoutItsRoof` checks 30 new games.
 - For a sim run's failing test names use `TRX=<file> bash Tools/sim-tests.sh ...` and read the `.trx` (the script's own output is
   filtered and shows only the totals).
+
+### 2026-12-04: tester house-looks pass (#893/#919/#896/#916): traps
+- **A first run left active holds the light at day** (`DayLightDriver.FirstRunHolds`, 11 h): `PeopleView.DebugSetHour(22)` then changes nothing, so
+  every "night" shot is a day shot. My name taps (`firstrun-plate` then `firstrun-name-keep`, as NewStartPhonePlaythrough does at 1179x2556)
+  left "Tap to name your box" up at 1080x1920. For lighting checks open with `OpenBox(...)` (first run skipped) and log `Run.Active`.
+- **Open:** a 1080x1920 tester run left "Tap to name your box" up after the name taps; not yet confirmed as a layout bug.
+- A probe GameObject made before `OpenSlice` dies with the scene load (MissingReferenceException later): make it after each open.
+- `BoxCamera` close shots with `rig.target` + small `zoom` do not centre the target at 1080x1920 (the pan is clamped); log
+  `Camera.main.WorldToScreenPoint` of the subject next to each shot and crop there.
+- Mesh-bounds overlap check for houses: build each piece with `Pieces.Draw(mb, p, q => q)`, take the local AABB of verts above y 0.02, turn it by
+  `p.yaw`, SAT against every other piece; also past-the-lot (`w/2`, `d/2`) and `ClearingData.Edge` for squares. Cheap, run per seed and per lean.
+- Doll-held tools: a `PegDollView` scan for `prop`/`propSlot == Hand`/`propKind Hammer` found no hammer in 20 s after HomeMend/FenceFix/PenMend
+  cheats (the hammer shows only ~2 s of a 12-16 s scene, after the walk). Use AnimBench (`grip-*` clips) for the grip; for in-game, wait for the scene's own phase.
+
+### 2026-12-06: tester house-looks fixes offline (stall, tavern sign, C plank, back windows, gable glints) [verified offline]
+- **A clash between two pieces: measure each piece's drawn extent against the footprint the sim plans with, over 30 seeds, before
+  touching placement.** The stall in a home (seed 6567) was not a placement gap: the plaza keeps every lot 0.014+ away and its counters
+  inside it, but `Pieces.MarketStall`'s crate pile reached 0.245 u behind a 0.11 u footprint. `Tools/SimTests/StallHomeProbe.cs`
+  ([Explicit]; `STALL_EXTENT=x0,x1,z0,z1`, `STALL_FULLRECT=1`) grows 30 seeds through 25 town years and RectGaps each stall's drawn
+  rectangle against every lot: 15 clashes with the old extent, 0 with the pile inside the footprint, so no sim change (no reseeding).
+  The green-rim stalls (town years with no plaza, 156 of 763) tested only their middle's cell: 2 clashes, 0 with the full rectangle.
+- **A tester's "lot ids" can be piece seeds** (a stall's `22000 + n * 13 + (seed & 0xFF)`); offline CoreCLR layouts of the same seed
+  differ from the Editor's anyway, so prove a fix over seeds, not on the shot's box.
+- **HouseBench before/after:** `dotnet build -p:ViewSrc=<dir with the old MeshBuilder/PiecesHouseLooks/PiecesHouseSetC> -o <dir>` builds
+  the bench against `git show origin/dev:...` copies; `HB_SET=C` writes set C's PLYs; `render.py` views `b<i>` (one house from behind)
+  and `g<i>` (its right gable); `HouseBench windows` is the offline twin of the back-window, gable-glint and dark-by-day tests.
+- Offline the engine's `Color.linear` and `Color.grayscale` throw (ECall): use the sRGB formula and 0.299/0.587/0.114.
+- A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
+- A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
+  side vent's edge; filter by position too (z < -d/4).

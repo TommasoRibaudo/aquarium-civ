@@ -19,6 +19,9 @@ namespace AquariumCiv.View.Tests
         const float Margin = 0.004f;
         /// <summary>A tavern's sign or ale stake over the street: this far past the front, only above <see cref="SignAbove"/>.</summary>
         const float SignOverStreet = 0.075f, SignAbove = 0.15f;
+        /// <summary>Tester 2026-12-04: what reaches past the front by more than <see cref="SignThin"/> (a roof eave's jitter is less) must be a
+        /// thin sign or bracket: all of it within <see cref="SignWidth"/> across (set A's town sign is 0.014 wide, the ale stakes 0.03).</summary>
+        const float SignThin = 0.01f, SignWidth = 0.05f;
 
         static IEnumerable<(float w, float d)> Corners(LotKind k, float fw, float fd)
         {
@@ -53,20 +56,173 @@ namespace AquariumCiv.View.Tests
                             Pieces.DrawHouseLook(mb, set, era, tavern ? 0 : look, tavern, w, d, 11);
                             drawn++;
                             float worst = 0f; Vector3 at = default;
+                            float signLo = 99f, signHi = -99f;
                             foreach (var v in mb.verts)
                             {
                                 if (v.y < 0.001f) continue; // the footing under the ground (it shows only on a slope)
                                 float side = Mathf.Max(-w / 2f - v.x, v.x - w / 2f), back = v.z - d / 2f, front = -d / 2f - v.z;
-                                if (tavern && v.y > SignAbove && front <= SignOverStreet) front = 0f;
+                                if (tavern && v.y > SignAbove && front <= SignOverStreet)
+                                {
+                                    if (front > SignThin) { signLo = Mathf.Min(signLo, v.x); signHi = Mathf.Max(signHi, v.x); }
+                                    front = 0f;
+                                }
                                 float past = Mathf.Max(side, Mathf.Max(back, front));
                                 if (past > worst) { worst = past; at = v; }
                             }
-                            if (worst > Margin)
-                                fails.Add($"set {set} {era} {(tavern ? "tavern" : "look " + look)} on {w:0.000} x {d:0.000}: {worst:0.000} u past the lot at {at}");
+                            string what = $"set {set} {era} {(tavern ? "tavern" : "look " + look)} on {w:0.000} x {d:0.000}";
+                            if (worst > Margin) fails.Add($"{what}: {worst:0.000} u past the lot at {at}");
+                            // tester 2026-12-04: over the street only a high, thin sign or bracket (no steps, bench, barrels, posts or lanterns)
+                            if (signHi - signLo > SignWidth) fails.Add($"{what}: {signHi - signLo:0.000} u across reaches over the street (x {signLo:0.000} to {signHi:0.000}): only a thin sign may");
                         }
                     }
             Assert.Greater(drawn, 100);
             Assert.IsEmpty(fails, string.Join("\n", fails));
+            // and the sign never reaches a neighbour: no other building's lot comes nearer a lot than Placer.Gap (a square, the only
+            // nearer neighbour, is paving)
+            Assert.Less(SignOverStreet, Placer.Gap, "a sign over the street stops short of the next lot");
+        }
+
+        static IEnumerable<(HouseSet set, Era era, int look, bool tavern)> EveryLook()
+        {
+            foreach (var set in new[] { HouseSet.A, HouseSet.C })
+                foreach (var era in new[] { Era.Village, Era.Town })
+                    for (int look = 0; look <= 2; look++) yield return (set, era, look == 2 ? 0 : look, look == 2);
+        }
+
+        /// <summary>#896: a window face (a lamp that is dark by day: <see cref="MeshBuilder.DayDark"/>).</summary>
+        static bool IsWindow(MeshBuilder mb, int i) => mb.lamps[i].x > 0.5f && mb.lamps[i].x < 1.5f && Mathf.Abs(mb.uvs[i].y - MeshBuilder.DayDark) < 1e-5f;
+
+        /// <summary>Owner 2026-12-06: every look of both sets (village and town, first and second look, taverns) has one small window on
+        /// its back wall (the back faces away from the door, the lot's +z), dark by day and lit at night like the fronts.</summary>
+        [Test]
+        public void EveryLookHasAWindowOnItsBackWall()
+        {
+            var fails = new List<string>();
+            foreach (var (set, era, look, tavern) in EveryLook())
+                foreach (var (w, d) in tavern ? new[] { (0.48f, 0.40f), (0.52f, 0.44f) } : new[] { (0.41f, 0.46f), (0.31f, 0.36f) })
+                {
+                    var mb = new MeshBuilder();
+                    Pieces.DrawHouseLook(mb, set, era, look, tavern, w, d, 11);
+                    int back = 0;
+                    for (int i = 0; i < mb.VertexCount; i++)
+                        if (IsWindow(mb, i) && mb.normals[i].z > 0.9f && mb.verts[i].z > d * 0.25f) back++;
+                    if (back < 4) fails.Add($"set {set} {era} {(tavern ? "tavern" : "look " + look)} on {w:0.00} x {d:0.00}: no window on the back wall");
+                }
+            Assert.IsEmpty(fails, string.Join("\n", fails));
+        }
+
+        /// <summary>Owner 2026-12-06: set C's village longhouse (and the turf hut) shows a warm glint high in both gable ends at night: a
+        /// small vent, a window face (dark by day, lit at night), above the front's door and window.</summary>
+        [Test]
+        public void TheSetCLonghouseHasALitGableGlint()
+        {
+            foreach (int look in new[] { 0, 1 })
+            {
+                var mb = new MeshBuilder();
+                Pieces.DrawHouseLook(mb, HouseSet.C, Era.Village, look, false, 0.41f, 0.46f, 11);
+                float frontTop = 0f;
+                for (int i = 0; i < mb.VertexCount; i++)
+                    if (IsWindow(mb, i) && mb.verts[i].z < -0.46f * 0.25f && mb.normals[i].z < -0.9f) frontTop = Mathf.Max(frontTop, mb.verts[i].y);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    int glint = 0;
+                    for (int i = 0; i < mb.VertexCount; i++)
+                        if (IsWindow(mb, i) && mb.normals[i].x * side > 0.9f && mb.verts[i].x * side > 0.1f && mb.verts[i].y > frontTop + 0.03f) glint++;
+                    Assert.GreaterOrEqual(glint, 4, $"set C village look {look}: a lit vent high in the {(side > 0 ? "right" : "left")} gable end");
+                }
+            }
+        }
+
+        /// <summary>#896 (decisions 2026-12-04, "dark by day, lit at night") for every look of both sets, the back windows and gable vents
+        /// included: a window face has no daytime glow and a dark day colour (set A's horn pane is the one pale pane, as approved).</summary>
+        [Test]
+        public void EveryLooksWindowsAreDarkByDay()
+        {
+            var horn = Pieces.HornPane.linear;
+            foreach (var (set, era, look, tavern) in EveryLook())
+            {
+                var mb = new MeshBuilder();
+                Pieces.DrawHouseLook(mb, set, era, look, tavern, 0.45f, 0.44f, 11);
+                int windows = 0;
+                for (int i = 0; i < mb.VertexCount; i++)
+                {
+                    if (!(mb.lamps[i].x > 0.5f && mb.lamps[i].x < 1.5f) || mb.uvs[i].y > 0f) continue; // not a lamp, or a lantern's glow
+                    windows++;
+                    Assert.AreEqual(MeshBuilder.DayDark, mb.uvs[i].y, 1e-5f, $"set {set} {era} look {look} tavern {tavern}: a window has no daytime glow");
+                    var c = mb.colors[i];
+                    if (Mathf.Abs(c.g / c.r - horn.g / horn.r) < 0.05f && Mathf.Abs(c.b / c.r - horn.b / horn.r) < 0.05f && c.r > horn.r * 0.85f) continue;
+                    Assert.Less(c.grayscale, 0.32f, $"set {set} {era} look {look} tavern {tavern}: dark by day at {mb.verts[i]}");
+                }
+                Assert.Greater(windows, 0, $"set {set} {era} look {look} tavern {tavern}: windows are lamps");
+            }
+        }
+
+        /// <summary>Tester 2026-12-04 (seed 6567): a town stall stood in a home's roof. The stall's stock behind its counter reached 0.245 u back,
+        /// 0.135 past the counter's footprint (<see cref="SimLayout.StallW"/> x <see cref="SimLayout.StallD"/>, the room the plaza plans with),
+        /// out of the plaza and into the house beside it. Its whole stall stays inside the footprint now (the level crates StallProps sets out
+        /// in front reach <see cref="SimLayout.StallFrontReach"/>, into the plaza).</summary>
+        [Test]
+        public void AMarketStallStaysInsideItsFootprint()
+        {
+            var mb = new MeshBuilder();
+            Pieces.MarketStall(mb, Vector3.zero, 22167);
+            foreach (var v in mb.verts)
+            {
+                Assert.LessOrEqual(Mathf.Abs(v.x), SimLayout.StallW / 2f + Margin, $"the stall's side at {v}");
+                Assert.LessOrEqual(v.z, SimLayout.StallD / 2f + Margin, $"the stall's back at {v}");
+                Assert.GreaterOrEqual(v.z, -SimLayout.StallFrontReach - Margin, $"the stall's front at {v}");
+            }
+        }
+
+        /// <summary>Tester 2026-12-04: no town stall (the plaza's, or the green rim's when no plaza fits) stands in a lot, and no tavern's
+        /// sign reaches over another lot: thirty seeds, every third year of the town's first 25.</summary>
+        [Test]
+        [Category("Slow")]
+        public void NoStallStandsInAHouseAndNoSignOverANeighbour()
+        {
+            int stalls = 0, looks = 0, signs = 0;
+            float depth = SimLayout.StallD / 2f + SimLayout.StallFrontReach, mid = (SimLayout.StallD / 2f - SimLayout.StallFrontReach) / 2f;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 30 };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                long townAt = -1;
+                for (int m = 0; m < 12 * 140; m++)
+                {
+                    sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours;
+                    if (sim.State.eraReady) { sim.AdvanceEra(); if (sim.State.era == Era.Town) townAt = sim.State.month; }
+                    if (townAt < 0 || (sim.State.month - townAt) % 36 != 0) continue;
+                    if (sim.State.month > townAt + 25 * 12) break;
+                    var L = new BoxLayout();
+                    SimLayout.Fill(L, sim);
+                    looks++;
+                    var lots = sim.Settlement.Lots;
+                    foreach (var p in L.pieces)
+                    {
+                        if (p.kind != PieceKind.Stall || p.era < Era.Town) continue;
+                        stalls++;
+                        float r = p.yaw * Mathf.Deg2Rad, cx = p.x + mid * Mathf.Sin(r), cz = p.z + mid * Mathf.Cos(r);
+                        foreach (var l in lots)
+                            if (!l.retired && !l.open && l.kind != LotKind.Plaza && l.kind != LotKind.ChurchSquare)
+                                Assert.GreaterOrEqual(SiteMap.RectGap(cx, cz, p.yaw, SimLayout.StallW, depth, l.x, l.z, l.yaw, l.w, l.d), 0f,
+                                    $"seed {seed} town year {(sim.State.month - townAt) / 12}: the stall at ({p.x:0.00},{p.z:0.00}) in {l.kind} lot {l.id}");
+                    }
+                    foreach (var tv in lots)
+                    {
+                        if (tv.retired || tv.kind != LotKind.Tavern) continue;
+                        signs++;
+                        tv.Front(out float fx, out float fz);
+                        float sx = tv.x + fx * (tv.d / 2f + SignOverStreet / 2f), sz = tv.z + fz * (tv.d / 2f + SignOverStreet / 2f);
+                        foreach (var l in lots)
+                            if (l != tv && !l.retired && !l.open && l.kind != LotKind.Plaza && l.kind != LotKind.ChurchSquare)
+                                Assert.GreaterOrEqual(SiteMap.RectGap(sx, sz, tv.yaw, 0.1f, SignOverStreet, l.x, l.z, l.yaw, l.w, l.d), 0f,
+                                    $"seed {seed}: tavern {tv.id}'s sign over {l.kind} lot {l.id}");
+                    }
+                }
+            }
+            Debug.Log($"[tester 12-04] {stalls} stalls and {signs} tavern signs in {looks} town layouts, none in a lot");
+            Assert.Greater(looks, 100, "most seeds grow a town");
+            Assert.Greater(stalls, 100, "towns have stalls");
         }
 
         /// <summary>#919: the first well stands at a fixed spot off the green without claiming cells, often after the first homes, and a home

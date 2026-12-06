@@ -96,7 +96,12 @@ namespace AquariumCiv.View
                 mb.Box(at + new Vector3(x, 0.29f, -0.005f), new Vector3(0.075f, 0.012f, 0.2f), i % 2 == 0 ? stripe : Palette.Plaster, Quaternion.Euler(-16f, 0, 0), true);
             }
             // The goods on it are <see cref="StallProps"/>: they follow the stock (#154).
-            Crates(mb, at + new Vector3(0.05f, 0, 0.13f)); // stock behind the counter, inside the stall's width
+            // Stock behind the counter, inside the counter's footprint (TownStalls.StallW x StallD, the room the sim and SimLayout plan
+            // with). Tester 2026-12-04: the old crate pile reached 0.245 u back, 0.135 past the footprint, out of the plaza and into the
+            // house beside it (15 clashes in 30 seeds' town years; none with the pile inside).
+            mb.Box(at + new Vector3(0.035f, 0.022f, 0.085f), new Vector3(0.044f, 0.044f, 0.044f), Palette.WoodLight, Quaternion.Euler(0, 8, 0));
+            mb.Box(at + new Vector3(0.088f, 0.019f, 0.086f), new Vector3(0.038f, 0.038f, 0.038f), Palette.Hide, Quaternion.Euler(0, -6, 0));
+            mb.Prism(at + new Vector3(-0.03f, 0f, 0.086f), 0.022f, 0.019f, 0.045f, 7, Palette.Bark, topCol: Palette.Wheat);
         }
 
         // ---------------- mills ----------------
