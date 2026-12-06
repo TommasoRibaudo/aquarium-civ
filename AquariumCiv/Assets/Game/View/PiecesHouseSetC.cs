@@ -443,6 +443,40 @@ namespace AquariumCiv.View
                 }
             }
 
+            /// <summary>Owner 2026-12-06: the one small window on a house's back wall (every look; the back faces away from the door), in
+            /// the look's own style at about 20-40 triangles: "hole" (a shutter hole under a lintel, a shutter swung open beside it) or
+            /// "white" (dark glass in a white surround, one glazing bar, a sill). Dark by day, lit at night (#896), like the fronts.
+            /// Draw it before the back's boards (rule 2).</summary>
+            void BackWindow(Body b, float u, float v, float w, float h, string kind, float phase, float outward = 0f, bool shutter = true)
+            {
+                b.Gap(Back, u, w + 0.03f, v - h / 2f - 0.012f, v + h / 2f + 0.014f);
+                if (kind == "hole")
+                {
+                    Lit(phase, () => FBox(b, Back, u, v, w, h, 0.004f, Palette.ShutterHole, outward: outward));
+                    FBox(b, Back, u, v + h / 2f + 0.008f, w + 0.03f, 0.016f, 0.012f, Palette.Timber, outward: outward);
+                    if (shutter) FBox(b, Back, u - w * 0.8f, v, w * 0.55f, h, 0.008f, Palette.WoodLight, outward: outward + 0.006f);
+                    return;
+                }
+                var fr = Palette.Plaster;
+                FBox(b, Back, u, v, w + 0.024f, h + 0.024f, 0.006f, fr, outward: outward);
+                Lit(phase, () => FBox(b, Back, u, v, w, h, 0.004f, Glass, outward: outward + 0.006f));
+                FBox(b, Back, u, v, 0.006f, h, 0.004f, fr, outward: outward + 0.01f);
+                FBox(b, Back, u, v - h / 2f - 0.015f, w + 0.03f, 0.01f, 0.018f, fr, outward: outward);
+            }
+
+            /// <summary>Owner 2026-12-06: the longhouse's warm glint, a small vent high in each gable end (the hearth's light under the
+            /// roof): dark by day, lit at night, under a little board hood. Both ends, so the one the camera sees always has it.</summary>
+            void GableVents(float W, float D, float ze, float rh, float outward)
+            {
+                var gb = new Body(0f, 0f, W, D);
+                float v = ze + rh * 0.42f;
+                foreach (int f in new[] { Right, Left })
+                {
+                    Lit(p1, () => FBox(gb, f, 0f, v, 0.045f, 0.03f, 0.004f, Palette.ShutterHole, outward: outward));
+                    FBox(gb, f, 0f, v + 0.022f, 0.065f, 0.012f, 0.012f, Palette.Timber, outward: outward);
+                }
+            }
+
             /// <summary>A door. Kinds: "hide" (a hide flap over a dark hole), "wide" (an open double door, leaves swung back),
             /// "plank", "hood" (plank under a tiled hood), "painted" (a painted door, stone frame, a fanlight and a step). Dark
             /// holes and the fanlight are lamps: a warm glow at the door at night.</summary>
@@ -603,6 +637,8 @@ namespace AquariumCiv.View
                 float W = Fit(lw, ld, W0, D, 0.03f, 0.03f, 0.11f, 0.05f), fx = W / W0;
                 var b = new Body(0f, 0f, W + 2f * g0, D + 2f * g0); // the door sits on the outer turf course
                 Door(b, Front, -0.12f * fx, 0.09f, 0.15f, "hide");
+                // owner 2026-12-06: a small shutter hole in the back, in the middle turf course (its own face, inside the outer course)
+                BackWindow(new Body(0f, 0f, W + 0.024f, D + 0.024f), 0.1f * fx, 0.06f, 0.045f, 0.035f, "hole", p0, 0.004f, false);
                 var courses = new[] { Palette.Moss, Palette.Loam, Mix(Palette.Moss, Palette.Loam, 0.5f) };
                 for (int i = 0; i < 3; i++)
                 {
@@ -615,6 +651,7 @@ namespace AquariumCiv.View
                         Box(new Vector3(sx * (W / 2f + 0.004f), -D / 2f + 0.05f + i * 0.05f, wh + rh * 0.3f), new Vector3(0.006f, 0.03f, rh * 0.5f * (1f - Mathf.Abs(i - 2) / 3f)), i % 2 == 0 ? Palette.Timber : Palette.Bark);
                 Gable(0f, 0f, wh, W, D, rh, Palette.GrassB, oh: 0.05f, ohx: 0.02f, t: 0.055f, rim: Palette.Loam, bulge: 0.02f, nseg: 3, nx: 5, upends: 0.035f,
                     bands: new[] { Palette.GrassB, Palette.GrassA, Palette.GrassC });
+                GableVents(W, D, wh, rh, 0.008f); // owner 2026-12-06: the gable glint, over the boards
                 // the smoke hole: the script's sat under the lifted roof; here it sits on the ridge and glows faintly at night
                 Lit(p0, () => Box(new Vector3(0.1f * fx, 0f, RidgeTop(wh, D, rh, 0.055f) + 0.004f), new Vector3(0.05f, 0.04f, 0.022f), Hole));
                 for (int i = 0; i < 2; i++) Box(new Vector3(-0.12f * fx + (i * 2 - 1) * 0.06f, -D / 2f - 0.03f, 0.08f), new Vector3(0.02f, 0.02f, 0.16f), Palette.Timber);
@@ -636,6 +673,7 @@ namespace AquariumCiv.View
                 for (int s = -1; s <= 1; s += 2) FBox(b, Front, du + s * 0.065f, z0 + 0.09f, 0.016f, 0.2f, 0.014f, Palette.Ember);
                 FBox(b, Front, du, z0 + 0.2f, 0.15f, 0.02f, 0.014f, Palette.Ember);
                 Window(b, Front, -0.15f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0);
+                BackWindow(b, 0.1f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0); // owner 2026-12-06
                 var boards = new[] { Palette.Timber, Mix(Palette.Timber, Palette.WoodLight, 0.4f), Tar };
                 for (int f = 0; f < 4; f++) PlankWall(b, f, z0, z0 + wh, boards);
                 for (int sx = -1; sx <= 1; sx += 2)
@@ -645,6 +683,7 @@ namespace AquariumCiv.View
                 GableEnds(0f, 0f, ze, W, D, rh, Tar);
                 Gable(0f, 0f, ze, W, D, rh, Shingle, oh: 0.05f, ohx: 0.03f, t: 0.03f, rim: ShingleDark, nseg: 6, nx: 5, upends: 0.025f, bands: new[] { Shingle, ShingleDark });
                 Finials(0f, ze + 0.02f, rh, new[] { -W / 2f - 0.02f, W / 2f + 0.02f }, Palette.Timber);
+                GableVents(W, D, ze, rh, 0f); // owner 2026-12-06: the gable glint
                 Bench(-0.14f * fx, -D / 2f - 0.06f, 0.15f);
                 Louvre(-0.1f * fx, 0f, ze + rh - 0.01f, ShingleDark);
             }
@@ -663,6 +702,7 @@ namespace AquariumCiv.View
                 Window(b, Front, -0.12f * fx, z0 + g + 0.11f, 0.07f, 0.07f, "white", p1, flowers: true);
                 Window(b, Front, 0.12f * fx, z0 + g + 0.11f, 0.07f, 0.07f, "white", p1);
                 Window(b, Left, 0f, z0 + g + 0.11f, 0.06f, 0.06f, "white", p1);
+                BackWindow(b, 0.1f * fx, z0 + 0.11f, 0.065f, 0.065f, "white", p0); // owner 2026-12-06
                 var boards = new[] { FaluRed, Mix(FaluRed, Palette.Bark, 0.15f) };
                 foreach (int f in new[] { Front, Right, Left }) PlankWall(b, f, z0, z0 + g + u, boards, 0.03f);
                 for (int sx = -1; sx <= 1; sx += 2)
@@ -673,7 +713,15 @@ namespace AquariumCiv.View
                 GableEnds(0f, 0f, ze, W, D, rh, FaluRed);
                 Gable(0f, 0f, ze, W, D, rh, Palette.Terracotta, oh: 0.05f, ohx: 0.04f, t: 0.03f, rim: TerraDark, nseg: 6, nx: 3, bands: new[] { Palette.Terracotta, TerraDark });
                 // (the script's ridge cap sat under the lifted roof and never showed: left out)
-                for (int sx = -1; sx <= 1; sx += 2) Box(new Vector3(sx * (W / 2f + 0.045f), 0f, ze + rh * 0.5f), new Vector3(0.012f, D * 0.95f, 0.02f), Palette.Plaster);
+                // the white board across each gable end, under the roof's verge. Tester 2026-12-04: the script's board (D * 0.95 long, at
+                // W/2 + 0.045, past the verge's 0.04) stuck out past both roof slopes as a stray pale plank; it now stands under the verge
+                // and ends where the roof's underside comes down to it (Gable's slope: the same lift and eave drop)
+                {
+                    const float oh = 0.05f, t = 0.03f, bh = 0.02f;
+                    float hd = D / 2f, zl = ze + t + rh * 0.02f / hd, ez = zl - rh * oh / hd, zc = ze + rh * 0.5f;
+                    float uEnd = (zc + bh / 2f + t - ez) / (zl + rh - ez), half = (hd + oh) * (1f - uEnd);
+                    for (int sx = -1; sx <= 1; sx += 2) Box(new Vector3(sx * (W / 2f + 0.034f), 0f, zc), new Vector3(0.012f, 2f * half, bh), Palette.Plaster);
+                }
                 ChimneyBrick(-0.12f * fx, 0.07f, ze, ze + rh + 0.08f);
                 Barrel(W / 2f - 0.035f, -D / 2f - 0.05f); // the script's barrel stood beside the house; the lot has no room there
             }
@@ -691,6 +739,7 @@ namespace AquariumCiv.View
                 Door(b, Front, 0f, 0.09f, 0.17f, "painted", 0f, Palette.Tunics[0]);
                 float wu = Mathf.Min(0.15f, W / 2f - 0.1f);
                 for (int s = -1; s <= 1; s += 2) Window(b, Front, s * wu, 0.14f, 0.075f, 0.075f, "white", p0, Palette.Tunics[3], true);
+                BackWindow(b, wu, 0.14f, 0.065f, 0.065f, "white", p0); // owner 2026-12-06
                 foreach (float uu in new[] { -0.15f, 0f, 0.15f }) Window(bu, Front, uu * fx, g + 0.11f, 0.06f, 0.065f, "white", p1);
                 for (int i = 0; i < 9; i++)
                 {
@@ -718,6 +767,7 @@ namespace AquariumCiv.View
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + wh / 2f), new Vector3(W, D, wh), Tar);
                 Door(b, Front, 0f, 0.13f, 0.17f, "wide", z0 - 0.02f);
+                BackWindow(b, 0.2f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0); // owner 2026-12-06
                 var boards = new[] { Palette.Timber, Mix(Palette.Timber, Palette.WoodLight, 0.4f), Tar };
                 foreach (int f in new[] { Front, Left, Right }) PlankWall(b, f, z0, z0 + wh, boards);
                 float ze = z0 + wh;
@@ -750,6 +800,7 @@ namespace AquariumCiv.View
                 Door(b, Front, du, dw, 0.17f, "plank", z0 - 0.02f);
                 Window(b, Front, wu, z0 + 0.11f, 0.13f, 0.08f, "white", p0);
                 foreach (float uu in new[] { -0.2f, 0f, 0.2f }) Window(b, Front, uu * fx, zg + 0.12f, 0.07f, 0.075f, "white", p1);
+                BackWindow(b, 0.15f * fx, z0 + 0.11f, 0.07f, 0.07f, "white", p0); // owner 2026-12-06
                 var boards = new[] { Ochre, Mix(Ochre, Palette.WoodLight, 0.25f) };
                 foreach (int f in new[] { Front, Right, Left }) PlankWall(b, f, z0, z0 + g + u, boards, 0.03f);
                 for (int sx = -1; sx <= 1; sx += 2)

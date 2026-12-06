@@ -5,9 +5,12 @@ static class Program
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "fit") return Fit.Run();
+        if (a.Length > 0 && a[0] == "windows") return Windows.Run(); // owner 2026-12-06: back windows, gable glints, dark by day
         string outDir = a[0]; float hw = float.Parse(a[1], CultureInfo.InvariantCulture), hd = float.Parse(a[2], CultureInfo.InvariantCulture),
             tw = float.Parse(a[3], CultureInfo.InvariantCulture), td = float.Parse(a[4], CultureInfo.InvariantCulture);
         var items = new (string n, Era e, int look, bool tav)[] { ("wattle", Era.Village, 0, false), ("frame", Era.Village, 1, false), ("jetty", Era.Town, 0, false), ("stone", Era.Town, 1, false), ("tavern_v", Era.Village, 0, true), ("tavern_t", Era.Town, 0, true) };
+        var set = Environment.GetEnvironmentVariable("HB_SET") == "C" ? HouseSet.C : HouseSet.A; // tester 2026-12-04: either set
+        string name = set == HouseSet.C ? "setc" : "seta";
         foreach (bool night in new[] { false, true })
         {
             var all = new MeshBuilder(1);
@@ -16,7 +19,7 @@ static class Program
                 var it = items[i];
                 var mb = new MeshBuilder(1);
                 float w = it.tav ? tw : hw, d = it.tav ? td : hd;
-                Pieces.DrawHouseLook(mb, HouseSet.A, it.e, it.look, it.tav, w, d, 11 + i); if (!it.tav && Pieces.HomeLookFace(new PieceData { kind = PieceKind.Home, era = it.e, houseLook = it.look, w = w, d = d }, out var hf)) Console.WriteLine($"   face: front {hf.frontZ:0.000} door x {hf.doorX:0.000} y {hf.doorY:0.000} top {hf.doorTop:0.000} window x {hf.windowX:0.000} y {hf.windowY:0.000}");
+                Pieces.DrawHouseLook(mb, set, it.e, it.look, it.tav, w, d, 11 + i); if (!it.tav && Pieces.HomeLookFace(new PieceData { kind = PieceKind.Home, era = it.e, houseLook = it.look, w = w, d = d }, out var hf)) Console.WriteLine($"   face: front {hf.frontZ:0.000} door x {hf.doorX:0.000} y {hf.doorY:0.000} top {hf.doorTop:0.000} window x {hf.windowX:0.000} y {hf.windowY:0.000}");
                 if (!night)
                 {
                     Vector3 lo = Vector3.one * 99, hi = -lo; int lamps = 0;
@@ -38,7 +41,7 @@ static class Program
                 foreach (int t in mb.tris) all.tris.Add(t + o);
             }
             // PLY in Blender space: (x, z, y); the mirror flips winding, so each triangle is written reversed
-            using var f = new StreamWriter(Path.Combine(outDir, night ? "seta-night.ply" : "seta.ply"));
+            using var f = new StreamWriter(Path.Combine(outDir, name + (night ? "-night.ply" : ".ply")));
             f.WriteLine("ply\nformat ascii 1.0\nelement vertex " + all.verts.Count + "\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face " + all.tris.Count / 3 + "\nproperty list uchar int vertex_indices\nend_header");
             for (int v = 0; v < all.verts.Count; v++)
             {
