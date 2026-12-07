@@ -241,6 +241,9 @@ namespace AquariumCiv.View
         public List<Vector2[]> canals = new();
         /// <summary>#274: bridges where laid or worn paths cross the dug channels.</summary>
         public List<BridgeData> bridges = new();
+        /// <summary>Tester 2026-12-07 (owner "ok"): ground levelled under the plaza's stalls (Settlement.PlazaStallPads); SimLayoutSource hands
+        /// them to the land (Land.pads), so the terrain, the paving, the pieces and the people all stand on the same flat.</summary>
+        [NonSerialized] public List<AquariumCiv.Sim.Settle.GroundPad> groundPads = new();
         /// <summary>Scatter trees, bushes, rocks, grass and flowers into the free ground (away from pieces, fields, paths).</summary>
         public bool autoNature = true;
         /// <summary>With <see cref="autoNature"/>: also scatter trees. Off when the sim's forest gives the trees.</summary>
@@ -255,7 +258,7 @@ namespace AquariumCiv.View
 
         public void Clear()
         {
-            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); doorSteps.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear();
+            pieces.Clear(); fields.Clear(); paths.Clear(); clearings.Clear(); pavings.Clear(); doorSteps.Clear(); trees.Clear(); boulders.Clear(); villagers.Clear(); canals.Clear(); bridges.Clear(); groundPads.Clear();
             autoNature = true; autoTrees = true; eco.on = false; townPaving = false;
         }
 

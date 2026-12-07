@@ -96,6 +96,48 @@ namespace AquariumCiv.Tests
                 Assert.AreNotEqual(JobType.Farmer, n.job);
         }
 
+        /// <summary>Tester 2026-12-07: "Jump: a town box" raised its bakery last and jobs fill once a month, so the bakery stood without a baker
+        /// for minutes. The staged town (the game's own recipe) has its baker at once, and every open job is held.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests (the staging lives 27 years)
+        [Test]
+        public void Tester1207_AStagedTownsBakeryHasABaker()
+        {
+            var sim = MarketPlazaTests.StagedTown(7);
+            Assert.AreEqual(Era.Town, sim.State.era);
+            Assert.That(sim.Count(BuildingType.Bakery), Is.GreaterThan(0), "a bakery stands");
+            var workers = sim.State.notables.Where(n => Worker(n, sim)).ToList();
+            TestContext.WriteLine(string.Join(", ", workers.GroupBy(n => n.job).Select(g => $"{g.Key} x{g.Count()}")));
+            Assert.That(workers.Count(n => n.job == JobType.Baker), Is.GreaterThan(0), "the bakery has a baker");
+            foreach (var job in new[] { JobType.Farmer, JobType.Woodcutter, JobType.Stallholder })
+                Assert.That(workers.Any(n => n.job == job), Is.True, $"the staged town's {job} job is held (not everyone a sweeper)");
+        }
+
+        /// <summary>Tester 2026-12-07: the debug panel's "+Bakery" (SimCore.DebugBuild) fills the baker's job the same moment, even from someone who
+        /// changed jobs lately; the month's own pass still waits (one a month, the three-year wait).</summary>
+        [Test]
+        public void Tester1207_DebugBuildFillsTheJobAtOnce_TheMonthStillWaits()
+        {
+            var sim = NewSim(5);
+            sim.ForceNextEra(); sim.ForceNextEra();
+            Assert.AreEqual(Era.Town, sim.State.era);
+            sim.State.buildings.RemoveAll(b => b.type == BuildingType.Bakery);
+            sim.Step();
+            var workers = sim.State.notables.Where(x => Worker(x, sim)).ToList();
+            Assume.That(workers.Count, Is.GreaterThanOrEqualTo(3));
+            foreach (var n in workers) { sim.DebugSetJob(n, JobType.Sweeper); n.jobChangedMonth = sim.State.month; } // all changed just now
+            // the month's pass: a bakery raised by the economy (not the debug build) waits for the three-year rule
+            var twin = NewSim(5); twin.ForceNextEra(); twin.ForceNextEra(); twin.State.buildings.RemoveAll(b => b.type == BuildingType.Bakery); twin.Step();
+            var tw = twin.State.notables.Where(x => Worker(x, twin)).ToList();
+            foreach (var n in tw) { twin.DebugSetJob(n, JobType.Sweeper); n.jobChangedMonth = twin.State.month; }
+            twin.State.buildings.Add(new Building { id = twin.State.NextId(), type = BuildingType.Bakery, slot = -1, foundedMonth = twin.State.month });
+            twin.Step();
+            Assert.That(tw.Count(n => n.job == JobType.Baker), Is.EqualTo(0), "normal play: nobody who changed lately takes the bakery in the month's pass");
+            // the debug build: the baker now, one only
+            sim.DebugBuild(BuildingType.Bakery);
+            Assert.That(workers.Count(n => n.job == JobType.Baker), Is.EqualTo(1), "the debug build's baker is there at once");
+            Assert.That(sim.State.chronicle.Count(e => e.kind == "job_fill" && e.text.Contains("bakery opened")), Is.EqualTo(1));
+        }
+
         [Test]
         public void FillingDrawsNoDiceAndIsDeterministic()
         {

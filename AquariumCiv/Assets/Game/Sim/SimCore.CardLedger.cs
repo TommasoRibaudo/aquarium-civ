@@ -38,7 +38,33 @@ namespace AquariumCiv.Sim
             (e.kind == "dilemma" && DilemmaCardLive(e)) || (e.kind == "era-ready" && EraReadyLive(e));
 
         bool CardUnread(ChronicleEntry e, HashSet<int> read) =>
-            e.month > State.cards.since && !read.Contains(e.id) && ShownAsCard(e) && WishCardLive(e) && EraReadyLive(e) && !MomentHidesCard(e); // #369: a held ceremony is watched, not a card
+            e.month > State.cards.since && !read.Contains(e.id) && ShownAsCard(e) && WishCardLive(e) && EraReadyLive(e) && !MomentHidesCard(e) // #369: a held ceremony is watched, not a card
+            && CardFresh(e);
+
+        /// <summary>Tester 2026-12-07 (owner-approved): an unread story older than this many years no longer comes back on a return; it
+        /// stays in History. The return banner showed a founder's wedding ("Greta married Hal") in year 361 and again in year 793. [est]: a
+        /// long night away is ~8-12 years (1 real hour = 1 year), so the best of a night and a little before it still comes.</summary>
+        public const int CardFreshYears = 12;
+        /// <summary>Tester 2026-12-07: a story about someone who died longer ago than this no longer comes back on a return (their death's own
+        /// card is fresh for this long, so "X died" still comes, and a story told just before their death still does). [est]</summary>
+        public const int CardDeadYears = 2;
+
+        /// <summary>Recent enough for the return banner and the stack: from the last <see cref="CardFreshYears"/> years, and about nobody who
+        /// died more than <see cref="CardDeadYears"/> ago (or is gone from the records). The rest stays in History, where every story stays.</summary>
+        public bool CardFresh(ChronicleEntry e)
+        {
+            long now = State.month;
+            if (now - e.month > CardFreshYears * (long)SimConfig.MonthsPerYear) return false;
+            return !LongDead(e.notableId, now) && !LongDead(e.otherNotableId, now);
+        }
+
+        bool LongDead(int id, long now)
+        {
+            if (id < 0) return false;
+            var n = FindNotable(id);
+            if (n == null) return true; // gone from the records: long gone
+            return !n.alive && (n.diedMonth < 0 || now - n.diedMonth > CardDeadYears * (long)SimConfig.MonthsPerYear);
+        }
 
         /// <summary>The cards for a return from what's unread, whatever month it dates from.</summary>
         public ReturnStack UnreadCards(double realHoursAway, IEnumerable<int> viewedPeople = null) =>
