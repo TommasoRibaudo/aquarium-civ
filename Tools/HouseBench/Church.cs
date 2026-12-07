@@ -37,10 +37,21 @@ static class Church
                     if (mb.uvs[i].y == MeshBuilder.DayDark && Lum(mb.colors[i]) > 0.25f) dayLit++; // a window that isn't dark by day
                 }
                 int nan = 0; foreach (var n in mb.normals) if (float.IsNaN(n.x)) nan++;
+                // the visible bell (ChurchLookFitTests.EveryLookShowsItsBell): bronze-hued vertices near the look's bell spot
+                var lb = MeshBuilder.Linear(Color.LerpUnclamped(Palette.Flowers[1], Palette.Bark, 0.45f));
+                var sp = ChurchLooks.SpecOf(look); ChurchLooks.Fit(w, d, out float bk, out float bsx);
+                var bell = new Vector3(sp.bellX * bk * bsx, sp.bellZ * bk, sp.bellY * bk); int bellV = 0;
+                for (int i = 0; i < mb.verts.Count; i++)
+                {
+                    var c = mb.colors[i];
+                    if (c.r < 1e-4f || Mathf.Abs(c.g / c.r - lb.g / lb.r) > 0.06f || Mathf.Abs(c.b / c.r - lb.b / lb.r) > 0.06f) continue;
+                    if (Mathf.Abs(mb.verts[i].y - bell.y) < 0.05f && new Vector2(mb.verts[i].x - bell.x, mb.verts[i].z - bell.z).magnitude < 0.12f) bellV++;
+                }
                 string fail = worst > Margin ? $"  PAST {worst:0.000} at ({at.x:0.000},{at.y:0.000},{at.z:0.000})" : "";
                 if (overHi - overLo > LanternWidth) fail += $"  OVER-WIDE {overHi - overLo:0.000}";
                 if (dayLit > 0) fail += $"  DAY-LIT {dayLit}";
                 if (nan > 0) fail += $"  NaN {nan}";
+                if (bellV <= 8) fail += $"  NO-BELL {bellV}";
                 if (fail.Length > 0) bad++;
                 Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0,-9} lot {1:0.00}x{2:0.00}  tris {3,5}  x [{4:0.000},{5:0.000}] y [{6:0.000},{7:0.000}] z [{8:0.000},{9:0.000}]  lampTris {10}{11}",
                     look, w, d, mb.TriangleCount, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z, lampTris, fail));

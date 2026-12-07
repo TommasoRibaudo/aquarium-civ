@@ -1407,3 +1407,10 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+- **2026-12-06 (#923) `HouseBench church [outDir]`:** the church looks' offline sweep (fit on every new and old church lot, windows dark
+  by day, the visible bell, the anchors per look) and, with an outDir, `church.ply` / `church-night.ply` (the four looks in a row);
+  `render.py` views `churchA` / `churchC` frame a pair at church.py's solo camera. The bench compiles `Sim/Settle/ChurchLooks.cs` with a
+  `Lot` stub in `Stubs.cs`. Lessons: HouseKit's roof lift (`z0 += t + ...`) buries anything church.py set on the old ridge (the stave
+  turret, ridge rolls): lift it to the real ridge or leave it out; static colours in a new `Pieces` partial must be built from `Palette`
+  only (the partial files' static initialiser order is unspecified); `offline-csc.py` needs `AquariumCiv.Sim` (and Life) in the list,
+  or View reports every Sim type missing.
