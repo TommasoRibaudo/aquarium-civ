@@ -46,12 +46,23 @@ namespace AquariumCiv.View
         public const float PileTop = 0.055f, PileHalf = 0.05f;
         /// <summary>Owner 2026-12-07 (b86-woodpile: "the kid is clipping through the wall"): a kid up on the pile stands with the middle this far
         /// out from the house wall the pile leans on (past the wattle hut's eave overhang, 0.051, and a kid's head), never more than
-        /// <see cref="PileEdge"/> off the pile's middle (still on the logs), turned away from the wall so the arms held out go along it.</summary>
-        public const float PileClear = 0.095f, PileEdge = 0.04f;
+        /// <see cref="PileEdge"/> off the pile's middle (still on the logs), turned away from the wall so the arms held out go along it.
+        /// Owner 2026-12-07 round 2 ("the kid is still clipping through the roof": at 0.095 the raised arms and the head crossed the eave in the
+        /// AnimLab view): the kid goes as far out as the logs let it (<see cref="PileClear"/> is past any pile's reach, so <see cref="PileEdge"/>
+        /// decides), keeps its hands at or below the shoulders up there and jumps off away from the wall.</summary>
+        public const float PileClear = 0.14f, PileEdge = 0.04f;
         /// <summary>The hurdle's top at its middle (0.06–0.077 along the run).</summary>
         public const float HurdleTop = 0.07f;
         /// <summary>The mead hall's footing lip at the open door (kids sit on it) and its porch: the posts' half spacing and distance out, the roof's edge and its height there.</summary>
         public const float StepTop = 0.034f, PorchPostX = 0.085f, PorchPostOut = 0.07f, PorchEdgeOut = 0.11f, PorchEdgeH = 0.19f;
+        /// <summary>The mead hall's porch roof (SetCHouse.MeadHall at its largest, k 0.85): its half width, its top at the wall and its thickness.
+        /// Owner 2026-12-07 round 2 (b86-porch: "the guy in the middle's head is clipped"): a grown-up's head (0.17 up, 0.043 round, a hat on it)
+        /// doesn't fit under it; only a kid stands under the porch roof (<see cref="PorchUnder"/>).</summary>
+        public const float PorchHalf = 0.119f, PorchWallH = 0.255f, PorchRoofT = 0.017f;
+        /// <summary>A grown-up's straw hat (PegDoll: village fieldwork): its brim's radius, and its crown's top above the doll's head middle.</summary>
+        public const float HatBrim = 0.075f, HatTop = 0.06f;
+        /// <summary>The porch roof's underside <paramref name="o"/> u out from the front wall (it slopes down to <see cref="PorchEdgeH"/> at the edge).</summary>
+        public static float PorchUnder(float o) => Mathf.Lerp(PorchWallH, PorchEdgeH, Mathf.Clamp01(o / PorchEdgeOut)) - PorchRoofT;
         /// <summary>The inn's gallery: its floor's height, depth and the rail's height above the floor; the rail spots' spacing.</summary>
         public const float GalleryFloor = 0.23f, GalleryDeep = 0.085f, RailUp = 0.06f, RailGap = 0.15f;
         /// <summary>Where a gallery leaner stands (out from the wall), and the street spot below a rail spot.</summary>
@@ -668,21 +679,29 @@ namespace AquariumCiv.View
             float h = u < 0.5f ? 0.03f * Smooth(u * 2f) + 0.015f * Mathf.Sin(u * 2f * Mathf.PI) : Mathf.Lerp(0.03f, HousePieceGeo.PileTop, Smooth((u - 0.5f) * 2f)) + 0.015f * Mathf.Sin((u - 0.5f) * 2f * Mathf.PI);
             p.lift += h; p.lean += 24f * Bump(u, 0f, 1f); p.armL = new Vector3(55f, 0f, -10f); p.armR = new Vector3(55f, 0f, 10f);
         }
-        /// <summary>e.4 (new: the balance pose): on the pile's top, arms out (z ∓90), swaying (roll ±6 deg at 1.5 Hz).</summary>
+        /// <summary>e.4 (new: the balance pose): on the pile's top, arms out and a little down (z ∓60: owner 2026-12-07 round 2, the hands stay
+        /// under the shoulders, clear of the eave), swaying (roll ±6 deg at 1.5 Hz).</summary>
         public static void PileBalancePose(ref DollPose p, float t, float len)
         {
             p.lift += HousePieceGeo.PileTop; float w = Mathf.Sin(t * 1.5f * Mathf.PI * 2f);
-            p.roll += 6f * w; p.armL = new Vector3(0f, 0f, -90f + 10f * w); p.armR = new Vector3(0f, 0f, 90f + 10f * w);
+            p.roll += 6f * w; p.armL = new Vector3(0f, 0f, -60f + 8f * w); p.armR = new Vector3(0f, 0f, 60f + 8f * w);
         }
-        /// <summary>e.4: crowing on top (Cheer, 0.5 s: both arms up, a bounce), chest out a little forward (owner 2026-12-07: turned from the
-        /// wall, a lean back would put the head into the eave).</summary>
-        public static void PileCrowPose(ref DollPose p, float t, float len) { p.lift += HousePieceGeo.PileTop; p.armL = new Vector3(0f, 0f, -165f); p.armR = new Vector3(0f, 0f, 165f); p.offset.y += 0.015f * Mathf.Abs(Mathf.Sin(t * 10f)); p.lean += 4f; }
-        /// <summary>e.4: the jump off (0.45 s): from the top to the ground in an arc (0.06 u over), arms out, the squash on landing.</summary>
+        /// <summary>e.4: crowing on top (0.6 s): fists pumped out in front at chest height, turn about, a small bounce, chest out a little forward
+        /// (owner 2026-12-07: turned from the wall, a lean back would put the head into the eave; round 2: no arms over the head, they crossed
+        /// the thatch in the view).</summary>
+        public static void PileCrowPose(ref DollPose p, float t, float len)
+        {
+            p.lift += HousePieceGeo.PileTop; float w = Mathf.Sin(t * 12f);
+            p.armL = new Vector3(72f + 16f * w, 0f, -12f); p.armR = new Vector3(72f - 16f * w, 0f, 12f);
+            p.offset.y += 0.008f * Mathf.Abs(w); p.lean += 4f;
+        }
+        /// <summary>e.4: the jump off (0.45 s): from the top to the ground in an arc (0.035 u over), arms forward and a little out (owner
+        /// 2026-12-07 round 2: not out sideways toward the wall, nor up), the squash on landing.</summary>
         public static void PileJumpPose(ref DollPose p, float t, float len)
         {
             float k = Mathf.Clamp01(t / Mathf.Max(0.05f, len));
-            p.lift += Mathf.Lerp(HousePieceGeo.PileTop, 0f, k) + 0.06f * Mathf.Sin(k * Mathf.PI);
-            p.armL = new Vector3(60f, 0f, -70f); p.armR = new Vector3(60f, 0f, 70f); p.squash -= 0.18f * Bump(t, len * 0.8f, len * 0.2f);
+            p.lift += Mathf.Lerp(HousePieceGeo.PileTop, 0f, k) + 0.035f * Mathf.Sin(k * Mathf.PI);
+            p.armL = new Vector3(70f, 0f, -30f); p.armR = new Vector3(70f, 0f, 30f); p.squash -= 0.18f * Bump(t, len * 0.8f, len * 0.2f);
         }
         /// <summary>e.4: the landing's squash and the look back.</summary>
         public static void LandPose(ref DollPose p, float t, float len) { p.squash -= 0.15f * Bump(t, 0f, Mathf.Min(0.3f, len)); }
@@ -1139,28 +1158,42 @@ namespace AquariumCiv.View
             return u;
         }
 
-        /// <summary>b.3: rain starts: up to three outside hurry in under the porch (<c>Run</c>); two stand against the wall either side of the porch
-        /// posts, under the eaves, shoulders up, looking out (B54.d); a third squeezes in last under the porch roof between them and the others budge
+        /// <summary>b.3: rain starts: up to three outside hurry in under the porch (<c>Run</c>); two stand either side of the porch, by its posts,
+        /// shoulders up, looking out (B54.d); a third squeezes in last under the porch roof between them and the others budge
         /// (B74's hop aside); after <paramref name="rainFor"/> s one holds a hand out past the eave (0.8 s) and they go. Owner 2026-12-07 ("a little
         /// bunched up"): one group, but every body clear of the next and of the posts (a grown-up's peg is 0.11 u across, the posts 0.17 apart: only
-        /// one fits between them). <see cref="CampScene.a"/>: the third in; <see cref="CampScene.b"/>: the hand out.</summary>
-        public static HouseUse PorchShelter(IReadOnlyList<int> keys, IReadOnlyList<Vector2> at, HouseFront front, float rainFor, float t0)
+        /// one fits between them). Owner 2026-12-07 round 2 ("the guy in the middle's head is clipped": a grown-up's head is higher than the porch
+        /// roof's underside, <see cref="HousePieceGeo.PorchUnder"/>): the two at the sides stand with their heads and hats clear of the porch roof's
+        /// ends (<see cref="HousePieceGeo.PorchHalf"/>), in front of the benches, and only a kid (<paramref name="kids"/>; one of the three is put third if there is one) squeezes in
+        /// under the roof between the posts; three grown-ups: the third stands just out past the roof's edge, the drips on their back.
+        /// <see cref="CampScene.a"/>: the third in; <see cref="CampScene.b"/>: the hand out.</summary>
+        public static HouseUse PorchShelter(IReadOnlyList<int> keys, IReadOnlyList<Vector2> at, HouseFront front, float rainFor, float t0, IReadOnlyList<bool> kids = null)
         {
             var u = new HouseUse(new CampScene(CampUse.PorchShelter, t0, front.Door(0.05f)) { holdFocus = true, p0 = front.Door(0f), p1 = front.outward });
             var s = u.scene;
             int n = Mathf.Min(3, Mathf.Min(keys.Count, at.Count));
-            const float Out = 0.035f, Side = 0.135f, Budge = 0.02f;
-            var spots = new[] { front.At(front.doorX - Side, Out), front.At(front.doorX + Side, Out), front.At(front.doorX, Out + 0.015f) };
+            bool Kid(int i) => kids != null && i < kids.Count && kids[i];
+            var order = new[] { 0, 1, 2 };
+            if (n == 3 && !Kid(2)) for (int i = 0; i < 2; i++) if (Kid(i)) { order[i] = 2; order[2] = i; break; } // a kid takes the middle
+            bool kidMid = n == 3 && Kid(order[2]);
+            // the sides: a grown-up's head and a straw hat's brim (0.075 round) clear of the porch roof's ends, the body in front of the benches
+            // (their inner ends 0.2 from the door: no grown-up fits between them and the porch) and the head out from under the hall's eave;
+            // the middle: a kid under the roof, else a grown-up just out past its edge (the hat's brim clear of it)
+            const float Out = 0.1f, Budge = 0.02f;
+            const float Side = HousePieceGeo.PorchHalf + HousePieceGeo.HatBrim + 0.016f; // + a walk's sway
+            var mid = kidMid ? front.At(front.doorX, 0.05f) : front.At(front.doorX, HousePieceGeo.PorchEdgeOut + HousePieceGeo.HatBrim + 0.005f);
+            var spots = new[] { front.At(front.doorX - Side, Out), front.At(front.doorX + Side, Out), mid };
             var budged = new[] { front.At(front.doorX - Side - Budge, Out), front.At(front.doorX + Side + Budge, Out) };
             // in and out past the porch posts (±0.085, 0.07 out): the two at the sides outside them, the third between them
-            Vector2 Gate(int i) => front.At(front.doorX + (i == 0 ? -0.16f : i == 1 ? 0.16f : 0f), 0.17f);
+            Vector2 Gate(int i) => front.At(front.doorX + (i == 0 ? -0.24f : i == 1 ? 0.24f : 0f), i < 2 ? 0.2f : 0.17f);
             var w = new Who[n];
             float third = 0f;
             for (int i = 0; i < n; i++)
             {
-                w[i] = new Who(u, keys[i], at[i]);
-                if (i == 2) { w[i].t = 1.6f; s.Part(w[i].m, 0f, w[i].t, at[i], at[i] + front.outward, DollStyle.Stand); }
-                w[i].Go(Gate(i), null, KidRun * 0.8f, null, PropKind.None, PropSlot.Hand, true);
+                int o = order[i];
+                w[i] = new Who(u, keys[o], at[o], Kid(o));
+                if (i == 2) { w[i].t = 1.6f; s.Part(w[i].m, 0f, w[i].t, at[o], at[o] + front.outward, DollStyle.Stand); }
+                if (i < 2 || kidMid) w[i].Go(Gate(i), null, KidRun * 0.8f, null, PropKind.None, PropSlot.Hand, true);
                 w[i].Go(spots[i], spots[i] + front.outward, KidRun * 0.6f, null, PropKind.None, PropSlot.Hand, true);
                 if (i == 2) third = w[i].t;
             }
@@ -1182,7 +1215,7 @@ namespace AquariumCiv.View
             {
                 w[i].Until(hand.to + 0.25f * i, null);
                 var away = front.At(front.doorX + (i == 0 ? -0.6f : i == 1 ? 0.6f : 0.1f), 0.6f);
-                w[i].Go(Gate(i));
+                if (i < 2 || kidMid) w[i].Go(Gate(i));
                 w[i].Go(away);
             }
             Done(s);
@@ -1623,7 +1656,7 @@ namespace AquariumCiv.View
             s.a = w.t;
             w.Do(1.5f, PileBalancePose, DollStyle.Stand, stand + away); // turned from the wall: the arms out go along it
             w.Do(0.6f, PileCrowPose);
-            var land = stand + facing * 0.13f;
+            var land = stand + facing * 0.12f + (wall ? away * 0.05f : Vector2.zero); // off and away from the wall (round 2)
             HouseThing log = logRolls ? u.Thing(HouseThingKind.Log).Ground(0f, top + facing * 0.02f, HousePieceGeo.PileTop - 0.01f) : null;
             var jump = w.Move(land, 0.45f, PileJumpPose, land + facing);
             s.b = w.t;

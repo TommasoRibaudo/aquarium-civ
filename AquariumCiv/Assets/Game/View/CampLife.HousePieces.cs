@@ -474,8 +474,16 @@ namespace AquariumCiv.View
             if (!site.s.porch) return "not the mead hall (set C village tavern)";
             var who = VPick(acts, site.front.Door(), a => true, 3, force);
             if (who.Count == 0) return "nobody outside within reach";
+            // owner 2026-12-07 round 2: only a kid fits under the porch roof (the middle spot); the cheat brings one in if the three are grown-ups
+            var kidKeys = new HashSet<int>();
+            foreach (var a in acts) if (IsKid(a)) kidKeys.Add(a.who.Key);
+            if (force && who.Count == 3 && !who.Exists(kidKeys.Contains))
+            {
+                var k = VKids(acts, site.front.Door(), 1, true, who.GetRange(0, 2));
+                if (k.Count > 0) who[2] = k[0];
+            }
             if (LabYaw.HasValue) LabCamYaw = YawFor(site.front.outward);
-            return StartH(HousePieceScenes.PorchShelter(who, AtAll(who), site.front, force ? 5f : 9f, time), site, PartPorch, CampUse.PorchShelter);
+            return StartH(HousePieceScenes.PorchShelter(who, AtAll(who), site.front, force ? 5f : 9f, time, who.ConvertAll(kidKeys.Contains)), site, PartPorch, CampUse.PorchShelter);
         }
 
         string TryPorchKids(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
