@@ -1533,3 +1533,12 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   puts it back. Requests no longer need their own `EveningTalkView.AutoStart = false` (the 714 / 717 ones had it).
 - A per-frame probe from a setup step: build the line with `+ System.Environment.NewLine`, not `\n` inside the C# string (the eval
   turned it into a real newline: "Newline in constant").
+
+### 2026-12-07: AnimLab live: keep bystanders out of a shop clip (b90 fix 2)
+- `CampLife.OnlyCheats` stops CampLife's own beats, not the town's work: a lumber yard's choppers and passers-by still stood between the
+  camera and the shop. The b90 requests' last setup step arms an `EditorApplication.update` lambda that hides the renderers of every doll
+  that has not been in a camp scene since the cheat (`PeopleView.Activities`, `Camp.Busy`, `TryGetDollTransform`); it removes itself when
+  play mode ends or after 300 s, and a newer request replaces it (`AppDomain` data "b90hide"). A hidden chopper's flying chips still show.
+- A setup step can turn the camera after the cheat: `AnimLabLive.YawOverride = CampLife.LabCamYaw + 25f + turn` (LabFace already turned
+  it 25 deg). Close to a shop the camera sits inside the neighbours' chunk meshes (blank or wall frames) unless `nearCut` is about 0.5;
+  at 0.3 it slices the customers at the counter.
