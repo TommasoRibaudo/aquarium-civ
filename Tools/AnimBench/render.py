@@ -646,6 +646,8 @@ class Scene:
             prims.append((dep, draw))
         elif kind in B86_KINDS:  # B86: the house pieces and the things people move about on them
             self.b86_prims(o, f, cam, prims, kind, p, rad)
+        elif kind in TRADE_KINDS:  # B87 / B90: the market's parts and the shop counter
+            self.trade_prims(o, f, cam, prims, kind, p, rad)
         else:
             col = {"ball": PAL["Accents"][0], "berry": (181, 40, 60), "fish": PAL["Water"], "basket": PAL["Thatch"],
                    "stash": PAL["Hide"], "tent": PAL["Canvas"], "songbird": (190, 100, 60), "mat": (185, 140, 98), "patch": (120, 30, 90), "snare": (150, 120, 80), "sack": (200, 180, 130), "spray": PAL["Water"], "snowball": (245, 248, 252)}.get(kind, (140, 140, 140))
@@ -1016,7 +1018,7 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
         return
     if kind == "puff":
         fxk = int(st.get("fx", 0))
-        col = (120, 170, 220) if fxk == 4 else (205, 190, 160) if fxk == 3 else PAL["Bark"] if fxk == 9 else BROWN_BUSH if fxk in (6, 11) else (200, 200, 200)
+        col = (120, 170, 220) if fxk == 4 else (205, 190, 160) if fxk == 3 else PAL["Bark"] if fxk == 9 else BROWN_BUSH if fxk in (6, 11) else (196, 150, 70) if fxk == 7 else (200, 200, 200)  # B87: 7 the bell's bronze note
         t0 = None
         def draw(dr):
             x, y = cam.px(p)
@@ -1030,6 +1032,196 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
 
 
 Scene.b86_prims = _b86_prims
+
+
+# ----------------------------------------------------------------------------------------------- B87 / B90: the market's parts, the shop counter
+TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple"}
+TIMBER, SLATE, LOG, SHINGLE = PAL.get("Timber", (120, 86, 60)), PAL.get("Slate", (96, 104, 116)), (140, 104, 72), (150, 112, 80)
+DARK = (40, 32, 28)
+
+
+def _trade_prims(self, o, f, cam, prims, kind, p, rad):
+    ch = o["ch"]
+    s = cam.scale
+    st = dict(o.get("state") or {})
+    def sv(name, default=0.0):
+        v = ch.get(name)
+        if isinstance(v, list) and f < len(v) and isinstance(v[f], (int, float)):
+            return v[f]
+        return st.get(name, default)
+    yaw = ch["yaw"][f] if "yaw" in ch else o.get("yaw", 0.0)
+    fwd, right = _b86_axes(yaw)
+    base = (p[0], p[2])
+    jolt = _jolt(ch, f)
+    W = lambda d: max(1, int(d * s))
+    pt = lambda x, h, oo=0.0: _b86_pt(base, fwd, right, x, h, oo)
+    act = ch["act"][f] if "act" in ch else ""
+    if kind == "spot":  # a hit's target on a piece (a counter's top): not drawn
+        return
+
+    def quad(pts, fill, dep_bias=0.0, outline=None):
+        c = tuple(sum(q[i] for q in pts) / len(pts) for i in range(3))
+        def fn(dr, pts=pts):
+            dr.polygon([cam.px(q) for q in pts], fill=fill, outline=outline or darker(fill, 0.6))
+        prims.append((cam.depth(c) + dep_bias, fn))
+
+    def line(a, b, col, wd, dep_bias=0.0):
+        c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+        def fn(dr, a=a, b=b):
+            dr.line([cam.px(a), cam.px(b)], fill=col, width=W(wd))
+        prims.append((cam.depth(c) + dep_bias, fn))
+
+    def end_x(x0, x1):
+        # the end face the camera sees (the one whose outward step comes nearer)
+        return x1 if cam.depth(pt(x1 + 0.01, 0, 0)) < cam.depth(pt(x1, 0, 0)) else x0
+
+    def box(x0, x1, o0, o1, h0, h1, col, bias=0.0):
+        # the faces seen from the camera: the top, the front (street side, +o) and the near end
+        xe = end_x(x0, x1)
+        quad([pt(x0, h1, o0), pt(x1, h1, o0), pt(x1, h1, o1), pt(x0, h1, o1)], col, bias)
+        quad([pt(x0, h0, o1), pt(x1, h0, o1), pt(x1, h1, o1), pt(x0, h1, o1)], darker(col, 0.88), bias)
+        quad([pt(xe, h0, o0), pt(xe, h0, o1), pt(xe, h1, o1), pt(xe, h1, o0)], darker(col, 0.78), bias)
+
+    if kind in ("stall", "canvasstall"):  # B87.0: AS2 / CS1 shutter booth, AS1 canvas booth (PiecesMarket.Booth / AS1Canvas), its middle at p
+        top = 0.1 + 0.004 * jolt
+        box(-0.13, 0.13, -0.06, 0.06, top - 0.015, top, PAL["WoodLight"])
+        for x in (-0.118, 0.118):
+            for oo in (-0.048, 0.048):
+                line(pt(x, 0, oo), pt(x, top - 0.015, oo), PAL["WoodLight"], 0.012)
+        post = PAL["Plaster"] if sv("red") > 0.5 else TIMBER
+        for x in (-0.135, 0.135):
+            line(pt(x, 0, 0.06), pt(x, 0.27, 0.06), post, 0.016)
+            line(pt(x, 0, -0.1), pt(x, 0.3, -0.1), post, 0.016, 0.02)
+        if kind == "stall":
+            roof = SHINGLE
+            quad([pt(-0.145, 0.285, 0.08), pt(0.145, 0.285, 0.08), pt(0.145, 0.315, -0.1), pt(-0.145, 0.315, -0.1)], roof, -0.03)
+        else:
+            cj = 0.006 * jolt
+            quad([pt(-0.145, 0.24 + cj, 0.1), pt(0.145, 0.24 + cj, 0.1), pt(0.145, 0.3, -0.105), pt(-0.145, 0.3, -0.105)], PAL["Canvas"], -0.03)
+            quad([pt(-0.145, 0.24 + cj, 0.1), pt(0.145, 0.24 + cj, 0.1), pt(0.145, 0.215 + cj, 0.1), pt(-0.145, 0.215 + cj, 0.1)], PAL["Tunics"][1], -0.031)
+        return
+    if kind == "hall":  # B87.0: AT1 (PiecesMarket.AT1House): an open ground floor on posts, the plastered upper room, the gable roof, the bell louvre
+        w, d = 0.44, 0.28
+        zf, zu, ridge = 0.19, 0.36, 0.56
+        for oo in (-d / 2 + 0.015, d / 2 - 0.015):
+            for i in range(5):
+                x = -w / 2 + 0.015 + i * (w - 0.03) / 4
+                line(pt(x, 0, oo), pt(x, zf, oo), TIMBER, 0.026)
+        box(-w / 2, w / 2, -d / 2, d / 2 + 0.03, zf, zu, PAL["Plaster"], -0.01)
+        for x in (-0.13, 0.13):
+            quad([pt(x - 0.04, zf + 0.06, d / 2 + 0.031), pt(x + 0.04, zf + 0.06, d / 2 + 0.031), pt(x + 0.04, zf + 0.125, d / 2 + 0.031), pt(x - 0.04, zf + 0.125, d / 2 + 0.031)], (70, 66, 70), -0.012)
+        quad([pt(-w / 2 - 0.03, zu, d / 2 + 0.06), pt(w / 2 + 0.03, zu, d / 2 + 0.06), pt(w / 2 + 0.03, ridge, 0), pt(-w / 2 - 0.03, ridge, 0)], PAL["Terracotta"] if "Terracotta" in PAL else (176, 96, 70), -0.02)
+        quad([pt(-0.033, ridge, -0.033), pt(0.033, ridge, -0.033), pt(0.033, ridge + 0.08, 0.033), pt(-0.033, ridge + 0.08, 0.033)], TIMBER, -0.06)
+        quad([pt(-0.033, ridge + 0.03, 0.034), pt(0.033, ridge + 0.03, 0.034), pt(0.033, ridge + 0.07, 0.034), pt(-0.033, ridge + 0.07, 0.034)], TIMBER, -0.07)
+        quad([pt(-0.018, ridge + 0.035, 0.035), pt(0.018, ridge + 0.035, 0.035), pt(0.018, ridge + 0.065, 0.035), pt(-0.018, ridge + 0.065, 0.035)], DARK, -0.071)
+        return
+    if kind == "store":  # B87.0: CV1 (PiecesMarket.CV1Store): a low log store, the counter hatch (the lower shutter folded down, the upper propped), turf roof
+        w, d, z0, wh = 0.36, 0.22, 0.02, 0.16
+        box(-w / 2, w / 2, -d / 2, d / 2, 0, z0 + wh, LOG, 0.02)
+        quad([pt(-0.1, 0.0875, d / 2 + 0.002), pt(0.1, 0.0875, d / 2 + 0.002), pt(0.1, 0.1625, d / 2 + 0.002), pt(-0.1, 0.1625, d / 2 + 0.002)], DARK, 0.0)
+        box(-0.105, 0.105, d / 2, d / 2 + 0.06, 0.093, 0.1, PAL["WoodLight"], -0.005)
+        a = math.radians(118)
+        e = (d / 2 + 0.008 + 0.07 * math.sin(a), 0.165 - 0.07 * math.cos(a))
+        quad([pt(-0.105, 0.165, d / 2 + 0.008), pt(0.105, 0.165, d / 2 + 0.008), pt(0.105, e[1], e[0]), pt(-0.105, e[1], e[0])], TIMBER, -0.01)
+        quad([pt(-w / 2 - 0.02, z0 + wh, d / 2 + 0.05), pt(w / 2 + 0.02, z0 + wh, d / 2 + 0.05), pt(w / 2 + 0.02, z0 + wh + 0.17, 0), pt(-w / 2 - 0.02, z0 + wh + 0.17, 0)], PAL["GrassB"], 0.0)
+        return
+    if kind == "rack":  # B87.b: CV1's fish rack: two posts, the bar along the yaw's facing (front to back)
+        hb = sv("bar", 0.175); half = sv("half", 0.08)
+        for oo in (-half + 0.01, half - 0.01):
+            line(pt(0, 0, oo), pt(0, hb + 0.005, oo), PAL["Bark"], 0.012)
+        line(pt(0, hb, -half), pt(0, hb, half), PAL["Bark"], 0.01, -0.001)
+        return
+    if kind == "shop":  # B90.0: a shop's front wall with the opening (sill = the counter's top, lintel) and the door; the walls round the opening
+        # are drawn a little nearer than they stand, so the keeper in the opening shows only below the lintel (the truth of a doll taller than it)
+        w = sv("w", 0.38); wallH = sv("wallH", 0.3); ox, olen, sill, lintel = sv("ox"), sv("olen", 0.15), sv("sill", 0.05), sv("lintel", 0.13)
+        dx, dw, dh = sv("doorX", 0.1), sv("doorW", 0.07), sv("doorH", 0.15)
+        wall = PAL["Plaster"] if sv("plaster", 1) > 0.5 else PAL["RockLight"]
+        quad([pt(-w / 2 - 0.02, wallH, 0.04), pt(w / 2 + 0.02, wallH, 0.04), pt(w / 2, wallH + 0.16, -0.18), pt(-w / 2, wallH + 0.16, -0.18)], SLATE, 0.03)
+        xe = end_x(-w / 2, w / 2)
+        quad([pt(xe, 0, 0), pt(xe, 0, -0.3), pt(xe, wallH, -0.3), pt(xe, wallH, 0)], darker(wall, 0.8), 0.04)
+        quad([pt(ox - olen / 2, sill, -0.06), pt(ox + olen / 2, sill, -0.06), pt(ox + olen / 2, lintel, -0.06), pt(ox - olen / 2, lintel, -0.06)], DARK, 0.06)
+        cuts = sorted([(ox - olen / 2, ox + olen / 2, sill, lintel), (dx - dw / 2, dx + dw / 2, 0.0, dh)])
+        xs = [-w / 2] + [c for a in cuts for c in (a[0], a[1])] + [w / 2]
+        for i in range(len(xs) - 1):
+            x0, x1 = xs[i], xs[i + 1]
+            if x1 - x0 < 1e-4:
+                continue
+            hole = next((c for c in cuts if abs(c[0] - x0) < 1e-6 and abs(c[1] - x1) < 1e-6), None)
+            bands = [(0.0, wallH)] if hole is None else [(0.0, hole[2]), (hole[3], wallH)]
+            for h0, h1 in bands:
+                if h1 - h0 > 1e-4:
+                    quad([pt(x0, h0, 0), pt(x1, h0, 0), pt(x1, h1, 0), pt(x0, h1, 0)], wall, -0.012)
+            if hole is not None and hole[2] < 0.01:
+                quad([pt(x0, 0, 0.001), pt(x1, 0, 0.001), pt(x1, hole[3], 0.001), pt(x0, hole[3], 0.001)], PAL["Door"], 0.05)
+        for x in (ox - olen * 0.4, ox + olen * 0.4):  # the iron brackets under the counter
+            line(pt(x, sill - 0.028, 0.0), pt(x, sill - 0.004, sv("depth", 0.04) * 0.95), PAL["Iron"], 0.006, -0.013)
+        return
+    if kind == "board":  # a hinged board at p (its hinge's middle): turned by its tilt (deg from hanging down) toward the yaw's facing
+        L, hw = sv("len", 0.085), sv("half", 0.13)
+        a = math.radians(sv("tilt", 0.0))
+        e = (math.sin(a) * L, -math.cos(a) * L)
+        corners = [pt(-hw, p[1], 0), pt(hw, p[1], 0), pt(hw, p[1] + e[1], e[0]), pt(-hw, p[1] + e[1], e[0])]
+        col = PAL["WoodLight"] if sv("light", 0) > 0.5 else mix(PAL["WoodLight"], TIMBER, 0.5)
+        quad(corners, col, -0.002)
+        line(corners[2], corners[3], darker(col, 0.6), 0.006, -0.003)
+        return
+    if kind == "stick":  # a shutter's prop: set (foot at p, leaning out by its tilt) or held (in the hand, upright)
+        L = sv("len", 0.18)
+        a = math.radians(sv("tilt", 0.0))
+        d = (fwd[0] * math.sin(a), math.cos(a), fwd[1] * math.sin(a))
+        if act == "set":
+            a0, b0 = p, (p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L)
+        else:
+            a0, b0 = (p[0] - d[0] * L * 0.35, p[1] - d[1] * L * 0.35, p[2] - d[2] * L * 0.35), (p[0] + d[0] * L * 0.65, p[1] + d[1] * L * 0.65, p[2] + d[2] * L * 0.65)
+        line(a0, b0, TIMBER, 0.006, -0.004)
+        return
+    if kind == "rope":  # the bell rope: from where it hangs (state tx, ty, tz) down to its end at p (the hands while pulled)
+        top = (sv("tx", p[0]), sv("ty", 0.36), sv("tz", p[2]))
+        line(top, p, (140, 110, 70), 0.008, -0.005)
+        return
+    if kind == "bell":  # the bell in its louvre, swinging by its tilt
+        a = math.radians(sv("tilt", 0.0))
+        c = (p[0] + right[0] * math.sin(a) * 0.016, p[1] - math.cos(a) * 0.016, p[2] + right[1] * math.sin(a) * 0.016)
+        def draw(dr):
+            x, y = cam.px(c); r_ = 0.014 * s
+            dr.ellipse([x - r_, y - r_ * 1.1, x + r_, y + r_ * 0.8], fill=(214, 168, 70), outline=(120, 90, 40))
+        prims.append((cam.depth(p) - 0.075, draw))
+        return
+    if kind == "fishh":  # a fish hanging by its tail from p (the bar, or a hand), swung by its tilt along the yaw's facing
+        a = math.radians(sv("tilt", 0.0))
+        L = 0.05
+        top = p if act != "held" else (p[0], p[1] + 0.012, p[2])
+        bot = (top[0] + fwd[0] * math.sin(a) * L, top[1] - math.cos(a) * L, top[2] + fwd[1] * math.sin(a) * L)
+        line(top, bot, (70, 84, 96), 0.02, -0.02)
+        line(top, bot, (176, 190, 200), 0.014, -0.021)
+        line(top, (top[0] * 0.8 + bot[0] * 0.2, top[1] * 0.8 + bot[1] * 0.2, top[2] * 0.8 + bot[2] * 0.2), (90, 100, 110), 0.01, -0.022)
+        return
+    if kind in ("coin", "goods", "loaf", "apple"):
+        col = {"coin": (240, 196, 60), "goods": PAL["Tunics"][int(sv("hue", 1)) % len(PAL["Tunics"])], "loaf": (196, 140, 72), "apple": (200, 50, 40)}[kind]
+        rr = {"coin": 0.007, "goods": 0.011, "loaf": 0.012, "apple": 0.009}[kind]
+        c = (p[0], p[1] + (0.0 if kind == "coin" else rr * 0.8), p[2])
+        def draw(dr):
+            x, y = cam.px(c); r_ = max(2, rr * s)
+            if kind == "goods":
+                dr.rectangle([x - r_, y - r_, x + r_, y + r_ * 0.6], fill=col, outline=darker(col, 0.6))
+            elif kind == "coin":
+                dr.ellipse([x - r_, y - r_ * 0.5, x + r_, y + r_ * 0.5], fill=col, outline=(150, 110, 30))
+            else:
+                dr.ellipse([x - r_ * (1.3 if kind == "loaf" else 1), y - r_ * 0.8, x + r_ * (1.3 if kind == "loaf" else 1), y + r_ * 0.8], fill=col, outline=darker(col, 0.6))
+        prims.append((cam.depth(c) - 0.008, draw))
+        return
+    if kind == "bar":  # the shop's bar: across the closed shutter (tilt 0) or leant on the wall beside it (tilt 75)
+        L = sv("len", 0.075)
+        a = math.radians(sv("tilt", 0.0))
+        if a > 0.5:
+            a0, b0 = p, (p[0] + right[0] * math.cos(a) * L * 2, p[1] + math.sin(a) * L * 2, p[2] + right[1] * math.cos(a) * L * 2)
+        else:
+            a0, b0 = (p[0] - right[0] * L, p[1], p[2] - right[1] * L), (p[0] + right[0] * L, p[1], p[2] + right[1] * L)
+        line(a0, b0, TIMBER, 0.008, -0.006)
+        return
+
+
+Scene.trade_prims = _trade_prims
 
 
 # ----------------------------------------------------------------------------------------------- sheet

@@ -1,0 +1,597 @@
+{
+  "name": "b87-shutter-up",
+  "notes": "B87.a setting out (8 h, before B84.a\u0027s crate): the AS2 stallholder pushes the hanging shutter up from its edge (it turns with the hands, swings on up and settles), steps back from under it, sets the two props (each pops in under a corner), dusts the hands and goes round behind the counter. 2.5 s later the AS1 neighbour tugs its canvas straight (the stalls never open in step).",
+  "duration": 12.366,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.16,
+      -0.05
+    ],
+    "span": 1,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 12.066,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "stall",
+      "kind": "stall",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.15,
+      "yaw": 180,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "canvas",
+      "kind": "canvasstall",
+      "pos": [
+        0.36,
+        0,
+        0
+      ],
+      "radius": 0.15,
+      "yaw": 180,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "board1",
+      "kind": "board",
+      "radius": 0.135,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            0,
+            0.272,
+            -0.075
+          ]
+        },
+        {
+          "t": 3.398,
+          "at": [
+            0,
+            0.272,
+            -0.075
+          ],
+          "move": 0.3,
+          "tilt": 10
+        },
+        {
+          "t": 3.698,
+          "at": [
+            0,
+            0.272,
+            -0.075
+          ],
+          "move": 0.6,
+          "tilt": 80
+        },
+        {
+          "t": 4.298,
+          "at": [
+            0,
+            0.272,
+            -0.075
+          ],
+          "move": 0.2,
+          "tilt": 76
+        }
+      ],
+      "yaw": 180,
+      "state": {
+        "len": 0.085,
+        "half": 0.135
+      }
+    },
+    {
+      "id": "stick1",
+      "kind": "stick",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": "gone"
+        },
+        {
+          "t": 7.33,
+          "at": [
+            -0.125,
+            0.1,
+            -0.06
+          ],
+          "tilt": 32.768
+        }
+      ],
+      "yaw": 180,
+      "state": {
+        "len": 0.18
+      }
+    },
+    {
+      "id": "stick2",
+      "kind": "stick",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": "gone"
+        },
+        {
+          "t": 5.526,
+          "at": [
+            0.125,
+            0.1,
+            -0.06
+          ],
+          "tilt": 32.768
+        }
+      ],
+      "yaw": 180,
+      "state": {
+        "len": 0.18
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "holder",
+      "seed": 8701,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.748,
+          "from": [
+            -0.5,
+            -0.45
+          ],
+          "to": [
+            0,
+            -0.11
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.748,
+          "dur": 0.25,
+          "pos": [
+            0,
+            -0.11
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ]
+        },
+        {
+          "t": 2.998,
+          "dur": 0.4,
+          "pos": [
+            0,
+            -0.11
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "MktReachUp",
+          "label": "MktReachUp",
+          "target": "board1"
+        },
+        {
+          "t": 3.398,
+          "dur": 0.3,
+          "pos": [
+            0,
+            -0.11
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "MktPushUp",
+          "label": "MktPushUp"
+        },
+        {
+          "t": 3.698,
+          "dur": 0.3,
+          "from": [
+            0,
+            -0.11
+          ],
+          "to": [
+            0,
+            -0.195
+          ],
+          "style": "Stand",
+          "pose": "MktStepBack",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            0,
+            0
+          ]
+        },
+        {
+          "t": 3.998,
+          "dur": 0.5,
+          "pos": [
+            0,
+            -0.195
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            0,
+            0
+          ],
+          "pose": "MktWatchUp",
+          "label": "MktWatchUp"
+        },
+        {
+          "t": 4.498,
+          "dur": 0.477,
+          "from": [
+            0,
+            -0.195
+          ],
+          "to": [
+            0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 4.976,
+          "dur": 0.25,
+          "pos": [
+            0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "face": [
+            0.125,
+            -0.06
+          ]
+        },
+        {
+          "t": 5.226,
+          "dur": 0.6,
+          "pos": [
+            0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "face": [
+            0.125,
+            -0.06
+          ],
+          "pose": "MktSetPropR",
+          "label": "MktSetPropR",
+          "target": "stick2"
+        },
+        {
+          "t": 5.826,
+          "dur": 0.955,
+          "from": [
+            0.105,
+            -0.195
+          ],
+          "to": [
+            -0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 6.78,
+          "dur": 0.25,
+          "pos": [
+            -0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "face": [
+            -0.125,
+            -0.06
+          ]
+        },
+        {
+          "t": 7.03,
+          "dur": 0.6,
+          "pos": [
+            -0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "face": [
+            -0.125,
+            -0.06
+          ],
+          "pose": "MktSetPropR",
+          "label": "MktSetPropR",
+          "target": "stick1"
+        },
+        {
+          "t": 7.63,
+          "dur": 0.45,
+          "pos": [
+            -0.105,
+            -0.195
+          ],
+          "style": "Stand",
+          "face": [
+            -0.125,
+            -0.06
+          ],
+          "pose": "MktClapOff",
+          "label": "MktClapOff"
+        },
+        {
+          "t": 8.08,
+          "dur": 0.464,
+          "from": [
+            -0.105,
+            -0.195
+          ],
+          "to": [
+            -0.205,
+            -0.175
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 8.544,
+          "dur": 0.25,
+          "pos": [
+            -0.205,
+            -0.175
+          ],
+          "style": "Stand",
+          "face": [
+            -1.186,
+            0.021
+          ]
+        },
+        {
+          "t": 8.794,
+          "dur": 1.205,
+          "from": [
+            -0.205,
+            -0.175
+          ],
+          "to": [
+            -0.205,
+            0.09
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.998,
+          "dur": 0.25,
+          "pos": [
+            -0.205,
+            0.09
+          ],
+          "style": "Stand",
+          "face": [
+            -0.205,
+            1.09
+          ]
+        },
+        {
+          "t": 10.248,
+          "dur": 1.068,
+          "from": [
+            -0.205,
+            0.09
+          ],
+          "to": [
+            0.03,
+            0.09
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 11.316,
+          "dur": 0.25,
+          "pos": [
+            0.03,
+            0.09
+          ],
+          "style": "Stand",
+          "face": [
+            0.03,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neighbour",
+      "seed": 8702,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.5,
+          "pos": [
+            0.9,
+            -0.4
+          ],
+          "hidden": true
+        },
+        {
+          "t": 2.5,
+          "dur": 2.439,
+          "from": [
+            0.9,
+            -0.4
+          ],
+          "to": [
+            0.42,
+            -0.16
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 4.939,
+          "dur": 0.25,
+          "pos": [
+            0.42,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": [
+            0.42,
+            0
+          ]
+        },
+        {
+          "t": 5.189,
+          "dur": 0.65,
+          "pos": [
+            0.42,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": [
+            0.42,
+            0
+          ],
+          "pose": "MktCanvasTug",
+          "label": "MktCanvasTug",
+          "target": "canvas"
+        },
+        {
+          "t": 5.839,
+          "dur": 0.3,
+          "pos": [
+            0.42,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": [
+            0.42,
+            0
+          ]
+        },
+        {
+          "t": 6.139,
+          "dur": 0.659,
+          "from": [
+            0.42,
+            -0.16
+          ],
+          "to": [
+            0.565,
+            -0.16
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 6.798,
+          "dur": 0.25,
+          "pos": [
+            0.565,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": [
+            1.565,
+            -0.16
+          ]
+        },
+        {
+          "t": 7.048,
+          "dur": 1.136,
+          "from": [
+            0.565,
+            -0.16
+          ],
+          "to": [
+            0.565,
+            0.09
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 8.185,
+          "dur": 0.25,
+          "pos": [
+            0.565,
+            0.09
+          ],
+          "style": "Stand",
+          "face": [
+            0.565,
+            1.09
+          ]
+        },
+        {
+          "t": 8.435,
+          "dur": 0.932,
+          "from": [
+            0.565,
+            0.09
+          ],
+          "to": [
+            0.36,
+            0.09
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.367,
+          "dur": 0.25,
+          "pos": [
+            0.36,
+            0.09
+          ],
+          "style": "Stand",
+          "face": [
+            0.36,
+            -1
+          ]
+        },
+        {
+          "t": 10.017,
+          "dur": 2.35,
+          "pos": [
+            0.36,
+            0.09
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

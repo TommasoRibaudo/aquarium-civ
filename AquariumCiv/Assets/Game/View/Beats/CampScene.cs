@@ -431,6 +431,26 @@ namespace AquariumCiv.View
         HurdleMend, HurdlePanel, HurdleChat, HurdleClimb,
         /// <summary>B86.g.0-g.4: the inn's gallery: leaning on the rail (and the wave down), the blankets aired, kids waving down.</summary>
         GalleryLean, GalleryAir, GalleryKids,
+        // B87 the market's parts (View/Beats/MarketPartScenes.cs, View/CampLife.MarketParts.cs). Appended: keep these last.
+        /// <summary>B87.a: a shutter stall's board pushed up and propped at setting-out (AS1/CS2: the canvas tugged straight instead).</summary>
+        MarketShutterUp,
+        /// <summary>B87.a: the props taken out and the board let down at packing-up.</summary>
+        MarketShutterDown,
+        /// <summary>B87.a: CT2's keeper props the three booths' shutters, left to right.</summary>
+        MarketBooths,
+        /// <summary>B87.c: the first stallholder rings the hall's bell at 8 h (AT2: claps twice).</summary>
+        MarketBell,
+        /// <summary>B87.b: CV1's fish rack: the morning catch hung, one sold, a kid pokes one, the rest taken in.</summary>
+        FishRackHang, FishRackSell, FishRackPoke, FishRackIn,
+        // B90 the shop counter (View/Beats/ShopCounterScenes.cs, View/CampLife.ShopCounter.cs). Appended: keep these last.
+        /// <summary>B90.a: the counter let down at 8 (the bakery's hatch at 7) and the goods set out; shut up at 16 (14).</summary>
+        ShopOpen, ShopShut,
+        /// <summary>B90.b: a customer served over the counter (a coin across, the parcel back; a second waits; the bakery's first bread).</summary>
+        ShopServe,
+        /// <summary>B90.c: a neighbour leans on the counter's end to chat with the keeper.</summary>
+        ShopLean,
+        /// <summary>B90.d: kids hang on the counter and are shooed off.</summary>
+        ShopKids,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

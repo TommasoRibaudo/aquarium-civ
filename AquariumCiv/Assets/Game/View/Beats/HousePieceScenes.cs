@@ -73,7 +73,11 @@ namespace AquariumCiv.View
     }
 
     /// <summary>B86: what a <see cref="HouseThing"/> is (the view draws it; AnimBench draws a small stand-in).</summary>
-    public enum HouseThingKind { Mug, Bush, Log, Cloth, Barrel, Spigot, Table, Panel }
+    public enum HouseThingKind { Mug, Bush, Log, Cloth, Barrel, Spigot, Table, Panel,
+        // B87 / B90 (MarketPartScenes, ShopCounterScenes): a hinged board (a stall's shutter, a shop's counter flap or canopy) kept at its hinge and
+        // turned by its tilt (deg from hanging down, outward); the market bell (its swing); the bell rope's end; a shutter prop (a stick); the
+        // fish on the rack; the coin; a good on a counter; a loaf; the shop's bar; an apple (B90.d's gift).
+        Board, Bell, Rope, Stick, Fish, Coin, Goods, Loaf, Bar, Apple }
 
     /// <summary>B86: where a thing is from <see cref="HouseHold.t"/> on: on the ground at a point (y: its height), in a member's right or left
     /// hand, between both their hands, between two members' hands (<see cref="HouseHold.member2"/>'s left), rolled on the ground before a
@@ -100,7 +104,19 @@ namespace AquariumCiv.View
         /// <summary>The ale bush's brown (0 fresh green, 1 the season's end).</summary>
         public float brown;
         public readonly List<HouseHold> path = new();
+        /// <summary>B87/B90: a board's or a stick's way out (its tilt turns it that way), its length and half width (0: the kind's default).</summary>
+        public Vector2 outward = Vector2.down;
+        public float length, halfWidth;
         public HouseThing(HouseThingKind kind, float brown = 0f) { this.kind = kind; this.brown = brown; }
+        /// <summary>B87/B90: the tilt at scene second <paramref name="u"/>, eased (smoothstep) from the step before over the step's move.</summary>
+        public float TiltAt(float u)
+        {
+            float from = 0f, to = 0f; float t = float.MinValue, move = 0f; bool any = false;
+            foreach (var s in path) { if (s.t > u + 1e-4f) break; from = any ? to : s.tilt; to = s.tilt; t = s.t; move = s.move; any = true; }
+            if (!any) return path.Count > 0 ? path[0].tilt : 0f;
+            float k = move > 1e-4f ? Mathf.Clamp01((u - t) / move) : 1f;
+            return Mathf.Lerp(from, to, k * k * (3f - 2f * k));
+        }
         public HouseThing Ground(float t, Vector2 at, float h, float move = 0f, float arc = 0f, float tilt = 0f) { path.Add(new HouseHold { t = t, grip = HouseGrip.Ground, at = new Vector3(at.x, h, at.y), move = move, arc = arc, tilt = tilt, member = -1, member2 = -1 }); return this; }
         public HouseThing Held(float t, int member, HouseGrip grip, float move = 0.2f, float arc = 0f, float tilt = 0f, int member2 = -1) { path.Add(new HouseHold { t = t, grip = grip, member = member, member2 = member2, move = move, arc = arc, tilt = tilt }); return this; }
         public HouseThing Gone(float t) { path.Add(new HouseHold { t = t, grip = HouseGrip.Gone, member = -1, member2 = -1 }); return this; }
@@ -163,7 +179,7 @@ namespace AquariumCiv.View
 
         // ================================================================== a cursor over one member's timeline
         /// <summary>One member's timeline, built in order: walks, holds, hides.</summary>
-        sealed class Who
+        internal sealed class Who
         {
             readonly CampScene s;
             public readonly int m;
@@ -217,9 +233,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Come out of the door: hidden just inside for <paramref name="wait"/> s, then a step out.</summary>
-        static void ComeOut(Who w, HouseFront f, float wait, float o = 0.06f) { w.at = f.Inside; w.face = f.Door(1f); w.Hide(Mathf.Max(0.05f, wait)); w.Go(f.Door(o)); }
+        internal static void ComeOut(Who w, HouseFront f, float wait, float o = 0.06f) { w.at = f.Inside; w.face = f.Door(1f); w.Hide(Mathf.Max(0.05f, wait)); w.Go(f.Door(o)); }
         /// <summary>Go in at the door: walk to it, then hidden just inside.</summary>
-        static void GoIn(Who w, HouseFront f, float stay = 0.6f, PropKind prop = PropKind.None) { w.Go(f.Door(0.0f), f.Door(-1f), 0f, null, prop); w.at = f.Inside; w.Hide(stay); }
+        internal static void GoIn(Who w, HouseFront f, float stay = 0.6f, PropKind prop = PropKind.None) { w.Go(f.Door(0.0f), f.Door(-1f), 0f, null, prop); w.at = f.Inside; w.Hide(stay); }
 
         // ================================================================== the poses (named for AnimBench)
         static float Seat(float top) => HousePieceGeo.Lift(top);
@@ -407,7 +423,7 @@ namespace AquariumCiv.View
         /// <summary>b.2: <see cref="PostLeanPose"/> mirrored: the post on the doll's right, the mug in the left hand.</summary>
         public static void PostLeanRPose(ref DollPose p, float t, float len) { PostLeanPose(ref p, t, len); Mirror(ref p); }
         /// <summary>The pose mirrored left for right (arms swapped, roll, yaw and the side offset turned over).</summary>
-        static void Mirror(ref DollPose p)
+        internal static void Mirror(ref DollPose p)
         {
             var l = p.armL; var r = p.armR;
             p.armL = new Vector3(r.x, -r.y, -r.z); p.armR = new Vector3(l.x, -l.y, -l.z);
@@ -839,7 +855,7 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Fills the holes in each member's timeline (they stand where the part before left them; hidden stays hidden), as ChurchScenes does.</summary>
-        static void Done(CampScene s) => ChurchScenes.FillGaps(s);
+        internal static void Done(CampScene s) => ChurchScenes.FillGaps(s);
 
         // ================================================================== B86.a the taverns' seats
         /// <summary>a.1 (+ a.2): the evening drinkers fill the bench: each walks up before a seat, turns its back to the wall (0.3 s), sits (0.3 s,
