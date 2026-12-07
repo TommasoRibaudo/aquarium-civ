@@ -1,0 +1,819 @@
+{
+  "animlab": {
+    "issue": "#932",
+    "branch": "vs/928-932-anims",
+    "commit": "caf8e1b1"
+  },
+  "name": "b90-serve",
+  "notes": "B90.b A1: a customer walks up and points at a good; the keeper leans out and picks it up and holds it out over the counter; the customer lays a tiny gold coin on the counter and takes the good; the keeper sweeps the coin in; a nod each. A second customer waits a step back (a little sway) and steps up to be served next.",
+  "duration": 14.147,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.05,
+      -0.2
+    ],
+    "span": 0.85,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 13.847,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt's hem, the shadow); the Editor's wall hides them"
+  ],
+  "objects": [
+    {
+      "id": "shop",
+      "kind": "shop",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.2,
+      "yaw": 180,
+      "state": {
+        "w": 0.36,
+        "wallH": 0.3,
+        "ox": -0.059,
+        "olen": 0.152,
+        "sill": 0.07,
+        "lintel": 0.151,
+        "doorX": 0.104,
+        "doorW": 0.06,
+        "doorH": 0.15,
+        "depth": 0.04,
+        "plaster": 1
+      }
+    },
+    {
+      "id": "counter",
+      "kind": "spot",
+      "pos": [
+        -0.059,
+        0.07,
+        -0.022
+      ],
+      "radius": 0.076,
+      "yaw": 180,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "flap",
+      "kind": "board",
+      "pos": [
+        -0.059,
+        0.07,
+        0
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "state": {
+        "len": 0.04,
+        "half": 0.076,
+        "tilt": 90
+      }
+    },
+    {
+      "id": "goods1",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.111,
+            0.076,
+            -0.022
+          ]
+        },
+        {
+          "t": 3.881,
+          "at": "keeper.hand",
+          "move": 0.1
+        },
+        {
+          "t": 4.561,
+          "at": "customer.hand",
+          "move": 0.25,
+          "arc": 0.04
+        }
+      ],
+      "state": {
+        "hue": 0
+      }
+    },
+    {
+      "id": "goods2",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.059,
+            0.076,
+            -0.022
+          ]
+        }
+      ],
+      "state": {
+        "hue": 1
+      }
+    },
+    {
+      "id": "goods3",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.007,
+            0.076,
+            -0.022
+          ]
+        },
+        {
+          "t": 8.872,
+          "at": "keeper.hand",
+          "move": 0.1
+        },
+        {
+          "t": 9.552,
+          "at": "second.hand",
+          "move": 0.25,
+          "arc": 0.04
+        }
+      ],
+      "state": {
+        "hue": 2
+      }
+    },
+    {
+      "id": "coin1",
+      "kind": "coin",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 3.911,
+          "at": "customer.hand"
+        },
+        {
+          "t": 4.086,
+          "at": [
+            -0.071,
+            0.073,
+            -0.03
+          ],
+          "move": 0.08
+        },
+        {
+          "t": 5.251,
+          "at": "keeper.hand",
+          "move": 0.1
+        },
+        {
+          "t": 5.431,
+          "at": "gone"
+        }
+      ]
+    },
+    {
+      "id": "coin2",
+      "kind": "coin",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 8.902,
+          "at": "second.hand"
+        },
+        {
+          "t": 9.077,
+          "at": [
+            -0.071,
+            0.073,
+            -0.03
+          ],
+          "move": 0.08
+        },
+        {
+          "t": 10.242,
+          "at": "keeper.hand",
+          "move": 0.1
+        },
+        {
+          "t": 10.422,
+          "at": "gone"
+        }
+      ]
+    }
+  ],
+  "dolls": [
+    {
+      "id": "keeper",
+      "seed": 8701,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.861,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.972
+          ]
+        },
+        {
+          "t": 2.861,
+          "dur": 0.2,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.972
+          ]
+        },
+        {
+          "t": 3.061,
+          "dur": 0.6,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.972
+          ],
+          "pose": "ShopKeeperLean",
+          "label": "ShopKeeperLean"
+        },
+        {
+          "t": 3.661,
+          "dur": 0.7,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.111,
+            -0.022
+          ],
+          "pose": "ShopPickGood",
+          "label": "ShopPickGood",
+          "target": "counter"
+        },
+        {
+          "t": 4.361,
+          "dur": 0.6,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.117
+          ],
+          "pose": "ShopHoldOut",
+          "label": "ShopHoldOut"
+        },
+        {
+          "t": 4.961,
+          "dur": 0.55,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.071,
+            -0.03
+          ],
+          "pose": "ShopSweepCoin",
+          "label": "ShopSweepCoin",
+          "target": "coin1"
+        },
+        {
+          "t": 5.511,
+          "dur": 0.5,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.117
+          ],
+          "pose": "ShopKeeperNod",
+          "label": "ShopKeeperNod"
+        },
+        {
+          "t": 6.011,
+          "dur": 2.042,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.117
+          ]
+        },
+        {
+          "t": 8.052,
+          "dur": 0.6,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.972
+          ],
+          "pose": "ShopKeeperLean",
+          "label": "ShopKeeperLean"
+        },
+        {
+          "t": 8.652,
+          "dur": 0.7,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.007,
+            -0.022
+          ],
+          "pose": "ShopPickGood",
+          "label": "ShopPickGood",
+          "target": "counter"
+        },
+        {
+          "t": 9.352,
+          "dur": 0.6,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.117
+          ],
+          "pose": "ShopHoldOut",
+          "label": "ShopHoldOut"
+        },
+        {
+          "t": 9.952,
+          "dur": 0.55,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.071,
+            -0.03
+          ],
+          "pose": "ShopSweepCoin",
+          "label": "ShopSweepCoin",
+          "target": "coin2"
+        },
+        {
+          "t": 10.502,
+          "dur": 0.5,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.117
+          ],
+          "pose": "ShopKeeperNod",
+          "label": "ShopKeeperNod"
+        },
+        {
+          "t": 11.002,
+          "dur": 0.8,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.972
+          ]
+        },
+        {
+          "t": 12.202,
+          "dur": 1.945,
+          "pos": [
+            -0.059,
+            0.028
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "seed": 8702,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.811,
+          "from": [
+            -0.6,
+            -0.45
+          ],
+          "to": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.811,
+          "dur": 0.25,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.022
+          ]
+        },
+        {
+          "t": 3.061,
+          "dur": 0.6,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.111,
+            -0.022
+          ],
+          "pose": "ShopPointGood",
+          "label": "ShopPointGood"
+        },
+        {
+          "t": 3.661,
+          "dur": 0.2,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.111,
+            -0.022
+          ]
+        },
+        {
+          "t": 3.861,
+          "dur": 0.5,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.022
+          ],
+          "pose": "ShopPayCoin",
+          "label": "ShopPayCoin",
+          "target": "counter"
+        },
+        {
+          "t": 4.361,
+          "dur": 0.6,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ],
+          "pose": "ShopTakeGood",
+          "label": "ShopTakeGood",
+          "target": "counter"
+        },
+        {
+          "t": 4.961,
+          "dur": 0.55,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ]
+        },
+        {
+          "t": 5.511,
+          "dur": 0.5,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ],
+          "pose": "ShopNod",
+          "label": "ShopNod"
+        },
+        {
+          "t": 6.011,
+          "dur": 2.095,
+          "from": [
+            -0.079,
+            -0.117
+          ],
+          "to": [
+            -0.379,
+            -0.467
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 8.106,
+          "dur": 0.25,
+          "pos": [
+            -0.379,
+            -0.467
+          ],
+          "style": "Stand",
+          "face": [
+            -1.03,
+            -1.226
+          ]
+        },
+        {
+          "t": 8.756,
+          "dur": 5.392,
+          "pos": [
+            -0.379,
+            -0.467
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "second",
+      "seed": 8703,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.2,
+          "pos": [
+            0.55,
+            -0.55
+          ],
+          "style": "Stand",
+          "face": [
+            0.55,
+            -1.55
+          ]
+        },
+        {
+          "t": 1.2,
+          "dur": 3.184,
+          "from": [
+            0.55,
+            -0.55
+          ],
+          "to": [
+            -0.049,
+            -0.187
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 4.384,
+          "dur": 0.25,
+          "pos": [
+            -0.049,
+            -0.187
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.022
+          ]
+        },
+        {
+          "t": 4.634,
+          "dur": 1.377,
+          "pos": [
+            -0.049,
+            -0.187
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.022
+          ],
+          "pose": "ShopWaitSway",
+          "label": "ShopWaitSway"
+        },
+        {
+          "t": 6.011,
+          "dur": 1.445,
+          "pos": [
+            -0.049,
+            -0.187
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.022
+          ],
+          "pose": "ShopWaitSway",
+          "label": "ShopWaitSway"
+        },
+        {
+          "t": 7.456,
+          "dur": 0.346,
+          "from": [
+            -0.049,
+            -0.187
+          ],
+          "to": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 7.802,
+          "dur": 0.25,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            -0.022
+          ]
+        },
+        {
+          "t": 8.052,
+          "dur": 0.6,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.007,
+            -0.022
+          ],
+          "pose": "ShopPointGood",
+          "label": "ShopPointGood"
+        },
+        {
+          "t": 8.652,
+          "dur": 0.2,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.007,
+            -0.022
+          ]
+        },
+        {
+          "t": 8.852,
+          "dur": 0.5,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.079,
+            -0.022
+          ],
+          "pose": "ShopPayCoin",
+          "label": "ShopPayCoin",
+          "target": "counter"
+        },
+        {
+          "t": 9.352,
+          "dur": 0.6,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ],
+          "pose": "ShopTakeGood",
+          "label": "ShopTakeGood",
+          "target": "counter"
+        },
+        {
+          "t": 9.952,
+          "dur": 0.55,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ]
+        },
+        {
+          "t": 10.502,
+          "dur": 0.5,
+          "pos": [
+            -0.079,
+            -0.117
+          ],
+          "style": "Stand",
+          "face": [
+            -0.059,
+            0.028
+          ],
+          "pose": "ShopNod",
+          "label": "ShopNod"
+        },
+        {
+          "t": 11.002,
+          "dur": 2.095,
+          "from": [
+            -0.079,
+            -0.117
+          ],
+          "to": [
+            0.221,
+            -0.467
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 13.097,
+          "dur": 0.25,
+          "pos": [
+            0.221,
+            -0.467
+          ],
+          "style": "Stand",
+          "face": [
+            0.872,
+            -1.226
+          ]
+        }
+      ]
+    }
+  ]
+}

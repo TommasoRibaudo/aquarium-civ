@@ -593,6 +593,32 @@ namespace AquariumCiv.View
             if (Btn("Stalls: pack up")) last = CampCheats.StallsPackUp(); // #862 B84.a at 16 h
             if (Btn("Show the shopping")) last = CampCheats.CarryHomeShow(); // #862 B84.d (the 1-in-3 meeting)
             EndRow();
+            // #928 Market parts (B87): a town box for the stalls and the bell ('#922 Market looks' forces AT1 / AT2 / CT1 / CT2); a C village for CV1's rack
+            Row(); // #928 Market parts (B87)
+            if (Btn("Market: ring the bell now")) last = CampCheats.MarketBellNow(); // B87.c (AT1, CT1; AT2: the clap)
+            if (Btn("Stalls: shutters up")) last = CampCheats.StallShuttersUp(); // B87.a (an AS2 / CS1 stall)
+            if (Btn("Stalls: shutters down")) last = CampCheats.StallShuttersDown(); // B87.a
+            if (Btn("CT2: prop the booths")) last = CampCheats.BoothsPropNow(); // B87.c (CT2)
+            EndRow();
+            Row(); // #928 CV1's fish rack (B87.b)
+            if (Btn("Fish rack: hang the catch")) last = CampCheats.FishRackHang(); // B87.b
+            if (Btn("Fish rack: sell one")) last = CampCheats.FishRackSell(); // B87.b
+            if (Btn("Fish rack: kid pokes a fish")) last = CampCheats.FishRackPoke(); // B87.b (1 day in 3)
+            if (Btn("Fish rack: take them in")) last = CampCheats.FishRackIn(); // B87.b at 16 h
+            EndRow();
+            // #932 B90 Shop counter: on the shop or bakery nearest the middle of the screen ('#925 Trade looks' cycles A1 / A2 / C1 / C2)
+            Row(); // #932 B90 Shop counter
+            if (Btn("Shop: open up now")) last = CampCheats.ShopOpenUp(); // B90.a.1
+            if (Btn("Shop: shut up now")) last = CampCheats.ShopShutUp(); // B90.a.2
+            if (Btn("Bakery: open the hatch")) last = CampCheats.BakeryOpenHatch(); // B90.a.3
+            if (Btn("Shop: serve someone")) last = CampCheats.ShopServe(); // B90.b.1 (the gold coin on the counter)
+            EndRow();
+            Row(); // #932 B90 Shop counter (2)
+            if (Btn("Shop: two customers")) last = CampCheats.ShopTwoCustomers(); // B90.b.2
+            if (Btn("Bakery: first bread")) last = CampCheats.BakeryFirstBread(); // B90.b.3 (the loaf sniffed)
+            if (Btn("Shop: a neighbour leans to chat")) last = CampCheats.ShopLean(); // B90.c.1
+            if (Btn("Shop: kids on the counter")) last = CampCheats.ShopKids(); // B90.d (the apple every other press)
+            EndRow();
             // #861 Where the town gathers (B83): "Jump: a town box" first (a town with a church); the existing "Play {ritual} now" use the church when one stands
             Row(); // #861 the square and the church square
             if (Btn("Square: next size")) last = CampCheats.SquareNextSize(); // #861 B83.0/e: the town's paving to the grown size and back

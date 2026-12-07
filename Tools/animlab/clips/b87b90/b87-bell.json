@@ -1,0 +1,519 @@
+{
+  "animlab": {
+    "issue": "#928",
+    "branch": "vs/928-932-anims",
+    "commit": "caf8e1b1"
+  },
+  "name": "b87-bell",
+  "notes": "B87.c 8 h: the first stallholder walks to the rope at the AT1 hall's left back corner, takes it in both hands and pulls three times (a knee bend each pull); the bell swings in its louvre and a bronze note puffs each ring. The two stallholders near turn their heads up to the hall at the first ring and then walk to their stalls; the ringer goes to theirs.",
+  "duration": 11.858,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.1,
+      -0.15
+    ],
+    "span": 1.4,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 11.558,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "hall",
+      "kind": "hall",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.3,
+      "yaw": 180
+    },
+    {
+      "id": "rope1",
+      "kind": "rope",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.245,
+            0.14,
+            0.165
+          ]
+        },
+        {
+          "t": 4.444,
+          "at": "ringer.hands",
+          "move": 0.1
+        },
+        {
+          "t": 6.544,
+          "at": [
+            -0.245,
+            0.14,
+            0.165
+          ],
+          "move": 0.3
+        }
+      ],
+      "state": {
+        "len": 0.22,
+        "tx": -0.245,
+        "ty": 0.36,
+        "tz": 0.165
+      }
+    },
+    {
+      "id": "bell1",
+      "kind": "bell",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ]
+        },
+        {
+          "t": 4.744,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.2,
+          "tilt": 25
+        },
+        {
+          "t": 4.944,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.35,
+          "tilt": -20
+        },
+        {
+          "t": 5.344,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.2,
+          "tilt": 25
+        },
+        {
+          "t": 5.544,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.35,
+          "tilt": -20
+        },
+        {
+          "t": 5.944,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.2,
+          "tilt": 25
+        },
+        {
+          "t": 6.144,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.35,
+          "tilt": -20
+        },
+        {
+          "t": 6.494,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.5,
+          "tilt": 8
+        },
+        {
+          "t": 6.994,
+          "at": [
+            0,
+            0.615,
+            -0.015
+          ],
+          "move": 0.5
+        }
+      ],
+      "yaw": -56.041
+    },
+    {
+      "id": "puff1",
+      "kind": "puff",
+      "pos": [
+        0,
+        0.665,
+        -0.015
+      ],
+      "radius": 0.02,
+      "showAt": 4.894,
+      "hideAt": 5.344,
+      "state": {
+        "fx": 7
+      }
+    },
+    {
+      "id": "puff2",
+      "kind": "puff",
+      "pos": [
+        0,
+        0.665,
+        -0.015
+      ],
+      "radius": 0.02,
+      "showAt": 5.494,
+      "hideAt": 5.944,
+      "state": {
+        "fx": 7
+      }
+    },
+    {
+      "id": "puff3",
+      "kind": "puff",
+      "pos": [
+        0,
+        0.665,
+        -0.015
+      ],
+      "radius": 0.02,
+      "showAt": 6.094,
+      "hideAt": 6.544,
+      "state": {
+        "fx": 7
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "ringer",
+      "seed": 8701,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.984,
+          "from": [
+            -0.7,
+            -0.35
+          ],
+          "to": [
+            -0.29,
+            -0.2
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 1.984,
+          "dur": 0.25,
+          "pos": [
+            -0.29,
+            -0.2
+          ],
+          "style": "Stand",
+          "face": [
+            0.649,
+            0.144
+          ]
+        },
+        {
+          "t": 2.234,
+          "dur": 1.659,
+          "from": [
+            -0.29,
+            -0.2
+          ],
+          "to": [
+            -0.285,
+            0.165
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 3.894,
+          "dur": 0.25,
+          "pos": [
+            -0.285,
+            0.165
+          ],
+          "style": "Stand",
+          "face": [
+            -0.245,
+            0.165
+          ]
+        },
+        {
+          "t": 4.144,
+          "dur": 0.4,
+          "pos": [
+            -0.285,
+            0.165
+          ],
+          "style": "Stand",
+          "face": [
+            -0.245,
+            0.165
+          ],
+          "pose": "MktRopeTake",
+          "label": "MktRopeTake",
+          "target": "rope1"
+        },
+        {
+          "t": 4.544,
+          "dur": 1.9,
+          "pos": [
+            -0.285,
+            0.165
+          ],
+          "style": "Stand",
+          "face": [
+            -0.245,
+            0.165
+          ],
+          "pose": "MktPull",
+          "label": "MktPull"
+        },
+        {
+          "t": 6.444,
+          "dur": 0.9,
+          "pos": [
+            -0.285,
+            0.165
+          ],
+          "style": "Stand",
+          "face": [
+            -0.245,
+            0.165
+          ],
+          "pose": "MktRopeLetGo",
+          "label": "MktRopeLetGo"
+        },
+        {
+          "t": 7.344,
+          "dur": 1.659,
+          "from": [
+            -0.285,
+            0.165
+          ],
+          "to": [
+            -0.29,
+            -0.2
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.003,
+          "dur": 0.25,
+          "pos": [
+            -0.29,
+            -0.2
+          ],
+          "style": "Stand",
+          "face": [
+            -0.304,
+            -1.2
+          ]
+        },
+        {
+          "t": 9.253,
+          "dur": 1.555,
+          "from": [
+            -0.29,
+            -0.2
+          ],
+          "to": [
+            -0.2,
+            -0.53
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 10.808,
+          "dur": 0.25,
+          "pos": [
+            -0.2,
+            -0.53
+          ],
+          "style": "Stand",
+          "face": [
+            0.063,
+            -1.495
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holderA",
+      "seed": 8702,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 5.094,
+          "pos": [
+            0.35,
+            -0.4
+          ],
+          "style": "Stand",
+          "face": [
+            0.35,
+            -1.4
+          ]
+        },
+        {
+          "t": 5.094,
+          "dur": 2.6,
+          "pos": [
+            0.35,
+            -0.4
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "MktLookUpHall",
+          "label": "MktLookUpHall"
+        },
+        {
+          "t": 7.694,
+          "dur": 0.746,
+          "from": [
+            0.35,
+            -0.4
+          ],
+          "to": [
+            0.25,
+            -0.53
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 8.439,
+          "dur": 0.25,
+          "pos": [
+            0.25,
+            -0.53
+          ],
+          "style": "Stand",
+          "face": [
+            -0.36,
+            -1.323
+          ]
+        },
+        {
+          "t": 9.089,
+          "dur": 2.769,
+          "pos": [
+            0.25,
+            -0.53
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "holderB",
+      "seed": 8703,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 5.194,
+          "pos": [
+            -0.45,
+            -0.6
+          ],
+          "style": "Stand",
+          "face": [
+            -0.45,
+            -1.6
+          ]
+        },
+        {
+          "t": 5.194,
+          "dur": 2.6,
+          "pos": [
+            -0.45,
+            -0.6
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "MktLookUpHall",
+          "label": "MktLookUpHall"
+        },
+        {
+          "t": 7.794,
+          "dur": 1.591,
+          "from": [
+            -0.45,
+            -0.6
+          ],
+          "to": [
+            -0.45,
+            -0.95
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.385,
+          "dur": 0.25,
+          "pos": [
+            -0.45,
+            -0.95
+          ],
+          "style": "Stand",
+          "face": [
+            -0.45,
+            -1.95
+          ]
+        },
+        {
+          "t": 10.035,
+          "dur": 1.823,
+          "pos": [
+            -0.45,
+            -0.95
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

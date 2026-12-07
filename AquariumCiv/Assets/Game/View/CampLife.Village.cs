@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u); // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u); // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -438,6 +438,7 @@ namespace AquariumCiv.View
                 if (byKey.TryGetValue(a.who.Key, out var sc3) && IsVillageUse(sc3.use) && sc3 != forced && HeldElsewhere(a)) { int m = sc3.IndexOf(a.who.Key); if (m >= 0) sc3.parts[m].Clear(); }
             Index();
             KeepMarket(acts, time); // #862: the stalls' day and a browse's buy, cheats too
+            KeepTrades(); // #928/#932: B87's and B90's day (the shutters up, the fish on the rack, who was served) and the things they hold
             KeepChurch(acts, time); // #861: the church's day (dressed, the door, the lit windows, the table on its square)
             StepPens(acts, time); // #431: the duck pen's and the fish pond's build scenes (B18), once each
             StepWeir(acts, time); // #432: the weir's build scene (once) and the morning lift (B19)
@@ -460,6 +461,7 @@ namespace AquariumCiv.View
                 if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
                 triedAt[u] = clock; return true;
             }
+            if (TryTrades(acts, time, h, town)) return; // #928/#932: B87 the market's parts (before B84.a: the shutter goes up before the crate), B90 the shop counter
             if (town && TryMarket(acts, time, h)) return; // #862: the market plaza (B84.a-e)
             if (TryChurch(acts, time, h)) return; // #861: the rest-day service seen (B83.b), the dressing taken down (B83.a)
             if (TryChurchBench(acts, time, h)) return; // #861 (owner 2026-12-02): the church square's benches: the old ones after the service, a pair's chat, a kid
@@ -1053,6 +1055,7 @@ namespace AquariumCiv.View
                 CampUse.StatueNod => TryStatueNod(acts, time, true),
                 CampUse.StatueSweep => TryStatueSweep(acts, time, true),
                 _ when IsMarketUse(use) => ForceMarket(use), // #862
+                _ when IsTradeUse(use) => ForceTrade(use), // #928/#932
                 _ when IsChurchUse(use) => ForceChurch(use), // #861
                 _ when IsPensUse(use) => ForcePens(use), // #431
                 _ when IsWeirUse(use) => ForceWeir(use), // #432
@@ -1312,6 +1315,7 @@ namespace AquariumCiv.View
                 if (!IsVillageUse(s.use)) continue;
                 float u = time - s.t0;
                 if (IsMarketUse(s.use)) { DrawMarket(root, material, ref used, s, u, G3, V, Hand); continue; } // #862
+                if (IsTradeUse(s.use)) { DrawTrade(root, material, ref used, s, u, G3, V, Hand); continue; } // #928/#932
                 if (IsChurchUse(s.use)) { DrawChurchUse(root, material, ref used, s, u, G3, V, Hand); continue; } // #861
                 switch (s.use)
                 {
