@@ -215,8 +215,11 @@ namespace AquariumCiv.View.Tests
                 // a door is drawn there: a door-coloured face on the right gable end
                 var mb = new MeshBuilder();
                 Pieces.DrawMarketLook(mb, look, lot.w, lot.d, 11);
-                Assert.IsTrue(Enumerable.Range(0, mb.VertexCount).Any(i => mb.normals[i].x > 0.9f && mb.verts[i].x > 0.22f && mb.verts[i].y > 0.05f && mb.verts[i].y < 0.18f
-                    && Mathf.Abs(mb.verts[i].z) < 0.05f), "CT2: a door in the right gable end");
+                // the door leaf is one quad (corners at its sill and head), so look for a face that spans the band, not a vertex inside it;
+                // the falu-red boards (green under 0.15) are gapped round the door and don't count
+                var leaf = Enumerable.Range(0, mb.VertexCount).Where(i => mb.normals[i].x > 0.9f && mb.verts[i].x > 0.22f && Mathf.Abs(mb.verts[i].z) < 0.05f
+                    && mb.colors[i].g > 0.18f).Select(i => mb.verts[i].y).ToList();
+                Assert.IsTrue(leaf.Count > 0 && leaf.Min() <= 0.05f && leaf.Max() >= 0.18f, "CT2: a door in the right gable end");
             }
         }
     }

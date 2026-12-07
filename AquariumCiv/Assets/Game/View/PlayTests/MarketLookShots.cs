@@ -56,7 +56,7 @@ namespace AquariumCiv.View.PlayTests
                     Debug.Log($"[922] lean {lean} roll {roll}: {stalls.Count} stalls: {string.Join(", ", stalls.Select(MarketLooks.StallOf))}");
                     PeopleView.DebugSetHour(11f);
                     Debug.Log($"[922] {CampCheats.StallsSetOut()} / {CampCheats.ShoppersNow()}"); // sellers behind the counters, shoppers in front
-                    yield return new WaitForSecondsRealtime(6f);
+                    yield return WaitAtMost(() => stalls.All(DollAt), 8f); // someone at every counter, or the shot as it stands
                     yield return Close($"{Dir}stalls-lean{lean}-roll{roll}", stall, 0.16f);
                     yield return Front($"{Dir}stalls-lean{lean}-roll{roll}-front", stall, 0.16f, 40f);
                     yield return Front($"{Dir}stalls-lean{lean}-roll{roll}-back", stall, 0.16f, 40f, 180f);
@@ -99,6 +99,20 @@ namespace AquariumCiv.View.PlayTests
                 if (p.kind == PieceKind.Market) market += mb.TriangleCount; else { stalls += mb.TriangleCount; n++; }
             }
             Debug.Log($"[922] triangles {name} {look}: market {market}, {n} stalls {stalls}");
+        }
+
+        /// <summary>A doll stands within a stall's reach (its seller behind or a shopper in front).</summary>
+        static bool DollAt(PieceData stall)
+        {
+            var pv = PeopleView.Find();
+            if (pv == null) return false;
+            foreach (var a in pv.Activities)
+                if (pv.TryGetDollFeet(a.who, out var w))
+                {
+                    var l = Box.Root.InverseTransformPoint(w);
+                    if (Vector2.Distance(new Vector2(l.x, l.z), stall.Pos) < 0.2f) return true;
+                }
+            return false;
         }
 
         /// <summary>A close shot of <paramref name="at"/>'s front (its local -z, the counter side), from a little to the side
