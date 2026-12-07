@@ -61,6 +61,36 @@ static class Mills
         return worst;
     }
 
+    /// <summary>#930 (B89): the turning part (the post mill's body, ladder and tail pole; the smock's cap) on a mesh of its own and the part
+    /// that stays (the trestle; the smock, its stage and winch) make the whole mill between them; turned about the post to any yaw, how far
+    /// the turning part reaches past the lot's square (the post mill's tail pole and ladder foot sweep a circle of r ~0.2 about the post: past
+    /// the lot's sides by ~0.02, never past its corners' circle, 0.255, so never onto a neighbouring lot's corner).</summary>
+    static void Turned(bool town, HouseSet set, string what, List<string> fails)
+    {
+        var bare = Mill(town, set, false);
+        var bas = new MeshBuilder(1); Pieces.DrawMill(bas, town, set, 11, false, Pieces.MillPart.Base);
+        var body = new MeshBuilder(1); Pieces.DrawMill(body, town, set, 11, false, Pieces.MillPart.Body);
+        var bodyS = new MeshBuilder(1); Pieces.DrawMill(bodyS, town, set, 11, true, Pieces.MillPart.Body);
+        if (bas.VertexCount + body.VertexCount != bare.VertexCount) fails.Add($"{what}: base {bas.VertexCount} + body {body.VertexCount} verts != the whole mill's {bare.VertexCount}");
+        if (bodyS.VertexCount - body.VertexCount != new Func<int>(() => { var s = new MeshBuilder(7); Pieces.MillSails(s, town, set); return s.VertexCount; })()) fails.Add($"{what}: the body's sails are not MillSails'");
+        float worstPast = -1f, worstLow = -1f, worstR = 0f, atYaw = 0f;
+        for (int yaw = 0; yaw < 360; yaw += 5)
+        {
+            float c = Mathf.Cos(yaw * Mathf.Deg2Rad), s = Mathf.Sin(yaw * Mathf.Deg2Rad); // Quaternion.Euler(0, yaw, 0) (no Unity runtime here)
+            foreach (var v0 in body.verts)
+            {
+                if (v0.y < 0.001f) continue;
+                var v = new Vector3(v0.x * c + v0.z * s, v0.y, -v0.x * s + v0.z * c);
+                float p = Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.z)) - Lot / 2f;
+                if (p > worstPast) { worstPast = p; atYaw = yaw; }
+                if (v.y < 0.2f) worstLow = Mathf.Max(worstLow, p);
+                worstR = Mathf.Max(worstR, new Vector2(v.x, v.z).magnitude);
+            }
+        }
+        Console.WriteLine($"    turning part ({(town ? "the cap" : "the body")}): verts {body.VertexCount} (+ base {bas.VertexCount} = {bare.VertexCount}); at any yaw past the lot's side {F(worstPast)} (yaw {atYaw}), its low parts (under 0.2: the pole, the ladder foot) {F(worstLow)}; reach from the post {F(worstR)} (the lot's corners 0.255)");
+        if (worstR > 0.255f) fails.Add($"{what}: the turning part reaches {F(worstR)} from the post, past the lot's corners");
+    }
+
     public static int Run(string outDir)
     {
         var fails = new List<string>();
@@ -82,6 +112,7 @@ static class Mills
                 if (hubErr > 1e-4f) fails.Add($"{what}: the drawn-in sails are {hubErr} off WindView's");
                 if (town && tipLow <= Pieces.SmockStageY + 0.014f + 0.01f) fails.Add($"{what}: the sails' tips ({F(tipLow)}) come down to the stage ({Pieces.SmockStageY})");
                 if (whole.VertexCount > 4500) fails.Add($"{what}: {whole.VertexCount} vertices, over the town piece budget 4500");
+                Turned(town, set, what, fails);
             }
         Console.WriteLine("watermills (Encyclopedia corners 0.44-0.48 x 0.38-0.42):");
         foreach (bool town in new[] { false, true })

@@ -1486,6 +1486,28 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
 - **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
 
+### 2026-12-06 · #930 mill beats offline: AnimBench `millScene`, hand-on-bar tuning, offline-csc order
+- **AnimBench has a `millScene` block** (`src/MillClip.cs`, README "The mills"): the game's B89 builders make the dolls and a `mill` object
+  (body yaw, sails' spin, each cloth). To tune a hand target, measure from `out/<clip>/track.json`: the doll's `handL`/`handR` midpoint
+  against the target turned by the mill's `bodyYaw` channel (MillClipTests does this). Lessons: a doll walking faces along its velocity
+  (PeopleView and Bench), so a pusher who must face its hands while walking round a circle needs a pose yaw (`MillGeo.Grip.yaw`), and its
+  standing face must be the walk's tangent plus that yaw, or the body snaps as walking starts. DollMotion's walk start adds a forward
+  lean kick (~+20 for 3 frames): a pose that must keep the hands on something sets `p.lean` (=) rather than adding to it.
+- **The bench lags a part's spot** (PeopleView's catch-up `min(0.75, pace*1.1 + dist*1.5)`): an object driven on the scene's clock leads
+  the dolls by a beat; start it ~0.12 s later (`MillGeo.Gives`).
+- **`offline-csc.py` compiles in the order given against the Editor's last ScriptAssemblies:** after changing Life (here `WindDrift`), list
+  `AquariumCiv.Life` before `AquariumCiv.View`, or View fails on the new members ("does not contain a definition").
+- **HouseBench has no Unity runtime:** `Quaternion.Euler` throws `SecurityException: ECall methods must be packaged into a system module`;
+  rotate by hand (cos/sin) in bench code.
+
 ### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
 - **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
 - **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.
+### 2026-12-07: AnimLab live for the mills (B89)
+- **Trap:** `CampCheats.MillLookEra(Era.Town)` sets the static `SimLayout.DebugMillEra`, and it outlives the request's box: every later
+  request in the batch got the smock mill (the post-mill ladder refused: "the ladder is the village's post mill's"). **Fix:** start the
+  post-mill requests with `CampCheats.MillLookEra(null)`.
+- **Trap:** `"lead"` ≥ 0 keeps warming until a playing use is that close to a *hit*; the mill beats have no hit, so it warms the full 30 s
+  more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
+- `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
+- An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.

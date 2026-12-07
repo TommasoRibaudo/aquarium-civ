@@ -52,7 +52,7 @@ namespace AquariumCiv.View
                     break;
                 case PieceKind.Windmill:
                     if (camp) Granary(mb, Vector3.zero);
-                    else MillLook(mb, p, !LiveSails); // #924: the village's post mill, the town's smock mill, in the box's lean
+                    else MillLook(mb, p, !LiveSails, LiveSails ? MillPart.Base : MillPart.Whole); // #924: the village's post mill, the town's smock mill, in the box's lean; #930: WindView draws the live box's body (it turns)
                     break;
                 case PieceKind.Lumbermill:
                     if (camp) { Woodpile(mb, new Vector3(0, 0, -d * 0.1f), 20f); Log(mb, new Vector3(w * 0.2f, 0.03f, d * 0.2f), 0.035f, 0.3f, 70f, Palette.Bark); }
