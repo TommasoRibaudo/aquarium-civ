@@ -99,6 +99,10 @@ namespace AquariumCiv.View
             /// a camp or village scene's cast (its beats place them: the kid peeking out of a tent, the kids under a counter), a staged moment's,
             /// a tent being raised and a stallholder behind the counter.</summary>
             public bool footKeep;
+            /// <summary>Tester 2026-12-07: kept out of the trade buildings' bodies (<see cref="bodyBoxes"/>) this frame: everyone drawn (standing,
+            /// staged, walking: the path net runs round the lots, so only the crowd's sidestep can reach a wall) but one a camp use is drawing now
+            /// (it places its cast itself).</summary>
+            public bool bodyKeep;
             /// <summary>B3 tester fixes: the feeder kneels at the fire (signed off 2026-11-14): only the flames' own 0.2 holds her.</summary>
             public bool atFlames;
             public float sceneKeep; public Vector2 sceneFire; // #441 Pass 5: the white wolf's ring round the fire this frame (0: none)
@@ -180,6 +184,10 @@ namespace AquariumCiv.View
         /// <summary>Tester p9: the footprints nobody stands or walks in (the probe found people inside the stalls, in the well, in huts): each
         /// stall's counter (two circles along it), each well, each home's inscribed circle. Only for dolls with <see cref="Doll.footKeep"/>.</summary>
         readonly List<Solid> footSolids = new();
+        /// <summary>Tester 2026-12-07 (people stood inside the town workshop's house and the guildhall): each trade building's drawn body
+        /// (<see cref="Pieces.TradeBody"/>), box-local x, z middle, half sizes and the lot's yaw. Only for dolls with <see cref="Doll.bodyKeep"/>.</summary>
+        readonly List<(float cx, float cz, float hx, float hz, float yaw)> bodyBoxes = new();
+        readonly List<Vector4> bodyRects = new();
         /// <summary>Tester p9: a stall counter's two circles (centres this far either side of its middle, this radius: the 0.26 × 0.12 counter;
         /// the stallholder 0.09 behind the middle and a shopper 0.12 before it stay outside) and the room kept round a well's rim.</summary>
         const float CounterHalf = 0.065f, CounterR = 0.08f, WellPad = 0.04f;
@@ -370,8 +378,14 @@ namespace AquariumCiv.View
             solids.Clear();
             fireSolids.Clear();
             footSolids.Clear();
+            bodyBoxes.Clear();
             foreach (var pc in Box.layout.pieces)
             {
+                if (pc.era != Era.Camp && pc.kind is PieceKind.Shop or PieceKind.Bakery or PieceKind.Guildhall or PieceKind.Smithy or PieceKind.Workshop)
+                {
+                    TradeBodyBoxes(pc, bodyRects);
+                    foreach (var r in bodyRects) bodyBoxes.Add((r.x, r.y, r.z, r.w, pc.yaw));
+                }
                 if (pc.kind == PieceKind.Stall)
                 {   // tester p9: along the counter (the piece's local x)
                     float yr = pc.yaw * Mathf.Deg2Rad; var along = new Vector2(Mathf.Cos(yr), -Mathf.Sin(yr));
@@ -906,7 +920,8 @@ namespace AquariumCiv.View
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
             d.footKeep = !d.walking && !a.moving && !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
-                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9 // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
+                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9
+            d.bodyKeep = !hidden && !d.atTower && !camping; // tester 2026-12-07: staged moments too (the festival's walk out of the workshop, the wedding's watcher in the guildhall), and a walker's sidestep // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
 
             // Chase the target: walks are continuous already (the planner's route); taking a slot on arrival glides at a
             // walking pace, never faster than the walk itself. Unseen (indoors) or a clock jump: just be there. A plan that
@@ -1443,6 +1458,7 @@ namespace AquariumCiv.View
         {
             CrowdAvoid.KeepOut(ref p.x, ref p.y, solids, d.heading.x, d.heading.y);
             if (d.footKeep) CrowdAvoid.KeepOut(ref p.x, ref p.y, footSolids, d.heading.x, d.heading.y); // tester p9: out of the stalls, the wells, the homes
+            if (d.bodyKeep) foreach (var b in bodyBoxes) CrowdAvoid.KeepOutBox(ref p.x, ref p.y, b.cx, b.cz, b.hx, b.hz, b.yaw, d.heading.x, d.heading.y); // tester 2026-12-07: out of the trade buildings' walls
             if (d.enterProp != -2)
                 for (int i = 0; i < propSolids.Count; i++)
                 {
@@ -1457,6 +1473,20 @@ namespace AquariumCiv.View
                 CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y);
             }
             if (d.sceneKeep > 0f) { oneSolid[0] = new Solid(d.sceneFire.x, d.sceneFire.y, d.sceneKeep); CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y); } // #441 Pass 5: the white wolf's ring, last
+        }
+
+        /// <summary>Tester 2026-12-07: a trade piece's body boxes in the box's frame (<see cref="Pieces.TradeBody"/>'s rectangles turned and moved
+        /// to the lot): x, z middle and half sizes; the yaw is the lot's.</summary>
+        public static void TradeBodyBoxes(PieceData pc, List<Vector4> into)
+        {
+            Pieces.TradeBody(pc.kind, pc.era, pc.houseSet, pc.houseLook, pc.w, pc.d, pc.seed, pc.kind == PieceKind.Workshop ? Pieces.TradeOf(pc) : Pieces.Trade.Weaver, into);
+            var q = Quaternion.Euler(0f, pc.yaw, 0f);
+            for (int i = 0; i < into.Count; i++)
+            {
+                var r = into[i];
+                var c = q * new Vector3(r.x, 0f, r.y);
+                into[i] = new Vector4(pc.x + c.x, pc.z + c.z, r.z, r.w);
+            }
         }
 
         /// <summary>#441 Pass 5: <paramref name="p"/> moved out to <paramref name="r"/> from <paramref name="c"/> when inside it.</summary>
@@ -2310,7 +2340,7 @@ namespace AquariumCiv.View
 
         /// <summary>Where a person's doll stands now (box-local x, z), false if they have none.</summary>
         /// <summary>Tests: where this person's plan put them and where their slot at the place did, this frame.</summary>
-        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot}" : "-";
+        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot} keep foot {d.footKeep} body {d.bodyKeep} enRoute {d.act.enRoute} busy {Camp != null && Camp.Busy(who.Key)}" : "-";
 
         /// <summary>#840: the plan's point and the crowd's offset from it (the drawn doll is the two, kept off the solids), for the walk tests.</summary>
         public bool DebugDollPlan(PersonRef who, out Vector2 plan, out Vector2 offset)

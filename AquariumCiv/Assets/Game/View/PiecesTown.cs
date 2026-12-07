@@ -34,10 +34,14 @@ namespace AquariumCiv.View
         /// <summary>#922: the town's one market house in the approved looks (#922 port: 1 050-2 220 triangles, CT1 the most at 6.7k vertices)
         /// gets its own allowance too (one per box). The owner's phone rule (2026-12-06): measure on the phone, slim only if it stutters.</summary>
         public const int TownMarketVertexBudget = 7000;
+        /// <summary>#923: the town's church in the approved looks (Norman or tiered stave on the bigger lot, with its graves and the
+        /// visible bell: up to 4.8k vertices) gets the tavern's allowance (one per box). Same phone rule as the market.</summary>
+        public const int TownChurchVertexBudget = 5500;
         public static int VertexBudgetOf(PieceKind k) => k switch
         {
             PieceKind.Tavern => TownTavernVertexBudget,
             PieceKind.Market => TownMarketVertexBudget,
+            PieceKind.Church => TownChurchVertexBudget,
             PieceKind.Guildhall => TownGuildhallVertexBudget,
             PieceKind.Shop or PieceKind.Bakery or PieceKind.Workshop or PieceKind.Smithy => TownTradeVertexBudget,
             _ => TownPieceVertexBudget,
