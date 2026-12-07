@@ -133,6 +133,69 @@ namespace AquariumCiv.View
         public static void WorkshopHouse(MeshBuilder mb, HouseSet set, Trade trade, float w, float d, int seed) =>
             DrawTradeLook(mb, PieceKind.Workshop, Era.Town, set, 0, w, d, seed, trade);
 
+        // ---------------- the body nobody stands in (tester 2026-12-07) ----------------
+        /// <summary>A trade look's body starts at this height: every triangle that reaches above it is the building (walls, roof, eaves,
+        /// chimney, tower), not its yard (steps, benches, barrels, counters). The tester's measure of "inside the house" (tooling.md 2026-12-07).</summary>
+        public const float BodyAbove = 0.30f;
+
+        /// <summary>
+        /// Tester 2026-12-07 (people inside the town workshop's house, inside the guildhall): the ground a trade look's body covers, lot-local
+        /// rectangles (x, z middle; x, z half sizes), read off the drawn mesh (every triangle reaching above <see cref="BodyAbove"/>): one for a
+        /// house, two for the town guildhall (the hall, and the clock tower in front of it, so the ground beside the tower stays open). The
+        /// guildhall's spire eave above <see cref="SpireAbove"/> is over heads and doesn't count. A town workshop's yard (TradeWorkshop) is not
+        /// drawn here, only its house. PeopleView keeps the dolls out of them (CrowdAvoid.KeepOutBox). Cached per look and size.
+        /// </summary>
+        public static void TradeBody(PieceKind kind, Era era, HouseSet set, int option, float w, float d, int seed, Trade trade, List<Vector4> into)
+        {
+            into.Clear();
+            if (!TradeDesignOf(kind, era, set, option, out var t)) return;
+            var key = (t, Mathf.RoundToInt(w * 1000f), Mathf.RoundToInt(d * 1000f), trade, seed);
+            if (!bodyCache.TryGetValue(key, out var rects))
+            {
+                var mb = new MeshBuilder(1);
+                DrawTradeLook(mb, kind, era, set, option, w, d, seed, trade);
+                float split = float.NegativeInfinity, cap = float.PositiveInfinity, towerX = 0f;
+                if (t == TradeDesign.Guildhall)
+                {   // the tower stands in front of the hall: its own box, everything within its width before the hall's front and its eaves
+                    GuildhallTower(w, d, out _, out float ts, out _, out float hd, out float hz);
+                    split = hz - hd / 2f - 0.06f;
+                    towerX = ts / 2f + 0.03f;
+                    cap = SpireAbove;
+                }
+                Vector2 mn0 = new(float.MaxValue, float.MaxValue), mx0 = new(float.MinValue, float.MinValue), mn1 = mn0, mx1 = mx0;
+                var v = mb.verts; var tr = mb.tris;
+                float above = BodyFloor(mb);
+                for (int i = 0; i + 2 < tr.Count; i += 3)
+                {
+                    Vector3 a = v[tr[i]], b = v[tr[i + 1]], c = v[tr[i + 2]];
+                    if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) <= above || Mathf.Min(a.y, Mathf.Min(b.y, c.y)) >= cap) continue;
+                    foreach (var p in new[] { a, b, c })
+                    {
+                        var q = new Vector2(p.x, p.z);
+                        if (p.z < split && Mathf.Abs(p.x) <= towerX) { mn1 = Vector2.Min(mn1, q); mx1 = Vector2.Max(mx1, q); }
+                        else { mn0 = Vector2.Min(mn0, q); mx0 = Vector2.Max(mx0, q); }
+                    }
+                }
+                var list = new List<Vector4>(2);
+                if (mx0.x >= mn0.x) list.Add(new Vector4((mn0.x + mx0.x) / 2f, (mn0.y + mx0.y) / 2f, (mx0.x - mn0.x) / 2f, (mx0.y - mn0.y) / 2f));
+                if (mx1.x >= mn1.x) list.Add(new Vector4((mn1.x + mx1.x) / 2f, (mn1.y + mx1.y) / 2f, (mx1.x - mn1.x) / 2f, (mx1.y - mn1.y) / 2f));
+                rects = list.ToArray();
+                bodyCache[key] = rects;
+            }
+            into.AddRange(rects);
+        }
+
+        static readonly Dictionary<(TradeDesign, int, int, Trade, int), Vector4[]> bodyCache = new();
+
+        /// <summary>The height a drawn look's body starts at: <see cref="BodyAbove"/>, or 0.6 of its top on a look drawn smaller than that
+        /// (a village look fitted to a narrow lot: the plank longhouse's ridge under 0.30).</summary>
+        public static float BodyFloor(MeshBuilder mb)
+        {
+            float top = 0f;
+            foreach (var p in mb.verts) top = Mathf.Max(top, p.y);
+            return Mathf.Min(BodyAbove, top * 0.6f);
+        }
+
         // ---------------- the spots people use (CampLife, the B90 spec) ----------------
         /// <summary>#925: where people meet a trade building, lot-local (x, z on the ground; y up). The door people go in at (the bakery's
         /// B58.c crust-wait reads it), the counter a shop or bakery serves over (its middle, its top's height and its length: B90), the bench
