@@ -1521,3 +1521,15 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   **Fix:** `PeopleView.DebugSpeed(0.02f)` and `DebugSetHour(h)` in a `Later` 1 s before the cheat (the light still drifts a little).
 - `"nearCut": 0.5` hides a shop roof but clips the dolls in front; 0.3 is the most that keeps them. `CampLife.LabFace(outward, turn)` sets
   `LabCamYaw` from the piece's real front when `LabYaw` is set (the bell rope needs turn -145: it hangs at the hall's back corner).
+
+### 2026-12-07: AnimLab live clips: the session close ended the scene mid-clip (b87-shutter-up snap-back)
+- **Symptom:** in b87-shutter-up the propped stall shutter snapped shut at 9.7 s (another render: 14.1 s) and the stall's goods
+  vanished, though `TradePartsNow` and the PlayMode ShutterCheat shot were right. **Not** a day reset (view day 324 and sim month 324
+  held to the end: probe of `PeopleView.Now.day`, `ViewHour`, `TradePartsNow()` every frame) nor a stall-index mismatch.
+- **Cause:** nobody touches a live clip, so ~20 s of wall-clock idle in the first sitting started the session close
+  (`EveningTalkView`, Editor.log `[Close] the evening talk starts`): `SetHourGently(EveningHour)`, `Planner.ClearLive()`, everyone to
+  the fire. The evening hour draws the shutter down. PlayTestBase.OpenSlice already turns `EveningTalkView.AutoStart` off, which is
+  why the PlayMode shot held. **Fix:** `AnimLabLive.Load` sets `EveningTalkView.AutoStart = false` for every live clip; `ExitPlay`
+  puts it back. Requests no longer need their own `EveningTalkView.AutoStart = false` (the 714 / 717 ones had it).
+- A per-frame probe from a setup step: build the line with `+ System.Environment.NewLine`, not `\n` inside the C# string (the eval
+  turned it into a real newline: "Newline in constant").
