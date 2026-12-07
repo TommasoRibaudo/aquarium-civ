@@ -48,6 +48,8 @@ namespace AquariumCiv.Sim.Settle
         public const float ChurchSquareW = 1.1f, ChurchSquareD = 0.9f;
         /// <summary>#923: the church lot's width and depth ranges (the look's own fit: ChurchLooks.Fit).</summary>
         public const float ChurchLotW0 = 0.5f, ChurchLotW1 = 0.54f, ChurchLotD0 = 0.74f, ChurchLotD1 = 0.78f;
+        /// <summary>#923: the church lot before #923: an old save's church keeps it, and a new church falls back to it where the bigger one finds no site.</summary>
+        public const float ChurchLotOldW0 = 0.42f, ChurchLotOldW1 = 0.46f, ChurchLotOldD0 = 0.7f, ChurchLotOldD1 = 0.76f;
 
         /// <summary>#431 (B18.a) [est]: the duck pen's lot (square): the stake ring is <see cref="PenRing"/> across (0.4 u, the spec), with a
         /// little room round it for the weave and the gate's swing.</summary>

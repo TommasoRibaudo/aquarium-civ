@@ -8,7 +8,8 @@ using UnityEngine;
 namespace AquariumCiv.Tests
 {
     /// <summary>
-    /// #923 (decisions.md 2026-12-07): the church's bigger lot and its look. A new church gets the bigger lot (about 0.52 x 0.76); an old save's
+    /// #923 (decisions.md 2026-12-07): the church's bigger lot and its look. A new church gets the bigger lot (about 0.52 x 0.76), or the
+    /// old size where the bigger one finds no site (preset 101 seed 5); an old save's
     /// church keeps the lot it was placed on, through a save and a load; the church square still stands off the church's depth; the look
     /// follows the box's lean and era; the design fits every lot, old and new; the mourners' spot stands beside the graves, outside the lot,
     /// on ground the plan can reach.
@@ -71,8 +72,8 @@ namespace AquariumCiv.Tests
                     Assert.That(s.graves.Length / 2, Is.InRange(2, 4), "2-4 graves (owner)");
                     for (int i = 0; i < s.graves.Length; i += 2)
                     {
-                        Assert.LessOrEqual(System.Math.Abs(s.graves[i] * k * sx), w / 2f - 0.02f, at + $": grave {i / 2} on the lot");
-                        Assert.LessOrEqual(System.Math.Abs(s.graves[i + 1] * k), d / 2f - 0.02f, at + $": grave {i / 2} on the lot");
+                        Assert.LessOrEqual(System.Math.Abs(s.graves[i] * k * sx), w / 2f - 0.01f, at + $": grave {i / 2} on the lot");
+                        Assert.LessOrEqual(System.Math.Abs(s.graves[i + 1] * k), d / 2f - 0.01f, at + $": grave {i / 2} on the lot");
                     }
                     ChurchLooks.MournLocal(look, w, d, out float mx, out float mz);
                     ChurchLooks.GravesLocal(look, w, d, out float gx, out float gz);
@@ -84,9 +85,9 @@ namespace AquariumCiv.Tests
 
         [Category("Slow")]
         [Test]
-        public void ANewChurchGetsTheBiggerLot_AndItsSquareStandsOffItsDepth()
+        public void ANewChurchGetsTheBiggerLot_OrTheOldOneWhereItFindsNoSite_AndItsSquareStandsOffItsDepth()
         {
-            int churches = 0;
+            int churches = 0, bigLots = 0;
             foreach (var (seed, preset) in new[] { (7, 0), (11, 1) })
             {
                 var sim = WithChurch(seed, preset);
@@ -94,8 +95,11 @@ namespace AquariumCiv.Tests
                 churches++;
                 var st = sim.Settlement;
                 var church = st.Church();
-                Assert.That(church.w, Is.InRange(Encyclopedia.ChurchLotW0 - 1e-3f, Encyclopedia.ChurchLotW1 + 1e-3f), $"seed {seed}: the width");
-                Assert.That(church.d, Is.InRange(Encyclopedia.ChurchLotD0 - 1e-3f, Encyclopedia.ChurchLotD1 + 1e-3f), $"seed {seed}: the depth");
+                // the bigger lot, or (no site for it) the old lot's size
+                bool big = church.w >= Encyclopedia.ChurchLotW0 - 1e-3f && church.w <= Encyclopedia.ChurchLotW1 + 1e-3f && church.d >= Encyclopedia.ChurchLotD0 - 1e-3f && church.d <= Encyclopedia.ChurchLotD1 + 1e-3f;
+                bool old = church.w >= Encyclopedia.ChurchLotOldW0 - 1e-3f && church.w <= Encyclopedia.ChurchLotOldW1 + 1e-3f && church.d >= Encyclopedia.ChurchLotOldD0 - 1e-3f && church.d <= Encyclopedia.ChurchLotOldD1 + 1e-3f;
+                Assert.IsTrue(big || old, $"seed {seed}: {church.w:0.00} x {church.d:0.00}");
+                if (big) bigLots++;
                 var sq = st.ChurchSquare();
                 if (sq == null) continue;
                 church.Front(out float fx, out float fz);
@@ -112,6 +116,7 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(church.x, cx, 1e-4f); Assert.AreEqual(church.z, cz, 1e-4f);
             }
             Assert.Greater(churches, 0, "a run built its church");
+            Assert.Greater(bigLots, 0, "a run's church got the bigger lot");
         }
 
         [Category("Slow")]

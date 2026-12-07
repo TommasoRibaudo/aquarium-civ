@@ -319,7 +319,8 @@ namespace AquariumCiv.Life
             }
             if (p.kind == PlaceKind.Green) { x = st.GreenX; z = st.GreenZ; return true; }
             if (!landReady) BuildLand();
-            int key = (int)p.kind * 4 + (p.kind is PlaceKind.Remembering or PlaceKind.Stash or PlaceKind.FishRack or PlaceKind.HideRack && p.index == 1 ? 1 : 0);
+            int key = (int)p.kind * 4 + (p.kind is PlaceKind.Remembering or PlaceKind.Stash or PlaceKind.FishRack or PlaceKind.HideRack && p.index == 1 ? 1
+                : p.kind == PlaceKind.Remembering && p.index == 2 ? 2 : 0); // #923: index 2, the church's middle (the mourners' fan faces away from it)
             if (!land.TryGetValue(key, out var s)) return false;
             x = s.x; z = s.z;
             if (p.kind == PlaceKind.Woods && p.index > 0 && sim != null && sim.EcologyOn) // #573: the next grown wild tree (two choppers to a tree)
