@@ -1408,6 +1408,26 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
 
+- **2026-12-06 · `HouseBench market` + `render_market.py` (#922): the market looks offline.** [verified] `dotnet build` in
+  `Tools/HouseBench` (it now compiles `View/PiecesMarket.cs` too), then `dotnet bin/Debug/net8.0/HouseBench.dll market <outDir>` prints
+  each market look's triangles, vertices and bounds on the four lot corners, the stalls' counter top, the stallholder / shopper / crawl
+  checks (sampled points of every face in a doll's cylinder) and dark-by-day windows, and writes `market-{village,town,stalls}(-night).ply`.
+  Render beside market.py's lineups: `blender --background --factory-startup --python Tools/HouseBench/render_market.py -- <ply> <png>
+  <n> <spacing 0.72|0.42> <noon|night>` (Cycles, the lineup camera; run the six in parallel, ~1 min). `PiecesMarket.cs` keeps the
+  geometry Sim-free so the bench compiles it; the picks (`MarketLooks.cs`) use `Sim.Settle.Terrain.Hash3` and stay out of the bench.
+  In View, write `AquariumCiv.Sim.Settle.Terrain` in full: plain `Terrain` is ambiguous with `UnityEngine.Terrain` (CS0104).
+
+### 2026-12-06: #922 editor phase: a branch held by an offline worktree, look shots that show the counter
+- The main checkout can't `git checkout` a branch an offline agent's worktree holds ("already checked out at ..."). If that
+  worktree is clean and its agent is done, `git -C F:/GameDev-wt/<dir> checkout --detach` frees the branch without touching
+  any file; the local changes in the main checkout carry over the checkout as usual.
+- `MarketLookShots.Close` at zoom 0.3-0.42 frames half the box: a building look needs 0.14 (village) to 0.2 (town). Lots face
+  their square, so from the player's camera a market shows its side; `Front` (yaw = lot yaw + 20, as `HouseLookShots.Front`)
+  shows the counter. Staff the stalls first (`CampCheats.StallsSetOut()` + `ShoppersNow()`) and wait with `WaitAtMost` on a doll
+  near each stall: a fixed wait over 1 s fails `PlayTestRulesTests` even in an `[Explicit]` shot class.
+- A mesh test that looks for a vertex strictly inside a face's band misses a face drawn as one quad (only its corners exist):
+  check that the face's vertices span the band (`MarketLookTests.TheCrateIsFetchedFromTheHallsDoor`).
+
 ### 2026-12-07 · #925 trades: an offline port bench and port renders (no Editor)
 - `Tools/HouseBench trades fit | windows | measure | faces | where NAME W D | tri DIR` compiles `View/PiecesTrades.cs` with the house kits
   (its stubs gained the trade kinds and `Pieces.Trade`). `fit` sweeps every trade look over its kind's lot corners (EditMode twin:

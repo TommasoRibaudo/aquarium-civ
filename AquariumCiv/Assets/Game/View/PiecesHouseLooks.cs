@@ -425,8 +425,8 @@ namespace AquariumCiv.View
                         float u = i / (float)nseg, y = cy + sd * (hd + oh) * (1f - u), z = ez + (z0 + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u);
                         for (int j = 0; j <= nx; j++)
                         {
-                            float e = 2f * j / nx - 1f; // #925: houses.py's upends (a shingle roof's ends turned up, as set C's)
-                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u + upends * e * e * (0.3f + 0.7f * u));
+                            float fj = j / (float)nx, e = 2f * fj - 1f; // #922: upends, the set C roofs' upturned ends (houses.py's gable)
+                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * fj, y, z - sag * Mathf.Sin(Mathf.PI * fj) * u + upends * e * e * (0.3f + 0.7f * u));
                         }
                     }
                     Slab(G, t, col, rim, bands);

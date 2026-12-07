@@ -160,17 +160,21 @@ namespace AquariumCiv.View.Tests
         /// <summary>Tester 2026-12-04 (seed 6567): a town stall stood in a home's roof. The stall's stock behind its counter reached 0.245 u back,
         /// 0.135 past the counter's footprint (<see cref="SimLayout.StallW"/> x <see cref="SimLayout.StallD"/>, the room the plaza plans with),
         /// out of the plaza and into the house beside it. Its whole stall stays inside the footprint now (the level crates StallProps sets out
-        /// in front reach <see cref="SimLayout.StallFrontReach"/>, into the plaza).</summary>
+        /// in front reach <see cref="SimLayout.StallFrontReach"/>, into the plaza). #922: for all four designs, the goods at the fullest.</summary>
         [Test]
         public void AMarketStallStaysInsideItsFootprint()
         {
-            var mb = new MeshBuilder();
-            Pieces.MarketStall(mb, Vector3.zero, 22167);
-            foreach (var v in mb.verts)
+            foreach (StallDesign design in System.Enum.GetValues(typeof(StallDesign)))
             {
-                Assert.LessOrEqual(Mathf.Abs(v.x), SimLayout.StallW / 2f + Margin, $"the stall's side at {v}");
-                Assert.LessOrEqual(v.z, SimLayout.StallD / 2f + Margin, $"the stall's back at {v}");
-                Assert.GreaterOrEqual(v.z, -SimLayout.StallFrontReach - Margin, $"the stall's front at {v}");
+                var mb = new MeshBuilder();
+                Pieces.DrawStall(mb, design, 22167);
+                Pieces.StallGoods(mb, 3, 3, 3);
+                foreach (var v in mb.verts)
+                {
+                    Assert.LessOrEqual(Mathf.Abs(v.x), SimLayout.StallW / 2f + Margin, $"{design}: the stall's side at {v}");
+                    Assert.LessOrEqual(v.z, SimLayout.StallD / 2f + Margin, $"{design}: the stall's back at {v}");
+                    Assert.GreaterOrEqual(v.z, -SimLayout.StallFrontReach - Margin, $"{design}: the stall's front at {v}");
+                }
             }
         }
 

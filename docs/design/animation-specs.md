@@ -3589,6 +3589,121 @@ its result line; with no such piece in the box it says so and points to the set 
 **Not in this spec (to stay small):** the town taverns' signs (out of reach; no use beyond the look), the homes' own front benches (a
 later row), sound (none: every beat reads with the sound off).
 
+## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
+the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
+(`View/PiecesMarket.cs`); B84 (the plaza's day: setting out at 8 h, packing up at 16 h, buying, the kids); B86's style.
+**Not used:** the market cross (AV2 was not chosen), so no steps to sit on and no speaker on market day.
+
+### The one thing, in a sentence
+At 8 h a stallholder rings the hall's bell and the town's stalls open: each one props its shutter up over the counter and sets out the
+goods; at 16 h the shutters come down again; in a C village the market store's keeper hangs the morning's fish on the rack by its gable.
+
+### B87.0 Where the parts stand (as drawn; box units at scale 1 on a 0.54 × 0.40 lot, a bigger lot draws the same size)
+The front is the counter or door side (−z). Heights from the ground.
+
+| Part | Where | Size, height | Spots it gives |
+|---|---|---|---|
+| **Propped shutter, stalls** | AS2 and CS1: hinged at the stall's roof edge over the counter, propped out at about 104° on two thin props from the counter's front corners | 0.27 u wide, 0.085 u out; its edge ~0.235 u up (a grown-up's head is 0.213: it passes 0.02 over) | 1 prop spot (the stallholder, behind the counter, reaching up and out) |
+| **Propped shutter, CV1** | the store's counter hatch (front, middle), the lower shutter folded down as the counter (top 0.1), the upper propped up at 62° | 0.21 u wide; hinge ~0.145 u up, the edge ~0.2 u | 1 spot behind the hatch (inside, seen through it) or before it |
+| **Propped shutters, CT2** | three booth fronts under one roof, each a shutter counter with its upper board propped | 3 × ~0.15 u wide, edges ~0.2 u up | 1 prop spot per booth; the keeper walks out of the end door (right gable, B84.a's crate) |
+| **Fish rack** | CV1: beside the right gable, outside the store (x +0.24 lot-local, turned 90°: its bar runs front to back), on the lot | a bar on two posts ~0.18 u up, 0.16 u long; 5 fish hang from it as drawn | 1 hang spot at its front end; 1 kid look spot in front |
+| **Market bell, AT1** | a timber louvre on the ridge, the bell inside (seen through the louvre holes); a rope down the hall's back corner [new, view] | louvre top ~0.72 u | 1 ring spot at the rope's foot (the hall's left back corner, inside the lot) |
+| **Market bell, CT1** | a white turret on the ridge with a shingle spire, the bell in its open belfry | belfry ~0.68 u, spire top 0.8 u | the same: 1 ring spot at the rope's foot |
+| **Bell lantern, AT2** | an open lantern on the hipped slate roof (no bell drawn, ★ Q2) | top ~0.78 u | none unless Q2 changes |
+
+**Scale note:** a grown-up doll is 0.213 u, a kid 0.145; hands hang at ~0.055 u, a grown-up on tiptoe touches ~0.25 u. The shutters'
+edges are all inside that reach (the props are pushed up from behind the counter, never climbed to). The bells are far out of reach:
+the ring is a rope pull.
+
+### B87.1 Rules for every use here
+- **Life, not staging.** No camera, caption, card or text. Each beat plays for people the plan already put there (B84's stallholders at
+  8 h and 16 h, the C village's fish carrier), seen if the Keeper is looking.
+- **The stalls never move in step:** each stall's shutter goes up 0–8 s (random) after its keeper arrives; the bell rings once, first.
+- **Rain:** the shutters stay up (they are the stall's roof edge); the fish come in off the rack (taken down early, B87.b).
+- **Night and rest:** outside 8–16 h a stall's shutter is drawn **down** (★ Q1), closing the counter's front; the CT2 booths too.
+- **Kids stay safe:** never under a shutter while it is moving, never on the fish rack, never on a hall's roof.
+- **Offline:** nothing is state. The shutters' up or down is the hour; the fish on the rack follow the day's catch (B42's rack count).
+
+### B87.a The propped shutter (stalls AS2, CS1; CV1's hatch; CT2's three booths)
+| | |
+|---|---|
+| Setting out (8 h, before B84.a's crate) | the stallholder stands behind the counter, reaches up with both arms (x 150, 0.4 s), pushes the shutter up from its hanging-down place (it turns from 0° to 104° in 0.8 s, ease-out, a small `Squash` at the top), then sets the two props one after the other (arm z ∓40, 0.3 s each; each prop `Pop`s in); dusts the hands (B54.c's clap-off, 0.4 s). Then B84.a as signed off |
+| Packing up (16 h, after B84.a's crate goes back) | the same backwards: takes the props out (0.3 s each), holds the shutter's edge (arms x 150) and lets it down slowly (104° → 0°, 1 s, ease-in), a small `Dust` puff as it closes |
+| CV1 | the same at the hatch, from inside: the keeper's head and arms seen through the hatch; the shutter goes up to 62° |
+| CT2 | the keeper comes out of the end door with the crate (B84.a), props the three booths' shutters one after the other (left to right), then sets out the goods |
+| AS1, CS2 (canvas) | no shutter: the stallholder **tugs the canvas straight** (arm x 140, a 3° `Jolt` of the canvas, 0.4 s) instead |
+| 3-s read | "the stall opening (or closing) for the day" |
+
+### B87.b The fish rack (CV1)
+| | |
+|---|---|
+| Morning (after the boats, B42's rack keeper) | the keeper carries the `FishBasket` from the shore to the rack, hangs fish one by one on the bar (B54.x's `HangFish`, arm x 150, each fish `Pop`s and sways 5°); 2–4 fish, the day's catch above what is eaten |
+| Selling | a shopper at the store's counter points at the rack (arm x 90 toward it); the keeper takes one fish down (arm x 150 → 60, the fish moves hand to hand, B84.c's hand-over) |
+| Evening or rain | the keeper takes what is left down into the basket and carries it inside (the store's hatch) |
+| Kids | a kid stops in front of the rack, pokes a fish (arm x 100; it swings 10°), runs off giggling (`Laugh`); 1 day in 3 |
+| 3-s read | "fish drying at the market store" |
+
+### B87.c The market bell (AT1, CT1)
+| | |
+|---|---|
+| Who · when | the first stallholder to arrive, at 8 h, every market day (every day the plaza opens) |
+| Beats | walks to the rope at the hall's back corner, takes it in both hands (arms x 150), pulls three times (each pull: arms down to x 60 with a knee bend, `Squash` 0.95, 0.35 s; 0.25 s back up); the bell in the louvre / belfry swings ±25° with each pull (a view-only rotation of the bell piece); a small `Notes` puff over the belfry each ring [N: a ring mark, the music note puff recoloured bronze] |
+| Who looks | people within 1 u turn their heads to the hall (`LookUp`, 0.5 s) and the stallholders walk to their stalls (B87.a starts) |
+| 3-s read | "someone ringing the bell to open the market" |
+| AT2 | ★ Q2: no bell, the lantern stays a lantern; the first stallholder **claps twice** at the plaza's edge (`Clap`) instead |
+
+### B87.8 Spots and pieces (what the view needs)
+All spots are pure numbers from the builders' constants (as `Pieces.MarketDoorLocal` gives CT2's end door now): a new
+`Pieces.MarketParts(MarketLook, w, d, out MarketParts)` (bell rope foot, fish rack hang spot, hatch spot) and the stall's shutter hinge
+from `StallDesign`. The shutter and the bell become their own small pieces (a hinged mesh each, rotated by the view) so their motion
+does not rebuild the chunk. **No new save data, no Sim change:** the bell is rung by whoever plays B84.a's 8 h beat first.
+
+### B87.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| a. shutters up / down | twice a market day per stall | yes, if the Keeper is there at 8 h or 16 h |
+| b. fish on the rack | every morning in a C village with a catch | usually (the rack stays full till evening) |
+| b. kid pokes a fish | 1 day in 3 | sometimes |
+| c. the bell | once a market day | about one a visit |
+
+### B87.10 Debug cheats (one block "Market parts (B87)" in `View/SliceDebugPanel.cs`, beside "#922 Market looks")
+Every cheat flies the camera to the part, sets the hour it needs and names the look; with the wrong look it says which one to force
+(the "#922 Market looks" row exists).
+- **"Market: ring the bell now"** (AT1, CT1), **"Stalls: shutters up"**, **"Stalls: shutters down"**, **"CT2: prop the booths"**,
+  **"Fish rack: hang the catch"**, **"Fish rack: kid pokes a fish"**.
+
+### B87.11 Reuse, new, AnimBench, tests
+- **Reused:** B84.a–c, B42 / B54.x (`HangFish`, `FishBasket`), `LookUp`, `Clap`, `Laugh`, B54.c's clap-off, the hand-over (B7.b),
+  puffs `Dust`, `Notes`.
+- **New, motion (AnimBench first):** the two-handed push up and the slow let-down of a shutter; the rope pull with the knee bend.
+- **New, look (view only):** the shutter as a hinged piece with a down pose (the counter's front closed); the bell as a swinging piece;
+  the bell rope; the fish on the rack as a count.
+- **AnimBench can show:** the doll's reach and timing, the shutter as an `arc` object turning about its hinge, the bell as a swinging
+  object, the fish with `showAt` / `hideAt`. **It lacks:** a stall and a hall (grey dots today); a small `board` kind (a plank hinged at
+  one edge) would do.
+- **Clips:** `b87-shutter-up` (a + B84.a's start), `b87-shutter-down`, `b87-bell` (c, then the stallholders walk to the stalls),
+  `b87-fish-rack` (b: hang, sell one, the kid). Each asserts motion: the hands reach the shutter's edge before it turns; the bell
+  swings with each pull; each fish `Pop`s on the bar.
+- **Tests (when built):** pure: the rope foot and the rack spot inside the lot and off the door; the shutter's swing stays inside the
+  stall's footprint and StallFrontReach and clears a grown-up's head when up; down outside 8–16 h. PlayMode (the cached town box):
+  each cheat plays its beat and its people end free.
+
+### B87.12 Open questions for the owner (★ = recommended)
+1. **The shutters at night:** ★ drawn down outside 8–16 h (the counter closed: the market visibly shut at night, the shutter's use read
+   twice a day); or always up (as the approved renders show; no motion, the use is only the set-out tug).
+2. **AT2's lantern:** ★ no bell (it stays a lantern, lit at night as drawn; AT2's market opens with a clap); or draw a bell in it and
+   ring it like AT1 (one more swinging piece, the same beat).
+3. **Who rings the bell:** ★ the first stallholder at 8 h (no new person, no Sim change); or the town's elder / reeve (a notable's daily
+   job: reads as "the market is opened by the town", needs a Sim slot).
+4. **The fish rack's catch:** ★ the C village's own fish (B42's rack keeper also serves the market store); or only on the rest day
+   (a market-day sign, rarer).
+
+**Not in this spec:** the hall's upper room (AT1, CT1: lit on evenings, nobody seen; a later gathering may use it), sound (none).
+
 ## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
 
 **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
