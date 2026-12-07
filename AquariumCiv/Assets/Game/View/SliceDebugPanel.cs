@@ -617,6 +617,17 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
+            // #922 Market looks: "Jump: a village box" / "a town box" first; a forced look holds until "the box's own"
+            Row(); // #922 the market lot
+            if (Btn("Market: AV1")) last = CampCheats.MarketLookSet(MarketLook.AV1); // A village: thatched booth
+            if (Btn("Market: CV1")) last = CampCheats.MarketLookSet(MarketLook.CV1); // C village: turf log store
+            if (Btn("Market: AT1")) last = CampCheats.MarketLookSet(MarketLook.AT1); // A town: timber market house
+            if (Btn("Market: AT2")) last = CampCheats.MarketLookSet(MarketLook.AT2); // A town: stone arcade hall
+            if (Btn("Market: CT1")) last = CampCheats.MarketLookSet(MarketLook.CT1); // C town: red hall on posts
+            if (Btn("Market: CT2")) last = CampCheats.MarketLookSet(MarketLook.CT2); // C town: booth row
+            if (Btn("Market: the box's own")) last = CampCheats.MarketLookSet(null); // the lean's and the seed's pick
+            if (Btn("Stalls: reroll")) last = CampCheats.StallsReroll(); // every stall's design again (70/30 to the lean)
+            EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising
             if (Btn("Statue: raise now")) last = CampCheats.StatueRaiseNow(); // #776 B81.a (the held scene; names the person)

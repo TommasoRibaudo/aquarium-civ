@@ -43,7 +43,7 @@ namespace AquariumCiv.View
 
         Vector2 HallDoor(Lot plaza)
         {
-            foreach (var l in sim.Settlement.Lots) if (l.kind == LotKind.Market && !l.retired) return new Vector2(l.doorX, l.doorZ);
+            foreach (var l in sim.Settlement.Lots) if (l.kind == LotKind.Market && !l.retired) return MarketLooks.HallDoor(l, MarketLooks.Now(sim.Settlement, sim.State.era)); // #922: CT2's door is in its end
             return new Vector2(plaza.doorX, plaza.doorZ);
         }
 
