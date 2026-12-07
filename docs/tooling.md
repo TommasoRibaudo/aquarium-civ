@@ -1489,3 +1489,19 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 `bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
 previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
 (empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
+
+
+### 2026-12-07 · AnimBench: a hit that lands a held thing fails `react`; the shop wall's end face; hands vs a hinged edge
+- **`react` and things put down:** a hit whose target is the thing being put down (a good set on a counter, the bar dropped in its seat, a
+  coin laid down) fails "was already answering before the hit": the thing moves in the hand before the hit frame. Aim those hits at a
+  static invisible `spot` object with `"jolt": 1` in its state (the counter's top, CV1's rack: render.py's `spot` kind is not drawn), and
+  keep hits only on things that start to move at the hit (a hanging shutter's edge, the bar on its seat). A hand-over (the apple, a sold
+  fish) gets no hit at all; the clip test asserts it changed hands instead (`Tools/AnimBench.Tests/ShopCounterClipTests.cs`).
+- **The end face of a building faced the wrong way** in `_trade_prims` (`box`, `shop`): it always drew the +x end, so with the camera
+  on the other side (yaw −30, or a piece turned 180) the hidden end was drawn over the people. `end_x` picks the end nearer the camera.
+- **Hands at a hinged edge:** a standing grown-up's hands reach ~0.19 u with the arms at 153 (no lean: a lean back moves them 0.03
+  behind); a propped stall shutter's edge (0.251) needs a hop of 0.07 from just out in front, or the head passes through the board.
+  Measure each hand against the edge point level with it (`EdgeGap` in MarketPartClipTests), not the hands' midpoint against the edge's
+  middle.
+- **AnimBench sorts whole prims by depth:** a keeper standing inside a shop's opening shows through the wall under the counter (a hem
+  and the shadow). Biasing that wall band nearer hides kids standing in front, so it stays a known gap in the b90 clips.
