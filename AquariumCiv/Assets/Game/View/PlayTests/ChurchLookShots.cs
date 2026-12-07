@@ -48,11 +48,11 @@ namespace AquariumCiv.View.PlayTests
                 CampLife.DressedDay = pv.Now.day;
                 yield return Frames(5);
                 var church = Box.layout.pieces.First(p => p.kind == PieceKind.Church);
-                yield return Front($"{Dir}day-{look}-dressed", church, 0.2f);
+                yield return Front($"{Dir}day-{look}-dressed", church, 0.13f);
                 Debug.Log("[923] wait outside: " + CampCheats.ChurchWaitOutside());
                 yield return WaitAtMost(() => DollsBy(church) >= 3, 15f);
                 Debug.Log($"[923] {look}: {DollsBy(church)} dolls by the church");
-                yield return Front($"{Dir}day-{look}-wait", church, 0.2f);
+                yield return Front($"{Dir}day-{look}-wait", church, 0.13f);
             }
         }
 
@@ -74,8 +74,11 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator Stage(BoxStage stage, string name, params ChurchLook[] looks)
         {
             yield return OpenBox(stage);
-            DayLightDriver.DebugPauseClock(true);
             var lot = Sim.Settlement.Church();
+            // seed 7's 14-year village has no church yet: an older village, else the town's lot in the village looks
+            if (lot == null && stage == BoxStage.Village) { yield return OpenBox(stage, villageYears: 24f); lot = Sim.Settlement.Church(); }
+            if (lot == null && stage == BoxStage.Village) { Debug.Log("[923] no village church: the town's lot"); yield return OpenBox(BoxStage.Town); lot = Sim.Settlement.Church(); }
+            DayLightDriver.DebugPauseClock(true);
             if (lot == null) { Assert.Inconclusive($"the {name} box has no church"); yield break; }
             Debug.Log($"[923] {name}: church lot {lot.w:0.00} x {lot.d:0.00}, lean {Sim.Settlement.Lean}, era {Sim.State.era}, its own look {ChurchLooks.Of(Sim.Settlement.Lean, Sim.State.era)}");
             foreach (var look in looks)
@@ -95,7 +98,7 @@ namespace AquariumCiv.View.PlayTests
                     CampFrameView.Auto = true;
                     yield return new WaitForSecondsRealtime(0.3f);
                     yield return Shot($"{Dir}{name}-{look}-{label}");
-                    yield return Front($"{Dir}{name}-{look}-{label}-front", church, stage == BoxStage.Town ? 0.24f : 0.2f);
+                    yield return Front($"{Dir}{name}-{look}-{label}-front", church, stage == BoxStage.Town ? 0.15f : 0.11f);
                 }
             }
         }
