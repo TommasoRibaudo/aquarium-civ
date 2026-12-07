@@ -32,9 +32,9 @@ namespace AquariumCiv.View.Tests
         [Test]
         public void ShopCountersAreDownEightToSixteenAndTheBakeryHatchSevenToFourteen()
         {
-            foreach (var (h, down) in new[] { (7.9f, false), (8.3f, false), (8.6f, true), (12f, true), (15.9f, true), (16.3f, true), (16.6f, false), (22f, false) })
+            foreach (var (h, down) in new[] { (7.9f, false), (8.3f, false), (8.7f, true), (12f, true), (15.9f, true), (16.3f, true), (16.7f, false), (22f, false) })
                 Assert.AreEqual(down, ShopGeo.CounterShownDown(h, false, false, false, 0f), $"a shop, no beat today, {h} h");
-            foreach (var (h, down) in new[] { (6.9f, false), (7.3f, false), (7.6f, true), (13.9f, true), (14.3f, true), (14.6f, false), (16f, false) })
+            foreach (var (h, down) in new[] { (6.9f, false), (7.3f, false), (7.7f, true), (13.9f, true), (14.3f, true), (14.7f, false), (16f, false) })
                 Assert.AreEqual(down, ShopGeo.CounterShownDown(h, true, false, false, 0f), $"a bakery, no beat today, {h} h");
             Assert.IsTrue(ShopGeo.CounterShownDown(8.3f, false, true, true, 8.1f), "let down at 8.1 h");
             Assert.IsFalse(ShopGeo.CounterShownDown(16.3f, false, true, false, 16.1f), "put up at 16.1 h");

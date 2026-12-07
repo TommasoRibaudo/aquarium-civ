@@ -142,11 +142,20 @@ namespace AquariumCiv.View
                 bool up = h >= MarketPartGeo.OpenHour && h < 9f && !shutterUp.Contains(i) && !stallOut[i];
                 bool down = h >= MarketPartGeo.CloseHour && h < 17f && shutterUp.Contains(i) && !stallOut[i];
                 if (!up && !down) continue;
-                int k = HolderAt(acts, i, stalls.Count);
+                int k = GrownHolderAt(acts, i, stalls.Count);
                 if (k == Nobody) continue;
                 if (TryShutter(k, i, stalls, up, time) == null) return true;
             }
             return false;
+        }
+
+        /// <summary>B87: the grown-up minding plaza stall <paramref name="stall"/> (a kid helping at a stall shares its slot: a beat that
+        /// took the kid stood them on the stallholder's spot, PeopleViewTests.ADay "no two dolls on the same spot").</summary>
+        int GrownHolderAt(IReadOnlyList<PersonActivity> acts, int stall, int n)
+        {
+            foreach (var a in acts)
+                if (a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza && !a.moving && !IsKid(a) && StallOf(a, n) == stall && !byKey.ContainsKey(a.who.Key) && At(a.who.Key).HasValue) return a.who.Key;
+            return Nobody;
         }
 
         string TryShutter(int holder, int i, List<(Vector2 counter, Vector2 front)> stalls, bool up, float time)
@@ -173,14 +182,14 @@ namespace AquariumCiv.View
             if (!force && tradeToday.Contains((ThingMarketOpen, use.Value))) return "done today";
             var hall = p.Pos; var outward = LotDir(p, 0f, -1f);
             int n = stalls.Count;
-            int first = n > 0 ? HolderAt(acts, 0, n) : Nobody;
+            int first = n > 0 ? GrownHolderAt(acts, 0, n) : Nobody;
             if (first == Nobody && force) first = VGrown(acts, hall, true);
             if (first == Nobody) return "no stallholder";
             Vector2 Behind(int i) => stalls[i].counter - stalls[i].front * MarketScenes.BehindCounter;
             var near = new List<int>(); var nearAt = new List<Vector2>(); var nearTo = new List<Vector2>();
             for (int i = 1; i < n && near.Count < 2; i++)
             {
-                int k = HolderAt(acts, i, n);
+                int k = GrownHolderAt(acts, i, n);
                 if (k == Nobody || k == first) continue;
                 near.Add(k); nearAt.Add(At(k).Value); nearTo.Add(Behind(i));
             }
@@ -367,7 +376,7 @@ namespace AquariumCiv.View
                     for (int i = 0; i < stalls.Count; i++)
                     {
                         if (!StallHasShutter(stalls[i].counter) || ThingBusy(ThingShutterBase + i)) continue;
-                        int k = HolderAt(acts, i, stalls.Count);
+                        int k = GrownHolderAt(acts, i, stalls.Count);
                         if (k == Nobody) k = VGrown(acts, stalls[i].counter, true);
                         if (k == Nobody) return "no grown-up";
                         return TryShutter(k, i, stalls, up, time);

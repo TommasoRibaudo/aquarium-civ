@@ -3708,7 +3708,7 @@ Each flies to the box's windmill, sets the hour it needs and says so when the bo
 sound (none: every beat reads with the sound off).
 ## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (MarketPartScenes, CampLife.Trades, cheats "Market parts (B87)"); the stall shutters and CV1's fish follow the hours (8-16 h; the catch 7-16 h). AnimLab renders (F:/GameDev-media/anims-1207/b87/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
 the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
@@ -3823,7 +3823,7 @@ Every cheat flies the camera to the part, sets the hour it needs and names the l
 
 ## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (ShopCounterScenes, CampLife.Trades, cheats "B90 Shop counter"); the counters follow the hours (8-16 h, the bakery hatch 7-14 h). AnimLab renders (F:/GameDev-media/anims-1207/b90/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
 lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one
