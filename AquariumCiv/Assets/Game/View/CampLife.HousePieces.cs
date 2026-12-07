@@ -670,7 +670,8 @@ namespace AquariumCiv.View
             if (kid == Nobody) return "no kid free ('Two kids join the camp' first)";
             bool rolls = force ? houseVariant != "steady" : BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8731) < 0.34f;
             if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
-            return StartH(HousePieceScenes.PileClimb(kid, At(kid).Value, site.W(site.s.pileMid), site.front.outward, site.front, rolls, time), site, PartPile, CampUse.WoodClimb);
+            var away = site.s.pileGap > 0f ? site.W(site.s.pileMid + site.s.pileAway) - site.W(site.s.pileMid) : Vector2.zero;
+            return StartH(HousePieceScenes.PileClimb(kid, At(kid).Value, site.W(site.s.pileMid), site.front.outward, site.front, rolls, time, away, site.s.pileGap > 0f ? site.s.pileGap : float.PositiveInfinity), site, PartPile, CampUse.WoodClimb);
         }
 
         // ---- the hurdle round the veg patch
@@ -993,6 +994,10 @@ namespace AquariumCiv.View
             return villageMeshes[key] = m;
         }
 
+        /// <summary>B86 d: each drawn barrel's last ground point, how far it has rolled (u) and the way it last faced (it turns as it rolls).</summary>
+        readonly Dictionary<HouseThing, (Vector3 last, float rolled, Vector3 facing)> barrelRoll = new();
+        readonly HashSet<HouseThing> barrelSeen = new();
+
         Vector3 HandL(Transform root, PegDollView v) => root.InverseTransformPoint(v.armL.TransformPoint(new Vector3(0f, -PegDoll.ArmLen * v.scale, 0f)));
 
         /// <summary>Where a <see cref="HouseThing"/> is at scene second <paramref name="u"/> (false: not drawn), with its tilt.</summary>
@@ -1012,7 +1017,7 @@ namespace AquariumCiv.View
                 }
                 var dv = v(s, h.member);
                 if (dv == null) return false;
-                f = root.InverseTransformDirection(dv.transform.forward); f.y = 0f; f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
+                f = root.InverseTransformDirection(-dv.transform.forward); f.y = 0f; f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward; // the doll's front: local -z
                 var body = root.InverseTransformPoint(dv.transform.position);
                 switch (h.grip)
                 {
@@ -1022,7 +1027,7 @@ namespace AquariumCiv.View
                     case HouseGrip.Pair:
                         var d2 = v(s, h.member2);
                         p = d2 != null ? (hand(dv) + HandL(root, d2)) * 0.5f : hand(dv); return true;
-                    case HouseGrip.Front: p = body + f * 0.06f + Vector3.up * HousePieceGeo.BarrelR; return true;
+                    case HouseGrip.Front: p = HousePieceGeo.RolledAt(body, f); return true; // the ground point under it, ahead of them
                     case HouseGrip.Back: p = body + Vector3.up * 0.11f * dv.scale - f * 0.035f; return true;
                 }
                 return false;
@@ -1046,6 +1051,7 @@ namespace AquariumCiv.View
             Transform P(Mesh mesh, Vector3 at, Quaternion rot, float scale, ref int n) { var t = VPiece(root, material, n++, mesh); t.localPosition = at; t.localRotation = rot; t.localScale = Vector3.one * scale; return t; }
             var sites = HouseSites();
             if (sites.Count == 0) return;
+            barrelSeen.Clear();
             // what the beats playing now hold (and which pieces they draw themselves)
             var drawsBush = new HashSet<int>(); var drawsMugs = new HashSet<int>(); var drawsBarrel = new HashSet<int>(); var drawsCloths = new HashSet<int>(); var drawsTable = new HashSet<int>();
             var bob = new Dictionary<int, float>(); var stakeLean = new Dictionary<int, float>(); var wobble = new Dictionary<int, float>(); var doorOpen = new HashSet<int>();
@@ -1078,12 +1084,15 @@ namespace AquariumCiv.View
                             break;
                         }
                         case HouseThingKind.Barrel:
-                        {   // the mesh's foot is at its origin, its axis up: a tilted barrel turns about its foot toward where it rolls
-                            float sn = Mathf.Sin(tilt * Mathf.Deg2Rad);
+                        {   // owner 2026-12-07: rolled AHEAD of the pusher, on its side with its axis across the way they go, turning as it rolls
+                            // (pos: the ground point under it; HousePieceGeo.BarrelRot / BarrelMid / BarrelFoot, the same as AnimBench)
                             var cur = th.path[Mathf.Max(0, IndexAt(th, u))];
-                            var at = pos - fwd * (HousePieceGeo.BarrelH * 0.5f * sn) + (cur.grip == HouseGrip.Ground ? Vector3.up * HousePieceGeo.BarrelR * sn : Vector3.zero);
-                            if (cur.grip == HouseGrip.Front) at -= Vector3.up * HousePieceGeo.BarrelR * sn;
-                            P(HouseMesh(5), at + Vector3.up * HousePieceGeo.BarrelR * sn, yawQ * Quaternion.Euler(tilt, 0f, 0f), 1f, ref used);
+                            barrelSeen.Add(th);
+                            if (!barrelRoll.TryGetValue(th, out var br)) br = (pos, 0f, cur.grip == HouseGrip.Ground ? new Vector3(-site.front.outward.x, 0f, -site.front.outward.y) : fwd);
+                            if (cur.grip != HouseGrip.Ground) { br.rolled += Vector3.Dot(pos - br.last, fwd); br.facing = fwd; } // on the ground: it keeps the way it last faced
+                            br.last = pos; barrelRoll[th] = br;
+                            var rot = HousePieceGeo.BarrelRot(br.facing, tilt, br.rolled);
+                            P(HouseMesh(5), HousePieceGeo.BarrelFoot(HousePieceGeo.BarrelMid(pos, tilt), rot), rot, 1f, ref used);
                             break;
                         }
                         case HouseThingKind.Spigot: P(HouseMesh(6), pos, Quaternion.LookRotation(new Vector3(site.front.outward.x, 0f, site.front.outward.y)), 1f, ref used); break;
@@ -1108,6 +1117,8 @@ namespace AquariumCiv.View
                 }
                 if (open >= 0f) doorOpen.Add(key);
             }
+            if (barrelRoll.Count > barrelSeen.Count) // a barrel's roll is kept while its use draws it
+                foreach (var th in new List<HouseThing>(barrelRoll.Keys)) if (!barrelSeen.Contains(th)) barrelRoll.Remove(th);
             foreach (var site in sites)
             {
                 int key = site.p.seed;

@@ -38,6 +38,9 @@ namespace AnimBenchTests
         // its open end to the street; the hurdle line 0.12 off the left wall from 0.2 behind the middle to 0.12 before it
         static Vector2 PileMid => Hut.At(0.264f, -0.165f);
         static Vector2 PileEnd => Hut.At(0.264f, -0.115f);
+        // the hut's walls (0.374 × 0.272: its half width, its depth) and its thatch (the eave 0.166 up, 0.051 out past the walls, the ridge 0.516 up, 0.0425 either side of the middle)
+        const float HutHalf = 0.187f, HutDeep = 0.272f, HutWallTop = 0.187f, HutEaveY = 0.166f, HutOverhang = 0.051f, HutRidgeY = 0.516f, HutRidgeHalf = 0.0425f;
+        static float PileGap => 0.264f - HutHalf; // the pile's middle from the right wall
         static Vector2 HurdleMid => Hut.At(-0.289f, -0.17f);
         // owner 2026-12-04: that hurdle closes a small veg patch beside the hut: #894's line is its hut side; the front, far and back
         // sides close it (x −0.289 … −0.511, 0.034 … 0.306 behind the front)
@@ -247,7 +250,7 @@ namespace AnimBenchTests
             HutPieces(st);
             st.Who(50, "fetcher"); st.Who(51, "kid", true);
             var e1 = st.Add(HousePieceScenes.WoodFetch(50, Hut.Inside, PileEnd, -Out, Hut, 0f, true));
-            st.Add(HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f), e1.scene.Length - 2f);
+            st.Add(HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f, Hut.Right, PileGap), e1.scene.Length - 2f);
             st.Target = (k, p) => p.pose == (CampPoseFn)HousePieceScenes.LogsUpPose ? "pile" : p.pose == (CampPoseFn)HousePieceScenes.PushLogPose ? "@log" : null;
             return st;
         }
@@ -516,7 +519,8 @@ namespace AnimBenchTests
             yield return ("e.1 WoodFetch", HousePieceScenes.WoodFetch(50, Hut.At(0.6f, 0.45f), PileEnd, -Out, Hut, 0f));
             yield return ("e.2 WoodStack", HousePieceScenes.WoodStack(50, Hut.At(0.6f, 0.45f), Hut.At(0.45f, 0.3f), PileEnd, -Out, 0f));
             yield return ("e.3 PileSit", HousePieceScenes.PileSit(52, Hut.At(0.6f, 0.45f), PileMid, Out, 53, Hut, 6f, 0f));
-            yield return ("e.4 PileClimb", HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f));
+            yield return ("e.4 PileClimb", HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), PileMid, Out, Hut, true, 0f, Hut.Right, PileGap));
+            yield return ("e.4 PileClimb, the pile pulled to the wall", HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), Hut.At(HutHalf + 0.04f, -0.165f), Out, Hut, true, 0f, Hut.Right, 0.04f));
             yield return ("f.1 HurdleMend", HousePieceScenes.HurdleMend(60, Hut.At(0.068f, 0.2f), PatchFront, Out, 0f));
             yield return ("f.2 HurdlePanel", HousePieceScenes.HurdlePanel(60, Hut.At(0.1f, 0.4f), HurdleMid, Out, Hut.Right, PileMid, 0f));
             yield return ("f.3 HurdleChat", HousePieceScenes.HurdleChat(61, Hut.At(-0.43f, -0.2f), 62, Hut.At(-1.0f, 0.3f), PatchFront, -Out, 7f, 0f, true));
@@ -582,6 +586,31 @@ namespace AnimBenchTests
             Assert.IsTrue(mug.path.Any(h => h.grip == HouseGrip.HandR && u.scene.keys[h.member] == 11), "the first one in takes the first mug");
             Assert.IsTrue(u.scene.fx.Any(f => HousePieceScenes.FxOf(f) == HouseFx.BushFresh), "the fresh bush pops");
             Assert.AreEqual(2, u.scene.fx.Count(f => HousePieceScenes.FxOf(f) == HouseFx.SpigotIn), "two strikes on the spigot");
+        }
+
+        /// <summary>Owner 2026-12-07 (b86-bush-jump: "a little bunched up"): wherever the second kid and the grown-up start (here: side by side, as the
+        /// live village crowds them), they watch the first one's touch from their own spots, well apart, clear of the jump and of the side it runs off to.</summary>
+        [Test]
+        public void BushJump_TheWatchersStandApartWhileTheFirstJumps()
+        {
+            var start = Hall.At(0.4f, 0.5f);
+            var u = HousePieceScenes.BushJump(20, Hall.At(-0.5f, 0.45f), 21, start, 22, start + new Vector2(0.02f, 0f), HallBush, HousePieceGeo.BushLowA, Hall, 0f);
+            Vector2 At(int key, float t)
+            {
+                int m = Enumerable.Range(0, u.scene.Count).First(i => u.scene.keys[i] == key);
+                var l = u.scene.parts[m];
+                int i0 = l.FindIndex(x => x.from <= t && t <= x.to);
+                Assert.Greater(i0, 0, $"{key} has no part at {t:0.00}");
+                Assert.Less((l[i0].pos - l[i0 - 1].pos).magnitude, 1e-4f, $"{key} is still walking at {t:0.00}");
+                return l[i0].pos;
+            }
+            float touch = u.scene.a;
+            var kid = At(21, touch); var grown = At(22, touch); var under = HallBush + Hall.outward * 0.02f;
+            Assert.Greater((kid - grown).magnitude, 0.15f, "the watchers stand apart");
+            Assert.Greater((kid - under).magnitude, 0.2f, "the kid watches clear of the jump");
+            Assert.Greater((grown - under).magnitude, 0.2f, "the grown-up watches clear of the jump");
+            Assert.Greater(Vector2.Dot(kid - under, Hall.Right), 0f, "on the side the first one doesn't run off to");
+            Assert.Greater(Vector2.Dot(grown - under, Hall.Right), 0f, "on the side the first one doesn't run off to");
         }
 
         // ---------------------------------------------------------------- the clips, run
@@ -753,6 +782,88 @@ namespace AnimBenchTests
             Assert.Less(touch, 0.02f, $"the second touches the bush ({touch:0.000} u; the hand's own size)");
         }
 
+        /// <summary>Owner 2026-12-07 (b86-barrels: "the rolled barrel sits 90 degrees turned, behind the one who is pushing it"): while a barrel is
+        /// rolled it lies AHEAD of the pusher (HousePieceGeo.RollAhead along their facing, the doll's local −z), on its side with its axis ACROSS the
+        /// way they go, and it turns as it goes (its roll grows with the ground covered). The game's barrel (CampLife.HousePieces) uses the same
+        /// HousePieceGeo helpers: lying, its axis is level and across the facing, its middle a radius up, and rolling forward turns its top forward.</summary>
+        [Test]
+        public void ClipBarrels_TheRolledBarrelLiesAheadOfThePusher_AxisAcross_AndTurns()
+        {
+            var t = Run("b86-barrels", out _);
+            int seen = 0;
+            foreach (var o in t.Objects.Where(x => x.Spec.Kind == "barrel" && x.Spec.Carry != null && x.Spec.Carry.Count > 0))
+            {
+                float rollFrom = 0f, walked = 0f, total = 0f; Vector3? last = null;
+                for (int f = 0; f < t.Count; f++)
+                {
+                    var c = o.Spec.Carry; float tt = t.Times[f];
+                    int i = -1; for (int k = 0; k < c.Count; k++) if (c[k].T <= tt + 1e-4f) i = k;
+                    if (i < 0 || c[i].At == null || !c[i].At.EndsWith(".front") || tt < c[i].T + c[i].Move + 0.05f || !o.Frames[f].Visible) { last = null; continue; }
+                    var d = t.Doll(c[i].At.Substring(0, c[i].At.IndexOf('.'))).Frames[f];
+                    if (d.Style == DollStyle.Hidden) continue;
+                    float yr = d.BodyYaw * Mathf.Deg2Rad; var fw = new Vector2(-Mathf.Sin(yr), -Mathf.Cos(yr)); var right = new Vector2(-fw.y, fw.x);
+                    var rel = new Vector2(o.Frames[f].Pos.x, o.Frames[f].Pos.z) - d.Pos;
+                    Assert.AreEqual(HousePieceGeo.RollAhead, Vector2.Dot(rel, fw), 0.01f, $"{o.Spec.Id} at {tt:0.00}s isn't ahead of {c[i].At} ({Vector2.Dot(rel, fw):0.000} u along their facing)");
+                    Assert.Less(Mathf.Abs(Vector2.Dot(rel, right)), 0.01f, $"{o.Spec.Id} at {tt:0.00}s is off to the side");
+                    float oy = o.Frames[f].Yaw * Mathf.Deg2Rad; var axis = new Vector2(Mathf.Cos(oy), -Mathf.Sin(oy)); // render.py: the axis is the object's right
+                    Assert.Less(Mathf.Abs(Vector2.Dot(axis, fw)), 0.05f, $"{o.Spec.Id} at {tt:0.00}s lies along the way they go, not across it");
+                    Assert.Greater(o.Frames[f].State["tilt"], 85f, $"{o.Spec.Id} at {tt:0.00}s isn't on its side");
+                    if (!last.HasValue) { rollFrom = o.Frames[f].State["roll"]; walked = 0f; } // a new stretch of rolling
+                    else { float step = Vector3.Dot(o.Frames[f].Pos - last.Value, new Vector3(fw.x, 0f, fw.y)); walked += step; total += step; }
+                    last = o.Frames[f].Pos; seen++;
+                    Assert.AreEqual(walked, o.Frames[f].State["roll"] - rollFrom, 0.02f, $"{o.Spec.Id} at {tt:0.00}s: it turns as far as it rolls");
+                }
+                Assert.Greater(total, 0.2f, $"{o.Spec.Id} is rolled a good way ({total:0.00} u)");
+            }
+            Assert.Greater(seen, 60, "nobody rolls a barrel");
+
+            var face = new Vector3(0.6f, 0f, -0.8f);
+            var lying = HousePieceGeo.BarrelRot(face, 90f, 0f);
+            var ax3 = lying * Vector3.up;
+            Assert.Less(Mathf.Abs(ax3.y), 1e-3f, "the game's lying barrel: its axis is level");
+            Assert.Less(Mathf.Abs(Vector3.Dot(ax3, face)), 1e-3f, "the game's lying barrel: its axis is across the facing");
+            Assert.AreEqual(HousePieceGeo.BarrelR, HousePieceGeo.BarrelMid(Vector3.zero, 90f).y, 1e-4f, "the game's lying barrel rests on the ground");
+            var mid = HousePieceGeo.BarrelMid(Vector3.zero, 90f);
+            Assert.Less((HousePieceGeo.BarrelFoot(mid, lying) + ax3 * HousePieceGeo.BarrelH * 0.5f - mid).magnitude, 1e-4f, "the foot is half a barrel from the middle");
+            var top = Quaternion.Inverse(lying) * Vector3.up; // the stave on top now
+            Assert.Greater(Vector3.Dot(HousePieceGeo.BarrelRot(face, 90f, 0.01f) * top, face), 0.1f, "rolled forward, the top goes forward");
+            Assert.Greater(Vector3.Dot(HousePieceGeo.RolledAt(Vector3.zero, face), face), 0.07f, "the game rolls it ahead of the pusher");
+        }
+
+        /// <summary>Owner 2026-12-07 (b86-porch, b86-bush-jump: "a little bunched up"): two people standing or sitting about the piece never crowd
+        /// into each other: their bodies' middles stay at least <paramref name="share"/> of their two body radii apart (Bench.BodyR × scale: a
+        /// grown-up's peg is 0.11 u across). Only who is settled counts (both still for 0.3 s): a hand-off, a lift or a squeeze past is a touch, not
+        /// a crowd; and the grown-up lifting the kid (b86-bush-jump) is exempt while the lift lasts.</summary>
+        [TestCase("b86-porch", 0.85f)]
+        [TestCase("b86-bush-jump", 0.85f)]
+        public void Clip_TheGroupIsNotBunchedUp(string clip, float share)
+        {
+            var t = Run(clip, out _);
+            var fails = new List<string>();
+            int pairs = 0;
+            bool Still(DollTrack d, int f) { int f0 = Mathf.Max(0, f - 9); for (int k = f0; k <= f; k++) if (d.Frames[k].Style == DollStyle.Hidden || (d.Frames[k].Pos - d.Frames[f].Pos).magnitude > 0.004f) return false; return true; }
+            // the lift, the moment before it (the grown-up steps up behind the kid) and the laugh together after it: hands on the kid
+            bool Lifting(DollTrack d, int f) { for (int k = Mathf.Max(0, f - 30); k < Mathf.Min(t.Count, f + 24); k++) { var p = PoseAt(d, k); if (p != null && p.StartsWith("HouseLift")) return true; } return false; }
+            for (int i = 0; i < t.Dolls.Count; i++)
+                for (int j = i + 1; j < t.Dolls.Count; j++)
+                {
+                    var a = t.Dolls[i]; var b = t.Dolls[j];
+                    float need = share * Bench.BodyR * (a.Scale + b.Scale), worst = float.MaxValue; float at = 0f; bool any = false;
+                    for (int f = 0; f < t.Count; f++)
+                    {
+                        if (!Still(a, f) || !Still(b, f) || Lifting(a, f) || Lifting(b, f)) continue;
+                        any = true;
+                        float dd = (a.Frames[f].Pos - b.Frames[f].Pos).magnitude;
+                        if (dd < worst) { worst = dd; at = t.Times[f]; }
+                    }
+                    if (!any) continue;
+                    pairs++;
+                    if (worst < need) fails.Add($"{a.Spec.Id}+{b.Spec.Id} {worst:0.000} u apart at {at:0.00}s (need {need:0.000})");
+                }
+            Assert.Greater(pairs, 0, $"{clip}: nobody stands together");
+            Assert.IsEmpty(fails, $"{clip}: bunched up: " + string.Join("; ", fails));
+        }
+
         [Test]
         public void ClipHurdle_TheMalletHeadLandsOnTheStake()
         {
@@ -783,6 +894,55 @@ namespace AnimBenchTests
             foreach (var log in t.Objects.Where(o => o.Spec.Kind == "log"))
                 for (int f = 0; f < t.Count; f++)
                     if (log.Frames[f].Visible) Assert.GreaterOrEqual(log.Frames[f].Pos.y, 0f, $"{log.Spec.Id} under the ground at frame {f}");
+        }
+
+        /// <summary>Owner 2026-12-07 (b86-woodpile: "the kid is clipping through the wall"): every point of the climbing kid (the body up its height with
+        /// its radius, the head with its own, both hands) stays outside the wattle hut: out of its walls and under its thatch's overhang, never up
+        /// through it. Both clips' kids and, as a builder check, the pile pulled up to 0.04 u off the wall (#919's side pull on a narrow lot).</summary>
+        [Test]
+        public void ClipWoodpile_TheKidStaysOutsideTheHutWallAndThatch()
+        {
+            float RoofY(float ax) => HutEaveY + (HutHalf + HutOverhang - ax) * (HutRidgeY - HutEaveY) / (HutHalf + HutOverhang - HutRidgeHalf);
+            string Inside(Vector3 p, float r)
+            {
+                var g = new Vector2(p.x, p.z) - Hut.mid;
+                float ax = Mathf.Abs(Vector2.Dot(g, Hut.Right)), o = Vector2.Dot(g, Hut.outward);
+                bool deep = o < r && o > -HutDeep - r, deepEave = o < HutOverhang + r && o > -HutDeep - HutOverhang - r;
+                if (deep && ax - r < HutHalf && p.y < HutWallTop) return $"in the wall ({ax - HutHalf:0.000} u past it)";
+                if (deepEave && ax - r < HutHalf + HutOverhang && p.y + r > RoofY(Mathf.Max(ax - r, HutRidgeHalf))) return $"up through the thatch ({p.y + r - RoofY(Mathf.Max(ax - r, HutRidgeHalf)):0.000} u; {ax:0.000} u out from the middle, {o:0.000} u out from the front, {p.y:0.000} u up)";
+                return null;
+            }
+            var t = Run("b86-woodpile", out _);
+            var kid = t.Doll("kid");
+            int seen = 0;
+            for (int f = 0; f < t.Count; f++)
+            {
+                var fr = kid.Frames[f];
+                if (fr.Style == DollStyle.Hidden) continue;
+                seen++;
+                float sc = kid.Scale;
+                var pts = new List<(string what, Vector3 p, float r)>
+                {
+                    // the body frame is the doll's own size: its local points scale with the doll
+                    ("body's foot", fr.Body.Point(new Vector3(0f, 0.01f, 0f) * sc), Bench.BodyR * sc * 0.8f),
+                    ("body's middle", fr.Body.Point(new Vector3(0f, Bench.BodyH * 0.5f, 0f) * sc), Bench.BodyR * sc * 0.7f),
+                    ("left shoulder", fr.Body.Point(new Vector3(-Bench.ShoulderX, Bench.BodyH, 0f) * sc), 0.012f * sc),
+                    ("right shoulder", fr.Body.Point(new Vector3(Bench.ShoulderX, Bench.BodyH, 0f) * sc), 0.012f * sc),
+                    ("head", fr.Head, Bench.HeadR * sc),
+                    ("left hand", fr.HandL, 0.006f), ("right hand", fr.HandR, 0.006f),
+                };
+                foreach (var (what, p, r) in pts)
+                    if (Inside(p, r) is string why) Assert.Fail($"b86-woodpile: the kid's {what} is {why} at {t.Times[f]:0.00}s ({PoseAt(kid, f) ?? fr.Style.ToString()})");
+            }
+            Assert.Greater(seen, 100, "the kid is never seen");
+            // the builder, the pile pulled close: the kid's spot on top is still clear of the overhang, and on the logs
+            var close = Hut.At(HutHalf + 0.04f, -0.165f);
+            var u = HousePieceScenes.PileClimb(51, Hut.At(0.65f, 0.5f), close, Out, Hut, true, 0f, Hut.Right, 0.04f);
+            var onTop = u.scene.parts[0].Single(x => x.pose == (CampPoseFn)HousePieceScenes.PileBalancePose);
+            float off = Vector2.Dot(onTop.pos - Hut.mid, Hut.Right) - HutHalf;
+            Assert.GreaterOrEqual(off, 0.04f + HousePieceGeo.PileEdge - 1e-4f, "it stands as far out on the pile as the pile lets it");
+            Assert.LessOrEqual((onTop.pos - close).magnitude, HousePieceGeo.PileEdge + 1e-4f, "still on the logs");
+            Assert.Greater(Vector2.Dot(onTop.face - onTop.pos, Hut.Right), 0.9f * (onTop.face - onTop.pos).magnitude, "turned away from the wall (arms out along it)");
         }
 
         [Test]
