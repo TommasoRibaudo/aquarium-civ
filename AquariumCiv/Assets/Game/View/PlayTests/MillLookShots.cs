@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using AquariumCiv.Game;
+using AquariumCiv.GameUI;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
 using NUnit.Framework;
@@ -58,8 +59,12 @@ namespace AquariumCiv.View.PlayTests
                     {
                         PeopleView.DebugSetHour(hour);
                         yield return new WaitForSecondsRealtime(1f);
-                        yield return Close($"{Dir}{tag}-{label}", mill, 0.3f, 30f);
-                        if (label == "noon") yield return Close($"{Dir}{tag}-{label}-far", mill, 0.6f, 40f);
+                        yield return Close($"{Dir}{tag}-{label}", mill, Near(era), 30f);
+                        if (label == "noon")
+                        {
+                            yield return Close($"{Dir}{tag}-{label}-back", mill, Near(era), 30f, 180f); // the ladder and the tail pole
+                            yield return Close($"{Dir}{tag}-{label}-far", mill, 0.3f, 40f);
+                        }
                     }
                     if (set == HouseSet.A)
                     {
@@ -70,7 +75,7 @@ namespace AquariumCiv.View.PlayTests
                         float a0 = WindView.Instance.Angle;
                         for (int i = 0; i < 3; i++)
                         {
-                            yield return Close($"{Dir}{tag}-turning{i}", mill, 0.3f, 30f);
+                            yield return Close($"{Dir}{tag}-turning{i}", mill, Near(era), 30f);
                             yield return new WaitForSecondsRealtime(0.4f);
                         }
                         Assert.AreNotEqual(a0, WindView.Instance.Angle, "the sails turn in the wind");
@@ -81,8 +86,37 @@ namespace AquariumCiv.View.PlayTests
             WindView.Held = -1f;
         }
 
-        /// <summary>A shot of the mill from in front and a little to the side (its local -z: the sails and the sack corner).</summary>
-        IEnumerator Close(string name, PieceData at, float zoom, float pitch)
+        /// <summary>The close shot's zoom: one building fills the frame (tooling.md 2026-12-07: ~0.14 a building; the smock mill is taller).</summary>
+        static float Near(Era era) => era == Era.Town ? 0.17f : 0.15f;
+
+        /// <summary>B57.h in the village box: two kids race the sails' shadow round the mill's foot; three shots from the player's side and
+        /// one from behind, so the race is seen to keep clear of the ladder and the tail pole.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator ShadowRace()
+        {
+            // VillageUses' path (VillagePlayTests): a lived-in camp grown into a village, whose kids the village uses can pick
+            UseLivingLand(true);
+            GameUiPanel.AcceptInputUnfocused(true);
+            yield return OpenSlice(1179, 2556, seed: 4242);
+            Debug.Log("[924] " + CampCheats.StageVillage(10f, false, 6));
+            yield return new WaitForSeconds(3f);
+            var mill = Box.layout.pieces.FirstOrDefault(p => p.kind == PieceKind.Windmill && p.era != Era.Camp);
+            Assert.IsNotNull(mill, "the village box has a windmill");
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSeconds(1f);
+            Debug.Log("[924] shadow race: " + CampCheats.SailShadow());
+            var pv = PeopleView.Find();
+            Assert.IsTrue(pv.Camp.Scenes.Any(x => x.use == CampUse.SailShadow), "the race started");
+            for (int i = 0; i < 4; i++)
+            {
+                yield return new WaitForSecondsRealtime(1.6f);
+                yield return Close($"{Dir}shadow-race{i}", mill, 0.24f, 45f, i == 3 ? 180f : 0f);
+            }
+        }
+
+        /// <summary>A shot of the mill from in front and a little to the side (its local -z: the sails and the sack corner);
+        /// <paramref name="turn"/> 180: from behind.</summary>
+        IEnumerator Close(string name, PieceData at, float zoom, float pitch, float turn = 0f)
         {
             var box = Box;
             var rig = Camera.main.GetComponent<BoxCamera>();
@@ -90,7 +124,7 @@ namespace AquariumCiv.View.PlayTests
             var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch, rig.minYaw, rig.maxYaw);
             rig.minZoom = 0.1f; rig.minYaw = -360f; rig.maxYaw = 360f;
             rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.z) + 0.35f, at.z));
-            rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f); rig.pitch = pitch;
+            rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f + turn); rig.pitch = pitch;
             rig.zoom = zoom; rig.Apply();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot(name);
