@@ -99,17 +99,17 @@ namespace AquariumCiv.View.PlayTests
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenSlice(1179, 2556, seed: 4242);
             Debug.Log("[924] " + CampCheats.StageVillage(10f, false, 6));
-            yield return new WaitForSeconds(3f);
-            var mill = Box.layout.pieces.FirstOrDefault(p => p.kind == PieceKind.Windmill && p.era != Era.Camp);
-            Assert.IsNotNull(mill, "the village box has a windmill");
+            yield return Until(() => Box != null && Box.layout.pieces.Any(p => p.kind == PieceKind.Windmill && p.era != Era.Camp), 10f, "the village's windmill stands");
+            var mill = Box.layout.pieces.First(p => p.kind == PieceKind.Windmill && p.era != Era.Camp);
             PeopleView.DebugSetHour(11f);
-            yield return new WaitForSeconds(1f);
-            Debug.Log("[924] shadow race: " + CampCheats.SailShadow());
+            // the kids join the village's pick a moment after the stage: ask until the race starts
             var pv = PeopleView.Find();
-            Assert.IsTrue(pv.Camp.Scenes.Any(x => x.use == CampUse.SailShadow), "the race started");
+            string why = null;
+            yield return Until(() => { why = CampCheats.SailShadow(); return pv.Camp.Scenes.Any(x => x.use == CampUse.SailShadow); }, 10f, "the race started");
+            Debug.Log("[924] shadow race: " + why);
             for (int i = 0; i < 4; i++)
             {
-                yield return new WaitForSecondsRealtime(1.6f);
+                yield return new WaitForSecondsRealtime(1f);
                 yield return Close($"{Dir}shadow-race{i}", mill, 0.24f, 45f, i == 3 ? 180f : 0f);
             }
         }

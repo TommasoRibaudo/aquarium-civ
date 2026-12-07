@@ -1420,3 +1420,11 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
   relative ones resolve against `C:\` and fail to save.
 - Trap: an ortho render misread as a wrong roof orientation; compare against the approved render at the same seed and camera before
   "fixing" a port. A poll end (or any part on the sails' axis) must turn with the sails (`R3.RY(turn)*R3.RX(90)`), or the hub check fails.
+
+### 2026-12-06 · #924 mill looks in the Editor: the shadow race needs a lived-in village [verified]
+- `CampCheats.SailShadow()` (B57.h) in the cached `OpenBox(BoxStage.Village)` box answers "two kids needed" even after
+  `Sim.DebugAddKids(2)` and 2 s: the new kids aren't in the village's pick yet. Use VillageUses' path instead (`UseLivingLand(true)`,
+  `OpenSlice(.., seed: 4242)`, `CampCheats.StageVillage(10f, false, 6)`, 3 s): the race starts at once. `MillLookShots.ShadowRace` does it.
+- Mill framing: zoom 0.15 (post mill) / 0.17 (smock mill, taller with its sails) with the target 0.35 up fills a portrait frame; 0.3 is
+  the player's view. A `turn` of 180 shows the back (the post mill's ladder and tail pole).
+- No living-land box can hold a watermill (SliceDebugPanel's B59 row), so the watermill is checked offline only (HouseBench `mills`).
