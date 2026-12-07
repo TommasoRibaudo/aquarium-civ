@@ -78,7 +78,7 @@ namespace AquariumCiv.View
                     break;
                 case PieceKind.Church:
                     if (camp) StandingStones(mb, Vector3.zero);
-                    else Church(mb, Vector3.zero, w, d, Phase(p.seed));
+                    else Church(mb, p); // #923: the church look in the box's lean (PiecesChurch)
                     break;
                 case PieceKind.StandingStones: StandingStones(mb, Vector3.zero); break;
                 case PieceKind.Watermill:
@@ -1015,32 +1015,6 @@ namespace AquariumCiv.View
         [System.ThreadStatic] public static bool LiveSails;
 
         // (#922: the village market is Pieces.DrawMarketLook in PiecesMarket.cs: AV1 or CV1)
-
-        public static void Church(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase)
-        {
-            float nw = w * 0.8f, nd = d * 0.72f;
-            var nave = at + new Vector3(0, 0, d * 0.12f);
-            mb.Box(nave + new Vector3(0, 0.03f, 0), new Vector3(nw + 0.04f, 0.06f, nd + 0.04f), Palette.RockDark);
-            mb.Box(nave + new Vector3(0, 0.06f + 0.16f, 0), new Vector3(nw, 0.32f, nd), Palette.Stone);
-            float rh = 0.2f, half = nw / 2f + 0.05f;
-            float slope = Mathf.Sqrt(half * half + rh * rh), ang = Mathf.Atan2(rh, half) * Mathf.Rad2Deg;
-            for (int s = -1; s <= 1; s += 2)
-                mb.Box(nave + new Vector3(s * half / 2f, 0.38f + rh / 2f, 0), new Vector3(slope, 0.032f, nd + 0.08f), Palette.Slate, Quaternion.Euler(0, 0, -s * ang), true);
-            foreach (int s in new[] { -1, 1 })
-            {
-                float z = nave.z + s * nd / 2f;
-                var a = new Vector3(nave.x - nw / 2f, at.y + 0.38f, z); var b = new Vector3(nave.x, at.y + 0.38f + rh * (nw / 2f) / half, z); var c = new Vector3(nave.x + nw / 2f, at.y + 0.38f, z);
-                if (s < 0) mb.Tri(a, b, c, Palette.Stone); else mb.Tri(c, b, a, Palette.Stone);
-            }
-            for (int k = -1; k <= 1; k++)
-                foreach (int s in new[] { -1, 1 })
-                    mb.Window(nave + new Vector3(s * (nw / 2f + 0.006f), 0.26f, k * nd * 0.28f), new Vector3(0.012f, 0.1f, 0.045f), lampPhase, Palette.WindowGlass); // #896
-            var tower = at + new Vector3(0, 0, -d / 2f + 0.12f);
-            mb.Box(tower + new Vector3(0, 0.33f, 0), new Vector3(0.2f, 0.66f, 0.2f), Palette.Stone);
-            mb.Prism(tower + new Vector3(0, 0.66f, 0), 0.15f, 0f, 0.3f, 4, Palette.Slate, Quaternion.Euler(0, 45, 0));
-            mb.Box(tower + new Vector3(0, 0.1f, -0.106f), new Vector3(0.08f, 0.16f, 0.012f), Palette.Door);
-            mb.Box(tower + new Vector3(0, 0.5f, -0.106f), new Vector3(0.05f, 0.08f, 0.012f), Palette.RockDark);
-        }
 
         public static void StandingStones(MeshBuilder mb, Vector3 at)
         {

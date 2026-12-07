@@ -1491,6 +1491,11 @@ namespace AquariumCiv.View
         /// <summary>#862: the town's market plaza standing now (null: none, or no settlement).</summary>
         AquariumCiv.Sim.Settle.Lot PlazaLot() => plannerSim != null && plannerSim.Settlement != null ? plannerSim.Settlement.Plaza() : null;
 
+        /// <summary>#923 [est]: the mourners' fan at the graves: its spread (radians, about 150 degrees) and its radius from the graves' spot.</summary>
+        public const float MournFan = 2.6f, MournR = 0.12f;
+        /// <summary>#923: the graves lie about this far in from the mourners' spot (the faces turn to them).</summary>
+        public const float MournGraves = AquariumCiv.Sim.Settle.ChurchLooks.MournOut + 0.07f;
+
         Vector2 SlotSpot(Doll d, PersonActivity a, Vector2 spot, out Vector2? face)
         {
             face = null;
@@ -1560,6 +1565,20 @@ namespace AquariumCiv.View
                     float r = 0.2f + Mathf.Max(0, count - 6) * 0.02f;
                     float ang = h + a.slot * Mathf.PI * 2f / Mathf.Max(count, 6);
                     face = spot;
+                    return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                }
+                case PlaceKind.Remembering when a.place.index == 1 && planner.Positions.TryGetPosition(Place.Land(PlaceKind.Remembering, 2), out float chX, out float chZ):
+                {
+                    // #923: the churchyard: the plan's spot is just outside the church lot beside its graves (ChurchLooks.MournLocal); the
+                    // mourners stand in a fan round it on the open side, away from the church's middle, facing the graves. A ring round
+                    // the graves would stand in the church's walls.
+                    var away = spot - new Vector2(chX, chZ);
+                    var awayDir = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.down;
+                    float baseAng = Mathf.Atan2(awayDir.y, awayDir.x);
+                    int n = Mathf.Max(count, 5);
+                    float ang = baseAng + (a.slot - (n - 1) * 0.5f) * (MournFan / (n - 1));
+                    float r = MournR + Mathf.Max(0, count - 6) * 0.015f;
+                    face = spot - awayDir * MournGraves;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 }
                 case PlaceKind.Fire:

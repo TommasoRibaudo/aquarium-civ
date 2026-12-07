@@ -3601,6 +3601,103 @@ its result line; with no such piece in the box it says so and points to the set 
 **Not in this spec (to stay small):** the town taverns' signs (out of reach; no use beyond the look), the homes' own front benches (a
 later row), sound (none: every beat reads with the sound off).
 
+## B88. People use the church looks: the graves and the visible bell (#923, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing here is animated yet and no clip exists; every number is [est] until
+AnimBench and AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab
+render per approved clip → merge. Sources: decisions.md 2026-12-07 (the church follows the lean: A log church → Norman church, C small
+stave church → tiered stave church; a bigger lot; **2-4 graves on every church lot and a visible bell**, no lychgate); research 36; the
+meshes as built on `vs/923-church` (`View/PiecesChurch.cs`, spots in `Sim/Settle/ChurchLooks.cs`); B83 (the church day, the service,
+the funerals at "the churchyard"); "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+After a death the family stand at the graves beside the church at dusk and lay a flower; on quiet days someone straightens a
+cross or pulls the grass off a mound, and the old come to stand a while; the bell people see in the tower is the bell the
+shrine-keeper rings at dawn.
+
+### B88.0 Where the graves and the bell are (as drawn on a 0.52 × 0.76 lot, k 1.04, x stretch 1.12)
+Front = the door side (the lot's −z); x from the lot's middle (− left, the camera's side in the design view).
+
+| Look | Graves | Mourners' spot (built, #923) | The bell |
+|---|---|---|---|
+| **A village** (log church) | 3 wooden crosses on mounds: front-left pair (x −0.18, z −0.32 and −0.22), front-right one (x +0.19, z −0.29) | just off the left side edge beside the left pair (0.05 u out), the mourners fanned facing the graves | 2 small bells in the tower's side openings, 0.31 u up |
+| **A town** (Norman church) | 4 headstones down the left side (x −0.23, z −0.11 / −0.01 / +0.09) and one right (x +0.23, z −0.06), a yew at the back right | off the left side edge by the middle stone | the belfry pairs, 0.6 u up, bells in the front and left pairs |
+| **C village** (small stave church) | 3 crosses: both front corners (x ±0.2, z −0.31) and one behind the left (z −0.23) | off the left side edge by the front-left pair | in the open ridge turret, 0.7 u up, seen from every side |
+| **C town** (tiered stave church) | 3 crosses: both front corners and one at the back left (x −0.23, z +0.29) | off the left side edge by the front-left cross | in the ridge tower's front opening, 0.75 u up |
+
+**Scale note:** a grown-up doll is 0.213 u, a kid 0.145 u; a cross is 0.055 u, a headstone 0.05 u: knee height. Nobody reaches the
+bell (it is 3× a doll's height); it is a look, rung by the life that already exists (b.1).
+
+### B88.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** No camera, caption, card or text. The graves are a quiet place: never a kid's game spot, never a gathering
+  spot (the church square is that), no dance or table within 0.15 u.
+- **The graves are not people's graves.** No name, no count of the dead, no sim state: the 2-4 graves are part of the look (owner:
+  2-4 on every church lot). A death does not add one. ★ (Q2)
+- **Not staged-looking:** at most one grave beat at a time per church; the same beat never twice in a row; starts 0-6 s after the
+  doll arrives.
+- **Weather:** rain, no tending (b.2) and the visit (b.3) is short (one beat, then home); snow, the mourners still come (a.1), and
+  the tending is brushing snow off a cross (b.2's variant).
+- **Offline:** nothing here is state. A returning Keeper never sees "missed" grave beats.
+
+### B88.a The funeral at the graves (built in #923: the place; the beats here)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 L **Mourning at the graves** | the existing `SceneKind.Mourning` (17.2-18.6 h, the day after a death) in a box with a church: the family and friends; **rare** (each death) | they walk to the mourners' spot and stand fanned facing the graves (built: `PeopleView` fans them round the spot, faces on the graves); heads down (pitch 12°), a hand to a neighbour's shoulder (B7.b's reach), the eldest steps forward, kneels at the nearest grave (`Kneel` 0.5 s), lays a flower (`Prop.Flower`, `Pop` onto the mound) and stands; one by one they turn away in pairs | R `Mourn`'s stand, `Kneel`, B7.b, `Prop.Flower`, the echo flower (`EchoScenes`). N the kneel-and-lay at a grave spot | **"Church: mourn at the graves"** (a death's mourning now) |
+| a.2 L **The flower stays** | after a.1 | the flower lies on the mound until the next morning, then is gone (as the echo flower at the cairn) | R the echo flower | with a.1 |
+
+### B88.b Tending and visiting the graves (new)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **The bell at dawn** (open question 1) | the existing `RingBell` (5.6-5.9 h, the shrine-keeper, a hand bell `Prop.Bell`) in a box with a church: **often** (every day) | ★ today's hand-bell beat unchanged, at the church door (the shrine place): the keeper swings the hand bell (`DollStyle.Bell`) under the tower; the tower's bell is a look only. Later (B88.c): a bell rope | R `RingBell`, `DollStyle.Bell` | the existing ring-bell cheat |
+| b.2 W **Tending a grave** | the shrine-keeper or the oldest grown-up, a free daytime slot (9-16 h), dry weather; **sometimes** (about 1 day in 3 in a box with a church) | walks to a grave, kneels (`Kneel`), pulls grass off the mound (arm x 40, 3 tugs, a `Grass` puff each), straightens a leaning cross (both hands on it, roll −8° → 0, `Squash` 0.95 on the hit), sits back on the heels, brushes the hands (B57's dust-off), stands; winter: brushes snow off the cross arm (2 sweeps, `Snow` puff) | R `Kneel`, `Grass`, `Snow`, B57 dust-off. N the straighten (two hands to one point, a tiny roll on the cross) | **"Church: tend a grave"** |
+| b.3 L **Visiting** | an old one (`LifeStage.Old`), the rest-day afternoon (13-16 h) after the bench sit (#861); **sometimes** (about 1 rest day in 2) | walks slowly to the mourners' spot, stands facing the graves with the hands folded (arms x 20 crossed in front, 6-10 s), a slow nod, sometimes (1 in 3) a younger family member comes and takes the arm, and they walk back together (B7's hold) | R B7's hold, the old walk (0.7 ×). N the folded-hands stand | **"Church: visit the graves"** |
+| b.4 L **A kid is shushed** | during b.3 or a.1, a kid of the family hops on a mound; **rare** (1 visit in 5 with a kid) | the kid hops (B2's hop), the nearest grown-up turns (yaw 40°), a finger to the lips (arm x 150, 0.6 s), the kid stops, takes their hand | R B2, the shush is new (a pose: hand to the face) | with b.3 |
+
+### B88.c Later: the bell rope (proposed, not for this build)
+A **bell rope** beat for the town churches (the Norman tower and the tiered stave church): at dawn the keeper goes in at the door, and
+the tower's bell **swings** (roll ±25°, 1 Hz, 4 swings, the view moves the bell's own mesh) while the door stands open; a kid waits at
+the door, hands over the ears. Needs the bell as its own small mesh (today it is part of the church mesh) and a door-open state outside
+a church day; it would replace b.1's hand bell in a town with a church. The village looks keep the hand bell (their bells are too small
+to read swinging). ★ (Q1: later, its own issue)
+
+### B88.8 Sim slots and spots
+- **Built (#923):** `ChurchLooks.MournLocal` (the mourners' spot: the graves' spot pushed 0.05 u past the nearer lot edge) →
+  `SettlePlacePositions` `Remembering` index 1; index 2 is the church's middle, so `PeopleView` fans the mourners away from the church
+  and faces them on the graves (`MournFan` 2.6 rad, `MournR` 0.12 u).
+- **New (b.2):** one grave spot per grave (`ChurchLooks.Spec.graves`, lot frame) → a `Place.Land(PlaceKind.Remembering, 3 + i)` stand
+  spot 0.06 u off the grave on the walkable side; the tend activity picks one at random. Every spot off path cells, off the door's
+  0.06 u, and inside the box.
+
+### B88.9 Debug cheats (one block "Church graves (B88)" in `View/SliceDebugPanel.cs`, beside #923's "Church look" row)
+**"Church: mourn at the graves"**, **"Church: tend a grave"**, **"Church: visit the graves"**; the existing ring-bell cheat for b.1.
+
+### B88.10 Reuse, new, AnimBench, tests
+- **Reuse:** `Mourn`, `Kneel`, `Prop.Flower`, the echo flower, `RingBell` / `DollStyle.Bell`, B7's hold and reach, B2's hop, the
+  `Grass` and `Snow` puffs, B57's dust-off.
+- **New, motion (AnimBench first):** the kneel-and-lay at a grave; the cross straightened (two hands to one point); the folded-hands
+  stand; the shush.
+- **AnimBench can show** every doll's motion; it lacks a grave (proposed drawn kind `grave`: a mound with a cross or a stone).
+- **Clips:** `b88-mourn` (a.1), `b88-tend` (b.2, summer and winter), `b88-visit` (b.3 + b.4). Each asserts motion: the flower leaves the
+  hand at the mound; the cross's roll goes −8° → 0 at the hands' hit.
+- **Tests (when built):** pure: every grave stand spot inside the box, off path cells, 0.06 u clear of the door; the tend picks only
+  graves of the look drawn. PlayMode (the cached village box with a church): each cheat plays its beat and its people end free; no doll
+  stands inside the church's walls.
+
+### B88.11 Open questions for the owner
+1. **The bell:** ★ keep today's hand-bell beat (b.1) now and make the bell rope (B88.c) its own later issue for the town churches. Or:
+   the bell rope now (a bell mesh of its own and a door-open state, bigger); or the hand bell only, the tower's bell never moves.
+2. **Graves and deaths:** ★ the 2-4 graves are the look, a death adds none (no state, no clutter as the town ages). Or: a new cross per
+   death up to a cap (the yard fills: state and a save change).
+3. **Where the mourners stand:** ★ just outside the church's lot by the camera-side graves (built: always reachable, never inside the
+   church's walls). Or: in among the graves on the lot (closer, but the plan's walking would need the lot opened as walkable).
+4. **The C looks' bunting:** ★ tied to the nave's front gable (built: the stave churches' turret sits mid-roof, too far back for a
+   string from the square's poles). Or: to the turret (long strings across the roof).
+5. **The tending:** ★ the shrine-keeper or the oldest grown-up, about 1 day in 3. Or: only on the remembering day after a death.
+
+**Not in this spec:** the lychgate (owner: none), the yew's own use (a shade spot later), sound.
+
 ## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
 
 **Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's

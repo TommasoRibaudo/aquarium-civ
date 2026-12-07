@@ -1407,6 +1407,13 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+- **2026-12-06 (#923) `HouseBench church [outDir]`:** the church looks' offline sweep (fit on every new and old church lot, windows dark
+  by day, the visible bell, the anchors per look) and, with an outDir, `church.ply` / `church-night.ply` (the four looks in a row);
+  `render.py` views `churchA` / `churchC` frame a pair at church.py's solo camera. The bench compiles `Sim/Settle/ChurchLooks.cs` with a
+  `Lot` stub in `Stubs.cs`. Lessons: HouseKit's roof lift (`z0 += t + ...`) buries anything church.py set on the old ridge (the stave
+  turret, ridge rolls): lift it to the real ridge or leave it out; static colours in a new `Pieces` partial must be built from `Palette`
+  only (the partial files' static initialiser order is unspecified); `offline-csc.py` needs `AquariumCiv.Sim` (and Life) in the list,
+  or View reports every Sim type missing.
 
 ### 2026-12-06 · #924 mill looks offline: HouseBench `mills`, Cycles renders against the approved ones
 - `dotnet run --project Tools/HouseBench -- mills [outDir]` checks the ported mills (`View/PiecesMills.cs`) without the Editor:
@@ -1490,3 +1497,7 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
   `AquariumCiv.Life` before `AquariumCiv.View`, or View fails on the new members ("does not contain a definition").
 - **HouseBench has no Unity runtime:** `Quaternion.Euler` throws `SecurityException: ECall methods must be packaged into a system module`;
   rotate by hand (cos/sin) in bench code.
+
+### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
+- **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
+- **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.

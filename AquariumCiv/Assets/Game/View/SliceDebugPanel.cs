@@ -630,6 +630,13 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
+            Row(); // #923 the church looks (view only): the church drawn in one look whatever the lean and era; "the box's" puts it back
+            if (Btn("Church look: A village")) last = CampCheats.SetChurchLook(0); // #923 the log church
+            if (Btn("Church look: A town")) last = CampCheats.SetChurchLook(1); // #923 the Norman stone church
+            if (Btn("Church look: C village")) last = CampCheats.SetChurchLook(2); // #923 the small stave church
+            if (Btn("Church look: C town")) last = CampCheats.SetChurchLook(3); // #923 the tiered stave church
+            if (Btn("Church look: the box's")) last = CampCheats.SetChurchLook(-1); // #923 the lean and era decide again
+            EndRow();
             // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
             Row(); // #925 the trades
             if (Btn("This trade: next look")) last = CampCheats.TradeLookHere(); // #925: shop/bakery A1 → A2 → C1 → C2; others flip the set

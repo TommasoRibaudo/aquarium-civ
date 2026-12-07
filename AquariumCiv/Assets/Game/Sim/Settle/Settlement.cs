@@ -701,6 +701,13 @@ namespace AquariumCiv.Sim.Settle
                 return site;
             }
             bool ok = cluster.Place(site, answer);
+            if (!ok && kind == LotKind.Church)
+            {
+                // #923: no room for the bigger church lot (with its square): the old lot's size (the look draws a little smaller on it)
+                site.w = Encyclopedia.ChurchLotOldW0 + (Encyclopedia.ChurchLotOldW1 - Encyclopedia.ChurchLotOldW0) * Terrain.Hash3(Seed, id, 11);
+                site.d = Encyclopedia.ChurchLotOldD0 + (Encyclopedia.ChurchLotOldD1 - Encyclopedia.ChurchLotOldD0) * Terrain.Hash3(Seed, id, 12);
+                ok = cluster.Place(site, answer);
+            }
             return ok ? site : null;
         }
 

@@ -46,6 +46,10 @@ namespace AquariumCiv.Sim.Settle
         public const float PlazaW = 0.72f, PlazaD = 0.62f, PlazaMaxSlope = 0.3f, PlazaGreenMin = 0.6f, PlazaGreenMax = 1.4f;
         /// <summary>#861 (B83.0) [est]: the church square's size (across the church's front, out from its door).</summary>
         public const float ChurchSquareW = 1.1f, ChurchSquareD = 0.9f;
+        /// <summary>#923: the church lot's width and depth ranges (the look's own fit: ChurchLooks.Fit).</summary>
+        public const float ChurchLotW0 = 0.5f, ChurchLotW1 = 0.54f, ChurchLotD0 = 0.74f, ChurchLotD1 = 0.78f;
+        /// <summary>#923: the church lot before #923: an old save's church keeps it, and a new church falls back to it where the bigger one finds no site.</summary>
+        public const float ChurchLotOldW0 = 0.42f, ChurchLotOldW1 = 0.46f, ChurchLotOldD0 = 0.7f, ChurchLotOldD1 = 0.76f;
 
         /// <summary>#431 (B18.a) [est]: the duck pen's lot (square): the stake ring is <see cref="PenRing"/> across (0.4 u, the spec), with a
         /// little room round it for the weave and the gate's swing.</summary>
@@ -142,7 +146,9 @@ namespace AquariumCiv.Sim.Settle
             bakery.trips = TripGroup.Gathering; bakery.greenNear = 0.5f; bakery.greenFar = 1.2f; bakery.nearKinds = new[] { LotKind.Market };
             bakery.W(Term.Busy, 1.0f).W(Term.NearKind, 0.8f).W(Term.Green, 0.8f).W(Term.Access, 1.0f).W(Term.Slope, 0.4f).W(Term.Nudge, 4.0f);
 
-            var church = S(LotKind.Church, 0.42f, 0.46f, 0.7f, 0.76f);
+            // #923 (decisions.md 2026-12-07, research 36 Q3): a bigger church lot, about 0.52 x 0.76 (was 0.42-0.46 x 0.70-0.76), so the church
+            // reads as big as the town's two-storey homes. A lot keeps its size once placed: an old save's church keeps its smaller lot.
+            var church = S(LotKind.Church, ChurchLotW0, ChurchLotW1, ChurchLotD0, ChurchLotD1);
             church.trips = TripGroup.Gathering; church.tall = true; church.edgeCandidates = true; church.maxSlope = 0.5f; church.woodMargin = 0.25f; church.greenNear = 0.5f; church.greenFar = 1.5f;
             church.W(Term.Height, 1.2f).W(Term.Green, 1.0f).W(Term.Access, 0.8f).W(Term.FrontTall, 1.0f).W(Term.Slope, 0.4f).W(Term.Nudge, 4.0f);
 
