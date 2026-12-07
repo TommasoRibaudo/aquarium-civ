@@ -62,7 +62,7 @@ namespace AquariumCiv.View.Tests
             Assert.AreEqual(10f, plan.TurnAt(0f), 1e-4f);
             Assert.AreEqual(-25f, plan.TurnAt(s.Length + 5f), 1e-4f, "turned 35 the other way and stays turned");
             Assert.Greater(plan.turnFrom, s.a - 0.01f); Assert.LessOrEqual(plan.turnTo, s.b + 0.5f);
-            Assert.AreEqual(-35f, MillGeo.TurnFor(-50f), 1e-4f, "a turn is 20-40 degrees");
+            Assert.AreEqual(-40f, MillGeo.TurnFor(-50f), 1e-4f, "a turn is 20-40 degrees: 50 off clamps to 40");
             Assert.AreEqual(20f, MillGeo.TurnFor(5f), 1e-4f);
             Assert.AreEqual(40f, MillGeo.TurnFor(70f), 1e-4f);
         }

@@ -3700,8 +3700,8 @@ to read swinging). ★ (Q1: later, its own issue)
 
 ## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
 
-**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
-review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+**Status (2026-12-07, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built in game, AnimLab renders wait for the owner's
+sign-off** (`F:/GameDev-media/anims-1207/b89/animlab/`; live requests `Tools/animlab/clips/930-b89*.json`; offline: `Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
 cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
 17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
 pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3

@@ -1,6 +1,6 @@
 {
  "name": "930-b89b1-smock-cloths",
- "notes": "B89.b.1 on the smock: in at the door, the cloths set from the stage.",
+ "notes": "B89.b.1 on the smock: in at the door, the cloths set from the stage. Live: warm 35 s past the staging crowd, the view hour slowed (DebugSpeed 0.02) and set 1 s before the cheat (4 s into the clip). \"lead\": -1: the mill beats have no hit, so a lead ≥ 0 warmed 30 s more and missed their start.",
  "animlab": {
   "issue": 930
  },
@@ -8,15 +8,15 @@
   "seed": 4242,
   "ecology": 1,
   "setup": [
-   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(5.9f, false, 6);",
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(5.9f, false, 6);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "return \"waiting for the village\";",
    "return \"waiting for the village\";",
    "return AquariumCiv.View.CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town);",
    "return AquariumCiv.View.PeopleView.DebugSetHour(5.9f) + \" | \" + AquariumCiv.View.CampCheats.VillageStatus();",
-   "return AquariumCiv.View.CampCheats.Later(4.0f, () => AquariumCiv.View.CampCheats.MillCloths());"
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(5.9f); }); AquariumCiv.View.CampCheats.Later(39f, () => AquariumCiv.View.CampCheats.MillCloths()); return \"queued\";"
   ],
-  "warm": 0.5,
+  "warm": 35,
   "seconds": 30,
   "fps": 30,
   "follow": "camp",
@@ -24,6 +24,6 @@
   "closeSpan": 0.9,
   "yaw": 28,
   "pitch": 16,
-  "lead": 0.5
+  "lead": -1
  }
 }

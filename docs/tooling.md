@@ -1501,3 +1501,11 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 ### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
 - **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
 - **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.
+### 2026-12-07: AnimLab live for the mills (B89)
+- **Trap:** `CampCheats.MillLookEra(Era.Town)` sets the static `SimLayout.DebugMillEra`, and it outlives the request's box: every later
+  request in the batch got the smock mill (the post-mill ladder refused: "the ladder is the village's post mill's"). **Fix:** start the
+  post-mill requests with `CampCheats.MillLookEra(null)`.
+- **Trap:** `"lead"` ≥ 0 keeps warming until a playing use is that close to a *hit*; the mill beats have no hit, so it warms the full 30 s
+  more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
+- `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
+- An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.

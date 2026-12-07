@@ -346,7 +346,7 @@ namespace AquariumCiv.View.PlayTests
                 Debug.Log($"[#202] half a second: gentle {gentle:0.0} deg, brisk {brisk:0.0} deg, {WindView.Status()}");
                 Assert.Greater(gentle, 2f, "a breeze: they drift round");
                 Assert.Greater(brisk, gentle * 2f, "a wind: they go");
-                var sails = wind.transform.Find("Sails").GetComponentsInChildren<MeshRenderer>().ToList(); // DontSave: FindObjectsByType skips them
+                var sails = wind.transform.Find("Sails").GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Mill sails").ToList(); // DontSave: FindObjectsByType skips them; #930: each mill also carries its turning body and 4 cloths
                 Assert.AreEqual(wind.Mills, sails.Count, "a set a mill");
                 var tip = sails[0].transform.position;
                 Vector2 on = Camera.main.WorldToViewportPoint(tip);

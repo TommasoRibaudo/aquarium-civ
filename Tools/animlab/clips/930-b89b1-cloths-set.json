@@ -1,6 +1,6 @@
 {
  "name": "930-b89b1-cloths-set",
- "notes": "B89.b.1: at dawn the miller sets the post mill's four cloths from the ground, a quarter creep between; the sails let go.",
+ "notes": "B89.b.1: at dawn the miller sets the post mill's four cloths from the ground, a quarter creep between; the sails let go. Live: warm 35 s past the staging crowd, the view hour slowed (DebugSpeed 0.02) and set 1 s before the cheat (4 s into the clip). MillLookEra(null) first: the smock requests leave SimLayout.DebugMillEra set for the next box. \"lead\": -1: the mill beats have no hit, so a lead ≥ 0 warmed 30 s more and missed their start.",
  "animlab": {
   "issue": 930
  },
@@ -8,14 +8,14 @@
   "seed": 4242,
   "ecology": 1,
   "setup": [
-   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(5.9f, false, 6);",
+   "AquariumCiv.View.CampCheats.MillLookEra(null); AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(5.9f, false, 6);",
    "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
    "return \"waiting for the village\";",
    "return \"waiting for the village\";",
    "return AquariumCiv.View.PeopleView.DebugSetHour(5.9f) + \" | \" + AquariumCiv.View.CampCheats.VillageStatus();",
-   "return AquariumCiv.View.CampCheats.Later(4.0f, () => AquariumCiv.View.CampCheats.MillCloths());"
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(5.9f); }); AquariumCiv.View.CampCheats.Later(39f, () => AquariumCiv.View.CampCheats.MillCloths()); return \"queued\";"
   ],
-  "warm": 0.5,
+  "warm": 35,
   "seconds": 23,
   "fps": 30,
   "follow": "camp",
@@ -23,6 +23,6 @@
   "closeSpan": 0.9,
   "yaw": 28,
   "pitch": 16,
-  "lead": 0.5
+  "lead": -1
  }
 }
