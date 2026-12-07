@@ -104,68 +104,6 @@ namespace AquariumCiv.View
             mb.Prism(at + new Vector3(-0.03f, 0f, 0.086f), 0.022f, 0.019f, 0.045f, 7, Palette.Bark, topCol: Palette.Wheat);
         }
 
-        // ---------------- mills ----------------
-        /// <summary>The town's tower mill: a tapering stone tower with a timber gallery, a turning cap and four big
-        /// lattice sails (the village's post mill is plaster and smaller): the tallest silhouette in the box.</summary>
-        public static void TowerMill(MeshBuilder mb, Vector3 at, float yaw, float lampPhase, bool sails = true)
-        {
-            const float h = 0.66f;
-            mb.Prism(at, 0.16f, 0.105f, h, 8, Palette.Stone, topCol: Palette.Stone);
-            mb.Prism(at, 0.17f, 0.165f, 0.05f, 8, Palette.RockDark);
-            mb.Prism(at + Vector3.up * 0.38f, 0.17f, 0.17f, 0.018f, 8, Palette.Timber, capTop: true, capBottom: true);
-            foreach (int k in new[] { 0, 2, 4, 6 })
-            {
-                float ang = k / 8f * Mathf.PI * 2f + Mathf.PI / 8f;
-                mb.Box(at + new Vector3(Mathf.Cos(ang) * 0.16f, 0.35f, Mathf.Sin(ang) * 0.16f), new Vector3(0.012f, 0.06f, 0.012f), Palette.Timber, Quaternion.Euler(0, -ang * Mathf.Rad2Deg, 25f));
-            }
-            // The cap: a timber drum with a pointed roof.
-            mb.Prism(at + Vector3.up * h, 0.12f, 0.12f, 0.05f, 8, Palette.Timber);
-            mb.Prism(at + Vector3.up * (h + 0.05f), 0.13f, 0f, 0.13f, 8, Palette.Terracotta);
-            mb.Box(at + new Vector3(0, 0.08f, -0.155f), new Vector3(0.07f, 0.14f, 0.02f), Palette.Door);
-            LampBox(mb, at + new Vector3(0, 0.27f, -0.14f), new Vector3(0.045f, 0.05f, 0.02f), lampPhase);
-            LampBox(mb, at + new Vector3(0, 0.5f, -0.125f), new Vector3(0.04f, 0.045f, 0.02f), lampPhase + 0.3f);
-            var hub = at + new Vector3(0, h + 0.03f, -0.15f);
-            mb.Box(hub, new Vector3(0.045f, 0.045f, 0.06f), Palette.Timber);
-            if (sails) TowerSails(mb, hub, yaw * 0.13f);
-        }
-
-        /// <summary>The tower mill's four big lattice sails about <paramref name="hub"/>.</summary>
-        public static void TowerSails(MeshBuilder mb, Vector3 hub, float turn)
-        {
-            for (int k = 0; k < 4; k++)
-            {
-                var r = Quaternion.Euler(0, 0, 30f + k * 90f + turn);
-                mb.Box(hub + r * new Vector3(0, 0.26f, 0) - new Vector3(0, 0, 0.03f), new Vector3(0.018f, 0.52f, 0.012f), Palette.Timber, r);
-                mb.Box(hub + r * new Vector3(0.045f, 0.3f, 0) - new Vector3(0, 0, 0.034f), new Vector3(0.075f, 0.4f, 0.005f), Palette.Canvas, r);
-                for (int b = 1; b <= 3; b++) // lattice bars over the canvas
-                    mb.Box(hub + r * new Vector3(0.045f, 0.1f + b * 0.1f, 0) - new Vector3(0, 0, 0.038f), new Vector3(0.08f, 0.008f, 0.004f), Palette.Timber, r);
-            }
-        }
-
-        /// <summary>The town's watermill: two stone storeys, a big paddle wheel at the back fed by a timber flume, sacks of
-        /// flour at the door.</summary>
-        public static void TownWatermill(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase)
-        {
-            // The house on the left, the wheel on its right gable (seen face-on from the usual camera, not edge-on).
-            House(mb, at + new Vector3(-w * 0.16f, 0, -0.02f), w * 0.56f, d * 0.6f, 0.2f, 0.2f, Palette.Stone, Palette.Slate, true, false, 2, lampPhase);
-            var axle = at + new Vector3(w * 0.12f + 0.07f, 0.17f, 0.0f);
-            var rot = Quaternion.Euler(0, 0, -90); // prism axis along +x
-            mb.Prism(axle - new Vector3(0.045f, 0, 0), 0.21f, 0.21f, 0.09f, 12, Palette.Timber, rot, true, true, Palette.WoodLight);
-            mb.Box(axle, new Vector3(0.16f, 0.03f, 0.03f), Palette.Iron);
-            for (int k = 0; k < 12; k++)
-            {
-                var r = Quaternion.Euler(k * 30f, 0, 0);
-                mb.Box(axle + r * new Vector3(0, 0.215f, 0), new Vector3(0.11f, 0.012f, 0.055f), Palette.WoodLight, r);
-            }
-            // The flume: a trough from the back, dropping water onto the wheel's top.
-            var f0 = axle + new Vector3(0, 0.25f, 0.0f);
-            mb.Box(f0 + new Vector3(0, 0, d * 0.32f), new Vector3(0.07f, 0.035f, d * 0.6f), Palette.Timber);
-            mb.Box(f0 + new Vector3(0, 0.012f, d * 0.32f), new Vector3(0.05f, 0.016f, d * 0.6f), Palette.WaterDeep);
-            mb.Box(f0 + new Vector3(0, -0.21f, d * 0.58f), new Vector3(0.022f, 0.42f, 0.022f), Palette.Timber);
-            for (int k = 0; k < 3; k++)
-                mb.Ico(at + new Vector3(-w * 0.34f + k * 0.055f, 0.03f, -d * 0.42f), 0.03f, new Vector3(1f, 1.2f, 1f), Palette.Canvas, 0.1f);
-        }
-
         /// <summary>A two-man saw over a log on trestles (the town's sawmill yard).</summary>
         public static void SawFrame(MeshBuilder mb, Vector3 p)
         {

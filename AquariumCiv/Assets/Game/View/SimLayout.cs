@@ -38,6 +38,12 @@ namespace AquariumCiv.View
 
         /// <summary>The piece kind a lot kind stands as (before era dressing). Farms, orchards and pastures are fields
         /// (with a piece on top); the hearth is the fire.</summary>
+        /// <summary>#924 debug (the panel's "Mill look" row, <see cref="CampCheats.MillLookEra"/>): hold the windmill's look at the village's post
+        /// mill or the town's smock mill, and its colours at set A or C, whatever the lot's era and the box's lean say; null follows them.
+        /// The camp's granary and the time-lapse replay are left alone.</summary>
+        public static Era? DebugMillEra;
+        public static AquariumCiv.Sim.Settle.HouseSet? DebugMillSet;
+
         public static PieceKind PieceFor(LotKind k) => k switch
         {
             LotKind.Camp => PieceKind.Fire,
@@ -473,6 +479,14 @@ namespace AquariumCiv.View
                         ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
                     case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
+                    case LotKind.Windmill: // #924: the mill's look follows the lot's era and the box's lean (the debug panel can hold either)
+                    {
+                        var mp = P(PieceKind.Windmill, l.w, l.d);
+                        mp.houseSet = DebugMillSet ?? st.Lean;
+                        if (DebugMillEra.HasValue && e != Era.Camp && replay == null) mp.era = DebugMillEra.Value;
+                        break;
+                    }
+                    case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }

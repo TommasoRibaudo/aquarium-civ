@@ -3588,3 +3588,116 @@ its result line; with no such piece in the box it says so and points to the set 
 
 **Not in this spec (to stay small):** the town taverns' signs (out of reach; no use beyond the look), the homes' own front benches (a
 later row), sound (none: every beat reads with the sound off).
+
+## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's mill picks (decisions.md 2026-12-07: "the turn-into-the-wind beat comes later", specced after
+the port); research 37 §7 (the new uses the options offer); the pieces as ported on `vs/924-mills` (`View/PiecesMills.cs`);
+B57.g/B57.h (the kids' sail uses, built in #695); `OpenSails` (dawn, `LifePlanner.Work.cs`); "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+When the wind swings round, the miller puts a shoulder to the post mill's tail pole and walks the whole mill round to face it, a kid or
+two pushing beside him; in the town the miller climbs to the smock's stage at dawn and sets the cloths sail by sail; and village kids sit on
+the mill's ladder to watch the sails go round.
+
+### B89.0 Where the parts stand (as drawn; lot units, the lot's middle is the mill's post, −z is the front where the sails are)
+
+| Part | Mill | Where | Height | Spots it gives |
+|---|---|---|---|---|
+| **Tail pole** | post mill (village) | from under the body's back (0, 0.32, 0.085) down to the right-hand back corner (`Pieces.PostTailEnd` (0.1, 0.1, 0.15)), a push bar across its end | its end at 0.1 (a grown-up's hip) | the push spot just outside the end (0.12, 0, 0.19), facing along the bar; a helper's spot 0.05 to its side |
+| **Ladder** | post mill | the back, from the door sill (y 0.34, z 0.125) to the ground at `Pieces.PostLadderFoot` z 0.166; 6 rungs 0.05 apart up the slope, 0.1 wide | rungs 0.05–0.29 | the bottom rung (a seat for 1–2 kids, 0.05 up), the 2nd and 3rd rungs (a climber's feet) |
+| **Back door** | post mill | over the ladder's top, 0.07 × 0.14 | sill 0.34 | the miller goes in and out of the body here (the climb is at the back) |
+| **Sack spot** | post mill | the front-left corner (−0.13, −0.14), (−0.085, −0.15) | ground | `MillWork`'s place stays the lot's door point at the front (unchanged) |
+| **Stage** | smock mill (town) | a ring round the smock at y 0.16 (`Pieces.SmockStageY`), corners 0.19 out (`SmockStageR`), rails 0.05 high | floor 0.174 | 8 standing spots on it (one per side); the sails' tips pass 0.19 above the ground in front, so the front spot reaches each sail's lower end |
+| **Winch** | smock mill | on the stage at the back (−0.01, 0.19, 0.152), the cap's tail pole ends on the back rail | 0.19 | the cap-turning spot (B89.a.3) |
+| **Sail tips** | both | the post mill's lowest tip 0.22 above the ground, the smock's 0.19 (`MillLookTests`) | — | a sail's lower end is reachable from the ground only at the smock's stage and the post mill's ladder top |
+
+### B89.1 Rules for every use here (rules, not beats)
+- **The mill turns only in a beat, and stays turned.** Today the mill is fixed to its lot's yaw. B89.a needs the post mill's body and
+  sails (and the smock's cap and sails) to leave the chunk mesh and turn as one, like the sails do now (`WindView`): a "mill body" mesh
+  posed with a slow yaw about the post (the smock: about its axis, the cap only). The yaw is view state (`WindView`), saved nowhere: a
+  reload faces the lot's front again. No sim data.
+- **The wind's direction is new** (`WindDrift` has only a strength). Proposed: a slow direction drift by the box seed, a change every
+  1–3 game days [est]; when it has drifted more than 35° from the mill's facing, the next free miller turns it.
+- Nobody stands under the turning body or in the sails' sweep while the mill turns: the walk of the pole's end (a circle of r 0.19 about
+  the post) is kept clear first, as B57.h keeps its circle.
+- Kids join a work beat only as helpers who copy the grown-up (B85's rule), and never climb above the 3rd rung.
+
+### B89.a Turning the mill into the wind (the tail pole; later, specced now)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Into the wind (post mill)** | the miller (`RoleType.Miller`), by day, when the wind has swung (B89.1); **sometimes** (1–2 a game week; about one a visit) | walks to the pole's end, looks up at the sails (`LookUp` 0.6 s), lifts the push bar off its rest (arm x 70, 0.3 s), turns his back to it, leans in (lean 25, `Push`'s set), and **walks the pole round**: the pole's end follows a circle of r 0.19 about the post, 20–40° in 3–5 s (short steps, a little bob each); the body and sails turn with it (the yaw eases in and out, `Easing.InOutSine`); a creak is a 1-frame squash of the body (0.98, the house beat's settle). Sets the bar down, wipes the brow (a new 0.6 s pose: the forearm across the forehead), looks up once more | R `Push`, `LookUp`, `Easing`. N the mill body mesh and its yaw (B89.1), the pole's end as a hand target, the brow wipe | **"Mill: turn into the wind"** (sets a wind 40° off and plays it now) |
+| a.2 W+L **Kids help push** | 1–2 kids near the mill when a.1 starts; **sometimes** (1 turn in 2 when kids are near) | run up, put both hands on the pole beside the miller (`HelpUp`'s two-hand reach, a kid's arm height 0.07), push with him in step (lean 30, the same circle, 0.05 inside him); one slips and sits down at the end (`Sit` 0.4 s, then up) and laughs (`Laugh` 0.6 s) | R a.1, `HelpUp`, `Laugh`. N — | with a.1 ("… with kids" if two are free) |
+| a.3 W **The cap round (smock mill)** | the town's miller, the same trigger; **sometimes** | climbs to the stage (the door, then appears on the stage after ~3 s: the stair is inside, implied), walks round the stage to the winch, cranks it (a new crank: arm circles, r 0.02, 1.2 Hz, 4–6 s); the cap and sails turn 20–40° about the smock's axis, the tail pole's end sliding along the back rail; down and out of the door | R the stage walk (B89.b). N the cap mesh and its yaw, the crank | **"Mill: turn the cap"** |
+
+### B89.b Setting the sail cloths from the stage (smock mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Set the cloths at dawn** | the town's miller, `OpenSails` (5.7–6.3 h) moves from the door onto the stage; **often** (every working dawn) | climbs to the stage (as a.3); the sails stand still (WindView holds them, `Held` for this mill only) with one sail's lower end at the front; reaches up (arm x 150, `LookUp`), **unrolls the cloth** down the lattice (the sail's canvas grows from a furled strip to full over 1.2 s, top to bottom), ties it at the tip (arm x 90, two little tugs 0.2 s); steps back; the sails creep a quarter turn (2 s) to bring the next sail down; four times; then the sails are let go and start turning with the wind | R `OpenSails`'s time slot, `LookUp`, the reach. N the furled and set cloth (per sail, view-only: the canvas box scaled along its length), holding one mill's sails | **"Mill: set the cloths"** (dawn, plays it now) |
+| b.2 W **…and furl them at dusk** | the same miller, a new `CloseSails` slot (19.0–19.5 h) [est]; **often** | the reverse: the sails slowed and held, each cloth rolled up the lattice (1 s), tied; the mill stands bare at night (a bare lattice reads as "closed" at 30 px) | R b.1. N the dusk slot | **"Mill: furl the cloths"** |
+| b.3 L **A wave from the stage** | the miller on the stage, when a kid or a friend passes below; **sometimes** | stops, leans on the rail (B58.h's rail lean, arms on the rail 0.05 up), waves (`Wave` 0.8 s); the one below waves back | R B58.h, `Wave` | with b.1 |
+
+The post mill has no stage: its miller keeps `OpenSails` at the front under the sails (as today), reaching the lowest sail's end from the
+ground only when it hangs lowest (0.22 up: a grown-up's reach is ~0.26); B89.b is the smock's.
+
+### B89.c Kids on the ladder (post mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Sit on the bottom rung and watch** | 1–2 kids 4+, by day, the mill idle (no a.1, the miller not climbing); **sometimes** (B57.g's rate, and B57.g picks the ladder 1 time in 3 when the ladder is on the camera's side) | climb onto the bottom rung (one hop +0.05, 0.3 s), sit facing out (the ladder's back), the head follows the sails over the body as in B57.g (±30° nods in step with the turn); swing the legs (B54.k); after 8–12 s hop down | R B57.g's nods, `Sit`, B54.k. N the rung seat (offset.y 0.05) | **"Kids on the mill's ladder"** |
+| c.2 L **Climb to the 3rd rung and back** | one kid 6+, when c.1 is playing; **rarely** (1 in 4 of c.1) | climbs two rungs (B85's ladder climb, hands and feet alternate, 0.4 s a rung), looks out over the box (`LookUp` then a slow head turn ±40°), the miller (if near) calls up with a raised arm (`HipsPose` then `Point` down), the kid climbs down backwards and jumps the last rung (`Hop`) | R B85's ladder climb, `Point`, `HipsPose`, `Hop` | with c.1 ("… climb up") |
+
+### B89.8 Sim slots and spots
+All spots are **pure numbers from the builder** (`Pieces.PostTailEnd`, `PostLadderFoot`, `SmockStageY`, `SmockStageR`, the hubs), so a
+new `Pieces.MillFace(PieceData, out MillFace)` (push spot, ladder rungs, stage spots, winch) reads them; no new save data.
+**Sim changes (small):** the wind's direction (B89.1; `Life/WindDrift.cs`, pure and seeded), `OpenSails` on the stage for a town mill,
+a dusk `CloseSails` slot (b.2), a "turn the mill" activity for the miller when the wind has swung (a.1, a.3). Nothing in the placement:
+the mill's lot stays 0.36 square.
+
+### B89.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| b.1 set the cloths, b.2 furl them | every working dawn and dusk (town) | if the Keeper looks at dawn or dusk |
+| a.1 / a.3 turn into the wind | 1–2 a game week | about one |
+| a.2 kids help, b.3 the wave, c.1 the ladder | 1 in 2 to 1 in 3 of their trigger | one or two |
+| c.2 the climb | 1 in 4 of c.1 | rarely |
+
+**No held moments, no camera move.** **One rare first** (#853): the first turn into the wind after a box's mill stands plays with a kid
+helping if any kid is in the village (a.2), and the chronicle has no line (the mill's building line already exists).
+
+### B89.10 Debug cheats (one block "Mill uses (B89)" in `View/SliceDebugPanel.cs`, beside #924's "Mill looks" row)
+Each flies to the box's windmill, sets the hour it needs and says so when the box has no mill ("Jump: a village box" first):
+**"Mill: turn into the wind"** (a.1, a.2 if kids are free), **"Mill: turn the cap"** (a.3; a town box or "Mill: smock mill"),
+**"Mill: set the cloths"** (b.1), **"Mill: furl the cloths"** (b.2), **"Kids on the mill's ladder"** (c.1, c.2 with a second press).
+
+### B89.11 Reuse, new, AnimBench, tests
+- **Reused:** `Push`, `LookUp`, `HelpUp`, `Laugh`, `Sit`, `Wave`, `Point`, `HipsPose`, `Hop`, B57.g's nods, B54.k's swing,
+  B58.h's rail lean, B85's ladder climb, `OpenSails`.
+- **New, motion (AnimBench first):** walking a pole round a circle while leaning on it (a.1), the brow wipe (a.1), the crank (a.3), the
+  reach and unroll (b.1).
+- **New, look (view only):** the mill body / cap as its own mesh with a yaw (B89.1); the furled cloth per sail (b.1).
+- **AnimBench can show** the dolls' motion and the pole's end as an `arc` object; **it lacks** the mill: a small `mill` drawn kind (a box
+  on a post, a pole, four sail lines) would do, as B86 proposed `bench`/`post`/`rail`.
+- **Clips:** `b89-into-the-wind` (a.1 + a.2), `b89-cap` (a.3), `b89-cloths` (b.1), `b89-ladder` (c.1 + c.2). Each asserts motion: the
+  pole's end stays on its circle and the body's yaw follows it; the cloth grows on the sail the miller reaches.
+- **Tests (when built):** pure: the push spot and the rung seats stay inside the lot's ring (`VillageGeo.ShadowMinR`); a.1 fires only
+  after a swing of 35°+; b.1's held sails turn again. PlayMode (the cached village and town boxes): each cheat plays and its people end
+  free; the mill's yaw is back to the lot's front after a reload.
+
+### B89.12 Open questions for the owner (★ = recommended)
+1. **What turns when the miller pushes the tail pole?** ★ The whole post mill (body, sails, pole) swings 20–40° about its post and stays
+   there until the next turn (the body leaves the chunk mesh like the sails: one more draw call per mill). Or: only a nod (the pole
+   moves a little, nothing turns; cheaper, but it reads as pushing a stuck pole).
+2. **Does the wind get a direction?** ★ Yes: a slow seeded drift (a change every 1–3 game days), the mill turned when it is 35°+ off; the
+   kids' shadow race and the smoke could use it later. Or: no direction; the miller turns the mill once a game week at random.
+3. **Setting the cloths:** ★ the town miller sets them from the stage at dawn and furls them at dusk (b.1 + b.2: the sails stand bare at
+   night). Or: dawn only (today's `OpenSails`), the cloths always set.
+4. **Kids on the ladder:** ★ the bottom rung as a seat (c.1) and, rarely, a climb to the 3rd rung that the miller calls them down from
+   (c.2). Or: the seat only, no climbing on a work ladder.
+
+**Not in this spec:** the watermill (no box contains one: its uses wait until the channel shaping returns), sacks hoisted by the lucam,
+sound (none: every beat reads with the sound off).

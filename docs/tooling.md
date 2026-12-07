@@ -1407,3 +1407,16 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+
+### 2026-12-06 · #924 mill looks offline: HouseBench `mills`, Cycles renders against the approved ones
+- `dotnet run --project Tools/HouseBench -- mills [outDir]` checks the ported mills (`View/PiecesMills.cs`) without the Editor:
+  triangles with and without sails, past-the-lot (sails excluded), windows dark by day, the hub error (the drawn-in sails against
+  `Pieces.MillSails` turned by WindView's base angle `seed*37*0.13` about z plus the hub: must be 0), the lowest sail tip against the
+  smock's stage, the 4500-vertex budget, the watermill on its four Encyclopedia corners. With an outDir it writes `mills-A/C.ply`
+  (seed 0, at research 37's lineup x positions) and `water.ply`, plus `-night` twins.
+- `blender --background --factory-startup --python Tools/HouseBench/render-mills.py -- <ply> <png> <view> [cycles]`: views `lineup`,
+  `lineup-back`, `water`, `close<x>`, `back<x>`; `cycles` uses mills.py's sun, sky and ground, so a seed-0 port renders next to the
+  approved render for a like-for-like compare (`F:/GameDev-media/building-looks/mills/port/compare-*.png`). Give Blender absolute paths:
+  relative ones resolve against `C:\` and fail to save.
+- Trap: an ortho render misread as a wrong roof orientation; compare against the approved render at the same seed and camera before
+  "fixing" a port. A poll end (or any part on the sails' axis) must turn with the sails (`R3.RY(turn)*R3.RX(90)`), or the hub check fails.
