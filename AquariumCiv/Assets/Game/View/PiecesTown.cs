@@ -7,7 +7,7 @@ namespace AquariumCiv.View
     /// The town-era kit (#34, game-definition §8: the industrious renaissance town). Same palette, shader and low-poly
     /// rules as the camp and village pieces; each piece is built silhouette first so it reads at the default zoom on a
     /// phone, where a lot is a few dozen pixels: the tower mill is the tallest thing but the guildhall's clock tower, the
-    /// market hall stands on open arches, the fountain sits on the cobbled square, the market stalls wear striped awnings
+    /// market house stands on posts or arches (#922), the fountain sits on the cobbled square, the market stalls wear plain canvas or shutter boards
     /// and every workshop shows its trade in the yard (cloth on lines, hides on frames, a barrel stack).
     /// </summary>
     public static partial class Pieces
@@ -27,7 +27,10 @@ namespace AquariumCiv.View
         /// is over <see cref="TownPieceVertexBudget"/>; it gets its own allowance (one per box). The owner judges the phone budget on the
         /// #894 PR (a town home is now ~4.2k vertices, the old one 0.8k).</summary>
         public const int TownTavernVertexBudget = 5500;
-        public static int VertexBudgetOf(PieceKind k) => k == PieceKind.Tavern ? TownTavernVertexBudget : TownPieceVertexBudget;
+        /// <summary>#922: the town's one market house in the approved looks (#922 port: 1 050-2 220 triangles, CT1 the most at 6.7k vertices)
+        /// gets its own allowance too (one per box). The owner's phone rule (2026-12-06): measure on the phone, slim only if it stutters.</summary>
+        public const int TownMarketVertexBudget = 7000;
+        public static int VertexBudgetOf(PieceKind k) => k == PieceKind.Tavern ? TownTavernVertexBudget : k == PieceKind.Market ? TownMarketVertexBudget : TownPieceVertexBudget;
 
         // ---------------- shared bits ----------------
         /// <summary>A gable roof along x over a w × d footprint whose wall tops are at <paramref name="top"/>, with
@@ -75,34 +78,7 @@ namespace AquariumCiv.View
             }
         }
 
-        /// <summary>A market stall on the square: a counter of goods under a striped awning (stripes read as "market" at
-        /// any size), a crate beside it. Local -z is the customer side.</summary>
-        public static void MarketStall(MeshBuilder mb, Vector3 at, int seed)
-        {
-            var a = Palette.Accents[Mathf.Abs(seed) % Palette.Accents.Length];
-            var stripe = Color.Lerp(a, Palette.Plaster, 0.15f);
-            // #862 (B84.e): the counter is a top on legs, open underneath at its ends and back (the kids crawl under it, B54.s), with a
-            // painted board along its customer side.
-            mb.Box(at + new Vector3(0, 0.0925f, 0), new Vector3(0.26f, 0.015f, 0.12f), Palette.WoodLight);
-            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-                mb.Box(at + new Vector3(x * 0.118f, 0.0425f, z * 0.05f), new Vector3(0.014f, 0.085f, 0.014f), Palette.WoodLight);
-            mb.Box(at + new Vector3(0, 0.055f, -0.058f), new Vector3(0.26f, 0.05f, 0.004f), stripe); // a painted front board
-            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-                mb.Box(at + new Vector3(x * 0.12f, 0.13f + (z > 0 ? 0.03f : 0f), z * 0.055f), new Vector3(0.016f, 0.26f + (z > 0 ? 0.06f : 0f), 0.016f), Palette.Timber);
-            const int n = 4;
-            for (int i = 0; i < n; i++)
-            {
-                float x = (i - (n - 1) / 2f) * 0.075f;
-                mb.Box(at + new Vector3(x, 0.29f, -0.005f), new Vector3(0.075f, 0.012f, 0.2f), i % 2 == 0 ? stripe : Palette.Plaster, Quaternion.Euler(-16f, 0, 0), true);
-            }
-            // The goods on it are <see cref="StallProps"/>: they follow the stock (#154).
-            // Stock behind the counter, inside the counter's footprint (TownStalls.StallW x StallD, the room the sim and SimLayout plan
-            // with). Tester 2026-12-04: the old crate pile reached 0.245 u back, 0.135 past the footprint, out of the plaza and into the
-            // house beside it (15 clashes in 30 seeds' town years; none with the pile inside).
-            mb.Box(at + new Vector3(0.035f, 0.022f, 0.085f), new Vector3(0.044f, 0.044f, 0.044f), Palette.WoodLight, Quaternion.Euler(0, 8, 0));
-            mb.Box(at + new Vector3(0.088f, 0.019f, 0.086f), new Vector3(0.038f, 0.038f, 0.038f), Palette.Hide, Quaternion.Euler(0, -6, 0));
-            mb.Prism(at + new Vector3(-0.03f, 0f, 0.086f), 0.022f, 0.019f, 0.045f, 7, Palette.Bark, topCol: Palette.Wheat);
-        }
+        // (#922: the town stall is Pieces.DrawStall in PiecesMarket.cs, one of four designs; the striped awning is gone)
 
         // ---------------- mills ----------------
         /// <summary>The town's tower mill: a tapering stone tower with a timber gallery, a turning cap and four big
@@ -178,43 +154,8 @@ namespace AquariumCiv.View
             mb.Box(p + new Vector3(0.02f, 0.26f, 0), new Vector3(0.02f, 0.016f, 0.08f), Palette.Timber);
         }
 
-        // ---------------- the market hall and the guildhall ----------------
-        /// <summary>The town's market hall: an open stone arcade with goods under it, a timber-framed hall above, a
-        /// terracotta roof and a little bell turret.</summary>
-        public static void TownMarketHall(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase, int seed)
-        {
-            float hw = w - 0.06f, hd = d - 0.08f, legH = 0.17f;
-            mb.Box(at + new Vector3(0, 0.015f, 0), new Vector3(hw + 0.04f, 0.03f, hd + 0.04f), Palette.Stone);
-            // Arcade: pillars round the edge, lintels between them (open arches front and sides).
-            for (int i = 0; i < 4; i++)
-            {
-                float x = -hw / 2f + 0.025f + i * (hw - 0.05f) / 3f;
-                foreach (int s in new[] { -1, 1 })
-                    mb.Box(at + new Vector3(x, 0.03f + legH / 2f, s * (hd / 2f - 0.025f)), new Vector3(0.04f, legH, 0.04f), Palette.RockLight);
-            }
-            foreach (int s in new[] { -1, 1 })
-                mb.Box(at + new Vector3(s * (hw / 2f - 0.025f), 0.03f + legH / 2f, 0), new Vector3(0.04f, legH, 0.04f), Palette.RockLight);
-            float y0 = 0.03f + legH;
-            mb.Box(at + new Vector3(0, y0 + 0.015f, 0), new Vector3(hw + 0.02f, 0.03f, hd + 0.02f), Palette.Stone);
-            // Goods in the arcade's shade.
-            for (int k = 0; k < 3; k++)
-                mb.Box(at + new Vector3(-hw * 0.28f + k * hw * 0.28f, 0.06f, 0), new Vector3(0.07f, 0.06f, 0.07f), k == 1 ? Palette.Accents[Mathf.Abs(seed) % Palette.Accents.Length] : Palette.WoodLight, Quaternion.Euler(0, k * 17f, 0));
-            // The hall above.
-            float wy = y0 + 0.03f, wallH = 0.16f;
-            mb.Box(at + new Vector3(0, wy + wallH / 2f, 0), new Vector3(hw + 0.04f, wallH, hd + 0.04f), Palette.PlasterWarm);
-            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
-                mb.Box(at + new Vector3(x * (hw / 2f + 0.01f), wy + wallH / 2f, z * (hd / 2f + 0.01f)), new Vector3(0.03f, wallH, 0.03f), Palette.Timber);
-            mb.Box(at + new Vector3(0, wy + wallH - 0.012f, -hd / 2f - 0.024f), new Vector3(hw + 0.04f, 0.024f, 0.01f), Palette.Timber);
-            for (int k = -1; k <= 1; k++)
-                LampBox(mb, at + new Vector3(k * hw * 0.3f, wy + wallH * 0.55f, -hd / 2f - 0.025f), new Vector3(0.06f, 0.065f, 0.01f), lampPhase + k * 0.13f);
-            float top = wy + wallH;
-            Gable(mb, at, hw + 0.04f, hd + 0.04f, top, 0.19f, Palette.Terracotta, Palette.PlasterWarm, 0.05f);
-            // Bell turret on the ridge.
-            var t = at + new Vector3(0, top + 0.17f, 0);
-            mb.Box(t + new Vector3(0, 0.05f, 0), new Vector3(0.07f, 0.1f, 0.07f), Palette.Timber);
-            mb.Prism(t + new Vector3(0, 0.1f, 0), 0.065f, 0f, 0.1f, 4, Palette.Slate, Quaternion.Euler(0, 45, 0));
-        }
-
+        // ---------------- the guildhall ----------------
+        // (#922: the town market hall is Pieces.DrawMarketLook in PiecesMarket.cs: AT1, AT2, CT1 or CT2)
         /// <summary>
         /// The guildhall: a long two-storey hall (stone below, plaster above, slate roof) behind a tall clock tower at the
         /// front with an open belfry and a terracotta spire, guild banners either side of the door. The church's tower is
