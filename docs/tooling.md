@@ -1483,3 +1483,7 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
 - **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
 - **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
+
+### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
+- **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
+- **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.
