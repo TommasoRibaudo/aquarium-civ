@@ -48,6 +48,21 @@ namespace AquariumCiv.View
 
         static float TradeHash(long day, int key, int salt) => BeatHash.U01((int)(day & 0x7fffffff), key, 9280 + salt);
 
+        /// <summary>AnimLab (B86's LabCamYaw): the live camera looks at the part from its front, a little to the side.</summary>
+        internal string PlazaShutterReady()
+        {
+            if (!PlazaNow(out _, out var st)) return "no plaza ('Plaza now' first)";
+            for (int i = 0; i < st.Count; i++) if (StallHasShutter(st[i].counter)) return "ready: plaza stall " + i + " has a shutter";
+            return "rerolled";
+        }
+
+        static void LabFace(Vector2 outward, float turn = 25f)
+        {
+            if (!LabYaw.HasValue || outward.sqrMagnitude < 1e-6f) return;
+            float r = turn * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r);
+            LabCamYaw = YawFor(new Vector2(outward.x * c - outward.y * sn, outward.x * sn + outward.y * c).normalized);
+        }
+
         void AddHouse(HouseUse h, int thing)
         {
             if (h == null) return;
@@ -162,6 +177,7 @@ namespace AquariumCiv.View
         {
             var (counter, front) = stalls[i];
             var sh = StallShutter.Stall(counter, front);
+            LabFace(sh.outward);
             var u = up ? MarketPartScenes.ShutterUp(holder, At(holder).Value, sh, time) : MarketPartScenes.ShutterDown(holder, At(holder).Value, sh, time);
             AddHouse(u, ThingShutterBase + i);
             if (!scenes.Contains(u.scene)) return "refused";
@@ -181,6 +197,7 @@ namespace AquariumCiv.View
             if (use == null) return $"the market is {look}: no bell (force AT1, AT2, CT1 or CT2 in '#922 Market looks')";
             if (!force && tradeToday.Contains((ThingMarketOpen, use.Value))) return "done today";
             var hall = p.Pos; var outward = LotDir(p, 0f, -1f);
+            LabFace(outward, -145f); // the rope hangs at the hall's left back corner: the camera behind that corner
             int n = stalls.Count;
             int first = n > 0 ? GrownHolderAt(acts, 0, n) : Nobody;
             if (first == Nobody && force) first = VGrown(acts, hall, true);
@@ -223,6 +240,7 @@ namespace AquariumCiv.View
             if (ThingBusy(ThingRack)) return "the rack is busy";
             var store = p.Pos; var outward = LotDir(p, 0f, -1f);
             var rack = FishRack.CV1(store, outward);
+            LabFace(outward, 55f); // the rack stands at the store's right end
             var storeSide = -new Vector2(-outward.y, outward.x);
             var counter = LotPoint(p, 0.1f, -0.25f); var hatch = LotPoint(p, 0f, -0.13f);
             bool Due(int w) => force ? what == w : what < 0;
@@ -302,6 +320,7 @@ namespace AquariumCiv.View
         string TryShopUse(IReadOnlyList<PersonActivity> acts, ShopCounter c, int thing, CampUse use, bool force, float time)
         {
             HouseUse u = null;
+            LabFace(c.outward);
             switch (use)
             {
                 case CampUse.ShopOpen:
@@ -477,6 +496,8 @@ namespace AquariumCiv.View
                 int st = PartState(what, index);
                 sb.Append(what == 0 ? " stall " + (st == 0 ? "up" : "down") : what == 1 ? " rack " + (st - 10) + " fish" : (what == 3 ? " bakery " : " shop ") + (st == 0 ? "down" : "up"));
                 if (st < 0) sb.Append(" (beat)");
+                if (what == 0) sb.Append($" [#{index}{(shutterBeat.TryGetValue(index, out var b) ? $" beat {(b.up ? "up" : "down")} at {b.h:0.00}" : "")}]");
+                else if (what >= 2 && counterBeat.TryGetValue(index, out var cb)) sb.Append($" [beat {(cb.down ? "down" : "up")} at {cb.h:0.00}]");
             }
             return partPieces.Count == 0 ? sb.Append(" no shutter stall, CV1 rack or counter").ToString() : sb.ToString();
         }
@@ -672,6 +693,27 @@ namespace AquariumCiv.View
         public static string ShopLean() => Do(CampUse.ShopLean);
         public static string ShopKids() => Do(CampUse.ShopKids);
         /// <summary>B87.1 / B90.1: what the stall shutters, CV1's rack and the counters show now.</summary>
+        /// <summary>AnimLab live setup: "ready" once a plaza stall is an AS2 / CS1 (else the stalls reroll: call it again).</summary>
+        public static string PlazaShutterStall()
+        {
+            if (Camp == null) return "no PeopleView";
+            string r = Camp.PlazaShutterReady();
+            if (r != "rerolled") return r;
+            return "rerolled: " + StallsReroll();
+        }
+        /// <summary>AnimLab live setup: a shop built if the town has none, then every shop and bakery in <paramref name="design"/>
+        /// (0 A1, 1 A2, 2 C1, 3 C2).</summary>
+        public static string ShopReady(int design)
+        {
+            var src = UnityEngine.Object.FindAnyObjectByType<SimLayoutSource>();
+            if (src == null || src.Sim == null) return "no sim";
+            bool has = false;
+            foreach (var l in src.Sim.State.settle.lots) if (l.kind == LotKind.Shop && !l.retired) has = true;
+            string built = has ? "a shop stands" : SimLayoutSource.DebugBuild(BuildingType.Shop);
+            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
+            if (box != null) box.Refresh();
+            return built + " | " + TradeAllTo(design);
+        }
         public static string TradePartsNow() => Camp == null ? "no PeopleView" : Camp.TradePartsNow();
         /// <summary>B87.1 / B90.1: the view hour to <paramref name="hour"/> (shut at 20, open at 12), then what the parts show.</summary>
         public static string TradePartsAt(float hour) { PeopleView.DebugSetHour(hour); return TradePartsNow(); }

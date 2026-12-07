@@ -65,6 +65,21 @@ namespace AquariumCiv.View.PlayTests
             CloseSlice();
         }
 
+        /// <summary>The shutter cheat at 8 h: the stall keeps its shutter up after the beat (logs what the parts show).</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ShutterCheat()
+        {
+            yield return OpenBox(BoxStage.Town);
+            CampLife.OnlyCheats = true;
+            Debug.Log("[B87] " + CampCheats.PlazaNow());
+            for (int i = 0; i < 12 && !CampCheats.PlazaShutterStall().StartsWith("ready"); i++) yield return null;
+            Debug.Log("[B87] before " + CampCheats.TradePartsAt(8.05f));
+            yield return null;
+            Debug.Log("[B87] cheat " + CampCheats.StallShuttersUp());
+            for (int i = 0; i < 6; i++) { yield return new WaitForSeconds(2f); Debug.Log("[B87] +" + (2 * i + 2) + " s " + CampCheats.TradePartsNow()); }
+            CloseSlice();
+        }
+
         [UnityTest, Timeout(1500000)]
         public IEnumerator Village()
         {

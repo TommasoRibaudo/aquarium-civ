@@ -1512,3 +1512,12 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
 - `animlab.sh live` right after `unity recompile` can stop with "the Editor is not ready" (still reloading): run it again.
 - To see a house look's prop that the game camera hides (a woodpile under the eaves, the inn's gallery door), render it offline:
   `Tools/HouseBench` + `render.py ... b0` / `5` (README there).
+### 2026-12-07: AnimLab for the trade pieces: stalls, the market hall and the shops (B87, B90)
+- **Trap:** queue mode (AnimBench objects in edit mode) draws the unknown kinds (stall, hall, shop, board) as grey blobs. **Fix:** live
+  requests for any clip on a trade piece (`Tools/animlab/clips/b87b90/*.json` are the template).
+- **Trap:** the seed 4242 town has no plaza ("follow NOT found" for the stall and bell clips). **Fix:** seed 7, plus
+  `{"until": "CampCheats.PlazaShutterStall()", "match": "^ready"}` to reroll the stalls until one has a shutter (AS2 / CS1).
+- **Trap:** the view hour races while a live clip records: a noon clip ends at dusk and the hour-following parts change under the beat.
+  **Fix:** `PeopleView.DebugSpeed(0.02f)` and `DebugSetHour(h)` in a `Later` 1 s before the cheat (the light still drifts a little).
+- `"nearCut": 0.5` hides a shop roof but clips the dolls in front; 0.3 is the most that keeps them. `CampLife.LabFace(outward, turn)` sets
+  `LabCamYaw` from the piece's real front when `LabYaw` is set (the bell rope needs turn -145: it hangs at the hall's back corner).
