@@ -1,0 +1,32 @@
+{
+ "name": "b86-barrels",
+ "notes": "B86 d.1 + d.4 + d.2 live at the set A village hall: a full barrel rolled in and tipped up, a drinker perches, the day's barrel rolled to the door.",
+ "animlab": {
+  "issue": "B86"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(17.6f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.HouseSetAll(0, 2);",
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(17.6f) + \" | \" + AquariumCiv.View.CampCheats.HouseStatus();",
+   "AquariumCiv.View.CampCheats.Later(4f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.BarrelIn, null)); AquariumCiv.View.CampCheats.Later(17f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.BarrelPerch, null)); AquariumCiv.View.CampCheats.Later(30f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.BarrelOut, null)); return \"queued\";"
+  ],
+  "warm": 0.5,
+  "seconds": 44,
+  "fps": 30,
+  "follow": "camp",
+  "span": 0.9,
+  "closeSpan": 0.45,
+  "yaw": 28,
+  "pitch": 34,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 22
+ }
+}

@@ -29,10 +29,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenBox(stage);
             CampLife.OnlyCheats = true;
-            CampCheats.AllHomesToLook(0);
-            foreach (var l in Sim.Settlement.Lots)
-                if (!l.retired && (Encyclopedia.IsHome(l.kind) && l.lookMonth >= 0 || l.kind == LotKind.Tavern)) { if (Encyclopedia.IsHome(l.kind)) Sim.DebugSetHouseSet(l.id, set); else l.houseSet = set; }
-            Box.Refresh();
+            Debug.Log("[B86] " + CampCheats.HouseSetAll(set == HouseSet.A ? 0 : 1, 0));
             Debug.Log($"[B86] {Sim.DebugAddKids(2)} kids came");
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSeconds(2f);

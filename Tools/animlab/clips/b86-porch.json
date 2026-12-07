@@ -1,0 +1,32 @@
+{
+ "name": "b86-porch",
+ "notes": "B86 b.2 + b.4 + b.3 live at the set C mead hall: a drinker leans on a porch post, kids on the step, rain sends them under the porch.",
+ "animlab": {
+  "issue": "B86"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(17.4f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.HouseSetAll(1, 2);",
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(17.4f) + \" | \" + AquariumCiv.View.CampCheats.HouseStatus();",
+   "AquariumCiv.View.CampCheats.Later(4f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchLean, null)); AquariumCiv.View.CampCheats.Later(16f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchKids, null)); AquariumCiv.View.CampCheats.Later(28f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchShelter, null)); return \"queued\";"
+  ],
+  "warm": 0.5,
+  "seconds": 42,
+  "fps": 30,
+  "follow": "camp",
+  "span": 0.9,
+  "closeSpan": 0.45,
+  "yaw": 28,
+  "pitch": 34,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 22
+ }
+}

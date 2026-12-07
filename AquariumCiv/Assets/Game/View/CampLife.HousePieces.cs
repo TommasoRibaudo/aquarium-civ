@@ -862,6 +862,17 @@ namespace AquariumCiv.View
             return Force(use);
         }
 
+        /// <summary>Shots and tests: the piece of this kind nearest the village's middle (its front's middle, outward, the patch's middle if any).</summary>
+        public bool DebugHouseSite(HouseSpotKind kind, out Vector2 front, out Vector2 outward, out Vector2 patch)
+        {
+            front = outward = patch = default;
+            var site = CheatSite(s => s.s.kind == kind && (kind != HouseSpotKind.WattleA || s.Patch));
+            if (site == null) site = CheatSite(s => s.s.kind == kind);
+            if (site == null) return false;
+            front = site.front.mid; outward = site.front.outward; patch = site.Patch ? site.PatchMid : front;
+            return true;
+        }
+
         /// <summary>B86's state for the debug panel and the tests.</summary>
         public string HouseStatus()
         {
@@ -1150,6 +1161,26 @@ namespace AquariumCiv.View
     {
         /// <summary>B86.10 "House pieces (B86)": start a house-piece use now (<paramref name="variant"/>: see <see cref="CampLife.ForceHousePiece"/>).</summary>
         public static string HousePiece(CampUse use, string variant = null) { var c = PeopleView.Find()?.Camp; return c == null ? "no PeopleView" : c.ForceHousePiece(use, variant); }
+        /// <summary>AnimLab and shots: every home (first look) and every tavern in house set A (0) or C (1); <paramref name="kids"/> kids join.</summary>
+        public static string HouseSetAll(int set, int kids = 2)
+        {
+            var gc = AquariumCiv.Game.GameClock.Instance;
+            if (gc == null || gc.Sim == null) return "no box";
+            var sim = gc.Sim; var hs = set == 0 ? AquariumCiv.Sim.Settle.HouseSet.A : AquariumCiv.Sim.Settle.HouseSet.C;
+            string lean = sim.Settlement.Lean != hs ? FlipHouseLean() + "; " : ""; // the taverns follow the box's lean (SimLayout)
+            string looks = lean + AllHomesToLook(0);
+            int n = 0;
+            foreach (var l in sim.Settlement.Lots)
+            {
+                if (l.retired) continue;
+                if (AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) && l.lookMonth >= 0) { sim.DebugSetHouseSet(l.id, hs); n++; }
+                else if (l.kind == AquariumCiv.Sim.Settle.LotKind.Tavern) n++;
+            }
+            if (kids > 0) sim.DebugAddKids(kids);
+            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
+            if (box != null) box.Refresh();
+            return $"{n} houses in set {hs} ({looks}); {kids} kids";
+        }
         public static string HouseStatus() { var c = PeopleView.Find()?.Camp; return c == null ? "no PeopleView" : c.HouseStatus(); }
     }
 }
