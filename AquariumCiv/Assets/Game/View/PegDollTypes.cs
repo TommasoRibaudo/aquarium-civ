@@ -37,7 +37,9 @@ namespace AquariumCiv.View
         // #776 (B81): the founder's statue on its two-step plinth (PegDoll.Statue; the carved one is a kit prop for the kit's test and AnimLab)
         FounderStatue,
         // #428 (B15): a duck's egg (0.025 u, white); the bow with a few arrows at its grip, their fletch white (B15.b's upgrade)
-        Egg, BowFletched }
+        Egg, BowFletched,
+        // B86: an ale mug (a wooden tankard with an iron band and a cream head), held by its handle
+        Mug }
 
     /// <summary>#776 (B81.1): how far the carving has come: the bare plinth, the plain block, the shoulders cut in, the head shown, the carved figure with its tell.</summary>
     public enum StatueStage { Plinth, Block, Rough, Headed, Carved }

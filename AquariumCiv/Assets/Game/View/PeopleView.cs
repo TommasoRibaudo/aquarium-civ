@@ -1595,6 +1595,9 @@ namespace AquariumCiv.View
             {
                 // At a door: a half-ring outside it, facing the building (the sawyer at the mill, the server at the tavern).
                 var centre = new Vector2(lot.x, lot.z);
+                // B86.e: a house look with an open woodpile: the chopper's block stands at the pile's end (the first at it)
+                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace))
+                { face = blockFace; return blockAt; }
                 var outDir = (spot - centre).sqrMagnitude > 1e-6f ? (spot - centre).normalized : Vector2.down;
                 float baseAng = Mathf.Atan2(outDir.y, outDir.x);
                 var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind, a.start), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
@@ -1996,6 +1999,7 @@ namespace AquariumCiv.View
                 LifeProp.ScrapBowl => PropKind.Bowl,
                 LifeProp.Rod => PropKind.Rod,
                 LifeProp.Ball => PropKind.Ball, // #358: drawn (it fell to None)
+                LifeProp.Mug => PropKind.Mug, // B86: the drinker's and the server's mug (it fell to None)
                 _ => PropKind.None,
             };
             // Fit the slot to the mesh: a bundle rides on the back, buckets hang from the hand, a block is hugged.

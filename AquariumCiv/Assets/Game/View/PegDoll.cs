@@ -249,6 +249,11 @@ namespace AquariumCiv.View
                     mb.Ico(new Vector3(-0.009f, 0.019f, -0.006f), 0.006f, new Vector3(1f, 0.6f, 1f), new Color(0.45f, 0.62f, 0.22f), 0.1f);
                     mb.Ico(new Vector3(-0.002f, 0.020f, 0.011f), 0.006f, new Vector3(1f, 0.6f, 1f), new Color(0.72f, 0.40f, 0.26f), 0.1f);
                     break;
+                case PropKind.Mug: // B86: an ale mug held by its handle (the grip): a wooden tankard 0.026 across, 0.034 tall, an iron band, a cream head
+                    mb.Prism(new Vector3(0f, -0.016f, -0.016f), 0.0125f, 0.0135f, 0.034f, 8, Palette.WoodLight, topCol: new Color(0.95f, 0.9f, 0.74f));
+                    mb.Prism(new Vector3(0f, -0.006f, -0.016f), 0.0143f, 0.0143f, 0.005f, 8, Palette.Iron);
+                    mb.Box(new Vector3(0f, 0.001f, -0.002f), new Vector3(0.005f, 0.022f, 0.006f), Palette.Timber); // the handle in the hand
+                    break;
                 case PropKind.BowlEmpty: // the user's review of #692 part 1: the same bowl, empty (the dark clay inside)
                     mb.Prism(new Vector3(0, -0.012f, 0), 0.018f, 0.036f, 0.03f, 8, Palette.Terracotta, topCol: new Color(0.33f, 0.19f, 0.11f));
                     break;

@@ -624,6 +624,50 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
+            // B86 House pieces (docs/design/animation-specs.md B86.10): a village or town box first, then the house sets (A: the wattle hut, the
+            // village hall, the town inn; C: the turf hut, the mead hall, the board inn); each cheat flies to the nearest piece and names it
+            Row(); // B86 taverns
+            if (Btn("Tavern: fill the bench")) last = CampCheats.HousePiece(CampUse.TavernBench); // B86.a.1
+            if (Btn("Tavern: kid on the bench")) last = CampCheats.HousePiece(CampUse.TavernBench, "kid"); // B86.a.2
+            if (Btn("Tavern: set out the mugs")) last = CampCheats.HousePiece(CampUse.TavernMugs); // B86.a.3-a.4: set, then clear
+            if (Btn("Tavern: table out tonight")) last = CampCheats.HousePiece(CampUse.TavernTrestle); // B86.a.5: out, again: in
+            EndRow();
+            Row(); // B86 the mead hall's porch
+            if (Btn("Mead hall: sweep the porch")) last = CampCheats.HousePiece(CampUse.PorchSweep); // B86.b.1
+            if (Btn("Mead hall: lean on the porch")) last = CampCheats.HousePiece(CampUse.PorchLean); // B86.b.2
+            if (Btn("Mead hall: rain under the porch")) last = CampCheats.HousePiece(CampUse.PorchShelter); // B86.b.3
+            if (Btn("Mead hall: kids on the step")) last = CampCheats.HousePiece(CampUse.PorchKids); // B86.b.4
+            EndRow();
+            Row(); // B86 the ale stake
+            if (Btn("Ale stake: brew day now")) last = CampCheats.HousePiece(CampUse.BrewDay); // B86.c.1-c.2 + d.3
+            if (Btn("Ale stake: kids jump for the bush")) last = CampCheats.HousePiece(CampUse.BushJump); // B86.c.3
+            if (Btn("Ale stake: brown bush")) last = CampCheats.HousePiece(CampUse.BrewDay, "brown"); // B86.c: the season's end
+            EndRow();
+            Row(); // B86 the barrels
+            if (Btn("Barrels: roll a full one in")) last = CampCheats.HousePiece(CampUse.BarrelIn); // B86.d.1
+            if (Btn("Barrels: roll one to the door")) last = CampCheats.HousePiece(CampUse.BarrelOut); // B86.d.2
+            if (Btn("Barrels: perch on one")) last = CampCheats.HousePiece(CampUse.BarrelPerch); // B86.d.4
+            if (Btn("Barrels: kids hide")) last = CampCheats.HousePiece(CampUse.BarrelHide); // B86.d.5
+            EndRow();
+            Row(); // B86 the woodpile
+            if (Btn("Woodpile: fetch an armful")) last = CampCheats.HousePiece(CampUse.WoodFetch); // B86.e.1
+            if (Btn("Woodpile: stack the logs")) last = CampCheats.HousePiece(CampUse.WoodStackHome); // B86.e.2
+            if (Btn("Woodpile: sit on it")) last = CampCheats.HousePiece(CampUse.WoodSit); // B86.e.3
+            if (Btn("Woodpile: kids climb it")) last = CampCheats.HousePiece(CampUse.WoodClimb); // B86.e.4
+            EndRow();
+            Row(); // B86 the hurdle round the veg patch
+            if (Btn("Hurdle: mend it")) last = CampCheats.HousePiece(CampUse.HurdleMend); // B86.f.1
+            if (Btn("Hurdle: a new panel")) last = CampCheats.HousePiece(CampUse.HurdlePanel); // B86.f.2
+            if (Btn("Hurdle: chat over it")) last = CampCheats.HousePiece(CampUse.HurdleChat); // B86.f.3
+            if (Btn("Hurdle: kids climb over")) last = CampCheats.HousePiece(CampUse.HurdleClimb); // B86.f.4
+            EndRow();
+            Row(); // B86 the inn's gallery
+            if (Btn("Inn gallery: air the blankets")) last = CampCheats.HousePiece(CampUse.GalleryAir); // B86.g.1
+            if (Btn("Inn gallery: lean on the rail")) last = CampCheats.HousePiece(CampUse.GalleryLean); // B86.g.2
+            if (Btn("Inn gallery: wave to a friend")) last = CampCheats.HousePiece(CampUse.GalleryLean, "friend"); // B86.g.3
+            if (Btn("Inn gallery: kids wave down")) last = CampCheats.HousePiece(CampUse.GalleryKids); // B86.g.4
+            if (Btn("House pieces: status")) last = CampCheats.HouseStatus(); // B86: the pieces found, the bush's brown, what plays
+            EndRow();
             // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
             Row(); // #925 the trades
             if (Btn("This trade: next look")) last = CampCheats.TradeLookHere(); // #925: shop/bakery A1 → A2 → C1 → C2; others flip the set
