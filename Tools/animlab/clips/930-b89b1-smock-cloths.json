@@ -1,0 +1,29 @@
+{
+ "name": "930-b89b1-smock-cloths",
+ "notes": "B89.b.1 on the smock: in at the door, the cloths set from the stage.",
+ "animlab": {
+  "issue": 930
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(5.9f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town);",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(5.9f) + \" | \" + AquariumCiv.View.CampCheats.VillageStatus();",
+   "return AquariumCiv.View.CampCheats.Later(4.0f, () => AquariumCiv.View.CampCheats.MillCloths());"
+  ],
+  "warm": 0.5,
+  "seconds": 30,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.9,
+  "yaw": 28,
+  "pitch": 16,
+  "lead": 0.5
+ }
+}

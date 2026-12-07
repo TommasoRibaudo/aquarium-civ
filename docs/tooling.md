@@ -1476,3 +1476,17 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
 - **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
 - **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
+
+### 2026-12-06 · #930 mill beats offline: AnimBench `millScene`, hand-on-bar tuning, offline-csc order
+- **AnimBench has a `millScene` block** (`src/MillClip.cs`, README "The mills"): the game's B89 builders make the dolls and a `mill` object
+  (body yaw, sails' spin, each cloth). To tune a hand target, measure from `out/<clip>/track.json`: the doll's `handL`/`handR` midpoint
+  against the target turned by the mill's `bodyYaw` channel (MillClipTests does this). Lessons: a doll walking faces along its velocity
+  (PeopleView and Bench), so a pusher who must face its hands while walking round a circle needs a pose yaw (`MillGeo.Grip.yaw`), and its
+  standing face must be the walk's tangent plus that yaw, or the body snaps as walking starts. DollMotion's walk start adds a forward
+  lean kick (~+20 for 3 frames): a pose that must keep the hands on something sets `p.lean` (=) rather than adding to it.
+- **The bench lags a part's spot** (PeopleView's catch-up `min(0.75, pace*1.1 + dist*1.5)`): an object driven on the scene's clock leads
+  the dolls by a beat; start it ~0.12 s later (`MillGeo.Gives`).
+- **`offline-csc.py` compiles in the order given against the Editor's last ScriptAssemblies:** after changing Life (here `WindDrift`), list
+  `AquariumCiv.Life` before `AquariumCiv.View`, or View fails on the new members ("does not contain a definition").
+- **HouseBench has no Unity runtime:** `Quaternion.Euler` throws `SecurityException: ECall methods must be packaged into a system module`;
+  rotate by hand (cos/sin) in bench code.

@@ -81,12 +81,13 @@ namespace AquariumCiv.View
 
         /// <summary>#930 (B89.b): one sail's cloth, set, at rest pointing up the lot's +y from the hub (the origin): <see cref="WindView"/> hangs
         /// four of these on the sails, turned to each sail and scaled along their length from the heel (furled: bunched there; set: the whole
-        /// lattice). The heel is the origin, the cloth runs up +y, beside the stock on +x, <see cref="SailClothOut"/> in front (-z).</summary>
+        /// lattice). The heel is the origin, the cloth runs up +y, beside the stock on +x; WindView hangs it <see cref="SailClothOut"/> in front (-z), so
+        /// a furled cloth's thickness grows about its own middle.</summary>
         public static void MillCloth(MeshBuilder mb, bool town)
         {
             var kit = new HouseKit(mb, 7, 0f);
             float L = town ? SmockSailLength : PostSailLength, wide = town ? SmockSailWide : PostSailWide, len = L * (SailClothTo - SailClothFrom);
-            kit.Box(new Vector3(wide * 0.55f, -SailClothOut, len / 2f), new Vector3(wide, 0.005f, len), Palette.Canvas); // script space: z up the sail
+            kit.Box(new Vector3(wide * 0.55f, 0f, len / 2f), new Vector3(wide, 0.005f, len), Palette.Canvas); // script space: z up the sail
         }
 
         /// <summary>The script-space hub of a mill (x, y back, z up).</summary>

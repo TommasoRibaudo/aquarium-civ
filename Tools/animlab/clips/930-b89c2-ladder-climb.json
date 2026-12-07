@@ -1,0 +1,28 @@
+{
+ "name": "930-b89c2-ladder-climb",
+ "notes": "B89.c.2: as c.1, the second press: one kid climbs to the 3rd rung, looks out, climbs down and jumps.",
+ "animlab": {
+  "issue": 930
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(11.0f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f) + \" | \" + AquariumCiv.View.CampCheats.VillageStatus();",
+   "return AquariumCiv.View.CampCheats.Later(4.0f, () => AquariumCiv.View.CampCheats.MillLadder() + \" | \" + AquariumCiv.View.CampCheats.Later(1.0f, () => AquariumCiv.View.CampCheats.MillLadder()));"
+  ],
+  "warm": 0.5,
+  "seconds": 18,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.3,
+  "closeSpan": 0.6,
+  "yaw": 28,
+  "pitch": 24,
+  "lead": 0.5
+ }
+}

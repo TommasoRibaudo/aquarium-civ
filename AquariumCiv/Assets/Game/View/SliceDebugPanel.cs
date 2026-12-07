@@ -567,6 +567,12 @@ namespace AquariumCiv.View
             if (Btn("Mill: set C")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.C); // #924 tarred boards / falu red smock
             if (Btn("Mill: as the box")) last = CampCheats.MillLookReset(); // #924 the lot's era and the box's lean again
             EndRow();
+            Row(); // #930 Mill uses (B89): the wind's swing, the miller turning the mill, the cloths, kids on the ladder
+            if (Btn("Wind: swing 40°")) last = CampCheats.WindSwing(); // #930 the wind 40 deg off the mill's facing (each press the other side)
+            if (Btn("Miller: turn the mill")) last = CampCheats.MillTurn(); // #930 B89.a.1-a.3 (post mill: kids help; smock: the cap's crank)
+            if (Btn("Sails: set/furl")) last = CampCheats.MillCloths(); // #930 B89.b.1/b.2: set if furled, else furl
+            if (Btn("Kids on the ladder")) last = CampCheats.MillLadder(); // #930 B89.c.1; a second press while they sit: c.2's climb
+            EndRow();
             Row(); // #695 the bakery, streets, fences (B58.c/f/g/j/k)
             if (Btn("Kids wait for a crust")) last = CampCheats.CrustWait(); // #695 B58.c (a town)
             if (Btn("Kids play hopscotch")) last = CampCheats.Hopscotch(); // #695 B58.f
