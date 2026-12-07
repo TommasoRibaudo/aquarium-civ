@@ -253,6 +253,8 @@ namespace AnimBench
         /// <summary>#789: a camp scene's pose laid over the move, by name (<c>"pose"</c>: LastEveningScenes.PoseOf), on the segment's own clock.</summary>
         public CampPoseFn Pose;
         public string PoseName;
+        /// <summary>B90 fix (CampPart.fit): drawn no taller than this (box units, feet to hat), 0: its own size.</summary>
+        public float Fit;
 
         public float Length => Math.Max(1e-4f, T1 - T0);
         public bool Moves => (To - From).sqrMagnitude > 1e-10f;
@@ -367,6 +369,7 @@ namespace AnimBench
                 seg.StepSeconds = Get("stepSeconds") is JsonValue ss ? (float)ss.GetValue<double>() : 0.25f * clip.SecondsPerViewHour; // LifePlanner.StepHours
                 seg.CopiesPartner = Get("copiesPartner") is JsonValue cp && cp.GetValue<bool>();
                 seg.Hidden = Get("hidden") is JsonValue hv && hv.GetValue<bool>();
+                seg.Fit = so["fit"] is JsonValue fv ? (float)fv.GetValue<double>() : 0f; // B90 fix
                 seg.EndBeat = so["endBeat"] is JsonValue eb && eb.GetValue<bool>();
                 seg.Queue = Clip.Int(so, "queue", 0);
                 seg.Muddy = Get("water")?.ToString() == "muddy";

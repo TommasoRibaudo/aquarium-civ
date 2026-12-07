@@ -158,12 +158,17 @@ namespace AnimBenchTests
                 float start = first.p.from + first.off;
                 var cur = first.u.starts[key];
                 if (start > 1e-3f) segs.Add(new JsonObject { ["t"] = 0, ["dur"] = R(start), ["pos"] = V(cur), ["hidden"] = true });
-                float lastEnd = start;
+                float lastEnd = start, lastFit = 0f;
                 foreach (var (p, off, u) in parts)
                 {
                     float from = p.from + off, len = p.to - p.from;
                     if (len <= 1e-4f) continue;
-                    if (from > lastEnd + 1e-3f) segs.Add(new JsonObject { ["t"] = R(lastEnd), ["dur"] = R(from - lastEnd), ["pos"] = V(cur), ["style"] = "Stand" });
+                    if (from > lastEnd + 1e-3f)
+                    {   // the wait between two uses keeps the last one's fit (the keeper still in the opening)
+                        var gap = new JsonObject { ["t"] = R(lastEnd), ["dur"] = R(from - lastEnd), ["pos"] = V(cur), ["style"] = "Stand" };
+                        if (lastFit > 0f) gap["fit"] = R(lastFit);
+                        segs.Add(gap);
+                    }
                     var to = p.keepSpot ? cur : p.pos;
                     string poseName = NameOf(p.pose);
                     if (p.pose != null && poseName == null) throw new InvalidOperationException($"{st.Name}: an unnamed pose on {st.Id[key]} at {from:0.00}");
@@ -171,9 +176,10 @@ namespace AnimBenchTests
                     {
                         var o = new JsonObject { ["t"] = R(t0), ["dur"] = R(d) };
                         if (p.prop != PropKind.None) { o["prop"] = p.prop.ToString(); o["slot"] = p.slot.ToString(); }
+                        if (p.fit > 0f) o["fit"] = R(p.fit); // B90 fix: inside a shop's opening
                         return o;
                     }
-                    if (p.style == DollStyle.Hidden) { var h = Seg(from, len); h["pos"] = V(to); h["hidden"] = true; segs.Add(h); cur = to; lastEnd = from + len; continue; }
+                    if (p.style == DollStyle.Hidden) { var h = Seg(from, len); h["pos"] = V(to); h["hidden"] = true; segs.Add(h); cur = to; lastEnd = from + len; lastFit = p.fit; continue; }
                     float dist = (to - cur).magnitude, wt = 0f;
                     if (dist > 1e-4f)
                     {
@@ -197,7 +203,7 @@ namespace AnimBenchTests
                         if (tgt != null) r["target"] = tgt;
                         segs.Add(r);
                     }
-                    cur = to; lastEnd = from + len;
+                    cur = to; lastEnd = from + len; lastFit = p.fit;
                 }
                 if (dur - lastEnd > 1.5f) segs.Add(new JsonObject { ["t"] = R(lastEnd + 0.4f), ["dur"] = R(dur - lastEnd - 0.4f), ["pos"] = V(cur), ["hidden"] = true });
                 var d = new JsonObject { ["id"] = st.Id[key], ["seed"] = 8700 + key };

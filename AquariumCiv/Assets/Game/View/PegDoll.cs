@@ -14,11 +14,8 @@ namespace AquariumCiv.View
         /// <summary>#267: the brown, murky water of a bucket scooped while the pond is dry.</summary>
         static readonly Color MuddyWater = new Color(0.42f, 0.30f, 0.17f);
 
-        /// <summary>The proportions every part hangs from (adult; multiply by the doll's scale).</summary>
-        public const float BodyH = 0.13f, ShoulderX = 0.046f, ArmLen = 0.075f, HeadR = 0.043f;
         /// <summary>#358: the ball prop's radius as built (a held ball is drawn at the prop scale; the play group's flying ball scales to r 0.035).</summary>
         public const float BallMeshR = 0.04f;
-        public static float HeadY => BodyH + 0.04f;
 
         public struct Look
         {

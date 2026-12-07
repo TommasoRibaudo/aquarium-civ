@@ -2,7 +2,9 @@
 // on B86's kit (HouseUse, HouseThing, HousePieceScenes.Who). The counter is the shop's lower shutter: hinged at the opening's sill, it stands
 // up closed (by night, the bar across it) and is swung down onto its brackets as the counter at 8 (the bakery's hatch at 7, ★ Q1/Q2); A2's
 // upper shutter is pushed up and propped as a canopy. The household above keeps the counter (★ Q3): out of the door to open up, then in the
-// opening (behind the counter, the head under the lintel: the AnimLab check of #932). Serving over it: a point at a good, a tiny gold coin
+// opening (behind the counter, the head under the lintel: the AnimLab check of #932). The owner's 2026-12-07 call on b90-open-shut / b90-serve
+// ("the seller is huge and clipping"): while they open, shut or serve from inside they are drawn smaller, to fit under the lintel
+// (ShopCounter.FitUnder, CampPart.fit); the lean and the shoo (signed off as they were) keep them full size. Serving over it: a point at a good, a tiny gold coin
 // on the counter (★ Q4, a look only: the sim has no money), the parcel over, a nod each; a second customer waits a step behind. A neighbour
 // leans on its end to chat; kids hang on it and are shooed off (1 time in 3 the bolder one is given an apple). Every pose is a named static
 // method, so the AnimBench clips (Tools/AnimBench/clips/b90-*, written by Tools/AnimBench.Tests/ShopCounterClipTests) step the same
@@ -47,6 +49,9 @@ namespace AquariumCiv.View
         public const float CustomerOut = 0.075f, QueueBack = 0.07f, KeeperIn = 0.03f;
         /// <summary>The coin (a 0.012 u disc, view only).</summary>
         public const float CoinR = 0.006f;
+        /// <summary>B90 fix (owner 2026-12-07, "the seller is huge and clipping": shrink the one in the shop so they fit): the gap kept between
+        /// the keeper's hat and the lintel while they stand in the opening (<see cref="ShopCounter.FitUnder"/>) [est].</summary>
+        public const float HeadRoom = 0.008f;
     }
 
     /// <summary>B90: a shop's counter as the director sees it (Pieces.TradeLookFace's counter, door and bench, lot → world).</summary>
@@ -77,6 +82,10 @@ namespace AquariumCiv.View
         public Vector3 FlapEdgeUp => new Vector3(Wall.x, top + depth, Wall.y);
         public Vector3 FlapEdgeDown { get { var g = At(0f, depth * 0.5f); return new Vector3(g.x, top, g.y); } }
         public Vector3 BarSeat => new Vector3(Wall.x + outward.x * 0.006f, top + depth * 0.6f, Wall.y + outward.y * 0.006f);
+        /// <summary>B90 fix: how tall the keeper in the opening may be drawn (feet on the floor inside to the hat's crown): the lintel less
+        /// <see cref="ShopGeo.HeadRoom"/>. A town counter's lintel is 0.13-0.15 over the ground, a dressed grown-up 0.23 (more zoomed out), so
+        /// they are drawn ~0.6 of their size in there (PegDoll.SizeToFit); out of the door they are themselves again.</summary>
+        public float FitUnder => lintel - ShopGeo.HeadRoom;
         public Vector3 CanopyEdge(float tilt) { float a = tilt * Mathf.Deg2Rad; var g = Wall + outward * canopy * Mathf.Sin(a); return new Vector3(g.x, lintel - canopy * Mathf.Cos(a), g.y); }
     }
 
@@ -330,7 +339,10 @@ namespace AquariumCiv.View
                     l.Ground(set.from + 0.2f + i * 0.4f, at, 0.04f, 0.12f);
                 }
             }
-            HousePieceScenes.GoIn(w, front, 0.9f);
+            // in at the door (HousePieceScenes.GoIn); out of view inside they take the opening's size, so they appear in it already fitting
+            w.Go(front.Door(0f), front.Door(-1f));
+            w.at = front.Inside; w.fit = c.FitUnder;
+            w.Hide(0.9f);
             w.at = c.Keeper; w.face = c.Keeper + c.outward;
             s.b = w.t;
             var setOut = w.Do(GoodsShown * 0.4f + 0.2f, SetGoodsPose, DollStyle.Stand, c.Keeper + c.outward);
@@ -354,7 +366,7 @@ namespace AquariumCiv.View
             var u = new HouseUse(new CampScene(CampUse.ShopShut, t0, c.mid) { holdFocus = true, p0 = c.mid, p1 = c.outward });
             var s = u.scene;
             var front = c.Front;
-            var w = new Who(u, keeper, c.Keeper);
+            var w = new Who(u, keeper, c.Keeper) { fit = c.FitUnder };
             w.face = c.Keeper + c.outward;
             var flap = Flap(u, c, true);
             var canopy = Canopy(u, c, true);
@@ -364,7 +376,8 @@ namespace AquariumCiv.View
             var take = w.Do(GoodsShown * 0.4f + 0.2f, TakeGoodsPose, DollStyle.Stand, c.Keeper + c.outward);
             for (int i = 0; i < goods.Length; i++) { goods[i].Held(take.from + i * 0.4f + 0.18f, w.m, HouseGrip.HandR, 0.1f); goods[i].Gone(take.from + i * 0.4f + 0.38f); }
             Do(s, w.t, ShopFx.Closed, new Vector3(c.mid.x, c.top, c.mid.y));
-            // out by the door (the stair implied: hidden a moment)
+            // out by the door (the stair implied: hidden a moment, and back to their own size out of view)
+            w.fit = 0f;
             w.Hide(0.5f, front.Inside);
             w.Go(front.Door(0.06f));
             var stand = c.At(0.02f, c.depth * 0.5f + 0.07f);
@@ -431,7 +444,7 @@ namespace AquariumCiv.View
             var u = new HouseUse(new CampScene(CampUse.ShopServe, t0, c.mid) { holdFocus = true, p0 = c.mid, p1 = c.outward });
             var s = u.scene;
             var goods = Goods(u, c, GoodsShown, true);
-            var k = new Who(u, keeper, c.Keeper); k.face = c.Keeper + c.outward;
+            var k = new Who(u, keeper, c.Keeper) { fit = c.FitUnder }; k.face = c.Keeper + c.outward;
             var a = new Who(u, customer, custAt);
             var spot = c.Customer(-0.02f);
             a.Go(spot, c.mid);

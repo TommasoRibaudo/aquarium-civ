@@ -52,6 +52,10 @@ namespace AnimBench
         public Frame Body, ArmL, ArmR;
         public Frame? PropFrame;
         public Vector3 HandL, HandR, Head;
+        /// <summary>B90 fix: the top of the dressed doll (PegDoll.DressedTop: the hat's crown), as placed.</summary>
+        public Vector3 Top;
+        /// <summary>B90 fix: the drawn size over the doll's own (PeopleView's d.size: a CampPart's fit; 0 = 1).</summary>
+        public float Size;
         /// <summary>The working end of a hand tool (spear point, axe head), else the right hand.</summary>
         public Vector3 Tip;
         /// <summary>#358 play groups: whom this frame's hit lands on (a doll or object id; <see cref="HitEvent.ReleaseTarget"/> for a throw), the round's
@@ -154,6 +158,7 @@ namespace AnimBench
             f.HandL = f.ArmL.Point(new Vector3(0, -ArmLen * s, 0));
             f.HandR = f.ArmR.Point(new Vector3(0, -ArmLen * s, 0));
             f.Head = body.Point(new Vector3(0, HeadY * s, 0));
+            f.Top = body.Point(new Vector3(0, AquariumCiv.View.PegDoll.DressedTop * s, 0));
             f.Tip = f.HandR;
             f.PropFrame = null;
             if (f.Prop == PropKind.None) return;
@@ -207,6 +212,8 @@ namespace AnimBench
         public DollFrame Last;
         /// <summary>#361: when the doll stood still at the pile and began tipping (PeopleView.Doll.tipStart).</summary>
         public float TipStart;
+        /// <summary>B90 fix: the drawn size (PeopleView's d.size), eased toward the segment's fit.</summary>
+        public float Size = 1f;
     }
 
     /// <summary>One object's running state (a rabbit's scare, a bush's berries).</summary>
@@ -471,13 +478,16 @@ namespace AnimBench
             if (kind == ActivityKind.HangFish && style == DollStyle.Hang && !walking) RackSmokeBeats.HangAndFan(ref pose, since); // #429 (B16.c), as PeopleView.Drive
             if (bendTo.HasValue) ToddleFollow.CarerPose(ref pose, DollById(clip.Toddle.Toddler).Spec.Seed, clip.Clock + t); // 2026-11-06
             d.Pose = pose;
+            // B90 fix, as PeopleView.Drive: a fit (inside a shop's opening) eases the drawn size while seen, sets it at once out of view
+            d.Size = PegDoll.EaseSize(d.Size, PegDoll.SizeToFit(seg.Fit, spec.Scale), pose.hidden || jump, dt);
 
             var f = new DollFrame
             {
                 Pose = pose, Style = style, Pos = d.Pos, BodyYaw = d.Yaw, Yaw = d.Yaw + pose.yaw, Walking = walking, Speed = d.Speed,
                 Progress = progress, Since = since, Segment = si, Step = step, Hunt = seg.Hunt, Prop = propKind, Slot = propSlot, SpearUp = spearUp,
+                Size = d.Size,
             };
-            Bench.Place(ref f, spec.Scale);
+            Bench.Place(ref f, spec.Scale * d.Size);
             d.Last = f;
         }
 

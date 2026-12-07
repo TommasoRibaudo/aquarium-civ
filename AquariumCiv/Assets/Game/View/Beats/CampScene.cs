@@ -507,6 +507,9 @@ namespace AquariumCiv.View
         /// <summary>B30.b (the user's review): this part is a dip at the pot; seconds into the dip at the part's start (−1: not a dip).
         /// CampLife puts the pot's ladle in the right hand while the dip says so.</summary>
         public float dipFrom = -1f;
+        /// <summary>B90 fix (owner 2026-12-07): inside a building, the doll is drawn no taller than this (box units from its feet to its hat's
+        /// crown: a lintel less its headroom; PegDoll.SizeToFit), easing to that size while seen. 0: drawn at its own size.</summary>
+        public float fit;
         public float Len => to - from;
     }
 

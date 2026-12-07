@@ -74,6 +74,8 @@ namespace AquariumCiv.View
             /// fresh each frame it flipped between neighbouring shore cells as the pond's level moved, and the doll walked out of the water between them.</summary>
             public float spearStart = float.NaN, spearEnd; public Vector2 spearStand, spearFace;
             public PegDollView view;
+            /// <summary>B90 fix: the drawn size over the doll's own (eased; under 1 inside a shop's opening: CampPart.fit, PegDoll.SizeToFit).</summary>
+            public float size = 1f;
             public uint sig;
             public Vector2 pos;
             public float yaw, speed, phase;
@@ -1154,10 +1156,12 @@ namespace AquariumCiv.View
             if (d.gaze > 0f && !pose.lying) pose.lean -= GazeHeadUp * d.gaze; // #494: the head tilts up a little more toward the camera
             d.pose = pose;
             v.gameObject.SetActive(!pose.hidden);
+            // B90 fix (owner 2026-12-07): a camp use's part may fit the doll under a lintel; the size eases while seen, is there at once while hidden
+            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(campPart.fit, v.scale * dollZoomScale) : 1f, pose.hidden || d.wasHidden, dt);
             bool struck = d.hitEdge.Step(pose.hidden ? 0f : pose.hit); // #355
             if (pose.hidden) return;
             v.SetBaby(!a.carrying.IsNone && !a.carryOnFoot, a.carryOnBack);
-            float s = v.scale;
+            float s = v.scale * d.size;
             var yawQ = Quaternion.Euler(0, d.yaw + pose.yaw, 0);
             var ground = new Vector3(d.drawn.x, (Box != null ? Box.SurfaceHeight(d.drawn.x, d.drawn.y) : land.Height(d.drawn.x, d.drawn.y)) + (d.atTower ? d.towerLift : 0f), d.drawn.y); // #404: up the tower
             if (playing && playCue.sink > 0f && KidPlay.PondLevel(out float pondY)) ground.y = pondY - playCue.sink; // #359: wading, jumped in
@@ -1173,7 +1177,7 @@ namespace AquariumCiv.View
                 feet.x += fp.x - was.x; feet.z += fp.y - was.y;
             }
             v.transform.SetLocalPositionAndRotation(feet, yawQ * tilt);
-            float zs = toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale; // 2026-11-06: the little one is littler than a kid
+            float zs = (toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale) * d.size; // 2026-11-06: the little one is littler than a kid; B90 fix: d.size
             v.transform.localScale = new Vector3(zs, pose.squash * zs, zs);
             v.ApplyArms(pose);
             if (style == DollStyle.TipBasket) BasketTip?.Invoke(a.who, v, tipSince); // #361: every frame of the tip (BerryPickView pours the berries)
@@ -2084,7 +2088,7 @@ namespace AquariumCiv.View
         {
             s = 0f;
             if (!dolls.TryGetValue(key, out var d) || d.view == null) return false;
-            s = d.view.scale * dollZoomScale;
+            s = d.view.scale * dollZoomScale * d.size;
             return true;
         }
         /// <summary>The person on view nearest a spot who passes <paramref name="ok"/> and isn't in <paramref name="not"/> (a key, or −1).</summary>
@@ -2321,7 +2325,7 @@ namespace AquariumCiv.View
             world = default;
             if (!dolls.TryGetValue(who.Key, out var d) || !d.placed || d.view == null || !d.view.gameObject.activeInHierarchy) return false;
             var t = d.view.transform;
-            float top = (PegDoll.HeadY + PegDoll.HeadR) * d.view.scale * dollZoomScale;
+            float top = (PegDoll.HeadY + PegDoll.HeadR) * d.view.scale * dollZoomScale * d.size;
             world = t.parent != null ? t.parent.TransformPoint(t.localPosition + Vector3.up * top) : t.position + Vector3.up * top;
             return true;
         }

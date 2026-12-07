@@ -340,7 +340,7 @@ class Scene:
                 if d["r"]["hidden"][f]:
                     continue
                 hx, hy = cam.px(d["meta"]["ch"]["head"][f])
-                dr.text((hx, hy - 0.08 * s * d["meta"]["scale"] - 4), d["meta"]["id"], fill=(30, 30, 30), font=fnt, anchor="ms")
+                dr.text((hx, hy - 0.08 * s * d["meta"]["scale"] * (d["r"]["size"][f] if "size" in d["r"] else 1.0) - 4), d["meta"]["id"], fill=(30, 30, 30), font=fnt, anchor="ms")
             for o in self.objects:
                 if o["kind"] in ("rabbit",):
                     x, y = cam.px(o["ch"]["pos"][f])
@@ -379,7 +379,7 @@ class Scene:
         r = d["r"]
         if r["hidden"][f]:
             return
-        sc = d["meta"]["scale"]
+        sc = d["meta"]["scale"] * (r["size"][f] if "size" in r else 1.0)  # B90 fix: the drawn size (a fit inside a shop's opening)
         look = d["look"]
         body = r["body"][f]
         arms = (r["armL"][f], r["armR"][f])

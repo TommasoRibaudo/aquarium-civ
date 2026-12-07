@@ -191,6 +191,8 @@ namespace AquariumCiv.View
             /// <summary>The last part was a <see cref="CampPart.step"/>: the hold after it keeps the step's facing and no walking legs (the step's
             /// speed would otherwise linger a moment as a walk turned the way it went).</summary>
             bool stepped;
+            /// <summary>B90 fix: the parts made from now on carry this <see cref="CampPart.fit"/> (inside a shop's opening: its lintel less the headroom).</summary>
+            public float fit;
             public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; }
             float Pace => kid ? KidWalk : Walk;
             /// <summary>Walk to <paramref name="to"/> at the member's pace (or <paramref name="speed"/>), the pose laid over the walk if given.</summary>
@@ -200,7 +202,7 @@ namespace AquariumCiv.View
                 float len = WalkTime(at, to, speed);
                 var f = faceAfter ?? (to + Dir(at, to, face - at));
                 var p = s.Part(m, t, t + len, to, f, DollStyle.Stand, pose, prop, speed);
-                p.slot = slot; p.run = run; p.poseWalking = pose != null;
+                p.slot = slot; p.run = run; p.poseWalking = pose != null; p.fit = fit;
                 t += len; at = to; face = f; stepped = false;
                 return p;
             }
@@ -210,7 +212,7 @@ namespace AquariumCiv.View
                 float d = (to - at).magnitude;
                 var f = faceAfter ?? face;
                 var p = s.Part(m, t, t + len, to, f, DollStyle.Stand, pose, prop, Mathf.Max(0.02f, d / Mathf.Max(0.05f, len) * 1.02f));
-                p.slot = slot; p.poseWalking = true; p.step = true;
+                p.slot = slot; p.poseWalking = true; p.step = true; p.fit = fit;
                 t += len; at = to; face = f; stepped = true;
                 return p;
             }
@@ -219,7 +221,7 @@ namespace AquariumCiv.View
             {
                 if (faceTo.HasValue) face = faceTo.Value;
                 var p = s.Part(m, t, t + len, at, face, style, pose, prop);
-                p.slot = slot; p.step = stepped;
+                p.slot = slot; p.step = stepped; p.fit = fit;
                 t += len;
                 return p;
             }
@@ -228,6 +230,7 @@ namespace AquariumCiv.View
             {
                 if (comeOutAt.HasValue) at = comeOutAt.Value;
                 var p = s.Part(m, t, t + len, at, face, DollStyle.Hidden);
+                p.fit = fit;
                 t += len;
                 return p;
             }

@@ -157,6 +157,53 @@ namespace AnimBenchTests
             }
         }
 
+        // ---------------------------------------------------------------- B90 fix (owner 2026-12-07: "the seller is huge and clipping")
+        /// <summary>While the keeper is inside the shop (behind the counter: open, shut, serve), the head and the hat's crown stay under the
+        /// opening's top (the lintel); out of the door they are full size again; the size never jumps while they are seen.</summary>
+        [Test]
+        public void OpenShutServe_TheKeeperInside_FitsUnderTheLintel_FullSizeOutside()
+        {
+            foreach (var (name, c) in new[] { ("b90-open-shut", A2), ("b90-serve", A1) })
+            {
+                var t = Run(name, out var clip);
+                var k = t.Doll("keeper");
+                int inside = 0, outside = 0;
+                for (int f = 0; f < t.Count; f++)
+                {
+                    var fr = k.Frames[f];
+                    if (fr.Style == DollStyle.Hidden) continue;
+                    float size = fr.Size > 0f ? fr.Size : 1f;
+                    if (fr.Pos.y > 0.005f && Mathf.Abs(fr.Pos.x - c.mid.x) < c.len * 0.5f)
+                    {   // inside the wall's face, behind the counter: in the opening (not passing the door)
+                        inside++;
+                        float headTop = fr.Head.y + Bench.HeadR * k.Scale * size;
+                        Assert.Less(headTop, c.lintel, $"{name}: the keeper's head pokes over the lintel at {t.Times[f]:0.00}s ({headTop:0.000} vs {c.lintel:0.000})");
+                        Assert.Less(fr.Top.y, c.lintel, $"{name}: the keeper's hat pokes over the lintel at {t.Times[f]:0.00}s ({fr.Top.y:0.000} vs {c.lintel:0.000})");
+                    }
+                    else if (fr.Pos.y < -0.05f) { outside++; Assert.AreEqual(1f, size, 1e-4f, $"{name}: the keeper outside at {t.Times[f]:0.00}s is drawn {size:0.00}"); }
+                    if (f > 0 && k.Frames[f - 1].Style != DollStyle.Hidden)
+                    {
+                        float was = k.Frames[f - 1].Size > 0f ? k.Frames[f - 1].Size : 1f;
+                        Assert.LessOrEqual(Mathf.Abs(size - was), PegDoll.SizePerSecond * (t.Times[f] - t.Times[f - 1]) + 1e-4f, $"{name}: the keeper's size pops at {t.Times[f]:0.00}s");
+                    }
+                }
+                Assert.Greater(inside, 60, $"{name}: the keeper is in the opening");
+                if (name == "b90-open-shut") Assert.Greater(outside, 60, "the keeper works the shutters outside");
+            }
+        }
+
+        [Test]
+        public void LeanAndShoo_KeepTheirFullSizeKeeper()
+        {
+            foreach (var name in new[] { "b90-lean", "b90-shoo" })
+            {
+                var t = Run(name, out _);
+                foreach (var d in t.Dolls)
+                    for (int f = 0; f < t.Count; f++)
+                        if (d.Frames[f].Style != DollStyle.Hidden) Assert.AreEqual(1f, d.Frames[f].Size > 0f ? d.Frames[f].Size : 1f, 1e-4f, $"{name}: {d.Spec.Id} at {t.Times[f]:0.00}s");
+            }
+        }
+
         // ---------------------------------------------------------------- the motion happens
         static ObjectTrack ObjT(Track t, string id) => t.Objects.First(o => o.Spec.Id == id);
 
