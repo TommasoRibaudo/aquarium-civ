@@ -229,7 +229,7 @@ namespace AquariumCiv.View
 
         static void WorkshopBody(float w, float d, out float hx, out float hz, out float hw, out float hd)
         {
-            hd = Mathf.Min(0.3f, d * 0.7f); hx = -w * 0.24f + 0.008f; hz = d / 2f - hd / 2f - 0.03f; hw = w * 0.48f; // TradeWorkshop's, 0.008 to the right (its side timbers and short gable eaves inside the lot)
+            hd = Mathf.Min(0.3f, d * 0.7f); hx = -w * 0.24f + 0.006f; hz = d / 2f - hd / 2f - 0.03f; hw = w * 0.48f - 0.004f; // TradeWorkshop's, left wall 0.008 in (side timbers and short gable eaves inside the lot), right wall 0.004 short of the yard's barrels (#925 Editor pass)
         }
 
         // ---------------- colours (trades.py's palette mixes) ----------------

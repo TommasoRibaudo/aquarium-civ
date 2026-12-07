@@ -166,6 +166,11 @@ namespace AquariumCiv.View.Tests
             return n;
         }
 
+        static void Close(Vector2 want, Vector2 got, string what)
+        {
+            Assert.AreEqual(want.x, got.x, 1e-5f, $"{what} x"); Assert.AreEqual(want.y, got.y, 1e-5f, $"{what} y");
+        }
+
         /// <summary>The spots people use stay put: the smithy's anvil (-0.15 w, -0.36 d), its tub 0.12 to the right and its stack (0.28 w,
         /// 0.1) as Pieces.Smithy had them, drawn there in both looks; the guildhall's tower door where TownGuildhall had it; a town workshop's
         /// house clear of its yard (TradeWorkshop's, at (0.3 w, -0.2 d)).</summary>
@@ -174,9 +179,10 @@ namespace AquariumCiv.View.Tests
         {
             foreach (var (w, d) in new[] { (0.4f, 0.38f), (0.44f, 0.42f) })
             {
-                Assert.AreEqual(new Vector2(-w * 0.15f, -d * 0.36f), Pieces.SmithyAnvil(w, d));
-                Assert.AreEqual(new Vector2(-w * 0.15f + 0.12f, -d * 0.36f), Pieces.SmithyTub(w, d));
-                Assert.AreEqual(new Vector2(w * 0.28f, 0.1f), Pieces.SmithyStack(w, d));
+                // within 1e-5: Mono's floats differ from the exact Vector2 equality in the last bits
+                Close(new Vector2(-w * 0.15f, -d * 0.36f), Pieces.SmithyAnvil(w, d), "anvil");
+                Close(new Vector2(-w * 0.15f + 0.12f, -d * 0.36f), Pieces.SmithyTub(w, d), "tub");
+                Close(new Vector2(w * 0.28f, 0.1f), Pieces.SmithyStack(w, d), "stack");
                 foreach (var e in new[] { Era.Village, Era.Town })
                 {
                     var mb = Draw((PieceKind.Smithy, e, HouseSet.A, 0, Pieces.Trade.Weaver), w, d);
