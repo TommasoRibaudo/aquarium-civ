@@ -239,6 +239,11 @@ namespace AquariumCiv.View
 
             public HouseKit(MeshBuilder mb, int seed, float lampPhase) { this.mb = mb; rng = new System.Random(seed); p0 = lampPhase; p1 = Mathf.Repeat(lampPhase + 0.17f, 1f); }
 
+            /// <summary>#925: the builder, for the trade props' glow (a forge's or an oven's fire: emission 1 by day and night).</summary>
+            public MeshBuilder Mb => mb;
+            /// <summary>#925: the lamp phase of a window at height <paramref name="v"/> (the ground floor's or the upper floor's).</summary>
+            public float PhaseAt(float v) => Ph(v);
+
             /// <summary>#919: the lot's left and right sides in houses.py's x (<see cref="FitHouse(in ASize, float, float, out Vector3, out float, out float, out float)"/>).</summary>
             public float LotL = -99f, LotR = 99f;
 

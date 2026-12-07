@@ -479,6 +479,12 @@ namespace AquariumCiv.View
                         ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
                     case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
+                    case LotKind.Shop: case LotKind.Bakery: case LotKind.Guildhall: case LotKind.Smithy: case LotKind.Workshop:
+                    {
+                        var tp = P(PieceFor(l.kind), l.w, l.d); // #925: the building's set (the lean, ~70/30) and its option (A1/A2, C1/C2), or a cheat's
+                        TradeLooks.Pick(st.Seed, l.id, st.Lean, out tp.houseSet, out tp.houseLook);
+                        break;
+                    }
                     case LotKind.Windmill: // #924: the mill's look follows the lot's era and the box's lean (the debug panel can hold either)
                     {
                         var mp = P(PieceKind.Windmill, l.w, l.d);

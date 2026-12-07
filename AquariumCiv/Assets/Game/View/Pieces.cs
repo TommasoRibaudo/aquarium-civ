@@ -22,7 +22,6 @@ namespace AquariumCiv.View
         {
             float w = p.w, d = p.d;
             bool camp = p.era == Era.Camp, town = p.era == Era.Town;
-            Vector3 Front(float depth) => new(0, 0, -d / 2f + 0.02f + depth / 2f);
             switch (p.kind)
             {
                 case PieceKind.Home:
@@ -85,28 +84,27 @@ namespace AquariumCiv.View
                 case PieceKind.Watermill:
                     WatermillLook(mb, p); // #924: the undershot mill in the box's lean
                     break;
-                case PieceKind.Smithy: Smithy(mb, Vector3.zero, w, d, Phase(p.seed), town); break;
+                case PieceKind.Smithy: // #925: shingle and boards in the village, coursed stone in the town (the anvil, tub and stack kept)
+                    if (camp) { Smithy(mb, Vector3.zero, w, d, Phase(p.seed), false); break; }
+                    DrawTradeLook(mb, PieceKind.Smithy, p.era, p.houseSet, p.houseLook, w, d, p.seed);
+                    break;
                 case PieceKind.Dyer: Dyer(mb, Vector3.zero, w, d); break;
                 case PieceKind.Shop:
                     if (camp) { Teepee(mb, Vector3.zero, 0.16f, 0.46f, Palette.Canvas, 0f, p.seed); Crates(mb, new Vector3(w * 0.3f, 0, -d * 0.3f)); break; }
-                    Shop(mb, Front(0.3f), w * 0.86f, 0.3f, town, Phase(p.seed), p.seed);
+                    DrawTradeLook(mb, PieceKind.Shop, p.era, p.houseSet, p.houseLook, w, d, p.seed); // #925: the set's home + a shopfront (A1/A2, C1/C2)
                     break;
                 case PieceKind.Workshop:
                     if (camp) { LeanTo(mb); break; }
-                    if (town) { TradeWorkshop(mb, w, d, TradeOf(p), Phase(p.seed), p.seed); break; }
-                    House(mb, Front(0.3f) + new Vector3(-w * 0.1f, 0, 0), w * 0.66f, 0.3f, 0.24f, 0.2f, Wall(p.seed), town ? Palette.Slate : Palette.Thatch, true, true, 1, Phase(p.seed), glass: town);
-                    Shed(mb, new Vector3(w * 0.32f, 0, d * 0.05f), 0.16f, 0.22f, 0.17f, Palette.WoodLight, Palette.Timber);
-                    Crates(mb, new Vector3(w * 0.25f, 0, -d * 0.32f));
+                    if (town) { TradeWorkshop(mb, w, d, TradeOf(p), Phase(p.seed), p.seed, p.houseSet); break; }
+                    DrawTradeLook(mb, PieceKind.Workshop, p.era, p.houseSet, 0, w, d, p.seed); // #925: the set's village home + an open shed
                     break;
                 case PieceKind.Guildhall:
                     if (camp) { StandingStones(mb, Vector3.zero); break; }
-                    if (town) TownGuildhall(mb, w, d, Phase(p.seed), p.seed);
-                    else Guildhall(mb, Front(0.36f), w * 0.92f, 0.36f, Phase(p.seed), p.seed);
+                    DrawTradeLook(mb, PieceKind.Guildhall, p.era, p.houseSet, 0, w, d, p.seed); // #925: town the shared A tweak; village the set's hall
                     break;
                 case PieceKind.Bakery:
                     if (camp) { Teepee(mb, Vector3.zero, 0.16f, 0.46f, Palette.Canvas, 0f, p.seed); break; } // a camp has no bakery; only a stray save gets here
-                    if (town) { TownBakery(mb, w, d, Phase(p.seed), p.seed); break; }
-                    House(mb, Front(0.3f), w * 0.8f, 0.3f, 0.2f, 0.18f, Palette.PlasterWarm, Palette.Terracotta, true, true, 1, Phase(p.seed), glass: false); // the village bakery (the town's is TownBakery)
+                    DrawTradeLook(mb, PieceKind.Bakery, p.era, p.houseSet, p.houseLook, w, d, p.seed); // #925: the set's home + the oven (A1/A2, C1/C2)
                     break;
                 case PieceKind.Barn:
                     if (camp) { DryingRack(mb, Vector3.zero); break; }
@@ -128,27 +126,6 @@ namespace AquariumCiv.View
         }
 
         // ---------------- #33: the sim's other lot kinds and the shapings ----------------
-        /// <summary>A shop: a two-storey town house (one in the village) with a striped awning and crates out front.</summary>
-        public static void Shop(MeshBuilder mb, Vector3 at, float w, float d, bool town, float lampPhase, int seed)
-        {
-            House(mb, at, w, d, town ? 0.2f : 0.26f, 0.22f, Wall(seed), RoofColor(RoofStyle.Auto, seed, Era.Town), false, true, town ? 2 : 1, lampPhase, glass: town);
-            var aw = at + new Vector3(0, 0.27f, -d / 2f - 0.05f);
-            mb.Box(aw, new Vector3(w * 0.85f, 0.012f, 0.11f), Palette.Tunics[Mathf.Abs(seed) % Palette.Tunics.Length], Quaternion.Euler(-18, 0, 0), true);
-            Crates(mb, at + new Vector3(-w * 0.3f, 0, -d / 2f - 0.09f));
-        }
-
-        /// <summary>The guildhall (a town placeholder until M6): a stone plinth, two jettied storeys, a banner.</summary>
-        public static void Guildhall(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase, int seed)
-        {
-            mb.Box(at + new Vector3(0, 0.04f, 0), new Vector3(w + 0.08f, 0.08f, d + 0.08f), Palette.RockDark);
-            House(mb, at + new Vector3(0, 0.05f, 0), w, d, 0.22f, 0.26f, Palette.PlasterWarm, Palette.Slate, true, true, 2, lampPhase, glass: false); // the village's (the town's is TownGuildhall)
-            var pole = at + new Vector3(-w * 0.45f, 0, -d / 2f - 0.04f);
-            mb.Box(pole + new Vector3(0, 0.3f, 0), new Vector3(0.018f, 0.6f, 0.018f), Palette.Timber);
-            mb.sway = 0.4f;
-            mb.Box(pole + new Vector3(0.05f, 0.5f, 0), new Vector3(0.09f, 0.14f, 0.006f), Palette.Accents[Mathf.Abs(seed) % Palette.Accents.Length]);
-            mb.sway = 0f;
-        }
-
         /// <summary>A family's barn: plank walls, corner posts, a big door at the front, a steep roof.</summary>
         public static void Barn(MeshBuilder mb, Vector3 at, float w, float d, float h, Color roof)
         {

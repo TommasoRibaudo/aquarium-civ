@@ -1447,3 +1447,32 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
   near each stall: a fixed wait over 1 s fails `PlayTestRulesTests` even in an `[Explicit]` shot class.
 - A mesh test that looks for a vertex strictly inside a face's band misses a face drawn as one quad (only its corners exist):
   check that the face's vertices span the band (`MarketLookTests.TheCrateIsFetchedFromTheHallsDoor`).
+
+### 2026-12-07 · #925 trades: an offline port bench and port renders (no Editor)
+- `Tools/HouseBench trades fit | windows | measure | faces | where NAME W D | tri DIR` compiles `View/PiecesTrades.cs` with the house kits
+  (its stubs gained the trade kinds and `Pieces.Trade`). `fit` sweeps every trade look over its kind's lot corners (EditMode twin:
+  `TradeLookTests`); `where` lists what sticks out past a lot **by colour**, which finds the culprit part fast (a sill, a door step, a
+  sign, a frame's side timbers); `measure` prints each fitted design's bounds back in houses.py's space (paste them into
+  `PiecesTrades.SizeOf`: a design's bounds measured, not guessed, are what keep it inside); `faces` prints each look's door, counter and
+  bench for a spec; `tri` writes the civic bench's `.tri` format.
+- The code avoids `Quaternion`/`Matrix4x4.TRS` (they throw offline): the fit matrix is built by hand (`m00..m23`), rotations are the
+  kit's `R3`. `PiecesTown.cs` (the workshop yards) still uses them, so the bench draws a town workshop's house only; the port renders add
+  the unchanged yard from the civic bench's `cur/yard-*.tri` (`port/merge-yards.sh`).
+- Port renders: `F:/GameDev-media/building-looks/trades/port/run.sh [scenes]` execs trades.py minus its last two lines, swaps its
+  `load_tri`/`counts_csv` for the port dir and its SCENES for port rows, so the camera, light, lots and homes are the approved renders'
+  own; compare `port/out/<scene>-noon-lab.png` with `out/<scene>-noon-lab.png`. The rows differ in length, so the ortho scale differs:
+  compare shapes and parts, not sizes.
+- Read the approved renders' quirks before "fixing" toward them: houses.py lit fanlights by day (the game's are dark by day, #896), and
+  a plank wall drawn before its door's gap runs across the opening (the approved village smithy's "bars").
+
+### 2026-12-07: look shots drift off lots near the glass (BoxCamera pan limits) (#925)
+- **Trap:** `BoxCamera` pulls its target back inside the pan limits every frame. A shot that only sets `rig.target`/`yaw` (the HouseLookShots/MarketLookShots pattern) drifts off a lot that sits near the glass.
+- **Fix:**
+  1. `rig.enabled = false`
+  2. set the pose, then `Apply()`
+  3. wait one frame
+  4. take the shot
+  5. re-enable the rig
+- **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
+- **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
+- **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.

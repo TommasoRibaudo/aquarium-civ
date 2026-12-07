@@ -308,11 +308,13 @@ namespace AquariumCiv.View
             return false;
         }
 
-        /// <summary>The town bakery's door (PiecesTown.TownBakery: left of the front) and the way out of it.</summary>
+        /// <summary>The bakery's door and the way out of it. #925: the door is on the front right in every look (A1/A2, C1/C2, the village's),
+        /// the hatch counter on the left; it is read from the look itself (<see cref="Pieces.TradeLookFace(PieceData, out Pieces.TradeFace)"/>),
+        /// just before its wall.</summary>
         static void BakeryDoor(PieceData p, out Vector2 door, out Vector2 outward)
         {
-            float hw = p.w * 0.82f, hd = Mathf.Min(p.d * 0.7f, 0.3f), hz = p.d / 2f - hd / 2f - 0.03f;
-            door = LotPoint(p, -hw * 0.22f, hz - hd / 2f - 0.01f);
+            if (Pieces.TradeLookFace(p, out var f)) door = LotPoint(p, f.door.x, f.frontZ - 0.01f);
+            else door = LotPoint(p, 0f, -p.d / 2f + 0.05f); // (a camp's stray bakery: its tent)
             outward = LotDir(p, 0f, -1f);
         }
 
