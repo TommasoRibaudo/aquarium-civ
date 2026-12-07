@@ -19,7 +19,7 @@ namespace AquariumCiv.View.PlayTests
         const string Dir = "trades-";
         static readonly PieceKind[] Kinds = { PieceKind.Shop, PieceKind.Bakery, PieceKind.Guildhall, PieceKind.Workshop, PieceKind.Smithy };
 
-        public override void Setup() { base.Setup(); System.IO.Directory.CreateDirectory(Shots); TradeLooks.ClearOverrides(); }
+        public override void Setup() { base.Setup(); System.IO.Directory.CreateDirectory(Shots); TradeLooks.ClearOverrides(); ShowMeDirector.BubblesOn = false; }
         public override void TearDown() { TradeLooks.ClearOverrides(); base.TearDown(); }
 
         static BoxView Box => Object.FindAnyObjectByType<BoxView>();
@@ -29,6 +29,8 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenBox(BoxStage.Town);
             DayLightDriver.DebugPauseClock(true);
+            EnsureTrades(Era.Town);
+            yield return null;
             Log("town, as rolled");
             yield return Street("rolled");
             for (int design = 0; design < 4; design++)
@@ -45,6 +47,8 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenBox(BoxStage.Town);
             DayLightDriver.DebugPauseClock(true);
+            EnsureTrades(Era.Town);
+            yield return null;
             for (int design = 0; design < 4; design++)
             {
                 CampCheats.TradeAllTo(design);
@@ -59,7 +63,8 @@ namespace AquariumCiv.View.PlayTests
                     {
                         PeopleView.DebugSetHour(hour);
                         yield return new WaitForSecondsRealtime(1f);
-                        yield return Front($"{Dir}front-{k}-{tag}-{label}", p, 0.26f);
+                        yield return Front($"{Dir}front-{k}-{tag}-{label}", p, 0.1f); // close: the parts
+                        if (label == "noon") yield return Front($"{Dir}phone-{k}-{tag}-{label}", p, 0.2f); // the player's closest zoom (CameraReach.MinZoom)
                     }
                 }
             }
@@ -70,6 +75,8 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenBox(BoxStage.Village);
             DayLightDriver.DebugPauseClock(true);
+            EnsureTrades(Era.Village);
+            yield return null;
             Log("village");
             foreach (var k in Kinds)
             {
@@ -79,7 +86,8 @@ namespace AquariumCiv.View.PlayTests
                 {
                     PeopleView.DebugSetHour(hour);
                     yield return new WaitForSecondsRealtime(1f);
-                    yield return Front($"{Dir}village-{k}-{label}", p, 0.26f);
+                    yield return Front($"{Dir}village-{k}-{label}", p, 0.09f);
+                    if (label == "noon") yield return Front($"{Dir}village-phone-{k}-{label}", p, 0.2f);
                 }
             }
         }
@@ -94,8 +102,26 @@ namespace AquariumCiv.View.PlayTests
             {
                 PeopleView.DebugSetHour(hour);
                 yield return new WaitForSecondsRealtime(1f);
-                yield return Front($"{Dir}street-{tag}-{label}", at, 0.55f, 34f);
+                yield return Front($"{Dir}street-{tag}-{label}", at, 0.32f, 34f);
             }
+        }
+
+        /// <summary>The cached boxes miss some trades (seed 7's town has no shop and no smithy: a smithy needs a Workshop nudge on an ore
+        /// outcrop). Builds the missing ones with the debug build; a smithy is a Workshop whose lot is turned into a Smithy lot (the look
+        /// reads the lot kind only). The village gets its smithy only.</summary>
+        static void EnsureTrades(Era era)
+        {
+            var sim = Object.FindAnyObjectByType<SimLayoutSource>().Sim;
+            bool Has(LotKind k) => sim.State.settle.lots.Any(l => l.kind == k && !l.retired);
+            if (era == Era.Town && !Has(LotKind.Shop)) Debug.Log("[925] " + SimLayoutSource.DebugBuild(BuildingType.Shop));
+            if (!Has(LotKind.Smithy))
+            {
+                var b = sim.DebugBuild(BuildingType.Workshop);
+                var lot = sim.State.settle.lots.FirstOrDefault(l => l.buildingId == b.id);
+                if (lot != null) lot.kind = LotKind.Smithy;
+                Debug.Log($"[925] smithy made on lot {(lot != null ? lot.id : 0)}");
+            }
+            Debug.Log("[925] " + Box.Refresh()); // refills the layout from the sim (Rebuild only redraws the old one)
         }
 
         static void Log(string what)
@@ -109,19 +135,23 @@ namespace AquariumCiv.View.PlayTests
         }
 
         /// <summary>A close shot of <paramref name="at"/>'s front (its local -z), from a little to the side (HouseLookShots' Front).</summary>
-        IEnumerator Front(string name, PieceData at, float zoom, float pitch = 30f)
+        IEnumerator Front(string name, PieceData at, float zoom, float pitch = 46f)
         {
             var box = Box;
             var rig = Camera.main.GetComponent<BoxCamera>();
             CampFrameView.Auto = false;
             var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch, rig.minYaw, rig.maxYaw);
             rig.minZoom = 0.1f; rig.minYaw = -360f; rig.maxYaw = 360f;
+            // The rig springs its target back into the pan bounds every frame: a lot near the glass (the shop at z -1.05) slid to the back
+            // of the frame in the first shots. The rig is switched off for the shot, so the pose set here is the pose shot.
+            rig.enabled = false;
             rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.z) + 0.12f, at.z));
             rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f); rig.pitch = pitch;
             rig.zoom = zoom; rig.Apply();
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return null;
             yield return Shot(name);
             rig.target = keep.target; rig.zoom = keep.zoom; rig.minZoom = keep.minZoom; rig.yaw = keep.yaw; rig.pitch = keep.pitch; rig.minYaw = keep.minYaw; rig.maxYaw = keep.maxYaw; rig.Apply();
+            rig.enabled = true;
             CampFrameView.Auto = true;
         }
     }

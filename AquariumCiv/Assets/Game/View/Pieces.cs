@@ -22,7 +22,6 @@ namespace AquariumCiv.View
         {
             float w = p.w, d = p.d;
             bool camp = p.era == Era.Camp, town = p.era == Era.Town;
-            Vector3 Front(float depth) => new(0, 0, -d / 2f + 0.02f + depth / 2f);
             switch (p.kind)
             {
                 case PieceKind.Home:
