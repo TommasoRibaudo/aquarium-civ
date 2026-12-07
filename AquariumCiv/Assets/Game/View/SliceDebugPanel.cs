@@ -560,6 +560,13 @@ namespace AquariumCiv.View
             if (Btn("Break on the log pile")) last = CampCheats.LogPileSit(); // #695 B57.i
             if (Btn("Kid balances on a log")) last = CampCheats.LogBalance(); // #695 B57.j
             EndRow();
+            Row(); // #924 Mill looks: the windmill as the post mill or the smock mill, in set A or C colours (held until "as the box")
+            if (Btn("Mill: post mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Village); // #924 the village look
+            if (Btn("Mill: smock mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town); // #924 the town look
+            if (Btn("Mill: set A")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.A); // #924 pale oak / tarred smock
+            if (Btn("Mill: set C")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.C); // #924 tarred boards / falu red smock
+            if (Btn("Mill: as the box")) last = CampCheats.MillLookReset(); // #924 the lot's era and the box's lean again
+            EndRow();
             Row(); // #695 the bakery, streets, fences (B58.c/f/g/j/k)
             if (Btn("Kids wait for a crust")) last = CampCheats.CrustWait(); // #695 B58.c (a town)
             if (Btn("Kids play hopscotch")) last = CampCheats.Hopscotch(); // #695 B58.f

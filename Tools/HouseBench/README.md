@@ -19,3 +19,8 @@ The bench compiles both sets (`PiecesHouseLooks.cs`, `PiecesHouseSetC.cs`); the 
 shows as a hole. `PaletteShim.cs` copies `View/Palette.cs` without the engine's colour parser and `RoleAccent`: keep the two in step (a build error
 naming a missing `Palette` colour means the shim is stale: regenerate it from `Palette.cs`).
 Tooling note: docs/tooling.md 2026-12-04 "Porting houses.py builders to Pieces".
+
+## `mills` (#924)
+`dotnet run --project Tools/HouseBench -- mills [outDir]`: the post mill, smock mill and watermill looks (`View/PiecesMills.cs`) in sets
+A and C: triangles, lot fit, windows dark by day, the sails' hub against WindView, the stage under the sails' tips. Prints "all good" or
+the problems (exit 1). With an outDir, PLYs for `render-mills.py` (Blender 4.5; add `cycles` for the approved renders' lighting).
