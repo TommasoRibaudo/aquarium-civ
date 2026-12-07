@@ -36,6 +36,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SettleTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/MarketPlazaTests.cs" /><!-- #862 the market plaza -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChurchSquareTests.cs" /><!-- #861 the church square, the grown town square -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChurchLotTests.cs" /><!-- #923 the church's bigger lot, old saves keep theirs, the look -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareNetworkTests.cs" /><!-- #861 step 1: the squares join the road network -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareCentreTests.cs" /><!-- #861 step 2b: nearby squares and the free ground between them as one town centre -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareFrontageTests.cs" /><!-- #861 step 2: buildings line the squares, road mouths open (branch to compare) -->
