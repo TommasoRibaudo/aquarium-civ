@@ -11,8 +11,9 @@
 //   B90.a a shop's counter comes down at 8 h and goes up at 16 h (the bakery's hatch 7-14 h); b a Shop visit at its counter is served
 //         (the gold coin on the counter, a look only); c a neighbour leans on it to chat about once a day; d kids hang on it, shooed off,
 //         at most once a day per shop (the apple 1 in 3).
-// Not here (Editor work, flagged in the PR): the pieces' own meshes still draw the stall shutters propped, CV1's rack full and the
-// counters down at every hour; the beats draw their own board / fish over them while they play.
+// The parts follow the hour (DrawTradeParts): in play the box's chunks leave out the stall shutters, CV1's fish and the shop counters
+// (Pieces.PartsMode.Without) and this draws them open or shut by MarketPartGeo.ShutterShownUp / RackFishShown and
+// ShopGeo.CounterShownDown (the agreed hours, today's beats); a beat that moves a part hides the drawn one while it plays.
 // Cheats: the "Market parts (B87)" block and the "B90 Shop counter" row in SliceDebugPanel.
 using System.Collections.Generic;
 using AquariumCiv.Life;
@@ -39,6 +40,11 @@ namespace AquariumCiv.View
         /// <summary>B90.b: the shoppers served today (key).</summary>
         readonly HashSet<int> servedToday = new();
         long tradeDay = long.MinValue;
+        /// <summary>Today's last shutter beat per plaza stall, open / shut beat per shop (thing), and rack beat (hour, -1: none): the drawn
+        /// parts hold what the beat left until the next hour mark.</summary>
+        readonly Dictionary<int, (bool up, float h)> shutterBeat = new();
+        readonly Dictionary<int, (bool down, float h)> counterBeat = new();
+        float rackBeatH = -1f;
 
         static float TradeHash(long day, int key, int salt) => BeatHash.U01((int)(day & 0x7fffffff), key, 9280 + salt);
 
@@ -52,7 +58,8 @@ namespace AquariumCiv.View
         /// <summary>Each frame in a village or town (StepVillage): the day's reset and the finished uses let go.</summary>
         void KeepTrades()
         {
-            if (now.day != tradeDay) { tradeDay = now.day; tradeToday.Clear(); servedToday.Clear(); shutterUp.Clear(); rackFish = 0; rackKeeper = Nobody; }
+            if (now.day != tradeDay) { tradeDay = now.day; tradeToday.Clear(); servedToday.Clear(); shutterUp.Clear(); rackFish = 0; rackKeeper = Nobody; shutterBeat.Clear(); counterBeat.Clear(); rackBeatH = -1f; }
+            if (flapThing.Count > 0) { List<CampScene> done = null; foreach (var sc in flapThing.Keys) if (!scenes.Contains(sc)) (done ??= new List<CampScene>()).Add(sc); if (done != null) foreach (var sc in done) flapThing.Remove(sc); }
             if (tradeHouseUses.Count == 0) return;
             List<CampScene> gone = null;
             foreach (var s in tradeHouseUses.Keys) if (!scenes.Contains(s)) (gone ??= new List<CampScene>()).Add(s);
@@ -94,8 +101,9 @@ namespace AquariumCiv.View
         {
             var list = new List<(PieceData, ShopCounter, int)>();
             int i = 0;
+            // the thing ids by a fixed order (from the middle), so a cheat's nearest shop and the day's beats agree on a shop's id
             foreach (var kind in new[] { PieceKind.Shop, PieceKind.Bakery })
-                foreach (var p in PiecesOf(kind, near))
+                foreach (var p in PiecesOf(kind, Vector2.zero))
                 {
                     if (CounterOf(p, out var c)) list.Add((p, c, ThingShopBase + i % 200));
                     i++;
@@ -149,6 +157,7 @@ namespace AquariumCiv.View
             AddHouse(u, ThingShutterBase + i);
             if (!scenes.Contains(u.scene)) return "refused";
             if (up) shutterUp.Add(i); else shutterUp.Remove(i);
+            shutterBeat[i] = (up, Hour);
             return null;
         }
 
@@ -216,7 +225,7 @@ namespace AquariumCiv.View
                 u = MarketPartScenes.FishHang(k, At(k).Value, rack, storeSide, counter, 3, time);
                 AddHouse(u, ThingRack);
                 if (!scenes.Contains(u.scene)) return "refused";
-                tradeToday.Add((ThingRack, CampUse.FishRackHang)); rackFish = 3; rackKeeper = k;
+                tradeToday.Add((ThingRack, CampUse.FishRackHang)); rackFish = MarketPartGeo.RackCatch; rackKeeper = k; rackBeatH = Hour;
                 return null;
             }
             if (Due(1) && (force || rackFish > 0 && h < 16f))
@@ -231,7 +240,7 @@ namespace AquariumCiv.View
                     u = MarketPartScenes.FishSell(k, At(k).Value, shopper, At(shopper).Value, rack, storeSide, counter, Mathf.Max(1, rackFish), time);
                     AddHouse(u, ThingRack);
                     if (!scenes.Contains(u.scene)) return "refused";
-                    servedToday.Add(shopper); rackFish = Mathf.Max(0, rackFish - 1);
+                    servedToday.Add(shopper); rackFish = Mathf.Max(0, rackFish - 1); rackBeatH = Hour;
                     return null;
                 }
                 if (force) return "no shopper or keeper";
@@ -244,7 +253,7 @@ namespace AquariumCiv.View
                 u = MarketPartScenes.FishPoke(kid, at, rack, Mathf.Max(1, rackFish), at + (at - rack.mid).normalized * 0.3f, time);
                 AddHouse(u, ThingRack);
                 if (!scenes.Contains(u.scene)) return "refused";
-                tradeToday.Add((ThingRack, CampUse.FishRackPoke));
+                tradeToday.Add((ThingRack, CampUse.FishRackPoke)); rackBeatH = Hour;
                 return null;
             }
             if (Due(3) && (force || rackFish > 0 && h >= 16f && h < 17f))
@@ -254,7 +263,7 @@ namespace AquariumCiv.View
                 u = MarketPartScenes.FishTakeIn(k, At(k).Value, rack, storeSide, hatch, Mathf.Max(1, rackFish), time);
                 AddHouse(u, ThingRack);
                 if (!scenes.Contains(u.scene)) return "refused";
-                rackFish = 0;
+                rackFish = 0; rackBeatH = Hour;
                 return null;
             }
             return "nothing due";
@@ -339,6 +348,7 @@ namespace AquariumCiv.View
             AddHouse(u, thing);
             if (!scenes.Contains(u.scene)) return "refused (bedtime or a meal)";
             tradeToday.Add((thing, use));
+            if (use == CampUse.ShopOpen || use == CampUse.ShopShut) { counterBeat[thing] = (use == CampUse.ShopOpen, Hour); flapThing[u.scene] = thing; }
             return null;
         }
         static int ShopCheatTurn;
@@ -398,6 +408,119 @@ namespace AquariumCiv.View
             var hit = ray.origin + ray.direction * (-ray.origin.y / ray.direction.y);
             var local = pv.transform.InverseTransformPoint(hit);
             return new Vector2(local.x, local.z);
+        }
+
+        // ================================================================== the parts follow the hour (B87.1, B87.b, B90.1)
+        /// <summary>The open / shut beats in play (their scene → the shop's thing): the drawn counter hides while one moves the flap.</summary>
+        readonly Dictionary<CampScene, int> flapThing = new();
+        /// <summary>The pieces with hour-following parts (rescanned every half second): the piece, what it is (0 a shutter stall, 1 CV1's
+        /// rack, 2 a shop, 3 a bakery) and its index (the plaza stall's, the shop's thing; -1 none).</summary>
+        readonly List<(PieceData p, int what, int index)> partPieces = new();
+        float partsScanAt = float.NegativeInfinity;
+        int partsScanCount = -1;
+        readonly Dictionary<(int seed, int state, uint where), Mesh> partMeshes = new();
+
+        bool FlapMoving(int thing)
+        {
+            foreach (var kv in flapThing) if (kv.Value == thing && scenes.Contains(kv.Key)) return true;
+            return false;
+        }
+
+        void ScanTradeParts(BoxLayout L)
+        {
+            partsScanAt = Time.unscaledTime; partsScanCount = L.pieces.Count;
+            partPieces.Clear();
+            var stallIndex = new Dictionary<PieceData, int>();
+            if (PlazaNow(out _, out var stalls))
+                for (int i = 0; i < stalls.Count; i++) { var sp = StallPieceAt(stalls[i].counter); if (sp != null) stallIndex[sp] = i; }
+            var shopThing = new Dictionary<PieceData, int>();
+            foreach (var (sp, _, thing) in CountersNow(Vector2.zero)) shopThing[sp] = thing;
+            foreach (var p in L.pieces)
+            {
+                if (p.live || p.era == Era.Camp) continue;
+                switch (p.kind)
+                {
+                    case PieceKind.Stall:
+                        if (p.era < Era.Town) break;
+                        var d = MarketLooks.StallOf(p);
+                        if (d == StallDesign.AS2 || d == StallDesign.CS1) partPieces.Add((p, 0, stallIndex.TryGetValue(p, out int si) ? si : -1));
+                        break;
+                    case PieceKind.Market:
+                        if (p.era < Era.Town && MarketLooks.LotLookOf(p) == MarketLook.CV1) partPieces.Add((p, 1, 0));
+                        break;
+                    case PieceKind.Shop:
+                    case PieceKind.Bakery:
+                        if (CounterOf(p, out var c)) partPieces.Add((p, c.bakery ? 3 : 2, shopThing.TryGetValue(p, out int th) ? th : -1));
+                        break;
+                }
+            }
+        }
+
+        /// <summary>What the parts show now (tests, the debug panel): "up"/"down" per shutter stall, the rack's fish, "down"/"up" per counter.</summary>
+        public string TradePartsNow()
+        {
+            var L = Layout;
+            if (L == null) return "no layout";
+            ScanTradeParts(L);
+            var sb = new System.Text.StringBuilder($"{Hour:0.0} h:");
+            foreach (var (p, what, index) in partPieces)
+            {
+                int st = PartState(what, index);
+                sb.Append(what == 0 ? " stall " + (st == 0 ? "up" : "down") : what == 1 ? " rack " + (st - 10) + " fish" : (what == 3 ? " bakery " : " shop ") + (st == 0 ? "down" : "up"));
+                if (st < 0) sb.Append(" (beat)");
+            }
+            return partPieces.Count == 0 ? sb.Append(" no shutter stall, CV1 rack or counter").ToString() : sb.ToString();
+        }
+
+        /// <summary>The piece's parts state now: 0 open (the shutter up, the counter down), 1 shut, 10 + n: n fish on the rack; -1: a beat is
+        /// moving them (not drawn).</summary>
+        int PartState(int what, int index)
+        {
+            float h = Hour;
+            switch (what)
+            {
+                case 0:
+                {
+                    if (index >= 0 && ThingBusy(ThingShutterBase + index)) return -1;
+                    bool beat = shutterBeat.TryGetValue(index, out var b);
+                    return MarketPartGeo.ShutterShownUp(h, beat, b.up, b.h) ? 0 : 1;
+                }
+                case 1:
+                    if (ThingBusy(ThingRack)) return -1;
+                    return 10 + MarketPartGeo.RackFishShown(h, rackBeatH >= 0f, rackFish, rackBeatH);
+                default:
+                {
+                    if (index >= 0 && FlapMoving(index)) return -1;
+                    bool beat = counterBeat.TryGetValue(index, out var cb);
+                    return ShopGeo.CounterShownDown(h, what == 3, beat, cb.down, cb.h) ? 0 : 1;
+                }
+            }
+        }
+
+        /// <summary>Each frame in a village or town (DrawVillage): the stall shutters, CV1's fish and the shop counters the chunks leave out,
+        /// open or shut by the hour (<see cref="BoxView.TradePartsApart"/>).</summary>
+        void DrawTradeParts(Transform root, Material material, ref int used)
+        {
+            var box = LandBox; var L = Layout;
+            if (box == null || L == null || !box.TradePartsApart) return;
+            if (Time.unscaledTime - partsScanAt > 0.5f || L.pieces.Count != partsScanCount) ScanTradeParts(L);
+            foreach (var item in partPieces)
+            {
+                var (p, what, index) = item;
+                int st = PartState(what, index);
+                if (st < 0) continue;
+                uint where = unchecked((uint)System.HashCode.Combine(System.HashCode.Combine(p.x, p.z, p.yaw, p.w, p.d, p.grow), (int)p.era, (int)p.houseSet, p.houseLook, p.variant, (int)p.kind,
+                    what == 1 ? (int)MarketLooks.LotLookOf(p) : 0));
+                var key = (p.seed, st, where);
+                if (!partMeshes.TryGetValue(key, out var mesh))
+                {
+                    if (partMeshes.Count > 96) { foreach (var m in partMeshes.Values) if (m != null) Object.Destroy(m); partMeshes.Clear(); }
+                    mesh = partMeshes[key] = box.TradePartsMesh(p, st == 1, what == 1 ? st - 10 : 0);
+                }
+                if (mesh == null) continue;
+                var t = VPiece(root, material, used++, mesh);
+                t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+            }
         }
 
         // ================================================================== drawn
@@ -539,5 +662,9 @@ namespace AquariumCiv.View
         public static string BakeryFirstBread() { CampLife.shopCheatBakery = true; return Do(CampUse.ShopServe); }
         public static string ShopLean() => Do(CampUse.ShopLean);
         public static string ShopKids() => Do(CampUse.ShopKids);
+        /// <summary>B87.1 / B90.1: what the stall shutters, CV1's rack and the counters show now.</summary>
+        public static string TradePartsNow() => Camp == null ? "no PeopleView" : Camp.TradePartsNow();
+        /// <summary>B87.1 / B90.1: the view hour to <paramref name="hour"/> (shut at 20, open at 12), then what the parts show.</summary>
+        public static string TradePartsAt(float hour) { PeopleView.DebugSetHour(hour); return TradePartsNow(); }
     }
 }

@@ -33,6 +33,19 @@ namespace AquariumCiv.View
         /// <summary>B87.1 (★ Q1): the stalls' shutters are up 8-16 view hours and drawn down outside them.</summary>
         public const float OpenHour = 8f, CloseHour = 16f;
         public static bool ShutterUpAt(float hour) => hour >= OpenHour && hour < CloseHour;
+        /// <summary>The beats' windows after the hours (CampLife.TryMarketParts: the shutter goes up 8-9 h, down 16-17 h).</summary>
+        public const float BeatWindow = 1f;
+        static int ShutterPart(float h) => h < OpenHour ? 0 : h < CloseHour ? 1 : 2;
+        /// <summary>B87.1: is a stall's shutter drawn up at <paramref name="hour"/> between beats? Today's last shutter beat
+        /// (<paramref name="beat"/>: up or down, at <paramref name="beatHour"/>) holds until the next hour mark (8 or 16); else by the hour,
+        /// shut through the morning window until the stallholder props it and up through the evening one until they let it down.</summary>
+        public static bool ShutterShownUp(float hour, bool beat, bool beatUp, float beatHour)
+        {
+            if (beat && ShutterPart(beatHour) == ShutterPart(hour)) return beatUp;
+            if (hour >= OpenHour && hour < OpenHour + BeatWindow) return false;
+            if (hour >= CloseHour && hour < CloseHour + BeatWindow) return true;
+            return ShutterUpAt(hour);
+        }
         /// <summary>AT1 (PiecesMarket.AT1House): the bell rope's foot just outside the hall's left back corner (lot-local, x from the middle, z
         /// from the middle toward the back; the open ground floor is 0.19 high, too low for a grown-up doll of 0.213 to stand under), the eave
         /// corner it hangs from and the height its end rests at; the louvre's bell (height, its z).</summary>
@@ -46,6 +59,20 @@ namespace AquariumCiv.View
         public const float RackX = 0.24f, RackZ = 0f, RackBar = 0.175f, RackHalf = 0.08f, FishBelow = 0.03f, FishGap = 0.0275f;
         /// <summary>The most fish on the rack (as drawn).</summary>
         public const int RackFish = 5;
+        /// <summary>B87.b: the morning's catch (CampLife.TryRack hangs 3 at 7-8 h) and the hours the rack carries fish (taken in at 16 h).</summary>
+        public const int RackCatch = 3;
+        public const float RackHang = 7f, RackIn = 16f;
+        static int RackPart(float h) => h < RackHang ? 0 : h < RackIn ? 1 : 2;
+        /// <summary>B87.b: the fish drawn on CV1's rack at <paramref name="hour"/> between beats. Today's last rack beat (at
+        /// <paramref name="beatHour"/>, leaving <paramref name="beatFish"/>) holds until the next hour mark (7 or 16); else the catch is up
+        /// 8-16 h (empty through the hanging window, still up through the taking-in one) and the rack bare at night.</summary>
+        public static int RackFishShown(float hour, bool beat, int beatFish, float beatHour)
+        {
+            if (beat && RackPart(beatHour) == RackPart(hour)) return beatFish;
+            if (hour >= RackHang + BeatWindow && hour < RackIn) return RackCatch;
+            if (hour >= RackIn && hour < RackIn + BeatWindow) return beat ? beatFish : RackCatch;
+            return 0;
+        }
     }
 
     /// <summary>B87: a hinged shutter as the director sees it: the stall's (or booth's) middle on the ground and its way out (the customer

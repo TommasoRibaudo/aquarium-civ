@@ -23,6 +23,20 @@ namespace AquariumCiv.View
         /// <summary>B90.1 (★ Q1, Q2): the counter is down 8-16 view hours (the bakery's hatch 7-14).</summary>
         public const float OpenHour = 8f, CloseHour = 16f, BakeryOpen = 7f, BakeryClose = 14f;
         public static bool CounterDownAt(float hour, bool bakery) => bakery ? hour >= BakeryOpen && hour < BakeryClose : hour >= OpenHour && hour < CloseHour;
+        /// <summary>The open and shut beats' windows after the hours (CampLife.TryShops).</summary>
+        public const float BeatWindow = 0.6f;
+        /// <summary>B90.1: is a shop's (bakery's) counter drawn down at <paramref name="hour"/> between beats? Today's last open / shut beat
+        /// (<paramref name="beatDown"/> at <paramref name="beatHour"/>) holds until the next hour mark; else by the hour, shut through the
+        /// opening window until the keeper lets it down and down through the closing one until they put it up.</summary>
+        public static bool CounterShownDown(float hour, bool bakery, bool beat, bool beatDown, float beatHour)
+        {
+            float open = bakery ? BakeryOpen : OpenHour, close = bakery ? BakeryClose : CloseHour;
+            int Part(float h) => h < open ? 0 : h < close ? 1 : 2;
+            if (beat && Part(beatHour) == Part(hour)) return beatDown;
+            if (hour >= open && hour < open + BeatWindow) return false;
+            if (hour >= close && hour < close + BeatWindow) return true;
+            return CounterDownAt(hour, bakery);
+        }
         /// <summary>The counter (the lower shutter) as drawn: out from the wall (PiecesTrades.Counter's 0.06 at the trades' fit, ~0.67).</summary>
         public const float Depth = 0.04f;
         /// <summary>The flap's tilt (deg from hanging down, outward): down as the counter 90, up closed 180. A2's canopy: closed 0, propped 105.</summary>

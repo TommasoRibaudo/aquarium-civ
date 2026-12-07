@@ -102,7 +102,8 @@ namespace AquariumCiv.View
             var saved = mb.M;
             float lotL = -99f, lotR = 99f;
             if (Fitted(t)) mb.M = saved * FitTrade(t, w, d, out _, out lotL, out lotR);
-            var k = new HouseKit(mb, seed, Phase(seed)) { LotL = lotL, LotR = lotR };
+            var use = PartsBegin(mb); // B87/B90: Only draws the counter alone (the rest goes to a scratch builder)
+            var k = new HouseKit(use, seed, Phase(seed)) { LotL = lotL, LotR = lotR };
             switch (t)
             {
                 case TradeDesign.ShopA1: ShopA1(k); break;
@@ -113,8 +114,8 @@ namespace AquariumCiv.View
                 case TradeDesign.BakeryA2: BakeryA2(k); break;
                 case TradeDesign.BakeryC1: BakeryC1(k); break;
                 case TradeDesign.BakeryC2: BakeryC2(k); break;
-                case TradeDesign.VShopA: case TradeDesign.VBakeryA: case TradeDesign.VWorkshopA: VillageTrade(k, mb, seed, t, false); break;
-                case TradeDesign.VShopC: case TradeDesign.VBakeryC: case TradeDesign.VWorkshopC: VillageTrade(k, mb, seed, t, true); break;
+                case TradeDesign.VShopA: case TradeDesign.VBakeryA: case TradeDesign.VWorkshopA: VillageTrade(k, use, seed, t, false); break;
+                case TradeDesign.VShopC: case TradeDesign.VBakeryC: case TradeDesign.VWorkshopC: VillageTrade(k, use, seed, t, true); break;
                 case TradeDesign.VGuildA: VillageGuildhall(k, false); break;
                 case TradeDesign.VGuildC: VillageGuildhall(k, true); break;
                 case TradeDesign.Guildhall: GuildhallTown(k, w, d, seed); break;
@@ -124,9 +125,57 @@ namespace AquariumCiv.View
                 case TradeDesign.WorkshopC: WorkshopHouseOf(k, w, d, trade, true); break;
             }
             k.FlushFrames();
+            PartsEnd(use, mb);
             mb.lamp = -1f; mb.emission = 0f; mb.sway = 0f;
             mb.M = saved;
         }
+
+        // ---------------- B87 / B90 (#928, #932): the parts that follow the hour ----------------
+        /// <summary>Which of a piece's hour-following parts a draw makes: the AS2 / CS1 stall's upper shutter and its props, CV1's fish on
+        /// the rack, a shop's or bakery's counter flap (and A2's canopy). <see cref="PartsMode.All"/>: the piece as it always looked, open
+        /// (edit mode, the benches). <see cref="PartsMode.Without"/>: the piece less those parts (the box's chunks in play: CampLife draws
+        /// them by the hour, DrawTradeParts). <see cref="PartsMode.Only"/>: just the parts, open or shut (<see cref="PartsShut"/>), with
+        /// <see cref="PartsFish"/> fish on the rack.</summary>
+        public enum PartsMode { All, Without, Only }
+        [System.ThreadStatic] public static PartsMode TradeParts;
+        [System.ThreadStatic] public static bool PartsShut;
+        [System.ThreadStatic] public static int PartsFish;
+        [System.ThreadStatic] static MeshBuilder partsOut;
+
+        /// <summary>The builder a look's kit draws into: <paramref name="mb"/>, or with <see cref="PartsMode.Only"/> a scratch one (thrown
+        /// away by <see cref="PartsEnd"/>) while the parts go to <paramref name="mb"/>.</summary>
+        static MeshBuilder PartsBegin(MeshBuilder mb)
+        {
+            if (TradeParts != PartsMode.Only) return mb;
+            partsOut = mb;
+            var s = MeshBuilder.Rent(1);
+            s.M = mb.M;
+            return s;
+        }
+
+        static void PartsEnd(MeshBuilder used, MeshBuilder mb)
+        {
+            if (used == mb) return;
+            used.Free();
+            partsOut = null;
+        }
+
+        /// <summary>The kit an hour-following part draws with (null: leave it out), in the look's frame as it is now.</summary>
+        static HouseKit PartKit(HouseKit k)
+        {
+            switch (TradeParts)
+            {
+                case PartsMode.Without: return null;
+                case PartsMode.Only:
+                    if (partsOut == null) return null;
+                    partsOut.M = k.Mb.M;
+                    return new HouseKit(partsOut, 0, 0f);
+                default: return k;
+            }
+        }
+
+        /// <summary>Draw the parts shut (only ever with <see cref="PartsMode.Only"/>).</summary>
+        static bool PartShut => TradeParts == PartsMode.Only && PartsShut;
 
         /// <summary>#925: a town workshop's house (the left of the lot; <see cref="TradeWorkshop"/> draws the yard and the sign): set A a
         /// framed, jettied and braced house, set C falu-red boards with white trim; the tanner's roof is slate.</summary>
@@ -276,9 +325,17 @@ namespace AquariumCiv.View
         delegate void Good(HouseKit k, float x, float y, float z);
 
         /// <summary>The lower shutter folded down onto two iron brackets: the counter (B90: the spot the shopkeeper serves over), its goods on it.</summary>
-        static void Counter(HouseKit k, HBody b, float u, float zc, float w, Good[] goods, float outw = 0.06f, Color? col = null)
+        static void Counter(HouseKit look, HBody b, float u, float zc, float w, Good[] goods, float outw = 0.06f, Color? col = null)
         {
+            var k = PartKit(look); // B90: the counter follows the hour (CampLife draws it apart in play)
+            if (k == null) return;
             float fy = FrontY(b);
+            if (PartShut)
+            {   // B90.a: shut, the flap folded up against the opening (ShopGeo.FlapUp), its edge on top; the goods taken in
+                k.Box(new Vector3(b.cx + u, fy - 0.009f, zc + outw / 2f - 0.006f), new Vector3(w, 0.012f, outw), col ?? Palette.WoodLight);
+                k.Box(new Vector3(b.cx + u, fy - 0.009f, zc + outw - 0.006f), new Vector3(w, 0.02f, 0.006f), Palette.Timber);
+                return;
+            }
             k.Box(new Vector3(b.cx + u, fy - outw / 2f - 0.002f, zc), new Vector3(w, outw, 0.012f), col ?? Palette.WoodLight);
             k.Box(new Vector3(b.cx + u, fy - outw - 0.002f, zc - 0.004f), new Vector3(w, 0.006f, 0.02f), Palette.Timber); // the shutter's edge
             for (int s = -1; s <= 1; s += 2)
@@ -307,12 +364,15 @@ namespace AquariumCiv.View
         }
 
         /// <summary>The upper shutter lifted and propped out over the counter (the medieval shop's other half).</summary>
-        static void ShutterCanopy(HouseKit k, HBody b, float u, float ztop, float w, float h)
+        static void ShutterCanopy(HouseKit look, HBody b, float u, float ztop, float w, float h)
         {
+            var k = PartKit(look); // B90: A2's canopy follows the counter (closed 0, propped 105: ShopGeo.CanopyUp)
+            if (k == null) return;
             float fy = FrontY(b); var hinge = new Vector3(b.cx + u, fy - 0.006f, ztop);
-            var R = R3.Rot(x: -105f);
+            var R = R3.Rot(x: PartShut ? 0f : -105f);
             k.Box(hinge + R.Mul(new Vector3(0, 0, -h / 2f)), new Vector3(w, 0.01f, h), Palette.WoodLight, R);
             k.Box(hinge + R.Mul(new Vector3(0, 0.006f, -h / 2f)), new Vector3(w * 0.2f, 0.004f, h), Palette.Timber, R);
+            if (PartShut) return;
             var tip = hinge + R.Mul(new Vector3(0, 0, -h));
             for (int s = -1; s <= 1; s += 2) // props from the wall to the board's outer edge
             {

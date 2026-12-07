@@ -619,6 +619,11 @@ namespace AquariumCiv.View
             if (Btn("Shop: a neighbour leans to chat")) last = CampCheats.ShopLean(); // B90.c.1
             if (Btn("Shop: kids on the counter")) last = CampCheats.ShopKids(); // B90.d (the apple every other press)
             EndRow();
+            Row(); // #928/#932 the parts follow the hour (B87.1, B87.b, B90.1)
+            if (Btn("Trade parts: what they show")) last = CampCheats.TradePartsNow();
+            if (Btn("Trade parts: 12 h (open)")) last = CampCheats.TradePartsAt(12f);
+            if (Btn("Trade parts: 20 h (shut)")) last = CampCheats.TradePartsAt(20f);
+            EndRow();
             // #861 Where the town gathers (B83): "Jump: a town box" first (a town with a church); the existing "Play {ritual} now" use the church when one stands
             Row(); // #861 the square and the church square
             if (Btn("Square: next size")) last = CampCheats.SquareNextSize(); // #861 B83.0/e: the town's paving to the grown size and back

@@ -1311,6 +1311,7 @@ namespace AquariumCiv.View
                     DrawPost(root, material, ref used, kv.Value.at, kv.Value.outward, lean, kv.Value.sunk, groundAt);
                 }
                 foreach (var p in postsLeft) DrawPost(root, material, ref used, p.at, p.outward, 0f, p.sunk, groundAt);
+                DrawTradeParts(root, material, ref used); // #928/#932: the stall shutters, CV1's fish, the shop counters by the hour
             }
             birdPerched = -1;
             foreach (var s in scenes)
