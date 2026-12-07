@@ -6,6 +6,7 @@ static class Program
     {
         if (a.Length > 0 && a[0] == "fit") return Fit.Run();
         if (a.Length > 0 && a[0] == "windows") return Windows.Run(); // owner 2026-12-06: back windows, gable glints, dark by day
+        if (a.Length > 0 && a[0] == "mills") return Mills.Run(a.Length > 1 ? a[1] : null); // #924: the mill looks
         if (a.Length > 0 && a[0] == "market") return Market.Run(a.Length > 1 ? a[1] : null); // #922: the market looks and stalls
         string outDir = a[0]; float hw = float.Parse(a[1], CultureInfo.InvariantCulture), hd = float.Parse(a[2], CultureInfo.InvariantCulture),
             tw = float.Parse(a[3], CultureInfo.InvariantCulture), td = float.Parse(a[4], CultureInfo.InvariantCulture);

@@ -25,13 +25,14 @@ namespace AquariumCiv.View
 
         const float SyncSeconds = 0.5f;
 
-        sealed class Mill { public GameObject go; public float x, z, yaw, baseAngle, grow; public Era era; public int seed; }
+        sealed class Mill { public GameObject go; public float x, z, yaw, baseAngle, grow; public Era era; public int seed; public AquariumCiv.Sim.Settle.HouseSet set; }
 
         BoxView box;
         Transform root;
         readonly List<Mill> mills = new();
         readonly List<PieceData> found = new();
-        Mesh villageSails, townSails;
+        /// <summary>#924: one sails mesh per era and lean (the C smock's sail frames are white), made once.</summary>
+        readonly Mesh[] sailMeshes = new Mesh[4];
         float angle, nextSync;
         int builtAt = -1;
 
@@ -53,9 +54,7 @@ namespace AquariumCiv.View
             if (root != null) Destroy(root.gameObject);
             root = null;
             mills.Clear();
-            if (villageSails != null) Destroy(villageSails);
-            if (townSails != null) Destroy(townSails);
-            villageSails = townSails = null;
+            for (int i = 0; i < sailMeshes.Length; i++) { if (sailMeshes[i] != null) Destroy(sailMeshes[i]); sailMeshes[i] = null; }
         }
 
         void LateUpdate()
@@ -100,8 +99,8 @@ namespace AquariumCiv.View
                 var p = found[i];
                 if (i == mills.Count) mills.Add(new Mill());
                 var m = mills[i];
-                bool same = m.go != null && m.era == p.era && m.seed == p.seed;
-                m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.era = p.era; m.seed = p.seed;
+                bool same = m.go != null && m.era == p.era && m.seed == p.seed && m.set == p.houseSet;
+                m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.era = p.era; m.seed = p.seed; m.set = p.houseSet;
                 m.grow = Mathf.Max(0.02f, p.grow);
                 m.baseAngle = p.seed * 37f * 0.13f;
                 if (same) continue;
@@ -120,19 +119,19 @@ namespace AquariumCiv.View
             }
             m.go = new GameObject("Mill sails") { hideFlags = HideFlags.DontSave };
             m.go.transform.SetParent(root, false);
-            m.go.AddComponent<MeshFilter>().sharedMesh = SailsFor(m.era == Era.Town);
+            m.go.AddComponent<MeshFilter>().sharedMesh = SailsFor(m.era == Era.Town, m.set);
             m.go.AddComponent<MeshRenderer>().sharedMaterial = box.SolidMaterial;
         }
 
-        Mesh SailsFor(bool town)
+        Mesh SailsFor(bool town, AquariumCiv.Sim.Settle.HouseSet set)
         {
-            ref Mesh mesh = ref town ? ref townSails : ref villageSails;
-            if (mesh != null) return mesh;
+            int i = (town ? 2 : 0) + (set == AquariumCiv.Sim.Settle.HouseSet.C ? 1 : 0);
+            if (sailMeshes[i] != null) return sailMeshes[i];
             var mb = new MeshBuilder(7) { jitter = 0f };
-            if (town) Pieces.TowerSails(mb, Vector3.zero, 0f); else Pieces.WindmillSails(mb, Vector3.zero, 0f);
-            mesh = mb.ToMesh(town ? "TowerSails" : "WindmillSails");
+            Pieces.MillSails(mb, town, set); // #924: about the hub (the origin), at rest; Pose turns it about its local z
+            var mesh = mb.ToMesh((town ? "SmockSails" : "PostSails") + set);
             mesh.hideFlags = HideFlags.DontSave;
-            return mesh;
+            return sailMeshes[i] = mesh;
         }
 
         // ---------------- debug ----------------

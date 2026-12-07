@@ -889,7 +889,7 @@ namespace AquariumCiv.View
             if (kids.Count < 2) return "two kids needed ('Two kids join the camp' first)";
             float r = mill.era == Era.Town ? VillageGeo.ShadowR + 0.06f : VillageGeo.ShadowR;
             // room all round the foot: nothing in the way (another piece, the glass)
-            foreach (var p in Layout.pieces) if (p != mill && p.era != Era.Camp && (p.Pos - mill.Pos).magnitude < r + Mathf.Max(p.w, p.d) * 0.5f + 0.04f) r = Mathf.Max(0.22f, (p.Pos - mill.Pos).magnitude - Mathf.Max(p.w, p.d) * 0.5f - 0.06f);
+            foreach (var p in Layout.pieces) if (p != mill && p.era != Era.Camp && (p.Pos - mill.Pos).magnitude < r + Mathf.Max(p.w, p.d) * 0.5f + 0.04f) r = Mathf.Max(VillageGeo.ShadowMinR, (p.Pos - mill.Pos).magnitude - Mathf.Max(p.w, p.d) * 0.5f - 0.06f); // #924: never into the mill's own lot
             var tc = ToCam(mill.Pos);
             float start = Mathf.Atan2(tc.y, tc.x) * Mathf.Rad2Deg;
             return StartV(VillageScenes.SailShadow(kids, AtAll(kids), mill.Pos, r, -SailDegPerSec, start, 9f, time), ThingMill, CampUse.SailShadow);
