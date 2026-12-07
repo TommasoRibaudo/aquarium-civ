@@ -1,32 +1,68 @@
 // #861 (docs/design/animation-specs.md B83.a, B83.b): the church day's things, code-built from the palette (no imported art): the garland
 // over the door (a sagging rope of 8 leaf-green boxes with 5 flower dots in the season's colours; evergreen with red berries in winter), a
 // bunting pole, a string of bunting from the tower to a pole (unrolled as far as the beat has walked it), the door lanterns, the door
-// standing open, the windows lit full while people are inside. The church's own mesh is Pieces.Church (its door on the tower's -z face);
-// the numbers here follow it. CampLife.Church places and shows them.
+// standing open, the windows lit full while people are inside. The church's own mesh is Pieces.Church (#923: four looks, PiecesChurch);
+// every anchor here is the look's (Anchors, from Sim's ChurchLooks: the door, the garland's height, the face the bunting is
+// tied to), so the dressing lines up on the log church's tower, the Norman tower and the stave churches' walkway and gable alike.
+// CampLife.Church places and shows them.
+using AquariumCiv.Sim.Settle;
 using UnityEngine;
 
 namespace AquariumCiv.View
 {
     public static class ChurchDressing
     {
-        /// <summary>Pieces.Church's tower: its centre's distance in from the lot's front edge, its half width, its height; the door's size and its
-        /// centre's height, and how far the door's face stands out of the tower's middle.</summary>
-        public const float TowerIn = 0.12f, TowerHalf = 0.1f, TowerH = 0.66f, DoorW = 0.08f, DoorH = 0.16f, DoorY = 0.1f, DoorFace = 0.106f;
-        /// <summary>B83.a [est]: the garland's span across the door, its height at the ends, its sag; the bunting poles' height.</summary>
-        public const float GarlandSpan = 0.2f, GarlandY = 0.2f, GarlandSag = 0.05f, PoleH = 0.34f;
+        /// <summary>B83.a [est]: the garland's span across the door; the bunting poles' height.</summary>
+        public const float GarlandSpan = 0.2f, PoleH = 0.34f;
         /// <summary>B83.b: the door swings this far open (degrees).</summary>
         public const float DoorOpenDeg = 80f;
 
-        /// <summary>The door's face centre in the church's own frame (origin the lot's middle on the ground, -z its front).</summary>
-        public static Vector3 DoorLocal(float d) => new Vector3(0f, DoorY, -d / 2f + TowerIn - DoorFace);
+        /// <summary>
+        /// #923: one church look's anchors on a lot of <see cref="w"/> x <see cref="d"/>, in the church's own frame (origin the lot's middle on the
+        /// ground, -z its front): the design's numbers (<see cref="ChurchLooks.Spec"/>) through the same fit as the mesh (<see cref="ChurchLooks.Fit"/>).
+        /// </summary>
+        public readonly struct Anchors
+        {
+            public readonly ChurchLook look;
+            public readonly float w, d, k, sx;
+            public Anchors(ChurchLook look, float w, float d)
+            {
+                this.look = look; this.w = w; this.d = d;
+                ChurchLooks.Fit(w, d, out k, out sx);
+            }
+            ChurchLooks.Spec S => ChurchLooks.SpecOf(look);
+            /// <summary>The door's size.</summary>
+            public float DoorW => S.doorW * k * sx;
+            public float DoorH => S.doorH * k;
+            /// <summary>The door's face centre (the door stands on the ground).</summary>
+            public Vector3 Door => new Vector3(0f, DoorH / 2f, S.doorY * k);
+            /// <summary>The door leaf's hinge (its left edge, a little proud of the face).</summary>
+            public Vector3 Hinge => Door + new Vector3(-DoorW / 2f, 0f, -0.009f);
+            /// <summary>B83.a: the garland's ends' height and its sag (C: along the walkway skirt's edge).</summary>
+            public float GarlandY => S.garlandZ * k;
+            public float GarlandSag => S.garlandSag * k;
+            /// <summary>B83.a: the face the bunting is tied to (the tower's front; C: the nave's front gable): its z, half width, highest tie.</summary>
+            public float BuntFaceZ => S.buntY * k;
+            public float BuntHalf => S.buntHalf * k * sx;
+            public float BuntTop => S.buntTop * k;
+            /// <summary>The highest point (the vane, the cross) and the visible bell.</summary>
+            public Vector3 Top => new Vector3(0f, S.topZ * k, S.topY * k);
+            public Vector3 Bell => new Vector3(S.bellX * k * sx, S.bellZ * k, S.bellY * k);
+            /// <summary>The graves (lot frame, on the ground).</summary>
+            public int GraveCount => S.graves.Length / 2;
+            public Vector3 Grave(int i) => new Vector3(S.graves[2 * i] * k * sx, 0f, S.graves[2 * i + 1] * k);
+        }
+
+        /// <summary>#923: the anchors of the church a box with this lean draws in this era (the cheat's look over it).</summary>
+        public static Anchors Of(HouseSet lean, AquariumCiv.Sim.Era era, float w, float d) => new Anchors(ChurchLooks.Of(lean, era), w, d);
 
         /// <summary>B83.a: the garland, in the church's frame (over the door).</summary>
-        public static Mesh Garland(float d, bool winter)
+        public static Mesh Garland(in Anchors an, bool winter)
         {
             var mb = new MeshBuilder(8611) { jitter = 0f };
-            var door = DoorLocal(d);
-            float z = door.z - 0.012f;
-            Vector3 P(float u) => new Vector3(Mathf.Lerp(-GarlandSpan / 2f, GarlandSpan / 2f, u), GarlandY - GarlandSag * 4f * u * (1f - u), z);
+            var door = an.Door;
+            float z = door.z - 0.012f, gy = an.GarlandY, sag = an.GarlandSag;
+            Vector3 P(float u) => new Vector3(Mathf.Lerp(-GarlandSpan / 2f, GarlandSpan / 2f, u), gy - sag * 4f * u * (1f - u), z);
             var rope = winter ? Palette.Pine : Palette.LeafB;
             for (int i = 0; i < 8; i++)
             {
@@ -100,40 +136,52 @@ namespace AquariumCiv.View
         }
 
         /// <summary>B83.b: the dark doorway the open door shows, in the church's frame.</summary>
-        public static Mesh Doorway(float d)
+        public static Mesh Doorway(in Anchors a)
         {
             var mb = new MeshBuilder(8616) { jitter = 0f };
-            var door = DoorLocal(d);
-            mb.Box(door + new Vector3(0f, 0f, -0.0015f), new Vector3(DoorW, DoorH, 0.012f), Palette.Frame);
+            mb.Box(a.Door + new Vector3(0f, 0f, -0.0015f), new Vector3(a.DoorW, a.DoorH, 0.012f), Palette.Frame);
             var m = mb.ToMesh("Church_Doorway"); m.hideFlags = HideFlags.DontSave;
             return m;
         }
 
         /// <summary>B83.b: the door leaf, its hinge (the door's left edge) at the origin, closed along +x.</summary>
-        public static Mesh DoorLeaf()
+        public static Mesh DoorLeaf(in Anchors a)
         {
             var mb = new MeshBuilder(8617) { jitter = 0f };
-            mb.Box(new Vector3(DoorW / 2f, 0f, 0f), new Vector3(DoorW, DoorH, 0.01f), Palette.Door);
+            mb.Box(new Vector3(a.DoorW / 2f, 0f, 0f), new Vector3(a.DoorW, a.DoorH, 0.01f), Palette.Door);
             var m = mb.ToMesh("Church_DoorLeaf"); m.hideFlags = HideFlags.DontSave;
             return m;
         }
 
-        /// <summary>The door leaf's hinge in the church's frame.</summary>
-        public static Vector3 HingeLocal(float d) => DoorLocal(d) + new Vector3(-DoorW / 2f, 0f, -0.009f);
-
-        /// <summary>B83.b: the windows lit full (people inside), over Pieces.Church's own, in the church's frame.</summary>
-        public static Mesh WindowsLit(float w, float d)
+        /// <summary>B83.b: the windows lit full (people inside), in the church's frame: #923, every #896 window face of the look's own mesh
+        /// (its glass, its shutter holes), copied a hair out along its normal and glowing, so it fits any look.</summary>
+        public static Mesh WindowsLit(in Anchors a)
         {
+            var src = new MeshBuilder(8619);
+            Pieces.DrawChurchLook(src, a.look, a.w, a.d, 8619);
             var mb = new MeshBuilder(8618) { jitter = 0f };
-            float nw = w * 0.8f, nd = d * 0.72f;
-            var nave = new Vector3(0f, 0f, d * 0.12f);
             mb.emission = 1f;
-            for (int k = -1; k <= 1; k++)
-                foreach (int s in new[] { -1, 1 })
-                    mb.Box(nave + new Vector3(s * (nw / 2f + 0.008f), 0.26f, k * nd * 0.28f), new Vector3(0.012f, 0.1f, 0.047f), Palette.FireCore);
+            LitWindowFaces(src, mb);
             mb.emission = 0f;
+            src.Free();
             var m = mb.ToMesh("Church_WindowsLit"); m.hideFlags = HideFlags.DontSave;
             return m;
+        }
+
+        /// <summary>#923: copies <paramref name="src"/>'s #896 window faces (<see cref="MeshBuilder.DayDark"/>) into <paramref name="into"/> as glowing
+        /// faces 2 mm out; returns how many.</summary>
+        public static int LitWindowFaces(MeshBuilder src, MeshBuilder into)
+        {
+            int n = 0;
+            for (int t = 0; t + 2 < src.tris.Count; t += 3)
+            {
+                int i0 = src.tris[t], i1 = src.tris[t + 1], i2 = src.tris[t + 2];
+                if (src.uvs[i0].y != MeshBuilder.DayDark) continue;
+                var off = src.normals[i0] * 0.002f;
+                into.Tri(src.verts[i0] + off, src.verts[i1] + off, src.verts[i2] + off, Palette.FireCore);
+                n++;
+            }
+            return n;
         }
     }
 }

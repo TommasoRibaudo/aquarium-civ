@@ -443,8 +443,18 @@ namespace AquariumCiv.Life
             Set(PlaceKind.Midden, midden);
             Set(PlaceKind.Road, Cell(road), midden);
             Set(PlaceKind.Remembering, new Spot(gx + st.GreenRadius * 0.9f, gz)); // the cairn at the green's rim
-            var church = LotOfKind(LotKind.Church, true);
-            land[(int)PlaceKind.Remembering * 4 + 1] = church ?? land[(int)PlaceKind.Remembering * 4]; // the churchyard
+            // the churchyard: #923, at the graves of the church's look (by the camera-side ones); index 2 is the church's middle, so the
+            // view fans the mourners out on the graves' open side (PeopleView)
+            Lot churchLot = null;
+            foreach (var cl in st.Lots) if (cl.kind == LotKind.Church && !cl.retired && (churchLot == null || cl.id < churchLot.id)) churchLot = cl;
+            if (churchLot != null)
+            {
+                ChurchLooks.MournLocal(ChurchLooks.Of(st.Lean, sim.State.era), churchLot.w, churchLot.d, out float mournLx, out float mournLz);
+                ChurchLooks.ToBox(churchLot, mournLx, mournLz, out float mournX, out float mournZ);
+                land[(int)PlaceKind.Remembering * 4 + 1] = new Spot(mournX, mournZ);
+                land[(int)PlaceKind.Remembering * 4 + 2] = new Spot(churchLot.x, churchLot.z);
+            }
+            else land[(int)PlaceKind.Remembering * 4 + 1] = land[(int)PlaceKind.Remembering * 4];
 
             // #150: the camp's stash.
             st.Fire(out float fx, out float fz, out _);

@@ -5,6 +5,7 @@ static class Program
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "fit") return Fit.Run();
+        if (a.Length > 0 && a[0] == "church") return Church.Run(a.Length > 1 ? a[1] : null); // #923: the church looks (fit, windows, anchors; PLYs)
         if (a.Length > 0 && a[0] == "windows") return Windows.Run(); // owner 2026-12-06: back windows, gable glints, dark by day
         string outDir = a[0]; float hw = float.Parse(a[1], CultureInfo.InvariantCulture), hd = float.Parse(a[2], CultureInfo.InvariantCulture),
             tw = float.Parse(a[3], CultureInfo.InvariantCulture), td = float.Parse(a[4], CultureInfo.InvariantCulture);

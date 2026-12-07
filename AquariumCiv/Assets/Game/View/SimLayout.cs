@@ -470,9 +470,16 @@ namespace AquariumCiv.View
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
                         ChurchSquarePaving(L, l);
-                        ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
+                        ChurchSquareFurniture(L, l, st.Church(), e, st.Lean); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
                     case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
+                    case LotKind.Church: // #923: the church in the box's lean, its village or town look (the cheat's look over it; the look is in the piece hash)
+                    {
+                        var cp = P(PieceKind.Church, l.w, l.d);
+                        cp.houseSet = st.Lean;
+                        cp.houseLook = (int)ChurchLooks.Of(st.Lean, e);
+                        break;
+                    }
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -666,7 +673,7 @@ namespace AquariumCiv.View
         /// <summary>#861 (owner 2026-12-02: "the church square looks like a piece of something on top of the terrain"): its furniture on the rim
         /// (<see cref="ChurchSquareDress"/>: the benches the people sit on, a tree in a stone ring or planters, a lamp post), and the stone landing
         /// from the church door down to it (the grass strip between them gone).</summary>
-        static void ChurchSquareFurniture(BoxLayout L, Lot l, Lot church, Era e)
+        static void ChurchSquareFurniture(BoxLayout L, Lot l, Lot church, Era e, HouseSet lean)
         {
             if (church == null) return;
             church.Front(out float fx, out float fz);
@@ -679,8 +686,10 @@ namespace AquariumCiv.View
                 if (it.kind == AquariumCiv.Sim.Settle.SquareThing.Lamp) L.Add(PieceKind.Lantern, it.at.x, it.at.y, it.Yaw + 90f, 0.1f, 0.1f, e, 86100 + i);
                 else L.Add(PieceKind.SquareFurniture, it.at.x, it.at.y, it.Yaw, it.halfLong * 2f, it.halfDeep * 2f, e, 86100 + i).variant = (int)it.kind;
             }
-            // the door's face on the ground (ChurchDressing.DoorLocal: 1.4 cm in from the lot's front)
-            var face = new Vector2(church.x, church.z) + front * (church.d * 0.5f - DoorStepIn);
+            // the door's face on the ground (#923: the look's own door, ChurchLooks.DoorBack behind the old door 1.4 cm in from the lot's front;
+            // the landing runs from it to the square)
+            float back = ChurchLooks.DoorBack(ChurchLooks.Of(lean, e), church.w, church.d);
+            var face = new Vector2(church.x, church.z) + front * (church.d * 0.5f - DoorStepIn - back);
             L.doorSteps.Add((face, front, DoorStepHalfW));
         }
 

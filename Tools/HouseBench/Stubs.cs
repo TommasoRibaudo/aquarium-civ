@@ -1,5 +1,5 @@
 namespace AquariumCiv.Sim { public enum Era { Camp, Village, Town } }
-namespace AquariumCiv.Sim.Settle { public enum HouseSet { A, C } }
+namespace AquariumCiv.Sim.Settle { public enum HouseSet { A, C } public class Lot { public float x, z, yaw, w, d; } } // #923: ChurchLooks.ToBox
 namespace AquariumCiv.View
 {
     public enum PieceKind { Home, Tavern }

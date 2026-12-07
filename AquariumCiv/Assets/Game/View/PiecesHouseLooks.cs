@@ -254,7 +254,31 @@ namespace AquariumCiv.View
             /// <summary>houses.py's rng.uniform (the house's own dice: wall tilt, stones, chimney wobble).</summary>
             public float Uni(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-            static Vector3 L(Vector3 p) => new(p.x, p.z, p.y); // houses.py (x, y back, z up) to the lot (x, y up, z back)
+            Vector3 L(Vector3 p) // houses.py (x, y back, z up) to the lot (x, y up, z back), through the Long frame (#923) when one is open
+            {
+                if (longOn) p = longR.Mul(p) + longT;
+                return new(p.x, p.z, p.y);
+            }
+
+            // #923: church.py's Long: a sub-frame turned 90 degrees about z and moved, so Body() and Gable() build a nave whose ridge runs
+            // front to back (local x = the lot's depth). Its frames are drawn when it ends (church.py flushes them on exit).
+            bool longOn; R3 longR = R3.I; Vector3 longT;
+            public void BeginLong(float x, float y, float z = 0f) { longOn = true; longR = R3.RZ(90f); longT = new Vector3(x, y, z); }
+            public void EndLong() { FlushFrames(); longOn = false; longR = R3.I; longT = default; }
+
+            /// <summary>#923: the ground-floor lamp phase (church.py's openings light with it).</summary>
+            public float Phase0 => p0;
+
+            /// <summary>#923: the lamp phase of an opening at height <paramref name="v"/> (the ground floor's, or the upper floor's).</summary>
+            public float PhaseAt(float v) => Ph(v);
+
+            /// <summary>#923: what is drawn next is a #896 window (its day colour by day, the window glow at night, at <paramref name="phase"/>)
+            /// until <see cref="LitOff"/>.</summary>
+            public void LitOn(float phase) { mb.lamp = Mathf.Repeat(phase, 1f); mb.emission = MeshBuilder.DayDark; }
+            public void LitOff() { mb.lamp = -1f; mb.emission = 0f; }
+
+            /// <summary>#923: a flat polygon (church.py's arches), wound away from <paramref name="inside"/>.</summary>
+            public void FlatPoly(Color col, Vector3 inside, Vector3[] p, int n) => Poly(col, inside, p, n);
 
             Color Jit(Color c)
             {
@@ -324,7 +348,7 @@ namespace AquariumCiv.View
             }
 
             /// <summary>A blob (houses.py's ball: a bush on the ale stake), simplified to a jittered icosahedron (20 faces, not 36).</summary>
-            public void Blob(Vector3 c, float r, Vector3 sc, Color col) => mb.Ico(L(c), r, L(sc), col, 0.1f);
+            public void Blob(Vector3 c, float r, Vector3 sc, Color col) => mb.Ico(L(c), r, new Vector3(sc.x, sc.z, sc.y), col, 0.1f);
 
             /// <summary>A flat polygon given its top face, thickened down by t (houses.py's thick).</summary>
             public void Thick(Color col, float t, Color? rim, params Vector3[] poly)
@@ -407,7 +431,7 @@ namespace AquariumCiv.View
             /// <summary>houses.py's gable: two slabs along x. Lifted by its thickness plus its slope over 2 cm so the wall plates never poke
             /// through (docs/tooling.md 2026-12-04).</summary>
             public void Gable(float cx, float cy, float z0, float w, float d, float h, Color col, float oh = 0.06f, float? ohx = null, float t = 0.03f,
-                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null)
+                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null, float upends = 0f)
             {
                 float ox = ohx ?? oh, hd = d / 2f;
                 z0 += t + h * 0.02f / hd;
@@ -419,7 +443,10 @@ namespace AquariumCiv.View
                     {
                         float u = i / (float)nseg, y = cy + sd * (hd + oh) * (1f - u), z = ez + (z0 + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u);
                         for (int j = 0; j <= nx; j++)
-                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u);
+                        {
+                            float e = 2f * j / nx - 1f; // #923: houses.py's upends (the stave churches' gable ends turned up)
+                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u + upends * e * e * (0.3f + 0.7f * u));
+                        }
                     }
                     Slab(G, t, col, rim, bands);
                 }
