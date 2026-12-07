@@ -44,6 +44,55 @@ namespace AquariumCiv.Tests
 
         static List<Notable> Adults(SimCore sim) => sim.State.notables.Where(n => n.alive && n.age >= 18f).OrderBy(n => n.id).ToList();
 
+        // ---------- the return banner tells recent stories (tester 2026-12-07) ----------
+        /// <summary>Tester 2026-12-07: the return banner showed "Greta married Hal" in year 361 and again in year 793, a founder's wedding
+        /// centuries old, because an unread card waits for the next open however old it is. Now a return tells only what is recent and about
+        /// people alive or lately dead; the old story stays in History.</summary>
+        [Test]
+        public void TheReturnBannerNeverBringsBackAnOldStoryAboutTheLongDead()
+        {
+            var sim = Quiet();
+            var a = Adults(sim);
+            Assume.That(a.Count, Is.GreaterThanOrEqualTo(2), "two grown-ups");
+            var oldWedding = Add(sim, 10, "wedding", 0.8f, a[0].id, a[1].id);
+            foreach (var n in new[] { a[0], a[1] }) { n.alive = false; n.diedMonth = 40 * 12; }
+            long now = 361 * 12;
+            var fresh = Add(sim, now - 2 * 12, "festival", 0.6f);
+            sim.State.month = now;
+
+            var stack = sim.UnreadCardsCapped(3);
+            var shown = stack.cards.Concat(stack.also).SelectMany(c => c.entries).ToList();
+            Assert.That(shown, Does.Not.Contain(oldWedding), "a wedding 350 years old, both long dead, never comes back on a return");
+            Assert.That(stack.cards.Count, Is.GreaterThan(0), "the stack still comes");
+            Assert.That(stack.cards[0].lead, Is.SameAs(fresh), "the banner shows the recent festival");
+            Assert.That(sim.State.chronicle, Does.Contain(oldWedding), "the old story stays in History");
+
+            // after the stack closes, the old story is done with: it never comes again (year 793)
+            foreach (var c in stack.cards) sim.MarkCardRead(c);
+            sim.CompactCardLedger();
+            sim.State.month = 793 * 12;
+            Assert.That(sim.UnreadCardsCapped(3).cards.SelectMany(c => c.entries), Does.Not.Contain(oldWedding));
+            Assert.That(sim.HasUnreadCards, Is.False, "nothing old keeps the History dot lit");
+        }
+
+        [Test]
+        public void ARecentDeathAndAStoryJustBeforeItStillCome()
+        {
+            var sim = Quiet();
+            var a = Adults(sim);
+            Assume.That(a.Count, Is.GreaterThanOrEqualTo(2), "two grown-ups");
+            long now = 50 * 12;
+            var wedding = Add(sim, now - 3 * 12, "wedding", 0.7f, a[0].id, a[1].id);
+            var death = Add(sim, now - 6, "death", 0.7f, a[0].id);
+            a[0].alive = false; a[0].diedMonth = now - 6;
+            sim.State.month = now;
+            var shown = sim.UnreadCardsCapped(3).cards.SelectMany(c => c.entries).ToList();
+            Assert.That(shown, Does.Contain(death), "a death half a year ago is told");
+            Assert.That(sim.CardFresh(wedding), Is.True, "a wedding three years ago, one of the pair dead half a year: still recent");
+            sim.State.month = now + (SimCore.CardDeadYears + 1) * 12;
+            Assert.That(sim.CardFresh(wedding), Is.False, "once the death is old news, the wedding is History only");
+        }
+
         // ---------- ranking, grouping, caps ----------
         [Test]
         public void TheCapScalesWithTimeAwayAndTheRestGoToAlso()
