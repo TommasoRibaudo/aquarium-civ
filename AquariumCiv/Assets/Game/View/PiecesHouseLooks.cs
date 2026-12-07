@@ -239,6 +239,11 @@ namespace AquariumCiv.View
 
             public HouseKit(MeshBuilder mb, int seed, float lampPhase) { this.mb = mb; rng = new System.Random(seed); p0 = lampPhase; p1 = Mathf.Repeat(lampPhase + 0.17f, 1f); }
 
+            /// <summary>#925: the builder, for the trade props' glow (a forge's or an oven's fire: emission 1 by day and night).</summary>
+            public MeshBuilder Mb => mb;
+            /// <summary>#925: the lamp phase of a window at height <paramref name="v"/> (the ground floor's or the upper floor's).</summary>
+            public float PhaseAt(float v) => Ph(v);
+
             /// <summary>#919: the lot's left and right sides in houses.py's x (<see cref="FitHouse(in ASize, float, float, out Vector3, out float, out float, out float)"/>).</summary>
             public float LotL = -99f, LotR = 99f;
 
@@ -407,7 +412,7 @@ namespace AquariumCiv.View
             /// <summary>houses.py's gable: two slabs along x. Lifted by its thickness plus its slope over 2 cm so the wall plates never poke
             /// through (docs/tooling.md 2026-12-04).</summary>
             public void Gable(float cx, float cy, float z0, float w, float d, float h, Color col, float oh = 0.06f, float? ohx = null, float t = 0.03f,
-                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null)
+                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null, float upends = 0f)
             {
                 float ox = ohx ?? oh, hd = d / 2f;
                 z0 += t + h * 0.02f / hd;
@@ -419,7 +424,10 @@ namespace AquariumCiv.View
                     {
                         float u = i / (float)nseg, y = cy + sd * (hd + oh) * (1f - u), z = ez + (z0 + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u);
                         for (int j = 0; j <= nx; j++)
-                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u);
+                        {
+                            float e = 2f * j / nx - 1f; // #925: houses.py's upends (a shingle roof's ends turned up, as set C's)
+                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u + upends * e * e * (0.3f + 0.7f * u));
+                        }
                     }
                     Slab(G, t, col, rim, bands);
                 }

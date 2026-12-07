@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0436;CS8632</NoWarn><ViewSrc Condition="'$(ViewSrc)' == ''">../../AquariumCiv/Assets/Game/View</ViewSrc></PropertyGroup>
   <ItemGroup>
-    <Compile Include="Program.cs;Fit.cs;Windows.cs;Stubs.cs;PaletteShim.cs" />
+    <Compile Include="Program.cs;Fit.cs;Windows.cs;Trades.cs;Stubs.cs;PaletteShim.cs" />
     <Compile Include="$(ViewSrc)/MeshBuilder.cs" />
     <Compile Include="$(ViewSrc)/PiecesHouseLooks.cs" />
     <Compile Include="$(ViewSrc)/PiecesHouseSetC.cs" />
+    <Compile Include="$(ViewSrc)/PiecesTrades.cs" Condition="Exists('$(ViewSrc)/PiecesTrades.cs')" />
     <Reference Include="UnityEngine.CoreModule"><HintPath>C:/Program Files/Unity/Hub/Editor/6000.3.27f1/Editor/Data/Managed/UnityEngine/UnityEngine.CoreModule.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

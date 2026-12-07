@@ -3588,3 +3588,115 @@ its result line; with no such piece in the box it says so and points to the set 
 
 **Not in this spec (to stay small):** the town taverns' signs (out of reach; no use beyond the look), the homes' own front benches (a
 later row), sound (none: every beat reads with the sound off).
+
+## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
+lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one
+propped out as a canopy); CLAUDE.md "People use everything"; the counters as drawn on `vs/925-trades` (`View/PiecesTrades.cs`:
+`Counter`, `ShutterCanopy`, `TradeLookFace`); B86's style and rules; "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+At eight the shopkeeper unbolts the shutters and the lower one swings down onto its brackets as the counter, goods are set out on it;
+people stop and are served over it (a coin across, a parcel back); a neighbour leans on its end to talk; kids who hang on it are shooed
+off; at four the goods go in and the shutter swings up and is barred, and at night the opening is a warm lit window.
+
+### B90.0 Where the counters stand (as drawn; lot units at the trades' render lots, shop 0.38 × 0.36, bakery 0.46 × 0.42)
+The front is the door side (the lot's −z). x from the lot's middle (− left, + right); z from the lot's middle (the front wall's z is
+given). A doll's chest is ~0.12 u up (a grown-up is 0.213 u), its hands hang at ~0.055 u.
+
+| Counter | Design | Middle (x, z) · top · length | The door | Spots it gives |
+|---|---|---|---|---|
+| **Shop A1** (jettied, awning) | town, set A option 1 | (−0.059, −0.114) · **0.070** up · 0.152 long, 0.05 deep | x +0.104 (the wall at −0.092) | 1 keeper spot behind (inside, unseen: the keeper stands in the opening), 2 customer spots before it (x −0.10, −0.02, 0.07 u out), 1 lean spot at its left end |
+| **Shop A2** (stone, shutters) | town, set A option 2 | (−0.067, −0.117) · **0.042** · 0.148 | x +0.094 | as A1; the upper shutter is propped out over it (a canopy 0.1 u up) |
+| **Shop C1** (red boards, awning) | town, set C option 1 | (−0.062, −0.114) · **0.067** · 0.138 | x +0.090 | as A1 |
+| **Shop C2** (store, porch) | town, set C option 2 | (−0.074, −0.122) · **0.043** · 0.134 | x +0.101, under the porch | as A1; plus the porch bench (0.154, −0.134), a seat for the leaner's partner |
+| **Bakery hatch** (A1, A2, C1, C2) | town bakeries | x −0.116 … −0.125, z −0.103 … −0.112 · 0.044–0.074 · 0.10 long | x +0.011 … +0.026, **right of the hatch** (#925 moved it) | 1 customer spot; the bench of loaves before the hatch (x −0.095 … −0.116, z −0.17 … −0.18) |
+| **Village shop** (A, C) | the set's village home with a counter under its front window | (−0.072, −0.110) A · (−0.091, −0.102) C · 0.08–0.09 · 0.07 long | x +0.061 A · +0.036 C | 1 customer spot, no lean spot (too short) |
+
+**Scale note:** the dolls are bigger than the shops. A counter at 0.04–0.07 u is a doll's **hip to waist**, not elbow height: a grown-up
+leaning on it bends (lean 15–20) with forearms flat, a kid's chin is just over the town counters (a kid is 0.145 u). The stone shops'
+(A2, C2) counters are low (0.042): there a customer bends more to take a parcel. **One AnimLab check before build:** the keeper in the
+opening is seen from the box camera (the opening is 0.12–0.13 u high; a doll is taller: the keeper stands **in** the opening, the head
+under the lintel or the awning; if the head clips the awning in A1/C1, the keeper stays a step back and only the arms come out).
+
+### B90.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** No camera, caption or card; each plays only for people the plan already sent to the shop (`ActivityKind.Shop`
+  or a visit), seen if the Keeper is looking. **No text** (no bubble, no chronicle line).
+- **Hours:** the counter is down **8:00–16:00 view time** and up otherwise (★ Q1). Up = the shutter closed over the opening, by day
+  plain wood; at night the opening's window light shows round its edges (#896: the opening is a lamp). Down = the counter with its goods.
+- **One beat per counter at a time;** the same beat never twice in a row; each starts 0–6 s (random) after its people arrive.
+- **Rain:** serving goes on under the awning or the canopy (A1, C1, A2); C2's customers stand under the porch; leaners go home.
+- **Kids stay safe:** never behind the counter, never on the awning or canopy; a shooed kid runs **away from the street**.
+- **State:** none new. Down or up is the hour; the goods on the counter are drawn with it. Offline nothing changes.
+
+### B90.a The shutters: counter down at 8, up at 16
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Open up** · ~6 s | the shopkeeper (the lot's household grown-up, else any grown-up of the shop's family), 8:00 ± 0.3 h; **every day** the shop's keeper is home | comes out of the door, walks to the opening, **lifts the bar** (both arms x 100, a 0.02 u lift, 0.4 s), **swings the lower shutter down** (one hand on its top edge, arm x 60 → 20 as it falls 90° onto the brackets, `Back` 0.3 s, a small `Dust` and the counter `Jolt`s 1°); A2: then pushes the upper shutter up and out and sets its prop (arms x 160, 0.6 s, the canopy `Pop`s into place); goes in by the door and **appears in the opening** (step to the keeper spot, `Hidden` off) and sets out the goods one by one (arm x 50 forward, each good `Pop`s onto the counter, 0.35 s apart) | R `Jolt`, `Dust`, `Pop`, the door walk, `Hidden`. N **the shutter swing** (the counter mesh in two states and a 0.5 s hinge: a view-only part, like B86's bush) | **"Shop: open up now"** |
+| a.2 W **Shut up** · ~6 s | the same keeper, 16:00 ± 0.3 h; **every day** | in the opening, takes the goods in one by one (each `Pop`s away into the arms); comes out, lifts the counter (both hands under its edge, arms x 20 → 100, lean 10, 0.5 s) and **swings it up** shut (`Back` 0.3 s, a knock: the wall `Jolt`s); A2: unprops and lowers the canopy first; drops the bar in (arms x 100 → 80, `hit` on the bar's seat); tugs it once to check (lean −5, 0.2 s); goes in | R a.1 reversed. N as a.1 | **"Shop: shut up now"** |
+| a.3 W **The bakery's hatch** | the baker, 7:00 (before the shop: bread is early, ★ Q2) and 14:00 when the bread is sold; **every day** | a.1 and a.2 at the hatch, the goods being loaves from the oven side; at opening the baker also sets the bench of loaves (B58's loaves: three, `Pop` one by one) | R a.1, a.2, B58 | **"Bakery: open the hatch"** |
+
+### B90.b Serving over the counter
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Serve a customer** · ~5 s | a grown-up on a `Shop` errand (today they walk in at the door); with the counter down they stop at a customer spot instead; **often** (most shop visits 8–16) | the customer walks up, faces the counter; the keeper leans out (lean 15, `Hidden` off if not already); the customer **points** at a good (arm x 80 toward it, 0.5 s), the keeper **picks it up** (arm x 60, it jumps to the hand) and **holds it out**; the customer **puts a coin down** (arm x 50, a tiny gold `Coin` `Pop`s on the counter, 0.3 s) and **takes the good** (B7.b's hand-off over the counter: the arc 0.04 u high); the keeper sweeps the coin in (arm x 40 → 20, the coin away); a **nod** each (`NodPose`), the customer walks off with it (`PropSlot.Hand`) | R B7.b, `NodPose`, `PropSlot.Hand`. N the point at a good; the `Coin` (a 0.012 u disc, view only) | **"Shop: serve someone"** |
+| b.2 W **A queue of two** | two customers within 0.3 u at once; **sometimes** | the second waits a step behind (0.07 u), shifts weight (B74's idle sway), looks at the goods; when b.1 ends steps up. Never more than two: a third walks on and comes back later | R B74's idle sway, b.1 | with b.1 (**"Shop: two customers"**) |
+| b.3 W **The bakery's first bread** | the morning's first two customers at the bakery hatch (7:00–8:00); **often** | as b.1 with a loaf; the customer sniffs it (head down to it, 0.4 s, a happy squash 0.95 ↔ 1) before walking off; B58.c's kids wait by the door for the crust (it stays as it is, at the new door) | R b.1, B58.c | **"Bakery: first bread"** |
+
+### B90.c A neighbour leans on the counter to chat
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Lean and talk** · 10–20 s | a grown-up walking past (`Walk`, `Visit`) who knows the keeper (same street or kin), counter down, no customer; **sometimes** (about once a view day per shop) | stops, turns to the counter's left end, **leans on it** (lean 18, both forearms flat on it: arms x 70, the hands meeting, the hips back 0.02 u), the keeper leans out on the other side (lean 10); they chat (B7.a turned to each other, a `Laugh` once from either); a customer coming: the leaner **straightens and steps aside** (0.05 u, 0.3 s) to let them be served and leans back after; leaves with a small wave (`WaveSmall`). C2: the partner sits on the porch bench meanwhile | R B7.a, `Laugh`, `WaveSmall`, the step aside (B86.1's door rule). N **`CounterLean`** (forearms flat on a low top; AnimBench first, it differs from B58.h's rail lean: lower and forward) | **"Shop: a neighbour leans to chat"** |
+
+### B90.d Kids shooed off
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| d.1 L **Hang on the counter** · ~8 s | 1–2 kids playing in the street near a shop with the counter down, no customer; **sometimes** (at most once a view day per shop) | a kid runs up, **hangs on the counter's edge** (both arms x 120 over it, the chin on the hands, the feet off the ground: offset.y +0.01, a slow swing ±4° at 1 Hz), looks along the goods; a second kid reaches for one (arm x 90 toward it, 0.5 s) | R B54.u's chin on hands, B54.k's swing. N the hang (a kid's arms over a low top, feet up) | **"Shop: kids on the counter"** |
+| d.2 L **…and shooed off** | the keeper, 2–3 s after d.1 starts | the keeper leans out and **shoos**: both hands flap at them (arms x 60 ↔ 90 at 3 Hz, 0.8 s, a head shake ±10°); the kids drop off (`Squash` on landing), run off a few steps (`Run` 0.3 u, away from the street), **turn and look back**, one **giggles** (`Laugh` 0.5 s); 1 time in 3 the keeper then holds out something small (an apple, a crust: arm x 60) and the bolder kid runs back for it (B7.b at kid height) and away again | R `Squash`, `Run`, `Laugh`, B7.b. N **the shoo** (two hands flapping outward; AnimBench first) | with d.1 |
+
+### B90.9 How often, at a glance
+a.1 / a.2 every day per shop (twice a day: the town's clock in the shops); b.1 most visits in hours; c.1 about once a view day per shop;
+d.1 + d.2 at most once a view day per shop. On a busy street (3+ shops in view) the beats stagger (B90.1), so the street never opens in
+step.
+
+### B90.10 Cheats (the debug panel, a "#925 Trade looks" row already exists for the looks; these go in a new "B90 Shop counter" row)
+**"Shop: open up now"**, **"Shop: shut up now"**, **"Bakery: open the hatch"**, **"Shop: serve someone"**, **"Shop: two customers"**,
+**"Bakery: first bread"**, **"Shop: a neighbour leans to chat"**, **"Shop: kids on the counter"** (each on the shop or bakery nearest
+the middle of the screen, sets the hour if needed). The looks: **"This trade: next look"** (A1 → A2 → C1 → C2), **"All trades: A1 … C2"**
+already exist (#925), so every design can be judged with every beat.
+
+### B90.11 Reuse, new, AnimBench, tests
+- **Reused:** B7.a, B7.b, B54.k, B54.u, B58 (the loaves), B58.c (the crust-wait at the new door), B74's idle sway, `NodPose`, `Laugh`,
+  `WaveSmall`, `Run`, `Squash`, `Jolt`, `Dust`, `Pop`, `Hidden`, `PropSlot.Hand`.
+- **New, motion (small, AnimBench first):** `CounterLean`; the shoo; a kid hanging on a low top; the point at a good.
+- **New, look (view only):** the counter in two states (down with goods / up as a closed shutter) and the hinge swing between them; the
+  `Coin`. Today the counter is drawn down at all hours (#925): a.* make it follow the hour.
+- **Spots:** `Pieces.TradeLookFace` already gives the counter's middle, top and length and the door per design (#925); the customer,
+  keeper and lean spots derive from it (0.07 u out, the ends ± length/2).
+- **AnimBench can show:** the motions and timings, the hand-offs (`arc`), goods and the coin as plain objects. **It lacks:** a counter
+  (a plank at a height: B86's proposed `bench` kind covers it) and a shutter (a `rail` that turns). Clips: `b90-open-shut` (a.1 + a.2),
+  `b90-serve` (b.1 + b.2), `b90-lean` (c.1), `b90-shoo` (d.1 + d.2). Each asserts motion: the coin lands before the hand-off; the shutter
+  ends flat at the counter's height.
+- **Tests (when built):** pure: the counter is down exactly 8–16; the spots stay inside the lot and 0.06 u clear of the door; a `Shop`
+  visit in hours ends at a customer spot. PlayMode (the cached town box): each cheat plays its beat and its people end free.
+
+### B90.12 Open questions for the owner
+
+1. **The shop hours:** ★ counter down 8–16 every day (the brief's hours), the opening a lit window at night. Or: closed on the day of
+   rest (B83's church day) too; or open until dusk in summer.
+2. **The bakery's hours:** ★ the hatch opens earlier (7–14: bread is early and sold out by afternoon). Or: the shops' 8–16.
+3. **Who keeps the shop:** ★ the lot's household (a grown-up of the family that lives above it; the town homes over a shop are its
+   family's). Or: the shop's worker the sim already has (a `BuildingType.Shop` job; today `LifePlanner` sends them to work at the market,
+   `PlaceKind.Market`), who would then keep the counter instead, walking in each morning.
+4. **The coin:** ★ a tiny gold coin on the counter (seen, cute; there is no money in the sim: it is a look only). Or: no coin (a nod and
+   the parcel), to keep the box free of money.
+
+**Not in this spec:** the village shop's counter beyond b.1 (it is short and rare: villages seldom build a shop), the guildhall (a
+separate row: its tower door and banners), sound.

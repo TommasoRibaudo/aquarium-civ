@@ -1407,3 +1407,20 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+
+### 2026-12-07 · #925 trades: an offline port bench and port renders (no Editor)
+- `Tools/HouseBench trades fit | windows | measure | faces | where NAME W D | tri DIR` compiles `View/PiecesTrades.cs` with the house kits
+  (its stubs gained the trade kinds and `Pieces.Trade`). `fit` sweeps every trade look over its kind's lot corners (EditMode twin:
+  `TradeLookTests`); `where` lists what sticks out past a lot **by colour**, which finds the culprit part fast (a sill, a door step, a
+  sign, a frame's side timbers); `measure` prints each fitted design's bounds back in houses.py's space (paste them into
+  `PiecesTrades.SizeOf`: a design's bounds measured, not guessed, are what keep it inside); `faces` prints each look's door, counter and
+  bench for a spec; `tri` writes the civic bench's `.tri` format.
+- The code avoids `Quaternion`/`Matrix4x4.TRS` (they throw offline): the fit matrix is built by hand (`m00..m23`), rotations are the
+  kit's `R3`. `PiecesTown.cs` (the workshop yards) still uses them, so the bench draws a town workshop's house only; the port renders add
+  the unchanged yard from the civic bench's `cur/yard-*.tri` (`port/merge-yards.sh`).
+- Port renders: `F:/GameDev-media/building-looks/trades/port/run.sh [scenes]` execs trades.py minus its last two lines, swaps its
+  `load_tri`/`counts_csv` for the port dir and its SCENES for port rows, so the camera, light, lots and homes are the approved renders'
+  own; compare `port/out/<scene>-noon-lab.png` with `out/<scene>-noon-lab.png`. The rows differ in length, so the ortho scale differs:
+  compare shapes and parts, not sizes.
+- Read the approved renders' quirks before "fixing" toward them: houses.py lit fanlights by day (the game's are dark by day, #896), and
+  a plank wall drawn before its door's gap runs across the opening (the approved village smithy's "bars").

@@ -27,7 +27,17 @@ namespace AquariumCiv.View
         /// is over <see cref="TownPieceVertexBudget"/>; it gets its own allowance (one per box). The owner judges the phone budget on the
         /// #894 PR (a town home is now ~4.2k vertices, the old one 0.8k).</summary>
         public const int TownTavernVertexBudget = 5500;
-        public static int VertexBudgetOf(PieceKind k) => k == PieceKind.Tavern ? TownTavernVertexBudget : TownPieceVertexBudget;
+        /// <summary>#925: the trade buildings in the approved looks (the set's town home + the trade: a shop or bakery 3.9k-5.3k vertices, a
+        /// workshop's house and yard up to 5.0k) get the tavern's allowance; the guildhall (the shared A tweak, its tower, 6.3k) its own.
+        /// The owner judges the phone budget on the #925 PR.</summary>
+        public const int TownTradeVertexBudget = 5500, TownGuildhallVertexBudget = 6600;
+        public static int VertexBudgetOf(PieceKind k) => k switch
+        {
+            PieceKind.Tavern => TownTavernVertexBudget,
+            PieceKind.Guildhall => TownGuildhallVertexBudget,
+            PieceKind.Shop or PieceKind.Bakery or PieceKind.Workshop or PieceKind.Smithy => TownTradeVertexBudget,
+            _ => TownPieceVertexBudget,
+        };
 
         // ---------------- shared bits ----------------
         /// <summary>A gable roof along x over a w × d footprint whose wall tops are at <paramref name="top"/>, with
@@ -215,103 +225,14 @@ namespace AquariumCiv.View
             mb.Prism(t + new Vector3(0, 0.1f, 0), 0.065f, 0f, 0.1f, 4, Palette.Slate, Quaternion.Euler(0, 45, 0));
         }
 
-        /// <summary>
-        /// The guildhall: a long two-storey hall (stone below, plaster above, slate roof) behind a tall clock tower at the
-        /// front with an open belfry and a terracotta spire, guild banners either side of the door. The church's tower is
-        /// plain stone with a slate spire; this one has a clock face and colours.
-        /// </summary>
-        public static void TownGuildhall(MeshBuilder mb, float w, float d, float lampPhase, int seed)
-        {
-            float hw = w * 0.9f, hd = Mathf.Min(d * 0.62f, 0.3f), hz = d / 2f - hd / 2f - 0.03f;
-            var hall = new Vector3(0, 0, hz);
-            mb.Box(hall + new Vector3(0, 0.04f, 0), new Vector3(hw + 0.04f, 0.08f, hd + 0.04f), Palette.RockDark);
-            mb.Box(hall + new Vector3(0, 0.08f + 0.09f, 0), new Vector3(hw, 0.18f, hd), Palette.Stone);
-            mb.Box(hall + new Vector3(0, 0.26f + 0.08f, 0), new Vector3(hw + 0.03f, 0.16f, hd + 0.03f), Palette.Plaster);
-            for (int k = 0; k <= 4; k++)
-                mb.Box(hall + new Vector3(-hw / 2f + k * hw / 4f, 0.34f, -hd / 2f - 0.017f), new Vector3(0.022f, 0.16f, 0.01f), Palette.Timber);
-            for (int k = 0; k < 4; k++)
-            {
-                float x = -hw / 2f + (k + 0.5f) * hw / 4f;
-                if (Mathf.Abs(x) < 0.08f) continue; // the tower stands there
-                LampBox(mb, hall + new Vector3(x, 0.35f, -hd / 2f - 0.018f), new Vector3(0.05f, 0.07f, 0.01f), lampPhase + k * 0.11f);
-                LampBox(mb, hall + new Vector3(x, 0.17f, -hd / 2f - 0.004f), new Vector3(0.04f, 0.08f, 0.01f), lampPhase + k * 0.07f + 0.5f);
-            }
-            Gable(mb, hall, hw + 0.03f, hd + 0.03f, 0.42f, 0.2f, Palette.Slate, Palette.Plaster);
-            // The clock tower, in front of the hall's middle.
-            var tw = new Vector3(0, 0, hz - hd / 2f - 0.05f);
-            const float th = 0.72f, ts = 0.15f;
-            mb.Box(tw + new Vector3(0, th / 2f, 0), new Vector3(ts, th, ts), Palette.Stone);
-            mb.Box(tw + new Vector3(0, 0.02f, 0), new Vector3(ts + 0.03f, 0.04f, ts + 0.03f), Palette.RockDark);
-            mb.Box(tw + new Vector3(0, 0.1f, -ts / 2f - 0.004f), new Vector3(0.07f, 0.17f, 0.01f), Palette.Door);
-            foreach (float y in new[] { 0.3f, th - 0.005f }) mb.Box(tw + new Vector3(0, y, 0), new Vector3(ts + 0.02f, 0.02f, ts + 0.02f), Palette.RockDark);
-            // Clock face on the front.
-            var clock = tw + new Vector3(0, th - 0.1f, -ts / 2f - 0.006f);
-            mb.Prism(clock, 0.05f, 0.05f, 0.008f, 10, Palette.Plaster, Quaternion.Euler(-90, 0, 0), true, false, Palette.Plaster);
-            mb.Box(clock + new Vector3(0, 0.015f, -0.01f), new Vector3(0.008f, 0.035f, 0.004f), Palette.Iron);
-            mb.Box(clock + new Vector3(0.012f, 0f, -0.01f), new Vector3(0.028f, 0.007f, 0.004f), Palette.Iron);
-            // Open belfry: corner posts, a bell, then the spire and a gilded ball.
-            float by = th + 0.01f;
-            foreach (var (x, z) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
-                mb.Box(tw + new Vector3(x * (ts / 2f - 0.015f), by + 0.05f, z * (ts / 2f - 0.015f)), new Vector3(0.03f, 0.1f, 0.03f), Palette.Stone);
-            mb.Prism(tw + new Vector3(0, by + 0.02f, 0), 0.03f, 0.018f, 0.05f, 6, Palette.Wheat);
-            mb.Box(tw + new Vector3(0, by + 0.11f, 0), new Vector3(ts + 0.02f, 0.02f, ts + 0.02f), Palette.RockDark);
-            mb.Prism(tw + new Vector3(0, by + 0.12f, 0), ts * 0.78f, 0f, 0.24f, 8, Palette.Terracotta, Quaternion.Euler(0, 22.5f, 0));
-            mb.Ico(tw + new Vector3(0, by + 0.37f, 0), 0.016f, Vector3.one, Palette.Wheat, 0.05f);
-            // Guild banners either side of the tower.
-            mb.sway = 0.35f;
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var col = Palette.Accents[(Mathf.Abs(seed) + (s > 0 ? 2 : 0)) % Palette.Accents.Length];
-                mb.Box(hall + new Vector3(s * hw * 0.3f, 0.3f, -hd / 2f - 0.022f), new Vector3(0.05f, 0.16f, 0.006f), col);
-            }
-            mb.sway = 0f;
-        }
-
-        // ---------------- the bakery (#112) ----------------
-        /// <summary>The town's bakery: a warm plaster shop under a terracotta roof, a tall brick oven chimney with a
-        /// smoke-coloured cap, a lit shop window, a loaf sign over the door and a few loaves on a bench out front.
-        /// Kept simple (about 300 vertices); needs an Editor look.</summary>
-        public static void TownBakery(MeshBuilder mb, float w, float d, float lampPhase, int seed)
-        {
-            float hw = w * 0.82f, hd = Mathf.Min(d * 0.7f, 0.3f), hz = d / 2f - hd / 2f - 0.03f;
-            var h = new Vector3(0, 0, hz);
-            const float wallH = 0.2f, roofH = 0.17f;
-            mb.Box(h + new Vector3(0, 0.02f, 0), new Vector3(hw + 0.04f, 0.04f, hd + 0.04f), Palette.Stone);
-            mb.Box(h + new Vector3(0, 0.04f + wallH / 2f, 0), new Vector3(hw, wallH, hd), Palette.PlasterWarm);
-            foreach (int s in new[] { -1, 1 })
-                mb.Box(h + new Vector3(s * (hw / 2f), 0.04f + wallH / 2f, -hd / 2f), new Vector3(0.025f, wallH, 0.025f), Palette.Timber);
-            // Door on the left of the front, shop window on the right.
-            mb.Box(h + new Vector3(-hw * 0.22f, 0.04f + 0.065f, -hd / 2f - 0.004f), new Vector3(0.07f, 0.13f, 0.01f), Palette.Door);
-            LampBox(mb, h + new Vector3(hw * 0.2f, 0.04f + 0.11f, -hd / 2f - 0.004f), new Vector3(0.11f, 0.075f, 0.01f), lampPhase);
-            mb.Box(h + new Vector3(hw * 0.2f, 0.04f + 0.065f, -hd / 2f - 0.02f), new Vector3(0.13f, 0.012f, 0.03f), Palette.WoodLight); // sill / counter
-            float top = 0.04f + wallH;
-            Gable(mb, h, hw + 0.02f, hd + 0.02f, top, roofH, Palette.Terracotta, Palette.PlasterWarm, 0.04f);
-            // Oven chimney: brick stack up the right gable, a smoke-grey cap.
-            var c = h + new Vector3(hw * 0.32f, 0, hd * 0.12f);
-            mb.Box(c + new Vector3(0, top + 0.13f, 0), new Vector3(0.075f, 0.3f, 0.075f), Palette.Terracotta);
-            mb.Box(c + new Vector3(0, top + 0.285f, 0), new Vector3(0.095f, 0.03f, 0.095f), Palette.FireSmoke);
-            // Loaf sign on a bracket over the door.
-            var sg = h + new Vector3(-hw * 0.22f, 0.04f + 0.17f, -hd / 2f - 0.05f);
-            mb.Box(sg + new Vector3(0, 0.03f, 0.03f), new Vector3(0.012f, 0.012f, 0.06f), Palette.Timber);
-            mb.sway = 0.2f;
-            mb.Ico(sg, 0.03f, new Vector3(1.5f, 0.8f, 0.9f), Palette.Wheat, 0.08f);
-            mb.sway = 0f;
-            // A bench with loaves out front.
-            var bn = h + new Vector3(hw * 0.2f, 0, -hd / 2f - 0.1f);
-            mb.Box(bn + new Vector3(0, 0.035f, 0), new Vector3(0.18f, 0.012f, 0.05f), Palette.WoodLight);
-            foreach (int s in new[] { -1, 1 }) mb.Box(bn + new Vector3(s * 0.07f, 0.0175f, 0), new Vector3(0.015f, 0.035f, 0.04f), Palette.Timber);
-            for (int k = 0; k < 3; k++) mb.Ico(bn + new Vector3(-0.055f + k * 0.055f, 0.06f, 0), 0.02f, new Vector3(1.4f, 0.8f, 0.9f), Palette.Wheat, 0.08f);
-        }
-
         // ---------------- workshops ----------------
         /// <summary>A town workshop: a timber-framed house on the left of the lot, its trade out in the yard on the
         /// right, a hanging sign in the trade's colour.</summary>
-        public static void TradeWorkshop(MeshBuilder mb, float w, float d, Trade trade, float lampPhase, int seed)
+        public static void TradeWorkshop(MeshBuilder mb, float w, float d, Trade trade, float lampPhase, int seed, Sim.Settle.HouseSet set = Sim.Settle.HouseSet.A)
         {
             float hd = Mathf.Min(0.3f, d * 0.7f);
             var house = new Vector3(-w * 0.24f, 0, d / 2f - hd / 2f - 0.03f);
-            Color wall = Wall(seed), roof = trade == Trade.Tanner ? Palette.Slate : Palette.Terracotta;
-            House(mb, house, w * 0.48f, hd, 0.2f, 0.2f, wall, roof, true, true, 2, lampPhase);
+            WorkshopHouse(mb, set, trade, w, d, seed); // #925: the set's frame (A) or boards (C); the yard and the sign below are unchanged
             var yard = new Vector3(w * 0.3f, 0, -d * 0.2f);
             // The trade props draw 1.25x, out in front of the eaves: big enough to tell the trades apart at the default zoom.
             var keepM = mb.M;
