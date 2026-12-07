@@ -64,7 +64,8 @@ namespace AquariumCiv.View.PlayTests
             var spec = TerrainSpec.Preset(preset);
             for (float x = -2.9f; x < 3f; x += 0.37f)
                 for (float z = -2.1f; z < 2.2f; z += 0.31f)
-                    Assert.AreEqual(AquariumCiv.Sim.Settle.Terrain.Height(spec, x, z), box.land.Height(x, z), 1e-6f, "the drawn land is the sim's");
+                    // tester 2026-12-07: the plaza stalls' levelled pads (Land.pads) are the one thing the view adds to the sim's land
+                    Assert.AreEqual(AquariumCiv.Sim.Settle.Terrain.OnPads(box.land.pads, x, z, AquariumCiv.Sim.Settle.Terrain.Height(spec, x, z)), box.land.Height(x, z), 1e-6f, "the drawn land is the sim's (with the stalls' pads)");
             var st = sim.Settlement;
             foreach (var l in st.Lots)
             {
