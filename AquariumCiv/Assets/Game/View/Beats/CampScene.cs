@@ -410,6 +410,13 @@ namespace AquariumCiv.View
         ChurchBenchChat,
         /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
         ChurchBenchKid,
+        // #930 the mills' uses (B89; View/Beats/MillScenes.cs, View/CampLife.Mill.cs). Appended: keep these last.
+        /// <summary>B89.a: the miller turns the mill into the wind (the post mill's tail pole, kids pushing beside; the smock's cap by the winch).</summary>
+        MillTurn,
+        /// <summary>B89.b: the miller sets the sail cloths at dawn and furls them at dusk.</summary>
+        MillCloths,
+        /// <summary>B89.c: kids sit on the post mill's bottom rung and watch the sails (one now and then climbs to the 3rd).</summary>
+        MillLadder,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

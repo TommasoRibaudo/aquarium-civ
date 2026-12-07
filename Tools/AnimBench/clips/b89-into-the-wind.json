@@ -1,0 +1,13 @@
+{
+  "name": "b89-into-the-wind",
+  "notes": "#930 B89.a.1 + a.2 (MillScenes.IntoTheWind, the game's builder via millScene): the miller walks to the post mill's tail pole, looks up at the sails, lifts the push bar, leans in and walks the pole round 40 deg; the whole body, ladder, pole and sails turn with it (the mill object's bodyYaw) and stay turned; two kids run up and push beside him, one slips and sits at the end, they laugh and run off; he sets the bar down, wipes his brow and looks up. Seen from behind the mill (the pole and the ladder are at its back). Every number [est].",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.1, -0.05], "span": 1.5, "yaw": 135, "pitch": 38 },
+  "knownGaps": [],
+  "millScene": {
+    "use": "IntoTheWind", "post": [0, 0], "lotYaw": 0, "turn0": 0, "by": 40, "slip": true,
+    "miller": [0.55, 0.55], "kids": [[-0.35, 0.65], [0.7, 0.2]],
+    "wind": 40, "spin0": 0, "base": 0
+  }
+}

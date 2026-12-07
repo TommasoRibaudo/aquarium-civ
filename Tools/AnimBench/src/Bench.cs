@@ -565,6 +565,16 @@ namespace AnimBench
                     f.Pos = s.Pos + off; f.Visible = shown; f.Act = flying ? "fly" : "perch";
                     break;
                 }
+                case "mill": // #930: the game's B89 plan (the body's yaw, the sails' spin, each cloth)
+                {
+                    if (s.Mill == null) break;
+                    var m = s.Mill(Mathf.Max(0f, t));
+                    f.Yaw = m.bodyYaw; f.Act = m.held ? "held" : "";
+                    f.State["bodyYaw"] = m.bodyYaw; f.State["lotYaw"] = m.lotYaw; f.State["spin"] = m.spin; f.State["base"] = m.baseAngle;
+                    f.State["squash"] = m.squash; f.State["town"] = m.town ? 1f : 0f; f.State["held"] = m.held ? 1f : 0f;
+                    f.State["cloth0"] = m.c0; f.State["cloth1"] = m.c1; f.State["cloth2"] = m.c2; f.State["cloth3"] = m.c3;
+                    break;
+                }
                 case "duck": case "duckling":
                 {
                     // #428: the game's DuckFrame: where, the hop, the facing, the act, the wings, the neck, the tail
