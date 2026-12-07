@@ -776,7 +776,10 @@ class Scene:
                 mid2 = ((sm0[k][0] + sm0[k2][0]) / 2 - P[0], 0.05, (sm0[k][2] + sm0[k2][2]) / 2 - P[2])
                 poly([sm0[k], sm0[k2], sm1[k2], sm1[k]], red if k % 2 else darker(red, 0.9), cull=mid2)
             st = ring(0.19, 0.174, lot_yaw)
-            poly(st, wood, bias=0.0)
+            sti = ring(0.135, 0.174, lot_yaw)
+            for k in range(8):  # the stage's boards: eight pieces round the smock, each at its own depth
+                k2 = (k + 1) % 8
+                poly([sti[k], st[k], st[k2], sti[k2]], wood, bias=0.004)
             rail = ring(0.19, 0.21, lot_yaw)
             for k in range(8):
                 seg(rail[k], rail[(k + 1) % 8], timber, 0.006, bias=-0.002)
