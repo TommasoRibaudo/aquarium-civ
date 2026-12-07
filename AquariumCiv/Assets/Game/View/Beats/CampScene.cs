@@ -410,6 +410,27 @@ namespace AquariumCiv.View
         ChurchBenchChat,
         /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
         ChurchBenchKid,
+        // B86 the house pieces (View/Beats/HousePieceScenes.cs; the director is the Editor phase's). Appended: keep these last.
+        /// <summary>B86.a.1-a.2: drinkers fill a tavern bench (sips, the clink; a kid on the end).</summary>
+        TavernBench,
+        /// <summary>B86.a.3-a.4: the server sets the mugs out on the bench, and clears them at closing.</summary>
+        TavernMugs,
+        /// <summary>B86.a.5: the trestle carried out on a summer evening (and in again).</summary>
+        TavernTrestle,
+        /// <summary>B86.b.1-b.4: the mead hall porch: the sweep, the post lean, the rain shelter, the kids on the step.</summary>
+        PorchSweep, PorchLean, PorchShelter, PorchKids,
+        /// <summary>B86.c.1-c.2 + d.3: brew day (the fresh bush, people turn in, the barrel tapped).</summary>
+        BrewDay,
+        /// <summary>B86.c.3: kids jump to touch the ale bush.</summary>
+        BushJump,
+        /// <summary>B86.d.1, d.2, d.4, d.5: a barrel rolled in and stood up, one rolled to the door, perching on one, kids hiding behind them.</summary>
+        BarrelIn, BarrelOut, BarrelPerch, BarrelHide,
+        /// <summary>B86.e.1-e.4: the home woodpile: an armful fetched, logs stacked, sitting on it, kids climbing it.</summary>
+        WoodFetch, WoodStackHome, WoodSit, WoodClimb,
+        /// <summary>B86.f.1-f.4: the hurdle: mended, a new panel, a chat over it, kids climbing over.</summary>
+        HurdleMend, HurdlePanel, HurdleChat, HurdleClimb,
+        /// <summary>B86.g.0-g.4: the inn's gallery: leaning on the rail (and the wave down), the blankets aired, kids waving down.</summary>
+        GalleryLean, GalleryAir, GalleryKids,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -460,6 +481,9 @@ namespace AquariumCiv.View
         public bool poseWalking;
         /// <summary>#694 (B56.d): they are carried along (a kid on a dog's back): moving keeps <see cref="style"/>, no walking legs.</summary>
         public bool carried;
+        /// <summary>B86: a beat's own little move (a knee shuffle back, the back-step onto a seat, a hop): no walking legs and no turn to the
+        /// way it moves: the doll keeps facing <see cref="face"/> (as #705's side step along the cord).</summary>
+        public bool step;
         /// <summary>B30.b (the user's review): this part is a dip at the pot; seconds into the dip at the part's start (−1: not a dip).
         /// CampLife puts the pot's ladle in the right hand while the dip says so.</summary>
         public float dipFrom = -1f;

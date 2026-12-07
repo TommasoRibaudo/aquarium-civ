@@ -964,7 +964,7 @@ namespace AquariumCiv.View
             // 2026-11-23 (the stump clip): a use's seated part is a seat, never walking legs: the climb's last speed (still over WalkStops for a
             // tenth of a second) drew the walk without the seat's lift, so the kid dipped to the ground between climbing up and sitting
             if (camping && !campPart.poseWalking && campPart.style is DollStyle.Sit or DollStyle.SortBasket or DollStyle.EatMeal) d.walking = false;
-            bool walking = d.walking && !rackNow && !laundryNow; // #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too
+            bool walking = d.walking && !rackNow && !laundryNow && !(camping && campPart.step); // #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too; B86: a use's own step
             MPlace.End();
             var style = DollMotion.StyleOf(a.kind);
             if (style == DollStyle.HangWash && !laundryNow) style = DollStyle.Hang; // #705: no line here (the weaver's cloth at the workshop): the old hanging mime

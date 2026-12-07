@@ -1476,3 +1476,16 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
 - **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
 - **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
+## 2026-12-04: a beat's back-step turned the doll round (AnimBench and PeopleView)
+- A camp part that moves (a knee shuffle back a mallet's length, the step back onto a bench) is a walk to both PeopleView and
+  AnimBench: the doll turns to the way it moves (faces the velocity), so a 0.1 u shuffle back spun the hammerer round and the first
+  strike missed. Fix (B86): `CampPart.step = true` (HousePieceScenes' `Who.Move` sets it, and on the hold right after): no walking legs,
+  the doll keeps the part's `face`. AnimBench reads it as the segment's `"beatStep": true`.
+- Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
+  and the pose's clock restarted there: a one-frame drop from the seat to the ground).
+
+
+### 2026-12-04 · run-tests.sh: a bad spec reports the LAST run's result
+`bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
+previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
+(empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
