@@ -48,7 +48,7 @@ namespace AquariumCiv.View
                 case PieceKind.Crates: Crates(mb, Vector3.zero); break;
                 case PieceKind.LogSeat: break; // #332: the log seats round the fire are gone (people sit on the ground); an old save's LogSeat draws nothing
                 case PieceKind.Stall:
-                    if (town) MarketStall(mb, Vector3.zero, p.seed);
+                    if (town) StallLook(mb, p); // #922: one of four designs, picked per stall leaning to the box's set
                     else Stall(mb, Vector3.zero, 0f, Palette.Tunics[Mathf.Abs(p.seed) % Palette.Tunics.Length]);
                     break;
                 case PieceKind.Windmill:
@@ -71,8 +71,7 @@ namespace AquariumCiv.View
                         mb.Box(new Vector3(0, 0.005f, 0), new Vector3(0.3f, 0.01f, 0.2f), Palette.Hide);
                         Crates(mb, new Vector3(-0.05f, 0, 0));
                     }
-                    else if (town) TownMarketHall(mb, Vector3.zero, w, d, Phase(p.seed), p.seed);
-                    else MarketHall(mb, Vector3.zero, w, d, false, Phase(p.seed));
+                    else MarketLookPiece(mb, p); // #922: the village booth or log store, the town's market house, in the box's set
                     break;
                 case PieceKind.Tavern:
                     if (camp) { Firepit(mb, Vector3.zero, true, Phase(p.seed)); break; }
@@ -1038,18 +1037,7 @@ namespace AquariumCiv.View
         /// shelf, the kit shots) gets the whole mill.</summary>
         [System.ThreadStatic] public static bool LiveSails;
 
-        public static void MarketHall(MeshBuilder mb, Vector3 at, float w, float d, bool town, float lampPhase)
-        {
-            if (town)
-            {
-                mb.Box(at + new Vector3(0, 0.02f, 0), new Vector3(w, 0.04f, d), Palette.Stone);
-                foreach (var (x, z) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1), (0, -1), (0, 1) })
-                    mb.Box(at + new Vector3(x * (w / 2f - 0.03f), 0.12f, z * (d / 2f - 0.03f)), new Vector3(0.05f, 0.2f, 0.05f), Palette.Stone);
-                House(mb, at + new Vector3(0, 0.12f, 0), w - 0.02f, d - 0.02f, 0.18f, 0.2f, Palette.PlasterWarm, Palette.Terracotta, false, true, 1, lampPhase, glass: town);
-            }
-            else Shed(mb, at, w - 0.06f, d - 0.06f, 0.22f, Palette.Terracotta, Palette.Timber);
-            Crates(mb, at + new Vector3(-w * 0.2f, 0, -d * 0.1f));
-        }
+        // (#922: the village market is Pieces.DrawMarketLook in PiecesMarket.cs: AV1 or CV1)
 
         public static void Church(MeshBuilder mb, Vector3 at, float w, float d, float lampPhase)
         {

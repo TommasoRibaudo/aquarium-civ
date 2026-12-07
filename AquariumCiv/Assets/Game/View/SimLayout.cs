@@ -487,6 +487,7 @@ namespace AquariumCiv.View
                         break;
                     }
                     case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
+                    case LotKind.Market: MarketLooks.SetLot(P(PieceKind.Market, l.w, l.d), st, e); break; // #922: the market in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -534,6 +535,7 @@ namespace AquariumCiv.View
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
             if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
+            MarketLooks.SetStalls(L, st); // #922: each stall's design, leaning to the box's set (70/30)
 
             // ---- dug channels: canal cells joined to their canal or pond neighbours ----
             for (int c = 0; c < SiteMap.N; c++)
@@ -873,7 +875,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Tester 2026-12-04: how far a town stall's drawn parts reach in its own frame (front at −z): the counter's footprint
-        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.</summary>
+        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.
+        /// #922: the crates now stand at the front corners and reach 0.133 (Pieces.StallCrateZ); the room is kept as it was, so no
+        /// layout moves.</summary>
         public const float StallFrontReach = 0.175f;
 
         /// <summary>Tester 2026-12-04: does a green-rim stall at <paramref name="p"/> facing <paramref name="yaw"/> keep its whole drawn

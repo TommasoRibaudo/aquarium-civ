@@ -407,7 +407,7 @@ namespace AquariumCiv.View
             /// <summary>houses.py's gable: two slabs along x. Lifted by its thickness plus its slope over 2 cm so the wall plates never poke
             /// through (docs/tooling.md 2026-12-04).</summary>
             public void Gable(float cx, float cy, float z0, float w, float d, float h, Color col, float oh = 0.06f, float? ohx = null, float t = 0.03f,
-                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null)
+                Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null, float upends = 0f)
             {
                 float ox = ohx ?? oh, hd = d / 2f;
                 z0 += t + h * 0.02f / hd;
@@ -419,7 +419,10 @@ namespace AquariumCiv.View
                     {
                         float u = i / (float)nseg, y = cy + sd * (hd + oh) * (1f - u), z = ez + (z0 + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u);
                         for (int j = 0; j <= nx; j++)
-                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u);
+                        {
+                            float fj = j / (float)nx, e = 2f * fj - 1f; // #922: upends, the set C roofs' upturned ends (houses.py's gable)
+                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * fj, y, z - sag * Mathf.Sin(Mathf.PI * fj) * u + upends * e * e * (0.3f + 0.7f * u));
+                        }
                     }
                     Slab(G, t, col, rim, bands);
                 }
