@@ -108,7 +108,8 @@ namespace AquariumCiv.View
         void PlacePatch(HouseSite site)
         {
             var back = site.W(site.s.hurdleBack); var front = site.W(site.s.hurdleFront);
-            var outward = LotDir(site.p, -1f, 0f); // the hurdle is on the hut's left
+            var side = (back + front) * 0.5f - site.p.Pos; var fwd = LotDir(site.p, 0f, -1f); side -= fwd * Vector2.Dot(side, fwd);
+            var outward = side.sqrMagnitude > 1e-6f ? side.normalized : LotDir(site.p, -1f, 0f); // away from the hut, on the hurdle's side (a look may be mirrored)
             foreach (float w in new[] { 0.2f, 0.16f, 0.12f })
             {
                 bool ok = true;
@@ -610,6 +611,9 @@ namespace AquariumCiv.View
         }
 
         // ---- the woodpile
+        /// <summary>AnimLab: the camera on the woodpile's side of the house, a little to the front (the look may be mirrored).</summary>
+        Vector2 PileCam(HouseSite site) { var side = site.W(site.s.pileMid) - site.front.mid; side -= site.front.outward * Vector2.Dot(side, site.front.outward); return (side.normalized * 0.9f + site.front.outward * 0.6f).normalized; }
+
         Vector2 PileInto(HouseSite site) => -LotDir(site.p, site.s.pileAlong.x, site.s.pileAlong.y);
 
         int HouseholdAt(IReadOnlyList<PersonActivity> acts, HouseSite site, bool kid, bool force, ICollection<int> not = null)
@@ -630,7 +634,7 @@ namespace AquariumCiv.View
             if (!site.s.pile) return "this home has no woodpile";
             int who = HouseholdAt(acts, site, false, force);
             if (who == Nobody) return "nobody at home";
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward + LotDir(site.p, site.s.pileAlong.x, site.s.pileAlong.y) * 0.5f + site.front.Right * 0.6f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
             return StartH(HousePieceScenes.WoodFetch(who, At(who).Value, site.W(site.s.pileEnd), PileInto(site), site.front, time), site, PartPile, CampUse.WoodFetch);
         }
 
@@ -642,7 +646,7 @@ namespace AquariumCiv.View
             if (who == Nobody) return "no chopper";
             var end = site.W(site.s.pileEnd); var along = LotDir(site.p, site.s.pileAlong.x, site.s.pileAlong.y);
             var block = end + along * 0.1f + new Vector2(-along.y, along.x) * 0.06f;
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward + site.front.Right * 0.6f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
             return StartH(HousePieceScenes.WoodStack(who, At(who).Value, block, end, PileInto(site), time), site, PartPile, CampUse.WoodStackHome);
         }
 
@@ -654,7 +658,7 @@ namespace AquariumCiv.View
             if (who == Nobody) return "nobody at home";
             int partner = HouseholdAt(acts, site, false, false, new[] { who });
             if (partner != Nobody && (At(partner).Value - site.front.Door()).magnitude > 0.5f) partner = Nobody;
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward + site.front.Right * 0.6f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
             return StartH(HousePieceScenes.PileSit(who, At(who).Value, site.W(site.s.pileMid), site.front.outward, partner, site.front, force ? 10f : 25f, time), site, PartPile, CampUse.WoodSit);
         }
 
@@ -665,7 +669,7 @@ namespace AquariumCiv.View
             int kid = HouseholdAt(acts, site, true, force);
             if (kid == Nobody) return "no kid free ('Two kids join the camp' first)";
             bool rolls = force ? houseVariant != "steady" : BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8731) < 0.34f;
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward + site.front.Right * 0.6f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
             return StartH(HousePieceScenes.PileClimb(kid, At(kid).Value, site.W(site.s.pileMid), site.front.outward, site.front, rolls, time), site, PartPile, CampUse.WoodClimb);
         }
 
@@ -678,7 +682,7 @@ namespace AquariumCiv.View
             if (force) stakeLeans[site.p.seed] = SeasonIndex(now.day);
             int who = HouseholdAt(acts, site, false, force);
             if (who == Nobody) return "nobody at home";
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward - site.front.Right * 0.5f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor((site.patchOut * 0.9f + site.front.outward * 0.7f).normalized);
             return StartH(HousePieceScenes.HurdleMend(who, At(who).Value, site.PatchStreetMid, site.front.outward, time), site, PartPatch, CampUse.HurdleMend);
         }
 
@@ -689,7 +693,7 @@ namespace AquariumCiv.View
             if (who == Nobody) return "nobody at home";
             var middle = (site.patchBack + site.patchFront) * 0.5f;
             var pile = site.s.pile ? site.W(site.s.pileMid) : site.front.At(site.X(middle), 0.25f);
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward - site.front.Right * 0.8f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor((site.patchOut * 0.9f + site.front.outward * 0.7f).normalized);
             return StartH(HousePieceScenes.HurdlePanel(who, At(who).Value, middle, site.front.outward, -site.patchOut, pile, time), site, PartPatch, CampUse.HurdlePanel);
         }
 
@@ -701,7 +705,7 @@ namespace AquariumCiv.View
             int passer = VGrown(acts, site.PatchStreetMid, force, new[] { weeder });
             if (passer == Nobody) return "nobody passing";
             var weedAt = site.PatchMid + site.front.outward * 0.02f;
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward - site.front.Right * 0.5f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor((site.patchOut * 0.9f + site.front.outward * 0.7f).normalized);
             return StartH(HousePieceScenes.HurdleChat(weeder, weedAt, passer, At(passer).Value, site.PatchStreetMid, -site.front.outward, force ? 7f : BeatHash.Range(6f, 10f, (int)(now.day & 0x7fffffff), site.Id, 8741), time, true), site, PartPatch, CampUse.HurdleChat);
         }
 
@@ -716,7 +720,7 @@ namespace AquariumCiv.View
             int waver = HouseholdAt(acts, site, false, false, kids);
             Vector2 waverAt = default;
             if (waver != Nobody && (At(waver).Value - site.PatchMid).magnitude < 0.6f) waverAt = site.PatchMid + site.front.outward * 0.02f; else waver = Nobody;
-            if (LabYaw.HasValue) LabCamYaw = YawFor((site.front.outward - site.front.Right * 0.5f).normalized);
+            if (LabYaw.HasValue) LabCamYaw = YawFor((site.patchOut * 0.9f + site.front.outward * 0.7f).normalized);
             var u = HousePieceScenes.HurdleClimb(kids[0], At(kids[0]).Value, kidB, kidB != Nobody ? At(kidB).Value : default, point, site.front.outward, clips, force ? 3f : 5f, time, waver, waverAt);
             return StartH(u, site, PartPatch, CampUse.HurdleClimb);
         }

@@ -14,9 +14,9 @@
    "return \"waiting for the village\";",
    "return AquariumCiv.View.CampCheats.HouseSetAll(0, 2);",
    "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(11f) + \" | \" + AquariumCiv.View.CampCheats.HouseStatus();",
-   "AquariumCiv.View.CampCheats.Later(4f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodFetch, null)); AquariumCiv.View.CampCheats.Later(16f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodClimb, null)); return \"queued\";"
+   "AquariumCiv.View.CampCheats.Later(29f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodFetch, null)); AquariumCiv.View.CampCheats.Later(41f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodClimb, null)); return \"queued\";"
   ],
-  "warm": 0.5,
+  "warm": 25,
   "seconds": 32,
   "fps": 30,
   "follow": "camp",

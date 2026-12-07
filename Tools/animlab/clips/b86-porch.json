@@ -5,7 +5,7 @@
   "issue": "B86"
  },
  "live": {
-  "seed": 4242,
+  "seed": 7,
   "ecology": 1,
   "setup": [
    "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(17.4f, false, 6);",
@@ -14,9 +14,9 @@
    "return \"waiting for the village\";",
    "return AquariumCiv.View.CampCheats.HouseSetAll(1, 2);",
    "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(17.4f) + \" | \" + AquariumCiv.View.CampCheats.HouseStatus();",
-   "AquariumCiv.View.CampCheats.Later(4f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchLean, null)); AquariumCiv.View.CampCheats.Later(16f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchKids, null)); AquariumCiv.View.CampCheats.Later(28f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchShelter, null)); return \"queued\";"
+   "AquariumCiv.View.CampCheats.Later(29f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchLean, null)); AquariumCiv.View.CampCheats.Later(41f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchKids, null)); AquariumCiv.View.CampCheats.Later(53f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.PorchShelter, null)); return \"queued\";"
   ],
-  "warm": 0.5,
+  "warm": 25,
   "seconds": 42,
   "fps": 30,
   "follow": "camp",
