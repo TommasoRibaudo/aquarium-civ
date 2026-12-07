@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u); // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u) || IsHouseUse(u); // B86: the house pieces' uses // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -445,7 +445,9 @@ namespace AquariumCiv.View
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
+            KeepHouse(acts); // B86: what the house pieces keep between beats
             if (OnlyCheats || meals == null || meals.Eaters > 0) return;
+            if (Hour >= 6.5f && Hour < 22.2f && TryHouse(acts, time, Hour)) return; // B86: the tavern's evening runs past LastStart (B86.a: 17-22 h)
             if (Hour >= LastStart || Hour < 6.5f) return; // [est] no use starts within a view-hour of the first bedtimes (19.2 h)
             float h = Hour;
             var season = LifeClock.SeasonOf(now.day);
@@ -1059,6 +1061,7 @@ namespace AquariumCiv.View
                 _ when IsChurchUse(use) => ForceChurch(use), // #861
                 _ when IsPensUse(use) => ForcePens(use), // #431
                 _ when IsWeirUse(use) => ForceWeir(use), // #432
+                _ when IsHouseUse(use) => ForceHouse(use), // B86
                 _ => "not a village use: " + use,
             };
             return r ?? use + ": started (" + VillageCast() + ")";
@@ -1404,6 +1407,7 @@ namespace AquariumCiv.View
                     }
                 }
             }
+            if (VillageEra) DrawHouse(root, material, ref used, time, G3, V, Hand, groundAt); // B86: the house pieces' things
             if (VillageEra) DrawChurch(root, material, ref used, time, G3); // #861: the church day's dressing, the open door, the square's table
             for (int i = used; i < villagePool.Count; i++) if (villagePool[i] != null) villagePool[i].gameObject.SetActive(false);
         }

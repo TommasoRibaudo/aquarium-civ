@@ -454,6 +454,22 @@ namespace AquariumCiv.View
             /// the look's own style at about 20-40 triangles: "hole" (a shutter hole under a lintel, a shutter swung open beside it) or
             /// "white" (dark glass in a white surround, one glazing bar, a sill). Dark by day, lit at night (#896), like the fronts.
             /// Draw it before the back's boards (rule 2).</summary>
+            /// <summary>B86 g.0 (owner 2026-12-04, Q1 ★): the inn's middle upper window as a glazed door onto the gallery: its white frame runs
+            /// down to the gallery floor (<paramref name="z0"/>), a kick panel under the glass, one glazing bar; dark glass by day, lit at night
+            /// like the windows (#896). People go in at the street door and step out here (the stair inside, implied); CampLife darkens the
+            /// opening while it stands open (<see cref="HouseSpots.galleryDoorX"/>).</summary>
+            void GalleryDoor(Body b, float u, float z0, float w, float h, float phase)
+            {
+                b.Gap(Front, u, w + 0.03f, z0, z0 + h + 0.014f);
+                Lit(phase, () => FBox(b, Front, u, z0 + h / 2f, w, h, 0.004f, Glass));
+                var fr = Palette.Plaster;
+                for (int s = -1; s <= 1; s += 2) FBox(b, Front, u + s * w / 2f, z0 + h / 2f, 0.012f, h + 0.012f, 0.011f, fr);
+                FBox(b, Front, u, z0 + h, w + 0.02f, 0.013f, 0.011f, fr);
+                FBox(b, Front, u, z0 + h * 0.22f, w, h * 0.44f, 0.009f, fr); // the kick panel (no glass below the hands)
+                FBox(b, Front, u, z0 + h * 0.72f, 0.006f, h * 0.56f, 0.008f, fr); // the glazing bars
+                FBox(b, Front, u, z0 + h * 0.72f, w, 0.006f, 0.008f, fr);
+            }
+
             void BackWindow(Body b, float u, float v, float w, float h, string kind, float phase, float outward = 0f, bool shutter = true)
             {
                 b.Gap(Back, u, w + 0.03f, v - h / 2f - 0.012f, v + h / 2f + 0.014f);
@@ -592,9 +608,7 @@ namespace AquariumCiv.View
                 var dir = (nn * 0.9f + new Vector3(0f, 0f, 0.45f)).normalized;
                 const float ln = 0.13f;
                 Prism(bs, 0.007f, 0.006f, ln, 5, Palette.Bark, FromZ(dir));
-                var tip = bs + dir * ln;
-                Ball(tip + new Vector3(0f, 0f, -0.012f), 0.032f, Palette.LeafB, new Vector3(1f, 1f, 0.9f));
-                Ball(tip + nn * 0.015f, 0.022f, Palette.LeafA, Vector3.one);
+                // B86.c: the bush at the tip is CampLife's own piece (green on brew day, browning through the season): HouseSpots.bush
             }
 
             /// <summary>A hanging sign on an iron arm out of the wall, a gold tankard painted on both sides.</summary>
@@ -806,7 +820,8 @@ namespace AquariumCiv.View
                 Box(new Vector3(0f, 0f, z0 + (g + u) / 2f), new Vector3(W, D, g + u), Ochre);
                 Door(b, Front, du, dw, 0.17f, "plank", z0 - 0.02f);
                 Window(b, Front, wu, z0 + 0.11f, 0.13f, 0.08f, "white", p0);
-                foreach (float uu in new[] { -0.2f, 0f, 0.2f }) Window(b, Front, uu * fx, zg + 0.12f, 0.07f, 0.075f, "white", p1);
+                foreach (float uu in new[] { -0.2f, 0.2f }) Window(b, Front, uu * fx, zg + 0.12f, 0.07f, 0.075f, "white", p1);
+                GalleryDoor(b, 0f, zg + 0.008f, 0.075f, 0.15f, p1); // B86 g.0: the middle upper window is the gallery's door
                 BackWindow(b, 0.15f * fx, z0 + 0.11f, 0.07f, 0.07f, "white", p0); // owner 2026-12-06
                 var boards = new[] { Ochre, Mix(Ochre, Palette.WoodLight, 0.25f) };
                 foreach (int f in new[] { Front, Right, Left }) PlankWall(b, f, z0, z0 + g + u, boards, 0.03f);

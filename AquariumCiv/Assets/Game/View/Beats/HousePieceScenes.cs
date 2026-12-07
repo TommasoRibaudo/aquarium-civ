@@ -167,7 +167,9 @@ namespace AquariumCiv.View
         const int Nobody = VillageScenes.Nobody;
         /// <summary>The fx count base, so house-piece effects never read as a VillageFx, MarketFx or ChurchFx (300).</summary>
         public const int FxBase = 300;
-        const float G = HousePieceGeo.GalleryFloor;
+        static float G => GalleryLift;
+        /// <summary>The gallery floor's height in the box (CampLife sets it from the inn as drawn; AnimBench keeps the spec's).</summary>
+        public static float GalleryLift = HousePieceGeo.GalleryFloor;
 
         static void Do(CampScene s, float t, HouseFx what, Vector2 at, float h = 0f, int member = -1, float value = 0f) =>
             s.Fx(t, CampFxKind.Village, CampScenes5.G(at, h), value, FxBase + (int)what, CampAnchor.Ground, member);

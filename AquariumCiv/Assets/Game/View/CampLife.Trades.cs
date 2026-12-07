@@ -30,7 +30,7 @@ namespace AquariumCiv.View
         const int ThingMarketOpen = ThingVillageBase + 600, ThingRack = ThingVillageBase + 602, ThingShutterBase = ThingVillageBase + 610, ThingShopBase = ThingVillageBase + 700;
 
         /// <summary>The HouseUses in play (their scene → the use, for its things).</summary>
-        readonly Dictionary<CampScene, HouseUse> houseUses = new();
+        readonly Dictionary<CampScene, HouseUse> tradeHouseUses = new();
         /// <summary>Today's once-a-day beats: (the thing, the use).</summary>
         readonly HashSet<(int thing, CampUse use)> tradeToday = new();
         /// <summary>B87.a: the plaza stalls whose shutter is up today (by index); B87.b: the fish on CV1's rack and who hung them.</summary>
@@ -46,17 +46,17 @@ namespace AquariumCiv.View
         {
             if (h == null) return;
             Add(Thing(h.scene, thing));
-            if (scenes.Contains(h.scene)) houseUses[h.scene] = h;
+            if (scenes.Contains(h.scene)) tradeHouseUses[h.scene] = h;
         }
 
         /// <summary>Each frame in a village or town (StepVillage): the day's reset and the finished uses let go.</summary>
         void KeepTrades()
         {
             if (now.day != tradeDay) { tradeDay = now.day; tradeToday.Clear(); servedToday.Clear(); shutterUp.Clear(); rackFish = 0; rackKeeper = Nobody; }
-            if (houseUses.Count == 0) return;
+            if (tradeHouseUses.Count == 0) return;
             List<CampScene> gone = null;
-            foreach (var s in houseUses.Keys) if (!scenes.Contains(s)) (gone ??= new List<CampScene>()).Add(s);
-            if (gone != null) foreach (var s in gone) houseUses.Remove(s);
+            foreach (var s in tradeHouseUses.Keys) if (!scenes.Contains(s)) (gone ??= new List<CampScene>()).Add(s);
+            if (gone != null) foreach (var s in gone) tradeHouseUses.Remove(s);
         }
 
         // ================================================================== the pieces as drawn
@@ -430,7 +430,7 @@ namespace AquariumCiv.View
         /// <summary>A B87 / B90 beat's things, each where its path holds it now (on the ground, in a hand, gone), easing between its steps.</summary>
         void DrawTrade(Transform root, Material material, ref int used, CampScene s, float u, System.Func<Vector2, float, Vector3> g3, System.Func<CampScene, int, PegDollView> v, System.Func<PegDollView, Vector3> hand)
         {
-            if (!houseUses.TryGetValue(s, out var h)) return;
+            if (!tradeHouseUses.TryGetValue(s, out var h)) return;
             Vector3? HandOf(int m, bool left)
             {
                 if (!(v(s, m) is PegDollView dv)) return null;

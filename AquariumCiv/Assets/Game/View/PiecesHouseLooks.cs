@@ -771,9 +771,7 @@ namespace AquariumCiv.View
                 var d = (nn * 0.9f + new Vector3(0, 0, 0.45f)).normalized;
                 const float ln = 0.13f;
                 Prism(bas, 0.007f, 0.006f, ln, 5, Palette.Bark, R3.Up(d));
-                var tip = bas + d * ln;
-                Blob(tip + new Vector3(0, 0, -0.012f), 0.032f, new Vector3(1, 1, 0.9f), Palette.LeafB);
-                Blob(tip + nn * 0.015f, 0.022f, Vector3.one, Palette.LeafA);
+                // B86.c: the bush at the tip is CampLife's own piece (green on brew day, browning through the season): HouseSpots.bush
             }
 
             /// <summary>The town tavern's hanging sign: an iron bracket, a board with a gold tankard painted on both sides.</summary>
