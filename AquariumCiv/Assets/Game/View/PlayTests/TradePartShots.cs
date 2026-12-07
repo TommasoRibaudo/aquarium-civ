@@ -76,7 +76,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[B87] before " + CampCheats.TradePartsAt(8.05f));
             yield return null;
             Debug.Log("[B87] cheat " + CampCheats.StallShuttersUp());
-            for (int i = 0; i < 6; i++) { yield return new WaitForSeconds(2f); Debug.Log("[B87] +" + (2 * i + 2) + " s " + CampCheats.TradePartsNow()); }
+            for (int i = 1; i <= 12; i++) { yield return new WaitForSeconds(1f); if (i % 2 == 0) Debug.Log("[B87] +" + i + " s " + CampCheats.TradePartsNow()); } // a log every 2 s (no fixed wait over 1 s: PlayTestRulesTests)
             CloseSlice();
         }
 
