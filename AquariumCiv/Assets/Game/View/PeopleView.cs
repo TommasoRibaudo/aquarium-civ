@@ -1574,7 +1574,7 @@ namespace AquariumCiv.View
                 {
                     var plz = PlazaLot();
                     if (plz == null) goto case PlaceKind.Market;
-                    var stalls = SimLayout.PlazaStallSpots(plz, SimLayout.StallsFor(plannerSim.State.population, plz));
+                    var stalls = SimLayout.PlazaStallSpots(plannerSim.Settlement, plz, SimLayout.StallsFor(plannerSim.State.population, plz));
                     var stl = stalls[Mathf.Abs(a.slot) % stalls.Count];
                     var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
                     if (a.kind == ActivityKind.MindStall)

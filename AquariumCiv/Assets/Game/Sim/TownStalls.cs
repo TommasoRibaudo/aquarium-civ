@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AquariumCiv.Sim
 {
@@ -122,6 +123,109 @@ namespace AquariumCiv.Sim
             for (int n = PlazaStalls(population); n > 1; n--)
                 if (Fits(w, d, n)) return n;
             return 1;
+        }
+
+        /// <summary>Tester 2026-12-07 (owner "ok"): the room a stall's footprint (its roof: 0.29 x 0.21 inside it) keeps from a neighbouring
+        /// building's lot. The plaza stands about 0.01 off its neighbours and a counter 0.02 in from its edge, so a roof stood against a house's
+        /// side; <see cref="NudgedSpots"/> moves a stall in, inside the plaza, as far as this needs.</summary>
+        public const float HouseClear = 0.06f;
+        /// <summary>How far a stall may be nudged off its <see cref="PlazaLocalSpots"/> spot along each axis, and the search step.</summary>
+        public const float NudgeMax = 0.08f, NudgeStep = 0.005f;
+
+        /// <summary>A counter's footprint in the plaza's frame for a spot whose side-ness is known (a nudged side counter may stand where
+        /// <see cref="IsSide"/> would take it for a back one).</summary>
+        public static (float x0, float x1, float z0, float z1) Footprint(bool side, float x, float z)
+        {
+            float ax = (side ? StallD : StallW) * 0.5f, az = (side ? StallW : StallD) * 0.5f;
+            return (x - ax, x + ax, z - az, z + az);
+        }
+
+        /// <summary>Tester 2026-12-07: <see cref="PlazaLocalSpots"/> with each stall nudged inside the plaza just far enough that its footprint
+        /// keeps <see cref="HouseClear"/> from every <paramref name="bodies"/> rectangle (world: centre, yaw, w, d, as a lot), keeping every
+        /// counter inside the plaza and a person's width (<see cref="StallGap"/>, or the spots' own gap if smaller) from the others. A stall
+        /// already clear does not move; one that cannot get the full room takes the most it can. The plaza (<paramref name="px"/>,
+        /// <paramref name="pz"/>, <paramref name="pyaw"/>) frame as <see cref="OnAStall(float, float, int, float, float, float)"/>.
+        /// Pure and dice-free: the sim's walk grid, the box and the people all read the same spots.</summary>
+        public static List<(float x, float z, bool side)> NudgedSpots(float w, float d, int n, float px, float pz, float pyaw,
+            IReadOnlyList<(float x, float z, float yaw, float w, float d)> bodies)
+        {
+            var spots = new List<(float x, float z, bool side)>();
+            foreach (var (x, z) in PlazaLocalSpots(w, d, n)) spots.Add((x, z, IsSide(w, x)));
+            if (bodies == null || bodies.Count == 0) return spots;
+            float r = pyaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r);
+            float BodyGap(bool side, float x, float z)
+            {
+                var f = Footprint(side, x, z);
+                float lx = (f.x0 + f.x1) * 0.5f, lz = (f.z0 + f.z1) * 0.5f;
+                float wx = px + lx * cs + lz * sn, wz = pz - lx * sn + lz * cs;
+                float g = float.MaxValue;
+                foreach (var b in bodies) g = Math.Min(g, Settle.SiteMap.RectGap(wx, wz, pyaw, f.x1 - f.x0, f.z1 - f.z0, b.x, b.z, b.yaw, b.w, b.d));
+                return g;
+            }
+            float PairGap((float x0, float x1, float z0, float z1) a, (float x0, float x1, float z0, float z1) b) =>
+                Math.Max(Math.Max(a.x0 - b.x1, b.x0 - a.x1), Math.Max(a.z0 - b.z1, b.z0 - a.z1));
+            const float eps = 1e-4f;
+            int steps = (int)MathF.Round(NudgeMax / NudgeStep);
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var (x0, z0, side) = spots[i];
+                if (BodyGap(side, x0, z0) >= HouseClear) continue;
+                var home = Footprint(side, x0, z0);
+                // the room each other counter keeps from this one: a person's width, or what the spots had if they stood closer
+                var keep = new float[spots.Count];
+                for (int j = 0; j < spots.Count; j++)
+                    if (j != i) keep[j] = Math.Min(StallGap, PairGap(home, Footprint(spots[j].side, spots[j].x, spots[j].z))) - eps;
+                float bestShort = float.MaxValue, bestMove = float.MaxValue, bx = x0, bz = z0;
+                for (int a = -steps; a <= steps; a++)
+                    for (int c = -steps; c <= steps; c++)
+                    {
+                        float x = x0 + a * NudgeStep, z = z0 + c * NudgeStep, move = MathF.Sqrt((x - x0) * (x - x0) + (z - z0) * (z - z0));
+                        if (bestShort <= eps && move >= bestMove) continue; // full room found nearer already
+                        var f = Footprint(side, x, z);
+                        if (f.x0 < -w * 0.5f - eps || f.x1 > w * 0.5f + eps || f.z0 < -d * 0.5f - eps || f.z1 > d * 0.5f + eps) continue;
+                        bool apart = true;
+                        for (int j = 0; j < spots.Count && apart; j++)
+                            if (j != i && PairGap(f, Footprint(spots[j].side, spots[j].x, spots[j].z)) < keep[j]) apart = false;
+                        if (!apart) continue;
+                        float shortBy = Math.Max(0f, HouseClear - BodyGap(side, x, z));
+                        if (shortBy < bestShort - eps || (shortBy <= bestShort + eps && move < bestMove))
+                        { bestShort = shortBy; bestMove = move; bx = x; bz = z; }
+                    }
+                spots[i] = (bx, bz, side);
+            }
+            return spots;
+        }
+
+        /// <summary>How far past a stall's footprint its pad stays dead flat (the skirt, Terrain.PadSkirt, starts there): with
+        /// <see cref="StallGap"/> between counters, one pad's skirt ends where the next one's flat begins.</summary>
+        public const float PadMargin = 0.01f;
+
+        /// <summary>Tester 2026-12-07 (owner "ok"): the levelled ground under each stall of <paramref name="spots"/> (plaza frame) on the
+        /// plaza (<paramref name="px"/>, <paramref name="pz"/>, <paramref name="pyaw"/>): the footprint and <see cref="PadMargin"/> round
+        /// it, at the land's height under the stall's middle (<paramref name="height"/>: the land's own, no pads).</summary>
+        public static Settle.GroundPad[] Pads(List<(float x, float z, bool side)> spots, float px, float pz, float pyaw, Func<float, float, float> height)
+        {
+            var pads = new Settle.GroundPad[spots.Count];
+            float r = pyaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r);
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var f = Footprint(spots[i].side, spots[i].x, spots[i].z);
+                float lx = (f.x0 + f.x1) * 0.5f, lz = (f.z0 + f.z1) * 0.5f;
+                float wx = px + lx * cs + lz * sn, wz = pz - lx * sn + lz * cs;
+                pads[i] = new Settle.GroundPad { x = wx, z = wz, yaw = pyaw, hw = (f.x1 - f.x0) * 0.5f + PadMargin, hd = (f.z1 - f.z0) * 0.5f + PadMargin, y = height(wx, wz) };
+            }
+            return pads;
+        }
+
+        /// <summary>Tester 2026-12-07: <see cref="OnAStall(float, float, int, float, float, float)"/> over given (nudged) spots.</summary>
+        public static bool OnAStall(List<(float x, float z, bool side)> spots, float x, float z, float margin = 0f)
+        {
+            foreach (var s in spots)
+            {
+                var f = Footprint(s.side, s.x, s.z);
+                if (x >= f.x0 - margin && x <= f.x1 + margin && z >= f.z0 - margin && z <= f.z1 + margin) return true;
+            }
+            return false;
         }
 
         /// <summary>#861 step 1: is the plaza-frame point (<paramref name="x"/>, <paramref name="z"/>) under one of the counters?

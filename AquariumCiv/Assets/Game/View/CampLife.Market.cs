@@ -36,7 +36,7 @@ namespace AquariumCiv.View
             plaza = sim.Settlement.Plaza();
             if (plaza == null) return false;
             stalls = new List<(Vector2, Vector2)>();
-            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(plaza, sim.Settlement.PlazaStallCount(plaza)))
+            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(sim.Settlement, plaza, sim.Settlement.PlazaStallCount(plaza)))
                 stalls.Add((at, new Vector2(-Mathf.Sin(yaw * Mathf.Deg2Rad), -Mathf.Cos(yaw * Mathf.Deg2Rad))));
             return true;
         }

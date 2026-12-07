@@ -62,7 +62,7 @@ namespace AquariumCiv.Tests
 
             var stack = sim.UnreadCardsCapped(3);
             var shown = stack.cards.Concat(stack.also).SelectMany(c => c.entries).ToList();
-            Assert.That(shown, Does.Not.Contain(oldWedding), "a wedding 350 years old, both long dead, never comes back on a return");
+            Assert.That(shown, Has.No.Member(oldWedding), "a wedding 350 years old, both long dead, never comes back on a return");
             Assert.That(stack.cards.Count, Is.GreaterThan(0), "the stack still comes");
             Assert.That(stack.cards[0].lead, Is.SameAs(fresh), "the banner shows the recent festival");
             Assert.That(sim.State.chronicle, Does.Contain(oldWedding), "the old story stays in History");
@@ -71,7 +71,7 @@ namespace AquariumCiv.Tests
             foreach (var c in stack.cards) sim.MarkCardRead(c);
             sim.CompactCardLedger();
             sim.State.month = 793 * 12;
-            Assert.That(sim.UnreadCardsCapped(3).cards.SelectMany(c => c.entries), Does.Not.Contain(oldWedding));
+            Assert.That(sim.UnreadCardsCapped(3).cards.SelectMany(c => c.entries), Has.No.Member(oldWedding));
             Assert.That(sim.HasUnreadCards, Is.False, "nothing old keeps the History dot lit");
         }
 

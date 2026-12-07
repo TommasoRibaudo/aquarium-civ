@@ -471,7 +471,7 @@ namespace AquariumCiv.View
                         // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
                         // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
                         L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
-                        PlazaStalls(L, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
+                        PlazaStalls(L, st, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
                         break;
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
@@ -766,19 +766,22 @@ namespace AquariumCiv.View
         /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
         /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter
         /// is 0.26 u across, Pieces.MarketStall). Each counter faces the middle. World (position, yaw, width).</summary>
-        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
+        /// <remarks>Tester 2026-12-07 (owner "ok"): with <paramref name="st"/> the spots are the settlement's, nudged in off the neighbouring
+        /// buildings (Settlement.PlazaStallSpots), as the sim's walk grid has them; without one, the plain spots.</remarks>
+        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Settlement st, Lot plaza, int n)
         {
             var r = new List<(Vector2, float, float)>();
-            var local = new List<Vector2>();
-            foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add(new Vector2(lx, lz)); // #861 step 1: shared with the sim
+            var local = st != null ? st.PlazaStallSpots(plaza, n) : new List<(float x, float z, bool side)>();
+            if (st == null) foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add((lx, lz, AquariumCiv.Sim.TownStalls.IsSide(plaza.w, lx))); // #861 step 1: shared with the sim
             var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
             var c = new Vector2(plaza.x, plaza.z);
-            foreach (var p in local)
+            foreach (var (px, pz, side) in local)
             {
+                var p = new Vector2(px, pz);
                 var wp = rot * new Vector3(p.x, 0f, p.y);
                 var at = c + new Vector2(wp.x, wp.z);
                 // the counter faces straight across the plaza (its own wall's normal), not the exact middle
-                bool side = AquariumCiv.Sim.TownStalls.IsSide(plaza.w, p.x); // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front)
+                // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front); tester 2026-12-07: the spot's own side-ness (a nudged one keeps it)
                 var inward = rot * new Vector3(side ? -Mathf.Sign(p.x) : 0f, 0f, side ? 0f : -1f);
                 r.Add((at, Face(at, at + new Vector2(inward.x, inward.z)), StallW));
             }
@@ -786,10 +789,11 @@ namespace AquariumCiv.View
         }
 
         /// <summary>#862 (B84.0): the plaza's stalls, counters facing in (the customer side, local −z, toward the middle).</summary>
-        static void PlazaStalls(BoxLayout L, Lot plaza, int n, int seed)
+        static void PlazaStalls(BoxLayout L, Settlement st, Lot plaza, int n, int seed)
         {
             int placed = 0;
-            foreach (var (at, yaw, w) in PlazaStallSpots(plaza, n))
+            L.groundPads.AddRange(st.PlazaStallPads(plaza, n)); // tester 2026-12-07 (owner "ok"): the stalls stand on levelled ground
+            foreach (var (at, yaw, w) in PlazaStallSpots(st, plaza, n))
             {
                 L.Add(PieceKind.Stall, at.x, at.y, yaw, w, StallD, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
                 placed++;

@@ -1437,6 +1437,7 @@ namespace AquariumCiv.View
             if (sim.State.era == Era.Camp) { sim.ForceNextEra(); Grow(5); }
             if (town && sim.State.era == Era.Village) { sim.ForceNextEra(); Grow(4); }
             if (town && !sim.State.buildings.Exists(b => b.type == BuildingType.Bakery)) SimLayoutSource.DebugBuild(BuildingType.Bakery);
+            sim.DebugFillOpenJobs(); // tester 2026-12-07: every open job is held now (a staged bakery had no baker for minutes)
             sim.State.festivalUntilMonth = sim.State.month; // an ordinary year (tooling.md 2026-11-11: the era's festival evenings override the rest)
             if (kids > 0) sim.DebugAddKids(kids);
             string barn = sim.Settlement != null && sim.Settlement.FirstOutbuilding() != 0 ? "a barn stands" : "no outbuilding yet"; // #791: every village has a barn (Settlement.IsBarn)

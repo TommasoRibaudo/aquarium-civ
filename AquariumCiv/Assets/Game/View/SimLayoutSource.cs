@@ -106,9 +106,11 @@ namespace AquariumCiv.View
             if (Replay != null)
             {
                 SimLayout.Fill(layout, sim, Replay.EraOf, Cobbled(sim), Replay);
+                Box.land.pads = layout.groundPads.Count > 0 ? layout.groundPads.ToArray() : null;
                 return; // a replay does not move what the live view has seen
             }
             SimLayout.Fill(layout, sim, MomentLook ? MomentEra : WaveRunning ? WaveEra : null, Cobbled(sim));
+            Box.land.pads = layout.groundPads.Count > 0 ? layout.groundPads.ToArray() : null; // tester 2026-12-07: the plaza stalls' level ground
             seenMonth = sim.State.month; seenEra = sim.State.era; seenAny = true;
         }
 
