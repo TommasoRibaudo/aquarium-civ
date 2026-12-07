@@ -1487,3 +1487,13 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 `bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
 previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
 (empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
+
+### 2026-12-07: AnimLab live clips at a village tavern: the staging crowd and the camera side (B86)
+- **Trap:** right after `CampCheats.StageVillage`, seed 4242's whole village stands round the fire beside the tavern for ~25 s (any hour), so
+  a cheat at `Later(4f)` plays inside the crowd. **Fix:** `"warm": 25` in the live section and the cheats' `Later` delays +25 s, or seed 7
+  (its tavern and wattle huts stand away from the fire).
+- **Camera side:** set `CampLife.LabCamYaw` from where the piece really is (e.g. the woodpile's spot minus the front's middle), not from
+  `HouseFront.Right`: the look's side props move with the lot fit.
+- `animlab.sh live` right after `unity recompile` can stop with "the Editor is not ready" (still reloading): run it again.
+- To see a house look's prop that the game camera hides (a woodpile under the eaves, the inn's gallery door), render it offline:
+  `Tools/HouseBench` + `render.py ... b0` / `5` (README there).

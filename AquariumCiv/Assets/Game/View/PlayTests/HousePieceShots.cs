@@ -111,7 +111,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Site("b86-inn-c-close", HouseSpotKind.InnC, 0f, 0.07f);
             yield return Cheat(CampUse.GalleryAir, null, 3.2f);
             yield return Site("b86-inn-c-door-open", HouseSpotKind.InnC, 0f, 0.07f);
-            yield return new WaitForSeconds(6f);
+            yield return Until(() => !Pv.Camp.Playing(CampUse.GalleryAir), 30f, "the blankets are out");
             yield return Site("b86-inn-c-cloths", HouseSpotKind.InnC, 15f, 0.08f);
             yield return Cheat(CampUse.GalleryLean, "friend", 9f);
             yield return Site("b86-inn-c-gallery-lean", HouseSpotKind.InnC, 15f, 0.08f);

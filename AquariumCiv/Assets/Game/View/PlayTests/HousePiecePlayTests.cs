@@ -1,7 +1,7 @@
 // B86 (docs/design/animation-specs.md B86, approved 2026-12-04): the house pieces people use, in the real box (PlayMode; one box per test:
 // PROJ=... bash Tools/run-tests.sh "playmode|AquariumCiv.View.PlayTests.HousePiecePlayTests||b86").
 // - EachCheatPlays_SetA / _SetC: every "House pieces (B86)" cheat that has its piece in the box starts its scene, the scene plays out and its
-//   people are free again; the cheats that lack their piece say so (no silent no-op).
+//   people are free again; the cheats that lack their piece say so (no silent no-op). The trestle may refuse: no table on a path (B86.a.5).
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +32,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[B86] " + CampCheats.HouseSetAll(set == HouseSet.A ? 0 : 1, 0));
             Debug.Log($"[B86] {Sim.DebugAddKids(2)} kids came");
             PeopleView.DebugSetHour(10f);
-            yield return new WaitForSeconds(2f);
+            yield return Until(() => CampCheats.HouseStatus().Contains("pieces;") && !CampCheats.HouseStatus().StartsWith("B86: 0 "), 5f, "the house pieces are found");
             Debug.Log("[B86] " + CampCheats.HouseStatus());
         }
 
@@ -72,7 +72,7 @@ namespace AquariumCiv.View.PlayTests
         public IEnumerator EachCheatPlays_SetA()
         {
             yield return Staged(BoxStage.Village, HouseSet.A);
-            yield return EachCheat(new HashSet<CampUse> { CampUse.TavernBench, CampUse.TavernMugs, CampUse.TavernTrestle, CampUse.BrewDay, CampUse.BushJump,
+            yield return EachCheat(new HashSet<CampUse> { CampUse.TavernBench, CampUse.TavernMugs, CampUse.BrewDay, CampUse.BushJump,
                 CampUse.BarrelIn, CampUse.BarrelOut, CampUse.BarrelPerch, CampUse.WoodFetch });
             CloseSlice();
         }
