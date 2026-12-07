@@ -241,6 +241,16 @@ namespace AquariumCiv.Sim.Settle
             return false;
         }
 
+        /// <summary>#919: would a lot here come within <paramref name="gap"/> of the first well's spot (<see cref="FirstWellDX"/>,
+        /// <see cref="FirstWellDZ"/> off the green's centre, a well lot's size)? The first well stands there without claiming cells, and it often
+        /// comes after the first homes: a home laid on its spot had the well (its roof reaches 0.15 u) standing in the house. The spot is kept from
+        /// the start, whether the well is there yet or not.</summary>
+        public bool OnFirstWellSpot(float x, float z, float yaw, float w, float d, float gap)
+        {
+            float s = Encyclopedia.Of(LotKind.Well).wMax;
+            return SiteMap.RectGap(Map.greenX + FirstWellDX, Map.greenZ + FirstWellDZ, 0f, s, s, x, z, yaw, w, d) < gap;
+        }
+
         /// <summary>#861 step 2 (SquareFrontage): would a lot here keep clear of every road's mouth into a square? Always true before a square
         /// stands or with the frontage off. The mouths are worked out again after each wear pass or new lot.</summary>
         public bool ClearOfSquareMouths(float x, float z, float yaw, float w, float d)

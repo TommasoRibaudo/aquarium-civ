@@ -608,6 +608,7 @@ namespace AquariumCiv.Sim.Settle
                 if (minWater > 0.16f) return "dry";
             }
             else if (minWater < spec.minWaterDist) return "wet";
+            if (site.kind != LotKind.Well && site.kind != LotKind.Plaza && site.kind != LotKind.ChurchSquare && w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Gap)) return "well"; // #919 (a square is paving: it may take the well in, as the town centre does)
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;

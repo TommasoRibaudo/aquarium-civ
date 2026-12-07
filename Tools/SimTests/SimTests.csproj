@@ -149,6 +149,7 @@
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
     <Compile Include="BarnLab.cs" /><!-- #791: how often a village has no barn -->
     <Compile Include="ChurchSquareProbe.cs" /><!-- #861: [Explicit] a church town dumped for the square-look renders -->
+    <Compile Include="StallHomeProbe.cs" /><!-- tester 2026-12-04: [Explicit] a town stall by a home -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

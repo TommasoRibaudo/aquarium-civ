@@ -124,6 +124,17 @@ namespace AquariumCiv.Sim
                     t[k] = (o[(k + OutlineSteps - 1) % OutlineSteps] + 2f * o[k] + o[(k + 1) % OutlineSteps]) * 0.25f;
             }
             for (int k = 0; k < OutlineSteps; k++) r[k] = Math.Min(t[k], raw[k] + (stopped[k] ? 0f : SmoothOver));
+            // #919: a lot's corner close to the square stops one angle short and the smoothing above leaves a step there: ease the edge
+            // in towards it (only ever in, so it still stops short of every lot)
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                for (int k = 0; k < OutlineSteps; k++)
+                {
+                    float lim = Math.Min(r[(k + OutlineSteps - 1) % OutlineSteps], r[(k + 1) % OutlineSteps]) + MaxStep;
+                    if (r[k] > lim + 1e-5f) { r[k] = lim; moved = true; }
+                }
+            }
             return r;
         }
 
@@ -131,5 +142,7 @@ namespace AquariumCiv.Sim
         /// town-square clearing); smoothing may round the edge out this far past the cells; the paving stops this far short of a lot.</summary>
         public const int OutlineSteps = 64;
         public const float GreenPaveOut = 0.04f, SmoothOver = 0.03f, LotGap = 0.04f;
+        /// <summary>#919: the most the outline's edge moves from one angle to the next.</summary>
+        public const float MaxStep = 0.05f;
     }
 }

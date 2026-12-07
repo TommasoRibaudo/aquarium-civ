@@ -116,11 +116,11 @@ namespace AquariumCiv.View.Tests
                 {
                     var mb = Draw(pk, Era.Town, seed, 0, spec.wMax, spec.dMax);
                     Assert.Greater(mb.VertexCount, 0, $"{lk} → {pk}");
-                    Assert.LessOrEqual(mb.VertexCount, Pieces.TownPieceVertexBudget, $"{lk} → {pk} (seed {seed}): {mb.VertexCount} verts");
+                    Assert.LessOrEqual(mb.VertexCount, Pieces.VertexBudgetOf(pk), $"{lk} → {pk} (seed {seed}): {mb.VertexCount} verts");
                 }
             }
             foreach (PieceKind pk in System.Enum.GetValues(typeof(PieceKind)))
-                Assert.LessOrEqual(Draw(pk, Era.Town).VertexCount, Pieces.TownPieceVertexBudget, pk.ToString());
+                Assert.LessOrEqual(Draw(pk, Era.Town).VertexCount, Pieces.VertexBudgetOf(pk), pk.ToString());
         }
 
         [Test]

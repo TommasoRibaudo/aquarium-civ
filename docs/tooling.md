@@ -1302,6 +1302,46 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
   (`latest.json` `message`, a "Failures" section in `report.md`, and in the "Fails on dev" issue bodies); the messages were
   already in `runs/<date>/<tag>.status.json` (`Message`), just never copied.
 
+### 2026-12-04 · Porting houses.py builders to `Pieces` (#894, set A) [verified offline]
+`View/PiecesHouseLooks.cs` ports houses.py's set A line for line through a small kit (`HouseKit`) that keeps the script's own
+space and numbers, so a builder reads like the Python and the renders stay the reference:
+- **Space:** the script is x right, y back, z up; the lot is x right, y up, z back. The kit maps (x, y, z) to (x, z, y) per point.
+- **Winding: never trust the script's.** Cycles shades back faces, so houses.py mixes windings: `fbox`'s frame (ud, nn, up) is a
+  mirror on every face, `thick`/`slab` sides face in, one `gable_ends` triangle faces in. Every kit face is wound away from a
+  point inside its part (a box's centre, a prism's axis, a slab cell's middle minus half its thickness), as `TriOut` does.
+- **Jitter per face, not per triangle:** the script jitters each polygon once; `MeshBuilder.Tri` jitters each triangle, which
+  splits a quad's shade along its diagonal. The kit jitters once and writes both triangles with `TriC` (no jitter of its own).
+- **Fitting:** set A uses set C's rule (#895): one scale k = min(0.85, the lot over the drawing's bounds), a long body squeezed
+  along x first (to 75 %, 85 % for the stone house). A's squeeze is a matrix (x only); any axis stretch keeps the roof lift
+  rule true, since it maps "above the plate" to "above the plate". No `Matrix4x4.TRS` (an engine call): build the matrix by hand
+  so the harness below runs.
+- **Hidden parts:** after the roof lift, houses.py's ridge caps and the thatch ridge roll sit inside the roof slab: leave them out.
+- **BoxView no longer sinks homes** (it sank a village or town Home 0.04 u for the old 0.1 u footing; the looks stand on the
+  ground with a footing under it that shows only on slopes).
+- **Offline check, no Editor:** a net8 console against `UnityEngine.CoreModule.dll` (Vector3, Color, Matrix4x4 work outside the
+  engine; `ColorUtility`, `Matrix4x4.TRS`, `Quaternion.Euler` do not, so stub `Palette`'s hex parse) compiles `MeshBuilder.cs` and
+  the builder file with tiny stubs (Era, HouseSet, PieceData, `Pieces.Phase`), prints triangles and bounds per house and writes a PLY
+  (Blender space: (x, z, y), each triangle reversed). Blender 4.5 Workbench with backface culling renders it: a face wound inward
+  shows as a hole. #895's harness was the start; set A's copy: `Tools/HouseBench` (README).
+### 2026-12-04 · Porting a Blender builder (houses.py) to MeshBuilder without the Editor (#895) [verified offline]
+- **Keep the script's space and orient every face by its part's centre.** `PiecesHouseSetC.cs` builds in the script's own space (x right, y back, z up) and maps each point to the lot at emit (`(x, z, y)` scaled). The swap is a mirror, and the script's windings are mixed anyway (`fbox`'s `(ud, nn, up)` frame has det -1 on every face; `thick` sides point in), because Cycles draws both sides. So each face goes through one `Face(points, colour, insidePoint)` that flips it away from the part's centre (box/prism/ball centre; a slab's middle for its rims; half a thickness below or above for its top and bottom). That way the primitives can be ported line by line with no winding bugs.
+- **Check it offline:** a net8 console project can compile `MeshBuilder.cs` + the new file against the real `UnityEngine.CoreModule.dll` (Vector3, Matrix4x4, Color, Mathf run fine outside Unity) with a copy of `Palette.cs` whose `H()` parses the hex itself (`ColorUtility` is an engine call) and its `RoleAccent` cut. Print `TriangleCount` and the bounds per building, write a PLY in Blender space (`x, z, y`, each triangle reversed), and render it in Blender Workbench with `shading.show_backface_culling = True`: an inward face shows as a hole. ~10 s a round, no Editor.
+- **Parts the lift buried:** after the roof lift, several of the script's ridge caps, t2's chimneys and the turf hut's smoke hole sat under the roof and never showed in the approved renders. Look for them before porting (compare a part's top with `z0 + t + h·0.02/(d/2) + h`); leave them out or lift them on purpose.
+- **The designs are bigger than the lots** (a home lot is ~0.41 × 0.46 u; the longhouses are 0.6+ long): fitting evenly made them ~0.6 scale. The port caps the scale (0.85) and shortens the long body instead, down to 75 % of its length, then scales down only if still too wide.
+
+### 2026-12-04 · Shooting a house's front in PlayMode (#894 Editor pass) [verified]
+- The player's camera turns only from yaw -30 to 55 (`BoxCamera.minYaw/maxYaw`), and many homes face away from it, so a "close
+  shot" at the default yaw shows backs. To see a door, set `rig.minYaw/maxYaw` wide, `rig.yaw = DeltaAngle(0, box yaw + piece
+  yaw + 20)` (the camera sits at `target + Euler(pitch, yaw) * back`, and a lot's front is its local -z), shoot, restore.
+  `HouseLookShots.Front` does it.
+- `EcoDebug.SkipToNextSeason()` needs about a second of frames before the next call takes: call it in a loop with a 1 s wait,
+  not every frame (the first call after a load repeated the season).
+- House look cost (Editor, PC): "All homes" rebuild of 6-7 homes ~130-150 ms in the call; one house upgrade 80-180 ms.
+
+### 2026-12-04 · Screenshots in `Temp/agent/` are lost on an Editor restart
+Unity clears `AquariumCiv/Temp/` when the Editor quits. `restart-editor.sh` (and run-tests.sh's automatic restart after 120 reloads)
+deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 2026-12-04. **Before any restart, copy the shots out**
+(e.g. to `F:/GameDev-media/<ticket>/`), or save them there to begin with.
 ### 2026-12-04 · AnimBench: the hammer grip, and what a reversed tool was hiding
 
 - A scene pose (`CampPoseFn`) with a hand tool never set `DollPose.extend`, so the tool kept its carried grip (upright in the fist) while the
@@ -1315,6 +1355,127 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
   or the whole file shows as changed. The `.cs` files are LF in the index; Python's default `open()` turning CRLF into LF there is harmless.
 - Check a blob's line endings with `git ls-files --eol <file>`; Git Bash's `grep -c $'\r'` miscounts (CRs in LF files, none in CRLF ones).
 
+### 2026-12-04 · #919: a look's "bug" is often not the look (house shots)
+- Two owner findings on the #894/#895 shots were not house looks at all. The "house too small for its roof" was the **town workshop**
+  (`PiecesTown.TradeWorkshop` → `Pieces.House` at 0.48 of the lot, ~0.2 u, two storeys: 0.065 u gable eaves and a 0.025 u jetty sized for a
+  home). The "lean-to running into the well" was the **well's own thatch roof**: the first well stands at a fixed spot off the green (`open`,
+  no cells claimed), often after the first homes, and home placement skipped `open` lots, so 17 of 30 seeds had a home lot within 0.22 u of
+  its middle (seed 7, the shots' box, 0.08). Before porting a fix, match the piece: Fronts shots set every home to one set and look, so a
+  building that matches neither is another kind (render its builder in a scratch harness next to the looks).
+- `Tools/HouseBench` had gone stale (`Palette.WindowGlass`, `Pieces.DoorLineH`, set C's `SetCFace`): it now compiles set C too, and
+  `HouseBench fit` sweeps every look over every home and tavern lot size (EditMode twin: `HouseLookFitTests`).
+- Engine-only calls in an offline copy of a `Pieces` builder: `Quaternion.Euler(a, 0, 0)` → `new Quaternion(sin(a/2), 0, 0, cos(a/2))`
+  (the constructor and `Quaternion * Vector3` are plain C#).
+- A placement probe runs in `Tools/SimTests` (an `[Explicit]` test that grows seeds and prints distances, ~4 s for 30 seeds); a
+  layout-changing fix there is checked with `bash Tools/sim-tests.sh --all`. The real fix reserves the first well's spot in every placer
+  (`Settlement.OnFirstWellSpot`: homes, square homes, outbuildings, `Placer`; squares may still take it in, they are paving). It moved
+  enough lots to break 5 seed-bound tests. **Before changing a seed-bound test, run the same check over 30 seeds on both commits**:
+  the festival's "two tables" already failed on 4 of 60 village/town boxes at the old commit (the search along 12 rays was too sparse; a
+  grid fallback now finds two on all 60), and the town square's outline step came from a lot corner one angle short (eased in, never
+  out). The planner's square-to-square walk fails on seed 2 at the old commit and seed 7 at the new one (a church square meeting the
+  centre only through a neck a lot pinches): a SquareCentres limit, so the test's seed 7 became 9. `SimLayout.WellUnroofed` stays as
+  the fallback for old saves only (lots never move); `HouseLookFitTests.NoNewGameDrawsAWellWithoutItsRoof` checks 30 new games.
+- For a sim run's failing test names use `TRX=<file> bash Tools/sim-tests.sh ...` and read the `.trx` (the script's own output is
+  filtered and shows only the totals).
+
+### 2026-12-04: tester house-looks pass (#893/#919/#896/#916): traps
+- **A first run left active holds the light at day** (`DayLightDriver.FirstRunHolds`, 11 h): `PeopleView.DebugSetHour(22)` then changes nothing, so
+  every "night" shot is a day shot. My name taps (`firstrun-plate` then `firstrun-name-keep`, as NewStartPhonePlaythrough does at 1179x2556)
+  left "Tap to name your box" up at 1080x1920. For lighting checks open with `OpenBox(...)` (first run skipped) and log `Run.Active`.
+- **Open:** a 1080x1920 tester run left "Tap to name your box" up after the name taps; not yet confirmed as a layout bug.
+- A probe GameObject made before `OpenSlice` dies with the scene load (MissingReferenceException later): make it after each open.
+- `BoxCamera` close shots with `rig.target` + small `zoom` do not centre the target at 1080x1920 (the pan is clamped); log
+  `Camera.main.WorldToScreenPoint` of the subject next to each shot and crop there.
+- Mesh-bounds overlap check for houses: build each piece with `Pieces.Draw(mb, p, q => q)`, take the local AABB of verts above y 0.02, turn it by
+  `p.yaw`, SAT against every other piece; also past-the-lot (`w/2`, `d/2`) and `ClearingData.Edge` for squares. Cheap, run per seed and per lean.
+- Doll-held tools: a `PegDollView` scan for `prop`/`propSlot == Hand`/`propKind Hammer` found no hammer in 20 s after HomeMend/FenceFix/PenMend
+  cheats (the hammer shows only ~2 s of a 12-16 s scene, after the walk). Use AnimBench (`grip-*` clips) for the grip; for in-game, wait for the scene's own phase.
+
+### 2026-12-06: tester house-looks fixes offline (stall, tavern sign, C plank, back windows, gable glints) [verified offline]
+- **A clash between two pieces: measure each piece's drawn extent against the footprint the sim plans with, over 30 seeds, before
+  touching placement.** The stall in a home (seed 6567) was not a placement gap: the plaza keeps every lot 0.014+ away and its counters
+  inside it, but `Pieces.MarketStall`'s crate pile reached 0.245 u behind a 0.11 u footprint. `Tools/SimTests/StallHomeProbe.cs`
+  ([Explicit]; `STALL_EXTENT=x0,x1,z0,z1`, `STALL_FULLRECT=1`) grows 30 seeds through 25 town years and RectGaps each stall's drawn
+  rectangle against every lot: 15 clashes with the old extent, 0 with the pile inside the footprint, so no sim change (no reseeding).
+  The green-rim stalls (town years with no plaza, 156 of 763) tested only their middle's cell: 2 clashes, 0 with the full rectangle.
+- **A tester's "lot ids" can be piece seeds** (a stall's `22000 + n * 13 + (seed & 0xFF)`); offline CoreCLR layouts of the same seed
+  differ from the Editor's anyway, so prove a fix over seeds, not on the shot's box.
+- **HouseBench before/after:** `dotnet build -p:ViewSrc=<dir with the old MeshBuilder/PiecesHouseLooks/PiecesHouseSetC> -o <dir>` builds
+  the bench against `git show origin/dev:...` copies; `HB_SET=C` writes set C's PLYs; `render.py` views `b<i>` (one house from behind)
+  and `g<i>` (its right gable); `HouseBench windows` is the offline twin of the back-window, gable-glint and dark-by-day tests.
+- Offline the engine's `Color.linear` and `Color.grayscale` throw (ECall): use the sRGB formula and 0.299/0.587/0.114.
+- A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
+- A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
+  side vent's edge; filter by position too (z < -d/4).
+
+### 2026-12-06 · #924 mill looks offline: HouseBench `mills`, Cycles renders against the approved ones
+- `dotnet run --project Tools/HouseBench -- mills [outDir]` checks the ported mills (`View/PiecesMills.cs`) without the Editor:
+  triangles with and without sails, past-the-lot (sails excluded), windows dark by day, the hub error (the drawn-in sails against
+  `Pieces.MillSails` turned by WindView's base angle `seed*37*0.13` about z plus the hub: must be 0), the lowest sail tip against the
+  smock's stage, the 4500-vertex budget, the watermill on its four Encyclopedia corners. With an outDir it writes `mills-A/C.ply`
+  (seed 0, at research 37's lineup x positions) and `water.ply`, plus `-night` twins.
+- `blender --background --factory-startup --python Tools/HouseBench/render-mills.py -- <ply> <png> <view> [cycles]`: views `lineup`,
+  `lineup-back`, `water`, `close<x>`, `back<x>`; `cycles` uses mills.py's sun, sky and ground, so a seed-0 port renders next to the
+  approved render for a like-for-like compare (`F:/GameDev-media/building-looks/mills/port/compare-*.png`). Give Blender absolute paths:
+  relative ones resolve against `C:\` and fail to save.
+- Trap: an ortho render misread as a wrong roof orientation; compare against the approved render at the same seed and camera before
+  "fixing" a port. A poll end (or any part on the sails' axis) must turn with the sails (`R3.RY(turn)*R3.RX(90)`), or the hub check fails.
+
+### 2026-12-06 · #924 mill looks in the Editor: the shadow race needs a lived-in village [verified]
+- `CampCheats.SailShadow()` (B57.h) in the cached `OpenBox(BoxStage.Village)` box answers "two kids needed" even after
+  `Sim.DebugAddKids(2)` and 2 s: the new kids aren't in the village's pick yet. Use VillageUses' path instead (`UseLivingLand(true)`,
+  `OpenSlice(.., seed: 4242)`, `CampCheats.StageVillage(10f, false, 6)`, 3 s): the race starts at once. `MillLookShots.ShadowRace` does it.
+- Mill framing: zoom 0.15 (post mill) / 0.17 (smock mill, taller with its sails) with the target 0.35 up fills a portrait frame; 0.3 is
+  the player's view. A `turn` of 180 shows the back (the post mill's ladder and tail pole).
+- No living-land box can hold a watermill (SliceDebugPanel's B59 row), so the watermill is checked offline only (HouseBench `mills`).
+- **2026-12-06 · `HouseBench market` + `render_market.py` (#922): the market looks offline.** [verified] `dotnet build` in
+  `Tools/HouseBench` (it now compiles `View/PiecesMarket.cs` too), then `dotnet bin/Debug/net8.0/HouseBench.dll market <outDir>` prints
+  each market look's triangles, vertices and bounds on the four lot corners, the stalls' counter top, the stallholder / shopper / crawl
+  checks (sampled points of every face in a doll's cylinder) and dark-by-day windows, and writes `market-{village,town,stalls}(-night).ply`.
+  Render beside market.py's lineups: `blender --background --factory-startup --python Tools/HouseBench/render_market.py -- <ply> <png>
+  <n> <spacing 0.72|0.42> <noon|night>` (Cycles, the lineup camera; run the six in parallel, ~1 min). `PiecesMarket.cs` keeps the
+  geometry Sim-free so the bench compiles it; the picks (`MarketLooks.cs`) use `Sim.Settle.Terrain.Hash3` and stay out of the bench.
+  In View, write `AquariumCiv.Sim.Settle.Terrain` in full: plain `Terrain` is ambiguous with `UnityEngine.Terrain` (CS0104).
+
+### 2026-12-06: #922 editor phase: a branch held by an offline worktree, look shots that show the counter
+- The main checkout can't `git checkout` a branch an offline agent's worktree holds ("already checked out at ..."). If that
+  worktree is clean and its agent is done, `git -C F:/GameDev-wt/<dir> checkout --detach` frees the branch without touching
+  any file; the local changes in the main checkout carry over the checkout as usual.
+- `MarketLookShots.Close` at zoom 0.3-0.42 frames half the box: a building look needs 0.14 (village) to 0.2 (town). Lots face
+  their square, so from the player's camera a market shows its side; `Front` (yaw = lot yaw + 20, as `HouseLookShots.Front`)
+  shows the counter. Staff the stalls first (`CampCheats.StallsSetOut()` + `ShoppersNow()`) and wait with `WaitAtMost` on a doll
+  near each stall: a fixed wait over 1 s fails `PlayTestRulesTests` even in an `[Explicit]` shot class.
+- A mesh test that looks for a vertex strictly inside a face's band misses a face drawn as one quad (only its corners exist):
+  check that the face's vertices span the band (`MarketLookTests.TheCrateIsFetchedFromTheHallsDoor`).
+
+### 2026-12-07 · #925 trades: an offline port bench and port renders (no Editor)
+- `Tools/HouseBench trades fit | windows | measure | faces | where NAME W D | tri DIR` compiles `View/PiecesTrades.cs` with the house kits
+  (its stubs gained the trade kinds and `Pieces.Trade`). `fit` sweeps every trade look over its kind's lot corners (EditMode twin:
+  `TradeLookTests`); `where` lists what sticks out past a lot **by colour**, which finds the culprit part fast (a sill, a door step, a
+  sign, a frame's side timbers); `measure` prints each fitted design's bounds back in houses.py's space (paste them into
+  `PiecesTrades.SizeOf`: a design's bounds measured, not guessed, are what keep it inside); `faces` prints each look's door, counter and
+  bench for a spec; `tri` writes the civic bench's `.tri` format.
+- The code avoids `Quaternion`/`Matrix4x4.TRS` (they throw offline): the fit matrix is built by hand (`m00..m23`), rotations are the
+  kit's `R3`. `PiecesTown.cs` (the workshop yards) still uses them, so the bench draws a town workshop's house only; the port renders add
+  the unchanged yard from the civic bench's `cur/yard-*.tri` (`port/merge-yards.sh`).
+- Port renders: `F:/GameDev-media/building-looks/trades/port/run.sh [scenes]` execs trades.py minus its last two lines, swaps its
+  `load_tri`/`counts_csv` for the port dir and its SCENES for port rows, so the camera, light, lots and homes are the approved renders'
+  own; compare `port/out/<scene>-noon-lab.png` with `out/<scene>-noon-lab.png`. The rows differ in length, so the ortho scale differs:
+  compare shapes and parts, not sizes.
+- Read the approved renders' quirks before "fixing" toward them: houses.py lit fanlights by day (the game's are dark by day, #896), and
+  a plank wall drawn before its door's gap runs across the opening (the approved village smithy's "bars").
+
+### 2026-12-07: look shots drift off lots near the glass (BoxCamera pan limits) (#925)
+- **Trap:** `BoxCamera` pulls its target back inside the pan limits every frame. A shot that only sets `rig.target`/`yaw` (the HouseLookShots/MarketLookShots pattern) drifts off a lot that sits near the glass.
+- **Fix:**
+  1. `rig.enabled = false`
+  2. set the pose, then `Apply()`
+  3. wait one frame
+  4. take the shot
+  5. re-enable the rig
+- **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
+- **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
+- **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
 ## 2026-12-04: a beat's back-step turned the doll round (AnimBench and PeopleView)
 - A camp part that moves (a knee shuffle back a mallet's length, the step back onto a bench) is a walk to both PeopleView and
   AnimBench: the doll turns to the way it moves (faces the velocity), so a 0.1 u shuffle back spun the hammerer round and the first
@@ -1322,8 +1483,6 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
   the doll keeps the part's `face`. AnimBench reads it as the segment's `"beatStep": true`.
 - Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
   and the pose's clock restarted there: a one-frame drop from the seat to the ground).
-
-
 ### 2026-12-04 · run-tests.sh: a bad spec reports the LAST run's result
 `bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
 previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
