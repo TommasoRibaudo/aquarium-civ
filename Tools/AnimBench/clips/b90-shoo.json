@@ -1,6 +1,6 @@
 {
   "name": "b90-shoo",
-  "notes": "B90.d C1: a kid runs up and hangs on the counter, reaching for the goods; a second joins; the keeper flaps both hands (shoo); the kids drop off, run a few steps, look back and giggle; this time the keeper holds out an apple and the first kid runs back for it.",
+  "notes": "B90.d C1: a kid runs up and hangs on the counter, reaching for the goods; a second joins; the keeper flaps both hands (shoo); the kids drop off, run a few steps, look back and giggle; this time the keeper holds out an apple and the first kid runs back for it. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor\u0027s wall hides them.)",
   "duration": 11.023,
   "fps": 30,
   "warmup": 0.5,
@@ -20,9 +20,7 @@
     "frames": 24,
     "columns": 6
   },
-  "knownGaps": [
-    "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt\u0027s hem, the shadow); the Editor\u0027s wall hides them"
-  ],
+  "knownGaps": [],
   "objects": [
     {
       "id": "shop",

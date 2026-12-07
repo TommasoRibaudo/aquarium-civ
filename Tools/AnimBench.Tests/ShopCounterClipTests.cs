@@ -30,7 +30,7 @@ namespace AnimBenchTests
 
         static void Front(Stage st, ShopCounter c, bool plaster, bool flapDown)
         {
-            st.KnownGaps = new[] { "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt's hem, the shadow); the Editor's wall hides them" };
+            st.Notes += " (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor's wall hides them.)";
             st.Objects.Add(Obj("shop", "shop", Vector2.zero, 0f, 0.2f, YawOf(Out), new JsonObject
             {
                 ["w"] = 0.36, ["wallH"] = 0.3, ["ox"] = R(c.mid.x), ["olen"] = R(c.len), ["sill"] = R(c.top), ["lintel"] = R(c.lintel),

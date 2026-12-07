@@ -5,7 +5,7 @@
     "commit": "caf8e1b1"
   },
   "name": "b90-open-shut",
-  "notes": "B90.a A2 (8 h, then 16 h): the keeper comes out of the door, lifts the bar off the shut counter and leans it on the wall, swings the counter down (Dust, a jolt), pushes the upper shutter up as a canopy, goes in and appears in the opening, sets out three goods one by one. Then shut: the goods in, out by the door, the canopy down, the counter lifted up shut (a knock), the bar dropped into its seat, a tug, in.",
+  "notes": "B90.a A2 (8 h, then 16 h): the keeper comes out of the door, lifts the bar off the shut counter and leans it on the wall, swings the counter down (Dust, a jolt), pushes the upper shutter up as a canopy, goes in and appears in the opening, sets out three goods one by one. Then shut: the goods in, out by the door, the canopy down, the counter lifted up shut (a knock), the bar dropped into its seat, a tug, in. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor's wall hides them.)",
   "duration": 20.053,
   "fps": 30,
   "warmup": 0.5,
@@ -25,9 +25,7 @@
     "frames": 24,
     "columns": 6
   },
-  "knownGaps": [
-    "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt's hem, the shadow); the Editor's wall hides them"
-  ],
+  "knownGaps": [],
   "objects": [
     {
       "id": "shop",

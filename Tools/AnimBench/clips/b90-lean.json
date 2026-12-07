@@ -1,6 +1,6 @@
 {
   "name": "b90-lean",
-  "notes": "B90.c A1: a neighbour stops at the counter\u0027s left end and leans on it (forearms on the top) to chat with the keeper (heads tilt, a laugh); a customer comes, the neighbour steps aside for the serve and leaves with a small wave.",
+  "notes": "B90.c A1: a neighbour stops at the counter\u0027s left end and leans on it (forearms on the top) to chat with the keeper (heads tilt, a laugh); a customer comes, the neighbour steps aside for the serve and leaves with a small wave. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor\u0027s wall hides them.)",
   "duration": 14.779,
   "fps": 30,
   "warmup": 0.5,
@@ -20,9 +20,7 @@
     "frames": 24,
     "columns": 6
   },
-  "knownGaps": [
-    "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt\u0027s hem, the shadow); the Editor\u0027s wall hides them"
-  ],
+  "knownGaps": [],
   "objects": [
     {
       "id": "shop",

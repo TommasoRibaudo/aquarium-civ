@@ -1,6 +1,6 @@
 {
   "name": "b90-serve",
-  "notes": "B90.b A1: a customer walks up and points at a good; the keeper leans out and picks it up and holds it out over the counter; the customer lays a tiny gold coin on the counter and takes the good; the keeper sweeps the coin in; a nod each. A second customer waits a step back (a little sway) and steps up to be served next.",
+  "notes": "B90.b A1: a customer walks up and points at a good; the keeper leans out and picks it up and holds it out over the counter; the customer lays a tiny gold coin on the counter and takes the good; the keeper sweeps the coin in; a nod each. A second customer waits a step back (a little sway) and steps up to be served next. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor\u0027s wall hides them.)",
   "duration": 14.147,
   "fps": 30,
   "warmup": 0.5,
@@ -20,9 +20,7 @@
     "frames": 24,
     "columns": 6
   },
-  "knownGaps": [
-    "AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter (the skirt\u0027s hem, the shadow); the Editor\u0027s wall hides them"
-  ],
+  "knownGaps": [],
   "objects": [
     {
       "id": "shop",
