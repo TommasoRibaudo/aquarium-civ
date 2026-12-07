@@ -36,6 +36,8 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenBox(BoxStage.Town);
             DayLightDriver.DebugPauseClock(true);
+            Debug.Log($"[922] {CampCheats.PlazaNow()}"); // the plaza's 3-5 stalls show the mix; the green's 2 can't
+            yield return null;
             foreach (var lean in new[] { HouseSet.A, HouseSet.C })
             {
                 if (Sim.Settlement.Lean != lean) CampCheats.FlipHouseLean();
@@ -45,11 +47,19 @@ namespace AquariumCiv.View.PlayTests
                     string what = roll == 0 ? CampCheats.MarketLookSet(null) : CampCheats.StallsReroll();
                     Debug.Log($"[922] lean {lean} roll {roll}: {what}");
                     yield return null;
-                    var stall = Box.layout.pieces.Where(p => p.kind == PieceKind.Stall && p.era >= Era.Town).OrderBy(p => p.Pos.sqrMagnitude).FirstOrDefault();
-                    Assert.IsNotNull(stall, "the town has stalls");
-                    PeopleView.DebugSetHour(10f);
-                    yield return new WaitForSecondsRealtime(1f);
-                    yield return Close($"{Dir}stalls-lean{lean}-roll{roll}", stall, 0.3f);
+                    var stalls = Box.layout.pieces.Where(p => p.kind == PieceKind.Stall && p.era >= Era.Town).ToList();
+                    Assert.IsNotEmpty(stalls, "the town has stalls");
+                    var plaza = Sim.Settlement.Plaza();
+                    var stall = plaza != null
+                        ? new PieceData { x = plaza.x, z = plaza.z, yaw = plaza.yaw } // the plaza's middle, its open front
+                        : stalls.OrderBy(p => p.Pos.sqrMagnitude).First();
+                    Debug.Log($"[922] lean {lean} roll {roll}: {stalls.Count} stalls: {string.Join(", ", stalls.Select(MarketLooks.StallOf))}");
+                    PeopleView.DebugSetHour(11f);
+                    Debug.Log($"[922] {CampCheats.StallsSetOut()} / {CampCheats.ShoppersNow()}"); // sellers behind the counters, shoppers in front
+                    yield return new WaitForSecondsRealtime(6f);
+                    yield return Close($"{Dir}stalls-lean{lean}-roll{roll}", stall, 0.16f);
+                    yield return Front($"{Dir}stalls-lean{lean}-roll{roll}-front", stall, 0.16f, 40f);
+                    yield return Front($"{Dir}stalls-lean{lean}-roll{roll}-back", stall, 0.16f, 40f, 180f);
                 }
             }
         }
@@ -71,7 +81,9 @@ namespace AquariumCiv.View.PlayTests
                 {
                     PeopleView.DebugSetHour(hour);
                     yield return new WaitForSecondsRealtime(1f);
-                    yield return Close($"{Dir}{name}-{look}-{label}", market, stage == BoxStage.Town ? 0.42f : 0.3f);
+                    float zoom = stage == BoxStage.Town ? 0.2f : 0.14f;
+                    if (label == "noon") yield return Close($"{Dir}{name}-{look}-{label}", market, zoom); // the player's camera
+                    yield return Front($"{Dir}{name}-{look}-{label}-front", market, zoom, 35f); // the look's front, where its counter is
                 }
             }
         }
@@ -87,6 +99,24 @@ namespace AquariumCiv.View.PlayTests
                 if (p.kind == PieceKind.Market) market += mb.TriangleCount; else { stalls += mb.TriangleCount; n++; }
             }
             Debug.Log($"[922] triangles {name} {look}: market {market}, {n} stalls {stalls}");
+        }
+
+        /// <summary>A close shot of <paramref name="at"/>'s front (its local -z, the counter side), from a little to the side
+        /// (HouseLookShots.Front): from the player's camera a lot that faces the square sideways hides its counter.</summary>
+        IEnumerator Front(string name, PieceData at, float zoom, float pitch, float turn = 0f)
+        {
+            var box = Box;
+            var rig = Camera.main.GetComponent<BoxCamera>();
+            CampFrameView.Auto = false;
+            var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch, rig.minYaw, rig.maxYaw);
+            rig.minZoom = 0.1f; rig.minYaw = -360f; rig.maxYaw = 360f;
+            rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.z) + 0.12f, at.z));
+            rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f + turn); rig.pitch = pitch;
+            rig.zoom = zoom; rig.Apply();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot(name);
+            rig.target = keep.target; rig.zoom = keep.zoom; rig.minZoom = keep.minZoom; rig.yaw = keep.yaw; rig.pitch = keep.pitch; rig.minYaw = keep.minYaw; rig.maxYaw = keep.maxYaw; rig.Apply();
+            CampFrameView.Auto = true;
         }
 
         /// <summary>A close shot of <paramref name="at"/> from the player's camera angle, zoomed in.</summary>
