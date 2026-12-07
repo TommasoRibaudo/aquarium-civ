@@ -1,0 +1,8 @@
+{
+  "name": "b89-cloths-furl",
+  "notes": "#930 B89.b.2 (MillScenes.Cloths, furl at dusk): the sails are braked so one sail's end is down as the miller gets there; each cloth is rolled up its lattice (1 s) and tied, a quarter creep between; the mill stands bare and still for the night. Every number [est].",
+  "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.0, -0.1], "span": 1.7, "yaw": 20, "pitch": 18 },
+  "knownGaps": [],
+  "millScene": { "use": "Cloths", "set": false, "post": [0, 0], "lotYaw": 0, "turn0": 0, "miller": [-0.5, -0.7], "wind": 40, "spin0": 0, "base": 0 }
+}

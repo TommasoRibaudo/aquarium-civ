@@ -3104,7 +3104,13 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
 
 ## B85. House upgrades: the material pile, the roofing beat, the first new roof of each era (#897, 2026-12-04)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
+review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: decisions.md 2026-12-04 ("The upgrade is watched: materials pile by the door first, then a short
 roofing beat ...; the first upgrade of each era is a staged moment"; and "catch-ups (tent → hut) are ordinary beats with no card; each
@@ -3352,7 +3358,13 @@ beat, new roofs for the taverns and shared buildings, sound (none: every beat re
 
 ## B86. People use the house pieces: tavern seats, the ale stake, barrels, the home woodpile, the hurdle, the mead hall porch, the inn gallery (#894, #895 follow-up, 2026-12-04)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
+review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's ask (2026-12-04: specs for how people use the new house pieces); CLAUDE.md "People use
 everything"; the people-and-things rows marked **needs animation** / **gap** for #894 and #895 (on `vs/894-895-houses`); the pieces as
@@ -3688,7 +3700,13 @@ to read swinging). ★ (Q1: later, its own issue)
 
 ## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-07, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built in game, AnimLab renders wait for the owner's
+sign-off** (`F:/GameDev-media/anims-1207/b89/animlab/`; live requests `Tools/animlab/clips/930-b89*.json`; offline: `Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's mill picks (decisions.md 2026-12-07: "the turn-into-the-wind beat comes later", specced after
 the port); research 37 §7 (the new uses the options offer); the pieces as ported on `vs/924-mills` (`View/PiecesMills.cs`);
@@ -3800,7 +3818,13 @@ Each flies to the box's windmill, sets the hour it needs and says so when the bo
 sound (none: every beat reads with the sound off).
 ## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
+review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
 the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
@@ -3915,7 +3939,13 @@ Every cheat flies the camera to the part, sets the hour it needs and names the l
 
 ## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
 
-**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
+review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
 lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one

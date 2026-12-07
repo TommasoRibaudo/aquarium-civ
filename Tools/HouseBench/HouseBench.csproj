@@ -9,6 +9,7 @@
     <Compile Include="$(ViewSrc)/../Sim/Settle/ChurchLooks.cs" />
     <Compile Include="$(ViewSrc)/PiecesTrades.cs" Condition="Exists('$(ViewSrc)/PiecesTrades.cs')" />
     <Compile Include="$(ViewSrc)/PiecesMills.cs" />
+    <Compile Include="$(ViewSrc)/Pieces.Mills.Consts.cs" />
     <Compile Include="$(ViewSrc)/PiecesMarket.cs" />
     <Reference Include="UnityEngine.CoreModule"><HintPath>C:/Program Files/Unity/Hub/Editor/6000.3.27f1/Editor/Data/Managed/UnityEngine/UnityEngine.CoreModule.dll</HintPath></Reference>
   </ItemGroup>

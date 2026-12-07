@@ -1,0 +1,8 @@
+{
+  "name": "b89-ladder-climb",
+  "notes": "#930 B89.c.2 (MillScenes.Ladder, climb): as b89-ladder, and a third of the way in the first kid stands on the bottom rung, climbs two rungs to the 3rd (0.4 s a rung; never higher), holds on and looks out over the box, climbs down, jumps the last rung, laughs and sits back down. Every number [est].",
+  "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.0, 0.2], "span": 1.1, "yaw": 160, "pitch": 22 },
+  "knownGaps": [],
+  "millScene": { "use": "Ladder", "post": [0, 0], "lotYaw": 0, "turn0": 0, "sitFor": 12, "climb": true, "kids": [[-0.4, 0.6], [0.35, 0.65]], "wind": 40, "spin0": 0, "base": 0 }
+}

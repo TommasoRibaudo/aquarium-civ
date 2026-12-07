@@ -121,6 +121,8 @@ namespace AquariumCiv.View
 
         /// <summary>The style kit's shared solid material (the one every generated mesh and doll uses).</summary>
         public Material SolidMaterial => Solid;
+        /// <summary>#930: the built pieces' material (snow on their tops in winter, the windows' glow): WindView's turning mill bodies use it.</summary>
+        public Material BuiltMaterial => SnowMaterial;
         /// <summary>The fires' glow material (the Glow shader), for fires drawn outside the layout (#231's apart camps).</summary>
         public Material GlowMaterial => glow != null ? glow : glowMat != null ? glowMat : glowMat = new Material(Shader.Find("AquariumCiv/View/Glow")) { hideFlags = HideFlags.DontSave };
 
