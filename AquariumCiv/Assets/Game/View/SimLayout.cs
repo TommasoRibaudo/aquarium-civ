@@ -38,6 +38,12 @@ namespace AquariumCiv.View
 
         /// <summary>The piece kind a lot kind stands as (before era dressing). Farms, orchards and pastures are fields
         /// (with a piece on top); the hearth is the fire.</summary>
+        /// <summary>#924 debug (the panel's "Mill look" row, <see cref="CampCheats.MillLookEra"/>): hold the windmill's look at the village's post
+        /// mill or the town's smock mill, and its colours at set A or C, whatever the lot's era and the box's lean say; null follows them.
+        /// The camp's granary and the time-lapse replay are left alone.</summary>
+        public static Era? DebugMillEra;
+        public static AquariumCiv.Sim.Settle.HouseSet? DebugMillSet;
+
         public static PieceKind PieceFor(LotKind k) => k switch
         {
             LotKind.Camp => PieceKind.Fire,
@@ -480,6 +486,21 @@ namespace AquariumCiv.View
                         cp.houseLook = (int)ChurchLooks.Of(st.Lean, e);
                         break;
                     }
+                    case LotKind.Shop: case LotKind.Bakery: case LotKind.Guildhall: case LotKind.Smithy: case LotKind.Workshop:
+                    {
+                        var tp = P(PieceFor(l.kind), l.w, l.d); // #925: the building's set (the lean, ~70/30) and its option (A1/A2, C1/C2), or a cheat's
+                        TradeLooks.Pick(st.Seed, l.id, st.Lean, out tp.houseSet, out tp.houseLook);
+                        break;
+                    }
+                    case LotKind.Windmill: // #924: the mill's look follows the lot's era and the box's lean (the debug panel can hold either)
+                    {
+                        var mp = P(PieceKind.Windmill, l.w, l.d);
+                        mp.houseSet = DebugMillSet ?? st.Lean;
+                        if (DebugMillEra.HasValue && e != Era.Camp && replay == null) mp.era = DebugMillEra.Value;
+                        break;
+                    }
+                    case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
+                    case LotKind.Market: MarketLooks.SetLot(P(PieceKind.Market, l.w, l.d), st, e); break; // #922: the market in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -527,6 +548,7 @@ namespace AquariumCiv.View
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
             if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
+            MarketLooks.SetStalls(L, st); // #922: each stall's design, leaning to the box's set (70/30)
 
             // ---- dug channels: canal cells joined to their canal or pond neighbours ----
             for (int c = 0; c < SiteMap.N; c++)
@@ -868,7 +890,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Tester 2026-12-04: how far a town stall's drawn parts reach in its own frame (front at −z): the counter's footprint
-        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.</summary>
+        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.
+        /// #922: the crates now stand at the front corners and reach 0.133 (Pieces.StallCrateZ); the room is kept as it was, so no
+        /// layout moves.</summary>
         public const float StallFrontReach = 0.175f;
 
         /// <summary>Tester 2026-12-04: does a green-rim stall at <paramref name="p"/> facing <paramref name="yaw"/> keep its whole drawn

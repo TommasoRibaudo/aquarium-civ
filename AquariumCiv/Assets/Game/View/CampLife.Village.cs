@@ -308,11 +308,13 @@ namespace AquariumCiv.View
             return false;
         }
 
-        /// <summary>The town bakery's door (PiecesTown.TownBakery: left of the front) and the way out of it.</summary>
+        /// <summary>The bakery's door and the way out of it. #925: the door is on the front right in every look (A1/A2, C1/C2, the village's),
+        /// the hatch counter on the left; it is read from the look itself (<see cref="Pieces.TradeLookFace(PieceData, out Pieces.TradeFace)"/>),
+        /// just before its wall.</summary>
         static void BakeryDoor(PieceData p, out Vector2 door, out Vector2 outward)
         {
-            float hw = p.w * 0.82f, hd = Mathf.Min(p.d * 0.7f, 0.3f), hz = p.d / 2f - hd / 2f - 0.03f;
-            door = LotPoint(p, -hw * 0.22f, hz - hd / 2f - 0.01f);
+            if (Pieces.TradeLookFace(p, out var f)) door = LotPoint(p, f.door.x, f.frontZ - 0.01f);
+            else door = LotPoint(p, 0f, -p.d / 2f + 0.05f); // (a camp's stray bakery: its tent)
             outward = LotDir(p, 0f, -1f);
         }
 
@@ -889,7 +891,7 @@ namespace AquariumCiv.View
             if (kids.Count < 2) return "two kids needed ('Two kids join the camp' first)";
             float r = mill.era == Era.Town ? VillageGeo.ShadowR + 0.06f : VillageGeo.ShadowR;
             // room all round the foot: nothing in the way (another piece, the glass)
-            foreach (var p in Layout.pieces) if (p != mill && p.era != Era.Camp && (p.Pos - mill.Pos).magnitude < r + Mathf.Max(p.w, p.d) * 0.5f + 0.04f) r = Mathf.Max(0.22f, (p.Pos - mill.Pos).magnitude - Mathf.Max(p.w, p.d) * 0.5f - 0.06f);
+            foreach (var p in Layout.pieces) if (p != mill && p.era != Era.Camp && (p.Pos - mill.Pos).magnitude < r + Mathf.Max(p.w, p.d) * 0.5f + 0.04f) r = Mathf.Max(VillageGeo.ShadowMinR, (p.Pos - mill.Pos).magnitude - Mathf.Max(p.w, p.d) * 0.5f - 0.06f); // #924: never into the mill's own lot
             var tc = ToCam(mill.Pos);
             float start = Mathf.Atan2(tc.y, tc.x) * Mathf.Rad2Deg;
             return StartV(VillageScenes.SailShadow(kids, AtAll(kids), mill.Pos, r, -SailDegPerSec, start, 9f, time), ThingMill, CampUse.SailShadow);

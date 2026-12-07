@@ -125,8 +125,15 @@ namespace AquariumCiv.View
             /// [-W/2 - padL, W/2 + padR] across and [-D/2 - front, D/2 + back] in depth (eaves and props included), centred on the lot.
             /// Returns W, the body length to build with.
             /// </summary>
-            float Fit(float w, float d, float W0, float D, float padL, float padR, float front, float back, float minFrac = ShortenMin) =>
-                FitOf(w, d, W0, D, padL, padR, front, back, out k, out cx, out cy, minFrac);
+            float Fit(float w, float d, float W0, float D, float padL, float padR, float front, float back, float minFrac = ShortenMin)
+            {
+                if (Raw) { k = 1f; cx = cy = 0f; return W0; }
+                return FitOf(w, d, W0, D, padL, padR, front, back, out k, out cx, out cy, minFrac);
+            }
+
+            /// <summary>#925: draw at the script's own size and place (no fit to a lot): a trade building fits the home and its trade props
+            /// together (<c>mb.M</c> carries that fit).</summary>
+            public bool Raw;
 
             /// <summary><see cref="Fit"/> without a house: the scale <paramref name="k"/>, the script-space centre and the body length W.</summary>
             public static float FitOf(float w, float d, float W0, float D, float padL, float padR, float front, float back, out float k, out float cx, out float cy, float minFrac = ShortenMin)

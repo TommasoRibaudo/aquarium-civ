@@ -560,6 +560,13 @@ namespace AquariumCiv.View
             if (Btn("Break on the log pile")) last = CampCheats.LogPileSit(); // #695 B57.i
             if (Btn("Kid balances on a log")) last = CampCheats.LogBalance(); // #695 B57.j
             EndRow();
+            Row(); // #924 Mill looks: the windmill as the post mill or the smock mill, in set A or C colours (held until "as the box")
+            if (Btn("Mill: post mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Village); // #924 the village look
+            if (Btn("Mill: smock mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town); // #924 the town look
+            if (Btn("Mill: set A")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.A); // #924 pale oak / tarred smock
+            if (Btn("Mill: set C")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.C); // #924 tarred boards / falu red smock
+            if (Btn("Mill: as the box")) last = CampCheats.MillLookReset(); // #924 the lot's era and the box's lean again
+            EndRow();
             Row(); // #695 the bakery, streets, fences (B58.c/f/g/j/k)
             if (Btn("Kids wait for a crust")) last = CampCheats.CrustWait(); // #695 B58.c (a town)
             if (Btn("Kids play hopscotch")) last = CampCheats.Hopscotch(); // #695 B58.f
@@ -623,6 +630,26 @@ namespace AquariumCiv.View
             if (Btn("Church look: C village")) last = CampCheats.SetChurchLook(2); // #923 the small stave church
             if (Btn("Church look: C town")) last = CampCheats.SetChurchLook(3); // #923 the tiered stave church
             if (Btn("Church look: the box's")) last = CampCheats.SetChurchLook(-1); // #923 the lean and era decide again
+            EndRow();
+            // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
+            Row(); // #925 the trades
+            if (Btn("This trade: next look")) last = CampCheats.TradeLookHere(); // #925: shop/bakery A1 → A2 → C1 → C2; others flip the set
+            if (Btn("All trades: A1")) last = CampCheats.TradeAllTo(0); // #925 shots: every trade building in one design
+            if (Btn("All trades: A2")) last = CampCheats.TradeAllTo(1);
+            if (Btn("All trades: C1")) last = CampCheats.TradeAllTo(2);
+            if (Btn("All trades: C2")) last = CampCheats.TradeAllTo(3);
+            if (Btn("Trades: as rolled")) last = CampCheats.TradeLooksAsRolled(); // #925: drop the choices (each back to its own roll)
+            EndRow();
+            // #922 Market looks: "Jump: a village box" / "a town box" first; a forced look holds until "the box's own"
+            Row(); // #922 the market lot
+            if (Btn("Market: AV1")) last = CampCheats.MarketLookSet(MarketLook.AV1); // A village: thatched booth
+            if (Btn("Market: CV1")) last = CampCheats.MarketLookSet(MarketLook.CV1); // C village: turf log store
+            if (Btn("Market: AT1")) last = CampCheats.MarketLookSet(MarketLook.AT1); // A town: timber market house
+            if (Btn("Market: AT2")) last = CampCheats.MarketLookSet(MarketLook.AT2); // A town: stone arcade hall
+            if (Btn("Market: CT1")) last = CampCheats.MarketLookSet(MarketLook.CT1); // C town: red hall on posts
+            if (Btn("Market: CT2")) last = CampCheats.MarketLookSet(MarketLook.CT2); // C town: booth row
+            if (Btn("Market: the box's own")) last = CampCheats.MarketLookSet(null); // the lean's and the seed's pick
+            if (Btn("Stalls: reroll")) last = CampCheats.StallsReroll(); // every stall's design again (70/30 to the lean)
             EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising

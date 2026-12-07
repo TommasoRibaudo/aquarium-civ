@@ -30,6 +30,47 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(900000)]
         public IEnumerator Town() { yield return Stage(BoxStage.Town, "town", ChurchLook.ATown, ChurchLook.CTown); }
 
+        /// <summary>#923 the church day on each look (a town box: church days are a town's): the church dressed (the garland on the C
+        /// skirts, the bunting tied to the gable, the doorway), then B83.c's wait outside, the row by the door's step. Shots:
+        /// church-look-day-&lt;look&gt;-dressed / -wait.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Day()
+        {
+            yield return OpenBox(BoxStage.Town);
+            var pv = PeopleView.Find();
+            Assert.IsNotNull(pv, "PeopleView");
+            var lot = Sim.Settlement.Church();
+            if (lot == null) { Assert.Inconclusive("the town box has no church"); yield break; }
+            PeopleView.DebugSetHour(10f);
+            foreach (var look in new[] { ChurchLook.AVillage, ChurchLook.CVillage, ChurchLook.ATown, ChurchLook.CTown })
+            {
+                Debug.Log("[923] " + CampCheats.SetChurchLook((int)look));
+                CampLife.DressedDay = pv.Now.day;
+                yield return Frames(5);
+                var church = Box.layout.pieces.First(p => p.kind == PieceKind.Church);
+                yield return Front($"{Dir}day-{look}-dressed", church, 0.2f);
+                Debug.Log("[923] wait outside: " + CampCheats.ChurchWaitOutside());
+                yield return WaitAtMost(() => DollsBy(church) >= 3, 15f);
+                Debug.Log($"[923] {look}: {DollsBy(church)} dolls by the church");
+                yield return Front($"{Dir}day-{look}-wait", church, 0.2f);
+            }
+        }
+
+        /// <summary>The dolls standing within the church's lot (or just before its door).</summary>
+        static int DollsBy(PieceData church)
+        {
+            var pv = PeopleView.Find();
+            if (pv == null) return 0;
+            int n = 0;
+            foreach (var a in pv.Activities)
+                if (pv.TryGetDollFeet(a.who, out var w))
+                {
+                    var l = Box.Root.InverseTransformPoint(w);
+                    if (Vector2.Distance(new Vector2(l.x, l.z), church.Pos) < church.d / 2f + 0.2f) n++;
+                }
+            return n;
+        }
+
         IEnumerator Stage(BoxStage stage, string name, params ChurchLook[] looks)
         {
             yield return OpenBox(stage);
@@ -54,7 +95,7 @@ namespace AquariumCiv.View.PlayTests
                     CampFrameView.Auto = true;
                     yield return new WaitForSecondsRealtime(0.3f);
                     yield return Shot($"{Dir}{name}-{look}-{label}");
-                    yield return Front($"{Dir}{name}-{look}-{label}-front", church, 0.36f);
+                    yield return Front($"{Dir}{name}-{look}-{label}-front", church, stage == BoxStage.Town ? 0.24f : 0.2f);
                 }
             }
         }
@@ -67,12 +108,16 @@ namespace AquariumCiv.View.PlayTests
             CampFrameView.Auto = false;
             var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch, rig.minYaw, rig.maxYaw);
             rig.minZoom = 0.1f; rig.minYaw = -360f; rig.maxYaw = 360f;
+            // The rig springs its target back into the pan bounds every frame (tooling.md 2026-12-07): off for the shot, so the pose set
+            // here is the pose shot.
+            rig.enabled = false;
             rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.z) + 0.3f, at.z));
             rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f); rig.pitch = pitch;
             rig.zoom = zoom; rig.Apply();
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return null;
             yield return Shot(name);
             rig.target = keep.target; rig.zoom = keep.zoom; rig.minZoom = keep.minZoom; rig.yaw = keep.yaw; rig.pitch = keep.pitch; rig.minYaw = keep.minYaw; rig.maxYaw = keep.maxYaw; rig.Apply();
+            rig.enabled = true;
             CampFrameView.Auto = true;
         }
     }

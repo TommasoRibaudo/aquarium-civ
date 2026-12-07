@@ -239,6 +239,11 @@ namespace AquariumCiv.View
 
             public HouseKit(MeshBuilder mb, int seed, float lampPhase) { this.mb = mb; rng = new System.Random(seed); p0 = lampPhase; p1 = Mathf.Repeat(lampPhase + 0.17f, 1f); }
 
+            /// <summary>#925: the builder, for the trade props' glow (a forge's or an oven's fire: emission 1 by day and night).</summary>
+            public MeshBuilder Mb => mb;
+            /// <summary>#925: the lamp phase of a window at height <paramref name="v"/> (the ground floor's or the upper floor's).</summary>
+            public float PhaseAt(float v) => Ph(v);
+
             /// <summary>#919: the lot's left and right sides in houses.py's x (<see cref="FitHouse(in ASize, float, float, out Vector3, out float, out float, out float)"/>).</summary>
             public float LotL = -99f, LotR = 99f;
 
@@ -268,9 +273,6 @@ namespace AquariumCiv.View
 
             /// <summary>#923: the ground-floor lamp phase (church.py's openings light with it).</summary>
             public float Phase0 => p0;
-
-            /// <summary>#923: the lamp phase of an opening at height <paramref name="v"/> (the ground floor's, or the upper floor's).</summary>
-            public float PhaseAt(float v) => Ph(v);
 
             /// <summary>#923: what is drawn next is a #896 window (its day colour by day, the window glow at night, at <paramref name="phase"/>)
             /// until <see cref="LitOff"/>.</summary>
@@ -444,8 +446,8 @@ namespace AquariumCiv.View
                         float u = i / (float)nseg, y = cy + sd * (hd + oh) * (1f - u), z = ez + (z0 + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u);
                         for (int j = 0; j <= nx; j++)
                         {
-                            float e = 2f * j / nx - 1f; // #923: houses.py's upends (the stave churches' gable ends turned up)
-                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * j / nx, y, z - sag * Mathf.Sin(Mathf.PI * j / nx) * u + upends * e * e * (0.3f + 0.7f * u));
+                            float fj = j / (float)nx, e = 2f * fj - 1f; // #922: upends, the set C roofs' upturned ends (houses.py's gable)
+                            G[i, j] = new Vector3(cx - (w / 2f + ox) + (w + 2f * ox) * fj, y, z - sag * Mathf.Sin(Mathf.PI * fj) * u + upends * e * e * (0.3f + 0.7f * u));
                         }
                     }
                     Slab(G, t, col, rim, bands);

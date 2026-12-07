@@ -3685,3 +3685,342 @@ to read swinging). ★ (Q1: later, its own issue)
 5. **The tending:** ★ the shrine-keeper or the oldest grown-up, about 1 day in 3. Or: only on the remembering day after a death.
 
 **Not in this spec:** the lychgate (owner: none), the yew's own use (a shade spot later), sound.
+
+## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's mill picks (decisions.md 2026-12-07: "the turn-into-the-wind beat comes later", specced after
+the port); research 37 §7 (the new uses the options offer); the pieces as ported on `vs/924-mills` (`View/PiecesMills.cs`);
+B57.g/B57.h (the kids' sail uses, built in #695); `OpenSails` (dawn, `LifePlanner.Work.cs`); "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+When the wind swings round, the miller puts a shoulder to the post mill's tail pole and walks the whole mill round to face it, a kid or
+two pushing beside him; in the town the miller climbs to the smock's stage at dawn and sets the cloths sail by sail; and village kids sit on
+the mill's ladder to watch the sails go round.
+
+### B89.0 Where the parts stand (as drawn; lot units, the lot's middle is the mill's post, −z is the front where the sails are)
+
+| Part | Mill | Where | Height | Spots it gives |
+|---|---|---|---|---|
+| **Tail pole** | post mill (village) | from under the body's back (0, 0.32, 0.085) down to the right-hand back corner (`Pieces.PostTailEnd` (0.1, 0.1, 0.15)), a push bar across its end | its end at 0.1 (a grown-up's hip) | the push spot just outside the end (0.12, 0, 0.19), facing along the bar; a helper's spot 0.05 to its side |
+| **Ladder** | post mill | the back, from the door sill (y 0.34, z 0.125) to the ground at `Pieces.PostLadderFoot` z 0.166; 6 rungs 0.05 apart up the slope, 0.1 wide | rungs 0.05–0.29 | the bottom rung (a seat for 1–2 kids, 0.05 up), the 2nd and 3rd rungs (a climber's feet) |
+| **Back door** | post mill | over the ladder's top, 0.07 × 0.14 | sill 0.34 | the miller goes in and out of the body here (the climb is at the back) |
+| **Sack spot** | post mill | the front-left corner (−0.13, −0.14), (−0.085, −0.15) | ground | `MillWork`'s place stays the lot's door point at the front (unchanged) |
+| **Stage** | smock mill (town) | a ring round the smock at y 0.16 (`Pieces.SmockStageY`), corners 0.19 out (`SmockStageR`), rails 0.05 high | floor 0.174 | 8 standing spots on it (one per side); the sails' tips pass 0.19 above the ground in front, so the front spot reaches each sail's lower end |
+| **Winch** | smock mill | on the stage at the back (−0.01, 0.19, 0.152), the cap's tail pole ends on the back rail | 0.19 | the cap-turning spot (B89.a.3) |
+| **Sail tips** | both | the post mill's lowest tip 0.22 above the ground, the smock's 0.19 (`MillLookTests`) | — | a sail's lower end is reachable from the ground only at the smock's stage and the post mill's ladder top |
+
+### B89.1 Rules for every use here (rules, not beats)
+- **The mill turns only in a beat, and stays turned.** Today the mill is fixed to its lot's yaw. B89.a needs the post mill's body and
+  sails (and the smock's cap and sails) to leave the chunk mesh and turn as one, like the sails do now (`WindView`): a "mill body" mesh
+  posed with a slow yaw about the post (the smock: about its axis, the cap only). The yaw is view state (`WindView`), saved nowhere: a
+  reload faces the lot's front again. No sim data.
+- **The wind's direction is new** (`WindDrift` has only a strength). Proposed: a slow direction drift by the box seed, a change every
+  1–3 game days [est]; when it has drifted more than 35° from the mill's facing, the next free miller turns it.
+- Nobody stands under the turning body or in the sails' sweep while the mill turns: the walk of the pole's end (a circle of r 0.19 about
+  the post) is kept clear first, as B57.h keeps its circle.
+- Kids join a work beat only as helpers who copy the grown-up (B85's rule), and never climb above the 3rd rung.
+
+### B89.a Turning the mill into the wind (the tail pole; later, specced now)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Into the wind (post mill)** | the miller (`RoleType.Miller`), by day, when the wind has swung (B89.1); **sometimes** (1–2 a game week; about one a visit) | walks to the pole's end, looks up at the sails (`LookUp` 0.6 s), lifts the push bar off its rest (arm x 70, 0.3 s), turns his back to it, leans in (lean 25, `Push`'s set), and **walks the pole round**: the pole's end follows a circle of r 0.19 about the post, 20–40° in 3–5 s (short steps, a little bob each); the body and sails turn with it (the yaw eases in and out, `Easing.InOutSine`); a creak is a 1-frame squash of the body (0.98, the house beat's settle). Sets the bar down, wipes the brow (a new 0.6 s pose: the forearm across the forehead), looks up once more | R `Push`, `LookUp`, `Easing`. N the mill body mesh and its yaw (B89.1), the pole's end as a hand target, the brow wipe | **"Mill: turn into the wind"** (sets a wind 40° off and plays it now) |
+| a.2 W+L **Kids help push** | 1–2 kids near the mill when a.1 starts; **sometimes** (1 turn in 2 when kids are near) | run up, put both hands on the pole beside the miller (`HelpUp`'s two-hand reach, a kid's arm height 0.07), push with him in step (lean 30, the same circle, 0.05 inside him); one slips and sits down at the end (`Sit` 0.4 s, then up) and laughs (`Laugh` 0.6 s) | R a.1, `HelpUp`, `Laugh`. N — | with a.1 ("… with kids" if two are free) |
+| a.3 W **The cap round (smock mill)** | the town's miller, the same trigger; **sometimes** | climbs to the stage (the door, then appears on the stage after ~3 s: the stair is inside, implied), walks round the stage to the winch, cranks it (a new crank: arm circles, r 0.02, 1.2 Hz, 4–6 s); the cap and sails turn 20–40° about the smock's axis, the tail pole's end sliding along the back rail; down and out of the door | R the stage walk (B89.b). N the cap mesh and its yaw, the crank | **"Mill: turn the cap"** |
+
+### B89.b Setting the sail cloths from the stage (smock mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Set the cloths at dawn** | the town's miller, `OpenSails` (5.7–6.3 h) moves from the door onto the stage; **often** (every working dawn) | climbs to the stage (as a.3); the sails stand still (WindView holds them, `Held` for this mill only) with one sail's lower end at the front; reaches up (arm x 150, `LookUp`), **unrolls the cloth** down the lattice (the sail's canvas grows from a furled strip to full over 1.2 s, top to bottom), ties it at the tip (arm x 90, two little tugs 0.2 s); steps back; the sails creep a quarter turn (2 s) to bring the next sail down; four times; then the sails are let go and start turning with the wind | R `OpenSails`'s time slot, `LookUp`, the reach. N the furled and set cloth (per sail, view-only: the canvas box scaled along its length), holding one mill's sails | **"Mill: set the cloths"** (dawn, plays it now) |
+| b.2 W **…and furl them at dusk** | the same miller, a new `CloseSails` slot (19.0–19.5 h) [est]; **often** | the reverse: the sails slowed and held, each cloth rolled up the lattice (1 s), tied; the mill stands bare at night (a bare lattice reads as "closed" at 30 px) | R b.1. N the dusk slot | **"Mill: furl the cloths"** |
+| b.3 L **A wave from the stage** | the miller on the stage, when a kid or a friend passes below; **sometimes** | stops, leans on the rail (B58.h's rail lean, arms on the rail 0.05 up), waves (`Wave` 0.8 s); the one below waves back | R B58.h, `Wave` | with b.1 |
+
+The post mill has no stage: its miller keeps `OpenSails` at the front under the sails (as today), reaching the lowest sail's end from the
+ground only when it hangs lowest (0.22 up: a grown-up's reach is ~0.26); B89.b is the smock's.
+
+### B89.c Kids on the ladder (post mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Sit on the bottom rung and watch** | 1–2 kids 4+, by day, the mill idle (no a.1, the miller not climbing); **sometimes** (B57.g's rate, and B57.g picks the ladder 1 time in 3 when the ladder is on the camera's side) | climb onto the bottom rung (one hop +0.05, 0.3 s), sit facing out (the ladder's back), the head follows the sails over the body as in B57.g (±30° nods in step with the turn); swing the legs (B54.k); after 8–12 s hop down | R B57.g's nods, `Sit`, B54.k. N the rung seat (offset.y 0.05) | **"Kids on the mill's ladder"** |
+| c.2 L **Climb to the 3rd rung and back** | one kid 6+, when c.1 is playing; **rarely** (1 in 4 of c.1) | climbs two rungs (B85's ladder climb, hands and feet alternate, 0.4 s a rung), looks out over the box (`LookUp` then a slow head turn ±40°), the miller (if near) calls up with a raised arm (`HipsPose` then `Point` down), the kid climbs down backwards and jumps the last rung (`Hop`) | R B85's ladder climb, `Point`, `HipsPose`, `Hop` | with c.1 ("… climb up") |
+
+### B89.8 Sim slots and spots
+All spots are **pure numbers from the builder** (`Pieces.PostTailEnd`, `PostLadderFoot`, `SmockStageY`, `SmockStageR`, the hubs), so a
+new `Pieces.MillFace(PieceData, out MillFace)` (push spot, ladder rungs, stage spots, winch) reads them; no new save data.
+**Sim changes (small):** the wind's direction (B89.1; `Life/WindDrift.cs`, pure and seeded), `OpenSails` on the stage for a town mill,
+a dusk `CloseSails` slot (b.2), a "turn the mill" activity for the miller when the wind has swung (a.1, a.3). Nothing in the placement:
+the mill's lot stays 0.36 square.
+
+### B89.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| b.1 set the cloths, b.2 furl them | every working dawn and dusk (town) | if the Keeper looks at dawn or dusk |
+| a.1 / a.3 turn into the wind | 1–2 a game week | about one |
+| a.2 kids help, b.3 the wave, c.1 the ladder | 1 in 2 to 1 in 3 of their trigger | one or two |
+| c.2 the climb | 1 in 4 of c.1 | rarely |
+
+**No held moments, no camera move.** **One rare first** (#853): the first turn into the wind after a box's mill stands plays with a kid
+helping if any kid is in the village (a.2), and the chronicle has no line (the mill's building line already exists).
+
+### B89.10 Debug cheats (one block "Mill uses (B89)" in `View/SliceDebugPanel.cs`, beside #924's "Mill looks" row)
+Each flies to the box's windmill, sets the hour it needs and says so when the box has no mill ("Jump: a village box" first):
+**"Mill: turn into the wind"** (a.1, a.2 if kids are free), **"Mill: turn the cap"** (a.3; a town box or "Mill: smock mill"),
+**"Mill: set the cloths"** (b.1), **"Mill: furl the cloths"** (b.2), **"Kids on the mill's ladder"** (c.1, c.2 with a second press).
+
+### B89.11 Reuse, new, AnimBench, tests
+- **Reused:** `Push`, `LookUp`, `HelpUp`, `Laugh`, `Sit`, `Wave`, `Point`, `HipsPose`, `Hop`, B57.g's nods, B54.k's swing,
+  B58.h's rail lean, B85's ladder climb, `OpenSails`.
+- **New, motion (AnimBench first):** walking a pole round a circle while leaning on it (a.1), the brow wipe (a.1), the crank (a.3), the
+  reach and unroll (b.1).
+- **New, look (view only):** the mill body / cap as its own mesh with a yaw (B89.1); the furled cloth per sail (b.1).
+- **AnimBench can show** the dolls' motion and the pole's end as an `arc` object; **it lacks** the mill: a small `mill` drawn kind (a box
+  on a post, a pole, four sail lines) would do, as B86 proposed `bench`/`post`/`rail`.
+- **Clips:** `b89-into-the-wind` (a.1 + a.2), `b89-cap` (a.3), `b89-cloths` (b.1), `b89-ladder` (c.1 + c.2). Each asserts motion: the
+  pole's end stays on its circle and the body's yaw follows it; the cloth grows on the sail the miller reaches.
+- **Tests (when built):** pure: the push spot and the rung seats stay inside the lot's ring (`VillageGeo.ShadowMinR`); a.1 fires only
+  after a swing of 35°+; b.1's held sails turn again. PlayMode (the cached village and town boxes): each cheat plays and its people end
+  free; the mill's yaw is back to the lot's front after a reload.
+
+### B89.12 Open questions for the owner (★ = recommended)
+1. **What turns when the miller pushes the tail pole?** ★ The whole post mill (body, sails, pole) swings 20–40° about its post and stays
+   there until the next turn (the body leaves the chunk mesh like the sails: one more draw call per mill). Or: only a nod (the pole
+   moves a little, nothing turns; cheaper, but it reads as pushing a stuck pole).
+2. **Does the wind get a direction?** ★ Yes: a slow seeded drift (a change every 1–3 game days), the mill turned when it is 35°+ off; the
+   kids' shadow race and the smoke could use it later. Or: no direction; the miller turns the mill once a game week at random.
+3. **Setting the cloths:** ★ the town miller sets them from the stage at dawn and furls them at dusk (b.1 + b.2: the sails stand bare at
+   night). Or: dawn only (today's `OpenSails`), the cloths always set.
+4. **Kids on the ladder:** ★ the bottom rung as a seat (c.1) and, rarely, a climb to the 3rd rung that the miller calls them down from
+   (c.2). Or: the seat only, no climbing on a work ladder.
+
+**Not in this spec:** the watermill (no box contains one: its uses wait until the channel shaping returns), sacks hoisted by the lucam,
+sound (none: every beat reads with the sound off).
+## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
+the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
+(`View/PiecesMarket.cs`); B84 (the plaza's day: setting out at 8 h, packing up at 16 h, buying, the kids); B86's style.
+**Not used:** the market cross (AV2 was not chosen), so no steps to sit on and no speaker on market day.
+
+### The one thing, in a sentence
+At 8 h a stallholder rings the hall's bell and the town's stalls open: each one props its shutter up over the counter and sets out the
+goods; at 16 h the shutters come down again; in a C village the market store's keeper hangs the morning's fish on the rack by its gable.
+
+### B87.0 Where the parts stand (as drawn; box units at scale 1 on a 0.54 × 0.40 lot, a bigger lot draws the same size)
+The front is the counter or door side (−z). Heights from the ground.
+
+| Part | Where | Size, height | Spots it gives |
+|---|---|---|---|
+| **Propped shutter, stalls** | AS2 and CS1: hinged at the stall's roof edge over the counter, propped out at about 104° on two thin props from the counter's front corners | 0.27 u wide, 0.085 u out; its edge ~0.235 u up (a grown-up's head is 0.213: it passes 0.02 over) | 1 prop spot (the stallholder, behind the counter, reaching up and out) |
+| **Propped shutter, CV1** | the store's counter hatch (front, middle), the lower shutter folded down as the counter (top 0.1), the upper propped up at 62° | 0.21 u wide; hinge ~0.145 u up, the edge ~0.2 u | 1 spot behind the hatch (inside, seen through it) or before it |
+| **Propped shutters, CT2** | three booth fronts under one roof, each a shutter counter with its upper board propped | 3 × ~0.15 u wide, edges ~0.2 u up | 1 prop spot per booth; the keeper walks out of the end door (right gable, B84.a's crate) |
+| **Fish rack** | CV1: beside the right gable, outside the store (x +0.24 lot-local, turned 90°: its bar runs front to back), on the lot | a bar on two posts ~0.18 u up, 0.16 u long; 5 fish hang from it as drawn | 1 hang spot at its front end; 1 kid look spot in front |
+| **Market bell, AT1** | a timber louvre on the ridge, the bell inside (seen through the louvre holes); a rope down the hall's back corner [new, view] | louvre top ~0.72 u | 1 ring spot at the rope's foot (the hall's left back corner, inside the lot) |
+| **Market bell, CT1** | a white turret on the ridge with a shingle spire, the bell in its open belfry | belfry ~0.68 u, spire top 0.8 u | the same: 1 ring spot at the rope's foot |
+| **Bell lantern, AT2** | an open lantern on the hipped slate roof (no bell drawn, ★ Q2) | top ~0.78 u | none unless Q2 changes |
+
+**Scale note:** a grown-up doll is 0.213 u, a kid 0.145; hands hang at ~0.055 u, a grown-up on tiptoe touches ~0.25 u. The shutters'
+edges are all inside that reach (the props are pushed up from behind the counter, never climbed to). The bells are far out of reach:
+the ring is a rope pull.
+
+### B87.1 Rules for every use here
+- **Life, not staging.** No camera, caption, card or text. Each beat plays for people the plan already put there (B84's stallholders at
+  8 h and 16 h, the C village's fish carrier), seen if the Keeper is looking.
+- **The stalls never move in step:** each stall's shutter goes up 0–8 s (random) after its keeper arrives; the bell rings once, first.
+- **Rain:** the shutters stay up (they are the stall's roof edge); the fish come in off the rack (taken down early, B87.b).
+- **Night and rest:** outside 8–16 h a stall's shutter is drawn **down** (★ Q1), closing the counter's front; the CT2 booths too.
+- **Kids stay safe:** never under a shutter while it is moving, never on the fish rack, never on a hall's roof.
+- **Offline:** nothing is state. The shutters' up or down is the hour; the fish on the rack follow the day's catch (B42's rack count).
+
+### B87.a The propped shutter (stalls AS2, CS1; CV1's hatch; CT2's three booths)
+| | |
+|---|---|
+| Setting out (8 h, before B84.a's crate) | the stallholder stands behind the counter, reaches up with both arms (x 150, 0.4 s), pushes the shutter up from its hanging-down place (it turns from 0° to 104° in 0.8 s, ease-out, a small `Squash` at the top), then sets the two props one after the other (arm z ∓40, 0.3 s each; each prop `Pop`s in); dusts the hands (B54.c's clap-off, 0.4 s). Then B84.a as signed off |
+| Packing up (16 h, after B84.a's crate goes back) | the same backwards: takes the props out (0.3 s each), holds the shutter's edge (arms x 150) and lets it down slowly (104° → 0°, 1 s, ease-in), a small `Dust` puff as it closes |
+| CV1 | the same at the hatch, from inside: the keeper's head and arms seen through the hatch; the shutter goes up to 62° |
+| CT2 | the keeper comes out of the end door with the crate (B84.a), props the three booths' shutters one after the other (left to right), then sets out the goods |
+| AS1, CS2 (canvas) | no shutter: the stallholder **tugs the canvas straight** (arm x 140, a 3° `Jolt` of the canvas, 0.4 s) instead |
+| 3-s read | "the stall opening (or closing) for the day" |
+
+### B87.b The fish rack (CV1)
+| | |
+|---|---|
+| Morning (after the boats, B42's rack keeper) | the keeper carries the `FishBasket` from the shore to the rack, hangs fish one by one on the bar (B54.x's `HangFish`, arm x 150, each fish `Pop`s and sways 5°); 2–4 fish, the day's catch above what is eaten |
+| Selling | a shopper at the store's counter points at the rack (arm x 90 toward it); the keeper takes one fish down (arm x 150 → 60, the fish moves hand to hand, B84.c's hand-over) |
+| Evening or rain | the keeper takes what is left down into the basket and carries it inside (the store's hatch) |
+| Kids | a kid stops in front of the rack, pokes a fish (arm x 100; it swings 10°), runs off giggling (`Laugh`); 1 day in 3 |
+| 3-s read | "fish drying at the market store" |
+
+### B87.c The market bell (AT1, CT1)
+| | |
+|---|---|
+| Who · when | the first stallholder to arrive, at 8 h, every market day (every day the plaza opens) |
+| Beats | walks to the rope at the hall's back corner, takes it in both hands (arms x 150), pulls three times (each pull: arms down to x 60 with a knee bend, `Squash` 0.95, 0.35 s; 0.25 s back up); the bell in the louvre / belfry swings ±25° with each pull (a view-only rotation of the bell piece); a small `Notes` puff over the belfry each ring [N: a ring mark, the music note puff recoloured bronze] |
+| Who looks | people within 1 u turn their heads to the hall (`LookUp`, 0.5 s) and the stallholders walk to their stalls (B87.a starts) |
+| 3-s read | "someone ringing the bell to open the market" |
+| AT2 | ★ Q2: no bell, the lantern stays a lantern; the first stallholder **claps twice** at the plaza's edge (`Clap`) instead |
+
+### B87.8 Spots and pieces (what the view needs)
+All spots are pure numbers from the builders' constants (as `Pieces.MarketDoorLocal` gives CT2's end door now): a new
+`Pieces.MarketParts(MarketLook, w, d, out MarketParts)` (bell rope foot, fish rack hang spot, hatch spot) and the stall's shutter hinge
+from `StallDesign`. The shutter and the bell become their own small pieces (a hinged mesh each, rotated by the view) so their motion
+does not rebuild the chunk. **No new save data, no Sim change:** the bell is rung by whoever plays B84.a's 8 h beat first.
+
+### B87.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| a. shutters up / down | twice a market day per stall | yes, if the Keeper is there at 8 h or 16 h |
+| b. fish on the rack | every morning in a C village with a catch | usually (the rack stays full till evening) |
+| b. kid pokes a fish | 1 day in 3 | sometimes |
+| c. the bell | once a market day | about one a visit |
+
+### B87.10 Debug cheats (one block "Market parts (B87)" in `View/SliceDebugPanel.cs`, beside "#922 Market looks")
+Every cheat flies the camera to the part, sets the hour it needs and names the look; with the wrong look it says which one to force
+(the "#922 Market looks" row exists).
+- **"Market: ring the bell now"** (AT1, CT1), **"Stalls: shutters up"**, **"Stalls: shutters down"**, **"CT2: prop the booths"**,
+  **"Fish rack: hang the catch"**, **"Fish rack: kid pokes a fish"**.
+
+### B87.11 Reuse, new, AnimBench, tests
+- **Reused:** B84.a–c, B42 / B54.x (`HangFish`, `FishBasket`), `LookUp`, `Clap`, `Laugh`, B54.c's clap-off, the hand-over (B7.b),
+  puffs `Dust`, `Notes`.
+- **New, motion (AnimBench first):** the two-handed push up and the slow let-down of a shutter; the rope pull with the knee bend.
+- **New, look (view only):** the shutter as a hinged piece with a down pose (the counter's front closed); the bell as a swinging piece;
+  the bell rope; the fish on the rack as a count.
+- **AnimBench can show:** the doll's reach and timing, the shutter as an `arc` object turning about its hinge, the bell as a swinging
+  object, the fish with `showAt` / `hideAt`. **It lacks:** a stall and a hall (grey dots today); a small `board` kind (a plank hinged at
+  one edge) would do.
+- **Clips:** `b87-shutter-up` (a + B84.a's start), `b87-shutter-down`, `b87-bell` (c, then the stallholders walk to the stalls),
+  `b87-fish-rack` (b: hang, sell one, the kid). Each asserts motion: the hands reach the shutter's edge before it turns; the bell
+  swings with each pull; each fish `Pop`s on the bar.
+- **Tests (when built):** pure: the rope foot and the rack spot inside the lot and off the door; the shutter's swing stays inside the
+  stall's footprint and StallFrontReach and clears a grown-up's head when up; down outside 8–16 h. PlayMode (the cached town box):
+  each cheat plays its beat and its people end free.
+
+### B87.12 Open questions for the owner (★ = recommended)
+1. **The shutters at night:** ★ drawn down outside 8–16 h (the counter closed: the market visibly shut at night, the shutter's use read
+   twice a day); or always up (as the approved renders show; no motion, the use is only the set-out tug).
+2. **AT2's lantern:** ★ no bell (it stays a lantern, lit at night as drawn; AT2's market opens with a clap); or draw a bell in it and
+   ring it like AT1 (one more swinging piece, the same beat).
+3. **Who rings the bell:** ★ the first stallholder at 8 h (no new person, no Sim change); or the town's elder / reeve (a notable's daily
+   job: reads as "the market is opened by the town", needs a Sim slot).
+4. **The fish rack's catch:** ★ the C village's own fish (B42's rack keeper also serves the market store); or only on the rest day
+   (a market-day sign, rarer).
+
+**Not in this spec:** the hall's upper room (AT1, CT1: lit on evenings, nobody seen; a later gathering may use it), sound (none).
+
+## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
+lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one
+propped out as a canopy); CLAUDE.md "People use everything"; the counters as drawn on `vs/925-trades` (`View/PiecesTrades.cs`:
+`Counter`, `ShutterCanopy`, `TradeLookFace`); B86's style and rules; "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+At eight the shopkeeper unbolts the shutters and the lower one swings down onto its brackets as the counter, goods are set out on it;
+people stop and are served over it (a coin across, a parcel back); a neighbour leans on its end to talk; kids who hang on it are shooed
+off; at four the goods go in and the shutter swings up and is barred, and at night the opening is a warm lit window.
+
+### B90.0 Where the counters stand (as drawn; lot units at the trades' render lots, shop 0.38 × 0.36, bakery 0.46 × 0.42)
+The front is the door side (the lot's −z). x from the lot's middle (− left, + right); z from the lot's middle (the front wall's z is
+given). A doll's chest is ~0.12 u up (a grown-up is 0.213 u), its hands hang at ~0.055 u.
+
+| Counter | Design | Middle (x, z) · top · length | The door | Spots it gives |
+|---|---|---|---|---|
+| **Shop A1** (jettied, awning) | town, set A option 1 | (−0.059, −0.114) · **0.070** up · 0.152 long, 0.05 deep | x +0.104 (the wall at −0.092) | 1 keeper spot behind (inside, unseen: the keeper stands in the opening), 2 customer spots before it (x −0.10, −0.02, 0.07 u out), 1 lean spot at its left end |
+| **Shop A2** (stone, shutters) | town, set A option 2 | (−0.067, −0.117) · **0.042** · 0.148 | x +0.094 | as A1; the upper shutter is propped out over it (a canopy 0.1 u up) |
+| **Shop C1** (red boards, awning) | town, set C option 1 | (−0.062, −0.114) · **0.067** · 0.138 | x +0.090 | as A1 |
+| **Shop C2** (store, porch) | town, set C option 2 | (−0.074, −0.122) · **0.043** · 0.134 | x +0.101, under the porch | as A1; plus the porch bench (0.154, −0.134), a seat for the leaner's partner |
+| **Bakery hatch** (A1, A2, C1, C2) | town bakeries | x −0.116 … −0.125, z −0.103 … −0.112 · 0.044–0.074 · 0.10 long | x +0.011 … +0.026, **right of the hatch** (#925 moved it) | 1 customer spot; the bench of loaves before the hatch (x −0.095 … −0.116, z −0.17 … −0.18) |
+| **Village shop** (A, C) | the set's village home with a counter under its front window | (−0.072, −0.110) A · (−0.091, −0.102) C · 0.08–0.09 · 0.07 long | x +0.061 A · +0.036 C | 1 customer spot, no lean spot (too short) |
+
+**Scale note:** the dolls are bigger than the shops. A counter at 0.04–0.07 u is a doll's **hip to waist**, not elbow height: a grown-up
+leaning on it bends (lean 15–20) with forearms flat, a kid's chin is just over the town counters (a kid is 0.145 u). The stone shops'
+(A2, C2) counters are low (0.042): there a customer bends more to take a parcel. **One AnimLab check before build:** the keeper in the
+opening is seen from the box camera (the opening is 0.12–0.13 u high; a doll is taller: the keeper stands **in** the opening, the head
+under the lintel or the awning; if the head clips the awning in A1/C1, the keeper stays a step back and only the arms come out).
+
+### B90.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** No camera, caption or card; each plays only for people the plan already sent to the shop (`ActivityKind.Shop`
+  or a visit), seen if the Keeper is looking. **No text** (no bubble, no chronicle line).
+- **Hours:** the counter is down **8:00–16:00 view time** and up otherwise (★ Q1). Up = the shutter closed over the opening, by day
+  plain wood; at night the opening's window light shows round its edges (#896: the opening is a lamp). Down = the counter with its goods.
+- **One beat per counter at a time;** the same beat never twice in a row; each starts 0–6 s (random) after its people arrive.
+- **Rain:** serving goes on under the awning or the canopy (A1, C1, A2); C2's customers stand under the porch; leaners go home.
+- **Kids stay safe:** never behind the counter, never on the awning or canopy; a shooed kid runs **away from the street**.
+- **State:** none new. Down or up is the hour; the goods on the counter are drawn with it. Offline nothing changes.
+
+### B90.a The shutters: counter down at 8, up at 16
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Open up** · ~6 s | the shopkeeper (the lot's household grown-up, else any grown-up of the shop's family), 8:00 ± 0.3 h; **every day** the shop's keeper is home | comes out of the door, walks to the opening, **lifts the bar** (both arms x 100, a 0.02 u lift, 0.4 s), **swings the lower shutter down** (one hand on its top edge, arm x 60 → 20 as it falls 90° onto the brackets, `Back` 0.3 s, a small `Dust` and the counter `Jolt`s 1°); A2: then pushes the upper shutter up and out and sets its prop (arms x 160, 0.6 s, the canopy `Pop`s into place); goes in by the door and **appears in the opening** (step to the keeper spot, `Hidden` off) and sets out the goods one by one (arm x 50 forward, each good `Pop`s onto the counter, 0.35 s apart) | R `Jolt`, `Dust`, `Pop`, the door walk, `Hidden`. N **the shutter swing** (the counter mesh in two states and a 0.5 s hinge: a view-only part, like B86's bush) | **"Shop: open up now"** |
+| a.2 W **Shut up** · ~6 s | the same keeper, 16:00 ± 0.3 h; **every day** | in the opening, takes the goods in one by one (each `Pop`s away into the arms); comes out, lifts the counter (both hands under its edge, arms x 20 → 100, lean 10, 0.5 s) and **swings it up** shut (`Back` 0.3 s, a knock: the wall `Jolt`s); A2: unprops and lowers the canopy first; drops the bar in (arms x 100 → 80, `hit` on the bar's seat); tugs it once to check (lean −5, 0.2 s); goes in | R a.1 reversed. N as a.1 | **"Shop: shut up now"** |
+| a.3 W **The bakery's hatch** | the baker, 7:00 (before the shop: bread is early, ★ Q2) and 14:00 when the bread is sold; **every day** | a.1 and a.2 at the hatch, the goods being loaves from the oven side; at opening the baker also sets the bench of loaves (B58's loaves: three, `Pop` one by one) | R a.1, a.2, B58 | **"Bakery: open the hatch"** |
+
+### B90.b Serving over the counter
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Serve a customer** · ~5 s | a grown-up on a `Shop` errand (today they walk in at the door); with the counter down they stop at a customer spot instead; **often** (most shop visits 8–16) | the customer walks up, faces the counter; the keeper leans out (lean 15, `Hidden` off if not already); the customer **points** at a good (arm x 80 toward it, 0.5 s), the keeper **picks it up** (arm x 60, it jumps to the hand) and **holds it out**; the customer **puts a coin down** (arm x 50, a tiny gold `Coin` `Pop`s on the counter, 0.3 s) and **takes the good** (B7.b's hand-off over the counter: the arc 0.04 u high); the keeper sweeps the coin in (arm x 40 → 20, the coin away); a **nod** each (`NodPose`), the customer walks off with it (`PropSlot.Hand`) | R B7.b, `NodPose`, `PropSlot.Hand`. N the point at a good; the `Coin` (a 0.012 u disc, view only) | **"Shop: serve someone"** |
+| b.2 W **A queue of two** | two customers within 0.3 u at once; **sometimes** | the second waits a step behind (0.07 u), shifts weight (B74's idle sway), looks at the goods; when b.1 ends steps up. Never more than two: a third walks on and comes back later | R B74's idle sway, b.1 | with b.1 (**"Shop: two customers"**) |
+| b.3 W **The bakery's first bread** | the morning's first two customers at the bakery hatch (7:00–8:00); **often** | as b.1 with a loaf; the customer sniffs it (head down to it, 0.4 s, a happy squash 0.95 ↔ 1) before walking off; B58.c's kids wait by the door for the crust (it stays as it is, at the new door) | R b.1, B58.c | **"Bakery: first bread"** |
+
+### B90.c A neighbour leans on the counter to chat
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Lean and talk** · 10–20 s | a grown-up walking past (`Walk`, `Visit`) who knows the keeper (same street or kin), counter down, no customer; **sometimes** (about once a view day per shop) | stops, turns to the counter's left end, **leans on it** (lean 18, both forearms flat on it: arms x 70, the hands meeting, the hips back 0.02 u), the keeper leans out on the other side (lean 10); they chat (B7.a turned to each other, a `Laugh` once from either); a customer coming: the leaner **straightens and steps aside** (0.05 u, 0.3 s) to let them be served and leans back after; leaves with a small wave (`WaveSmall`). C2: the partner sits on the porch bench meanwhile | R B7.a, `Laugh`, `WaveSmall`, the step aside (B86.1's door rule). N **`CounterLean`** (forearms flat on a low top; AnimBench first, it differs from B58.h's rail lean: lower and forward) | **"Shop: a neighbour leans to chat"** |
+
+### B90.d Kids shooed off
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| d.1 L **Hang on the counter** · ~8 s | 1–2 kids playing in the street near a shop with the counter down, no customer; **sometimes** (at most once a view day per shop) | a kid runs up, **hangs on the counter's edge** (both arms x 120 over it, the chin on the hands, the feet off the ground: offset.y +0.01, a slow swing ±4° at 1 Hz), looks along the goods; a second kid reaches for one (arm x 90 toward it, 0.5 s) | R B54.u's chin on hands, B54.k's swing. N the hang (a kid's arms over a low top, feet up) | **"Shop: kids on the counter"** |
+| d.2 L **…and shooed off** | the keeper, 2–3 s after d.1 starts | the keeper leans out and **shoos**: both hands flap at them (arms x 60 ↔ 90 at 3 Hz, 0.8 s, a head shake ±10°); the kids drop off (`Squash` on landing), run off a few steps (`Run` 0.3 u, away from the street), **turn and look back**, one **giggles** (`Laugh` 0.5 s); 1 time in 3 the keeper then holds out something small (an apple, a crust: arm x 60) and the bolder kid runs back for it (B7.b at kid height) and away again | R `Squash`, `Run`, `Laugh`, B7.b. N **the shoo** (two hands flapping outward; AnimBench first) | with d.1 |
+
+### B90.9 How often, at a glance
+a.1 / a.2 every day per shop (twice a day: the town's clock in the shops); b.1 most visits in hours; c.1 about once a view day per shop;
+d.1 + d.2 at most once a view day per shop. On a busy street (3+ shops in view) the beats stagger (B90.1), so the street never opens in
+step.
+
+### B90.10 Cheats (the debug panel, a "#925 Trade looks" row already exists for the looks; these go in a new "B90 Shop counter" row)
+**"Shop: open up now"**, **"Shop: shut up now"**, **"Bakery: open the hatch"**, **"Shop: serve someone"**, **"Shop: two customers"**,
+**"Bakery: first bread"**, **"Shop: a neighbour leans to chat"**, **"Shop: kids on the counter"** (each on the shop or bakery nearest
+the middle of the screen, sets the hour if needed). The looks: **"This trade: next look"** (A1 → A2 → C1 → C2), **"All trades: A1 … C2"**
+already exist (#925), so every design can be judged with every beat.
+
+### B90.11 Reuse, new, AnimBench, tests
+- **Reused:** B7.a, B7.b, B54.k, B54.u, B58 (the loaves), B58.c (the crust-wait at the new door), B74's idle sway, `NodPose`, `Laugh`,
+  `WaveSmall`, `Run`, `Squash`, `Jolt`, `Dust`, `Pop`, `Hidden`, `PropSlot.Hand`.
+- **New, motion (small, AnimBench first):** `CounterLean`; the shoo; a kid hanging on a low top; the point at a good.
+- **New, look (view only):** the counter in two states (down with goods / up as a closed shutter) and the hinge swing between them; the
+  `Coin`. Today the counter is drawn down at all hours (#925): a.* make it follow the hour.
+- **Spots:** `Pieces.TradeLookFace` already gives the counter's middle, top and length and the door per design (#925); the customer,
+  keeper and lean spots derive from it (0.07 u out, the ends ± length/2).
+- **AnimBench can show:** the motions and timings, the hand-offs (`arc`), goods and the coin as plain objects. **It lacks:** a counter
+  (a plank at a height: B86's proposed `bench` kind covers it) and a shutter (a `rail` that turns). Clips: `b90-open-shut` (a.1 + a.2),
+  `b90-serve` (b.1 + b.2), `b90-lean` (c.1), `b90-shoo` (d.1 + d.2). Each asserts motion: the coin lands before the hand-off; the shutter
+  ends flat at the counter's height.
+- **Tests (when built):** pure: the counter is down exactly 8–16; the spots stay inside the lot and 0.06 u clear of the door; a `Shop`
+  visit in hours ends at a customer spot. PlayMode (the cached town box): each cheat plays its beat and its people end free.
+
+### B90.12 Open questions for the owner
+
+1. **The shop hours:** ★ counter down 8–16 every day (the brief's hours), the opening a lit window at night. Or: closed on the day of
+   rest (B83's church day) too; or open until dusk in summer.
+2. **The bakery's hours:** ★ the hatch opens earlier (7–14: bread is early and sold out by afternoon). Or: the shops' 8–16.
+3. **Who keeps the shop:** ★ the lot's household (a grown-up of the family that lives above it; the town homes over a shop are its
+   family's). Or: the shop's worker the sim already has (a `BuildingType.Shop` job; today `LifePlanner` sends them to work at the market,
+   `PlaceKind.Market`), who would then keep the counter instead, walking in each morning.
+4. **The coin:** ★ a tiny gold coin on the counter (seen, cute; there is no money in the sim: it is a look only). Or: no coin (a nod and
+   the parcel), to keep the box free of money.
+
+**Not in this spec:** the village shop's counter beyond b.1 (it is short and rare: villages seldom build a shop), the guildhall (a
+separate row: its tower door and banners), sound.

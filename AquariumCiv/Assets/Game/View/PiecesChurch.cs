@@ -183,16 +183,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < n; i++) k.FBox(b, f, -len / 2f + step * (i + 0.5f), (z0 + z1) / 2f, step * 0.9f, z1 - z0, 0.006f, cols[i % cols.Length]);
         }
 
-        /// <summary>houses.py's finials: crossed boards over each gable end's apex.</summary>
-        static void Finials(HouseKit k, float cy, float ze, float rh, float[] xs, Color col)
-        {
-            foreach (float x in xs)
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    var a = V(x, cy - s * 0.01f, ze + rh - 0.02f);
-                    k.Box(a + V(0, s * 0.03f, 0.04f), V(0.014f, 0.012f, 0.11f), col, R3.Rot(x: 38f * s));
-                }
-        }
+        // Finials(k, ...): PiecesTrades.cs has the one copy (#923 and #925 ported the same houses.py finials)
 
         static void Skirt(HouseKit k, float L, float W, float h, float z) =>
             k.Hip(0f, 0f, z, L, W, h, CShingleDark, oh: 0.025f, t: 0.018f, rim: CMix(CShingleDark, Palette.Iron, 0.2f));

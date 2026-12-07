@@ -42,8 +42,12 @@ namespace AquariumCiv.View
         public const float PileLow = 0.042f, /* #860: design B's bottom log (2 x 0.027 x ~0.77) */ LogTop = 0.058f, LogLen = 0.3f;
         /// <summary>B57.c: the ring's radius per dancer [est] and the skip's pace.</summary>
         public const float RingPer = 0.032f, RingPace = 0.3f;
-        /// <summary>B57.h: how far out the kids run round the mill's foot [est].</summary>
-        public const float ShadowR = 0.3f;
+        /// <summary>B57.h: how far out the kids run round the mill's foot [est]. #924: 0.32 (was 0.3), clear of the post mill's ladder,
+        /// tail pole and sacks, which stay inside its 0.36 lot (corners 0.255 out) with a kid's width to spare.</summary>
+        public const float ShadowR = 0.32f;
+        /// <summary>#924: the nearest the race may come in when a neighbour crowds the mill (CampLife.TrySailShadow): the mill's lot corner
+        /// (0.255) and a kid's width, so the kids never run through the ladder, the tail pole or the sacks.</summary>
+        public const float ShadowMinR = 0.29f;
         /// <summary>B58.f: one square of the hopscotch grid and the hop between squares.</summary>
         public const float Square = 0.05f, GridLen = 6 * Square;
         /// <summary>B57.d: how high the mender stands on the ladder's rungs [est].</summary>
