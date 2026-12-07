@@ -320,11 +320,14 @@ namespace AquariumCiv.Life
                 {   // #861: off the benches and the tree too, by a short step or a smaller ring; never farther (a crowded square keeps its ring)
                     var furn = geo.furniture; var bl = geo.blocked;
                     Func<float, float, bool> both = (a, b) => furn(a, b) || bl != null && bl(a, b);
-                    if (OpenGround.RingHits(x, z, R, both) > 0)
-                    {
-                        var f = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.8f * R), both, RingOk, 0.2f, Gx, Gz);
-                        if (OpenGround.RingHits(f.x, f.z, f.r, both) == 0) { x = f.x; z = f.z; R = f.r; }
-                    }
+                    // #923: the dancers swing in to 0.6 of the ring, so the inner circle stays off the furniture too
+                    int Hits(float cx, float cz, float r) => OpenGround.RingHits(cx, cz, r, both) + OpenGround.RingHits(cx, cz, 0.6f * r, both);
+                    if (Hits(x, z, R) > 0)
+                        foreach (float reach in new[] { 0.2f, 0.35f })
+                        {
+                            var f = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.8f * R), both, RingOk, reach, Gx, Gz);
+                            if (Hits(f.x, f.z, f.r) == 0) { x = f.x; z = f.z; R = f.r; break; }
+                        }
                 }
                 return;
             }
