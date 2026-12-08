@@ -143,10 +143,10 @@ namespace AquariumCiv.View
             float du, dz0, dh, wu, wv, wh;
             switch (k)
             {
-                case ADesign.Wattle: du = 0.08f; dz0 = 0.03f; dh = 0.17f; wu = -0.1f; wv = 0.15f; wh = 0.045f; break;
-                case ADesign.Frame: du = 0.1f; dz0 = 0.02f; dh = 0.18f; wu = -0.13f; wv = 0.2f; wh = 0.065f; break;
-                case ADesign.Jetty: du = 0.1f; dz0 = 0.06f; dh = 0.17f; wu = -0.12f; wv = 0.19f; wh = 0.07f; break;
-                default: du = 0f; dz0 = 0f; dh = 0.17f; wu = -0.15f; wv = 0.15f; wh = 0.075f; break;
+                case ADesign.Wattle: du = 0.08f; dz0 = 0.03f; dh = WattleDoorH; wu = -0.1f; wv = 0.15f; wh = 0.045f; break;
+                case ADesign.Frame: du = 0.1f; dz0 = 0.02f; dh = FrameDoorH; wu = -0.13f; wv = 0.2f; wh = 0.065f; break;
+                case ADesign.Jetty: du = 0.1f; dz0 = 0.06f; dh = JettyDoorH; wu = -0.12f; wv = 0.19f; wh = 0.07f; break;
+                default: du = 0f; dz0 = 0f; dh = StoneDoorH; wu = -0.15f; wv = 0.15f; wh = 0.075f; break;
             }
             f.frontZ = fz;
             f.hw = s.x * a.W0;
@@ -664,7 +664,7 @@ namespace AquariumCiv.View
             public enum DoorKind { Hide, Wide, Plank, Hood, Painted }
 
             /// <summary>houses.py's door. Every door is painted or light so it reads against the timber at phone size (owner 2026-12-04).</summary>
-            public void Door(HBody b, int f, float u, float w, float h, DoorKind kind, float z0 = 0f, Color? accent = null, bool line = false)
+            public void Door(HBody b, int f, float u, float w, float h, DoorKind kind, float z0 = 0f, Color? accent = null, bool line = false, float hoodTop = 9f)
             {
                 var T = Palette.Timber;
                 b.Gap(f, u, w + 0.045f, -1f, z0 + h + 0.025f);
@@ -704,7 +704,7 @@ namespace AquariumCiv.View
                 if (kind == DoorKind.Hood)
                 {
                     b.Face(f, out var o, out var ud, out var nn, out _);
-                    var c = o + ud * u + nn * 0.045f + new Vector3(0, 0, z0 + h + 0.05f);
+                    var c = o + ud * u + nn * 0.045f + new Vector3(0, 0, Mathf.Min(z0 + h + 0.05f, hoodTop)); // #935: a jetty keeps it under its beam
                     Box(c, new Vector3(w + 0.08f, 0.016f, 0.1f), Palette.Terracotta, R3.Cols(ud, nn, new Vector3(0, 0, 1)) * R3.RX(-60f));
                 }
             }
@@ -790,7 +790,7 @@ namespace AquariumCiv.View
                 b.Face(f, out var o, out var ud, out var nn, out _);
                 var bas = o + ud * u + new Vector3(0, 0, v);
                 var d = (nn * 0.9f + new Vector3(0, 0, 0.45f)).normalized;
-                const float ln = 0.13f;
+                const float ln = StakeLenA;
                 Prism(bas, 0.007f, 0.006f, ln, 5, Palette.Bark, R3.Up(d));
                 // B86.c: the bush at the tip is CampLife's own piece (green on brew day, browning through the season): HouseSpots.bush
             }
@@ -839,6 +839,11 @@ namespace AquariumCiv.View
             public void Pot(float x, float y, Color? col = null) => Prism(new Vector3(x, y, 0), 0.02f, 0.026f, 0.035f, 7, col ?? Palette.Terracotta, top: HHole);
         }
 
+        /// <summary>#935 (owner 2026-12-08, the mix: a bit bigger places, a bit smaller people): the doors 15% taller (0.17 → 0.195, 0.18 →
+        /// 0.207) and the wattle hut's walls 13% (0.19 → 0.215); HouseSpots and HomeLookFace read the same numbers. The ale stake keeps its 0.13.</summary>
+        internal const float WattleWallH = 0.215f, WattleDoorH = 0.195f, FrameDoorH = 0.207f, JettyDoorH = 0.195f, StoneDoorH = 0.195f,
+            HallADoorH = 0.207f, InnADoorH = 0.195f, StakeLenA = 0.13f;
+
         /// <summary>#919: a <see cref="HouseKit.Woodpile"/> turned 90° (its logs along y): half its width across x with three logs and with two.</summary>
         const float Woodpile3Half = 0.051f, Woodpile2Half = 0.034f;
 
@@ -846,7 +851,7 @@ namespace AquariumCiv.View
         /// <summary>Village, first look: a wattle hut under a hipped thatch with a smoke hole; a woodpile, a hurdle, a pot. No lit window.</summary>
         static void V1Wattle(HouseKit k)
         {
-            const float w = 0.44f, d = 0.32f, wh = 0.19f;
+            const float w = 0.44f, d = 0.32f, wh = WattleWallH;
             var b = new HBody(0, 0, w, d);
             k.Box(new Vector3(0, 0, 0.015f), new Vector3(w + 0.02f, d + 0.02f, 0.03f), Palette.Timber);
             k.Wall(new Vector3(0, 0, 0.03f + wh / 2f), new Vector3(w, d, wh), HDaub);
@@ -856,7 +861,7 @@ namespace AquariumCiv.View
             k.FBox(b, Right, -0.05f, 0.12f, 0.1f, 0.07f, 0.003f, HWattle);
             for (int r = 0; r < 4; r++) k.FBox(b, Right, -0.05f, 0.095f + r * 0.017f, 0.1f, 0.006f, 0.006f, Mix(HWattle, Palette.Bark, 0.5f));
             k.FBox(b, Front, -0.15f, 0.07f, 0.06f, 0.05f, 0.003f, HWattle);
-            k.Door(b, Front, 0.08f, 0.1f, 0.17f, HouseKit.DoorKind.Hide, 0.03f);
+            k.Door(b, Front, 0.08f, 0.1f, WattleDoorH, HouseKit.DoorKind.Hide, 0.03f);
             k.Window(b, Front, -0.1f, 0.15f, 0.05f, 0.045f, HouseKit.Win.Hole);
             k.BackWindow(b, 0.08f, 0.11f, 0.05f, 0.045f, HouseKit.Win.Hole); // owner 2026-12-06: one small window on the back, low enough to show under the eaves
             k.Hip(0, 0, 0.03f + wh, w, d, 0.3f, HThatchOld, oh: 0.06f, t: 0.05f, rim: HThatchDark, ridge: 0.05f, smoke: true);
@@ -893,7 +898,7 @@ namespace AquariumCiv.View
             k.Window(b, Front, -0.13f, z0 + 0.15f, 0.07f, 0.065f, HouseKit.Win.Horn);
             k.BackWindow(b, 0.1f, z0 + 0.1f, 0.06f, 0.055f, HouseKit.Win.Horn); // owner 2026-12-06
             k.Window(b, Left, 0f, z0 + 0.15f, 0.06f, 0.055f, HouseKit.Win.Hole);
-            k.Door(b, Front, 0.1f, 0.1f, 0.18f, HouseKit.DoorKind.Plank, 0.02f, Palette.WoodLight, line: true); // fresh planks: the door reads against the dark frame
+            k.Door(b, Front, 0.1f, 0.1f, FrameDoorH, HouseKit.DoorKind.Plank, 0.02f, Palette.WoodLight, line: true); // fresh planks: the door reads against the dark frame
             k.Bench(-0.12f, -d / 2f - 0.06f, 0.15f);
             // a lean-to log store on the side. #919: it reached 0.027 u past the lot; it is as deep as the lot's room beside the wall allows
             // (houses.py's 0.093 u at most; s scales its depth), the log pile two logs wide when it is shallow
@@ -934,7 +939,7 @@ namespace AquariumCiv.View
             k.Window(bu, Front, -0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed, flowers: true);
             k.Window(bu, Front, 0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed);
             k.Window(bu, Left, 0f, zu + 0.11f, 0.06f, 0.06f, HouseKit.Win.Glazed);
-            k.Door(b, Front, 0.1f, 0.095f, 0.17f, HouseKit.DoorKind.Hood, z0 - 0.01f, HDoorGreen); // painted: the door must read against the studs
+            k.Door(b, Front, 0.1f, 0.095f, JettyDoorH, HouseKit.DoorKind.Hood, z0 - 0.01f, HDoorGreen, hoodTop: zu); // (#935: the taller door's hood stays at the jetty beam) // painted: the door must read against the studs
             k.FBox(b, Front, 0.1f, z0 - 0.012f, 0.13f, 0.02f, 0.05f, Palette.RockLight); // the doorstep
             // #919: houses.py's barrel beside the house stood 0.03 u past the lot (no home lot has room beside the footing): then it stands at
             // the front corner, clear of the step
@@ -980,7 +985,7 @@ namespace AquariumCiv.View
             foreach (float uu in new[] { -0.15f, 0f, 0.15f }) k.Window(b, Front, uu, zu + 0.11f, 0.06f, 0.065f, HouseKit.Win.White);
             k.Window(b, Right, 0, 0.15f, 0.07f, 0.07f, HouseKit.Win.White, acc);
             k.BackWindow(b, 0.12f, 0.15f, 0.065f, 0.065f, HouseKit.Win.White); // owner 2026-12-06
-            k.Door(b, Front, 0f, 0.09f, 0.17f, HouseKit.DoorKind.Painted, 0f, Palette.Tunics[1]);
+            k.Door(b, Front, 0f, 0.09f, StoneDoorH, HouseKit.DoorKind.Painted, 0f, Palette.Tunics[1]);
         }
 
         /// <summary>The village tavern: a long thatched hall with a louvre, a wide open door, horn windows, an ale stake, a bench along
@@ -996,7 +1001,7 @@ namespace AquariumCiv.View
             k.Hip(0, 0, ze, w, d, rh, Palette.Thatch, oh: 0.08f, t: 0.05f, rim: HThatchDark, ridge: 0.2f);
             k.ChimneyStone(-0.1f, 0.03f, ze, ze + rh + 0.1f, 0.09f);
             k.Louvre(0.18f, 0f, ze + rh - 0.01f);
-            k.Door(b, Front, 0.04f, 0.13f, 0.18f, HouseKit.DoorKind.Wide, 0.03f);
+            k.Door(b, Front, 0.04f, 0.13f, HallADoorH, HouseKit.DoorKind.Wide, 0.03f);
             foreach (float uu in new[] { -0.25f, 0.27f }) k.Window(b, Front, uu, z0 + 0.14f, 0.07f, 0.06f, HouseKit.Win.Horn);
             k.BackWindow(b, 0.2f, z0 + 0.1f, 0.06f, 0.055f, HouseKit.Win.Horn); // owner 2026-12-06
             k.AleStake(b, Front, 0.04f, ze - 0.02f);
@@ -1031,7 +1036,7 @@ namespace AquariumCiv.View
             // a carriage arch on the right
             k.FBox(b, Front, 0.2f, z0 + 0.06f, 0.13f, 0.18f, 0.004f, HHole);
             k.FBox(b, Front, 0.2f, z0 + 0.155f, 0.16f, 0.025f, 0.012f, Palette.RockLight);
-            k.Door(b, Front, 0.02f, 0.1f, 0.17f, HouseKit.DoorKind.Hood, z0 - 0.02f, HTavernDoor);
+            k.Door(b, Front, 0.02f, 0.1f, InnADoorH, HouseKit.DoorKind.Hood, z0 - 0.02f, HTavernDoor);
             k.HangSign(bu, Front, -0.06f, zu + 0.03f);
             k.Lantern(b, Front, -0.06f, z0 + 0.17f); k.Lantern(b, Front, 0.1f, z0 + 0.17f);
             // #894 Editor pass: the table stood 0.16 u into the street and the barrels past the lot's side: a bench under the big window and

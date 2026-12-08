@@ -24,6 +24,8 @@ namespace AnimBench
         public SheetSpec Sheet = new SheetSpec();
         public readonly List<DollSpec> Dolls = new List<DollSpec>();
         public readonly List<ObjectSpec> Objects = new List<ObjectSpec>();
+        /// <summary>#935: the doors and roofs of the place (CampScene.roofs): a doll under one is fitted to it where it stands (Headroom.FitAt).</summary>
+        public readonly List<AquariumCiv.View.CampRoof> Roofs = new List<AquariumCiv.View.CampRoof>();
         public ExpectSpec Expect = new ExpectSpec();
         /// <summary>Principles this clip is known to fail today (research 17 §4): the tests report them as gaps, not failures.</summary>
         public readonly HashSet<string> KnownGaps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -49,6 +51,19 @@ namespace AnimBench
 
         static readonly JsonDocumentOptions DocOptions = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
+        /// <summary>#935: a roof: {"mid": [x, z], "out": [x, z], "half", "inside", "depth", "lead", "roomWall", "roomEdge", "floor"}.</summary>
+        static AquariumCiv.View.CampRoof ParseRoof(JsonObject o)
+        {
+            UnityEngine.Vector2 V2(string k) => o[k] is JsonArray a && a.Count >= 2 ? new UnityEngine.Vector2((float)a[0].GetValue<double>(), (float)a[1].GetValue<double>()) : UnityEngine.Vector2.zero;
+            var outward = V2("out");
+            return new AquariumCiv.View.CampRoof
+            {
+                mid = V2("mid"), outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : UnityEngine.Vector2.down,
+                half = Num(o, "half", 0.05f), inside = Num(o, "inside", 0f), depth = Num(o, "depth", 0f), lead = Num(o, "lead", 0f),
+                roomWall = Num(o, "roomWall", 0f), roomEdge = Num(o, "roomEdge", Num(o, "roomWall", 0f)), floor = Num(o, "floor", 0f),
+            };
+        }
+
         public static Clip Load(string path)
         {
             var c = Parse(File.ReadAllText(path), Path.GetFileNameWithoutExtension(path));
@@ -73,6 +88,7 @@ namespace AnimBench
             if (root["expect"] is JsonObject ex) c.Expect = ExpectSpec.Parse(ex);
             if (root["knownGaps"] is JsonArray gaps) foreach (var g in gaps) c.KnownGaps.Add(g.GetValue<string>());
             if (root["objects"] is JsonArray objs) foreach (var o in objs) c.Objects.Add(ObjectSpec.Parse((JsonObject)o, c));
+            if (root["roofs"] is JsonArray roofs) foreach (var r in roofs) c.Roofs.Add(ParseRoof((JsonObject)r)); // #935
             if (root["dolls"] is JsonArray dolls)
             {
                 int i = 0;
@@ -256,6 +272,8 @@ namespace AnimBench
         public string PoseName;
         /// <summary>B90 fix (CampPart.fit): drawn no taller than this (box units, feet to hat), 0: its own size.</summary>
         public float Fit;
+        /// <summary>B90 / #935: <see cref="Fit"/> is a keeper's inside a shop's opening (no PegDoll.MinFitSize floor).</summary>
+        public bool FitDeep;
         /// <summary>#917: a camp part's glide (CampPart.glide): from -> to over the first <see cref="Glide"/> seconds at a steady pace, then
         /// still; never walking legs, the face kept (PeopleView: the side step between the weir's stakes, knee-deep). 0: a plain move.</summary>
         public float Glide;
@@ -374,6 +392,7 @@ namespace AnimBench
                 seg.CopiesPartner = Get("copiesPartner") is JsonValue cp && cp.GetValue<bool>();
                 seg.Hidden = Get("hidden") is JsonValue hv && hv.GetValue<bool>();
                 seg.Fit = so["fit"] is JsonValue fv ? (float)fv.GetValue<double>() : 0f; // B90 fix
+                seg.FitDeep = so["fitDeep"] is JsonValue fd && fd.GetValue<bool>(); // B90: a keeper inside a shop's opening (no #935 floor)
                 seg.EndBeat = so["endBeat"] is JsonValue eb && eb.GetValue<bool>();
                 seg.Queue = Clip.Int(so, "queue", 0);
                 seg.Muddy = Get("water")?.ToString() == "muddy";

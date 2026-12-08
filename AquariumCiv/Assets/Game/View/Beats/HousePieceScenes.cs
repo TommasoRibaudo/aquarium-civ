@@ -46,26 +46,34 @@ namespace AquariumCiv.View
         public const float PileTop = 0.055f, PileHalf = 0.05f;
         /// <summary>The hurdle's top at its middle (0.06–0.077 along the run).</summary>
         public const float HurdleTop = 0.07f;
-        /// <summary>The mead hall's footing lip at the open door (kids sit on it) and its porch: the posts' half spacing and distance out, the roof's edge and its height there.</summary>
-        public const float StepTop = 0.034f, PorchPostX = 0.085f, PorchPostOut = 0.07f, PorchEdgeOut = 0.11f, PorchEdgeH = 0.19f;
-        /// <summary>The mead hall's porch roof (SetCHouse.MeadHall at its largest, k 0.85): its half width, its top at the wall and its thickness.
-        /// Owner 2026-12-07 round 2 (b86-porch: "the guy in the middle's head is clipped"): a grown-up's head (0.17 up, 0.043 round, a hat on it)
-        /// doesn't fit under it; only a kid stands under the porch roof (<see cref="PorchUnder"/>).</summary>
-        public const float PorchHalf = 0.119f, PorchWallH = 0.255f, PorchRoofT = 0.017f;
+        /// <summary>#935 (the brief's finding): the mead hall is drawn at 70-77% of its design size on the real tavern lots (SetCHouse.FitOf), not
+        /// at the fit cap 0.85 the B86 numbers assumed; its porch numbers below are at this typical scale.</summary>
+        public const float HallK = 0.73f;
+        /// <summary>The mead hall's footing lip at the open door (kids sit on it) and its porch: the posts' half spacing and distance out, the
+        /// roof's edge (out from the wall) and its top there (SetCHouse.MeadHall with #935's raised porch, at <see cref="HallK"/>).</summary>
+        public const float StepTop = 0.04f * HallK, PorchPostX = 0.1f * HallK, PorchPostOut = 0.08f * HallK, PorchEdgeOut = 0.13f * HallK, PorchEdgeH = 0.25f * HallK;
+        /// <summary>The mead hall's porch roof: its half width, its top at the wall and its thickness (SetCHouse.Porch*, at <see cref="HallK"/>).
+        /// Owner 2026-12-07 round 2 (b86-porch: "the guy in the middle's head is clipped"): only a kid stands under the porch roof at full size;
+        /// #935: a grown-up under it is fitted to it (<see cref="Headroom"/>, at least 85% of their size).</summary>
+        public const float PorchHalf = 0.14f * HallK, PorchWallH = 0.3057f * HallK, PorchRoofT = 0.02f * HallK;
         /// <summary>A grown-up's straw hat (PegDoll: village fieldwork): its brim's radius, and its crown's top above the doll's head middle.</summary>
         public const float HatBrim = 0.075f, HatTop = 0.06f;
         /// <summary>The porch roof's underside <paramref name="o"/> u out from the front wall (it slopes down to <see cref="PorchEdgeH"/> at the edge).</summary>
         public static float PorchUnder(float o) => Mathf.Lerp(PorchWallH, PorchEdgeH, Mathf.Clamp01(o / PorchEdgeOut)) - PorchRoofT;
         /// <summary>The inn's gallery: its floor's height, depth and the rail's height above the floor; the rail spots' spacing.</summary>
-        public const float GalleryFloor = 0.23f, GalleryDeep = 0.085f, RailUp = 0.06f, RailGap = 0.15f;
-        /// <summary>Where a gallery leaner stands (out from the wall), and the street spot below a rail spot.</summary>
-        public const float GalleryStand = 0.045f, StreetBelow = 0.15f;
+        public const float GalleryFloor = 0.23f, GalleryDeep = 0.12f, RailUp = 0.06f, RailGap = 0.15f;
+        /// <summary>Where a gallery leaner stands (out from the wall: #935's deeper gallery, 0.04 script further out with its rail), and the street
+        /// spot below a rail spot.</summary>
+        public const float GalleryStand = 0.075f, StreetBelow = 0.15f;
         /// <summary>g.0: the stair inside, implied: in at the street door, hidden this long, out at the gallery door.</summary>
         public const float StairSeconds = 4f;
         /// <summary>A step in through a door (the doll is hidden this far inside the wall).</summary>
         public const float Inside = 0.05f;
-        /// <summary>The ale stake: the bush this far out from the wall; its underside at set A (village hall) and set C (mead hall).</summary>
-        public const float BushOut = 0.1f, BushLowA = 0.233f, BushLowC = 0.2f, BushR = 0.027f;
+        /// <summary>The ale stake: the bush this far out from the wall; its underside at set A (village hall) and set C (mead hall: #935's stake
+        /// 20% longer, at <see cref="HallK"/>).</summary>
+        public const float BushOut = 0.1f, BushLowA = 0.233f, BushLowC = 0.174f, BushR = 0.027f;
+        /// <summary>#935: the keeper's tiptoe under the bush (UnhookPose, TieBushPose: the feet 0.02 up).</summary>
+        public const float TipToe = 0.02f;
         /// <summary>c.3: the bush is low enough for one jump (set C) at or below this.</summary>
         public const float OneJumpBelow = 0.21f;
         /// <summary>A sitter's lift on a seat of this top (the Sit loop sits on the ground at −0.03, so +0.03: PropGeo.SeatLift).</summary>
@@ -78,13 +86,34 @@ namespace AquariumCiv.View
     {
         public Vector2 mid, outward;
         public float doorX;
-        public HouseFront(Vector2 mid, Vector2 outward, float doorX) { this.mid = mid; this.outward = Unit(outward, Vector2.down); this.doorX = doorX; }
+        public HouseFront(Vector2 mid, Vector2 outward, float doorX) : this() { this.mid = mid; this.outward = Unit(outward, Vector2.down); this.doorX = doorX; }
         public Vector2 Right => new Vector2(-outward.y, outward.x);
         /// <summary>A point <paramref name="x"/> along the wall and <paramref name="o"/> out from it.</summary>
         public Vector2 At(float x, float o) => mid + Right * x + outward * o;
         public Vector2 Door(float o = 0f) => At(doorX, o);
         /// <summary>Just inside the door (hidden there).</summary>
         public Vector2 Inside => At(doorX, -HousePieceGeo.Inside);
+
+        // ---- #935: the room over the places people stand at this front (box units over the ground; 0: not known, no fit)
+        /// <summary>The door: its top and half width, and the lowest roof edge over the step out of it.</summary>
+        public float doorTop, doorHalf, eaveLow;
+        /// <summary>A roof over the front round the door (the mead hall's porch): its underside at the wall and at its edge
+        /// <see cref="porchOut"/> out, within <see cref="porchHalf"/> of the door (and a head's reach past its ends: the post leaners stand by the outer posts).</summary>
+        public float porchWall, porchEdge, porchOut, porchHalf;
+        /// <summary>A raised floor along the front (the inn's gallery): its height, half width (about <see cref="mid"/>), its depth out to the rail,
+        /// and the room over it (the gallery door's top, the eave over the wall).</summary>
+        public float galleryFloor, galleryHalf, galleryDeep, galleryRoom;
+        /// <summary>The room in the doorway (the door's top or the eave over the step, the lower).</summary>
+        public float DoorRoom => Headroom.Min(doorTop, eaveLow);
+        /// <summary>The doors and roofs of this front as <see cref="CampRoof"/>s, added to a scene's <see cref="CampScene.roofs"/>.</summary>
+        public void AddRoofs(List<CampRoof> roofs)
+        {
+            if (DoorRoom > 0f) roofs.Add(CampRoof.Door(Door(0f), outward, (doorHalf > 0f ? doorHalf : 0.05f) + 0.01f, DoorRoom));
+            if (porchOut > 0f && porchWall > 0f)
+                roofs.Add(new CampRoof { mid = Door(0f), outward = outward, half = porchHalf + Headroom.Lead, inside = 0f, depth = porchOut, lead = Headroom.Lead * 0.5f, roomWall = porchWall, roomEdge = porchEdge > 0f ? porchEdge : porchWall });
+            if (galleryFloor > 0f && galleryRoom > 0f)
+                roofs.Add(new CampRoof { mid = mid, outward = outward, half = galleryHalf, inside = Headroom.DoorInside, depth = galleryDeep, lead = 0.02f, roomWall = galleryRoom, roomEdge = galleryRoom, floor = galleryFloor });
+        }
     }
 
     /// <summary>B86: a bench, a pile's top or the gallery's rail as a line of spots: its middle, along (to the right) and the way its front faces.</summary>
@@ -218,6 +247,8 @@ namespace AquariumCiv.View
             bool stepped;
             /// <summary>B90 fix: the parts made from now on carry this <see cref="CampPart.fit"/> (inside a shop's opening: its lintel less the headroom).</summary>
             public float fit;
+            /// <summary>B90: <see cref="fit"/> is a keeper's inside a shop's opening (no #935 floor: <see cref="CampPart.fitDeep"/>).</summary>
+            public bool fitDeep;
             public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; }
             float Pace => kid ? KidWalk : Walk;
             /// <summary>Walk to <paramref name="to"/> at the member's pace (or <paramref name="speed"/>), the pose laid over the walk if given.</summary>
@@ -227,7 +258,7 @@ namespace AquariumCiv.View
                 float len = WalkTime(at, to, speed);
                 var f = faceAfter ?? (to + Dir(at, to, face - at));
                 var p = s.Part(m, t, t + len, to, f, DollStyle.Stand, pose, prop, speed);
-                p.slot = slot; p.run = run; p.poseWalking = pose != null; p.fit = fit;
+                p.slot = slot; p.run = run; p.poseWalking = pose != null; p.fit = fit; p.fitDeep = fitDeep;
                 t += len; at = to; face = f; stepped = false;
                 return p;
             }
@@ -237,7 +268,7 @@ namespace AquariumCiv.View
                 float d = (to - at).magnitude;
                 var f = faceAfter ?? face;
                 var p = s.Part(m, t, t + len, to, f, DollStyle.Stand, pose, prop, Mathf.Max(0.02f, d / Mathf.Max(0.05f, len) * 1.02f));
-                p.slot = slot; p.poseWalking = true; p.step = true; p.fit = fit;
+                p.slot = slot; p.poseWalking = true; p.step = true; p.fit = fit; p.fitDeep = fitDeep;
                 t += len; at = to; face = f; stepped = true;
                 return p;
             }
@@ -246,7 +277,7 @@ namespace AquariumCiv.View
             {
                 if (faceTo.HasValue) face = faceTo.Value;
                 var p = s.Part(m, t, t + len, at, face, style, pose, prop);
-                p.slot = slot; p.step = stepped; p.fit = fit;
+                p.slot = slot; p.step = stepped; p.fit = fit; p.fitDeep = fitDeep;
                 t += len;
                 return p;
             }
@@ -255,7 +286,7 @@ namespace AquariumCiv.View
             {
                 if (comeOutAt.HasValue) at = comeOutAt.Value;
                 var p = s.Part(m, t, t + len, at, face, DollStyle.Hidden);
-                p.fit = fit;
+                p.fit = fit; p.fitDeep = fitDeep;
                 t += len;
                 return p;
             }
@@ -1258,6 +1289,8 @@ namespace AquariumCiv.View
             fresh.Ground(put.from + 0.35f, setDown, 0.015f, 0.15f);
             // under the stake, facing the wall: the bush is above the hands
             var under = bush + front.outward * 0.015f;
+            // #935: the keeper on tiptoe under the bush is fitted to it (the bush hangs over this spot only: no other use's roof)
+            s.roofs.Add(new CampRoof { mid = under, outward = front.outward, half = 0.04f, inside = 0.04f, depth = 0f, lead = Headroom.Lead, roomWall = bushLow - HousePieceGeo.TipToe, roomEdge = bushLow - HousePieceGeo.TipToe });
             w.Go(under, bush - front.outward);
             var un = w.Do(0.9f, UnhookPose);
             old.Held(un.from + 0.4f, w.m, HouseGrip.Hands, 0.1f);

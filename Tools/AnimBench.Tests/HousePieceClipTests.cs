@@ -21,26 +21,34 @@ namespace AnimBenchTests
         static readonly Vector2 Out = Vector2.down; // the lot's −z: toward the camera
 
         // ---------------------------------------------------------------- the pieces (B86.0)
-        // set A village hall: 0.612 × 0.323 at k 0.85, the door at x +0.034 (0.11 wide, 0.153 tall), the eave 0.24 up
-        static readonly HouseFront Hall = new HouseFront(Vector2.zero, Out, 0.034f);
+        // set A village hall: 0.612 × 0.323 at k 0.85, the door at x +0.034 (0.11 wide, 0.176 tall since #935), the eave 0.24 up
+        // #935: its door 0.207 tall from 0.03 (0.201 u), the thatch's edge over the step 0.199 u (Pieces.HouseSpotsOf's numbers at k 0.85)
+        static readonly HouseFront Hall = new HouseFront(Vector2.zero, Out, 0.034f) { doorTop = 0.201f, doorHalf = 0.055f, eaveLow = 0.199f };
         static HouseSeat HallBench => new HouseSeat(Hall.At(-0.17f, HousePieceGeo.BenchOut), Hall.Right, Out, HousePieceGeo.BenchHalf, HousePieceGeo.BenchTop);
         static Vector2 HallBush => Hall.At(0.034f, HousePieceGeo.BushOut);
         // the barrel stack at the front right corner: two standing, one on top between them; the day's extra barrel left of it
         static readonly Vector2 StackA = Hall.At(0.217f, 0.038f), StackB = Hall.At(0.272f, 0.038f), StackTop = Hall.At(0.2445f, 0.038f), Extra = Hall.At(0.15f, 0.05f);
         static Vector2 TapAt => Hall.At(0.034f + 0.09f, 0.04f);
         // set C mead hall: the open double door at x 0, the porch posts at ±0.085 (0.07 out), benches at ±0.26
-        static readonly HouseFront Mead = new HouseFront(Vector2.zero, Out, 0f);
+        // #935: drawn at HallK (0.73: the real tavern lots), its door 0.195 tall from 0.02 (0.157 u), the raised porch's underside over the step
+        static readonly HouseFront Mead = new HouseFront(Vector2.zero, Out, 0f)
+        {
+            doorTop = 0.157f, doorHalf = 0.047f,
+            porchWall = HousePieceGeo.PorchWallH - HousePieceGeo.PorchRoofT, porchEdge = HousePieceGeo.PorchEdgeH - HousePieceGeo.PorchRoofT,
+            porchOut = HousePieceGeo.PorchEdgeOut, porchHalf = HousePieceGeo.PorchHalf,
+        };
         static HouseSeat MeadBenchL => new HouseSeat(Mead.At(-0.26f, 0.03f), Mead.Right, Out, 0.055f, HousePieceGeo.BenchTop);
         // set A wattle hut: 0.374 × 0.272, the door at x +0.068; the woodpile beside the right gable (logs along the depth, open to the street);
         // the hurdle along the left side, 0.1 u off the wall, from 0.17 behind the front to 0.034 in front of it
-        static readonly HouseFront Hut = new HouseFront(Vector2.zero, Out, 0.068f);
+        // #935: the walls 13% taller and the door 15% (0.195 from 0.03: 0.191 u), the thatch's edge over the step 0.165 u
+        static readonly HouseFront Hut = new HouseFront(Vector2.zero, Out, 0.068f) { doorTop = 0.191f, doorHalf = 0.0425f, eaveLow = 0.165f };
         // v1_wattle (PiecesHouseLooks.V1Wattle at k 0.85): the woodpile 0.04 behind the middle, logs along the depth, its open end to the street;
         // the hurdle line 0.12 off the left wall from 0.2 behind the middle to 0.12 before it. Owner 2026-12-07 round 3: as the game draws it on
         // a home lot (#919's side pull: the huts fill their lots), the two-log pile against the right wall, its middle PileGap off it, under the eave
         static Vector2 PileMid => Hut.At(HutHalf + PileGap, -0.165f);
         static Vector2 PileEnd => Hut.At(HutHalf + PileGap, -0.115f);
         // the hut's walls (0.374 × 0.272: its half width, its depth) and its thatch (the eave 0.166 up, 0.051 out past the walls, the ridge 0.516 up, 0.0425 either side of the middle)
-        const float HutHalf = 0.187f, HutDeep = 0.272f, HutWallTop = 0.187f, HutEaveY = 0.166f, HutOverhang = 0.051f, HutRidgeY = 0.516f, HutRidgeHalf = 0.0425f;
+        const float HutHalf = 0.187f, HutDeep = 0.272f, HutWallTop = 0.208f, HutEaveY = 0.187f, HutOverhang = 0.051f, HutRidgeY = 0.537f, HutRidgeHalf = 0.0425f; // #935: the walls 13% taller
         /// <summary>The pile's middle from the right wall: #919's two-log pile at w/2 + 0.03 (k 0.85), its inner log against the footing.</summary>
         const float PileGap = 0.03f * 0.85f, PileHalfAcross = 0.034f * 0.85f;
         static Vector2 HurdleMid => Hut.At(-0.289f, -0.17f);
@@ -50,7 +58,13 @@ namespace AnimBenchTests
         static Vector2 PatchFront => Hut.At(-0.4f, -0.034f);
         static Vector3 SmokeHole => new Vector3(0.07f, 0.47f, 0.12f);
         // set C inn: the street door at x +0.07, the gallery across the front (0.49 wide, its floor 0.23 up, 0.085 deep), the bench under it at x −0.15
-        static readonly HouseFront Inn = new HouseFront(Vector2.zero, Out, 0.07f);
+        // #935: the street door 0.195 from 0.03 (0.191 u) under the gallery's floor (0.223 u); the deeper gallery (0.12 out to its rail) and
+        // the room over its floor: the taller gallery door's top (0.164 u)
+        static readonly HouseFront Inn = new HouseFront(Vector2.zero, Out, 0.07f)
+        {
+            doorTop = 0.191f, doorHalf = 0.047f, eaveLow = 0.223f,
+            galleryFloor = HousePieceGeo.GalleryFloor, galleryHalf = 0.245f, galleryDeep = HousePieceGeo.GalleryDeep, galleryRoom = 0.164f,
+        };
 
         static double R(float v) => Math.Round(v, 3);
         static JsonArray V(Vector2 v) => new JsonArray(R(v.x), R(v.y));
@@ -83,6 +97,8 @@ namespace AnimBenchTests
             public readonly HashSet<int> Kids = new HashSet<int>();
             public readonly List<JsonObject> Objects = new List<JsonObject>();
             public readonly List<Solid> Solids = new List<Solid>();
+            /// <summary>#935: the doors and roofs of the pieces (the director's: HouseFront.AddRoofs), with the scenes' own (the ale bush).</summary>
+            public readonly List<CampRoof> Roofs = new List<CampRoof>();
             /// <summary>The front walls (nobody stands behind one unless hidden, in its doorway or up on the gallery): the front, its half width, the door's half width.</summary>
             public readonly List<(HouseFront f, float half, float door)> Walls = new List<(HouseFront, float, float)>();
             public Func<int, CampPart, string> Target = (k, p) => null;
@@ -99,7 +115,7 @@ namespace AnimBenchTests
         // ---------------------------------------------------------------- the drawn pieces
         static void HallPieces(Stage st, bool stack = true, float bushBrown = -1f)
         {
-            st.Objects.Add(Obj("house", "house", Hall.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.612f, 0.323f), new JsonObject { ["doorX"] = 0.034, ["doorW"] = 0.11, ["doorH"] = 0.153, ["eave"] = 0.24, ["roof"] = 0.27, ["win0"] = -0.2125, ["win1"] = 0.23, ["winY"] = 0.15, ["winW"] = 0.06, ["winH"] = 0.05 }));
+            st.Objects.Add(Obj("house", "house", Hall.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.612f, 0.323f), new JsonObject { ["doorX"] = 0.034, ["doorW"] = 0.11, ["doorH"] = 0.176, ["eave"] = 0.24, ["roof"] = 0.27, ["win0"] = -0.2125, ["win1"] = 0.23, ["winY"] = 0.15, ["winW"] = 0.06, ["winH"] = 0.05 }));
             var b = HallBench;
             st.Objects.Add(Obj("bench", "bench", b.at, b.top, b.halfLong, YawOf(Out), new Vector2(b.halfLong * 2f, 0.038f), Jolt()));
             st.Solids.Add(new Solid { Id = "bench", at = b.at, along = b.along, halfAlong = b.halfLong, halfAcross = 0.02f, top = b.top });
@@ -114,11 +130,12 @@ namespace AnimBenchTests
                 st.Solids.Add(new Solid { Id = "stack", at = (StackA + StackB) * 0.5f, along = Hall.Right, halfAlong = 0.055f, halfAcross = 0.027f, top = 0.12f });
             }
             st.Walls.Add((Hall, 0.306f, 0.055f));
+            Hall.AddRoofs(st.Roofs); // #935
         }
 
         static void MeadPieces(Stage st)
         {
-            st.Objects.Add(Obj("house", "house", Mead.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.66f, 0.32f), new JsonObject { ["doorX"] = 0.0, ["doorW"] = 0.11, ["doorH"] = 0.16, ["eave"] = 0.2, ["roof"] = 0.27 }));
+            st.Objects.Add(Obj("house", "house", Mead.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.66f, 0.32f), new JsonObject { ["doorX"] = 0.0, ["doorW"] = 0.095, ["doorH"] = 0.142, ["eave"] = 0.175, ["roof"] = 0.27 }));
             foreach (int s in new[] { -1, 1 })
             {
                 var post = Mead.At(s * HousePieceGeo.PorchPostX, HousePieceGeo.PorchPostOut);
@@ -128,14 +145,15 @@ namespace AnimBenchTests
                 st.Objects.Add(Obj(s < 0 ? "bench" : "benchR", "bench", b.at, b.top, b.halfLong, YawOf(Out), new Vector2(0.11f, 0.034f), Jolt()));
                 st.Solids.Add(new Solid { Id = "bench", at = b.at, along = b.along, halfAlong = b.halfLong, halfAcross = 0.017f, top = b.top });
             }
-            st.Objects.Add(Obj("porch", "roof", Mead.mid, 0.25f, 0.12f, YawOf(Out), new Vector2(0.24f, HousePieceGeo.PorchEdgeOut), new JsonObject { ["edgeH"] = HousePieceGeo.PorchEdgeH }));
+            st.Objects.Add(Obj("porch", "roof", Mead.mid, HousePieceGeo.PorchWallH, 0.12f, YawOf(Out), new Vector2(HousePieceGeo.PorchHalf * 2f, HousePieceGeo.PorchEdgeOut), new JsonObject { ["edgeH"] = HousePieceGeo.PorchEdgeH }));
             st.Objects.Add(Obj("barrel", "barrel", Mead.At(0.3f, 0.085f), 0f, HousePieceGeo.BarrelR));
             st.Walls.Add((Mead, 0.33f, 0.055f));
+            Mead.AddRoofs(st.Roofs); // #935
         }
 
         static void HutPieces(Stage st)
         {
-            st.Objects.Add(Obj("house", "hut", Hut.mid, 0f, 0.25f, YawOf(Out), new Vector2(0.374f, 0.272f), new JsonObject { ["eave"] = 0.187, ["foot"] = 0.0255, ["roofEave"] = 0.166, ["ridge"] = 0.516, ["ridgeHalf"] = 0.0425, ["overhang"] = 0.051, ["doorX"] = 0.068, ["doorW"] = 0.085, ["doorH"] = 0.145, ["winX"] = -0.085, ["winY"] = 0.128 }));
+            st.Objects.Add(Obj("house", "hut", Hut.mid, 0f, 0.25f, YawOf(Out), new Vector2(0.374f, 0.272f), new JsonObject { ["eave"] = 0.208, ["foot"] = 0.0255, ["roofEave"] = 0.187, ["ridge"] = 0.537, ["ridgeHalf"] = 0.0425, ["overhang"] = 0.051, ["doorX"] = 0.068, ["doorW"] = 0.085, ["doorH"] = 0.166, ["winX"] = -0.085, ["winY"] = 0.128 }));
             st.Objects.Add(Obj("smoke", "smoke", new Vector2(SmokeHole.x, SmokeHole.z), SmokeHole.y, 0.02f)); // the fire inside, always a little
             st.SmokeAt = SmokeHole;
             st.Objects.Add(Obj("pile", "pile", PileMid, HousePieceGeo.PileTop, 0.05f, YawOf(Out), new Vector2(0.1f, PileHalfAcross * 2f), new JsonObject { ["logs"] = 2 }));
@@ -152,11 +170,12 @@ namespace AnimBenchTests
             Fence("hurdleBack", Hut.At(-0.4f, -0.306f), Hut.Right, 0.222f);
             st.Objects.Add(Obj("stakeMid", "post", PatchFront, HousePieceGeo.HurdleTop + 0.015f, 0.008f));
             st.Walls.Add((Hut, 0.187f, 0.043f));
+            Hut.AddRoofs(st.Roofs); // #935
         }
 
         static void InnPieces(Stage st)
         {
-            st.Objects.Add(Obj("house", "house", Inn.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.54f, 0.32f), new JsonObject { ["doorX"] = 0.07, ["doorW"] = 0.1, ["doorH"] = 0.16, ["eave"] = 0.46, ["roof"] = 0.22, ["win0"] = -0.15, ["winY"] = 0.15, ["winW"] = 0.11, ["winH"] = 0.07, ["upWin0"] = -0.17, ["upWin1"] = 0.17, ["upY"] = 0.33, ["upW"] = 0.06, ["upH"] = 0.065, ["gdoorX"] = 0.0, ["gdoorW"] = 0.06, ["gdoorH"] = 0.13 }));
+            st.Objects.Add(Obj("house", "house", Inn.mid, 0f, 0.3f, YawOf(Out), new Vector2(0.54f, 0.32f), new JsonObject { ["doorX"] = 0.07, ["doorW"] = 0.1, ["doorH"] = 0.166, ["eave"] = 0.486, ["roof"] = 0.22, ["win0"] = -0.15, ["winY"] = 0.15, ["winW"] = 0.11, ["winH"] = 0.07, ["upWin0"] = -0.17, ["upWin1"] = 0.17, ["upY"] = 0.344, ["upW"] = 0.06, ["upH"] = 0.065, ["gdoorX"] = 0.0, ["gdoorW"] = 0.06, ["gdoorH"] = 0.17 }));
             st.Objects.Add(Obj("gallery", "gallery", Inn.mid, HousePieceGeo.GalleryFloor, 0.25f, YawOf(Out), new Vector2(0.49f, HousePieceGeo.GalleryDeep), new JsonObject { ["railUp"] = HousePieceGeo.RailUp, ["doorX"] = 0.07 }));
             var b = new HouseSeat(Inn.At(-0.15f, 0.04f), Inn.Right, Out, 0.06f, HousePieceGeo.BenchTop);
             st.Objects.Add(Obj("bench", "bench", b.at, b.top, b.halfLong, YawOf(Out), new Vector2(0.12f, 0.034f), Jolt()));
@@ -168,6 +187,7 @@ namespace AnimBenchTests
                 st.Solids.Add(new Solid { Id = "gallery post", at = p, along = Inn.Right, halfAlong = 0.01f, halfAcross = 0.01f, top = HousePieceGeo.GalleryFloor });
             }
             st.Walls.Add((Inn, 0.27f, 0.05f));
+            Inn.AddRoofs(st.Roofs); // #935
         }
 
         // ---------------------------------------------------------------- the eight clips (B86.11)
@@ -406,6 +426,7 @@ namespace AnimBenchTests
                     {
                         var o = new JsonObject { ["t"] = R(t0), ["dur"] = R(d) };
                         if (p.prop != PropKind.None) { o["prop"] = p.prop.ToString(); o["slot"] = p.slot.ToString(); }
+                        if (p.fit > 0f) { o["fit"] = R(p.fit); if (p.fitDeep) o["fitDeep"] = true; }
                         return o;
                     }
                     if (p.style == DollStyle.Hidden) { var h = Seg(from, len); h["pos"] = V(to); h["hidden"] = true; segs.Add(h); cur = to; lastEnd = from + len; continue; }
@@ -445,7 +466,7 @@ namespace AnimBenchTests
             }
             var o2 = new JsonArray(); foreach (var o in objs) o2.Add(o);
             var gaps = new JsonArray(); foreach (var g in st.KnownGaps) gaps.Add(g);
-            return new JsonObject
+            var clip = new JsonObject
             {
                 ["name"] = st.Name, ["notes"] = st.Notes,
                 ["duration"] = R(dur), ["fps"] = 30, ["warmup"] = 0.5,
@@ -453,6 +474,12 @@ namespace AnimBenchTests
                 ["sheet"] = new JsonObject { ["from"] = 0.2, ["to"] = R(dur - 0.3f), ["frames"] = 24, ["columns"] = 6 },
                 ["knownGaps"] = gaps, ["objects"] = o2, ["dolls"] = dolls,
             };
+            // #935: the pieces' doors and roofs and the scenes' own (the ale bush): AnimBench fits a doll under one where it stands
+            var roofScene = new CampScene(CampUse.TavernBench, 0f, Vector2.zero);
+            roofScene.roofs.AddRange(st.Roofs);
+            var roofs = TradeClipKit.Roofs(new[] { roofScene }.Concat(st.Uses.Select(x => x.use.scene)));
+            if (roofs.Count > 0) clip["roofs"] = roofs;
+            return clip;
         }
 
         /// <summary>Where a member starts in a use.</summary>

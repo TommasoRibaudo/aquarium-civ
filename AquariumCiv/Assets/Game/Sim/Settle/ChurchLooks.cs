@@ -43,7 +43,8 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>One look's spots, in the design's space (see the class).</summary>
         public sealed class Spec
         {
-            /// <summary>The door's outer face (y), its width and height (it stands on the ground, x 0).</summary>
+            /// <summary>The door's outer face (y), its width and height (it stands on the ground, x 0). #935 (owner 2026-12-08, the mix): the
+            /// doors 13-15% taller (A village 0.15 → 0.17, A town 0.165 → 0.19, C 0.13 → 0.15), the A garlands up with them.</summary>
             public float doorY, doorW, doorH;
             /// <summary>B83.a: the garland's ends' height over the door and its sag (C: along the walkway skirt's edge, research 36 §7).</summary>
             public float garlandZ, garlandSag;
@@ -62,19 +63,19 @@ namespace AquariumCiv.Sim.Settle
         static readonly Spec[] Specs =
         {
             // A village: the log church (church.py a2_village; tower ts 0.13 at y -0.163, its door on the tower's front, its bells in the side openings)
-            new Spec { doorY = -0.236f, doorW = 0.075f, doorH = 0.15f, garlandZ = 0.19f, garlandSag = 0.04f, buntY = -0.228f, buntHalf = 0.065f, buntTop = 0.36f,
+            new Spec { doorY = -0.236f, doorW = 0.075f, doorH = 0.17f, garlandZ = 0.21f, garlandSag = 0.04f, buntY = -0.228f, buntHalf = 0.065f, buntTop = 0.36f,
                 topY = -0.163f, topZ = 0.67f, bellX = -0.065f, bellY = -0.163f, bellZ = 0.3f,
                 graves = new[] { -0.16f, -0.31f, -0.16f, -0.21f, 0.16f, -0.28f }, mournX = -0.16f, mournY = -0.26f },
             // A town: the Norman stone church (a1_town; the tower raised to 0.68 so the vane reaches ~0.9, owner 2026-12-07; bells in the front belfry pair)
-            new Spec { doorY = -0.351f, doorW = 0.085f, doorH = 0.165f, garlandZ = 0.205f, garlandSag = 0.04f, buntY = -0.345f, buntHalf = 0.085f, buntTop = 0.68f,
+            new Spec { doorY = -0.351f, doorW = 0.085f, doorH = 0.19f, garlandZ = 0.23f, garlandSag = 0.04f, buntY = -0.345f, buntHalf = 0.085f, buntTop = 0.68f,
                 topY = -0.26f, topZ = 0.9f, bellX = -0.032f, bellY = -0.345f, bellZ = 0.6f,
                 graves = new[] { -0.195f, -0.11f, -0.195f, -0.01f, -0.195f, 0.09f, 0.195f, -0.06f }, mournX = -0.195f, mournY = -0.01f },
             // C village: the small stave church (c1_village; the door in the walkway's front, the bell in the ridge turret mid-roof, lifted onto the ridge: the roof lift buried it)
-            new Spec { doorY = -0.198f, doorW = 0.075f, doorH = 0.13f, garlandZ = 0.12f, garlandSag = 0.02f, buntY = -0.15f, buntHalf = 0.05f, buntTop = 0.42f,
+            new Spec { doorY = -0.198f, doorW = 0.075f, doorH = 0.15f, garlandZ = 0.12f, garlandSag = 0.02f, buntY = -0.15f, buntHalf = 0.05f, buntTop = 0.42f,
                 topY = 0f, topZ = 0.9f, bellX = 0f, bellY = 0f, bellZ = 0.675f,
                 graves = new[] { -0.17f, -0.3f, 0.17f, -0.3f, -0.17f, -0.22f }, mournX = -0.17f, mournY = -0.26f },
             // C town: the tiered stave church (c1_town; the bell in the ridge tower's front opening)
-            new Spec { doorY = -0.258f, doorW = 0.075f, doorH = 0.13f, garlandZ = 0.12f, garlandSag = 0.02f, buntY = -0.17f, buntHalf = 0.05f, buntTop = 0.5f,
+            new Spec { doorY = -0.258f, doorW = 0.075f, doorH = 0.15f, garlandZ = 0.12f, garlandSag = 0.02f, buntY = -0.17f, buntHalf = 0.05f, buntTop = 0.5f,
                 topY = -0.02f, topZ = 0.97f, bellX = 0f, bellY = -0.051f, bellZ = 0.716f,
                 graves = new[] { -0.19f, -0.3f, 0.19f, -0.3f, -0.2f, 0.28f }, mournX = -0.19f, mournY = -0.3f },
         };

@@ -911,12 +911,12 @@ namespace AquariumCiv.View
                 var l = s.parts[m];
                 l.Sort((x, y) => x.from.CompareTo(y.from));
                 var add = new List<CampPart>();
-                if (l.Count > 0 && l[0].from > 1e-3f) add.Add(new CampPart { from = 0f, to = l[0].from, keepSpot = true, style = DollStyle.Stand });
+                if (l.Count > 0 && l[0].from > 1e-3f) add.Add(new CampPart { from = 0f, to = l[0].from, keepSpot = true, style = DollStyle.Stand, roofs = s.roofs });
                 for (int i = 1; i < l.Count; i++)
                 {
                     var a = l[i - 1];
                     if (l[i].from <= a.to + 1e-3f) continue;
-                    add.Add(new CampPart { from = a.to, to = l[i].from, pos = a.pos, face = a.face, keepSpot = a.keepSpot, prop = a.prop, slot = a.slot, speed = a.speed,
+                    add.Add(new CampPart { from = a.to, to = l[i].from, pos = a.pos, face = a.face, keepSpot = a.keepSpot, prop = a.prop, slot = a.slot, speed = a.speed, roofs = s.roofs, fit = a.fit, fitDeep = a.fitDeep,
                         style = a.style == DollStyle.Hidden || a.style == DollStyle.Sit ? a.style : DollStyle.Stand });
                 }
                 if (add.Count == 0) continue;

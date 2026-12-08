@@ -58,6 +58,37 @@ namespace AquariumCiv.View.Tests
                 Assert.That(kinds, Does.Contain(k), $"no {k} found among the looks");
         }
 
+        /// <summary>#935: every house piece people use declares the room of its door (and the porch's, the gallery's), so the shared
+        /// fit-under rule (CampRoof, Headroom) fits a grown-up there; the doorway's room is never more than a grown-up's height, and the
+        /// rule's size there is at least 85% (PegDoll.MinFitSize).</summary>
+        [Test]
+        public void EverySpotDeclaresItsRoom_AndADollThereIsFitted()
+        {
+            var fails = new List<string>();
+            foreach (var p in Pieces_())
+            {
+                if (!Pieces.HouseSpotsOf(p, out var s)) continue;
+                string n = $"{s.kind} {p.w:0.00}x{p.d:0.00}";
+                if (s.doorTop <= 0.05f || s.doorTop > 0.3f) fails.Add($"{n}: door top {s.doorTop:0.000}");
+                var front = new HouseFront(Vector2.zero, Vector2.down, s.doorX)
+                {
+                    doorTop = s.doorTop, eaveLow = s.eaveLow, doorHalf = s.doorHalf,
+                    porchWall = s.porchWall, porchEdge = s.porchEdge, porchOut = s.porchOut, porchHalf = s.porchHalf,
+                    galleryFloor = s.gallery ? s.galleryFloor : 0f, galleryHalf = 0.2f, galleryDeep = s.gallery ? s.frontZ - s.railZ : 0f, galleryRoom = s.galleryRoom,
+                };
+                var roofs = new List<CampRoof>();
+                front.AddRoofs(roofs);
+                float atDoor = Headroom.FitAt(roofs, front.Door(0.03f), 0f);
+                if (atDoor <= 0f || atDoor > PegDoll.DressedTop) fails.Add($"{n}: a grown-up in the door is not fitted (fit {atDoor:0.000})");
+                if (PegDoll.SizeToFit(atDoor, 1f) < PegDoll.MinFitSize - 1e-5f) fails.Add($"{n}: drawn under 85% in the door");
+                if (s.porch && (s.porchWall <= 0f || s.porchOut <= 0f || Headroom.FitAt(roofs, front.Door(s.porchOut * 0.8f), 0f) <= 0f))
+                    fails.Add($"{n}: the porch declares no room");
+                if (s.gallery && (s.galleryRoom <= 0.08f || Headroom.FitAt(roofs, HousePieceScenes.RailSpot(front, 0), s.galleryFloor) <= 0f))
+                    fails.Add($"{n}: a leaner at the gallery rail is not fitted (room {s.galleryRoom:0.000})");
+            }
+            Assert.That(fails, Is.Empty, string.Join("\n", fails));
+        }
+
         [Test]
         public void TheInnHasItsGalleryDoorAndTheMugIsDrawn()
         {
