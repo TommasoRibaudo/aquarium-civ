@@ -652,7 +652,6 @@ namespace AquariumCiv.View
             Row(); // B86 the woodpile
             if (Btn("Woodpile: fetch an armful")) last = CampCheats.HousePiece(CampUse.WoodFetch); // B86.e.1
             if (Btn("Woodpile: stack the logs")) last = CampCheats.HousePiece(CampUse.WoodStackHome); // B86.e.2
-            if (Btn("Woodpile: sit on it")) last = CampCheats.HousePiece(CampUse.WoodSit); // B86.e.3
             EndRow();
             Row(); // B86 the hurdle round the veg patch
             if (Btn("Hurdle: mend it")) last = CampCheats.HousePiece(CampUse.HurdleMend); // B86.f.1

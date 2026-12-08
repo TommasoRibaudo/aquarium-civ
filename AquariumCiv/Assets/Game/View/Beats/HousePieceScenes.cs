@@ -653,18 +653,6 @@ namespace AquariumCiv.View
             p.armL = new Vector3(x, 0f, -4f); p.armR = new Vector3(x, 0f, 4f); p.lean += 20f;
             if ((t >= 0.1f && t < 0.18f) || (t >= 0.4f && t < 0.48f)) p.hit = 1f;
         }
-        /// <summary>e.3 (B57.i): sitting on the pile's top, whittling a twig (arm x 60 ↔ 50 at 2 Hz).</summary>
-        public static void PileWhittlePose(ref DollPose p, float t, float len)
-        {
-            SitOn(ref p, HousePieceGeo.PileTop); p.lean += 12f;
-            p.armL = new Vector3(55f, 0f, 14f); p.armR = new Vector3(55f + 8f * Mathf.Sin(t * 2f * Mathf.PI * 2f), 0f, -14f);
-        }
-        /// <summary>e.3: sitting on the pile's top, chatting toward the door (a slow look, the talk bob).</summary>
-        public static void PileSitChatPose(ref DollPose p, float t, float len) { SitOn(ref p, HousePieceGeo.PileTop); p.yaw += 25f + 8f * Mathf.Sin(t * 0.8f); p.offset.y += 0.004f * Mathf.Abs(Mathf.Sin(t * 5f)); p.armR = new Vector3(45f + 20f * Mathf.Abs(Mathf.Sin(t * 2.6f)), 0f, 12f); }
-        /// <summary>e.3: down off the pile (0.4 s).</summary>
-        public static void PileDownPose(ref DollPose p, float t, float len) { float k = Mathf.Clamp01(t / Mathf.Max(0.05f, len)); p.lift += Mathf.Lerp(Seat(HousePieceGeo.PileTop) - 0.03f, 0f, k); p.squash = Mathf.Lerp(0.8f, 1f, k); p.lean += 12f * Bump(t, 0f, len); }
-        /// <summary>e.3: sitting down onto the pile's top (0.4 s).</summary>
-        public static void PileSitDownPose(ref DollPose p, float t, float len) { float k = In(t, 0f, len); Seated(ref p); p.lift += Seat(HousePieceGeo.PileTop) * k; p.lean += 12f * (1f - k); }
         /// <summary>A landing's squash (the hurdle hop, the hops down).</summary>
         public static void LandPose(ref DollPose p, float t, float len) { p.squash -= 0.15f * Bump(t, 0f, Mathf.Min(0.3f, len)); }
 
@@ -806,8 +794,8 @@ namespace AquariumCiv.View
             ("HouseDrawMug", DrawMugPose), ("HouseHoldOut", HoldOutPose), ("HouseTakeSipNod", TakeSipNodPose), ("HouseClapOnce", ClapOncePose),
             ("HouseHideCrouch", HideCrouchPose), ("HouseFoundPop", FoundPopPose), ("HouseCountEyes", CountEyesPose),
             ("HouseLogsUp", LogsUpPose), ("HouseStagger", StaggerPose), ("HouseCarryArmsHigh", CarryArmsHighPose), ("HouseLayLog", LayLogPose),
-            ("HousePatEnds", PatEndsPose), ("HousePileWhittle", PileWhittlePose), ("HousePileSitChat", PileSitChatPose), ("HousePileDown", PileDownPose),
-            ("HousePileSitDown", PileSitDownPose), ("HouseLand", LandPose),
+            ("HousePatEnds", PatEndsPose),
+            ("HouseLand", LandPose),
             ("HousePushStake", PushStakePose), ("HouseStakeTap", StakeTapPose), ("HouseKneelUpNod", KneelUpNodPose), ("HouseKneelDown", KneelDownPose),
             ("HouseKneelShuffle", KneelShufflePose), ("HouseHurdleLeanA", HurdleLeanAPose), ("HouseHurdleLeanB", HurdleLeanBPose), ("HouseHurdleLaugh", HurdleLaughPose),
             ("HouseHurdleHop", HurdleHopPose), ("HouseLookBack", LookBackPose), ("HouseHurdleClimb", HurdleClimbPose), ("HouseHurdleSit", HurdleSitPose),
@@ -1556,37 +1544,6 @@ namespace AquariumCiv.View
             }
             w.Do(0.6f, PatEndsPose);
             w.Go(stand - into * 0.3f);
-            Done(s);
-            return u;
-        }
-
-        /// <summary>e.3 (B57.i): at the evening sit-out a grown-up sits on the pile's top (open piles only) and whittles a twig, or chats with the one at
-        /// the door (<paramref name="partner"/>, else nobody: whittling). <see cref="CampScene.a"/>: seated.</summary>
-        public static HouseUse PileSit(int who, Vector2 at, Vector2 top, Vector2 facing, int partner, HouseFront front, float sitFor, float t0)
-        {
-            var u = new HouseUse(new CampScene(CampUse.WoodSit, t0, top) { holdFocus = true, p0 = top, p1 = facing });
-            var s = u.scene;
-            var w = new Who(u, who, at);
-            facing = Unit(facing, front.outward);
-            w.Go(top + facing * 0.06f, top);
-            w.Do(0.25f, null, DollStyle.Stand, top + facing);
-            w.Move(top, 0.4f, PileSitDownPose, top + facing);
-            s.a = w.t;
-            if (partner != Nobody)
-            {
-                var p = new Who(u, partner, front.Inside);
-                ComeOut(p, front, w.t - 0.5f, 0.05f);
-                p.Do(sitFor, null, DollStyle.Talk, top);
-                GoIn(p, front);
-                w.Do(sitFor, PileSitChatPose, DollStyle.Sit);
-            }
-            else
-            {
-                var sit = w.Do(sitFor, PileWhittlePose, DollStyle.Sit, null, PropKind.Twig);
-                for (float d = 1f; d < sitFor; d += 2.5f) s.Fx(sit.from + d, CampFxKind.Chips, CampScenes5.G(top + facing * 0.05f, 0.05f), 0.2f, 2);
-            }
-            w.Move(top + facing * 0.07f, 0.4f, PileDownPose);
-            w.Go(top + facing * 0.4f);
             Done(s);
             return u;
         }

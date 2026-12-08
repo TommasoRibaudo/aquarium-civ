@@ -42,9 +42,8 @@ namespace AquariumCiv.View
         public bool gallery;
         public float galleryFloor, galleryHalf, railZ, galleryDoorX;
         // ---- the homes
-        /// <summary>The woodpile: its middle, its open end (the fetch spot is out from here), along its logs (toward the open end); open: a sit is
-        /// allowed (not under the frame's lean-to).</summary>
-        public bool pile, pileOpen;
+        /// <summary>The woodpile: its middle, its open end (the fetch spot is out from here), along its logs (toward the open end).</summary>
+        public bool pile;
         public Vector2 pileMid, pileEnd, pileAlong;
         /// <summary>The wattle hut's hurdle run (#894's line beside the left wall): its back and front ends; the veg patch closes it outward.</summary>
         public bool hurdle;
@@ -83,7 +82,7 @@ namespace AquariumCiv.View
                     s.doorX = L(0.08f, 0f).x; s.doorHalf = 0.05f * sc.x;
                     float wx = SidePull(w / 2f + 0.09f, Woodpile3Half, w / 2f + Woodpile3Half - 0.004f, lotL, lotR);
                     if (float.IsNaN(wx)) wx = SidePull(w / 2f + 0.09f, Woodpile2Half, w / 2f + 0.03f, lotL, lotR);
-                    if (!float.IsNaN(wx)) { s.pile = s.pileOpen = true; s.pileMid = L(wx, 0.04f); s.pileEnd = L(wx, -0.02f); s.pileAlong = Vector2.down; }
+                    if (!float.IsNaN(wx)) { s.pile = true; s.pileMid = L(wx, 0.04f); s.pileEnd = L(wx, -0.02f); s.pileAlong = Vector2.down; }
                     float hx = SidePull(-w / 2f - 0.12f, 0.008f, -w / 2f - 0.03f, lotL, lotR);
                     if (!float.IsNaN(hx)) { s.hurdle = true; s.hurdleBack = L(hx, 0.2f); s.hurdleFront = L(hx, -0.12f); }
                     return true;
@@ -98,7 +97,7 @@ namespace AquariumCiv.View
                     {
                         float lx = SidePull(-w / 2f - 0.045f, Woodpile3Half, -w / 2f - Woodpile3Half + 0.006f, lotL, lotR);
                         if (float.IsNaN(lx)) lx = SidePull(-w / 2f - 0.045f, Woodpile2Half, -w / 2f - 0.02f, lotL, lotR);
-                        if (!float.IsNaN(lx)) { s.pile = true; s.pileOpen = false; s.pileMid = L(lx, 0.02f); s.pileEnd = L(lx, -0.04f); s.pileAlong = Vector2.down; }
+                        if (!float.IsNaN(lx)) { s.pile = true; s.pileMid = L(lx, 0.02f); s.pileEnd = L(lx, -0.04f); s.pileAlong = Vector2.down; }
                     }
                     return true;
                 }
@@ -172,7 +171,7 @@ namespace AquariumCiv.View
                 Vector2 L(float x, float y) => new Vector2((x - cx) * k, (y - cy) * k);
                 s.kind = HouseSpotKind.TurfC; s.k = k; s.frontZ = (-(D + 0.048f) / 2f - cy) * k;
                 s.doorX = L(-0.12f * fx, 0f).x; s.doorHalf = 0.045f * k;
-                s.pile = s.pileOpen = true; s.pileMid = L(0.15f * fx, -D / 2f - 0.06f); s.pileEnd = L(0.15f * fx + 0.06f, -D / 2f - 0.06f); s.pileAlong = Vector2.right;
+                s.pile = true; s.pileMid = L(0.15f * fx, -D / 2f - 0.06f); s.pileEnd = L(0.15f * fx + 0.06f, -D / 2f - 0.06f); s.pileAlong = Vector2.right;
                 return true;
             }
             return false;

@@ -42,7 +42,7 @@ namespace AquariumCiv.View.PlayTests
             (CampUse.PorchSweep, null), (CampUse.PorchLean, null), (CampUse.PorchShelter, null), (CampUse.PorchKids, null),
             (CampUse.BrewDay, null), (CampUse.BushJump, null),
             (CampUse.BarrelIn, null), (CampUse.BarrelOut, null), (CampUse.BarrelPerch, null), (CampUse.BarrelHide, null),
-            (CampUse.WoodFetch, null), (CampUse.WoodStackHome, null), (CampUse.WoodSit, null),
+            (CampUse.WoodFetch, null), (CampUse.WoodStackHome, null),
             (CampUse.HurdleMend, null), (CampUse.HurdlePanel, null), (CampUse.HurdleChat, null), (CampUse.HurdleClimb, null),
             (CampUse.GalleryAir, null), (CampUse.GalleryLean, "friend"), (CampUse.GalleryKids, null),
         };
@@ -82,7 +82,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Staged(BoxStage.Village, HouseSet.C);
             yield return EachCheat(new HashSet<CampUse> { CampUse.TavernBench, CampUse.PorchSweep, CampUse.PorchLean, CampUse.PorchShelter, CampUse.BrewDay,
-                CampUse.WoodFetch, CampUse.WoodSit });
+                CampUse.WoodFetch });
             CloseSlice();
         }
 

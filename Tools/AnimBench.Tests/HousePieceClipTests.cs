@@ -519,7 +519,6 @@ namespace AnimBenchTests
             yield return ("d.5 BarrelHide", HousePieceScenes.BarrelHide(33, Hall.At(-0.4f, 0.5f), 34, Hall.At(-0.5f, 0.45f), StackB, Hall.At(-0.35f, 0.35f), Hall, 0f));
             yield return ("e.1 WoodFetch", HousePieceScenes.WoodFetch(50, Hut.At(0.6f, 0.45f), PileEnd, -Out, Hut, 0f));
             yield return ("e.2 WoodStack", HousePieceScenes.WoodStack(50, Hut.At(0.6f, 0.45f), Hut.At(0.45f, 0.3f), PileEnd, -Out, 0f));
-            yield return ("e.3 PileSit", HousePieceScenes.PileSit(52, Hut.At(0.6f, 0.45f), PileMid, Out, 53, Hut, 6f, 0f));
             yield return ("f.1 HurdleMend", HousePieceScenes.HurdleMend(60, Hut.At(0.068f, 0.2f), PatchFront, Out, 0f));
             yield return ("f.2 HurdlePanel", HousePieceScenes.HurdlePanel(60, Hut.At(0.1f, 0.4f), HurdleMid, Out, Hut.Right, PileMid, 0f));
             yield return ("f.3 HurdleChat", HousePieceScenes.HurdleChat(61, Hut.At(-0.43f, -0.2f), 62, Hut.At(-1.0f, 0.3f), PatchFront, -Out, 7f, 0f, true));
