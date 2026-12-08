@@ -334,11 +334,7 @@ namespace AquariumCiv.View
                     // e.2: the chopper stacks the split logs after ChopKindling (often)
                     if (h >= 7f && h < 17f && Ready(site, PartPile, CampUse.WoodStackHome) && ChopperAt(acts, site) != Nobody && !OnceToday(site, CampUse.WoodStackHome) && R(site, 21) < Often && Mark(CampUse.WoodStackHome)
                         && Tried(CampUse.WoodStackHome, TryWoodStack(acts, time, site, false))) return true;
-                    // e.3: sit on it at the evening sit-out (sometimes, dry, open piles); e.4: kids climb it (sometimes, dry, by day, open piles)
-                    if (site.s.pileOpen && !wet && h >= 17f && h < 18.2f && !OnceToday(site, CampUse.WoodSit) && R(site, 22) < Sometimes && Ready(site, PartPile, CampUse.WoodSit) && Mark(CampUse.WoodSit)
-                        && Tried(CampUse.WoodSit, TryPileSit(acts, time, site, false))) return true;
-                    if (site.s.pileOpen && !wet && h >= 9f && h < 16.5f && !OnceToday(site, CampUse.WoodClimb) && R(site, 23) < Sometimes && Ready(site, PartPile, CampUse.WoodClimb) && Mark(CampUse.WoodClimb)
-                        && Tried(CampUse.WoodClimb, TryPileClimb(acts, time, site, false))) return true;
+                    // e.3 (sit on it) and e.4 (kids climb it) dropped by the owner 2026-12-08: the hut's eave is too low over the pile
                 }
                 if (site.Patch && !wet && h >= 8f && h < 17.5f)
                 {
@@ -474,8 +470,16 @@ namespace AquariumCiv.View
             if (!site.s.porch) return "not the mead hall (set C village tavern)";
             var who = VPick(acts, site.front.Door(), a => true, 3, force);
             if (who.Count == 0) return "nobody outside within reach";
+            // owner 2026-12-07 round 2: only a kid fits under the porch roof (the middle spot); the cheat brings one in if the three are grown-ups
+            var kidKeys = new HashSet<int>();
+            foreach (var a in acts) if (IsKid(a)) kidKeys.Add(a.who.Key);
+            if (force && who.Count == 3 && !who.Exists(kidKeys.Contains))
+            {
+                var k = VKids(acts, site.front.Door(), 1, true, who.GetRange(0, 2));
+                if (k.Count > 0) who[2] = k[0];
+            }
             if (LabYaw.HasValue) LabCamYaw = YawFor(site.front.outward);
-            return StartH(HousePieceScenes.PorchShelter(who, AtAll(who), site.front, force ? 5f : 9f, time), site, PartPorch, CampUse.PorchShelter);
+            return StartH(HousePieceScenes.PorchShelter(who, AtAll(who), site.front, force ? 5f : 9f, time, who.ConvertAll(kidKeys.Contains)), site, PartPorch, CampUse.PorchShelter);
         }
 
         string TryPorchKids(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
@@ -650,29 +654,6 @@ namespace AquariumCiv.View
             return StartH(HousePieceScenes.WoodStack(who, At(who).Value, block, end, PileInto(site), time), site, PartPile, CampUse.WoodStackHome);
         }
 
-        string TryPileSit(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
-        {
-            if (!site.s.pile) return "this home has no woodpile";
-            if (!site.s.pileOpen) return "the pile is under the lean-to (no sitting on it)";
-            int who = HouseholdAt(acts, site, false, force);
-            if (who == Nobody) return "nobody at home";
-            int partner = HouseholdAt(acts, site, false, false, new[] { who });
-            if (partner != Nobody && (At(partner).Value - site.front.Door()).magnitude > 0.5f) partner = Nobody;
-            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
-            return StartH(HousePieceScenes.PileSit(who, At(who).Value, site.W(site.s.pileMid), site.front.outward, partner, site.front, force ? 10f : 25f, time), site, PartPile, CampUse.WoodSit);
-        }
-
-        string TryPileClimb(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
-        {
-            if (!site.s.pile) return "this home has no woodpile";
-            if (!site.s.pileOpen) return "the pile is under the lean-to (no climbing it)";
-            int kid = HouseholdAt(acts, site, true, force);
-            if (kid == Nobody) return "no kid free ('Two kids join the camp' first)";
-            bool rolls = force ? houseVariant != "steady" : BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8731) < 0.34f;
-            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
-            return StartH(HousePieceScenes.PileClimb(kid, At(kid).Value, site.W(site.s.pileMid), site.front.outward, site.front, rolls, time), site, PartPile, CampUse.WoodClimb);
-        }
-
         // ---- the hurdle round the veg patch
         string NoPatch(HouseSite site) => site.s.hurdle ? "no free ground beside this hut for its veg patch" : "this home has no hurdle (set A's wattle hut has)";
 
@@ -809,16 +790,12 @@ namespace AquariumCiv.View
                     });
                 case CampUse.WoodFetch:
                 case CampUse.WoodStackHome:
-                case CampUse.WoodSit:
-                case CampUse.WoodClimb:
-                    site = CheatSite(s => s.s.pile && (s.s.pileOpen || use is CampUse.WoodFetch or CampUse.WoodStackHome)); if (site == null) return Need("no home with an open woodpile (set A wattle hut, set C turf hut)");
+                    site = CheatSite(s => s.s.pile); if (site == null) return Need("no home with a woodpile");
                     FlyTo(site);
                     return Named(site, use switch
                     {
                         CampUse.WoodFetch => TryWoodFetch(acts, time, site, true),
-                        CampUse.WoodStackHome => TryWoodStack(acts, time, site, true),
-                        CampUse.WoodSit => TryPileSit(acts, time, site, true),
-                        _ => TryPileClimb(acts, time, site, true),
+                        _ => TryWoodStack(acts, time, site, true),
                     });
                 case CampUse.HurdleMend:
                 case CampUse.HurdlePanel:
@@ -993,6 +970,10 @@ namespace AquariumCiv.View
             return villageMeshes[key] = m;
         }
 
+        /// <summary>B86 d: each drawn barrel's last ground point, how far it has rolled (u) and the way it last faced (it turns as it rolls).</summary>
+        readonly Dictionary<HouseThing, (Vector3 last, float rolled, Vector3 facing)> barrelRoll = new();
+        readonly HashSet<HouseThing> barrelSeen = new();
+
         Vector3 HandL(Transform root, PegDollView v) => root.InverseTransformPoint(v.armL.TransformPoint(new Vector3(0f, -PegDoll.ArmLen * v.scale, 0f)));
 
         /// <summary>Where a <see cref="HouseThing"/> is at scene second <paramref name="u"/> (false: not drawn), with its tilt.</summary>
@@ -1012,7 +993,7 @@ namespace AquariumCiv.View
                 }
                 var dv = v(s, h.member);
                 if (dv == null) return false;
-                f = root.InverseTransformDirection(dv.transform.forward); f.y = 0f; f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
+                f = root.InverseTransformDirection(-dv.transform.forward); f.y = 0f; f = f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward; // the doll's front: local -z
                 var body = root.InverseTransformPoint(dv.transform.position);
                 switch (h.grip)
                 {
@@ -1022,7 +1003,7 @@ namespace AquariumCiv.View
                     case HouseGrip.Pair:
                         var d2 = v(s, h.member2);
                         p = d2 != null ? (hand(dv) + HandL(root, d2)) * 0.5f : hand(dv); return true;
-                    case HouseGrip.Front: p = body + f * 0.06f + Vector3.up * HousePieceGeo.BarrelR; return true;
+                    case HouseGrip.Front: p = HousePieceGeo.RolledAt(body, f); return true; // the ground point under it, ahead of them
                     case HouseGrip.Back: p = body + Vector3.up * 0.11f * dv.scale - f * 0.035f; return true;
                 }
                 return false;
@@ -1046,6 +1027,7 @@ namespace AquariumCiv.View
             Transform P(Mesh mesh, Vector3 at, Quaternion rot, float scale, ref int n) { var t = VPiece(root, material, n++, mesh); t.localPosition = at; t.localRotation = rot; t.localScale = Vector3.one * scale; return t; }
             var sites = HouseSites();
             if (sites.Count == 0) return;
+            barrelSeen.Clear();
             // what the beats playing now hold (and which pieces they draw themselves)
             var drawsBush = new HashSet<int>(); var drawsMugs = new HashSet<int>(); var drawsBarrel = new HashSet<int>(); var drawsCloths = new HashSet<int>(); var drawsTable = new HashSet<int>();
             var bob = new Dictionary<int, float>(); var stakeLean = new Dictionary<int, float>(); var wobble = new Dictionary<int, float>(); var doorOpen = new HashSet<int>();
@@ -1078,12 +1060,15 @@ namespace AquariumCiv.View
                             break;
                         }
                         case HouseThingKind.Barrel:
-                        {   // the mesh's foot is at its origin, its axis up: a tilted barrel turns about its foot toward where it rolls
-                            float sn = Mathf.Sin(tilt * Mathf.Deg2Rad);
+                        {   // owner 2026-12-07: rolled AHEAD of the pusher, on its side with its axis across the way they go, turning as it rolls
+                            // (pos: the ground point under it; HousePieceGeo.BarrelRot / BarrelMid / BarrelFoot, the same as AnimBench)
                             var cur = th.path[Mathf.Max(0, IndexAt(th, u))];
-                            var at = pos - fwd * (HousePieceGeo.BarrelH * 0.5f * sn) + (cur.grip == HouseGrip.Ground ? Vector3.up * HousePieceGeo.BarrelR * sn : Vector3.zero);
-                            if (cur.grip == HouseGrip.Front) at -= Vector3.up * HousePieceGeo.BarrelR * sn;
-                            P(HouseMesh(5), at + Vector3.up * HousePieceGeo.BarrelR * sn, yawQ * Quaternion.Euler(tilt, 0f, 0f), 1f, ref used);
+                            barrelSeen.Add(th);
+                            if (!barrelRoll.TryGetValue(th, out var br)) br = (pos, 0f, cur.grip == HouseGrip.Ground ? new Vector3(-site.front.outward.x, 0f, -site.front.outward.y) : fwd);
+                            if (cur.grip != HouseGrip.Ground) { br.rolled += Vector3.Dot(pos - br.last, fwd); br.facing = fwd; } // on the ground: it keeps the way it last faced
+                            br.last = pos; barrelRoll[th] = br;
+                            var rot = HousePieceGeo.BarrelRot(br.facing, tilt, br.rolled);
+                            P(HouseMesh(5), HousePieceGeo.BarrelFoot(HousePieceGeo.BarrelMid(pos, tilt), rot), rot, 1f, ref used);
                             break;
                         }
                         case HouseThingKind.Spigot: P(HouseMesh(6), pos, Quaternion.LookRotation(new Vector3(site.front.outward.x, 0f, site.front.outward.y)), 1f, ref used); break;
@@ -1108,6 +1093,8 @@ namespace AquariumCiv.View
                 }
                 if (open >= 0f) doorOpen.Add(key);
             }
+            if (barrelRoll.Count > barrelSeen.Count) // a barrel's roll is kept while its use draws it
+                foreach (var th in new List<HouseThing>(barrelRoll.Keys)) if (!barrelSeen.Contains(th)) barrelRoll.Remove(th);
             foreach (var site in sites)
             {
                 int key = site.p.seed;

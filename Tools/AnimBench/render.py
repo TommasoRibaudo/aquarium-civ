@@ -1070,9 +1070,19 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
         if lying:
             ax = (math.cos(math.radians(yaw)) if kind != "log" else fwd[0], 0.0, -math.sin(math.radians(yaw)) if kind != "log" else fwd[1])
             a = (c[0] - ax[0] * h / 2, c[1], c[2] - ax[2] * h / 2); b = (c[0] + ax[0] * h / 2, c[1], c[2] + ax[2] * h / 2)
-            def draw(dr, a=a, b=b):
+            stave = None
+            if kind == "barrel":  # B86 d (owner 2026-12-07): a dark stave turns over the top as it rolls (state "roll": u rolled along the facing)
+                ang = sv("roll", 0.0) / r
+                fc = (-math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)))
+                off = (fc[0] * r * math.sin(ang), r * math.cos(ang), fc[1] * r * math.sin(ang))
+                if math.cos(ang) > -0.3:
+                    stave = ((a[0] + off[0] + ax[0] * h * 0.08, a[1] + off[1], a[2] + off[2] + ax[2] * h * 0.08),
+                             (b[0] + off[0] - ax[0] * h * 0.08, b[1] + off[1], b[2] + off[2] - ax[2] * h * 0.08))
+            def draw(dr, a=a, b=b, stave=stave):
                 dr.line([cam.px(a), cam.px(b)], fill=darker(col, 0.6), width=W(2 * r) + 2)
                 dr.line([cam.px(a), cam.px(b)], fill=col, width=W(2 * r))
+                if stave:
+                    dr.line([cam.px(stave[0]), cam.px(stave[1])], fill=darker(col, 0.45), width=max(2, W(0.006)))
                 for e in (a, b):
                     x, y = cam.px(e); rr = r * s
                     dr.ellipse([x - rr * 0.6, y - rr, x + rr * 0.6, y + rr], fill=darker(col, 0.85), outline=darker(col, 0.6))
@@ -1123,7 +1133,8 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
             q = [_b86_pt(base, fwd, right, x, 0, oo) for x, oo in ((-wd / 2 - 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, -ln / 2 - 0.01), (-wd / 2 - 0.01, -ln / 2 - 0.01))]
             dr.polygon([cam.px(x) for x in q], fill=darker(PAL["GrassA"], 0.72))
         prims.append((None, pshadow))
-        rows = [(0, 3), (1, 2)]
+        nlog = int(sv("logs", 3))  # a home lot's pile may be two logs wide (#919)
+        rows = [(0, nlog), (1, nlog - 1)]
         for row, cnt in rows:
             for i in range(cnt):
                 x = (i - (cnt - 1) / 2.0) * (rr * 2.05)

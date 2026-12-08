@@ -231,6 +231,8 @@ namespace AnimBench
         public float RippleT = -1f; public int Ripples; // #360
         /// <summary>B86: a carried thing's current place and tilt, and the step it is moving to.</summary>
         public Vector3 CarryPos; public float CarryTilt; public int CarryStep = -1; public Vector3 CarryFrom; public float CarryTiltFrom; public bool CarryPlaced;
+        /// <summary>B86 d: a rolled barrel: how far it has rolled (u), where it was last frame, the yaw it lies at.</summary>
+        public float CarryRoll, CarryYaw; public Vector3? CarryRollLast; public bool CarryRolledOnce;
     }
 
     public sealed partial class Simulator
@@ -692,7 +694,21 @@ namespace AnimBench
             f.Pos = p; f.State["tilt"] = o.CarryTilt;
             f.Act = u < 1f ? "moving" : st.Point.HasValue ? "set" : "held";
             int dot = st.At != null ? st.At.IndexOf('.') : -1;
-            if (dot > 0 && st.At.EndsWith(".front") && DollById(st.At.Substring(0, dot)) is DollState fd) f.Yaw = fd.Last.BodyYaw + 90f; // rolled across the way they go
+            // owner 2026-12-07: rolled ahead of them on its side, the axis across the way they go (yaw: the axis is the object's right,
+            // render.py), turning as it goes ("roll": u rolled along their facing, HousePieceGeo.BarrelRot)
+            if (o.Spec.Kind == "barrel")
+            {
+                if (dot > 0 && st.At.EndsWith(".front") && DollById(st.At.Substring(0, dot)) is DollState fd)
+                {
+                    f.Yaw = fd.Last.BodyYaw;
+                    float yr = fd.Last.BodyYaw * Mathf.Deg2Rad; var fw = -new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr));
+                    if (o.CarryRollLast.HasValue) o.CarryRoll += Vector3.Dot(p - o.CarryRollLast.Value, fw);
+                    o.CarryYaw = f.Yaw; o.CarryRolledOnce = true;
+                }
+                else if (o.CarryRolledOnce) f.Yaw = o.CarryYaw; // set down: it keeps the way it lay
+                o.CarryRollLast = p;
+                f.State["roll"] = o.CarryRoll;
+            }
             // in the hands of someone indoors (hidden): indoors with them
             if (st.Point == null && dot > 0 && DollById(st.At.Substring(0, st.At.IndexOf('.'))) is DollState hd && hd.Last.Style == DollStyle.Hidden) f.Visible = false;
         }
@@ -713,7 +729,7 @@ namespace AnimBench
                 if (part == "front" || part == "back") // B86: rolled on the ground before them (a barrel's radius up); on the back
                 {
                     float yr = d.Last.BodyYaw * Mathf.Deg2Rad; var fw = -new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr)); // the doll's front is local -z
-                    return part == "front" ? new Vector3(d.Pos.x, 0.027f, d.Pos.y) + fw * 0.075f : new Vector3(d.Pos.x, 0.12f * d.Spec.Scale, d.Pos.y) - fw * 0.05f;
+                    return part == "front" ? HousePieceGeo.RolledAt(new Vector3(d.Pos.x, 0f, d.Pos.y), fw) : new Vector3(d.Pos.x, 0.12f * d.Spec.Scale, d.Pos.y) - fw * 0.05f; // front: the ground point under it
                 }
                 return part switch { "tip" => d.Last.Tip, "handL" => d.Last.HandL, "head" => d.Last.Head, _ => d.Last.HandR };
             }

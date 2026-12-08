@@ -425,7 +425,9 @@ namespace AquariumCiv.View
         BushJump,
         /// <summary>B86.d.1, d.2, d.4, d.5: a barrel rolled in and stood up, one rolled to the door, perching on one, kids hiding behind them.</summary>
         BarrelIn, BarrelOut, BarrelPerch, BarrelHide,
-        /// <summary>B86.e.1-e.4: the home woodpile: an armful fetched, logs stacked, sitting on it, kids climbing it.</summary>
+        /// <summary>B86.e.1-e.2: the home woodpile: an armful fetched, logs stacked. WoodSit (e.3, a grown-up sitting on it) and WoodClimb (e.4,
+        /// kids climbing it) were dropped by the owner 2026-12-08 (the hut's eave is too low over the pile): nothing starts them, kept for the
+        /// numbers (appended, never inserted).</summary>
         WoodFetch, WoodStackHome, WoodSit, WoodClimb,
         /// <summary>B86.f.1-f.4: the hurdle: mended, a new panel, a chat over it, kids climbing over.</summary>
         HurdleMend, HurdlePanel, HurdleChat, HurdleClimb,
