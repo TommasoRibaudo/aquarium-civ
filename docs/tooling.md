@@ -1282,6 +1282,8 @@ WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) wa
   unfronted against `ChurchMisses = 1`. Still open: judge such rules across seeds per runtime, not by offline numbers alone.
 - **2026-12-03 · Fixed: assert what a rule guarantees on both runtimes, not per-seed counts.** [verified] `AGrownTownLinesTheChurchSquareAndThePlaza` now checks (a) no seed has fewer fronts on any square than today, (b) the five seeds together gain at least `MinGain` (5) fronts, (c) at least `ChurchFrontedSeeds` (3) seeds front the church square. Offline (CoreCLR) 11 -> 23 fronts, church fronted on 4 seeds; Editor (Mono) 10 -> 18, on 3. Any Sim test that grows a box for decades and pins a per-seed number will differ the same way: write the bound from both runtimes' runs.
 - **2026-12-03 · AnimLab live: cut roofs and tree crowns with the near clip plane (`nearCut`), not the cutaway.** [verified] The cutaway hides whole renderers, and the box draws its houses and trees in shared chunk meshes, so the move-out clip's close camera stayed behind roofs. A request's `"nearCut": k` puts the near plane k spans in front of the focus (0.5 on the move-out: roofs and crowns in front of the movers are clipped, the ground round them stays). `"closePitch"` gives the close camera its own pitch (30 there: it looks under the crowns), and the `moveout` follow's close camera follows the first mover (the middle of four spread-out movers is empty ground) with its yaw from the church square toward the new house. Look first at fps 4 (a 161-frame render, ~5 min) before the 24 fps clip.
+- **2026-12-07 · Tester building-looks pass (main checkout) notes.** [verified] (1) `git checkout -B <x> origin/dev` in the main checkout silently adopts untracked folders that dev tracks (here `Tools/HouseBench/`); switching back to the old branch then DELETES them. Copy such a folder aside before the switch back and restore it after (`cp -an`). (2) A `run-tests.sh` wrapper you stopped with `test cancel` keeps polling and later prints the NEXT run's result under its own tag in `summary.txt`: trust only the tag you started last. (3) A `yield` inside `foreach (var a in pv.Activities)` throws "Collection was modified": collect first, shoot after the loop. (4) "Did people walk into building X?": draw the piece with `Pieces.Draw(mb, p, q => q)` (lot-local verts), take an OBB of the verts above a height (y > 0.30 = the house without its yard props), and test `TryGetDollFeet` box-local points against its inner 80 %; dolls parked at exactly the same local offset mean a keep-out smaller than the drawn body. (5) A living-land box where the Keeper never acts stays at 5 people for 450+ years; Kit placements by touch need the jar's glowing cells on screen, and the ducks' cells were never on the home view of seed 1207 (pan or zoom out first).
+- **2026-12-07 · Who stands inside a building, and why: `DebugSpotOf`'s "plan" is stale for staged people.** [verified] The tester's in-house dolls (town workshop, guildhall) were not on their plan's slot at all: `PeopleView.DebugSpotOf` only refreshes plan/slot/stand on the slot path, so for a staged moment (`StagedSpot`), a life scene or the teller the printed plan is an old one. Ask the hooks directly (`PeopleView.StagedSpot(a, pv.Now, out x, out z, out _)`, `LifeSpot`, `TellerSpot`, `StagedMoments.PlayingMoment(sim)?.kind`) and keep a short per-person history (every 3rd frame) to print when a doll first enters the box. Here: the festival's walkers left the workshop (their home) from the lot's middle line, which is the narrow house's right wall, and a wedding watcher's spot sat inside the guildhall; neither had any keep-out (`footKeep` is off for staged people, and only homes, wells and stalls had foot solids). The fix keeps every drawn doll but a camp use's out of `Pieces.TradeBody` boxes (`CrowdAvoid.KeepOutBox`); probe: `TradeKeepOutProbe` (Explicit), counts doll-frames inside a body box (before: 6 people / 277 frames living, 8 / 2000 old; after: 0 living, 16-17 frames of a CrustWait camp kid cutting the bakery's corner (camp uses place their own cast: left alone)). A probe metric of "inner 80 % of the AABB above 0.30" flags the open ground beside the guildhall's tower: test against the body boxes instead.
 
 ### 2026-12-04 · Code-built houses in Blender (#686): roofs must clear the wall plates [verified]
 `F:/GameDev-media/686-houses/houses.py` builds whole house ladders from Box/Prism/slab calls (Blender space: x right, y back,
@@ -1407,6 +1409,13 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+- **2026-12-06 (#923) `HouseBench church [outDir]`:** the church looks' offline sweep (fit on every new and old church lot, windows dark
+  by day, the visible bell, the anchors per look) and, with an outDir, `church.ply` / `church-night.ply` (the four looks in a row);
+  `render.py` views `churchA` / `churchC` frame a pair at church.py's solo camera. The bench compiles `Sim/Settle/ChurchLooks.cs` with a
+  `Lot` stub in `Stubs.cs`. Lessons: HouseKit's roof lift (`z0 += t + ...`) buries anything church.py set on the old ridge (the stave
+  turret, ridge rolls): lift it to the real ridge or leave it out; static colours in a new `Pieces` partial must be built from `Palette`
+  only (the partial files' static initialiser order is unspecified); `offline-csc.py` needs `AquariumCiv.Sim` (and Life) in the list,
+  or View reports every Sim type missing.
 
 ### 2026-12-06 · #924 mill looks offline: HouseBench `mills`, Cycles renders against the approved ones
 - `dotnet run --project Tools/HouseBench -- mills [outDir]` checks the ported mills (`View/PiecesMills.cs`) without the Editor:
@@ -1542,3 +1551,29 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
 - A setup step can turn the camera after the cheat: `AnimLabLive.YawOverride = CampLife.LabCamYaw + 25f + turn` (LabFace already turned
   it 25 deg). Close to a shop the camera sits inside the neighbours' chunk meshes (blank or wall frames) unless `nearCut` is about 0.5;
   at 0.3 it slices the customers at the counter.
+
+### 2026-12-06 · #930 mill beats offline: AnimBench `millScene`, hand-on-bar tuning, offline-csc order
+- **AnimBench has a `millScene` block** (`src/MillClip.cs`, README "The mills"): the game's B89 builders make the dolls and a `mill` object
+  (body yaw, sails' spin, each cloth). To tune a hand target, measure from `out/<clip>/track.json`: the doll's `handL`/`handR` midpoint
+  against the target turned by the mill's `bodyYaw` channel (MillClipTests does this). Lessons: a doll walking faces along its velocity
+  (PeopleView and Bench), so a pusher who must face its hands while walking round a circle needs a pose yaw (`MillGeo.Grip.yaw`), and its
+  standing face must be the walk's tangent plus that yaw, or the body snaps as walking starts. DollMotion's walk start adds a forward
+  lean kick (~+20 for 3 frames): a pose that must keep the hands on something sets `p.lean` (=) rather than adding to it.
+- **The bench lags a part's spot** (PeopleView's catch-up `min(0.75, pace*1.1 + dist*1.5)`): an object driven on the scene's clock leads
+  the dolls by a beat; start it ~0.12 s later (`MillGeo.Gives`).
+- **`offline-csc.py` compiles in the order given against the Editor's last ScriptAssemblies:** after changing Life (here `WindDrift`), list
+  `AquariumCiv.Life` before `AquariumCiv.View`, or View fails on the new members ("does not contain a definition").
+- **HouseBench has no Unity runtime:** `Quaternion.Euler` throws `SecurityException: ECall methods must be packaged into a system module`;
+  rotate by hand (cos/sin) in bench code.
+
+### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
+- **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
+- **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.
+### 2026-12-07: AnimLab live for the mills (B89)
+- **Trap:** `CampCheats.MillLookEra(Era.Town)` sets the static `SimLayout.DebugMillEra`, and it outlives the request's box: every later
+  request in the batch got the smock mill (the post-mill ladder refused: "the ladder is the village's post mill's"). **Fix:** start the
+  post-mill requests with `CampCheats.MillLookEra(null)`.
+- **Trap:** `"lead"` ≥ 0 keeps warming until a playing use is that close to a *hit*; the mill beats have no hit, so it warms the full 30 s
+  more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
+- `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
+- An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.

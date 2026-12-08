@@ -79,6 +79,7 @@ doll-level fields as defaults and can override any of them.
 | `endBeat` | mark this segment as the end beat of the loop before it |
 | `hidden` | not drawn |
 | `pose` | #789: a camp scene's pose by name (`LastEveningScenes.PoseOf`: `HandOnShoulderL`, `HelpUpR`, `PairWalkL`, ...), laid over the move on the segment's own clock, walking too |
+| `glide` | #917: a camp part's glide (`CampPart.glide`, the weir's side step between stakes): `from` → `to` at a steady pace over the first `glide` seconds, then still; never walking legs, the face kept, the pose on its own clock throughout |
 | `t` / `dur` / `hours` / `until` | timing. Without `t` a segment starts where the last ended. Without an end it runs to the next `t` or forever |
 | `label` | shown on the curves |
 
@@ -130,6 +131,15 @@ snowball is the `"ball"` object. The games' puffs and shakes are logged in the s
 FeatherPick: `fletcher`; DucklingLine: `start`, `count`, `kid`, `laugher`). The CampScene's parts become segments cut at every part's start, the
 way PeopleView walks a doll to a part's spot. It adds the objects `mother` (kind `duck`) and `duckling1..n` (kind `duckling`), posed by the
 plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aimed at the mother.
+
+**The mills (#930, B89.11).** A clip-level `"millScene"` block builds the dolls and the mill from the game's B89 builders
+(`View/Beats/MillScenes.cs`, `src/MillClip.cs`): `{"use": "IntoTheWind" | "CapRound" | "Cloths" | "Ladder", "post", "lotYaw", "turn0", ...}`
+(IntoTheWind / CapRound: `by`, `slip`, `miller`, `kids`; Cloths: `set`, `town`; Ladder: `kids`, `sitFor`, `climb`; the sails: `wind` (deg/s),
+`spin0`, `base`). It adds one `mill` object (kind `mill`), posed by the scene's `MillPlan` exactly as WindView plays it: channels `bodyYaw`,
+`lotYaw`, `spin`, `base`, `cloth0..3` (0 furled, 1 set), `squash`, `town`, `held`. render.py draws the post mill (trestle, the body at its
+yaw, ladder, tail pole and bar) or the smock (tower, stage, winch, the cap at its yaw), the four sails at their spin and each cloth. A Hidden
+part (inside the smock, up its stair) puts the doll on its spot at once and hides it, as PeopleView does. `MillClipTests` holds the checks:
+the yaw changes only in the push, the hands on the bar, no foot slide, the cloths one by one with the sail down, the kids on the bottom rung.
 
 ## The principles (research 17 §4, without pixels)
 

@@ -63,6 +63,7 @@ namespace AquariumCiv.Sim
             s.buildings.Add(b);
             if (!s.foundedTypes.Contains(type)) s.foundedTypes.Add(type);
             Settlement?.PlacePending();
+            DebugFillOpenJobs(); // tester 2026-12-07: the job it opens is taken now (the bakery's baker kneads the same day), not next month
             return b;
         }
 

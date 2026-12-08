@@ -16,6 +16,8 @@ def look(eye, at):
 cam.type = 'ORTHO'
 if VIEW == 'lineup': cam.ortho_scale = 5.2; look((-1.2, -6.5, 4.6), (0, 0, 0.22)); sc.render.resolution_x, sc.render.resolution_y = 2000, 760
 elif VIEW == 'back': cam.ortho_scale = 5.2; look((1.2, 6.5, 4.6), (0, 0, 0.22)); sc.render.resolution_x, sc.render.resolution_y = 2000, 760
+elif VIEW.startswith('church'):  # #923: HouseBench church's row (A village, A town, C village, C town at x -1.2..1.2): a pair at church.py's solo camera
+    cx = -0.8 if VIEW == 'churchA' else 0.8; cam.ortho_scale = 1.9; look((cx - 1.0, -4.6, 3.4), (cx, 0, 0.3)); sc.render.resolution_x, sc.render.resolution_y = 1300, 1000
 elif VIEW[0] in 'bg':  # tester 2026-12-04 / owner 2026-12-06: one house from behind (b<i>) or at its right gable (g<i>)
     i = int(VIEW[1:]); x = (i - 2.5) * 0.82; cam.ortho_scale = 0.9; sc.render.resolution_x, sc.render.resolution_y = 900, 900
     if VIEW[0] == 'b': look((x + 0.9, 2.6, 1.5), (x, 0, 0.22))

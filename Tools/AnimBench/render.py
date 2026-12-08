@@ -648,6 +648,8 @@ class Scene:
             self.b86_prims(o, f, cam, prims, kind, p, rad)
         elif kind in TRADE_KINDS:  # B87 / B90: the market's parts and the shop counter
             self.trade_prims(o, f, cam, prims, kind, p, rad)
+        elif kind == "mill":  # #930 (B89.11): the post mill or the smock mill, its body (cap) at its yaw, the sails at their spin, the cloths
+            self.mill_prims(o, f, cam, prims)
         else:
             col = {"ball": PAL["Accents"][0], "berry": (181, 40, 60), "fish": PAL["Water"], "basket": PAL["Thatch"],
                    "stash": PAL["Hide"], "tent": PAL["Canvas"], "songbird": (190, 100, 60), "mat": (185, 140, 98), "patch": (120, 30, 90), "snare": (150, 120, 80), "sack": (200, 180, 130), "spray": PAL["Water"], "snowball": (245, 248, 252)}.get(kind, (140, 140, 140))
@@ -668,6 +670,152 @@ class Scene:
             prims.append((dep, draw))
 
 
+    # ---------------------------------------------------------------- the mill (#930)
+    def mill_prims(self, o, f, cam, prims):
+        ch = o["ch"]
+        P = ch["pos"][f]
+
+        def stv(name, d=0.0):
+            v = ch.get(name)
+            return v[f] if isinstance(v, list) and f < len(v) else d
+        body_yaw, lot_yaw, spin, base = stv("bodyYaw"), stv("lotYaw"), stv("spin"), stv("base")
+        squash, town = stv("squash", 1.0), stv("town") > 0.5
+        cloth = [stv("cloth%d" % i, 1.0) for i in range(4)]
+        fwd = cam.f
+
+        def W(local, yaw):  # the mill's own (x, y, z) -> world, turned as Quaternion.Euler(0, yaw, 0)
+            r = math.radians(yaw)
+            c, sn = math.cos(r), math.sin(r)
+            x, y, z = local
+            return (P[0] + x * c + z * sn, P[1] + y, P[2] - x * sn + z * c)
+
+        def seg(a, b, col, wd, bias=0.0):
+            dep = cam.depth(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)) + bias
+
+            def fn(dr, a=a, b=b):
+                dr.line([cam.px(a), cam.px(b)], fill=col, width=max(1, int(wd * cam.scale)))
+            prims.append((dep, fn))
+
+        def poly(pts, col, outline=True, bias=0.0, cull=None):
+            if cull is not None and (cull[0] * fwd[0] + cull[1] * fwd[1] + cull[2] * fwd[2]) > 0:
+                return
+            c = (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts), sum(q[2] for q in pts) / len(pts))
+
+            def fn(dr, pts=pts):
+                dr.polygon([cam.px(q) for q in pts], fill=col, outline=darker(col, 0.6) if outline else None)
+            prims.append((cam.depth(c) + bias, fn))
+
+        def box(c, h, yaw, col, top=None):  # c: centre (local), h: half sizes, culled faces
+            corners = {}
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    for sz in (-1, 1):
+                        corners[(sx, sy, sz)] = W((c[0] + sx * h[0], c[1] + sy * h[1], c[2] + sz * h[2]), yaw)
+            r = math.radians(yaw)
+            ax = (math.cos(r), 0.0, -math.sin(r)); az = (math.sin(r), 0.0, math.cos(r)); ay = (0.0, 1.0, 0.0)
+            faces = [((1, 0, 0), ax), ((-1, 0, 0), tuple(-v for v in ax)), ((0, 0, 1), az), ((0, 0, -1), tuple(-v for v in az)), ((0, 1, 0), ay), ((0, -1, 0), (0, -1, 0))]
+            for (nx, ny, nz), nrm in faces:
+                if nx:
+                    pts = [corners[(nx, a, b)] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                elif ny:
+                    pts = [corners[(a, ny, b)] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                else:
+                    pts = [corners[(a, b, nz)] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                poly(pts, (top or col) if ny == 1 else (darker(col, 0.85) if nx else col), cull=nrm)
+
+        timber, wood, stone = PAL.get("Timber", (110, 80, 58)), PAL["WoodLight"], PAL.get("Stone", PAL["Rock"])
+        canvas = PAL["Canvas"]
+        if not town:
+            # the trestle (stays): four piers, the crosstrees, the main post
+            for x, z in ((-0.12, 0), (0.12, 0), (0, -0.12), (0, 0.12)):
+                box((x, 0.025, z), (0.025, 0.025, 0.025), lot_yaw, PAL["RockLight"])
+            seg(W((-0.135, 0.065, 0), lot_yaw), W((0.135, 0.065, 0), lot_yaw), timber, 0.03)
+            seg(W((0, 0.065, -0.135), lot_yaw), W((0, 0.065, 0.135), lot_yaw), timber, 0.03)
+            for x, z in ((-0.11, 0), (0.11, 0), (0, -0.11), (0, 0.11)):
+                seg(W((x, 0.07, z), lot_yaw), W((x * 0.15, 0.27, z * 0.15), lot_yaw), timber, 0.018)
+            seg(W((0, 0.05, 0), lot_yaw), W((0, 0.34, 0), lot_yaw), timber, 0.04)
+            # the body (turns): the buck and its gable roof, the door at the back
+            bw, bd, by0, bh = 0.19, 0.25, 0.34, 0.22 * squash
+            box((0, by0 + bh / 2, 0), (bw / 2, bh / 2, bd / 2), body_yaw, mix(wood, PAL["Rock"], 0.3))
+            ry = by0 + bh
+            for sd in (-1, 1):
+                pts = [W((sd * (bw / 2 + 0.02), ry - 0.006, -bd / 2 - 0.02), body_yaw), W((sd * (bw / 2 + 0.02), ry - 0.006, bd / 2 + 0.02), body_yaw),
+                       W((0, ry + 0.075, bd / 2 + 0.02), body_yaw), W((0, ry + 0.075, -bd / 2 - 0.02), body_yaw)]
+                poly(pts, mix(timber, PAL["Iron"], 0.45), bias=-0.01)
+            for zz in (-bd / 2, bd / 2):
+                poly([W((-bw / 2, ry, zz), body_yaw), W((bw / 2, ry, zz), body_yaw), W((0, ry + 0.075, zz), body_yaw)], mix(wood, PAL["Rock"], 0.3), bias=-0.002)
+            poly([W((-0.035, by0 + 0.005, bd / 2 + 0.003), body_yaw), W((0.035, by0 + 0.005, bd / 2 + 0.003), body_yaw), W((0.035, by0 + 0.145, bd / 2 + 0.003), body_yaw), W((-0.035, by0 + 0.145, bd / 2 + 0.003), body_yaw)], PAL["Door"], bias=-0.003, cull=(math.sin(math.radians(body_yaw)), 0, math.cos(math.radians(body_yaw))))
+            # the ladder (turns): two rails and six rungs from the sill to the foot
+            for sx in (-1, 1):
+                seg(W((sx * 0.045, by0, bd / 2), body_yaw), W((sx * 0.05, 0.0, 0.166), body_yaw), wood, 0.012, bias=-0.004)
+            for i in range(1, 7):
+                u = i / 7.0
+                z = bd / 2 + (0.166 - bd / 2) * u
+                seg(W((-0.05, by0 * (1 - u), z), body_yaw), W((0.05, by0 * (1 - u), z), body_yaw), wood, 0.01, bias=-0.004)
+            # the tail pole (turns) and its push bar
+            a, b = W((0, by0 - 0.02, bd / 2 - 0.04), body_yaw), W((0.1, 0.1, 0.15), body_yaw)
+            seg(a, b, timber, 0.02, bias=-0.005)
+            seg(W((0.1 - 0.025 * math.sin(math.radians(40)), 0.096, 0.15 - 0.025 * math.cos(math.radians(40))), body_yaw), W((0.1 + 0.025 * math.sin(math.radians(40)), 0.096, 0.15 + 0.025 * math.cos(math.radians(40))), body_yaw), timber, 0.014, bias=-0.006)
+            hub, L, wide, rest = (0.0, 0.62, -0.13), 0.4, 0.07, 45.0
+            # the sacks at the front corner (stay)
+            for x, z in ((-0.13, -0.14), (-0.085, -0.15)):
+                c = W((x, 0.03, z), lot_yaw)
+
+                def sack(dr, c=c):
+                    x_, y_ = cam.px(c)
+                    rr = 0.03 * cam.scale
+                    dr.ellipse([x_ - rr, y_ - rr, x_ + rr, y_ + rr], fill=mix(canvas, PAL["Straw"], 0.15), outline=darker(canvas, 0.6))
+                prims.append((cam.depth(c), sack))
+        else:
+            # the smock (stays): a tapering octagon on a stone foot, the stage ring with its rail
+            def ring(r, y, yaw, n=8, ph=math.pi / 8):
+                return [W((math.cos(ph + k * 2 * math.pi / n) * r, y, math.sin(ph + k * 2 * math.pi / n) * r), yaw) for k in range(n)]
+            foot0, foot1 = ring(0.165, 0.0, lot_yaw), ring(0.16, 0.1, lot_yaw)
+            sm0, sm1 = ring(0.15, 0.1, lot_yaw), ring(0.1, 0.62, lot_yaw)
+            red = mix(timber, PAL["Iron"], 0.45)
+            for k in range(8):
+                k2 = (k + 1) % 8
+                mid = ((foot0[k][0] + foot0[k2][0]) / 2 - P[0], 0, (foot0[k][2] + foot0[k2][2]) / 2 - P[2])
+                poly([foot0[k], foot0[k2], foot1[k2], foot1[k]], stone, cull=mid)
+                mid2 = ((sm0[k][0] + sm0[k2][0]) / 2 - P[0], 0.05, (sm0[k][2] + sm0[k2][2]) / 2 - P[2])
+                poly([sm0[k], sm0[k2], sm1[k2], sm1[k]], red if k % 2 else darker(red, 0.9), cull=mid2)
+            st = ring(0.19, 0.174, lot_yaw)
+            sti = ring(0.135, 0.174, lot_yaw)
+            for k in range(8):  # the stage's boards: eight pieces round the smock, each at its own depth
+                k2 = (k + 1) % 8
+                poly([sti[k], st[k], st[k2], sti[k2]], wood, bias=0.004)
+            rail = ring(0.19, 0.21, lot_yaw)
+            for k in range(8):
+                seg(rail[k], rail[(k + 1) % 8], timber, 0.006, bias=-0.002)
+                seg(st[k], rail[k], timber, 0.006, bias=-0.002)
+            seg(W((-0.01 - 0.02, 0.19, 0.152), lot_yaw), W((-0.01 + 0.02, 0.19, 0.152), lot_yaw), wood, 0.03)  # the winch (stays)
+            poly([W((-0.033, 0.0, -0.152), lot_yaw), W((0.033, 0.0, -0.152), lot_yaw), W((0.033, 0.15, -0.152), lot_yaw), W((-0.033, 0.15, -0.152), lot_yaw)], PAL["Door"], bias=-0.003, cull=(-math.sin(math.radians(lot_yaw)), 0, -math.cos(math.radians(lot_yaw))))
+            # the cap (turns): a boat cap, its tail pole down to the stage's back rail
+            box((0, 0.66 + 0.03 * squash, 0), (0.1, 0.03 * squash + 0.01, 0.125), body_yaw, mix(PAL["WoodLight"], PAL["Rock"], 0.45))
+            back = 0.19 * 0.924 - 0.006
+            seg(W((0, 0.64, 0.12), body_yaw), W((0, 0.214, back), body_yaw), timber, 0.018, bias=-0.004)
+            hub, L, wide, rest = (0.0, 0.69, -0.15), 0.5, 0.085, 30.0
+        # the windshaft's head and the four sails (turn with the body), each cloth set or furled
+        hw = W(hub, body_yaw)
+        frame = PAL.get("Plaster", (239, 227, 204)) if town else timber
+        for i in range(4):
+            a = math.radians(base - spin - rest - 90.0 * i)
+            d = (-math.sin(a), math.cos(a))
+            sd = (math.cos(a), math.sin(a))
+
+            def SP(r, side, out=-0.03):  # a point on sail i: r along it, side across it (the hub's plane), out in front
+                return W((hub[0] + d[0] * r + sd[0] * side, hub[1] + d[1] * r + sd[1] * side, hub[2] + out), body_yaw)
+            seg(hw, SP(L, 0, -0.026), frame, 0.014, bias=-0.02)
+            seg(SP(L * 0.22, wide * 1.08), SP(L * 0.98, wide * 1.08), frame, 0.007, bias=-0.02)
+            for k in range(4):
+                rr = L * (0.26 + 0.68 * k / 3.0)
+                seg(SP(rr, 0.0), SP(rr, wide * 1.1), frame, 0.005, bias=-0.02)
+            c = max(0.0, min(1.0, cloth[i]))
+            ln = 0.1 + 0.9 * c
+            r0, r1 = L * 0.23, L * (0.23 + 0.74 * ln)
+            col = canvas if c > 0.5 else mix(canvas, PAL["Straw"], 0.35)
+            th = 1.0 + 2.0 * (1.0 - c)
+            poly([SP(r0, wide * 0.05), SP(r1, wide * 0.05), SP(r1, wide * (0.05 + 1.0 / th)), SP(r0, wide * (0.05 + 1.0 / th))], col, bias=-0.021)
 # ----------------------------------------------------------------------------------------------- B86: the house pieces
 B86_KINDS = {"hut", "smoke", "patch", "house", "bench", "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "roof", "mug", "log", "cloth", "spigot", "table", "panel", "puff"}
 DAUB, BROWN_BUSH = (214, 196, 160), (150, 112, 62)

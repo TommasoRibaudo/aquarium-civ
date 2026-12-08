@@ -101,6 +101,10 @@ namespace AquariumCiv.View
             /// a camp or village scene's cast (its beats place them: the kid peeking out of a tent, the kids under a counter), a staged moment's,
             /// a tent being raised and a stallholder behind the counter.</summary>
             public bool footKeep;
+            /// <summary>Tester 2026-12-07: kept out of the trade buildings' bodies (<see cref="bodyBoxes"/>) this frame: everyone drawn (standing,
+            /// staged, walking: the path net runs round the lots, so only the crowd's sidestep can reach a wall) but one a camp use is drawing now
+            /// (it places its cast itself).</summary>
+            public bool bodyKeep;
             /// <summary>B3 tester fixes: the feeder kneels at the fire (signed off 2026-11-14): only the flames' own 0.2 holds her.</summary>
             public bool atFlames;
             public float sceneKeep; public Vector2 sceneFire; // #441 Pass 5: the white wolf's ring round the fire this frame (0: none)
@@ -182,6 +186,10 @@ namespace AquariumCiv.View
         /// <summary>Tester p9: the footprints nobody stands or walks in (the probe found people inside the stalls, in the well, in huts): each
         /// stall's counter (two circles along it), each well, each home's inscribed circle. Only for dolls with <see cref="Doll.footKeep"/>.</summary>
         readonly List<Solid> footSolids = new();
+        /// <summary>Tester 2026-12-07 (people stood inside the town workshop's house and the guildhall): each trade building's drawn body
+        /// (<see cref="Pieces.TradeBody"/>), box-local x, z middle, half sizes and the lot's yaw. Only for dolls with <see cref="Doll.bodyKeep"/>.</summary>
+        readonly List<(float cx, float cz, float hx, float hz, float yaw)> bodyBoxes = new();
+        readonly List<Vector4> bodyRects = new();
         /// <summary>Tester p9: a stall counter's two circles (centres this far either side of its middle, this radius: the 0.26 × 0.12 counter;
         /// the stallholder 0.09 behind the middle and a shopper 0.12 before it stay outside) and the room kept round a well's rim.</summary>
         const float CounterHalf = 0.065f, CounterR = 0.08f, WellPad = 0.04f;
@@ -203,8 +211,8 @@ namespace AquariumCiv.View
         const float CatchLeast = 0.03f, CatchWalking = 1f, CatchArriving = 3f;
         /// <summary>Tester run 9: under this speed a doll hasn't really got a way to face, and turns at <see cref="SlowTurn"/> at the most (degrees a second).</summary>
         const float FaceFrom = 0.2f, SlowTurn = 110f;
-        /// <summary>#203: how fast the way a walker goes settles (per second), how fast a doll turns to face it, and the fastest it turns (degrees a second).</summary>
-        const float HeadingRate = 8f, VelocityRate = 10f, TurnRate = 9f, MostTurn = 300f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
+        /// <summary>#203: how fast the way a walker goes settles (per second) (TurnRate and MostTurn: PeopleView.Consts.cs).</summary>
+        const float HeadingRate = 8f, VelocityRate = 10f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
         /// <summary>#203: slower than this a doll isn't walking, faster than that it is: a doll easing onto its spot doesn't flick between the two.</summary>
         const float WalkStops = 0.03f, WalkStarts = 0.05f;
         /// <summary>#203: how long one move takes to become the next.</summary>
@@ -372,8 +380,14 @@ namespace AquariumCiv.View
             solids.Clear();
             fireSolids.Clear();
             footSolids.Clear();
+            bodyBoxes.Clear();
             foreach (var pc in Box.layout.pieces)
             {
+                if (pc.era != Era.Camp && pc.kind is PieceKind.Shop or PieceKind.Bakery or PieceKind.Guildhall or PieceKind.Smithy or PieceKind.Workshop)
+                {
+                    TradeBodyBoxes(pc, bodyRects);
+                    foreach (var r in bodyRects) bodyBoxes.Add((r.x, r.y, r.z, r.w, pc.yaw));
+                }
                 if (pc.kind == PieceKind.Stall)
                 {   // tester p9: along the counter (the piece's local x)
                     float yr = pc.yaw * Mathf.Deg2Rad; var along = new Vector2(Mathf.Cos(yr), -Mathf.Sin(yr));
@@ -908,7 +922,8 @@ namespace AquariumCiv.View
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
             d.footKeep = !d.walking && !a.moving && !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
-                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9 // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
+                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9
+            d.bodyKeep = !hidden && !d.atTower && !camping; // tester 2026-12-07: staged moments too (the festival's walk out of the workshop, the wedding's watcher in the guildhall), and a walker's sidestep // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
 
             // Chase the target: walks are continuous already (the planner's route); taking a slot on arrival glides at a
             // walking pace, never faster than the walk itself. Unseen (indoors) or a clock jump: just be there. A plan that
@@ -930,10 +945,11 @@ namespace AquariumCiv.View
                 var tentGoal = a.moving || Clear(d.pos, target) ? target : spot;
                 if ((tentGoal - d.pos).sqrMagnitude > TentArrived * TentArrived) { inTent = false; tentWalk = true; }
             }
-            bool jump = !d.placed || d.wasHidden || dt <= 0f || snapAll || inTent;
+            bool jump = !d.placed || d.wasHidden || dt <= 0f || snapAll || inTent || camping && campMoves && campPart.style == DollStyle.Hidden; // #930: a camp part hidden (up the mill's inside stair) is on its spot at once, never walked there
             if (jump) d.pos = target;
             else if (playing) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, playCue.speed * 1.15f + 0.15f + (target - d.pos).magnitude * 3f) * dt); // #358: the game's pace (a run in tag), catching up fast
             else if (paired) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, pairCue.speed * 1.1f + (target - d.pos).magnitude * 1.5f) * dt); // #363: the pair's pace
+            else if (campMoves && campPart.glide) d.pos = Vector2.MoveTowards(d.pos, target, campPart.speed * dt); // #917: a side step, at its own pace (no catching up)
             else if (campMoves) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, campPart.speed * 1.1f + (target - d.pos).magnitude * 1.5f) * dt); // #692: the use's pace
             else if (toddling) d.pos = Vector2.MoveTowards(d.pos, target, ToddleFollow.Speed((target - d.pos).magnitude) * dt); // 2026-11-06: a toddler's pace
             else
@@ -966,7 +982,7 @@ namespace AquariumCiv.View
             // 2026-11-23 (the stump clip): a use's seated part is a seat, never walking legs: the climb's last speed (still over WalkStops for a
             // tenth of a second) drew the walk without the seat's lift, so the kid dipped to the ground between climbing up and sitting
             if (camping && !campPart.poseWalking && campPart.style is DollStyle.Sit or DollStyle.SortBasket or DollStyle.EatMeal) d.walking = false;
-            bool walking = d.walking && !rackNow && !laundryNow && !(camping && campPart.step); // #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too; B86: a use's own step
+            bool walking = d.walking && !rackNow && !laundryNow && !(camping && (campPart.step || campPart.glide)); // #917: a camp glide; #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too; B86: a use's own step
             MPlace.End();
             var style = DollMotion.StyleOf(a.kind);
             if (style == DollStyle.HangWash && !laundryNow) style = DollStyle.Hang; // #705: no line here (the weaver's cloth at the workshop): the old hanging mime
@@ -978,7 +994,7 @@ namespace AquariumCiv.View
             if (hidden) style = DollStyle.Hidden;
             if (!walking && !hidden) style = BerryMotion.Retarget(style, a.kind, a.place.kind); // #361: berries and roots you can see
             if (playing) style = playCue.style; // #358
-            if (camping) style = walking && campMoves && !campPart.carried ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
+            if (camping) style = walking && campMoves && !campPart.carried && campPart.style != DollStyle.Hidden /* #930 */ ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
             else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && !meals.PotHot) style = DollStyle.Sit; // #692 (B30.e): no pot on tonight: the cook sits by the fire
             if (d.atTower && !walking) style = d.towerStyle; // #404
             if (toddling) style = DollStyle.Toddle; // 2026-11-06: it toddles, walking or not
@@ -1447,6 +1463,7 @@ namespace AquariumCiv.View
         {
             CrowdAvoid.KeepOut(ref p.x, ref p.y, solids, d.heading.x, d.heading.y);
             if (d.footKeep) CrowdAvoid.KeepOut(ref p.x, ref p.y, footSolids, d.heading.x, d.heading.y); // tester p9: out of the stalls, the wells, the homes
+            if (d.bodyKeep) foreach (var b in bodyBoxes) CrowdAvoid.KeepOutBox(ref p.x, ref p.y, b.cx, b.cz, b.hx, b.hz, b.yaw, d.heading.x, d.heading.y); // tester 2026-12-07: out of the trade buildings' walls
             if (d.enterProp != -2)
                 for (int i = 0; i < propSolids.Count; i++)
                 {
@@ -1461,6 +1478,20 @@ namespace AquariumCiv.View
                 CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y);
             }
             if (d.sceneKeep > 0f) { oneSolid[0] = new Solid(d.sceneFire.x, d.sceneFire.y, d.sceneKeep); CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y); } // #441 Pass 5: the white wolf's ring, last
+        }
+
+        /// <summary>Tester 2026-12-07: a trade piece's body boxes in the box's frame (<see cref="Pieces.TradeBody"/>'s rectangles turned and moved
+        /// to the lot): x, z middle and half sizes; the yaw is the lot's.</summary>
+        public static void TradeBodyBoxes(PieceData pc, List<Vector4> into)
+        {
+            Pieces.TradeBody(pc.kind, pc.era, pc.houseSet, pc.houseLook, pc.w, pc.d, pc.seed, pc.kind == PieceKind.Workshop ? Pieces.TradeOf(pc) : Pieces.Trade.Weaver, into);
+            var q = Quaternion.Euler(0f, pc.yaw, 0f);
+            for (int i = 0; i < into.Count; i++)
+            {
+                var r = into[i];
+                var c = q * new Vector3(r.x, 0f, r.y);
+                into[i] = new Vector4(pc.x + c.x, pc.z + c.z, r.z, r.w);
+            }
         }
 
         /// <summary>#441 Pass 5: <paramref name="p"/> moved out to <paramref name="r"/> from <paramref name="c"/> when inside it.</summary>
@@ -1494,6 +1525,11 @@ namespace AquariumCiv.View
         /// <summary>Where in the place this person stands (rule 6: one doll per slot) and what they face there.</summary>
         /// <summary>#862: the town's market plaza standing now (null: none, or no settlement).</summary>
         AquariumCiv.Sim.Settle.Lot PlazaLot() => plannerSim != null && plannerSim.Settlement != null ? plannerSim.Settlement.Plaza() : null;
+
+        /// <summary>#923 [est]: the mourners' fan at the graves: its spread (radians, about 150 degrees) and its radius from the graves' spot.</summary>
+        public const float MournFan = 2.6f, MournR = 0.12f;
+        /// <summary>#923: the graves lie about this far in from the mourners' spot (the faces turn to them).</summary>
+        public const float MournGraves = AquariumCiv.Sim.Settle.ChurchLooks.MournOut + 0.07f;
 
         Vector2 SlotSpot(Doll d, PersonActivity a, Vector2 spot, out Vector2? face)
         {
@@ -1543,7 +1579,7 @@ namespace AquariumCiv.View
                 {
                     var plz = PlazaLot();
                     if (plz == null) goto case PlaceKind.Market;
-                    var stalls = SimLayout.PlazaStallSpots(plz, SimLayout.StallsFor(plannerSim.State.population, plz));
+                    var stalls = SimLayout.PlazaStallSpots(plannerSim.Settlement, plz, SimLayout.StallsFor(plannerSim.State.population, plz));
                     var stl = stalls[Mathf.Abs(a.slot) % stalls.Count];
                     var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
                     if (a.kind == ActivityKind.MindStall)
@@ -1564,6 +1600,20 @@ namespace AquariumCiv.View
                     float r = 0.2f + Mathf.Max(0, count - 6) * 0.02f;
                     float ang = h + a.slot * Mathf.PI * 2f / Mathf.Max(count, 6);
                     face = spot;
+                    return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                }
+                case PlaceKind.Remembering when a.place.index == 1 && planner.Positions.TryGetPosition(Place.Land(PlaceKind.Remembering, 2), out float chX, out float chZ):
+                {
+                    // #923: the churchyard: the plan's spot is just outside the church lot beside its graves (ChurchLooks.MournLocal); the
+                    // mourners stand in a fan round it on the open side, away from the church's middle, facing the graves. A ring round
+                    // the graves would stand in the church's walls.
+                    var away = spot - new Vector2(chX, chZ);
+                    var awayDir = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.down;
+                    float baseAng = Mathf.Atan2(awayDir.y, awayDir.x);
+                    int n = Mathf.Max(count, 5);
+                    float ang = baseAng + (a.slot - (n - 1) * 0.5f) * (MournFan / (n - 1));
+                    float r = MournR + Mathf.Max(0, count - 6) * 0.015f;
+                    face = spot - awayDir * MournGraves;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 }
                 case PlaceKind.Fire:
@@ -2299,7 +2349,7 @@ namespace AquariumCiv.View
 
         /// <summary>Where a person's doll stands now (box-local x, z), false if they have none.</summary>
         /// <summary>Tests: where this person's plan put them and where their slot at the place did, this frame.</summary>
-        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot}" : "-";
+        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot} keep foot {d.footKeep} body {d.bodyKeep} enRoute {d.act.enRoute} busy {Camp != null && Camp.Busy(who.Key)}" : "-";
 
         /// <summary>#840: the plan's point and the crowd's offset from it (the drawn doll is the two, kept off the solids), for the walk tests.</summary>
         public bool DebugDollPlan(PersonRef who, out Vector2 plan, out Vector2 offset)

@@ -126,6 +126,8 @@ namespace AquariumCiv.View
 
         /// <summary>The style kit's shared solid material (the one every generated mesh and doll uses).</summary>
         public Material SolidMaterial => Solid;
+        /// <summary>#930: the built pieces' material (snow on their tops in winter, the windows' glow): WindView's turning mill bodies use it.</summary>
+        public Material BuiltMaterial => SnowMaterial;
         /// <summary>The fires' glow material (the Glow shader), for fires drawn outside the layout (#231's apart camps).</summary>
         public Material GlowMaterial => glow != null ? glow : glowMat != null ? glowMat : glowMat = new Material(Shader.Find("AquariumCiv/View/Glow")) { hideFlags = HideFlags.DontSave };
 
@@ -287,7 +289,7 @@ namespace AquariumCiv.View
             SyncPeople();
             Glass();
             SetDroplets(Eco ? layout.eco.droplets : 0f);
-            LandVersion++; SnapBaked();
+            LandVersion++; padHash = PadHash(); SnapBaked();
             aoPending.Clear();
             for (int k = 0; k < ChunkCount; k++) chunkHash[k] = 0;
             ChunkBuilds++;
@@ -320,6 +322,8 @@ namespace AquariumCiv.View
                 lastRefreshInfo = "full rebuild: " + lastBuildInfo;
                 return lastRefreshInfo;
             }
+            uint pads = PadHash();
+            if (pads != padHash) { padHash = pads; LandVersion++; } // tester 2026-12-07: the plaza stalls' ground was levelled (or let go)
             PrepareFields();
             Reserve();
             if (Eco) PruneSpots(); // #730: a lifted tree or bush leaves no spot behind for the kids, the deer or the charms
@@ -796,7 +800,7 @@ namespace AquariumCiv.View
         }
 
         /// <summary>#632: the parts of a chunk's hash, kept apart so the rebuild log can say which one changed.</summary>
-        static readonly string[] HashParts = { "base", "eco", "bushes", "pieces", "fields", "paths", "clearings", "trees", "boulders", "bridges", "canals" };
+        static readonly string[] HashParts = { "base", "eco", "bushes", "pieces", "fields", "paths", "clearings", "trees", "boulders", "bridges", "canals", "pads" };
         uint[][] NewParts() { var a = new uint[HashParts.Length][]; for (int i = 0; i < a.Length; i++) a[i] = new uint[ChunkCount]; return a; }
 
         void ChunkHashes(uint[] h, uint[][] parts)
@@ -880,12 +884,29 @@ namespace AquariumCiv.View
                 foreach (var q in cn) { e.Add(q); min = Vector2.Min(min, q); max = Vector2.Max(max, q); }
                 Into(parts[10], min.x - 0.1f, min.y - 0.1f, max.x + 0.1f, max.y + 0.1f, e.h);
             }
+            if (land.pads != null) // tester 2026-12-07: the plaza stalls' levelled ground rebuilds the chunks it lies in
+                foreach (var pd in land.pads)
+                {
+                    var e = Hash.New(); e.Add(pd.x); e.Add(pd.z); e.Add(pd.yaw); e.Add(pd.hw); e.Add(pd.hd); e.Add(pd.y);
+                    float r = Mathf.Max(pd.hw, pd.hd) + AquariumCiv.Sim.Settle.Terrain.PadSkirt;
+                    Into(parts[11], pd.x - r, pd.z - r, pd.x + r, pd.z + r, e.h);
+                }
             for (int k = 0; k < ChunkCount; k++)
             {
                 uint v = 2166136261u;
                 foreach (var a in parts) unchecked { v = (v ^ a[k]) * 16777619u; }
                 h[k] = v;
             }
+        }
+
+        /// <summary>Tester 2026-12-07: the levelled ground (Land.pads) as last built; a change bumps <see cref="LandVersion"/> so the
+        /// height caches (EcoSurface) refill, while only the chunks it lies in are rebuilt.</summary>
+        uint padHash;
+        uint PadHash()
+        {
+            var e = Hash.New();
+            if (land.pads != null) foreach (var pd in land.pads) { e.Add(pd.x); e.Add(pd.z); e.Add(pd.yaw); e.Add(pd.hw); e.Add(pd.hd); e.Add(pd.y); }
+            return e.h;
         }
 
         uint LandHash()

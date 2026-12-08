@@ -616,6 +616,9 @@ namespace AquariumCiv.Sim.Settle
                 if (dx * dx + dz * dz > rr * rr) continue;
                 if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < (o.kind == LotKind.Plaza || site.kind == LotKind.Plaza ? 0.01f : Gap)) return "overlap"; // #862: buildings may line the open square
             }
+            // tester 2026-12-07: a workshop's drawn yard keeps off the fountain and the square furniture (and a well's basin off a yard)
+            string clash = TradeYards.Clash(w, site.kind, c.x, c.z, c.yaw, c.w, c.d);
+            if (clash != null) return clash;
             // #861 step 2: in a town no new lot sits on or closes off a road's mouth into a square (the squares themselves excepted)
             if (site.kind != LotKind.Plaza && !w.ClearOfSquareMouths(c.x, c.z, c.yaw, c.w, c.d)) return "mouth";
             if (spec.trips == TripGroup.Field)

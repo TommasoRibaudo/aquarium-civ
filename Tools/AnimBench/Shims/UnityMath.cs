@@ -25,6 +25,7 @@ namespace UnityEngine
         public static int Abs(int v) => Math.Abs(v);
         public static float Pow(float f, float p) => MathF.Pow(f, p);
         public static float Exp(float p) => MathF.Exp(p);
+        public static float Log(float f) => MathF.Log(f);
         public static float Sign(float f) => f >= 0f ? 1f : -1f;
         public static float Min(float a, float b) => a < b ? a : b;
         public static float Max(float a, float b) => a > b ? a : b;
@@ -100,6 +101,13 @@ namespace UnityEngine
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = Mathf.Clamp01(t); return new Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
         public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
         public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
+        /// <summary>The unsigned angle in degrees between the two (0 if either is near zero), as Unity's.</summary>
+        public static float Angle(Vector2 from, Vector2 to)
+        {
+            float d = MathF.Sqrt(from.sqrMagnitude * to.sqrMagnitude);
+            if (d < 1e-15f) return 0f;
+            return MathF.Acos(Math.Clamp(Dot(from, to) / d, -1f, 1f)) * 57.29578f;
+        }
         public static Vector2 MoveTowards(Vector2 current, Vector2 target, float maxDelta)
         {
             var d = target - current; float m = d.magnitude;

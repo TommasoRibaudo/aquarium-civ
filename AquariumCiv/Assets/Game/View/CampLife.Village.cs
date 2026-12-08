@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u) || IsHouseUse(u); // B86: the house pieces' uses // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u) || IsHouseUse(u) || IsMillUse(u); // #930 the mills; B86: the house pieces' uses // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -442,6 +442,7 @@ namespace AquariumCiv.View
             KeepChurch(acts, time); // #861: the church's day (dressed, the door, the lit windows, the table on its square)
             StepPens(acts, time); // #431: the duck pen's and the fish pond's build scenes (B18), once each
             StepWeir(acts, time); // #432: the weir's build scene (once) and the morning lift (B19)
+            StepMill(acts, time); // #930: the miller sets the cloths at dawn (his OpenSails slot) and furls them at dusk (B89.b)
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
@@ -496,6 +497,9 @@ namespace AquariumCiv.View
             // B57.f: a pebble down the village well (sometimes)
             if (!town && Go(CampUse.WellPebble, Sometimes, ThingWell) && Tried(CampUse.WellPebble, TryPebble(acts, time, false))) return;
             // B57.g, B57.h: the windmill (sometimes; the shadow race on clear days)
+            // B89.a: into the wind when it has swung 35+ off (sometimes); B89.c: kids on the post mill's ladder (sometimes, the ladder on the camera's side)
+            if (Go(CampUse.MillTurn, Sometimes, ThingMill) && Tried(CampUse.MillTurn, TryMillTurn(acts, time, false))) return;
+            if (!town && Go(CampUse.MillLadder, Sometimes, ThingMill) && Tried(CampUse.MillLadder, TryMillLadder(acts, time, false))) return;
             if (Go(CampUse.SailWatch, Sometimes, ThingMill) && Tried(CampUse.SailWatch, TrySailWatch(acts, time, false))) return;
             if (weather == Weather.Clear && Go(CampUse.SailShadow, Sometimes, ThingMill) && Tried(CampUse.SailShadow, TrySailShadow(acts, time, false))) return;
             // B57.j: a kid balances on a log (sometimes)
@@ -1062,6 +1066,7 @@ namespace AquariumCiv.View
                 _ when IsPensUse(use) => ForcePens(use), // #431
                 _ when IsWeirUse(use) => ForceWeir(use), // #432
                 _ when IsHouseUse(use) => ForceHouse(use), // B86
+                _ when IsMillUse(use) => ForceMill(use), // #930
                 _ => "not a village use: " + use,
             };
             return r ?? use + ": started (" + VillageCast() + ")";
@@ -1446,6 +1451,7 @@ namespace AquariumCiv.View
             if (sim.State.era == Era.Camp) { sim.ForceNextEra(); Grow(5); }
             if (town && sim.State.era == Era.Village) { sim.ForceNextEra(); Grow(4); }
             if (town && !sim.State.buildings.Exists(b => b.type == BuildingType.Bakery)) SimLayoutSource.DebugBuild(BuildingType.Bakery);
+            sim.DebugFillOpenJobs(); // tester 2026-12-07: every open job is held now (a staged bakery had no baker for minutes)
             sim.State.festivalUntilMonth = sim.State.month; // an ordinary year (tooling.md 2026-11-11: the era's festival evenings override the rest)
             if (kids > 0) sim.DebugAddKids(kids);
             string barn = sim.Settlement != null && sim.Settlement.FirstOutbuilding() != 0 ? "a barn stands" : "no outbuilding yet"; // #791: every village has a barn (Settlement.IsBarn)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AquariumCiv.Life;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
 using NUnit.Framework;
@@ -239,6 +240,69 @@ namespace AquariumCiv.View.Tests
                         Assert.IsTrue(sf.hasCounter, $"shop {e} {s}{o + 1}: a counter");
                         Assert.Less(sf.counter.x, sf.door.x, $"shop {e} {s}{o + 1}: the counter left of the door");
                     }
+        }
+
+        /// <summary>Tester 2026-12-07 (people stood inside the town workshop's house and the guildhall): every trade look's body (each triangle
+        /// that reaches above <see cref="Pieces.BodyFloor"/>: walls, roof, eaves, chimney, tower) is inside the boxes PeopleView keeps the dolls
+        /// out of, on every corner of the kind's lot range, both sets, village and town, every option and trade; the guildhall's spire eave
+        /// over the street (above <see cref="Pieces.SpireAbove"/>) excepted. The spots people use there stay outside: the smithy's anvil and
+        /// tub, the guildhall's tower door, the lot's door. The tester's own case: the festival's walkers at the workshop's lot middle line,
+        /// x 0, were inside the house; they are pushed out of it now.</summary>
+        [Test]
+        public void EveryTradeLooksBodyIsKeptOut()
+        {
+            var fails = new List<string>();
+            var boxes = new List<Vector4>();
+            int looks = 0;
+            foreach (var it in EveryLook())
+            {
+                var spec = Encyclopedia.Of(LotOf(it.k));
+                foreach (float w in new[] { spec.wMin, spec.wMax })
+                    foreach (float d in new[] { spec.dMin, spec.dMax })
+                    {
+                        looks++;
+                        var p = new PieceData { kind = it.k, era = it.e, houseSet = it.s, houseLook = it.opt, w = w, d = d, seed = 11, variant = (int)it.t + 1 };
+                        PeopleView.TradeBodyBoxes(p, boxes);
+                        if (boxes.Count == 0) { fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: no body box"); continue; }
+                        bool In(float x, float z, float pad) { foreach (var b in boxes) if (Mathf.Abs(x - b.x) < b.z + pad && Mathf.Abs(z - b.y) < b.w + pad) return true; return false; }
+                        var mb = Draw(it, w, d);
+                        float above = Pieces.BodyFloor(mb);
+                        float worst = 0f; Vector3 at = default;
+                        for (int i = 0; i + 2 < mb.tris.Count; i += 3)
+                        {
+                            Vector3 a = mb.verts[mb.tris[i]], b = mb.verts[mb.tris[i + 1]], c = mb.verts[mb.tris[i + 2]];
+                            if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) <= above) continue;
+                            foreach (var v in new[] { a, b, c })
+                            {
+                                if (it.k == PieceKind.Guildhall && it.e == Era.Town && v.y > Pieces.SpireAbove) continue; // the spire, over heads
+                                if (In(v.x, v.z, 1e-4f)) continue;
+                                float out1 = float.MaxValue;
+                                foreach (var bx in boxes) out1 = Mathf.Min(out1, Mathf.Max(Mathf.Abs(v.x - bx.x) - bx.z, Mathf.Abs(v.z - bx.y) - bx.w));
+                                if (out1 > worst) { worst = out1; at = v; }
+                            }
+                        }
+                        if (worst > 0f) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: body {worst:0.000} u outside the keep-out at {at}");
+                        if (In(0f, -d / 2f - 0.07f, 0f)) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: the lot's door is kept out");
+                        if (it.k == PieceKind.Smithy)
+                            foreach (var sp in new[] { Pieces.SmithyAnvil(w, d), Pieces.SmithyTub(w, d) })
+                                if (In(sp.x, sp.y, 0f)) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: the anvil or tub at {sp} is kept out");
+                        if (it.k == PieceKind.Guildhall && it.e == Era.Town)
+                        {
+                            var door = Pieces.GuildhallTowerDoor(w, d) + new Vector2(0f, -0.03f);
+                            if (In(door.x, door.y, 0f)) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: the tower door's step at {door} is kept out");
+                            if (In(w * 0.3f, door.y + 0.03f, 0f)) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: the open ground beside the tower is kept out");
+                        }
+                        if (it.k == PieceKind.Workshop && it.e == Era.Town)
+                            for (float z = -0.14f; z <= 0.07f; z += 0.01f)
+                            {
+                                float x = 0f, zz = z;
+                                foreach (var b in boxes) CrowdAvoid.KeepOutBox(ref x, ref zz, b.x, b.y, b.z, b.w, 0f);
+                                if (In(x, zz, -1e-4f)) fails.Add($"{Name(it)} {w:0.00}x{d:0.00}: a doll at (0, {z:0.00}) stays inside the house");
+                            }
+                    }
+            }
+            Assert.Greater(looks, 100);
+            Assert.IsEmpty(fails, string.Join(System.Environment.NewLine, fails));
         }
 
         /// <summary>Every trade piece through Pieces.Draw (a town workshop with its yard, each trade, each set) within its vertex budget.</summary>

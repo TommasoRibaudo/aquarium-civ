@@ -37,7 +37,7 @@ namespace AquariumCiv.Life
             if (st == null) return best;
             foreach (var l in st.Lots)
             {
-                if (l.retired || l.open || l.kind == LotKind.ChurchSquare) continue; // #861: the church square is open paving
+                if (l.retired || l.open || l.kind is LotKind.ChurchSquare or LotKind.Plaza) continue; // #861: the church square is open paving; #923: so is the market plaza (#862; its stalls are lots of their own)
                 float g = Gap(l, x, z);
                 if (g < best) best = g;
             }

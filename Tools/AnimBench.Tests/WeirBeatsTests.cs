@@ -97,7 +97,7 @@ namespace AnimBenchTests
             int stakes = 0;
             for (int side = -1; side <= 1; side += 2)
                 stakes += Mathf.Max(2, Mathf.RoundToInt(Vector3.Distance(WeirScenes.ArmEnd(side), WeirScenes.ArmTip(side)) / WeirScenes.StakeGap) + 1);
-            var driven = s.parts.SelectMany(l => l).Where(p => p.pose == (CampPoseFn)WeirScenes.StakePose).ToList();
+            var driven = s.parts.SelectMany(l => l).Where(p => p.pose == (CampPoseFn)WeirScenes.StakePose || p.pose == (CampPoseFn)WeirScenes.StakeOnPose).ToList(); // #917: the stakes after the first, on the beat
             Assert.AreEqual(stakes, driven.Count, "every stake driven");
             foreach (var d in driven)
                 for (int q = 0; q < WeirScenes.StakeStrikes; q++)

@@ -12,23 +12,14 @@ namespace AquariumCiv.View
 {
     public static partial class Pieces
     {
-        /// <summary>Where the sails hang on each mill, from its foot (the mill's own axes): the post mill's hub rose from 0.54 to 0.62 with
-        /// its trestle (#924); the smock mill's is the tower mill's.</summary>
-        public static readonly Vector3 WindmillHub = new(0f, 0.62f, -0.13f), TowerHub = new(0f, 0.69f, -0.15f);
+        // #930: the hubs, the sail lengths, the stage, the ladder foot, the tail pole's end and the body's size are in Pieces.Mills.Consts.cs
+        // (the beat files and AnimBench read them).
 
-        /// <summary>The sails' length from the hub: the village's post mill, the town's smock mill (research 37 §6).</summary>
-        public const float PostSailLength = 0.4f, SmockSailLength = 0.5f;
-
-        /// <summary>The smock mill's stage: its floor's height and its outer radius (the corners). Its floor sits under the sails' lowest tip
-        /// (<see cref="TowerHub"/>.y - <see cref="SmockSailLength"/> = 0.19) and its corners inside the 0.36 lot.</summary>
-        public const float SmockStageY = 0.16f, SmockStageR = 0.19f;
-
-        /// <summary>The post mill's ladder foot and the tail pole's end (the lot's +z is the back; the mill's lot is 0.36 square). Research 37
-        /// drew them 0.06-0.14 past the lot's back; #924 keeps them inside: the ladder is steeper (a stair-ladder up to the back door), and the
-        /// tail pole is shorter and angled to the right-hand back corner, ending at a person's hip height where the miller pushes it.</summary>
-        public static readonly Vector3 PostLadderFoot = new(0f, 0f, 0.166f), PostTailEnd = new(0.1f, 0.1f, 0.15f);
-
-        const float MillSailTurn = 45f; // mills.py SAIL_TURN: the sails' rest angle (the town's 15 degrees less)
+        /// <summary>#930 (B89.1): which part of a windmill to draw. The live box draws the <see cref="Base"/> in its chunk (the post mill's
+        /// trestle, piers, main post and sacks; the smock mill's tower, stage, winch and sacks) and <see cref="WindView"/> draws the
+        /// <see cref="Body"/> on a mesh of its own that turns about the post (the post mill's body, roof, ladder and tail pole; the smock's cap,
+        /// its roof and tail pole), with the sails; the shelf, the kit shots and the tests draw it <see cref="Whole"/>.</summary>
+        public enum MillPart { Whole, Base, Body }
 
         // ---------------- colours by the lean (mills.py MSKIN), the houses' mixes ----------------
         static readonly Color MTar = Mix(Palette.Timber, Palette.Iron, 0.45f);
@@ -60,28 +51,43 @@ namespace AquariumCiv.View
 
         // ---------------- entry points ----------------
         /// <summary>The windmill of a village or town lot (<see cref="PieceData.era"/>), in the box's lean (<see cref="PieceData.houseSet"/>).
-        /// <paramref name="sails"/>: draw the sails in (the shelf, the kit shots, tests); the live box leaves them to <see cref="WindView"/>.</summary>
-        public static void MillLook(MeshBuilder mb, PieceData p, bool sails) => DrawMill(mb, p.era == Era.Town, p.houseSet, p.seed, sails);
+        /// <paramref name="sails"/>: draw the sails in (the shelf, the kit shots, tests); the live box leaves them to <see cref="WindView"/>.
+        /// <paramref name="part"/> (#930): the live box's chunk draws the <see cref="MillPart.Base"/> only; <see cref="WindView"/> the body.</summary>
+        public static void MillLook(MeshBuilder mb, PieceData p, bool sails, MillPart part = MillPart.Whole) => DrawMill(mb, p.era == Era.Town, p.houseSet, p.seed, sails, part);
 
-        public static void DrawMill(MeshBuilder mb, bool town, HouseSet set, int seed, bool sails)
+        public static void DrawMill(MeshBuilder mb, bool town, HouseSet set, int seed, bool sails, MillPart part = MillPart.Whole)
         {
             var kit = new HouseKit(mb, seed, Phase(seed));
             var skin = SkinOf(set);
             // the sails at rest, turned as WindView first poses them (its base angle: seed * 37 * 0.13 degrees about the hub's z; the
             // script's y-rotation is the lot's z-rotation mirrored)
             float turn = -(seed * 37f * 0.13f);
-            if (town) SmockMill(kit, mb, skin, Phase(seed), sails, turn);
-            else PostMill(kit, skin, Phase(seed), sails, turn);
+            bool bas = part != MillPart.Body, body = part != MillPart.Base;
+            if (town) SmockMill(kit, mb, skin, Phase(seed), sails && body, turn, bas, body);
+            else PostMill(kit, skin, Phase(seed), sails && body, turn, bas, body);
             kit.FlushFrames();
         }
 
-        /// <summary>The sails alone about the origin (the hub), at rest: <see cref="WindView"/>'s mesh, which it turns about its local z.</summary>
-        public static void MillSails(MeshBuilder mb, bool town, HouseSet set)
+        /// <summary>The sails alone about the origin (the hub), at rest: <see cref="WindView"/>'s mesh, which it turns about its local z.
+        /// <paramref name="cloth"/> (#930): with their cloths on; WindView draws the frames bare and hangs each cloth on its own
+        /// (<see cref="MillCloth"/>), set or furled.</summary>
+        public static void MillSails(MeshBuilder mb, bool town, HouseSet set, bool cloth = true)
         {
             var kit = new HouseKit(mb, 7, 0f);
             var skin = SkinOf(set);
-            if (town) Sails(kit, Vector3.zero, SmockSailLength, MillSailTurn - 15f, skin.sailFrameTown, 5, 0.085f);
-            else Sails(kit, Vector3.zero, PostSailLength, MillSailTurn, Palette.Timber, 4, 0.07f);
+            if (town) Sails(kit, Vector3.zero, SmockSailLength, MillSailTurn - SmockSailTurnLess, skin.sailFrameTown, 5, SmockSailWide, cloth);
+            else Sails(kit, Vector3.zero, PostSailLength, MillSailTurn, Palette.Timber, 4, PostSailWide, cloth);
+        }
+
+        /// <summary>#930 (B89.b): one sail's cloth, set, at rest pointing up the lot's +y from the hub (the origin): <see cref="WindView"/> hangs
+        /// four of these on the sails, turned to each sail and scaled along their length from the heel (furled: bunched there; set: the whole
+        /// lattice). The heel is the origin, the cloth runs up +y, beside the stock on +x; WindView hangs it <see cref="SailClothOut"/> in front (-z), so
+        /// a furled cloth's thickness grows about its own middle.</summary>
+        public static void MillCloth(MeshBuilder mb, bool town)
+        {
+            var kit = new HouseKit(mb, 7, 0f);
+            float L = town ? SmockSailLength : PostSailLength, wide = town ? SmockSailWide : PostSailWide, len = L * (SailClothTo - SailClothFrom);
+            kit.Box(new Vector3(wide * 0.55f, 0f, len / 2f), new Vector3(wide, 0.005f, len), Palette.Canvas); // script space: z up the sail
         }
 
         /// <summary>The script-space hub of a mill (x, y back, z up).</summary>
@@ -153,14 +159,14 @@ namespace AquariumCiv.View
         /// <summary>mills.py's sails: four common sails about <paramref name="hub"/> (script space) in the x-z plane, in front of it (-y): a
         /// stock, the cloth on its lattice, a hemlath and <paramref name="bars"/> bars, and the poll end on the windshaft; turned by
         /// <paramref name="turn"/> degrees about the script's y (the lot's z).</summary>
-        static void Sails(HouseKit k, Vector3 hub, float L, float turn, Color frame, int bars, float wide)
+        static void Sails(HouseKit k, Vector3 hub, float L, float turn, Color frame, int bars, float wide, bool cloth = true)
         {
             k.Prism(hub + new Vector3(0f, 0.03f, 0f), 0.026f, 0.024f, 0.05f, 8, frame, R3.RY(turn) * R3.RX(90f), top: Palette.Iron); // turns with the sails
             for (int s = 0; s < 4; s++)
             {
                 var R = R3.RY(turn + 90f * s);
                 k.Box(hub + R.Mul(new Vector3(0f, -0.026f, L / 2f)), new Vector3(0.016f, 0.012f, L), frame, R);
-                k.Box(hub + R.Mul(new Vector3(wide * 0.55f, -0.03f, L * 0.6f)), new Vector3(wide, 0.005f, L * 0.74f), Palette.Canvas, R);
+                if (cloth) k.Box(hub + R.Mul(new Vector3(wide * 0.55f, -SailClothOut, L * 0.6f)), new Vector3(wide, 0.005f, L * 0.74f), Palette.Canvas, R); // #930: WindView hangs its own (MillCloth)
                 k.Box(hub + R.Mul(new Vector3(wide * 1.08f, -0.032f, L * 0.6f)), new Vector3(0.008f, 0.008f, L * 0.76f), frame, R);
                 for (int i = 0; i < bars; i++)
                     k.Box(hub + R.Mul(new Vector3(wide * 0.55f, -0.034f, L * (0.26f + 0.68f * i / (bars - 1)))), new Vector3(wide + 0.012f, 0.006f, 0.006f), frame, R);
@@ -171,10 +177,18 @@ namespace AquariumCiv.View
         /// <summary>mills.py post_mill, option 1: a weatherboarded body on an open trestle (four stone piers, crosstrees, quarter bars, the
         /// main post), its door at the back up the ladder, the tail pole at the back, the sacks and the miller's spot at the front corner.
         /// A: pale weathered oak and a tarred roof; C: tarred boards, a shingle roof and crossed finials on both gables.</summary>
-        static void PostMill(HouseKit k, in MillSkin K, float phase, bool sails, float turn)
+        static void PostMill(HouseKit k, in MillSkin K, float phase, bool sails, float turn, bool bas = true, bool body = true)
         {
-            const float bw = 0.19f, bd = 0.25f, zb0 = 0.34f, bh = 0.22f;
-            // the open trestle
+            if (bas) PostTrestle(k);
+            if (!body) return;
+            PostBody(k, K, phase, sails, turn);
+        }
+
+        /// <summary>#930: the post mill's base, which stays: the open trestle (four stone piers, crosstrees, quarter bars), the main post the
+        /// body turns on, and the sacks at the front corner (the lot's door side, where the miller works).</summary>
+        static void PostTrestle(HouseKit k)
+        {
+            const float zb0 = PostBodyY;
             foreach (var (x, y) in new[] { (-0.12f, 0f), (0.12f, 0f), (0f, -0.12f), (0f, 0.12f) })
                 k.Box(new Vector3(x, y, 0.025f), new Vector3(0.05f, 0.05f, 0.05f), Mathf.Abs(x) > 0f ? Palette.RockLight : Palette.Stone);
             k.Box(new Vector3(0f, 0f, 0.065f), new Vector3(0.27f, 0.03f, 0.03f), Palette.Timber);
@@ -182,6 +196,16 @@ namespace AquariumCiv.View
             foreach (var (x, y) in new[] { (-0.11f, 0f), (0.11f, 0f), (0f, -0.11f), (0f, 0.11f) })
                 Rod(k, new Vector3(x, y, 0.07f), new Vector3(x * 0.15f, y * 0.15f, 0.27f), 0.009f, Palette.Timber);
             k.Prism(new Vector3(0f, 0f, 0.05f), 0.022f, 0.02f, zb0 - 0.03f, 8, Palette.Timber);
+            // the sack spot at the front corner (the lot's door side, where the miller works)
+            Sack(k, -0.13f, -0.14f, 0);
+            Sack(k, -0.085f, -0.15f, 1);
+        }
+
+        /// <summary>#930: the post mill's body, which turns on the post (B89.a): the buck and its roof, the door, the windshaft's head, the
+        /// ladder up to the back door and the tail pole the miller pushes; the sails too when drawn in.</summary>
+        static void PostBody(HouseKit k, in MillSkin K, float phase, bool sails, float turn)
+        {
+            const float bw = PostBodyW, bd = PostBodyD, zb0 = PostBodyY, bh = PostBodyH;
             // the body (the buck): weatherboarded, the door at the back, the windshaft through the front at the top
             var b = new HBody(0f, 0f, bw, bd);
             k.Box(new Vector3(0f, 0f, zb0 + bh / 2f), new Vector3(bw, bd, bh), K.body0);
@@ -203,13 +227,13 @@ namespace AquariumCiv.View
             // the windshaft head and the sails (the live box turns them on their own mesh: WindView)
             var hub = HubS(WindmillHub);
             k.Box(hub + new Vector3(0f, 0.03f, 0f), new Vector3(0.04f, 0.06f, 0.04f), Palette.Timber);
-            if (sails) Sails(k, hub, PostSailLength, MillSailTurn + turn, Palette.Timber, 4, 0.07f);
+            if (sails) Sails(k, hub, PostSailLength, MillSailTurn + turn, Palette.Timber, 4, PostSailWide);
             // #924: the ladder up to the back door, steeper than the script's so its foot stays inside the lot
             float fy = PostLadderFoot.z;
             for (int s = -1; s <= 1; s += 2) Rod(k, new Vector3(s * 0.045f, bd / 2f, zb0), new Vector3(s * 0.05f, fy, 0f), 0.007f, Palette.WoodLight, 5);
-            for (int i = 1; i < 7; i++)
+            for (int i = 1; i <= PostLadderRungs; i++)
             {
-                float u = i / 7f;
+                float u = i / (PostLadderRungs + 1f);
                 k.Box(new Vector3(0f, bd / 2f + (fy - bd / 2f) * u, zb0 * (1f - u)), new Vector3(0.1f, 0.012f, 0.006f), Palette.WoodLight);
             }
             // #924: the tail pole, from under the body's back to the right-hand back corner, ending at hip height with a push bar (the miller
@@ -217,18 +241,17 @@ namespace AquariumCiv.View
             var tail = new Vector3(PostTailEnd.x, PostTailEnd.z, PostTailEnd.y);
             Rod(k, new Vector3(0f, bd / 2f - 0.04f, zb0 - 0.02f), tail, 0.011f, Palette.Timber);
             k.Box(tail + new Vector3(0f, 0f, -0.004f), new Vector3(0.012f, 0.05f, 0.012f), Palette.Timber, R3.RZ(-40f));
-            // the sack spot at the front corner (the lot's door side, where the miller works)
-            Sack(k, -0.13f, -0.14f, 0);
-            Sack(k, -0.085f, -0.15f, 1);
         }
 
         // ---------------- the smock mill (town) ----------------
         /// <summary>mills.py smock_mill, option 1: a boarded octagon tapering on a stone foot, a low stage with rails and braces (under the
         /// sails' tips), a boat cap with the tail pole down to the stage's winch, glazed windows lit at night, the door under the stage.
         /// A: a tarred smock, a shingle cap; C: falu red with white corner posts, a tarred cap, white sail frames.</summary>
-        static void SmockMill(HouseKit k, MeshBuilder mb, in MillSkin K, float phase, bool sails, float turn)
+        static void SmockMill(HouseKit k, MeshBuilder mb, in MillSkin K, float phase, bool sails, float turn, bool bas = true, bool body = true)
         {
             const float zb = 0.1f, ztop = 0.62f, r0 = 0.15f, r1 = 0.1f, ph = Mathf.PI / 8f;
+            if (body) SmockCap(k, K, sails, turn, ztop, ph);
+            if (!bas) return;
             k.Prism(Vector3.zero, 0.165f, 0.16f, zb, 8, Palette.Stone, phase0: ph, top: Palette.RockLight); // the stone foot
             for (int i = 0; i < 8; i++)
             {
@@ -268,7 +291,18 @@ namespace AquariumCiv.View
             }
             LitWin(k, mb, new Vector3(-0.125f * 0.924f - 0.003f, 0f, 0.36f), R3.RZ(-90f), 0.034f, 0.042f, K.trim, phase + 0.3f);
             MillLamp(k, new Vector3(-0.06f, -0.163f, 0.13f));
-            // the boat cap; the tail pole down to the stage's winch (early smocks were luffed by hand, before fantails)
+            k.Prism(new Vector3(-0.01f, 0.152f, zs + 0.03f), 0.022f, 0.022f, 0.01f, 10, Palette.Timber, R3.RY(90f), top: Palette.WoodLight); // the winch
+            // the sacks at the front corner, under the stage (the lot's door side)
+            Sack(k, -0.15f, -0.14f, 0);
+            Sack(k, -0.112f, -0.157f, 1);
+        }
+
+        /// <summary>#930: the smock mill's cap, which turns on the smock (B89.a.3): the boat cap and its roof, the windshaft's head and the
+        /// tail pole down to the stage's back rail (early smocks were luffed by hand, before fantails); the sails too when drawn in. The winch
+        /// stays on the stage: a turned cap's pole ends on the rail beside it.</summary>
+        static void SmockCap(HouseKit k, in MillSkin K, bool sails, float turn, float ztop, float ph)
+        {
+            const float zs = SmockStageY, sr = SmockStageR;
             k.Prism(new Vector3(0f, 0f, ztop), 0.115f, 0.115f, 0.02f, 8, Palette.Timber, phase0: ph);
             RidgeRoof(k, 0f, 0f, ztop + 0.02f, 0.2f, 0.25f, 0.1f, K.cap, K.capRim, 0.015f, 0.018f, K.cap);
             var hub = HubS(TowerHub);
@@ -277,11 +311,7 @@ namespace AquariumCiv.View
             float back = sr * 0.924f - 0.006f;
             Rod(k, new Vector3(0f, 0.12f, ztop + 0.02f), new Vector3(0f, back, zs + 0.054f), 0.009f, Palette.Timber);
             for (int s = -1; s <= 1; s += 2) Rod(k, new Vector3(s * 0.03f, 0.12f, ztop + 0.02f), new Vector3(0f, back - 0.01f, zs + 0.15f), 0.005f, Palette.Timber, 4);
-            k.Prism(new Vector3(-0.01f, 0.152f, zs + 0.03f), 0.022f, 0.022f, 0.01f, 10, Palette.Timber, R3.RY(90f), top: Palette.WoodLight);
-            if (sails) Sails(k, hub, SmockSailLength, MillSailTurn - 15f + turn, K.sailFrameTown, 5, 0.085f);
-            // the sacks at the front corner, under the stage (the lot's door side)
-            Sack(k, -0.15f, -0.14f, 0);
-            Sack(k, -0.112f, -0.157f, 1);
+            if (sails) Sails(k, hub, SmockSailLength, MillSailTurn - SmockSailTurnLess + turn, K.sailFrameTown, 5, SmockSailWide);
         }
 
         // ---------------- the watermill (both eras, both leans) ----------------

@@ -63,6 +63,9 @@ namespace AquariumCiv.View.PlayTests
             var s = Sim; var st = s.Settlement;
             Debug.Log($"[paving861] seed {seed}: year {s.State.Year:0.0}, {s.State.era}, pop {s.State.population}, church square {st.ChurchSquare() != null}, plaza {st.Plaza() != null}");
             Assert.AreEqual(Era.Town, s.State.era, "a town");
+            var log = new System.Text.StringBuilder();
+            SquareCentres.Compute(st, s.State.era, s.State.population, new System.Collections.Generic.List<SquareCentre>(), log);
+            Debug.Log($"[paving861] seed {seed} centres (#920: a strip joins squares the free ground left apart):\n{log}");
         }
 
         /// <summary>The middle of the town's paved centre (box-local x, z): the church square and the plaza, else the green.</summary>
@@ -108,6 +111,8 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest] public IEnumerator Seed7() { yield return Town(7); yield return Views(7); }
+        /// <summary>#920: seed 12's church square joins the centre over a paved strip (SquareCentres.Link).</summary>
+        [UnityTest] public IEnumerator Seed12() { yield return Town(12); yield return Views(12); }
         [UnityTest] public IEnumerator Seed11() { yield return Town(11); yield return Views(11); }
 
         /// <summary>The game's box doesn't reach TownSquare.GrownAt people by itself in 130 years (28): the "Square: next size" cheat shows the grown square.</summary>
