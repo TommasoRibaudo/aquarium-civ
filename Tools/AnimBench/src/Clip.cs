@@ -254,6 +254,9 @@ namespace AnimBench
         /// <summary>#789: a camp scene's pose laid over the move, by name (<c>"pose"</c>: LastEveningScenes.PoseOf), on the segment's own clock.</summary>
         public CampPoseFn Pose;
         public string PoseName;
+        /// <summary>#917: a camp part's glide (CampPart.glide): from -> to over the first <see cref="Glide"/> seconds at a steady pace, then
+        /// still; never walking legs, the face kept (PeopleView: the side step between the weir's stakes, knee-deep). 0: a plain move.</summary>
+        public float Glide;
 
         public float Length => Math.Max(1e-4f, T1 - T0);
         public bool Moves => (To - From).sqrMagnitude > 1e-10f;
@@ -371,6 +374,7 @@ namespace AnimBench
                 seg.Partner = Get("partner")?.ToString();
                 seg.Target = Get("target")?.ToString();
                 seg.Label = Clip.Str(so, "label");
+                seg.Glide = Clip.Num(so, "glide", 0f); // #917
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();

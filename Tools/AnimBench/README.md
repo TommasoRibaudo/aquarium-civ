@@ -79,6 +79,7 @@ doll-level fields as defaults and can override any of them.
 | `endBeat` | mark this segment as the end beat of the loop before it |
 | `hidden` | not drawn |
 | `pose` | #789: a camp scene's pose by name (`LastEveningScenes.PoseOf`: `HandOnShoulderL`, `HelpUpR`, `PairWalkL`, ...), laid over the move on the segment's own clock, walking too |
+| `glide` | #917: a camp part's glide (`CampPart.glide`, the weir's side step between stakes): `from` → `to` at a steady pace over the first `glide` seconds, then still; never walking legs, the face kept, the pose on its own clock throughout |
 | `t` / `dur` / `hours` / `until` | timing. Without `t` a segment starts where the last ended. Without an end it runs to the next `t` or forever |
 | `label` | shown on the curves |
 

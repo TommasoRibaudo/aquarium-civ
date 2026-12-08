@@ -21,6 +21,11 @@ namespace AquariumCiv.View
         public const float StrikeEvery = 0.5f, WeaveSeconds = 2.4f, SetSeconds = 1.0f;
         /// <summary>#917: the first contact of <see cref="StakePose"/> (s into it; its hit window opens at 0.82 of a beat).</summary>
         public const float FirstHit = 0.82f * StrikeEvery;
+        /// <summary>#917 (owner 2026-12-08, "they should just hammer it in"): once at the first stake a builder drives the whole arm in one
+        /// rhythm, the hits <see cref="StrikeEvery"/> apart from the first stake to the last. Between stakes they side-step to the next stand
+        /// while the hammer goes up (the first <see cref="StepSeconds"/> of the next stake's strikes, done before its first contact at
+        /// <see cref="FirstHit"/>): knee-deep, the feet unseen, so a glide (CampPart.glide), never a walk.</summary>
+        public const float StepSeconds = 0.3f;
         /// <summary>The lift: the bend (lean 35), the lift together (0.8 s, Back), the look at what is inside, the flip of one fish (from the
         /// look's start, its length), the empty trap's look and shrug, the tip into the basket, the trap set back in, the end beat.</summary>
         public const float BendSeconds = 0.6f, LiftSeconds = 0.8f, LookSeconds = 3.5f, FlipAt = 0.7f, FlipSeconds = 0.6f,
@@ -49,7 +54,7 @@ namespace AquariumCiv.View
         // ================================================================== the poses (named for AnimBench)
         public static CampPoseFn PoseOf(string name) => name switch
         {
-            "WeirWade" => WadePose, "WeirStake" => StakePose, "WeirWeave" => WeavePose, "WeirSet" => SetPose, "WeirBendLift" => BendLiftPose,
+            "WeirWade" => WadePose, "WeirStake" => StakePose, "WeirStakeOn" => StakeOnPose, "WeirWeave" => WeavePose, "WeirSet" => SetPose, "WeirBendLift" => BendLiftPose,
             "WeirHold" => HoldPose, "WeirShrug" => ShrugPose, "WeirCarry" => CarryPose, "WeirCarryWade" => CarryWadePose, "WeirTip" => TipPose, "WeirStandBack" => StandBackPose,
             _ => null,
         };
@@ -59,13 +64,19 @@ namespace AquariumCiv.View
 
         /// <summary>B19 build: a stake driven into the bed, knee-deep: the hammer up (arm x 150) and down (x 95), the hit at the bottom
         /// (the Ring on the water answers it), the other hand steadying the stake.</summary>
-        public static void StakePose(ref DollPose p, float t, float len)
+        public static void StakePose(ref DollPose p, float t, float len) => Strike(ref p, t, In(t, 0f, 0.2f));
+
+        /// <summary>#917: the next stake along the arm, the rhythm unbroken: <see cref="StakePose"/> with the steadying hand already on the
+        /// stakes (no reach from rest at each stake), laid over the side step to it (<see cref="StepSeconds"/>, as the hammer goes up).</summary>
+        public static void StakeOnPose(ref DollPose p, float t, float len) => Strike(ref p, t, 1f);
+
+        static void Strike(ref DollPose p, float t, float steady)
         {
             p.offset.y -= WadeSink;
             float ph = Mathf.Repeat(t / StrikeEvery, 1f);
             float up = ph < 0.6f ? Smooth(ph / 0.6f) : 1f - Smooth((ph - 0.6f) / 0.25f);
             p.armR = new Vector3(Mathf.Lerp(95f, 150f, up), 0f, 8f);
-            p.armL = Lerp(p.armL, new Vector3(70f, 0f, -12f), In(t, 0f, 0.2f));
+            p.armL = Lerp(p.armL, new Vector3(70f, 0f, -12f), steady);
             p.lean += 10f + 8f * (1f - up);
             if (ph > 0.82f && ph < 0.9f) p.hit = 1f;
         }
@@ -191,14 +202,25 @@ namespace AquariumCiv.View
                 {
                     var stake = Local(centre, down, Vector3.Lerp(end, tip, i / (float)(stakes - 1)));
                     var stand = StrikeStand(stake, down, StakeReach, StakeSide, out var aim); // on the downstream side of the fence, a hammer's length off (owner 2026-12-04: the head lands on the stake)
-                    float ww = WalkTime(cur[b], stand, Wade);
-                    var wp = s.Part(m, t[b], t[b] + ww, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer, Wade); wp.poseWalking = true;
-                    s.Fx(t[b] + ww * 0.5f, CampFxKind.WaterRing, G(Vector2.Lerp(cur[b], stand, 0.5f), 0.005f), 0.4f);
-                    t[b] += ww;
-                    float turn = TurnBeat(cur[b], stand, ww, aim, FirstHit); // #917: turn to the stake first (they wade in facing away), then strike
-                    if (turn > 0f) { s.Part(m, t[b], t[b] + turn, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer); t[b] += turn; }
                     float strike = StakeStrikes * StrikeEvery;
-                    s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakePose, PropKind.Hammer);
+                    if (i == 0)
+                    {
+                        // the wade in to the first stake, and #917's turn to it (they wade in facing away), then strike
+                        float ww = WalkTime(cur[b], stand, Wade);
+                        var wp = s.Part(m, t[b], t[b] + ww, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer, Wade); wp.poseWalking = true;
+                        s.Fx(t[b] + ww * 0.5f, CampFxKind.WaterRing, G(Vector2.Lerp(cur[b], stand, 0.5f), 0.005f), 0.4f);
+                        t[b] += ww;
+                        float turn = TurnBeat(cur[b], stand, ww, aim, FirstHit);
+                        if (turn > 0f) { s.Part(m, t[b], t[b] + turn, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer); t[b] += turn; }
+                        s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakePose, PropKind.Hammer);
+                    }
+                    else
+                    {
+                        // #917 (owner 2026-12-08: "they should just hammer it in"): the next stake on the beat, side-stepping to it as the
+                        // hammer goes up (every stand faces the same way along the arm, so no turn); no walk between stakes
+                        var sp = s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakeOnPose, PropKind.Hammer, (stand - cur[b]).magnitude / StepSeconds);
+                        sp.glide = true;
+                    }
                     for (int q = 0; q < StakeStrikes; q++) s.Fx(t[b] + (q + 0.86f) * StrikeEvery, CampFxKind.WaterRing, G(stake, 0.005f), 0.5f);
                     t[b] += strike; cur[b] = stand;
                 }

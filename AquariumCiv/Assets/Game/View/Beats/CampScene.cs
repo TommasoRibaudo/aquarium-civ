@@ -467,6 +467,9 @@ namespace AquariumCiv.View
         public bool poseWalking;
         /// <summary>#694 (B56.d): they are carried along (a kid on a dog's back): moving keeps <see cref="style"/>, no walking legs.</summary>
         public bool carried;
+        /// <summary>#917 (the weir's stakes, knee-deep): a side step with the feet out of sight: to <see cref="pos"/> at exactly
+        /// <see cref="speed"/>, never walking legs, still facing <see cref="face"/>, the pose laid throughout.</summary>
+        public bool glide;
         /// <summary>B30.b (the user's review): this part is a dip at the pot; seconds into the dip at the part's start (−1: not a dip).
         /// CampLife puts the pot's ladle in the right hand while the dip says so.</summary>
         public float dipFrom = -1f;
