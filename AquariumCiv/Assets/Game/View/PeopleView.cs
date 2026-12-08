@@ -209,8 +209,8 @@ namespace AquariumCiv.View
         const float CatchLeast = 0.03f, CatchWalking = 1f, CatchArriving = 3f;
         /// <summary>Tester run 9: under this speed a doll hasn't really got a way to face, and turns at <see cref="SlowTurn"/> at the most (degrees a second).</summary>
         const float FaceFrom = 0.2f, SlowTurn = 110f;
-        /// <summary>#203: how fast the way a walker goes settles (per second), how fast a doll turns to face it, and the fastest it turns (degrees a second).</summary>
-        const float HeadingRate = 8f, VelocityRate = 10f, TurnRate = 9f, MostTurn = 300f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
+        /// <summary>#203: how fast the way a walker goes settles (per second) (TurnRate and MostTurn: PeopleView.Consts.cs).</summary>
+        const float HeadingRate = 8f, VelocityRate = 10f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
         /// <summary>#203: slower than this a doll isn't walking, faster than that it is: a doll easing onto its spot doesn't flick between the two.</summary>
         const float WalkStops = 0.03f, WalkStarts = 0.05f;
         /// <summary>#203: how long one move takes to become the next.</summary>

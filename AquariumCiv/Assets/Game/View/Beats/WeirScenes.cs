@@ -19,6 +19,8 @@ namespace AquariumCiv.View
         /// <summary>The build: strikes a stake takes and their beat (s), seconds of wattle per arm, the trap's set-down.</summary>
         public const int StakeStrikes = 2;
         public const float StrikeEvery = 0.5f, WeaveSeconds = 2.4f, SetSeconds = 1.0f;
+        /// <summary>#917: the first contact of <see cref="StakePose"/> (s into it; its hit window opens at 0.82 of a beat).</summary>
+        public const float FirstHit = 0.82f * StrikeEvery;
         /// <summary>The lift: the bend (lean 35), the lift together (0.8 s, Back), the look at what is inside, the flip of one fish (from the
         /// look's start, its length), the empty trap's look and shrug, the tip into the basket, the trap set back in, the end beat.</summary>
         public const float BendSeconds = 0.6f, LiftSeconds = 0.8f, LookSeconds = 3.5f, FlipAt = 0.7f, FlipSeconds = 0.6f,
@@ -193,6 +195,8 @@ namespace AquariumCiv.View
                     var wp = s.Part(m, t[b], t[b] + ww, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer, Wade); wp.poseWalking = true;
                     s.Fx(t[b] + ww * 0.5f, CampFxKind.WaterRing, G(Vector2.Lerp(cur[b], stand, 0.5f), 0.005f), 0.4f);
                     t[b] += ww;
+                    float turn = TurnBeat(cur[b], stand, ww, aim, FirstHit); // #917: turn to the stake first (they wade in facing away), then strike
+                    if (turn > 0f) { s.Part(m, t[b], t[b] + turn, stand, aim, DollStyle.Stand, WadePose, PropKind.Hammer); t[b] += turn; }
                     float strike = StakeStrikes * StrikeEvery;
                     s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakePose, PropKind.Hammer);
                     for (int q = 0; q < StakeStrikes; q++) s.Fx(t[b] + (q + 0.86f) * StrikeEvery, CampFxKind.WaterRing, G(stake, 0.005f), 0.5f);

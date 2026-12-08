@@ -748,6 +748,53 @@ namespace AquariumCiv.View
             return stand;
         }
 
+        /// <summary>#917: how square (degrees) a striker faces its aim before the swing starts (<see cref="TurnBeat"/>).</summary>
+        public const float FacedWithin = 6f;
+
+        /// <summary>#917: the angle (degrees) a doll standing still has left to turn after <paramref name="seconds"/>, turning
+        /// <paramref name="deg"/> on the spot the way PeopleView turns it: <see cref="PeopleView.TurnRate"/> of the rest a second, at most
+        /// <see cref="PeopleView.MostTurn"/> degrees a second.</summary>
+        public static float TurnLeft(float deg, float seconds)
+        {
+            deg = Mathf.Abs(deg);
+            float knee = PeopleView.MostTurn / PeopleView.TurnRate; // past this the cap holds the turn to MostTurn
+            if (deg > knee)
+            {
+                float capped = (deg - knee) / PeopleView.MostTurn;
+                if (seconds <= capped) return deg - PeopleView.MostTurn * seconds;
+                seconds -= capped; deg = knee;
+            }
+            return deg * Mathf.Exp(-PeopleView.TurnRate * seconds);
+        }
+
+        /// <summary>#917: the seconds that turn takes to come within <paramref name="within"/> degrees.</summary>
+        public static float TurnSeconds(float deg, float within)
+        {
+            deg = Mathf.Abs(deg);
+            if (deg <= within) return 0f;
+            float knee = PeopleView.MostTurn / PeopleView.TurnRate, s = 0f;
+            if (deg > knee) { s = (deg - knee) / PeopleView.MostTurn; deg = knee; }
+            return deg <= within ? s : s + Mathf.Log(deg / within) / PeopleView.TurnRate;
+        }
+
+        /// <summary>#917 (turn first): a doll that walked from <paramref name="from"/> to <paramref name="stand"/> in
+        /// <paramref name="walkSeconds"/> arrives facing the way it came, and turns on the spot to face <paramref name="aim"/>. A strike
+        /// whose first contact comes <paramref name="firstHit"/> s into it would land mid-turn (the head swinging past the stake) when the
+        /// turn isn't done by then: the seconds of a turn beat to put before the strike, so the doll is square to its work
+        /// (<see cref="FacedWithin"/>) before the hammer goes up. 0 when the turn is done by the first contact anyway, or the doll
+        /// barely moved (under PeopleView's walk threshold, 0.05 u/s, it never faced the way it went).</summary>
+        public static float TurnBeat(Vector2 from, Vector2 stand, float walkSeconds, Vector2 aim, float firstHit)
+        {
+            var way = stand - from; var face = aim - stand;
+            if (walkSeconds <= 0f || way.magnitude / walkSeconds < 0.05f || face.sqrMagnitude < 1e-8f) return 0f;
+            float deg = Vector2.Angle(way, face);
+            if (TurnLeft(deg, firstHit - TurnSettle) <= FacedWithin) return 0f;
+            return Mathf.Ceil((TurnSeconds(deg, FacedWithin) + TurnSettle) * 20f) / 20f; // on a 0.05 s grid, so the scene's times stay readable
+        }
+        /// <summary>#917: the walk's own easing out before the turn on the spot begins (PeopleView's smoothed speed lags the stop, and a doll
+        /// still walking turns at SlowTurn at most): measured in AnimBench, a builder arriving 79 deg off was still 12 deg off at 0.41 s.</summary>
+        public const float TurnSettle = 0.15f;
+
         /// <summary><see cref="TapArm"/> on the right arm (x, the given roll), the contact a <see cref="DollPose.hit"/>.</summary>
         public static void Tap(ref DollPose p, float t, float every, float low, float high, float hitAt = 0.5f, float roll = 8f)
         {

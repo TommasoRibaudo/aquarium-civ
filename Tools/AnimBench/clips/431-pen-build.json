@@ -1,12 +1,10 @@
 {
  "name": "431-pen-build",
  "knownGaps": [
-  "headFirst",
-  "hitNear",
   "react"
  ],
- "notes": "#431 B18.a the duck pen's build (PenScenes.PenBuild, abridged to 4 of its 17 stakes and 4 of its 16 spans, the ones beside the gate): two villagers, each on its own stretch of the ring, drive stakes in a ring 0.4 u across (the grey dots; 3 Hammer strikes each, Chips in game), weave branches between them (both arms x 60<->80, 2 s a span, a Stick for the branch), then the first sets the gate's two stakes and both stand back, hands on hips. Every number [est] until the owner signs off the clip. Owner 2026-12-04: the stake drives stand a hammer's length off the stake (CampPose.StrikeStand: StakeReach 0.21, StakeSide 20), so the head, not the handle, lands on it. The stakes struck are marked at their tops (0.1 u). Known gap (hitNear, headFirst): a builder's first strike after a long walk lands while they are still turning round to the stake (they arrive facing away; the stake part's first contact is 0.43 s in), so the head swings past it; every later strike is on the stake. Pre-existing staging, hidden before by the reversed grip (the head hugged the body).",
- "duration": 19.19,
+ "notes": "#431 B18.a the duck pen's build (PenScenes.PenBuild, abridged to 4 of its 17 stakes and 4 of its 16 spans, the ones beside the gate): two villagers, each on its own stretch of the ring, drive stakes in a ring 0.4 u across (the grey dots; 3 Hammer strikes each, Chips in game), weave branches between them (both arms x 60<->80, 2 s a span, a Stick for the branch), then the first sets the gate's two stakes and both stand back, hands on hips. Every number [est] until the owner signs off the clip. Owner 2026-12-04: the stake drives stand a hammer's length off the stake (CampPose.StrikeStand: StakeReach 0.21, StakeSide 20), so the head, not the handle, lands on it. The stakes struck are marked at their tops (0.1 u). #917 (turn first): a builder who arrives side-on or facing away from the stake (the first stake after the long walk in, each stake along the ring, the gate stakes) turns to it on the spot before the hammer goes up (a 'Turn' segment, CampPose.TurnBeat: PeopleView's turn, 9 a second, at most 300 deg/s, to within 6 deg, after 0.15 s for the walk to settle; only when that turn would not be done by the first contact, 0.41 s into the strike), so every strike lands on the stake. Before, the first strike after a long walk landed mid-turn and the head swung past the stake.",
+ "duration": 21.54,
  "fps": 30,
  "warmup": 0.5,
  "camera": {
@@ -21,7 +19,7 @@
  },
  "sheet": {
   "from": 0.2,
-  "to": 18.99,
+  "to": 21.34,
   "frames": 24,
   "columns": 6
  },
@@ -229,6 +227,21 @@
     },
     {
      "t": 2.34,
+     "dur": 0.5,
+     "pos": [
+      0.1143,
+      -0.3935
+     ],
+     "face": [
+      0.1773,
+      0.6045
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 2.84,
      "dur": 1.5,
      "pos": [
       0.1143,
@@ -245,7 +258,7 @@
      "label": "stake 0"
     },
     {
-     "t": 3.84,
+     "t": 4.34,
      "dur": 0.58,
      "from": [
       0.1143,
@@ -263,7 +276,22 @@
      ]
     },
     {
-     "t": 4.42,
+     "t": 4.92,
+     "dur": 0.5,
+     "pos": [
+      0.245,
+      -0.329
+     ],
+     "face": [
+      -0.0452,
+      0.628
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 5.42,
      "dur": 1.5,
      "pos": [
       0.245,
@@ -280,7 +308,7 @@
      "label": "stake 1"
     },
     {
-     "t": 6.41,
+     "t": 7.41,
      "dur": 0.39,
      "from": [
       0.245,
@@ -294,7 +322,7 @@
      "prop": "Stick"
     },
     {
-     "t": 6.8,
+     "t": 7.8,
      "dur": 2.0,
      "pos": [
       0.104,
@@ -310,7 +338,7 @@
      "label": "weave 0"
     },
     {
-     "t": 8.8,
+     "t": 9.8,
      "dur": 0.58,
      "from": [
       0.104,
@@ -324,7 +352,7 @@
      "prop": "Stick"
     },
     {
-     "t": 9.38,
+     "t": 10.38,
      "dur": 2.0,
      "pos": [
       0.171,
@@ -340,7 +368,7 @@
      "label": "weave 1"
     },
     {
-     "t": 11.76,
+     "t": 12.76,
      "dur": 1.28,
      "from": [
       0.171,
@@ -358,7 +386,22 @@
      ]
     },
     {
-     "t": 13.04,
+     "t": 14.04,
+     "dur": 0.8,
+     "pos": [
+      -0.1153,
+      -0.3931
+     ],
+     "face": [
+      0.4823,
+      0.4087
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 14.84,
      "dur": 1.5,
      "pos": [
       -0.1153,
@@ -375,7 +418,7 @@
      "label": "gate stake"
     },
     {
-     "t": 14.54,
+     "t": 16.34,
      "dur": 0.75,
      "from": [
       -0.1153,
@@ -393,7 +436,22 @@
      ]
     },
     {
-     "t": 15.29,
+     "t": 17.09,
+     "dur": 0.55,
+     "pos": [
+      0.1153,
+      -0.3931
+     ],
+     "face": [
+      0.1729,
+      0.6052
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 17.64,
      "dur": 1.5,
      "pos": [
       0.1153,
@@ -410,7 +468,7 @@
      "label": "gate stake"
     },
     {
-     "t": 16.79,
+     "t": 19.14,
      "dur": 0.5,
      "from": [
       0.1153,
@@ -423,7 +481,7 @@
      "style": "Stand"
     },
     {
-     "t": 17.29,
+     "t": 19.64,
      "dur": 1.6,
      "pos": [
       0.079,
@@ -463,6 +521,21 @@
     },
     {
      "t": 2.83,
+     "dur": 0.7,
+     "pos": [
+      -0.245,
+      -0.329
+     ],
+     "face": [
+      0.5924,
+      0.2175
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 3.53,
      "dur": 1.5,
      "pos": [
       -0.245,
@@ -479,7 +552,7 @@
      "label": "stake 15"
     },
     {
-     "t": 4.33,
+     "t": 5.03,
      "dur": 0.58,
      "from": [
       -0.245,
@@ -497,7 +570,22 @@
      ]
     },
     {
-     "t": 4.91,
+     "t": 5.61,
+     "dur": 0.5,
+     "pos": [
+      -0.1143,
+      -0.3935
+     ],
+     "face": [
+      0.479,
+      0.4115
+     ],
+     "style": "Stand",
+     "prop": "Hammer",
+     "label": "Turn"
+    },
+    {
+     "t": 6.11,
      "dur": 1.5,
      "pos": [
       -0.1143,
@@ -514,7 +602,7 @@
      "label": "stake 16"
     },
     {
-     "t": 6.41,
+     "t": 7.61,
      "dur": 0.77,
      "from": [
       -0.1143,
@@ -528,7 +616,7 @@
      "prop": "Stick"
     },
     {
-     "t": 7.18,
+     "t": 8.38,
      "dur": 2.0,
      "pos": [
       -0.171,
@@ -544,7 +632,7 @@
      "label": "weave 14"
     },
     {
-     "t": 9.18,
+     "t": 10.38,
      "dur": 0.58,
      "from": [
       -0.171,
@@ -558,7 +646,7 @@
      "prop": "Stick"
     },
     {
-     "t": 9.76,
+     "t": 10.96,
      "dur": 2.0,
      "pos": [
       -0.104,
@@ -574,7 +662,7 @@
      "label": "weave 15"
     },
     {
-     "t": 11.76,
+     "t": 12.96,
      "dur": 0.52,
      "from": [
       -0.104,
@@ -587,8 +675,8 @@
      "style": "Stand"
     },
     {
-     "t": 12.28,
-     "dur": 6.11,
+     "t": 13.48,
+     "dur": 7.26,
      "pos": [
       -0.135,
       -0.274

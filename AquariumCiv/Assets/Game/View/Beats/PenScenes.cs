@@ -18,6 +18,8 @@ namespace AquariumCiv.View
         /// <summary>B18.a: strikes a stake takes, their beat (s), seconds per woven span, and how far out from the ring a builder stands.</summary>
         public const int StakeStrikes = 3;
         public const float StrikeEvery = 0.5f, WeaveSpan = 2f, StandOut = 0.035f;
+        /// <summary>#917: the first contact of <see cref="StakeDrivePose"/> (s into it; its hit window opens at 0.82 of a beat).</summary>
+        public const float FirstHit = 0.82f * StrikeEvery;
         /// <summary>B18.a: the pen's ring radius (Settlement.PenRingRadius; 0.4 u across) and its gate's half opening (deg, Pieces.PenGateHalf).</summary>
         public const float RingR = 0.2f, GateHalf = 16f;
         public const int Stakes = 16;
@@ -169,6 +171,8 @@ namespace AquariumCiv.View
                 var stand = StrikeStand(stake, stake - centre, StakeReach, StakeSide, out var aim); // owner 2026-12-04: a hammer's length out, so the head lands on the stake
                 float w = WalkTime(cur[b], stand, Walk);
                 s.Part(m, t[b], t[b] + w, stand, aim, DollStyle.Stand, null, PropKind.Hammer, Walk); t[b] += w;
+                float turn = TurnBeat(cur[b], stand, w, aim, FirstHit); // #917: turn to the stake first, then strike
+                if (turn > 0f) { s.Part(m, t[b], t[b] + turn, stand, aim, DollStyle.Stand, null, PropKind.Hammer); t[b] += turn; }
                 float strike = StakeStrikes * StrikeEvery;
                 s.Part(m, t[b], t[b] + strike, stand, aim, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
                 for (int k = 0; k < StakeStrikes; k++) s.Fx(t[b] + (k + 0.86f) * StrikeEvery, CampFxKind.Chips, G(stake, 0.1f), 0.4f, 3);
@@ -207,6 +211,8 @@ namespace AquariumCiv.View
                 var stand = StrikeStand(stake, stake - centre, StakeReach, StakeSide, out var aim); // owner 2026-12-04: the head lands on the stake
                 float w = WalkTime(cur[0], stand, Walk);
                 s.Part(g, tg, tg + w, stand, aim, DollStyle.Stand, null, PropKind.Hammer, Walk); tg += w;
+                float turn = TurnBeat(cur[0], stand, w, aim, FirstHit); // #917: turn to the stake first, then strike
+                if (turn > 0f) { s.Part(g, tg, tg + turn, stand, aim, DollStyle.Stand, null, PropKind.Hammer); tg += turn; }
                 s.Part(g, tg, tg + StakeStrikes * StrikeEvery, stand, aim, DollStyle.Stand, StakeDrivePose, PropKind.Hammer);
                 for (int k = 0; k < StakeStrikes; k++) s.Fx(tg + (k + 0.86f) * StrikeEvery, CampFxKind.Chips, G(stake, 0.12f), 0.4f, 3);
                 tg += StakeStrikes * StrikeEvery; cur[0] = stand;
