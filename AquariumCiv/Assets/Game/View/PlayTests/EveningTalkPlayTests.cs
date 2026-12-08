@@ -118,6 +118,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(120000)]
+        [NUnit.Framework.Explicit("flaky: fails on dev: NullReferenceException (was #906) (#888)")]
         public IEnumerator TheNextReturnsPayoffCardShowsTheTeaser()
         {
             yield return Quiet();

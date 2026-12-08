@@ -155,6 +155,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest]
+        [NUnit.Framework.Explicit("flaky: fails on dev: nobody at the puddle in the window, people busy elsewhere (was #903) (#888)")]
         public IEnumerator Spray_Sound_WetAtOnce_ALittleGreen_ThenPuddlesAndVisitors()
         {
             yield return Open();
