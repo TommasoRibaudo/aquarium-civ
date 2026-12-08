@@ -44,13 +44,12 @@ namespace AquariumCiv.View
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-8f ? v.normalized : Vector3.forward; }
         /// <summary>The home woodpile: its top (two rows of logs) and half its length along the wall.</summary>
         public const float PileTop = 0.055f, PileHalf = 0.05f;
-        /// <summary>Owner 2026-12-07 (b86-woodpile: "the kid is clipping through the wall"): a kid up on the pile stands with the middle this far
-        /// out from the house wall the pile leans on (past the wattle hut's eave overhang, 0.051, and a kid's head), never more than
-        /// <see cref="PileEdge"/> off the pile's middle (still on the logs), turned away from the wall so the arms held out go along it.
-        /// Owner 2026-12-07 round 2 ("the kid is still clipping through the roof": at 0.095 the raised arms and the head crossed the eave in the
-        /// AnimLab view): the kid goes as far out as the logs let it (<see cref="PileClear"/> is past any pile's reach, so <see cref="PileEdge"/>
-        /// decides), keeps its hands at or below the shoulders up there and jumps off away from the wall.</summary>
-        public const float PileClear = 0.14f, PileEdge = 0.04f;
+        /// <summary>The pile's low logs: the bottom row's top (a log 0.034 thick at k 0.85). Owner 2026-12-07 round 3 (b86-woodpile: a kid on the
+        /// pile's top overlapped the hut's eave three times; the pile can't move, the huts fill their lots): a kid sits on the low outer logs instead.</summary>
+        public const float PileLow = 0.029f;
+        /// <summary>Round 3: where the kid sits: this far from the pile's middle, out from the wall (on the outer low log's outer edge, past it a
+        /// little on a two-log pile: the seat, not the body, is on the logs), facing away from the wall.</summary>
+        public const float PileSitOut = 0.042f;
         /// <summary>The hurdle's top at its middle (0.06–0.077 along the run).</summary>
         public const float HurdleTop = 0.07f;
         /// <summary>The mead hall's footing lip at the open door (kids sit on it) and its porch: the posts' half spacing and distance out, the roof's edge and its height there.</summary>
@@ -672,42 +671,40 @@ namespace AquariumCiv.View
         public static void PileDownPose(ref DollPose p, float t, float len) { float k = Mathf.Clamp01(t / Mathf.Max(0.05f, len)); p.lift += Mathf.Lerp(Seat(HousePieceGeo.PileTop) - 0.03f, 0f, k); p.squash = Mathf.Lerp(0.8f, 1f, k); p.lean += 12f * Bump(t, 0f, len); }
         /// <summary>e.3: sitting down onto the pile's top (0.4 s).</summary>
         public static void PileSitDownPose(ref DollPose p, float t, float len) { float k = In(t, 0f, len); Seated(ref p); p.lift += Seat(HousePieceGeo.PileTop) * k; p.lean += 12f * (1f - k); }
-        /// <summary>e.4 (B54.k's climb): up onto the pile in two hops (+0.03, then the top 0.055), 0.5 s, hands on the logs.</summary>
-        public static void PileClimbPose(ref DollPose p, float t, float len)
+        /// <summary>e.4 (owner 2026-12-07 round 3: the kid sits on the low logs, never on top): the kid, turned away from the wall, backs up onto
+        /// the outer low log (<see cref="HousePieceGeo.PileLow"/>) in one hop (0.45 s, a.2's climb onto the bench end, hands back on the logs),
+        /// settling into the sit and its forward hunch (<see cref="PileHunch"/>) as it lands.</summary>
+        public static void PileSitUpPose(ref DollPose p, float t, float len)
         {
-            float u = Mathf.Clamp01(t / Mathf.Max(0.05f, len));
-            float h = u < 0.5f ? 0.03f * Smooth(u * 2f) + 0.015f * Mathf.Sin(u * 2f * Mathf.PI) : Mathf.Lerp(0.03f, HousePieceGeo.PileTop, Smooth((u - 0.5f) * 2f)) + 0.015f * Mathf.Sin((u - 0.5f) * 2f * Mathf.PI);
-            p.lift += h; p.lean += 24f * Bump(u, 0f, 1f); p.armL = new Vector3(55f, 0f, -10f); p.armR = new Vector3(55f, 0f, 10f);
-            p.squash = Mathf.Lerp(1f, PileCrouch, Smooth(Mathf.Clamp01((u - 0.5f) * 2f))); // landing on top into the crouch
+            float u = Mathf.Clamp01(t / Mathf.Max(0.05f, len)), k = Smooth(u);
+            p.offset.y -= 0.03f * k; p.squash = Mathf.Lerp(1f, 0.78f, k); // into Seated
+            p.lift += Seat(HousePieceGeo.PileLow) * k + 0.012f * Mathf.Sin(u * Mathf.PI);
+            p.lean += PileHunch * k; p.armL = new Vector3(-25f, 0f, -20f); p.armR = new Vector3(-25f, 0f, 20f);
         }
-        /// <summary>e.4 (new: the balance pose): on the pile's top, arms out and a little down (z ∓60: owner 2026-12-07 round 2, the hands stay
-        /// under the shoulders, clear of the eave), swaying (roll ±6 deg at 1.5 Hz).</summary>
-        public static void PileBalancePose(ref DollPose p, float t, float len)
+        /// <summary>e.4: on the outer low log, legs swinging (a.2's swing: roll ±5 deg at 1.5 Hz, alternating, a small bob), chin in hands
+        /// (b.4's porch kids, arms x 120) over a forward hunch, and a slow small look round (yaw ±15).</summary>
+        public static void PileSwingPose(ref DollPose p, float t, float len)
         {
-            p.lift += HousePieceGeo.PileTop; float w = Mathf.Sin(t * 1.5f * Mathf.PI * 2f);
-            p.roll += 6f * w; p.armL = new Vector3(0f, 0f, -60f + 8f * w); p.armR = new Vector3(0f, 0f, 60f + 8f * w);
-            p.squash = PileCrouch; p.lean += 6f;
+            SitOn(ref p, HousePieceGeo.PileLow);
+            float w = Mathf.Sin(t * 1.5f * Mathf.PI * 2f);
+            p.roll += 5f * w; p.offset.y += 0.004f * Mathf.Abs(w); p.lean += PileHunch; p.yaw += 15f * Mathf.Sin(t * 0.9f);
+            float c = In(t, 0f, 0.35f); // the hands come up from the logs to the chin
+            p.armL = Lerp(new Vector3(-25f, 0f, -20f), new Vector3(120f, 0f, 8f), c); p.armR = Lerp(new Vector3(-25f, 0f, 20f), new Vector3(120f, 0f, -8f), c);
         }
-        /// <summary>e.4: up on the pile the kid balances and crows knees bent (squash): owner 2026-12-07 round 2, seen from the side camera a kid
-        /// standing tall on the pile still had its head against the hut's eave; crouched, the head stays under the eave's line.</summary>
-        public const float PileCrouch = 0.85f;
-        /// <summary>e.4: crowing on top (0.6 s): fists pumped out in front at chest height, turn about, a small bounce, chest out a little forward
-        /// (owner 2026-12-07: turned from the wall, a lean back would put the head into the eave; round 2: no arms over the head, they crossed
-        /// the thatch in the view).</summary>
-        public static void PileCrowPose(ref DollPose p, float t, float len)
+        /// <summary>e.4: sitting on the low logs the kid leans forward this far (elbows to the knees, chin in hands): owner 2026-12-07 round 3,
+        /// the hut's eave comes down to a sitting kid's head height right over the pile, so the head stays out past it.</summary>
+        public const float PileHunch = 32f;
+        /// <summary>e.4: the hop down off the low log, forward and away from the wall (0.4 s): out of the hunch, a small arc (0.012 u), arms
+        /// forward, the squash on landing.</summary>
+        public static void PileHopDownPose(ref DollPose p, float t, float len)
         {
-            p.lift += HousePieceGeo.PileTop; float w = Mathf.Sin(t * 12f);
-            p.armL = new Vector3(72f + 16f * w, 0f, -12f); p.armR = new Vector3(72f - 16f * w, 0f, 12f);
-            p.offset.y += 0.006f * Mathf.Abs(w); p.lean += 6f; p.squash = PileCrouch;
-        }
-        /// <summary>e.4: the jump off (0.45 s): from the top to the ground in an arc (0.025 u over, out of the crouch), arms forward and a little out (owner
-        /// 2026-12-07 round 2: not out sideways toward the wall, nor up), the squash on landing.</summary>
-        public static void PileJumpPose(ref DollPose p, float t, float len)
-        {
-            float k = Mathf.Clamp01(t / Mathf.Max(0.05f, len));
-            p.lift += Mathf.Lerp(HousePieceGeo.PileTop, 0f, k) + 0.025f * Mathf.Sin(k * Mathf.PI);
-            p.squash = Mathf.Lerp(PileCrouch, 1f, Mathf.Clamp01(k * 2.5f)); // out of the crouch as they go
-            p.armL = new Vector3(70f, 0f, -30f); p.armR = new Vector3(70f, 0f, 30f); p.squash -= 0.18f * Bump(t, len * 0.8f, len * 0.2f);
+            float u = Mathf.Clamp01(t / Mathf.Max(0.05f, len)), k = Smooth(u);
+            p.offset.y -= 0.03f * (1f - k); p.squash = Mathf.Lerp(0.78f, 1f, k);
+            p.lift += Seat(HousePieceGeo.PileLow) * (1f - k) + 0.012f * Mathf.Sin(u * Mathf.PI);
+            p.lean += PileHunch * (1f - k);
+            float a = Smooth(Mathf.Clamp01(u * 2.5f)); // the hands down from the chin, forward
+            p.armL = Lerp(new Vector3(120f, 0f, 8f), new Vector3(60f, 0f, -30f), a); p.armR = Lerp(new Vector3(120f, 0f, -8f), new Vector3(60f, 0f, 30f), a);
+            p.squash -= 0.15f * Bump(t, len * 0.8f, len * 0.2f);
         }
         /// <summary>e.4: the landing's squash and the look back.</summary>
         public static void LandPose(ref DollPose p, float t, float len) { p.squash -= 0.15f * Bump(t, 0f, Mathf.Min(0.3f, len)); }
@@ -860,8 +857,8 @@ namespace AquariumCiv.View
             ("HouseHideCrouch", HideCrouchPose), ("HouseFoundPop", FoundPopPose), ("HouseCountEyes", CountEyesPose),
             ("HouseLogsUp", LogsUpPose), ("HouseStagger", StaggerPose), ("HouseCarryArmsHigh", CarryArmsHighPose), ("HouseLayLog", LayLogPose),
             ("HousePatEnds", PatEndsPose), ("HousePileWhittle", PileWhittlePose), ("HousePileSitChat", PileSitChatPose), ("HousePileDown", PileDownPose),
-            ("HousePileSitDown", PileSitDownPose), ("HousePileClimb", PileClimbPose), ("HousePileBalance", PileBalancePose), ("HousePileCrow", PileCrowPose),
-            ("HousePileJump", PileJumpPose), ("HouseLand", LandPose), ("HouseGlanceDoor", GlanceDoorPose), ("HousePushLog", PushLogPose),
+            ("HousePileSitDown", PileSitDownPose), ("HousePileSitUp", PileSitUpPose), ("HousePileSwing", PileSwingPose),
+            ("HousePileHopDown", PileHopDownPose), ("HouseLand", LandPose), ("HouseGlanceDoor", GlanceDoorPose), ("HousePushLog", PushLogPose),
             ("HousePushStake", PushStakePose), ("HouseStakeTap", StakeTapPose), ("HouseKneelUpNod", KneelUpNodPose), ("HouseKneelDown", KneelDownPose),
             ("HouseKneelShuffle", KneelShufflePose), ("HouseHurdleLeanA", HurdleLeanAPose), ("HouseHurdleLeanB", HurdleLeanBPose), ("HouseHurdleLaugh", HurdleLaughPose),
             ("HouseHurdleHop", HurdleHopPose), ("HouseLookBack", LookBackPose), ("HouseHurdleClimb", HurdleClimbPose), ("HouseHurdleSit", HurdleSitPose),
@@ -1563,6 +1560,9 @@ namespace AquariumCiv.View
             var w = new Who(u, who, at);
             if (fromHome) ComeOut(w, front, 0.4f); // the household: out of their own door for the fire's wood, and back in with it
             var stand = end - into * 0.06f;
+            // a pile against the side wall (a home lot's, #919) stands behind the front: out round the hut's corner first, as on the way back
+            float side0 = Vector2.Dot(stand - front.mid, front.Right);
+            if (fromHome && Vector2.Dot(stand - front.mid, front.outward) < 0.05f) w.Go(front.At(side0, 0.07f));
             w.Go(stand, end);
             var logs = new HouseThing[3];
             for (int i = 0; i < 3; i++) logs[i] = u.Thing(HouseThingKind.Log).Ground(0f, end + into * (0.015f + 0.02f * i), HousePieceGeo.PileTop - 0.012f);
@@ -1642,48 +1642,53 @@ namespace AquariumCiv.View
             return u;
         }
 
-        /// <summary>e.4: a kid climbs the pile (two hops), stands on top arms out to balance (1.5 s), crows and jumps off; with
-        /// <paramref name="logRolls"/> (1 time in 3) a log rolls off as they jump: the kid looks at it, looks at the door, puts it back and runs off.
-        /// <paramref name="away"/>, <paramref name="wallGap"/>: the way out from the house wall the pile stands against and the pile's middle's
-        /// distance from it (owner 2026-12-07: the kid stays clear of the wall and the eave, <see cref="HousePieceGeo.PileClear"/>; no wall known:
-        /// the middle). <see cref="CampScene.a"/>: on top; <see cref="CampScene.b"/>: the landing.</summary>
-        public static HouseUse PileClimb(int kid, Vector2 at, Vector2 top, Vector2 facing, HouseFront front, bool logRolls, float t0, Vector2 away = default, float wallGap = float.PositiveInfinity)
+        /// <summary>e.4 (owner 2026-12-07 round 3: the pile sits under the hut's eave and can't move, the huts fill their lots, so a kid on its top
+        /// overlapped the roof; the kid sits on the low logs instead): a kid comes up to the pile's outer side, turns its back to it and hops up
+        /// onto the outer low log (<see cref="HousePieceGeo.PileSitOut"/> off the middle, out from the wall), sits facing away from the wall a few
+        /// seconds (<paramref name="sitFor"/>) swinging the legs and looking round, then hops down away from the wall. With
+        /// <paramref name="logRolls"/> (1 time in 3) a log rolls off as they hop down: the kid looks at it, looks at the door, puts it back and
+        /// runs off. <paramref name="away"/>: the way out from the house wall the pile stands against (no wall known: <paramref name="facing"/>);
+        /// <paramref name="wallGap"/>: the pile's middle's distance from it. <see cref="CampScene.a"/>: seated; <see cref="CampScene.b"/>: the landing.</summary>
+        public static HouseUse PileClimb(int kid, Vector2 at, Vector2 top, Vector2 facing, HouseFront front, bool logRolls, float t0, Vector2 away = default, float wallGap = float.PositiveInfinity, float sitFor = 4f)
         {
             var u = new HouseUse(new CampScene(CampUse.WoodClimb, t0, top) { holdFocus = true, p0 = top, p1 = facing });
             var s = u.scene;
             facing = Unit(facing, front.outward);
             bool wall = away.sqrMagnitude > 1e-8f && wallGap < 10f;
             away = wall ? away.normalized : facing;
-            var stand = wall ? top + away * Mathf.Clamp(HousePieceGeo.PileClear - wallGap, 0f, HousePieceGeo.PileEdge) : top;
+            // along the pile's side, toward the street where that isn't straight out (the log rolls that way, clear of the landing)
+            var along = facing - away * Vector2.Dot(facing, away);
+            along = along.sqrMagnitude > 1e-4f ? along.normalized : Rot(away, 90f);
+            var seat = top + away * HousePieceGeo.PileSitOut;
             var w = new Who(u, kid, at, true);
-            var foot = stand + facing * 0.065f;
-            w.Go(foot, stand, 0f, null, PropKind.None, PropSlot.Hand, true);
-            w.Do(0.3f, null, DollStyle.Stand, stand); // squared up to the logs before the hop (a lean mid-turn would tip toward the wall)
-            w.Move(stand, 0.5f, PileClimbPose, stand - facing); // up facing the logs (no turn mid-climb: the lean stays off the wall)
+            var foot = seat + away * 0.06f;
+            w.Go(foot, seat, 0f, null, PropKind.None, PropSlot.Hand, true);
+            w.Do(0.35f, null, DollStyle.Stand, foot + away); // turned round, the back to the logs
+            w.Move(seat, 0.45f, PileSitUpPose, seat + away); // backs up onto the low log
             s.a = w.t;
-            w.Do(1.5f, PileBalancePose, DollStyle.Stand, stand + away); // turned from the wall: the arms out go along it
-            w.Do(0.6f, PileCrowPose);
-            var land = stand + facing * 0.12f + (wall ? away * 0.05f : Vector2.zero); // off and away from the wall (round 2)
-            HouseThing log = logRolls ? u.Thing(HouseThingKind.Log).Ground(0f, top + facing * 0.02f, HousePieceGeo.PileTop - 0.01f) : null;
-            var jump = w.Move(land, 0.45f, PileJumpPose, land + facing);
+            w.Do(sitFor, PileSwingPose, DollStyle.Sit);
+            var land = seat + away * 0.08f;
+            HouseThing log = logRolls ? u.Thing(HouseThingKind.Log).Ground(0f, top, HousePieceGeo.PileTop - 0.01f) : null;
+            var hop = w.Move(land, 0.4f, PileHopDownPose, land + away);
             s.b = w.t;
             s.Fx(s.b, CampFxKind.Dust, CampScenes5.G(land, 0.005f), 0.35f, 3);
             w.Do(0.3f, LandPose);
             if (logRolls)
             {
-                var rest = top + facing * 0.11f + Rot(facing, 90f) * 0.09f;
-                log.Ground(jump.from + 0.1f, rest, 0.012f, 0.6f, 0.02f);
-                Do(s, jump.from + 0.1f, HouseFx.PileLogs, top, 0f, -1, -1f);
-                s.Fx(jump.from + 0.7f, CampFxKind.Dust, CampScenes5.G(rest, 0.005f), 0.3f, 2);
+                var rest = seat + away * 0.05f + along * 0.09f;
+                log.Ground(hop.from + 0.1f, rest, 0.012f, 0.6f, 0.02f);
+                Do(s, hop.from + 0.1f, HouseFx.PileLogs, top, 0f, -1, -1f);
+                s.Fx(hop.from + 0.7f, CampFxKind.Dust, CampScenes5.G(rest, 0.005f), 0.3f, 2);
                 w.Do(0.6f, null, DollStyle.Stand, rest);
                 w.Do(0.6f, GlanceDoorPose, DollStyle.Stand, front.Door(0f));
-                var push = rest + Dir(top, rest, facing) * 0.05f;
+                var push = rest + Dir(top, rest, away) * 0.05f;
                 w.Go(push, rest, KidWalk * 0.6f);
                 var p = w.Do(0.8f, PushLogPose, DollStyle.Stand, top);
-                log.Ground(p.from + 0.45f, top + facing * 0.02f, HousePieceGeo.PileTop - 0.01f, 0.35f, 0.02f);
+                log.Ground(p.from + 0.45f, top, HousePieceGeo.PileTop - 0.01f, 0.35f, 0.02f);
                 Do(s, p.from + 0.8f, HouseFx.PileLogs, top, 0f, -1, 1f);
             }
-            w.Go(w.at + facing * 0.35f + Rot(facing, -90f) * 0.25f, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
+            var off = wall && Vector2.Dot(away, facing) < 0.9f ? away * 0.25f + facing * 0.3f : facing * 0.35f + Rot(facing, -90f) * 0.25f;
+            w.Go(w.at + off, null, KidRun, null, PropKind.None, PropSlot.Hand, true);
             Done(s);
             return u;
         }

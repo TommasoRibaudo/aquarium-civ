@@ -983,7 +983,8 @@ def _b86_prims(self, o, f, cam, prims, kind, p, rad):
             q = [_b86_pt(base, fwd, right, x, 0, oo) for x, oo in ((-wd / 2 - 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, ln / 2 + 0.01), (wd / 2 + 0.01, -ln / 2 - 0.01), (-wd / 2 - 0.01, -ln / 2 - 0.01))]
             dr.polygon([cam.px(x) for x in q], fill=darker(PAL["GrassA"], 0.72))
         prims.append((None, pshadow))
-        rows = [(0, 3), (1, 2)]
+        nlog = int(sv("logs", 3))  # a home lot's pile may be two logs wide (#919)
+        rows = [(0, nlog), (1, nlog - 1)]
         for row, cnt in rows:
             for i in range(cnt):
                 x = (i - (cnt - 1) / 2.0) * (rr * 2.05)
