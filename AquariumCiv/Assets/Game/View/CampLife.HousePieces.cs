@@ -207,6 +207,17 @@ namespace AquariumCiv.View
             return VGrown(acts, near, force, not);
         }
 
+        /// <summary>B86 fix (2026-12-08): a chore whose beat starts just inside the door (<see cref="HousePieceScenes.ComeOut"/>) takes a grown-up
+        /// already at the door, never one from farther off: they vanished where they stood and stepped out of the door (PeopleViewTests,
+        /// seed 7 on the dev town: a sawyer chatting on the green came out of the tavern 0.74 u away to set out the mugs). A cheat still borrows.</summary>
+        public const float DoorBorrowReach = 0.2f;
+        int DoorChoreWho(IReadOnlyList<PersonActivity> acts, HouseSite site, bool force, params ActivityKind[] kinds)
+        {
+            var door = site.front.Door();
+            int k = ChoreWho(acts, door, force, null, kinds);
+            return k == Nobody || force || At(k) is Vector2 p && (p - door).magnitude <= DoorBorrowReach ? k : Nobody;
+        }
+
         Vector2 Away(HouseSite site, float x, float o) => site.front.At(x, o);
 
         // ================================================================== each frame in a village or a town (from StepVillage)
@@ -411,7 +422,7 @@ namespace AquariumCiv.View
             if (site.s.benches == 0) return "this tavern has no bench";
             var bench = site.Bench(0);
             int server = ServerAt(acts, site);
-            if (server == Nobody) server = ChoreWho(acts, site.front.Door(), force, null);
+            if (server == Nobody) server = DoorChoreWho(acts, site, force);
             if (server == Nobody) return "no server";
             if (LabYaw.HasValue) LabCamYaw = YawFor(site.front.outward);
             HouseUse u;
@@ -433,7 +444,7 @@ namespace AquariumCiv.View
             var table = bench.Before(0f, 0.12f);
             if (carryOut && StreetDist(table) < 0.04f) return "the front is a path tonight (B86.a.5: no table on a path)";
             int server = ServerAt(acts, site);
-            if (server == Nobody) server = ChoreWho(acts, site.front.Door(), force, null);
+            if (server == Nobody) server = DoorChoreWho(acts, site, force);
             if (server == Nobody) return "no server";
             var helpers = DrinkersAt(acts, site, 1, new[] { server });
             int helper = helpers.Count > 0 ? helpers[0] : VGrown(acts, site.front.Door(), force, new[] { server });
@@ -446,7 +457,7 @@ namespace AquariumCiv.View
         string TryPorchSweep(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
         {
             if (!site.s.porch) return "not the mead hall (set C village tavern)";
-            int who = ChoreWho(acts, site.front.Door(), force, null, ActivityKind.SweepStep, ActivityKind.Serve);
+            int who = DoorChoreWho(acts, site, force, ActivityKind.SweepStep, ActivityKind.Serve);
             if (who == Nobody) return "no one to sweep";
             if (LabYaw.HasValue) LabCamYaw = YawFor(site.front.outward);
             return StartH(HousePieceScenes.PorchSweep(who, site.front, time), site, PartPorch, CampUse.PorchSweep);
@@ -497,7 +508,7 @@ namespace AquariumCiv.View
         {
             if (!site.s.stake) return "no ale stake here (the village hall in set A, the mead hall in set C)";
             int keeper = ServerAt(acts, site);
-            if (keeper == Nobody) keeper = ChoreWho(acts, site.front.Door(), force, null);
+            if (keeper == Nobody) keeper = DoorChoreWho(acts, site, force);
             if (keeper == Nobody) return "no innkeeper";
             var bush = site.W(site.s.bush);
             var passers = VPick(acts, bush, a => IsGrown(a), 3, force, new[] { keeper });
@@ -546,7 +557,7 @@ namespace AquariumCiv.View
             if (site.s.barrels == 0) return "no barrels at this tavern";
             if (!extraBarrel.ContainsKey(site.p.seed) && !force) return "no extra barrel out";
             int who = ServerAt(acts, site);
-            if (who == Nobody) who = ChoreWho(acts, site.front.Door(), force, null);
+            if (who == Nobody) who = DoorChoreWho(acts, site, force);
             if (who == Nobody) return "no innkeeper";
             extraBarrel.Remove(site.p.seed);
             if (LabYaw.HasValue) LabCamYaw = YawFor(site.front.outward);
