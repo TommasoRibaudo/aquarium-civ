@@ -158,7 +158,7 @@ namespace AnimBenchTests
                 float start = first.p.from + first.off;
                 var cur = first.u.starts[key];
                 if (start > 1e-3f) segs.Add(new JsonObject { ["t"] = 0, ["dur"] = R(start), ["pos"] = V(cur), ["hidden"] = true });
-                float lastEnd = start, lastFit = 0f;
+                float lastEnd = start, lastFit = 0f; bool lastDeep = false;
                 foreach (var (p, off, u) in parts)
                 {
                     float from = p.from + off, len = p.to - p.from;
@@ -166,7 +166,7 @@ namespace AnimBenchTests
                     if (from > lastEnd + 1e-3f)
                     {   // the wait between two uses keeps the last one's fit (the keeper still in the opening)
                         var gap = new JsonObject { ["t"] = R(lastEnd), ["dur"] = R(from - lastEnd), ["pos"] = V(cur), ["style"] = "Stand" };
-                        if (lastFit > 0f) gap["fit"] = R(lastFit);
+                        if (lastFit > 0f) { gap["fit"] = R(lastFit); if (lastDeep) gap["fitDeep"] = true; }
                         segs.Add(gap);
                     }
                     var to = p.keepSpot ? cur : p.pos;
@@ -176,10 +176,10 @@ namespace AnimBenchTests
                     {
                         var o = new JsonObject { ["t"] = R(t0), ["dur"] = R(d) };
                         if (p.prop != PropKind.None) { o["prop"] = p.prop.ToString(); o["slot"] = p.slot.ToString(); }
-                        if (p.fit > 0f) o["fit"] = R(p.fit); // B90 fix: inside a shop's opening
+                        if (p.fit > 0f) { o["fit"] = R(p.fit); if (p.fitDeep) o["fitDeep"] = true; } // B90 fix: inside a shop's opening (#935: no floor there)
                         return o;
                     }
-                    if (p.style == DollStyle.Hidden) { var h = Seg(from, len); h["pos"] = V(to); h["hidden"] = true; segs.Add(h); cur = to; lastEnd = from + len; lastFit = p.fit; continue; }
+                    if (p.style == DollStyle.Hidden) { var h = Seg(from, len); h["pos"] = V(to); h["hidden"] = true; segs.Add(h); cur = to; lastEnd = from + len; lastFit = p.fit; lastDeep = p.fitDeep; continue; }
                     float dist = (to - cur).magnitude, wt = 0f;
                     if (dist > 1e-4f)
                     {
@@ -203,7 +203,7 @@ namespace AnimBenchTests
                         if (tgt != null) r["target"] = tgt;
                         segs.Add(r);
                     }
-                    cur = to; lastEnd = from + len; lastFit = p.fit;
+                    cur = to; lastEnd = from + len; lastFit = p.fit; lastDeep = p.fitDeep;
                 }
                 if (dur - lastEnd > 1.5f) segs.Add(new JsonObject { ["t"] = R(lastEnd + 0.4f), ["dur"] = R(dur - lastEnd - 0.4f), ["pos"] = V(cur), ["hidden"] = true });
                 var d = new JsonObject { ["id"] = st.Id[key], ["seed"] = 8700 + key };
@@ -213,7 +213,7 @@ namespace AnimBenchTests
             }
             var o2 = new JsonArray(); foreach (var o in objs) o2.Add(o);
             var gaps = new JsonArray(); foreach (var g in st.KnownGaps) gaps.Add(g);
-            return new JsonObject
+            var clip = new JsonObject
             {
                 ["name"] = st.Name, ["notes"] = st.Notes,
                 ["duration"] = R(dur), ["fps"] = 30, ["warmup"] = 0.5,
@@ -221,6 +221,23 @@ namespace AnimBenchTests
                 ["sheet"] = new JsonObject { ["from"] = 0.2, ["to"] = R(dur - 0.3f), ["frames"] = 24, ["columns"] = 6 },
                 ["knownGaps"] = gaps, ["objects"] = o2, ["dolls"] = dolls,
             };
+            var roofs = Roofs(st.Uses.Select(x => x.use.scene));
+            if (roofs.Count > 0) clip["roofs"] = roofs;
+            return clip;
+        }
+
+        /// <summary>#935: the doors and roofs of the scenes' places (CampScene.roofs) as the clip's "roofs" (AnimBench fits a doll under one).</summary>
+        public static JsonArray Roofs(IEnumerable<CampScene> scenes)
+        {
+            var list = new JsonArray(); var seen = new HashSet<string>();
+            foreach (var sc in scenes)
+                foreach (var r in sc.roofs)
+                {
+                    var o = new JsonObject { ["mid"] = V(r.mid), ["out"] = V(r.outward), ["half"] = R(r.half), ["inside"] = R(r.inside), ["depth"] = R(r.depth), ["lead"] = R(r.lead), ["roomWall"] = R(r.roomWall), ["roomEdge"] = R(r.roomEdge) };
+                    if (r.floor > 0f) o["floor"] = R(r.floor);
+                    if (seen.Add(o.ToJsonString())) list.Add(o);
+                }
+            return list;
         }
 
         static HouseThingKind? KindOfTarget(string t) => t switch

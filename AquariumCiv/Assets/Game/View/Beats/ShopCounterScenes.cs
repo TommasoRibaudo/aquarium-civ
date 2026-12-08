@@ -51,7 +51,9 @@ namespace AquariumCiv.View
         public const float CoinR = 0.006f;
         /// <summary>B90 fix (owner 2026-12-07, "the seller is huge and clipping": shrink the one in the shop so they fit): the gap kept between
         /// the keeper's hat and the lintel while they stand in the opening (<see cref="ShopCounter.FitUnder"/>) [est].</summary>
-        public const float HeadRoom = 0.008f;
+        public const float HeadRoom = PegDoll.HeadRoom; // #935: the shared rule's
+        /// <summary>#935: a shop door's half width (TradeLook's 0.09 wide door at the trades' fit, ~0.67, and its frame).</summary>
+        public const float DoorHalf = 0.04f;
     }
 
     /// <summary>B90: a shop's counter as the director sees it (Pieces.TradeLookFace's counter, door and bench, lot → world).</summary>
@@ -72,7 +74,11 @@ namespace AquariumCiv.View
         public Vector2 At(float x, float o) => mid + Right * x + outward * o;
         /// <summary>The wall's face behind the counter (the flap's hinge line).</summary>
         public Vector2 Wall => At(0f, -depth * 0.5f - 0.002f);
-        public HouseFront Front => new HouseFront(Wall, outward, Vector2.Dot(door - Wall, Right));
+        /// <summary>#935: the shop door's top over the ground (0: not known; the door's roof: <see cref="DoorRoof"/>).</summary>
+        public float doorTop;
+        public HouseFront Front => new HouseFront(Wall, outward, Vector2.Dot(door - Wall, Right)) { doorTop = doorTop };
+        /// <summary>#935: the shop door as a roof people step under (none with no <see cref="doorTop"/>).</summary>
+        public CampRoof DoorRoof => CampRoof.Door(door, outward, ShopGeo.DoorHalf, doorTop);
         /// <summary>The keeper's spot in the opening (inside the wall); a customer's before the counter (x along).</summary>
         public Vector2 Keeper => At(0f, -depth * 0.5f - ShopGeo.KeeperIn);
         public Vector2 Customer(float x = 0f) => At(x, depth * 0.5f + ShopGeo.CustomerOut);
@@ -341,7 +347,7 @@ namespace AquariumCiv.View
             }
             // in at the door (HousePieceScenes.GoIn); out of view inside they take the opening's size, so they appear in it already fitting
             w.Go(front.Door(0f), front.Door(-1f));
-            w.at = front.Inside; w.fit = c.FitUnder;
+            w.at = front.Inside; w.fit = c.FitUnder; w.fitDeep = true;
             w.Hide(0.9f);
             w.at = c.Keeper; w.face = c.Keeper + c.outward;
             s.b = w.t;
@@ -366,7 +372,7 @@ namespace AquariumCiv.View
             var u = new HouseUse(new CampScene(CampUse.ShopShut, t0, c.mid) { holdFocus = true, p0 = c.mid, p1 = c.outward });
             var s = u.scene;
             var front = c.Front;
-            var w = new Who(u, keeper, c.Keeper) { fit = c.FitUnder };
+            var w = new Who(u, keeper, c.Keeper) { fit = c.FitUnder, fitDeep = true };
             w.face = c.Keeper + c.outward;
             var flap = Flap(u, c, true);
             var canopy = Canopy(u, c, true);
@@ -377,7 +383,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < goods.Length; i++) { goods[i].Held(take.from + i * 0.4f + 0.18f, w.m, HouseGrip.HandR, 0.1f); goods[i].Gone(take.from + i * 0.4f + 0.38f); }
             Do(s, w.t, ShopFx.Closed, new Vector3(c.mid.x, c.top, c.mid.y));
             // out by the door (the stair implied: hidden a moment, and back to their own size out of view)
-            w.fit = 0f;
+            w.fit = 0f; w.fitDeep = false;
             w.Hide(0.5f, front.Inside);
             w.Go(front.Door(0.06f));
             var stand = c.At(0.02f, c.depth * 0.5f + 0.07f);
@@ -444,7 +450,7 @@ namespace AquariumCiv.View
             var u = new HouseUse(new CampScene(CampUse.ShopServe, t0, c.mid) { holdFocus = true, p0 = c.mid, p1 = c.outward });
             var s = u.scene;
             var goods = Goods(u, c, GoodsShown, true);
-            var k = new Who(u, keeper, c.Keeper) { fit = c.FitUnder }; k.face = c.Keeper + c.outward;
+            var k = new Who(u, keeper, c.Keeper) { fit = c.FitUnder, fitDeep = true }; k.face = c.Keeper + c.outward;
             var a = new Who(u, customer, custAt);
             var spot = c.Customer(-0.02f);
             a.Go(spot, c.mid);

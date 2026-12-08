@@ -1409,6 +1409,10 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
 - A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
   side vent's edge; filter by position too (z < -d/4).
+- **2026-12-08 (#935) `HouseBench headroom`:** the rooms `Pieces.HouseSpotsOf` declares for the fit-under rule (door top / eave over
+  the step, the mead hall porch, the inn gallery door) against the built mesh (lowest surface over a head's disc), every home and tavern
+  look on every lot size; fails (exit 1) if a declared room would draw a doll more than 2 % bigger than the mesh allows. HouseBench now
+  compiles `PiecesHouseSpots.cs` too. Before/after renders with dolls at the spots: F:/GameDev-media/scale-935/build/tools (Build935.cs).
 - **2026-12-06 (#923) `HouseBench church [outDir]`:** the church looks' offline sweep (fit on every new and old church lot, windows dark
   by day, the visible bell, the anchors per look) and, with an outDir, `church.ply` / `church-night.ply` (the four looks in a row);
   `render.py` views `churchA` / `churchC` frame a pair at church.py's solo camera. The bench compiles `Sim/Settle/ChurchLooks.cs` with a

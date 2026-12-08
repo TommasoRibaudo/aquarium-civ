@@ -50,6 +50,14 @@ namespace AquariumCiv.View
         /// <summary>#923: the church look standing now (the box's lean, its era; the cheat's look over it), as SimLayout draws it.</summary>
         ChurchLook ChurchLookNow() => ChurchLooks.Of(sim.Settlement.Lean, sim.State.era);
 
+        /// <summary>#935: the church door as a roof people step under (the shared fit-under rule): its room is the look's door height.</summary>
+        void ChurchDoorRoof(CampScene s)
+        {
+            if (s == null || !ChurchNow(out var church, out var door, out var front)) return;
+            var an = AnchorsOf(church);
+            s.roofs.Add(CampRoof.Door(door, front, an.DoorW * 0.5f + 0.01f, an.DoorH));
+        }
+
         /// <summary>#923: the dressing's anchors for <paramref name="church"/> in the look standing now.</summary>
         ChurchDressing.Anchors AnchorsOf(Lot church) => new ChurchDressing.Anchors(ChurchLookNow(), church.w, church.d);
 

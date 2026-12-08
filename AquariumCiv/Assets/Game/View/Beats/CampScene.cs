@@ -522,7 +522,66 @@ namespace AquariumCiv.View
         /// <summary>B90 fix (owner 2026-12-07): inside a building, the doll is drawn no taller than this (box units from its feet to its hat's
         /// crown: a lintel less its headroom; PegDoll.SizeToFit), easing to that size while seen. 0: drawn at its own size.</summary>
         public float fit;
+        /// <summary>B90: <see cref="fit"/> is a keeper's inside a shop's opening (signed off at 0.52-0.70): no <see cref="PegDoll.MinFitSize"/> floor.</summary>
+        public bool fitDeep;
+        /// <summary>#935: the roofs and doors of the scene's place (<see cref="CampScene.roofs"/>, shared): a doll under one is fitted to it
+        /// where it stands (<see cref="Headroom.FitAt"/>), easing as it steps under and out.</summary>
+        public List<CampRoof> roofs;
         public float Len => to - from;
+    }
+
+    /// <summary>
+    /// #935 (owner 2026-12-08, the mix: "a bit bigger places, a bit smaller people"): a door or a roof people step under, as a strip in front of
+    /// a wall: its middle on the wall's face (ground), the way out of it, <see cref="half"/> along the wall either side, from <see cref="inside"/>
+    /// behind the face (a doorway, hidden there) to <see cref="depth"/> out. The room over the feet runs from <see cref="roomWall"/> at the face
+    /// to <see cref="roomEdge"/> at <see cref="depth"/>, and <see cref="lead"/> farther out at <see cref="roomEdge"/> (the size has eased down by
+    /// the time they are under it). <see cref="floor"/>: a raised floor (the inn's gallery): only a doll lifted at least half of it is under
+    /// this roof, and the room is over that floor; 0: the ground (only a doll lifted under <see cref="Headroom.GroundLift"/>: a hop or tiptoe).
+    /// </summary>
+    public struct CampRoof
+    {
+        public Vector2 mid, outward;
+        public float half, inside, depth, lead, roomWall, roomEdge, floor;
+        public Vector2 Right => new Vector2(-outward.y, outward.x);
+        /// <summary>A doorway: its middle on the face, the way out, its half width; the room over the step (the door's top or the eave over it).</summary>
+        public static CampRoof Door(Vector2 mid, Vector2 outward, float half, float room, float floor = 0f) =>
+            new CampRoof { mid = mid, outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : Vector2.down, half = half, inside = Headroom.DoorInside, depth = Headroom.DoorStep, lead = Headroom.Lead, roomWall = room, roomEdge = room, floor = floor };
+        /// <summary>The room over the feet of a doll at <paramref name="p"/> lifted <paramref name="lift"/> (0: not under this roof).</summary>
+        public float RoomAt(Vector2 p, float lift)
+        {
+            if (roomWall <= 0f && roomEdge <= 0f) return 0f;
+            if (floor > 0f ? lift < floor * 0.5f : lift >= Headroom.GroundLift) return 0f;
+            var d = p - mid;
+            float x = Vector2.Dot(d, Right), o = Vector2.Dot(d, outward);
+            if (Mathf.Abs(x) > half || o < -inside || o > depth + lead) return 0f;
+            float room = depth > 1e-4f ? Mathf.Lerp(roomWall, roomEdge, Mathf.Clamp01(o / depth)) : Mathf.Min(roomWall, roomEdge);
+            return Mathf.Max(1e-3f, room - (lift - floor));
+        }
+    }
+
+    /// <summary>#935: the shared fit-under rule (built on B90's shopkeeper fit): every door and roofed spot knows its room, and a doll under it
+    /// is drawn no taller than the room less <see cref="PegDoll.HeadRoom"/>, never under <see cref="PegDoll.MinFitSize"/> (PegDoll.SizeToFit),
+    /// easing in and out at <see cref="PegDoll.SizePerSecond"/>.</summary>
+    public static class Headroom
+    {
+        /// <summary>A doorway's strip: hidden this far inside, the step out this far, the lead before it.</summary>
+        public const float DoorInside = 0.07f, DoorStep = 0.04f, Lead = 0.04f;
+        /// <summary>A doll on the ground is lifted less than this (a hop, tiptoe, a step up); more is a seat, a ladder or a floor.</summary>
+        public const float GroundLift = 0.06f;
+        /// <summary>The fit (box units over the feet) a room allows; 0: no room known (no fit).</summary>
+        public static float Fit(float room) => room > 0f ? Mathf.Max(1e-3f, room - PegDoll.HeadRoom) : 0f;
+        /// <summary>The tighter of two rooms or fits (0: none).</summary>
+        public static float Min(float a, float b) => a <= 0f ? b : b <= 0f ? a : Mathf.Min(a, b);
+        /// <summary>The fit at a doll's spot under any of <paramref name="roofs"/> (0: under none).</summary>
+        public static float FitAt(List<CampRoof> roofs, Vector2 p, float lift)
+        {
+            if (roofs == null) return 0f;
+            float room = 0f;
+            foreach (var r in roofs) room = Min(room, r.RoomAt(p, lift));
+            return Fit(room);
+        }
+        /// <summary>A part's fit where the doll stands now: the part's own (a shop's keeper, a spot the builder fits) and the roofs over it.</summary>
+        public static float FitNow(CampPart p, Vector2 at, float lift) => p == null ? 0f : p.fitDeep ? p.fit : Min(p.fit, FitAt(p.roofs, at, lift));
     }
 
     /// <summary>What an effect is.</summary>
@@ -680,6 +739,10 @@ namespace AquariumCiv.View
         /// <summary>How far the camera may be pulled from <see cref="focus"/> toward the lead actor (B32.d follows the mourner back to the fire).</summary>
         public float followReach = 0.6f;
 
+        /// <summary>#935: the doors and roofs of the scene's place (the director adds them: CampLife's house sites, shop doors, the church
+        /// door; AnimBench's clips list them as "roofs"). Every part shares this list.</summary>
+        public readonly List<CampRoof> roofs = new();
+
         public CampScene(CampUse use, float t0, Vector2 focus, int thing = 0) { this.use = use; this.t0 = t0; this.focus = focus; this.thing = thing; }
 
         public int Count => keys.Count;
@@ -703,7 +766,7 @@ namespace AquariumCiv.View
 
         public CampPart Part(int member, float from, float to, Vector2 pos, Vector2 face, DollStyle style, CampPoseFn pose = null, PropKind prop = PropKind.None, float speed = 0.3f)
         {
-            var p = new CampPart { from = from, to = to, pos = pos, face = face, style = style, pose = pose, prop = prop, speed = speed };
+            var p = new CampPart { from = from, to = to, pos = pos, face = face, style = style, pose = pose, prop = prop, speed = speed, roofs = roofs };
             parts[member].Add(p);
             return p;
         }
@@ -711,7 +774,7 @@ namespace AquariumCiv.View
         /// <summary>A part that leaves them where the plan has them (a sitter's overlay).</summary>
         public CampPart Stay(int member, float from, float to, DollStyle style, CampPoseFn pose = null, PropKind prop = PropKind.None)
         {
-            var p = new CampPart { from = from, to = to, keepSpot = true, style = style, pose = pose, prop = prop };
+            var p = new CampPart { from = from, to = to, keepSpot = true, style = style, pose = pose, prop = prop, roofs = roofs };
             parts[member].Add(p);
             return p;
         }

@@ -3409,6 +3409,10 @@ works with the pieces as they are; open questions 2 and 3 ask whether to bring t
   0.95, as B54.d); nobody perches on a snowy barrel.
 - **Kids stay safe:** never on the gallery's rail, never on a barrel stack, never on the A frame's lean-to, never in a rolling barrel's
   path (0.2 u clear).
+- **Fit under (#935, owner 2026-12-08):** every door and roofed spot of these pieces declares its room (`HouseFront.AddRoofs` from
+  `Pieces.HouseSpotsOf`: the door's top or the eave over its step, the mead hall porch's underside, the inn gallery's door; the ale bush
+  on brew day): a doll there eases (1/s) down to the room less 0.008 u, **never under 85 %** (`PegDoll.MinFitSize`); small roof touches
+  past that are accepted. Kids barely change. A shop keeper inside the opening keeps B90's deeper fit. No beat changes for it.
 - **The door stays clear:** no seat, lean or hide spot within 0.06 u of a door's edge; the people at the door (`SlotSpots.Door`) fill
   the fan in front as today.
 - **Offline:** nothing here is state except the ale stake's bush (B86.c): its colour comes from the days since the last brew day, so a

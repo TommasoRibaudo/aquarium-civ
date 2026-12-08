@@ -258,6 +258,9 @@ namespace AquariumCiv.View
             public float counterY, counterLen;
             public bool hasBench;
             public Vector2 bench;
+            /// <summary>#935: the shop door's top and the counter opening's top over the ground (0: not known; CampLife keeps B90's counter top
+            /// + 0.083 for the opening).</summary>
+            public float doorTop, openTop;
         }
 
         /// <summary>The design's door, counter and bench in its own space (houses.py's x, y; the counter's height z), then fitted to the lot.</summary>
@@ -268,13 +271,13 @@ namespace AquariumCiv.View
             f = default;
             if (!TradeDesignOf(kind, era, set, option, out var t)) return false;
             // the door's middle and the body's front (y); the counter's middle (x, y out from the wall), height and length; the bench
-            float dx, fy, cx = 0f, cy = 0f, cz = 0f, cl = 0f, bx = 0f, by = 0f;
+            float dx, fy, cx = 0f, cy = 0f, cz = 0f, cl = 0f, bx = 0f, by = 0f, dtop = 0f, otop = 0f;
             bool counter = false, bench = false;
             void Counter(float u, float front, float zc, float len, float outw) { counter = true; cx = u; cy = front - outw / 2f - 0.002f; cz = zc + 0.006f; cl = len; }
             switch (t)
             {
-                case TradeDesign.ShopA1: dx = 0.15f; fy = -0.17f; Counter(-0.085f, fy, 0.096f, 0.22f, 0.06f); break;
-                case TradeDesign.ShopA2: dx = 0.14f; fy = -0.18f; Counter(-0.1f, fy, 0.056f, 0.22f, 0.06f); break;
+                case TradeDesign.ShopA1: dx = 0.15f; fy = -0.17f; Counter(-0.085f, fy, 0.096f, 0.22f, 0.06f); dtop = 0.06f + ShopDoorH; otop = 0.1f + ShopA1OpenH; break;
+                case TradeDesign.ShopA2: dx = 0.14f; fy = -0.18f; Counter(-0.1f, fy, 0.056f, 0.22f, 0.06f); dtop = ShopDoorH; otop = 0.06f + 0.13f; break;
                 case TradeDesign.ShopC1: dx = 0.13f; fy = -0.17f; Counter(-0.09f, fy, 0.091f, 0.2f, 0.06f); break;
                 case TradeDesign.ShopC2: dx = 0.15f; fy = -0.18f; Counter(-0.11f, fy, 0.058f, 0.2f, 0.06f); bench = true; bx = 0.25f - 0.02f; by = -0.18f - 0.05f; break;
                 case TradeDesign.BakeryA1: dx = -0.06f + 0.1f; fy = -0.17f; Counter(-0.15f, fy, 0.101f, 0.15f, 0.06f); bench = true; bx = -0.12f; by = -0.3f; break;
@@ -306,6 +309,7 @@ namespace AquariumCiv.View
                 Vector2 Lot(float x, float y) { var q = m.MultiplyPoint3x4(new Vector3(x, 0f, y)); return new Vector2(q.x, q.z); }
                 f.door = Lot(dx, fy); f.frontZ = Lot(0f, fy).y;
                 if (counter) { f.hasCounter = true; f.counter = Lot(cx, cy); f.counterY = m.m11 * cz; f.counterLen = m.m00 * cl; }
+                f.doorTop = m.m11 * dtop; f.openTop = m.m11 * otop;
                 if (bench) { f.hasBench = true; f.bench = Lot(bx, by); }
             }
             else
@@ -682,6 +686,10 @@ namespace AquariumCiv.View
         // ================================================================ the shop (redo: the set's town home + a shopfront)
         static readonly Color[] TerraBands = { Palette.Terracotta, HTerraDark }, SlateBands = { Palette.Slate, HSlateDark };
 
+        /// <summary>#935 (owner 2026-12-08, the mix): the town shops' doors 15% taller (0.17 → 0.195), shop A1's opening 11% (its top +0.017 u as
+        /// drawn: 0.12 → 0.145 tall) under an awning 12% shorter (0.13 → 0.115). TradeLookFace reads the same numbers.</summary>
+        internal const float ShopDoorH = 0.195f, ShopA1OpenH = 0.145f;
+
         /// <summary>A, option 1: the jettied town home (T1Jetty), its ground floor opened into a shop: the lower shutter folded down as the
         /// counter, a canvas awning under the jetty, the door on the right.</summary>
         static void ShopA1(HouseKit k)
@@ -704,16 +712,16 @@ namespace AquariumCiv.View
             // (the ridge cap sits inside the lifted roof, unseen: left out, as T1Jetty)
             k.ChimneyBrick(0.12f, 0.07f, ze, ze + rh + 0.08f);
             // the shopfront: a wide opening on the left, the counter, goods, an awning under the jetty
-            const float ou = -0.085f, ow = 0.22f, oz = z0 + 0.03f, oh = 0.12f;
+            const float ou = -0.085f, ow = 0.22f, oz = z0 + 0.03f, oh = ShopA1OpenH;
             Opening(k, b, ou, oz, ow, oh);
             Shelves(k, b, ou, oz, ow, oh, new[] { Mute(Tun(1)), Mute(Tun(3)), TGold, Mute(Tun(0)) });
             Counter(k, b, ou, oz - 0.004f, ow, new[] { Bolt(Mute(Tun(1), 0.3f)), Basket, Jar(Palette.Terracotta), Bolt(Mute(Tun(4), 0.3f)) });
-            Awning(k, b, ou, zu - 0.02f, ow + 0.04f, 0.13f, new[] { Palette.Canvas, Mute(Tun(0), 0.45f) });
+            Awning(k, b, ou, zu - 0.02f, ow + 0.04f, 0.115f /* #935: 0.13 → 0.115 */, new[] { Palette.Canvas, Mute(Tun(0), 0.45f) });
             k.Window(bu, Front, -0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed, flowers: true);
             k.Window(bu, Front, 0.12f, zu + 0.11f, 0.075f, 0.07f, HouseKit.Win.Glazed);
             k.Window(bu, Left, 0f, zu + 0.11f, 0.06f, 0.06f, HouseKit.Win.Glazed);
             k.BackWindow(b, -0.1f, z0 + 0.12f, 0.07f, 0.065f, HouseKit.Win.Glazed); // owner 2026-12-06: every house's back has one
-            k.Door(b, Front, 0.15f, 0.09f, 0.17f, HouseKit.DoorKind.Hood, z0 - 0.01f, HDoorGreen);
+            k.Door(b, Front, 0.15f, 0.09f, ShopDoorH, HouseKit.DoorKind.Hood, z0 - 0.01f, HDoorGreen);
             k.FBox(b, Front, 0.15f, z0 - 0.012f, 0.12f, 0.02f, 0.05f, Palette.RockLight); // the doorstep
             // the script's crates stood beside the house, past the lot (a shop lot has no room there): at the front right corner, clear of the step
             TradeCrates(k, w / 2f - 0.07f, -d / 2f - 0.07f);
@@ -729,7 +737,7 @@ namespace AquariumCiv.View
             Quoins(k, 0, 0, w, d, 0.005f, g - 0.01f, Palette.RockLight);
             const float ou = -0.1f, ow = 0.22f, oz = 0.06f, oh = 0.13f;
             Opening(k, b, ou, oz, ow, oh, Palette.RockLight);
-            k.Door(b, Front, 0.14f, 0.09f, 0.17f, HouseKit.DoorKind.Painted, 0f, Tun(1));
+            k.Door(b, Front, 0.14f, 0.09f, ShopDoorH, HouseKit.DoorKind.Painted, 0f, Tun(1));
             k.Window(b, Right, 0, 0.15f, 0.07f, 0.07f, HouseKit.Win.White, Tun(6));
             Stones(k, b, Front, 6, -w / 2f + 0.04f, w / 2f - 0.04f, 0.03f, g - 0.03f, Palette.RockDark, Palette.Rock);
             Stones(k, b, Right, 5, -d / 2f + 0.04f, d / 2f - 0.04f, 0.03f, g - 0.03f, Palette.RockDark, Palette.Rock);

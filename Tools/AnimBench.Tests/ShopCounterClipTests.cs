@@ -19,13 +19,14 @@ namespace AnimBenchTests
         static readonly Vector2 Out = Vector2.down;
 
         // ---------------------------------------------------------------- the shops (B90.0's numbers; the wall face on z = 0)
-        static ShopCounter Shop(float midX, float top, float len, float doorX, float lintel, float canopy = 0f)
+        static ShopCounter Shop(float midX, float top, float len, float doorX, float lintel, float canopy = 0f, float doorTop = 0f)
         {
             var mid = new Vector2(midX, -(ShopGeo.Depth * 0.5f + 0.002f));
-            return new ShopCounter { mid = mid, outward = Out, door = new Vector2(doorX, 0f), top = top, len = len, depth = ShopGeo.Depth, lintel = lintel, canopy = canopy };
+            return new ShopCounter { mid = mid, outward = Out, door = new Vector2(doorX, 0f), top = top, len = len, depth = ShopGeo.Depth, lintel = lintel, canopy = canopy, doorTop = doorTop };
         }
-        static ShopCounter A2 => Shop(-0.067f, 0.042f, 0.148f, 0.094f, 0.128f, 0.074f);
-        static ShopCounter A1 => Shop(-0.059f, 0.070f, 0.152f, 0.104f, 0.151f);
+        // #935: A1's opening 11% taller (its lintel 0.151 → 0.169 as drawn) and the town shops' doors 15% (A2 0.131, A1 0.176 u: TradeLookFace)
+        static ShopCounter A2 => Shop(-0.067f, 0.042f, 0.148f, 0.094f, 0.128f, 0.074f, 0.131f);
+        static ShopCounter A1 => Shop(-0.059f, 0.070f, 0.152f, 0.104f, 0.169f, 0f, 0.176f);
         static ShopCounter C1 => Shop(-0.062f, 0.067f, 0.138f, 0.090f, 0.150f);
 
         static void Front(Stage st, ShopCounter c, bool plaster, bool flapDown)
@@ -34,7 +35,7 @@ namespace AnimBenchTests
             st.Objects.Add(Obj("shop", "shop", Vector2.zero, 0f, 0.2f, YawOf(Out), new JsonObject
             {
                 ["w"] = 0.36, ["wallH"] = 0.3, ["ox"] = R(c.mid.x), ["olen"] = R(c.len), ["sill"] = R(c.top), ["lintel"] = R(c.lintel),
-                ["doorX"] = R(c.door.x), ["doorW"] = 0.06, ["doorH"] = 0.15, ["depth"] = R(c.depth), ["plaster"] = plaster ? 1 : 0,
+                ["doorX"] = R(c.door.x), ["doorW"] = 0.06, ["doorH"] = R(c.doorTop > 0f ? c.doorTop : 0.15f), ["depth"] = R(c.depth), ["plaster"] = plaster ? 1 : 0,
             }));
             // the counter's top: the target of the hands that set, take and pick goods (it jolts a little under them)
             st.Objects.Add(Obj("counter", "spot", c.mid, c.top, c.len * 0.5f, YawOf(Out), new JsonObject { ["jolt"] = 1 }));
@@ -66,7 +67,7 @@ namespace AnimBenchTests
             var open = st.Add(ShopCounterScenes.OpenUp(1, c, 0f));
             st.Add(ShopCounterScenes.ShutUp(1, c, 0f), open.scene.Length + 0.8f);
             st.Target = (k, p) => Targets(p);
-            return st;
+            return Roofed(st, c);
         }
 
         static Stage ServeStage()
@@ -78,7 +79,7 @@ namespace AnimBenchTests
             st.Who(1, "keeper"); st.Who(2, "customer"); st.Who(3, "second");
             st.Add(ShopCounterScenes.Serve(1, 2, new Vector2(-0.6f, -0.45f), 3, new Vector2(0.55f, -0.55f), c, 0f));
             st.Target = (k, p) => Targets(p);
-            return st;
+            return Roofed(st, c);
         }
 
         static Stage LeanStage()
@@ -90,7 +91,7 @@ namespace AnimBenchTests
             st.Who(1, "keeper"); st.Who(2, "neighbour"); st.Who(3, "customer");
             st.Add(ShopCounterScenes.Lean(1, 2, new Vector2(-0.6f, -0.35f), 3, new Vector2(0.6f, -0.55f), c, 3f, 0f));
             st.Target = (k, p) => Targets(p);
-            return st;
+            return Roofed(st, c);
         }
 
         static Stage ShooStage()
@@ -102,6 +103,13 @@ namespace AnimBenchTests
             st.Who(1, "keeper"); st.Who(2, "kidA", true); st.Who(3, "kidB", true);
             st.Add(ShopCounterScenes.Kids(1, 2, new Vector2(-0.55f, -0.5f), 3, new Vector2(0.5f, -0.55f), c, true, 0f));
             st.Target = (k, p) => Targets(p);
+            return Roofed(st, c);
+        }
+
+        /// <summary>#935: the shop door as a roof over every use (CampLife's TryShopUse adds it the same way).</summary>
+        static Stage Roofed(Stage st, ShopCounter c)
+        {
+            if (c.doorTop > 0f) foreach (var x in st.Uses) x.use.scene.roofs.Add(c.DoorRoof);
             return st;
         }
 
@@ -159,7 +167,8 @@ namespace AnimBenchTests
 
         // ---------------------------------------------------------------- B90 fix (owner 2026-12-07: "the seller is huge and clipping")
         /// <summary>While the keeper is inside the shop (behind the counter: open, shut, serve), the head and the hat's crown stay under the
-        /// opening's top (the lintel); out of the door they are full size again; the size never jumps while they are seen.</summary>
+        /// opening's top (the lintel); out of the door they are full size again; the size never jumps while they are seen. #935: in the doorway
+        /// (the shop door's roof) the shared rule fits them, at least 85%.</summary>
         [Test]
         public void OpenShutServe_TheKeeperInside_FitsUnderTheLintel_FullSizeOutside()
         {
@@ -167,11 +176,18 @@ namespace AnimBenchTests
             {
                 var t = Run(name, out var clip);
                 var k = t.Doll("keeper");
-                int inside = 0, outside = 0;
+                int inside = 0, outside = 0, door = 0; float lastUnder = -9f;
                 for (int f = 0; f < t.Count; f++)
                 {
                     var fr = k.Frames[f];
-                    if (fr.Style == DollStyle.Hidden) continue;
+                    if (fr.Style == DollStyle.Hidden) { lastUnder = t.Times[f]; continue; }
+                    // #935: at the shop door (the clip's roofs) the shared rule fits them, never under 85%
+                    if (fr.Pos.y <= 0f && Headroom.FitAt(clip.Roofs, fr.Pos, 0f) > 0f) // (inside the wall the opening's own fit holds)
+                    {
+                        lastUnder = t.Times[f]; door++;
+                        Assert.GreaterOrEqual(fr.Size > 0f ? fr.Size : 1f, PegDoll.MinFitSize - 1e-4f, $"{name}: the keeper at the door at {t.Times[f]:0.00}s is drawn under 85%");
+                        continue;
+                    }
                     float size = fr.Size > 0f ? fr.Size : 1f;
                     if (fr.Pos.y > 0.005f && Mathf.Abs(fr.Pos.x - c.mid.x) < c.len * 0.5f)
                     {   // inside the wall's face, behind the counter: in the opening (not passing the door)
@@ -180,7 +196,7 @@ namespace AnimBenchTests
                         Assert.Less(headTop, c.lintel, $"{name}: the keeper's head pokes over the lintel at {t.Times[f]:0.00}s ({headTop:0.000} vs {c.lintel:0.000})");
                         Assert.Less(fr.Top.y, c.lintel, $"{name}: the keeper's hat pokes over the lintel at {t.Times[f]:0.00}s ({fr.Top.y:0.000} vs {c.lintel:0.000})");
                     }
-                    else if (fr.Pos.y < -0.05f) { outside++; Assert.AreEqual(1f, size, 1e-4f, $"{name}: the keeper outside at {t.Times[f]:0.00}s is drawn {size:0.00}"); }
+                    else if (fr.Pos.y < -0.05f && t.Times[f] - lastUnder > (1f - PegDoll.MinFitSize) / PegDoll.SizePerSecond + 0.04f) { outside++; Assert.AreEqual(1f, size, 1e-4f, $"{name}: the keeper outside at {t.Times[f]:0.00}s is drawn {size:0.00}"); }
                     if (f > 0 && k.Frames[f - 1].Style != DollStyle.Hidden)
                     {
                         float was = k.Frames[f - 1].Size > 0f ? k.Frames[f - 1].Size : 1f;
@@ -188,7 +204,7 @@ namespace AnimBenchTests
                     }
                 }
                 Assert.Greater(inside, 60, $"{name}: the keeper is in the opening");
-                if (name == "b90-open-shut") Assert.Greater(outside, 60, "the keeper works the shutters outside");
+                if (name == "b90-open-shut") { Assert.Greater(outside, 60, "the keeper works the shutters outside"); Assert.Greater(door, 5, "#935: the keeper steps through the door, fitted to it"); }
             }
         }
 

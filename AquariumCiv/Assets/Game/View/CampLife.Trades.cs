@@ -105,7 +105,8 @@ namespace AquariumCiv.View
             c = new ShopCounter
             {
                 mid = LotPoint(p, f.counter.x, f.counter.y), outward = LotDir(p, 0f, -1f), door = LotPoint(p, f.door.x, f.frontZ),
-                top = f.counterY, len = f.counterLen, depth = ShopGeo.Depth, lintel = f.counterY + 0.083f, canopy = a2 ? 0.074f : 0f,
+                top = f.counterY, len = f.counterLen, depth = ShopGeo.Depth, lintel = f.openTop > 0f ? f.openTop : f.counterY + 0.083f, canopy = a2 ? 0.074f : 0f,
+                doorTop = f.doorTop, // #935: the shop door's room
                 bakery = p.kind == PieceKind.Bakery, hasBench = f.hasBench, bench = f.hasBench ? LotPoint(p, f.bench.x, f.bench.y) : default,
             };
             return true;
@@ -373,6 +374,7 @@ namespace AquariumCiv.View
                 default: return "not a shop use: " + use;
             }
             if (u == null) return "no scene";
+            if (c.doorTop > 0f) u.scene.roofs.Add(c.DoorRoof); // #935: anyone in or out at the shop door is fitted to it
             AddHouse(u, thing);
             if (!scenes.Contains(u.scene)) return "refused (bedtime or a meal)";
             tradeToday.Add((thing, use));

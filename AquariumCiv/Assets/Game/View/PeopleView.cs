@@ -74,7 +74,8 @@ namespace AquariumCiv.View
             /// fresh each frame it flipped between neighbouring shore cells as the pond's level moved, and the doll walked out of the water between them.</summary>
             public float spearStart = float.NaN, spearEnd; public Vector2 spearStand, spearFace;
             public PegDollView view;
-            /// <summary>B90 fix: the drawn size over the doll's own (eased; under 1 inside a shop's opening: CampPart.fit, PegDoll.SizeToFit).</summary>
+            /// <summary>B90 fix: the drawn size over the doll's own (eased; under 1 inside a shop's opening: CampPart.fit, PegDoll.SizeToFit; #935:
+            /// under a door or a roof of a use's place, at least PegDoll.MinFitSize: Headroom.FitNow).</summary>
             public float size = 1f;
             public uint sig;
             public Vector2 pos;
@@ -1173,7 +1174,8 @@ namespace AquariumCiv.View
             d.pose = pose;
             v.gameObject.SetActive(!pose.hidden);
             // B90 fix (owner 2026-12-07): a camp use's part may fit the doll under a lintel; the size eases while seen, is there at once while hidden
-            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(campPart.fit, v.scale * dollZoomScale) : 1f, pose.hidden || d.wasHidden, dt);
+            // #935: and the shared fit-under rule: under a door or a roof of the scene's place (CampRoof) the doll is fitted to it where it stands
+            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep) : 1f, pose.hidden || d.wasHidden, dt);
             bool struck = d.hitEdge.Step(pose.hidden ? 0f : pose.hit); // #355
             if (pose.hidden) return;
             v.SetBaby(!a.carrying.IsNone && !a.carryOnFoot, a.carryOnBack);

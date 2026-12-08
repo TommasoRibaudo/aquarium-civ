@@ -93,7 +93,12 @@ namespace AquariumCiv.View
                         site = new HouseSite { p = p, s = s, set = p.houseSet, look = p.houseLook, w = p.w };
                         var outward = LotDir(p, 0f, -1f);
                         float midX = s.gallery ? s.galleryDoorX : 0f; // the inn's front is centred on the gallery (its door and rail spots)
-                        site.front = new HouseFront(LotPoint(p, midX, s.frontZ), outward, s.doorX - midX);
+                        site.front = new HouseFront(LotPoint(p, midX, s.frontZ), outward, s.doorX - midX)
+                        {   // #935: the room over the door, the porch and the gallery (the shared fit-under rule: CampRoof)
+                            doorTop = s.doorTop, doorHalf = s.doorHalf, eaveLow = s.eaveLow,
+                            porchWall = s.porch ? s.porchWall : 0f, porchEdge = s.porchEdge, porchOut = s.porch ? s.porchOut : 0f, porchHalf = s.porchHalf,
+                            galleryFloor = s.gallery ? s.galleryFloor : 0f, galleryHalf = s.galleryHalf, galleryDeep = s.gallery ? s.frontZ - s.railZ : 0f, galleryRoom = s.galleryRoom,
+                        };
                         if (s.hurdle) PlacePatch(site);
                     }
                     houseSites[p] = site;
@@ -157,6 +162,7 @@ namespace AquariumCiv.View
         {
             if (u == null || u.scene == null) return "no scene";
             u.scene.kind = site.p.seed;
+            site.front.AddRoofs(u.scene.roofs); // #935: anyone under the door, the porch or on the gallery is fitted to it
             houseUses[u.scene] = (u, site);
             Add(Thing(u.scene, HThing(site, part)));
             if (!scenes.Contains(u.scene)) { houseUses.Remove(u.scene); return "refused (bedtime or a meal)"; }

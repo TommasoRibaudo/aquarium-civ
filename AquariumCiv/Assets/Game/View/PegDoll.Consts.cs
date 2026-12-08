@@ -19,10 +19,20 @@ namespace AquariumCiv.View
         /// <summary>The top of a dressed doll, hat included (adult units, feet at 0; ~0.23).</summary>
         public static float DressedTop => HeadY + HatCrown;
 
-        /// <summary>B90 fix (owner 2026-12-07: "the seller is huge and clipping"; shrink the one inside a building so they fit): the size a doll
-        /// drawn at <paramref name="drawnScale"/> (its scale x the zoom's) is drawn at so its dressed top stays under <paramref name="fit"/> (box
-        /// units over its feet: a lintel less its headroom). 1 with no fit (0) or when it fits already.</summary>
-        public static float SizeToFit(float fit, float drawnScale) => fit <= 0f || drawnScale <= 0f ? 1f : Mathf.Min(1f, fit / (DressedTop * drawnScale));
+        /// <summary>B90 fix / #935: the gap kept between a dressed doll's top and what is over it (a lintel, a roof's underside) when it is fitted
+        /// under it (was ShopGeo.HeadRoom) [est].</summary>
+        public const float HeadRoom = 0.008f;
+        /// <summary>#935 (owner 2026-12-08, "the 85% with small clipping is fine"): the shared fit-under rule never draws a doll smaller than this
+        /// share of its size; a roof or a door lower than that touches the hat a little (accepted). Only a shop's keeper inside the opening goes
+        /// smaller (B90, signed off at 0.52-0.70: <see cref="SizeToFit(float, float, bool)"/>'s <c>deep</c>).</summary>
+        public const float MinFitSize = 0.85f;
+
+        /// <summary>B90 fix (owner 2026-12-07: "the seller is huge and clipping"; shrink the one inside a building so they fit) and #935 (the shared
+        /// rule at every door and roofed spot): the size a doll drawn at <paramref name="drawnScale"/> (its scale x the zoom's) is drawn at so its
+        /// dressed top stays under <paramref name="fit"/> (box units over its feet: a lintel or a roof less <see cref="HeadRoom"/>), never under
+        /// <see cref="MinFitSize"/> unless <paramref name="deep"/> (a keeper inside a shop's opening, B90). 1 with no fit (0) or when it fits already.</summary>
+        public static float SizeToFit(float fit, float drawnScale, bool deep = false) =>
+            fit <= 0f || drawnScale <= 0f ? 1f : Mathf.Clamp(fit / (DressedTop * drawnScale), deep ? 0f : MinFitSize, 1f);
         /// <summary>How fast a drawn size changes in view (size a second: a keeper's 1 → 0.6 takes 0.4 s, no pop).</summary>
         public const float SizePerSecond = 1f;
         /// <summary>One frame of the drawn size easing to <paramref name="target"/>; out of view (hidden, or the first frame) it is there at once.</summary>

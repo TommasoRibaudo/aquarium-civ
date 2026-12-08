@@ -302,8 +302,8 @@ namespace AquariumCiv.View
             foreach (int f in new[] { Front, Back })
                 for (int i = 0; i < 5; i++) k.FBox(sk, f, -0.14f + i * 0.07f, 0.06f, 0.04f, 0.05f, 0.004f, CHole);
             k.Door(sk, Left, 0f, s.doorW, s.doorH, HouseKit.DoorKind.Plank);
-            foreach (int du in new[] { -1, 1 }) k.FBox(sk, Left, du * 0.052f, 0.07f, 0.016f, 0.14f, 0.016f, Palette.Ember);
-            k.FBox(sk, Left, 0, 0.145f, 0.12f, 0.018f, 0.016f, Palette.Ember);
+            foreach (int du in new[] { -1, 1 }) k.FBox(sk, Left, du * 0.052f, (s.doorH + 0.01f) / 2f, 0.016f, s.doorH + 0.01f, 0.016f, Palette.Ember); // #935: the carved frame round the taller door
+            k.FBox(sk, Left, 0, s.doorH + 0.015f, 0.12f, 0.018f, 0.016f, Palette.Ember);
             k.Lantern(sk, Left, 0.07f, 0.11f);
             Skirt(k, L + 0.08f, W + 0.08f, 0.06f, 0.1f);
             var b = new HBody(0, 0, L, W);
@@ -346,8 +346,8 @@ namespace AquariumCiv.View
                 for (int i = 0; i < 7; i++) k.FBox(sk, f, -0.18f + i * 0.06f, 0.062f, 0.034f, 0.05f, 0.004f, CHole);
             foreach (int i in new[] { -1, 1 }) k.FBox(sk, Left, i * 0.1f, 0.062f, 0.034f, 0.05f, 0.004f, CHole);
             k.Door(sk, Left, 0f, s.doorW, s.doorH, HouseKit.DoorKind.Plank);
-            foreach (int du in new[] { -1, 1 }) k.FBox(sk, Left, du * 0.052f, 0.07f, 0.016f, 0.14f, 0.016f, Palette.Ember);
-            k.FBox(sk, Left, 0, 0.145f, 0.12f, 0.018f, 0.016f, Palette.Ember);
+            foreach (int du in new[] { -1, 1 }) k.FBox(sk, Left, du * 0.052f, (s.doorH + 0.01f) / 2f, 0.016f, s.doorH + 0.01f, 0.016f, Palette.Ember); // #935: the carved frame round the taller door
+            k.FBox(sk, Left, 0, s.doorH + 0.015f, 0.12f, 0.018f, 0.016f, Palette.Ember);
             k.Lantern(sk, Left, 0.07f, 0.11f);
             Skirt(k, sL, sW, 0.06f, 0.1f);
             const float aL = 0.36f, aW = 0.24f, ah = 0.24f;

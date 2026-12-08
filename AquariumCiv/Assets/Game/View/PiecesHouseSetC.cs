@@ -41,9 +41,9 @@ namespace AquariumCiv.View
             if (era != Era.Village && era != Era.Town) return false;
             float W0, D, padL, padR, front, back, minFrac = 0.75f, bodyD, du, dz0, dh, wu, wv, wh;
             if (era == Era.Village && look == 0) { W0 = 0.6f; D = 0.3f; padL = padR = 0.03f; front = 0.11f; back = 0.05f; bodyD = D + 0.048f; du = -0.12f; dz0 = 0f; dh = 0.15f; wu = 0.12f; wv = 0.08f; wh = 0.04f; }
-            else if (era == Era.Village) { W0 = 0.56f; D = 0.32f; padL = padR = 0.035f; front = 0.085f; back = 0.05f; bodyD = D; du = 0.06f; dz0 = 0.02f; dh = 0.17f; wu = -0.15f; wv = 0.17f; wh = 0.045f; }
-            else if (look == 0) { W0 = 0.46f; D = 0.34f; padL = padR = 0.055f; front = 0.09f; back = 0.05f; bodyD = D; du = 0.1f; dz0 = 0.05f; dh = 0.17f; wu = -0.12f; wv = 0.17f; wh = 0.075f; }
-            else { W0 = 0.5f; D = 0.36f; padL = padR = 0.03f; front = 0.07f; back = 0.045f; minFrac = 0.85f; bodyD = D; du = 0f; dz0 = 0f; dh = 0.17f; wu = 0f; wv = 0.14f; wh = 0.075f; }
+            else if (era == Era.Village) { W0 = 0.56f; D = 0.32f; padL = padR = 0.035f; front = 0.085f; back = 0.05f; bodyD = D; du = 0.06f; dz0 = 0.02f; dh = SetCHouse.DoorH; wu = -0.15f; wv = 0.17f; wh = 0.045f; }
+            else if (look == 0) { W0 = 0.46f; D = 0.34f; padL = padR = 0.055f; front = 0.09f; back = 0.05f; bodyD = D; du = 0.1f; dz0 = 0.05f; dh = SetCHouse.DoorH; wu = -0.12f; wv = 0.17f; wh = 0.075f; }
+            else { W0 = 0.5f; D = 0.36f; padL = padR = 0.03f; front = 0.07f; back = 0.045f; minFrac = 0.85f; bodyD = D; du = 0f; dz0 = 0f; dh = SetCHouse.DoorH; wu = 0f; wv = 0.14f; wh = 0.075f; }
             float W = SetCHouse.FitOf(lw, ld, W0, D, padL, padR, front, back, out float k, out float cx, out float cy, minFrac), fx = W / W0;
             if (era == Era.Town && look != 0) wu = -Mathf.Min(0.15f, W / 2f - 0.1f); // StoneBoards' left window
             else wu *= fx;
@@ -63,6 +63,21 @@ namespace AquariumCiv.View
             /// designs (a home lot is about 0.41 x 0.46 u, the turf hut 0.64 long with its eaves): a long house is drawn at
             /// most at this scale and shortened (never below <c>ShortenMin</c> of its length) to fit the lot's width.</summary>
             public const float KCap = 0.85f;
+
+            // ---- #935 (owner 2026-12-08, the mix: a bit bigger places, a bit smaller people; numbers in the script's space)
+            /// <summary>The doors 15% taller (0.17 → 0.195; the turf hut's hide door stays: its roof is the limit there).</summary>
+            public const float DoorH = 0.195f;
+            /// <summary>The mead hall's porch: the posts' height (their middle), the roof's edge (out from the wall, its top) and its wall end (its
+            /// top), its half width and thickness; the hall's eave is cut back over the porch (<see cref="PorchNotch"/> either side of the door).</summary>
+            public const float PorchPostZ = 0.11f, PorchPostH = 0.28f, PorchEdgeOut = 0.13f, PorchEdgeZ = 0.25f, PorchWallZ = 0.31f, PorchWallOut = -0.01f,
+                PorchHalf = 0.14f, PorchT = 0.02f, PorchNotch = 0.145f;
+            /// <summary>The porch roof's underside <paramref name="o"/> out from the front wall (script units).</summary>
+            public static float PorchUnderAt(float o) => Mathf.Lerp(PorchWallZ, PorchEdgeZ, Mathf.Clamp01((o - PorchWallOut) / (PorchEdgeOut - PorchWallOut))) - PorchT;
+            /// <summary>The ale stake 20% longer (0.13 → 0.155): its bush hangs further out and higher.</summary>
+            public const float StakeLen = 0.155f;
+            /// <summary>The inn: the upper storey 14% taller (0.21 → 0.24), the gallery 40% deeper (0.1 → 0.14, its rail out with it), its door
+            /// 33% taller (0.15 → 0.2: it fills the taller storey).</summary>
+            public const float InnUpper = 0.24f, GalleryDeep = 0.14f, GalleryDoorH = 0.2f;
             const float ShortenMin = 0.75f, Jit = 0.035f; // Jit: STYLE['C'] = PLAIN
 
             const int Front = 0, Back = 1, Right = 2, Left = 3;
@@ -600,13 +615,33 @@ namespace AquariumCiv.View
                 for (int s = -1; s <= 1; s += 2) Box(new Vector3(x, y, 0f) + m.MultiplyVector(new Vector3(s * ln * 0.38f, 0f, 0.02f)), new Vector3(0.014f, 0.04f, 0.04f), Palette.Timber, m);
             }
 
+            /// <summary>#935 (owner 2026-12-08, the mix): the hall's eave is cut back where the porch roof covers it. Of the roof triangles
+            /// made since <paramref name="from"/>, those whose middle is over |x| &lt; <paramref name="half"/> and wholly in front of the wall line
+            /// <paramref name="wallY"/> (script space) are dropped, and a closing board fills the slab's open edge along the wall from the wall
+            /// plate <paramref name="ze"/> up to the roof's top there (<paramref name="top"/>). The porch roof (its wall end tucked up to the
+            /// hall roof) hides the cut from the street.</summary>
+            void NotchEave(int from, float half, float wallY, float ze, float top, Color col)
+            {
+                int w = from;
+                for (int t = from; t < mb.tris.Count; t += 3)
+                {
+                    Vector3 c = (mb.verts[mb.tris[t]] + mb.verts[mb.tris[t + 1]] + mb.verts[mb.tris[t + 2]]) / 3f;
+                    float back = Mathf.Max(mb.verts[mb.tris[t]].z, Mathf.Max(mb.verts[mb.tris[t + 1]].z, mb.verts[mb.tris[t + 2]].z));
+                    float sx = c.x / k + cx, sy = back / k + cy; // lot space back to script space (the triangle's back-most corner)
+                    if (Mathf.Abs(sx) < half && sy < wallY + 0.001f) continue; // wholly in front of the wall (one reaching behind it stays: no hole)
+                    mb.tris[w] = mb.tris[t]; mb.tris[w + 1] = mb.tris[t + 1]; mb.tris[w + 2] = mb.tris[t + 2]; w += 3;
+                }
+                mb.tris.RemoveRange(w, mb.tris.Count - w);
+                Box(new Vector3(0f, wallY - 0.004f, (ze + top) / 2f), new Vector3(2f * half, 0.012f, top - ze), col);
+            }
+
             /// <summary>The ale stake: a pole out of the wall with a green bush at its tip (the sign of a brewhouse).</summary>
             void AleStake(Body b, int f, float u, float v)
             {
                 b.Face(f, out var o, out var ud, out var nn, out _);
                 var bs = o + ud * u + new Vector3(0f, 0f, v);
                 var dir = (nn * 0.9f + new Vector3(0f, 0f, 0.45f)).normalized;
-                const float ln = 0.13f;
+                const float ln = StakeLen;
                 Prism(bs, 0.007f, 0.006f, ln, 5, Palette.Bark, FromZ(dir));
                 // B86.c: the bush at the tip is CampLife's own piece (green on brew day, browning through the season): HouseSpots.bush
             }
@@ -690,7 +725,7 @@ namespace AquariumCiv.View
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + wh / 2f), new Vector3(W, D, wh), Tar);
                 float du = 0.06f * fx;
-                Door(b, Front, du, 0.1f, 0.17f, "plank", z0 - 0.02f, Palette.Door, line: true);
+                Door(b, Front, du, 0.1f, DoorH, "plank", z0 - 0.02f, Palette.Door, line: true);
                 for (int s = -1; s <= 1; s += 2) FBox(b, Front, du + s * 0.065f, z0 + 0.09f, 0.016f, 0.2f, 0.014f, Palette.Ember);
                 FBox(b, Front, du, z0 + 0.2f, 0.15f, 0.02f, 0.014f, Palette.Ember);
                 Window(b, Front, -0.15f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0);
@@ -718,7 +753,7 @@ namespace AquariumCiv.View
                 var b = new Body(0f, 0f, W, D);
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + (g + u) / 2f), new Vector3(W, D, g + u), FaluRed);
-                Door(b, Front, 0.1f * fx, 0.095f, 0.17f, "hood", z0 - 0.01f, Mix(Palette.Slate, Palette.Plaster, 0.2f));
+                Door(b, Front, 0.1f * fx, 0.095f, DoorH, "hood", z0 - 0.01f, Mix(Palette.Slate, Palette.Plaster, 0.2f));
                 Window(b, Front, -0.12f * fx, z0 + 0.11f, 0.075f, 0.075f, "white", p0);
                 Window(b, Front, -0.12f * fx, z0 + g + 0.11f, 0.07f, 0.07f, "white", p1, flowers: true);
                 Window(b, Front, 0.12f * fx, z0 + g + 0.11f, 0.07f, 0.07f, "white", p1);
@@ -757,7 +792,7 @@ namespace AquariumCiv.View
                 var bu = new Body(0f, 0f, W + 0.01f, D + 0.01f); // the board storey (the script made a new body for each call, so its boards covered the upper windows)
                 Footing(W, D, g, Palette.Stone);
                 Box(new Vector3(0f, 0f, g + u / 2f), new Vector3(W + 0.01f, D + 0.01f, u), Ochre);
-                Door(b, Front, 0f, 0.09f, 0.17f, "painted", 0f, Palette.Tunics[0]);
+                Door(b, Front, 0f, 0.09f, DoorH, "painted", 0f, Palette.Tunics[0]);
                 float wu = Mathf.Min(0.15f, W / 2f - 0.1f);
                 for (int s = -1; s <= 1; s += 2) Window(b, Front, s * wu, 0.14f, 0.075f, 0.075f, "white", p0, Palette.Tunics[3], true);
                 BackWindow(b, wu, 0.14f, 0.065f, 0.065f, "white", p0); // owner 2026-12-06
@@ -787,18 +822,20 @@ namespace AquariumCiv.View
                 var b = new Body(0f, 0f, W, D);
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + wh / 2f), new Vector3(W, D, wh), Tar);
-                Door(b, Front, 0f, 0.13f, 0.17f, "wide", z0 - 0.02f);
+                Door(b, Front, 0f, 0.13f, DoorH, "wide", z0 - 0.02f);
                 BackWindow(b, 0.2f * fx, z0 + 0.13f, 0.05f, 0.045f, "hole", p0); // owner 2026-12-06
                 var boards = new[] { Palette.Timber, Mix(Palette.Timber, Palette.WoodLight, 0.4f), Tar };
                 foreach (int f in new[] { Front, Left, Right }) PlankWall(b, f, z0, z0 + wh, boards);
                 float ze = z0 + wh;
                 GableEnds(0f, 0f, ze, W, D, rh, Tar);
+                int g0 = mb.tris.Count;
                 Gable(0f, 0f, ze, W, D, rh, Shingle, oh: 0.06f, ohx: 0.04f, t: 0.034f, rim: ShingleDark, nseg: 7, nx: 6, upends: 0.04f, bands: new[] { Shingle, ShingleDark });
+                NotchEave(g0, PorchNotch, -D / 2f, ze, ze + 0.034f + rh * 0.02f / (D / 2f) + 0.004f, ShingleDark); // #935: the porch covers the cut
                 Finials(0f, ze + 0.03f, rh, new[] { -W / 2f - 0.03f, W / 2f + 0.03f }, Palette.Ember);
                 // the porch: two posts and a shingled lean-to roof over the door
-                for (int s = -1; s <= 1; s += 2) Box(new Vector3(s * 0.1f, -D / 2f - 0.08f, 0.095f), new Vector3(0.024f, 0.024f, 0.25f), Palette.Timber);
-                Thick(new[] { new Vector3(-0.14f, -D / 2f - 0.13f, 0.22f), new Vector3(0.14f, -D / 2f - 0.13f, 0.22f), new Vector3(0.14f, -D / 2f + 0.01f, 0.3f), new Vector3(-0.14f, -D / 2f + 0.01f, 0.3f) },
-                    0.02f, Shingle, ShingleDark);
+                for (int s = -1; s <= 1; s += 2) Box(new Vector3(s * 0.1f, -D / 2f - 0.08f, PorchPostZ), new Vector3(0.024f, 0.024f, PorchPostH), Palette.Timber);
+                Thick(new[] { new Vector3(-PorchHalf, -D / 2f - PorchEdgeOut, PorchEdgeZ), new Vector3(PorchHalf, -D / 2f - PorchEdgeOut, PorchEdgeZ), new Vector3(PorchHalf, -D / 2f - PorchWallOut, PorchWallZ), new Vector3(-PorchHalf, -D / 2f - PorchWallOut, PorchWallZ) },
+                    PorchT, Shingle, ShingleDark);
                 AleStake(b, Front, 0.2f * fx, ze - 0.03f);
                 for (int s = -1; s <= 1; s += 2) Louvre(s * 0.15f * fx, 0f, ze + rh - 0.01f, ShingleDark);
                 // benches along the front wall, either side of the porch, under the eaves (the script's table in front and the barrels
@@ -812,16 +849,16 @@ namespace AquariumCiv.View
             /// lantern and a bench under the gallery.</summary>
             public void Inn(float lw, float ld)
             {
-                const float W0 = 0.64f, D = 0.38f, z0 = 0.05f, g = 0.22f, u = 0.21f, rh = 0.26f;
-                float W = Fit(lw, ld, W0, D, 0.045f, 0.135f, 0.11f, 0.05f), fx = W / W0;
+                const float W0 = 0.64f, D = 0.38f, z0 = 0.05f, g = 0.22f, u = InnUpper, rh = 0.26f;
+                float W = Fit(lw, ld, W0, D, 0.045f, 0.135f, 0.15f, 0.05f), fx = W / W0;
                 var b = new Body(0f, 0f, W, D);
                 float zg = z0 + g, du = 0.08f * fx, dw = 0.11f, wu = -0.18f * fx;
                 Footing(W + 0.03f, D + 0.03f, z0, Palette.Stone);
                 Box(new Vector3(0f, 0f, z0 + (g + u) / 2f), new Vector3(W, D, g + u), Ochre);
-                Door(b, Front, du, dw, 0.17f, "plank", z0 - 0.02f);
+                Door(b, Front, du, dw, DoorH, "plank", z0 - 0.02f);
                 Window(b, Front, wu, z0 + 0.11f, 0.13f, 0.08f, "white", p0);
-                foreach (float uu in new[] { -0.2f, 0.2f }) Window(b, Front, uu * fx, zg + 0.12f, 0.07f, 0.075f, "white", p1);
-                GalleryDoor(b, 0f, zg + 0.008f, 0.075f, 0.15f, p1); // B86 g.0: the middle upper window is the gallery's door
+                foreach (float uu in new[] { -0.2f, 0.2f }) Window(b, Front, uu * fx, zg + 0.135f, 0.07f, 0.075f, "white", p1);
+                GalleryDoor(b, 0f, zg + 0.008f, 0.075f, GalleryDoorH, p1); // B86 g.0: the middle upper window is the gallery's door
                 BackWindow(b, 0.15f * fx, z0 + 0.11f, 0.07f, 0.07f, "white", p0); // owner 2026-12-06
                 var boards = new[] { Ochre, Mix(Ochre, Palette.WoodLight, 0.25f) };
                 foreach (int f in new[] { Front, Right, Left }) PlankWall(b, f, z0, z0 + g + u, boards, 0.03f);
@@ -834,8 +871,8 @@ namespace AquariumCiv.View
                 // (the script's ridge cap sat under the lifted roof and never showed: left out)
                 ChimneyBrick(-0.2f * fx, 0.06f, ze, ze + rh + 0.1f, 0.08f);
                 // the gallery: a floor, posts (none in front of the door: a post there moves to the door's side), a white rail
-                float gw = W * 0.9f, gy = -D / 2f - 0.095f;
-                Box(new Vector3(0f, -D / 2f - 0.05f, zg), new Vector3(gw, 0.1f, 0.016f), Palette.Timber);
+                float gw = W * 0.9f, gy = -D / 2f - GalleryDeep + 0.005f;
+                Box(new Vector3(0f, -D / 2f - GalleryDeep / 2f, zg), new Vector3(gw, GalleryDeep, 0.016f), Palette.Timber);
                 float doorHalf = (dw + 0.045f) / 2f + 0.012f;
                 for (int i = 0; i < 5; i++)
                 {

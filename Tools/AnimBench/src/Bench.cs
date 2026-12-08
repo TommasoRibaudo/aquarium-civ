@@ -481,7 +481,9 @@ namespace AnimBench
             if (bendTo.HasValue) ToddleFollow.CarerPose(ref pose, DollById(clip.Toddle.Toddler).Spec.Seed, clip.Clock + t); // 2026-11-06
             d.Pose = pose;
             // B90 fix, as PeopleView.Drive: a fit (inside a shop's opening) eases the drawn size while seen, sets it at once out of view
-            d.Size = PegDoll.EaseSize(d.Size, PegDoll.SizeToFit(seg.Fit, spec.Scale), pose.hidden || jump, dt);
+            // #935, as PeopleView.Drive: and under a door or roof of the place (the clip's "roofs"), fitted to it where the doll stands
+            float fitNow = seg.FitDeep ? seg.Fit : AquariumCiv.View.Headroom.Min(seg.Fit, AquariumCiv.View.Headroom.FitAt(clip.Roofs, d.Pos, pose.lift));
+            d.Size = PegDoll.EaseSize(d.Size, PegDoll.SizeToFit(fitNow, spec.Scale, seg.FitDeep), pose.hidden || jump, dt);
 
             var f = new DollFrame
             {
