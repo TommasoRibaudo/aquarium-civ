@@ -1,0 +1,27 @@
+{
+ "name": "917-weir-build",
+ "notes": "#917: the weir build (B19) live, to check the turn before the first stake strike.",
+ "animlab": {
+  "issue": 917
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(8.0f, false, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.WeirBuild());"
+  ],
+  "warm": 0.5,
+  "seconds": 30,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 36,
+  "lead": 1.0
+ }
+}

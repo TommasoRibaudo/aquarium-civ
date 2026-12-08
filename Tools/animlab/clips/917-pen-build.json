@@ -1,0 +1,32 @@
+{
+ "name": "917-pen-build",
+ "notes": "#917: the duck pen build (B18.a) live, to check the turn before each stake strike. B18.a: the duck pen is staked and woven. Sign-off 2026-12-03 (“I did not see the weaved rail, just the sticks”): the clip runs the whole build (about 40 s with three builders: stakes to ~16 s, the weave span by span to ~32 s, the gate, the stand-back), and the box shows each span as it is woven.",
+ "animlab": {
+  "issue": 917
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageVillage(10.0f, false, 4);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; AquariumCiv.View.EcoDebug.Table(0.3f); return AquariumCiv.View.EcoDebug.DucksNow() + \" | fish \" + sim.DebugFishFull();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; var r = sim.DebugDuckPenNow(); AquariumCiv.View.PeopleView.Find()?.Planner?.Invalidate(); return r;",
+   "return \"waiting for the camp\";",
+   "return \"waiting for the camp\";",
+   "return \"waiting for the camp\";",
+   "return AquariumCiv.View.CampCheats.Later(3.0f, () => AquariumCiv.View.CampCheats.PenBuild());"
+  ],
+  "warm": 0.5,
+  "seconds": 50,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.7,
+  "yaw": 28,
+  "pitch": 36,
+  "lead": 1.0
+ }
+}
