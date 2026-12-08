@@ -45,7 +45,8 @@ namespace AquariumCiv.View
             float k = MarketScale(w, d);
             var m = Matrix4x4.identity; m.m00 = k; m.m11 = k; m.m22 = k; // a scale only (no TRS: the offline bench runs without the engine)
             mb.M = saved * m;
-            var kit = new HouseKit(mb, seed, Phase(seed));
+            var use = PartsBegin(mb); // B87: Only draws CV1's fish alone
+            var kit = new HouseKit(use, seed, Phase(seed));
             var mk = new Mk(kit, Phase(seed), seed);
             switch (look)
             {
@@ -57,6 +58,7 @@ namespace AquariumCiv.View
                 default: mk.CT2Row(); break;
             }
             kit.FlushFrames();
+            PartsEnd(use, mb);
             mb.lamp = -1f; mb.emission = 0f;
             mb.M = saved;
         }
@@ -81,7 +83,8 @@ namespace AquariumCiv.View
         /// customer side. <paramref name="seed"/>: the stall's dyed cloth or shutter colour.</summary>
         public static void DrawStall(MeshBuilder mb, StallDesign design, int seed)
         {
-            var kit = new HouseKit(mb, seed, Phase(seed));
+            var use = PartsBegin(mb); // B87: Only draws the AS2 / CS1 shutter alone
+            var kit = new HouseKit(use, seed, Phase(seed));
             var mk = new Mk(kit, Phase(seed), seed);
             switch (design)
             {
@@ -90,6 +93,7 @@ namespace AquariumCiv.View
                 case StallDesign.CS1: mk.Booth(Palette.Plaster, MkFaluRed, MkShingle, MkShingleDark, Mix(MkFaluRed, Palette.Bark, 0.08f), Palette.Plaster, Palette.Plaster); break;
                 default: mk.CS2Sail(); break;
             }
+            PartsEnd(use, mb);
             mb.lamp = -1f; mb.emission = 0f;
         }
 
@@ -245,13 +249,15 @@ namespace AquariumCiv.View
 
             /// <summary>The propped shutter itself: a board hinged at (yh, zh), turned ang about x, with an edge trim, and two props from the
             /// counter's front corners (<paramref name="foot"/>: their foot's y and z) to its tip.</summary>
-            void PropShutter(float cx, float w, float yh, float zh, float up, float ang, Color board, Color? edge, float propW, Vector3 foot, float propInset = 0.01f)
+            void PropShutter(float cx, float w, float yh, float zh, float up, float ang, Color board, Color? edge, float propW, Vector3 foot, float propInset = 0.01f, HouseKit kit = null)
             {
+                var k = kit ?? this.k;
                 float a = ang * Mathf.Deg2Rad, sa = Mathf.Sin(a), ca = Mathf.Cos(a);
                 var c = V(cx, yh - sa * up / 2f, zh + ca * up / 2f);
                 var R = R3.Rot(x: ang);
                 k.Box(c, S(w, 0.01f, up), board, R);
                 if (edge.HasValue) k.Box(c + V(0f, -sa * (up / 2f - 0.006f), ca * (up / 2f - 0.006f)), S(w + 0.004f, 0.013f, 0.012f), edge.Value, R);
+                if (propW <= 0f) return; // shut: no props (B87.a lays them under the counter)
                 for (int sx = -1; sx <= 1; sx += 2)
                 {
                     var q0 = V(cx + sx * (propW / 2f - propInset), foot.y, foot.z);
@@ -311,7 +317,11 @@ namespace AquariumCiv.View
                 var R = R3.Rot(z: rz); var o = V(x, y, 0f);
                 for (int s = -1; s <= 1; s += 2) k.Box(o + R.Mul(V(s * 0.07f, 0f, 0.09f)), S(0.012f, 0.012f, 0.18f), Palette.Bark, R);
                 k.Box(o + R.Mul(V(0f, 0f, 0.175f)), S(0.16f, 0.01f, 0.01f), Palette.Bark, R);
-                for (int i = 0; i < 5; i++) k.Box(o + R.Mul(V(-0.055f + i * 0.0275f, 0f, 0.14f)), S(0.012f, 0.005f, 0.06f), i % 2 == 0 ? Palette.RockLight : Palette.Stone, R);
+                // B87.b: the fish follow the day (CampLife draws them apart in play: the catch hung at 7 h, sold, taken in at 16 h)
+                var fk = PartKit(k);
+                if (fk == null) return;
+                int n = TradeParts == PartsMode.Only ? Mathf.Clamp(PartsFish, 0, 5) : 5;
+                for (int i = 0; i < n; i++) fk.Box(o + R.Mul(V(-0.055f + i * 0.0275f, 0f, 0.14f)), S(0.012f, 0.005f, 0.06f), i % 2 == 0 ? Palette.RockLight : Palette.Stone, R);
             }
 
             /// <summary>Crossed gable boards (the "horns") at the ridge's ends (houses.py's finials).</summary>
@@ -592,7 +602,9 @@ namespace AquariumCiv.View
                 for (int i = 0; i < 3; i++) k.Box(V(0f, -0.06f + i * 0.06f, 0.288f + i * 0.009f), S(0.29f, 0.004f, 0.003f), roofRim, R3.Rot(x: 8.5f));
                 if (bargeboard.HasValue) k.Box(V(0f, -0.081f, 0.276f), S(0.29f, 0.006f, 0.016f), bargeboard.Value);
                 // the upper shutter, hinged under the roof's front edge and propped out over the counter (B87: up at the setting out)
-                PropShutter(0f, 0.27f, -0.075f, 0.272f, 0.085f, 104f, shutC, edgeC, 0.27f, V(0f, -0.06f, 0.1f), 0.01f);
+                // B87.1: down (hanging from its hinge, no props) outside 8-16 h; CampLife draws it apart in play
+                var sk = PartKit(k);
+                if (sk != null) PropShutter(0f, 0.27f, -0.075f, 0.272f, 0.085f, PartShut ? 180f : 104f, shutC, edgeC, PartShut ? 0f : 0.27f, V(0f, -0.06f, 0.1f), 0.01f, sk);
                 StallStock();
             }
 

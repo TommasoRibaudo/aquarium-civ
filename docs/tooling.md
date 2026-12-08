@@ -1485,6 +1485,72 @@ deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 202
 - **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
 - **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
 - **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
+## 2026-12-04: a beat's back-step turned the doll round (AnimBench and PeopleView)
+- A camp part that moves (a knee shuffle back a mallet's length, the step back onto a bench) is a walk to both PeopleView and
+  AnimBench: the doll turns to the way it moves (faces the velocity), so a 0.1 u shuffle back spun the hammerer round and the first
+  strike missed. Fix (B86): `CampPart.step = true` (HousePieceScenes' `Who.Move` sets it, and on the hold right after): no walking legs,
+  the doll keeps the part's `face`. AnimBench reads it as the segment's `"beatStep": true`.
+- Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
+  and the pose's clock restarted there: a one-frame drop from the seat to the ground).
+### 2026-12-04 · run-tests.sh: a bad spec reports the LAST run's result
+`bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
+previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
+(empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
+
+
+### 2026-12-07 · AnimBench: a hit that lands a held thing fails `react`; the shop wall's end face; hands vs a hinged edge
+- **`react` and things put down:** a hit whose target is the thing being put down (a good set on a counter, the bar dropped in its seat, a
+  coin laid down) fails "was already answering before the hit": the thing moves in the hand before the hit frame. Aim those hits at a
+  static invisible `spot` object with `"jolt": 1` in its state (the counter's top, CV1's rack: render.py's `spot` kind is not drawn), and
+  keep hits only on things that start to move at the hit (a hanging shutter's edge, the bar on its seat). A hand-over (the apple, a sold
+  fish) gets no hit at all; the clip test asserts it changed hands instead (`Tools/AnimBench.Tests/ShopCounterClipTests.cs`).
+- **The end face of a building faced the wrong way** in `_trade_prims` (`box`, `shop`): it always drew the +x end, so with the camera
+  on the other side (yaw −30, or a piece turned 180) the hidden end was drawn over the people. `end_x` picks the end nearer the camera.
+- **Hands at a hinged edge:** a standing grown-up's hands reach ~0.19 u with the arms at 153 (no lean: a lean back moves them 0.03
+  behind); a propped stall shutter's edge (0.251) needs a hop of 0.07 from just out in front, or the head passes through the board.
+  Measure each hand against the edge point level with it (`EdgeGap` in MarketPartClipTests), not the hands' midpoint against the edge's
+  middle.
+- **AnimBench sorts whole prims by depth:** a keeper standing inside a shop's opening shows through the wall under the counter (a hem
+  and the shadow). Biasing that wall band nearer hides kids standing in front, so it stays a known gap in the b90 clips.
+### 2026-12-07: AnimLab live clips at a village tavern: the staging crowd and the camera side (B86)
+- **Trap:** right after `CampCheats.StageVillage`, seed 4242's whole village stands round the fire beside the tavern for ~25 s (any hour), so
+  a cheat at `Later(4f)` plays inside the crowd. **Fix:** `"warm": 25` in the live section and the cheats' `Later` delays +25 s, or seed 7
+  (its tavern and wattle huts stand away from the fire).
+- **Camera side:** set `CampLife.LabCamYaw` from where the piece really is (e.g. the woodpile's spot minus the front's middle), not from
+  `HouseFront.Right`: the look's side props move with the lot fit.
+- `animlab.sh live` right after `unity recompile` can stop with "the Editor is not ready" (still reloading): run it again.
+- To see a house look's prop that the game camera hides (a woodpile under the eaves, the inn's gallery door), render it offline:
+  `Tools/HouseBench` + `render.py ... b0` / `5` (README there).
+### 2026-12-07: AnimLab for the trade pieces: stalls, the market hall and the shops (B87, B90)
+- **Trap:** queue mode (AnimBench objects in edit mode) draws the unknown kinds (stall, hall, shop, board) as grey blobs. **Fix:** live
+  requests for any clip on a trade piece (`Tools/animlab/clips/b87b90/*.json` are the template).
+- **Trap:** the seed 4242 town has no plaza ("follow NOT found" for the stall and bell clips). **Fix:** seed 7, plus
+  `{"until": "CampCheats.PlazaShutterStall()", "match": "^ready"}` to reroll the stalls until one has a shutter (AS2 / CS1).
+- **Trap:** the view hour races while a live clip records: a noon clip ends at dusk and the hour-following parts change under the beat.
+  **Fix:** `PeopleView.DebugSpeed(0.02f)` and `DebugSetHour(h)` in a `Later` 1 s before the cheat (the light still drifts a little).
+- `"nearCut": 0.5` hides a shop roof but clips the dolls in front; 0.3 is the most that keeps them. `CampLife.LabFace(outward, turn)` sets
+  `LabCamYaw` from the piece's real front when `LabYaw` is set (the bell rope needs turn -145: it hangs at the hall's back corner).
+
+### 2026-12-07: AnimLab live clips: the session close ended the scene mid-clip (b87-shutter-up snap-back)
+- **Symptom:** in b87-shutter-up the propped stall shutter snapped shut at 9.7 s (another render: 14.1 s) and the stall's goods
+  vanished, though `TradePartsNow` and the PlayMode ShutterCheat shot were right. **Not** a day reset (view day 324 and sim month 324
+  held to the end: probe of `PeopleView.Now.day`, `ViewHour`, `TradePartsNow()` every frame) nor a stall-index mismatch.
+- **Cause:** nobody touches a live clip, so ~20 s of wall-clock idle in the first sitting started the session close
+  (`EveningTalkView`, Editor.log `[Close] the evening talk starts`): `SetHourGently(EveningHour)`, `Planner.ClearLive()`, everyone to
+  the fire. The evening hour draws the shutter down. PlayTestBase.OpenSlice already turns `EveningTalkView.AutoStart` off, which is
+  why the PlayMode shot held. **Fix:** `AnimLabLive.Load` sets `EveningTalkView.AutoStart = false` for every live clip; `ExitPlay`
+  puts it back. Requests no longer need their own `EveningTalkView.AutoStart = false` (the 714 / 717 ones had it).
+- A per-frame probe from a setup step: build the line with `+ System.Environment.NewLine`, not `\n` inside the C# string (the eval
+  turned it into a real newline: "Newline in constant").
+
+### 2026-12-07: AnimLab live: keep bystanders out of a shop clip (b90 fix 2)
+- `CampLife.OnlyCheats` stops CampLife's own beats, not the town's work: a lumber yard's choppers and passers-by still stood between the
+  camera and the shop. The b90 requests' last setup step arms an `EditorApplication.update` lambda that hides the renderers of every doll
+  that has not been in a camp scene since the cheat (`PeopleView.Activities`, `Camp.Busy`, `TryGetDollTransform`); it removes itself when
+  play mode ends or after 300 s, and a newer request replaces it (`AppDomain` data "b90hide"). A hidden chopper's flying chips still show.
+- A setup step can turn the camera after the cheat: `AnimLabLive.YawOverride = CampLife.LabCamYaw + 25f + turn` (LabFace already turned
+  it 25 deg). Close to a shop the camera sits inside the neighbours' chunk meshes (blank or wall frames) unless `nearCut` is about 0.5;
+  at 0.3 it slices the customers at the counter.
 
 ### 2026-12-06 · #930 mill beats offline: AnimBench `millScene`, hand-on-bar tuning, offline-csc order
 - **AnimBench has a `millScene` block** (`src/MillClip.cs`, README "The mills"): the game's B89 builders make the dolls and a `mill` object

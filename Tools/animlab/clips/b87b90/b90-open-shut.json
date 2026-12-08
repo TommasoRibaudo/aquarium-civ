@@ -1,0 +1,37 @@
+{
+ "name": "b90-open-shut",
+ "notes": "B90.a A2 (8 h, then 16 h): the keeper comes out of the door, lifts the bar off the shut counter and leans it on the wall, swings the counter down (Dust, a jolt), pushes the upper shutter up as a canopy, goes in and appears in the opening, sets out three goods one by one. Then shut: the goods in, out by the door, the canopy down, the counter lifted up shut (a knock), the bar dropped into its seat, a tug, in. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor's wall hides them.) Live: the real game (AnimLab live), a town box of seed 4242 staged, the cheat 4 s into the clip.",
+ "animlab": {
+  "issue": "#932"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(8.0f, true, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   {
+    "until": "AquariumCiv.View.CampCheats.ShopReady(1)",
+    "match": ".",
+    "tries": 3
+   },
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(8.0f) + \" | \" + AquariumCiv.View.CampCheats.TradePartsNow();",
+   "var old = System.AppDomain.CurrentDomain.GetData(\"b90hide\") as UnityEditor.EditorApplication.CallbackFunction; if (old != null) UnityEditor.EditorApplication.update -= old; var seen = new System.Collections.Generic.HashSet<int>(); float until = UnityEngine.Time.realtimeSinceStartup + 300f; UnityEditor.EditorApplication.CallbackFunction h = null; h = () => { if (!UnityEditor.EditorApplication.isPlaying || UnityEngine.Time.realtimeSinceStartup > until) { UnityEditor.EditorApplication.update -= h; return; } var pv = AquariumCiv.View.PeopleView.Find(); if (pv == null || pv.Camp == null) return; foreach (var a in pv.Activities) if (pv.Camp.Busy(a.who.Key)) seen.Add(a.who.Key); if (seen.Count == 0) return; foreach (var a in pv.Activities) { if (!pv.TryGetDollTransform(a.who, out var t)) continue; bool show = seen.Contains(a.who.Key); foreach (var r in t.GetComponentsInChildren<UnityEngine.Renderer>(true)) if (r.enabled != show) r.enabled = show; } }; System.AppDomain.CurrentDomain.SetData(\"b90hide\", h); UnityEditor.EditorApplication.update += h; AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(8.05f); }); AquariumCiv.View.CampCheats.Later(39f, () => { var r = AquariumCiv.View.CampCheats.ShopOpenUp(); AquariumCiv.EditorTools.AnimLabLive.YawOverride = AquariumCiv.View.CampLife.LabCamYaw.HasValue ? AquariumCiv.View.CampLife.LabCamYaw.Value + 25f + 50f : (float?)null; return r; }); AquariumCiv.View.CampCheats.Later(51f, () => { return AquariumCiv.View.CampCheats.ShopShutUp(); }); return \"queued\";"
+  ],
+  "warm": 35,
+  "seconds": 26,
+  "fps": 30,
+  "follow": "camp",
+  "span": 0.75,
+  "closeSpan": 0.45,
+  "yaw": 28,
+  "pitch": 28,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 16,
+  "nearCut": 0.55
+ }
+}

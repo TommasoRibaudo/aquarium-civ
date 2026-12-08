@@ -1,0 +1,544 @@
+{
+  "name": "b90-shoo",
+  "notes": "B90.d C1: a kid runs up and hangs on the counter, reaching for the goods; a second joins; the keeper flaps both hands (shoo); the kids drop off, run a few steps, look back and giggle; this time the keeper holds out an apple and the first kid runs back for it. (AnimBench sorts whole prims by depth: the keeper inside the opening can show through the wall under the counter, the hem and the shadow; the Editor\u0027s wall hides them.)",
+  "duration": 11.023,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.05,
+      -0.2
+    ],
+    "span": 0.85,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 10.723,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "shop",
+      "kind": "shop",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.2,
+      "yaw": 180,
+      "state": {
+        "w": 0.36,
+        "wallH": 0.3,
+        "ox": -0.062,
+        "olen": 0.138,
+        "sill": 0.067,
+        "lintel": 0.15,
+        "doorX": 0.09,
+        "doorW": 0.06,
+        "doorH": 0.15,
+        "depth": 0.04,
+        "plaster": 0
+      }
+    },
+    {
+      "id": "counter",
+      "kind": "spot",
+      "pos": [
+        -0.062,
+        0.067,
+        -0.022
+      ],
+      "radius": 0.069,
+      "yaw": 180,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "flap",
+      "kind": "board",
+      "pos": [
+        -0.062,
+        0.067,
+        0
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "state": {
+        "len": 0.04,
+        "half": 0.069,
+        "tilt": 90
+      }
+    },
+    {
+      "id": "goods1",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.109,
+            0.073,
+            -0.022
+          ]
+        }
+      ],
+      "state": {
+        "hue": 0
+      }
+    },
+    {
+      "id": "goods2",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.062,
+            0.073,
+            -0.022
+          ]
+        }
+      ],
+      "state": {
+        "hue": 1
+      }
+    },
+    {
+      "id": "goods3",
+      "kind": "goods",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.015,
+            0.073,
+            -0.022
+          ]
+        }
+      ],
+      "state": {
+        "hue": 2
+      }
+    },
+    {
+      "id": "apple1",
+      "kind": "apple",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 5.502,
+          "at": "keeper.hand"
+        },
+        {
+          "t": 8.114,
+          "at": "kidA.hand",
+          "move": 0.2,
+          "arc": 0.02
+        }
+      ]
+    }
+  ],
+  "dolls": [
+    {
+      "id": "keeper",
+      "seed": 8701,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 4.102,
+          "pos": [
+            -0.062,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.972
+          ]
+        },
+        {
+          "t": 4.102,
+          "dur": 0.9,
+          "pos": [
+            -0.062,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.972
+          ],
+          "pose": "ShopShoo",
+          "label": "ShopShoo"
+        },
+        {
+          "t": 5.002,
+          "dur": 0.5,
+          "pos": [
+            -0.062,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.972
+          ]
+        },
+        {
+          "t": 5.502,
+          "dur": 2.6,
+          "pos": [
+            -0.062,
+            0.028
+          ],
+          "style": "Stand",
+          "face": [
+            -0.082,
+            -1.022
+          ],
+          "pose": "ShopHoldApple",
+          "label": "ShopHoldApple"
+        },
+        {
+          "t": 8.502,
+          "dur": 2.52,
+          "pos": [
+            -0.062,
+            0.028
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "kidA",
+      "seed": 8702,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.252,
+          "from": [
+            -0.55,
+            -0.5
+          ],
+          "to": [
+            -0.082,
+            -0.084
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 1.252,
+          "dur": 0.25,
+          "pos": [
+            -0.082,
+            -0.084
+          ],
+          "style": "Stand",
+          "face": [
+            -0.082,
+            -0.022
+          ]
+        },
+        {
+          "t": 1.502,
+          "dur": 2.85,
+          "pos": [
+            -0.082,
+            -0.084
+          ],
+          "style": "Stand",
+          "face": [
+            -0.082,
+            -0.022
+          ],
+          "pose": "ShopKidHang",
+          "label": "ShopKidHang"
+        },
+        {
+          "t": 4.352,
+          "dur": 0.3,
+          "pos": [
+            -0.082,
+            -0.084
+          ],
+          "style": "Stand",
+          "face": [
+            -0.082,
+            -0.022
+          ],
+          "pose": "ShopKidDrop",
+          "label": "ShopKidDrop"
+        },
+        {
+          "t": 4.652,
+          "dur": 0.834,
+          "from": [
+            -0.082,
+            -0.084
+          ],
+          "to": [
+            -0.482,
+            -0.202
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 5.486,
+          "dur": 0.25,
+          "pos": [
+            -0.482,
+            -0.202
+          ],
+          "style": "Stand",
+          "face": [
+            -1.441,
+            -0.485
+          ]
+        },
+        {
+          "t": 5.736,
+          "dur": 0.5,
+          "pos": [
+            -0.482,
+            -0.202
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.022
+          ],
+          "pose": "ShopLookBack",
+          "label": "ShopLookBack"
+        },
+        {
+          "t": 6.236,
+          "dur": 0.6,
+          "pos": [
+            -0.482,
+            -0.202
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.022
+          ],
+          "pose": "ShopGiggle",
+          "label": "ShopGiggle"
+        },
+        {
+          "t": 6.836,
+          "dur": 0.828,
+          "from": [
+            -0.482,
+            -0.202
+          ],
+          "to": [
+            -0.082,
+            -0.096
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 7.664,
+          "dur": 0.25,
+          "pos": [
+            -0.082,
+            -0.096
+          ],
+          "style": "Stand",
+          "face": [
+            -0.082,
+            -0.022
+          ]
+        },
+        {
+          "t": 7.914,
+          "dur": 0.6,
+          "pos": [
+            -0.082,
+            -0.096
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            0.028
+          ],
+          "pose": "ShopKidTake",
+          "label": "ShopKidTake"
+        },
+        {
+          "t": 8.514,
+          "dur": 0.859,
+          "from": [
+            -0.082,
+            -0.096
+          ],
+          "to": [
+            -0.482,
+            -0.252
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 9.373,
+          "dur": 0.25,
+          "pos": [
+            -0.482,
+            -0.252
+          ],
+          "style": "Stand",
+          "face": [
+            -1.414,
+            -0.615
+          ]
+        },
+        {
+          "t": 9.623,
+          "dur": 0.6,
+          "pos": [
+            -0.482,
+            -0.252
+          ],
+          "style": "Stand",
+          "face": [
+            -1.414,
+            -0.615
+          ],
+          "pose": "ShopGiggle",
+          "label": "ShopGiggle"
+        }
+      ]
+    },
+    {
+      "id": "kidB",
+      "seed": 8703,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.374,
+          "from": [
+            0.5,
+            -0.55
+          ],
+          "to": [
+            -0.012,
+            -0.092
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 1.374,
+          "dur": 0.25,
+          "pos": [
+            -0.012,
+            -0.092
+          ],
+          "style": "Stand",
+          "face": [
+            -0.015,
+            -0.022
+          ]
+        },
+        {
+          "t": 1.624,
+          "dur": 2.728,
+          "pos": [
+            -0.012,
+            -0.092
+          ],
+          "style": "Stand",
+          "face": [
+            -0.015,
+            -0.022
+          ],
+          "pose": "ShopKidReach",
+          "label": "ShopKidReach"
+        },
+        {
+          "t": 4.352,
+          "dur": 0.3,
+          "pos": [
+            -0.012,
+            -0.092
+          ],
+          "style": "Stand",
+          "face": [
+            -0.015,
+            -0.022
+          ],
+          "pose": "ShopKidDrop",
+          "label": "ShopKidDrop"
+        },
+        {
+          "t": 4.652,
+          "dur": 0.886,
+          "from": [
+            -0.012,
+            -0.092
+          ],
+          "to": [
+            -0.402,
+            -0.302
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 5.538,
+          "dur": 0.25,
+          "pos": [
+            -0.402,
+            -0.302
+          ],
+          "style": "Stand",
+          "face": [
+            -1.282,
+            -0.776
+          ]
+        },
+        {
+          "t": 5.788,
+          "dur": 0.6,
+          "pos": [
+            -0.402,
+            -0.302
+          ],
+          "style": "Stand",
+          "face": [
+            -0.062,
+            -0.022
+          ],
+          "pose": "ShopLookBack",
+          "label": "ShopLookBack"
+        },
+        {
+          "t": 6.788,
+          "dur": 4.234,
+          "pos": [
+            -0.402,
+            -0.302
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

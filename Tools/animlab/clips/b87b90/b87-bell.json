@@ -1,0 +1,39 @@
+{
+ "name": "b87-bell",
+ "notes": "B87.c 8 h: the first stallholder walks to the rope at the AT1 hall's left back corner, takes it in both hands and pulls three times (a knee bend each pull); the bell swings in its louvre and a bronze note puffs each ring. The two stallholders near turn their heads up to the hall at the first ring and then walk to their stalls; the ringer goes to theirs. Live: the real game (AnimLab live), a town box of seed 7 (4242 has no plaza) staged, the cheat 4 s into the clip.",
+ "animlab": {
+  "issue": "#928"
+ },
+ "live": {
+  "seed": 7,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(8.0f, true, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.PlazaNow();",
+   {
+    "until": "AquariumCiv.View.CampCheats.PlazaShutterStall()",
+    "match": "^ready",
+    "tries": 12
+   },
+   "return AquariumCiv.View.CampCheats.MarketLookSet(AquariumCiv.View.MarketLook.AT1);",
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(8.0f) + \" | \" + AquariumCiv.View.CampCheats.TradePartsNow();",
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(8.05f); }); AquariumCiv.View.CampCheats.Later(39f, () => { return AquariumCiv.View.CampCheats.MarketBellNow(); }); return \"queued\";"
+  ],
+  "warm": 35,
+  "seconds": 15,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.2,
+  "closeSpan": 0.6,
+  "yaw": 28,
+  "pitch": 40,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 32,
+  "nearCut": 0.3
+ }
+}

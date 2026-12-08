@@ -1320,7 +1320,8 @@ namespace AquariumCiv.Life
             if (!p.Grown || EveningBusy(p) || p == leader || p == dayFireKeeper || p.hints.singChance > 0f || d.feast) return EveningStyle.Gather; // #607: the fire keeper spends the evening at the fire, not in bed first
             float r = R(p.partner != null ? PairKey(p, p.partner) : p.key, d.day, 54);
             if (r < 0.42f) return EveningStyle.Gather;
-            float tav = tavernB != null ? 0.22f : 0f;
+            // B86.c.2: on brew day (the fresh bush on a village tavern's stake) more turn in at the door
+            float tav = tavernB == null ? 0f : era == Era.Village && BrewDays.IsBrewDay(d.day) ? BrewDays.BrewDayTavernShare : BrewDays.TavernShare;
             if (r < 0.42f + tav) return EveningStyle.Tavern;
             bool friendDoor = p.friend != null && p.friend.Grown && p.friend.home != p.home && !p.friend.home.IsNone;
             if (friendDoor && r < 0.42f + tav + 0.12f) return EveningStyle.Visit;

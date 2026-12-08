@@ -410,6 +410,49 @@ namespace AquariumCiv.View
         ChurchBenchChat,
         /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
         ChurchBenchKid,
+        // B86 the house pieces (View/Beats/HousePieceScenes.cs; the director is the Editor phase's). Appended: keep these last.
+        /// <summary>B86.a.1-a.2: drinkers fill a tavern bench (sips, the clink; a kid on the end).</summary>
+        TavernBench,
+        /// <summary>B86.a.3-a.4: the server sets the mugs out on the bench, and clears them at closing.</summary>
+        TavernMugs,
+        /// <summary>B86.a.5: the trestle carried out on a summer evening (and in again).</summary>
+        TavernTrestle,
+        /// <summary>B86.b.1-b.4: the mead hall porch: the sweep, the post lean, the rain shelter, the kids on the step.</summary>
+        PorchSweep, PorchLean, PorchShelter, PorchKids,
+        /// <summary>B86.c.1-c.2 + d.3: brew day (the fresh bush, people turn in, the barrel tapped).</summary>
+        BrewDay,
+        /// <summary>B86.c.3: kids jump to touch the ale bush.</summary>
+        BushJump,
+        /// <summary>B86.d.1, d.2, d.4, d.5: a barrel rolled in and stood up, one rolled to the door, perching on one, kids hiding behind them.</summary>
+        BarrelIn, BarrelOut, BarrelPerch, BarrelHide,
+        /// <summary>B86.e.1-e.2: the home woodpile: an armful fetched, logs stacked. WoodSit (e.3, a grown-up sitting on it) and WoodClimb (e.4,
+        /// kids climbing it) were dropped by the owner 2026-12-08 (the hut's eave is too low over the pile): nothing starts them, kept for the
+        /// numbers (appended, never inserted).</summary>
+        WoodFetch, WoodStackHome, WoodSit, WoodClimb,
+        /// <summary>B86.f.1-f.4: the hurdle: mended, a new panel, a chat over it, kids climbing over.</summary>
+        HurdleMend, HurdlePanel, HurdleChat, HurdleClimb,
+        /// <summary>B86.g.0-g.4: the inn's gallery: leaning on the rail (and the wave down), the blankets aired, kids waving down.</summary>
+        GalleryLean, GalleryAir, GalleryKids,
+        // B87 the market's parts (View/Beats/MarketPartScenes.cs, View/CampLife.MarketParts.cs). Appended: keep these last.
+        /// <summary>B87.a: a shutter stall's board pushed up and propped at setting-out (AS1/CS2: the canvas tugged straight instead).</summary>
+        MarketShutterUp,
+        /// <summary>B87.a: the props taken out and the board let down at packing-up.</summary>
+        MarketShutterDown,
+        /// <summary>B87.a: CT2's keeper props the three booths' shutters, left to right.</summary>
+        MarketBooths,
+        /// <summary>B87.c: the first stallholder rings the hall's bell at 8 h (AT2: claps twice).</summary>
+        MarketBell,
+        /// <summary>B87.b: CV1's fish rack: the morning catch hung, one sold, a kid pokes one, the rest taken in.</summary>
+        FishRackHang, FishRackSell, FishRackPoke, FishRackIn,
+        // B90 the shop counter (View/Beats/ShopCounterScenes.cs, View/CampLife.ShopCounter.cs). Appended: keep these last.
+        /// <summary>B90.a: the counter let down at 8 (the bakery's hatch at 7) and the goods set out; shut up at 16 (14).</summary>
+        ShopOpen, ShopShut,
+        /// <summary>B90.b: a customer served over the counter (a coin across, the parcel back; a second waits; the bakery's first bread).</summary>
+        ShopServe,
+        /// <summary>B90.c: a neighbour leans on the counter's end to chat with the keeper.</summary>
+        ShopLean,
+        /// <summary>B90.d: kids hang on the counter and are shooed off.</summary>
+        ShopKids,
         // #930 the mills' uses (B89; View/Beats/MillScenes.cs, View/CampLife.Mill.cs). Appended: keep these last.
         /// <summary>B89.a: the miller turns the mill into the wind (the post mill's tail pole, kids pushing beside; the smock's cap by the winch).</summary>
         MillTurn,
@@ -467,12 +510,18 @@ namespace AquariumCiv.View
         public bool poseWalking;
         /// <summary>#694 (B56.d): they are carried along (a kid on a dog's back): moving keeps <see cref="style"/>, no walking legs.</summary>
         public bool carried;
+        /// <summary>B86: a beat's own little move (a knee shuffle back, the back-step onto a seat, a hop): no walking legs and no turn to the
+        /// way it moves: the doll keeps facing <see cref="face"/> (as #705's side step along the cord).</summary>
+        public bool step;
         /// <summary>#917 (the weir's stakes, knee-deep): a side step with the feet out of sight: to <see cref="pos"/> at exactly
         /// <see cref="speed"/>, never walking legs, still facing <see cref="face"/>, the pose laid throughout.</summary>
         public bool glide;
         /// <summary>B30.b (the user's review): this part is a dip at the pot; seconds into the dip at the part's start (−1: not a dip).
         /// CampLife puts the pot's ladle in the right hand while the dip says so.</summary>
         public float dipFrom = -1f;
+        /// <summary>B90 fix (owner 2026-12-07): inside a building, the doll is drawn no taller than this (box units from its feet to its hat's
+        /// crown: a lintel less its headroom; PegDoll.SizeToFit), easing to that size while seen. 0: drawn at its own size.</summary>
+        public float fit;
         public float Len => to - from;
     }
 

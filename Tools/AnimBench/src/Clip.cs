@@ -254,12 +254,16 @@ namespace AnimBench
         /// <summary>#789: a camp scene's pose laid over the move, by name (<c>"pose"</c>: LastEveningScenes.PoseOf), on the segment's own clock.</summary>
         public CampPoseFn Pose;
         public string PoseName;
+        /// <summary>B90 fix (CampPart.fit): drawn no taller than this (box units, feet to hat), 0: its own size.</summary>
+        public float Fit;
         /// <summary>#917: a camp part's glide (CampPart.glide): from -> to over the first <see cref="Glide"/> seconds at a steady pace, then
         /// still; never walking legs, the face kept (PeopleView: the side step between the weir's stakes, knee-deep). 0: a plain move.</summary>
         public float Glide;
 
         public float Length => Math.Max(1e-4f, T1 - T0);
         public bool Moves => (To - From).sqrMagnitude > 1e-10f;
+        /// <summary>B86 (CampPart.step): a beat's own little move: no walking legs, no turn to the way it goes (faces <see cref="Face"/>).</summary>
+        public bool BeatStep;
     }
 
     public sealed class DollSpec
@@ -362,12 +366,14 @@ namespace AnimBench
                 seg.Pace = Get("pace") is JsonValue pv ? (float)pv.GetValue<double>() : 1f;
                 seg.Rate = Get("rate") is JsonValue rv ? (float)rv.GetValue<double>() : 1f; // #429
                 if (so["step"] != null) seg.Step = Clip.Int(so, "step", 0);
+                if (so["beatStep"] is JsonNode bs) seg.BeatStep = bs.GetValue<bool>();
                 seg.Count = Get("count") is JsonValue cv ? (int)cv.GetValue<double>() : 0;
                 seg.AtRack = Get("atRack")?.ToString(); seg.Role = Get("role")?.ToString();
                 seg.AtLine = Get("atLine") is JsonValue al ? al.GetValue<string>() : null;
                 seg.StepSeconds = Get("stepSeconds") is JsonValue ss ? (float)ss.GetValue<double>() : 0.25f * clip.SecondsPerViewHour; // LifePlanner.StepHours
                 seg.CopiesPartner = Get("copiesPartner") is JsonValue cp && cp.GetValue<bool>();
                 seg.Hidden = Get("hidden") is JsonValue hv && hv.GetValue<bool>();
+                seg.Fit = so["fit"] is JsonValue fv ? (float)fv.GetValue<double>() : 0f; // B90 fix
                 seg.EndBeat = so["endBeat"] is JsonValue eb && eb.GetValue<bool>();
                 seg.Queue = Clip.Int(so, "queue", 0);
                 seg.Muddy = Get("water")?.ToString() == "muddy";
@@ -378,7 +384,7 @@ namespace AnimBench
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = (seg.PoseName.StartsWith("BerryRabbit.") ? BerryRabbitScenes.PoseOf(seg.PoseName.Substring(12)) : null) /* #430: Scoop, SetDown and Nod are also #431's and #862's names */ ?? LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? AquariumCiv.View.VillageScenes.PoseOf(seg.PoseName) /* hammer grip: WallTap, PostTap, PenMendTap */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks; #430 the berries' and rabbits'
+                    seg.Pose = (seg.PoseName.StartsWith("BerryRabbit.") ? BerryRabbitScenes.PoseOf(seg.PoseName.Substring(12)) : null) /* #430: Scoop, SetDown and Nod are also #431's and #862's names */ ?? LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? AquariumCiv.View.VillageScenes.PoseOf(seg.PoseName) /* hammer grip: WallTap, PostTap, PenMendTap */ ?? AquariumCiv.View.HousePieceScenes.PoseOf(seg.PoseName) /* B86 the house pieces */ ?? AquariumCiv.View.MarketPartScenes.PoseOf(seg.PoseName) /* B87 the market's parts */ ?? AquariumCiv.View.ShopCounterScenes.PoseOf(seg.PoseName) /* B90 the shop counter */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks; #430 the berries' and rabbits'
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;
@@ -417,8 +423,21 @@ namespace AnimBench
         public bool Rides => ShowAt > float.MinValue;
     }
 
+    /// <summary>B86: one step of a carried thing's path (a mug, the ale bush, a log): from <see cref="T"/> it is at <see cref="At"/> ("dollId.hand",
+    /// "dollId.handL", "dollId.hands" between both hands, "dollId.front" rolled on the ground before them, "dollId.back", "a.hand|b.handL" between
+    /// two people, or "gone") or at the point <see cref="Point"/>; it gets there over <see cref="Move"/> s along an arc <see cref="Arc"/> high,
+    /// turning to <see cref="Tilt"/> deg from upright (a barrel: 0 standing, 90 lying).</summary>
+    public sealed class CarryStep
+    {
+        public float T, Move, Arc, Tilt;
+        public string At;
+        public Vector3? Point;
+    }
+
     public sealed class ObjectSpec
     {
+        /// <summary>B86: a carried thing's path (null: not one).</summary>
+        public List<CarryStep> Carry;
         public string Id, Kind;
         public Vector3 Pos;
         /// <summary>#432: drawn only from <see cref="ShowAt"/> until <see cref="HideAt"/> (clip seconds; any kind).</summary>
@@ -484,6 +503,18 @@ namespace AnimBench
             s.HideAt = Clip.Num(o, "hideAt", float.MaxValue);
             s.BirdT0 = Clip.Num(o, "birdT0", 0f); // #430
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
+            if (o["carry"] is JsonArray ca)
+            {
+                s.Carry = new List<CarryStep>();
+                foreach (var n in ca)
+                {
+                    if (n is not JsonObject c) throw new ClipException($"{w} carry: each step is an object");
+                    var step = new CarryStep { T = Clip.Num(c, "t", 0f), Move = Clip.Num(c, "move", 0f), Arc = Clip.Num(c, "arc", 0f), Tilt = Clip.Num(c, "tilt", 0f) };
+                    if (c["at"] is JsonArray) step.Point = Clip.XYZ(c["at"], w + " carry.at"); else step.At = Clip.Str(c, "at") ?? throw new ClipException($"{w} carry: a step needs \"at\"");
+                    s.Carry.Add(step);
+                }
+                s.Carry.Sort((x, y) => x.T.CompareTo(y.T));
+            }
             if (o["arc"] is JsonObject a)
             {
                 var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), ShowAt = Clip.Num(a, "showAt", float.MinValue), By = Clip.Str(a, "by") };

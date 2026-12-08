@@ -3358,13 +3358,9 @@ beat, new roofs for the taverns and shared buildings, sound (none: every beat re
 
 ## B86. People use the house pieces: tavern seats, the ale stake, barrels, the home woodpile, the hurdle, the mead hall porch, the inn gallery (#894, #895 follow-up, 2026-12-04)
 
-**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
-review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
-cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
-17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
-pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
-(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
-Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
+**Status:** clips approved by the owner 2026-12-04 (all 8). Next: Editor build, then AnimLab.
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's ask (2026-12-04: specs for how people use the new house pieces); CLAUDE.md "People use
 everything"; the people-and-things rows marked **needs animation** / **gap** for #894 and #895 (on `vs/894-895-houses`); the pieces as
@@ -3389,7 +3385,7 @@ The front is the door side (the lot's −z). Distances are from the lot's middle
 | **Ale stake** | A village hall (over the door), C mead hall (x +0.17, right of the porch) | a pole out from the wall at the eave, the bush at its tip ~0.1 u out | A: the bush's underside ~0.25 u up; C: ~0.2 u | 1 keeper spot under it; 1–2 kid jump spots |
 | **Barrels** | A village (front right corner: two standing, one on top), A town (front right: one standing, one on top), C mead hall (one, by the right bench, 0.085 u out) | inside the lot (the Editor pass, 2026-12-04) | 0.06 u a barrel, a stack 0.12 u | 1 tap spot, 1 perch (a standing barrel's top), 1 hide spot at the stack's gable side |
 | **Home woodpile** | A wattle hut (beside the right gable, mid depth, open); A timber frame (beside the left gable, **under a lean-to roof** 0.115 u high); C turf hut (in front, right of the door, along the wall) | 0.04–0.08 u off the wall | 2 rows of logs, 0.055 u high, ~0.09 × 0.1 u | 1 fetch/stack spot at its open end; 1–2 sit spots on top (not under the A frame's lean-to); 1 kid climb |
-| **Hurdle fence** | A wattle hut only (C's turf hut lost its hurdle to the lot) | along the hut's left side, 0.1 u off the wall, front to back | 0.27 u long, top 0.06–0.077 u | 1 mend spot (its middle, hut side); 2 lean spots (one each side of its middle); 1 kid climb point |
+| **Hurdle fence + veg patch** (owner 2026-12-04) | A wattle hut only (C's turf hut lost its hurdle to the lot) | **closes a small kitchen garden beside the hut's left side**: #894's run (0.1 u off the wall, front to back) is its hut side; the street, far and back sides close it (the patch ~0.2 × 0.25 u, x −0.29 … −0.51, 0.03 … 0.31 u behind the front; cabbage and bean rows on dark soil). **The patch is not in #894's `v1_wattle` piece yet: it is added in the Editor phase** | each side 0.22–0.27 u long, top 0.06–0.077 u | 1 mend spot (the street side's middle stake, outside); 2 lean spots (one each side of the street side's middle: the weeder inside, the passer outside); 1 kid hop point on the street side; 1–2 weed spots in the rows |
 
 **Scale note (checked against every reach below):** a grown-up doll is 0.213 u (0.256 at full-box zoom), a kid 0.145 u; a tavern door
 is ~0.15 u. The dolls are bigger than the houses, so hands hang at ~0.055 u: a hurdle or the gallery rail is at **hand height**, not
@@ -3474,21 +3470,24 @@ house look draws a pile, **the Block spot moves to the pile's open end** (0.06 u
 |---|---|---|---|---|
 | e.1 W **Fetch an armful for the fire** | a household grown-up (or a kid 8+) at the evening chore (17.5–18.2), cold or wet days and every winter evening; **often** in winter, **sometimes** otherwise | walks to the pile's end, bends (lean 35, squash 0.9), lifts **three logs one by one** into the arms (arm x 60 → 80, each `Log` `Pop`s into `PropSlot.Arms`, 0.35 s apart), straightens with a small stagger back (0.02 u, 0.3 s), walks in at the door (`Hidden`); soon after, the smoke at the smoke hole or chimney thickens for 10 s (the existing smoke × 1.5). The pile's top row shows one log fewer per two fetches; e.2 and each dawn refill it | R B54.c's fetch, `Log`, `PropSlot.Arms`. N the pile's top-log count (view only, 3–5) | **"Woodpile: fetch an armful"** |
 | e.2 W **Stack the split logs** | the household's chopper after `ChopKindling` (exists); **often** | gathers the split halves from the block (2 trips, arms as e.1), **lays them on the pile one at a time** (arm x 60, a push 0.04 u, the pile `Jolt`s, 0.5 s each), squares the end with two pats (arms x 50, 0.25 s each); the top row refills | R B54.c (`StackWood`), `Jolt` | **"Woodpile: stack the logs"** |
-| e.3 L **Sit on it** | a household grown-up at the evening `SitOut` (exists, about half the home evenings), dry; open piles only (A wattle, C turf; never under the A frame's lean-to); **sometimes** | sits on the pile's top (+0.055 u, squash 0.85) as B57.i: chats with the partner at the door (B7.a), or whittles (a `Twig`, arm x 60 ↔ 50 at 2 Hz, 2 small `Chips`). A neighbour passing stops for B50.b's chat | R B57.i, `Sit`, B7.a, B50.b, `Twig` | **"Woodpile: sit on it"** |
-| e.4 L **Kids climb it** | 1–2 kids at play at home, dry, by day; open piles only; **sometimes** (at most once a view day per home) | steps up (two hops: +0.03, +0.055, 0.5 s), **stands on top, arms out to balance** (arms z ∓90, roll ±6° at 1.5 Hz, 1.5 s), crows (`Cheer` 0.5 s) and **jumps off** (hop 0.06 u, `Squash` on landing); 1 time in 3 a log rolls off as they jump (`Arc` h 0.02, rolls 0.08 u, `Dust`): the kid looks at it, looks at the door, and **puts it back** (B54.c's push at kid scale) before running off | R B54.k's climb, `Cheer`, `Squash`, `Arc`, B54.c. N the balance pose (arms out, sway) | **"Woodpile: kids climb it"** |
+| e.3 L ~~Sit on it~~ **dropped** | (none) | **Dropped by the owner 2026-12-08:** the hut's roof edge is too low over the pile (it stands against the wall under the eave and can't move, the huts fill their lots), so a grown-up sitting on its top has no headroom. Only e.1 (fetch) and e.2 (stack) stay | (none) | (no cheat) |
+| e.4 L ~~Kids climb it~~ **dropped** | (none) | **Dropped by the owner 2026-12-08:** the hut's eave leaves no headroom over the pile (it stands against the wall under the eave and can't move, the huts fill their lots). On the top the kid's head went into the thatch (round 2); sitting upright on the low outer log the head still reaches the eave (round 3 needed a 32° forward hunch, rejected as "45°, looking down"). No kid play at the woodpile; only e.1–e.3 stay | (none) | (no cheat) |
 
 No rain shelter here: the home piles have no roof a doll fits under (B54.d stays the camp woodpile's).
 
-### B86.f The hurdle fence (set A wattle hut)
+### B86.f The hurdle fence round the veg patch (set A wattle hut)
+**Owner 2026-12-04:** the hurdle closes the household's small veg patch beside the hut (cabbage and bean rows); every use is about the patch:
+it is mended so animals stay out, chatted over by the one weeding inside, and hopped into by kids who get waved off the cabbages.
 
 | # | When · who · how often | Beats | Reuse · new | Cheat |
 |---|---|---|---|---|
-| f.1 W **Mend a hurdle** | a household grown-up, by day; **sometimes** (once a season per hut, and after a storm) | B58.j as it is: kneels at the middle stake on the hut side (squash 0.75), pushes the leaning stake straight (lean 20; the stake 12° → 0°, `Back` 0.4 s), **taps it in** (`Hammer` with a stone or mallet: the head lands first, `hit` on its contact; 3 strikes, 0.5 s each; bark-coloured `Chips`). Before it is mended the view draws the middle stake leaning 12° and the band sagging [est] | R B58.j, `Hammer`, `Chips`. N the leaning-stake state (view only) | **"Hurdle: mend it"** (leans it first) |
+| f.1 W **Mend a hurdle** | a household grown-up, by day; **sometimes** (once a season per hut, and after a storm) | the patch's street-side middle stake leans (animals would get in): B58.j as it is, from outside the patch: kneels at the stake (squash 0.75), pushes the leaning stake straight (lean 20; the stake 12° → 0°, `Back` 0.4 s), **taps it in** (`Hammer` with a stone or mallet: the head lands first, `hit` on its contact; 3 strikes, 0.5 s each; bark-coloured `Chips`). Before it is mended the view draws the middle stake leaning 12° and the band sagging [est] | R B58.j, `Hammer`, `Chips`. N the leaning-stake state (view only) | **"Hurdle: mend it"** (leans it first) |
 | f.2 W **Lean a new one in** | a household grown-up, spring, once a year per hut; **rare** | carries a fresh woven panel on the back (B85's hurdle panel, pale wattle), pulls the faded middle panel out (lean 30, arms x 60, a pull 0.6 s; it lies on the ground), **leans the new one in** (arms x 90, set down, `Squash`, `Pop`) and taps its two stakes (f.1's strikes, 2 each): the run's middle third turns from old dark to fresh pale; the old panel goes onto the woodpile (`Arc`) | R B85's panel, f.1's taps, `Arc`, `Pop`. N the panel swap (one third of the run) | **"Hurdle: a new panel"** |
-| f.3 L **Lean on it and chat over it** | two grown-ups, one of the hut and a neighbour or passer-by on the far side, by day or early evening; **often** | each stands at the middle, one either side, **hands on the top** (arms x 30, lean 15 over it: the top is at hand height), chats 6–10 s (B7.a), a shared laugh to end (both lean back 10, `Laugh`), then each goes their way | R B58.k's lean, B7.a, `Laugh` | **"Hurdle: chat over it"** |
-| f.4 L **Kids climb over it** | 1–2 kids at play near the hut; **sometimes** | runs at it, **hands on the top** (arms x 40), hops over (hop 0.08 u, lean 30, roll 15°, 0.4 s), lands (`Squash`); the second kid sits on the top instead and swings (B58.k's sit), then slides off. 1 time in 4 the first clips the top: the hurdle **wobbles** (roll 6° → 0, `Back` 0.6 s) and the kid looks back guiltily (yaw 150°, 0.4 s) | R B58.k, B54.w, `Squash`. N the hop over, the hurdle wobble | **"Hurdle: kids climb over"** |
+| f.3 L **Chat over it from the patch** | two grown-ups: the household one **weeding inside the patch** (the Weed activity's move, `Pick`) and a neighbour or passer-by in the street, by day or early evening; **often** | the passer comes up to the fence; the weeder straightens from the row (lean 25 → 0, a hand to the back, 0.8 s: the weeding's end beat) and comes over; each stands at the middle, one either side, **hands on the top** (arms x 30, lean 15 over it: the top is at hand height), chats 6–10 s (B7.a), a shared laugh to end (both lean back 10, `Laugh`), then the passer goes on and the weeder goes back to the row (`Pick` 2.5 s, straightens) | R B58.k's lean, B7.a, `Laugh`, the Weed move (`Pick`). N the up-from-the-row straighten | **"Hurdle: chat over it"** |
+| f.4 L **Kids hop into the patch** | 1–2 kids at play near the hut; **sometimes** | runs at the street side, **hands on the top** (arms x 40), hops over (hop 0.08 u, lean 30, roll 15°, 0.4 s), lands among the cabbages (`Squash`); the grown-up weeding there (if any) straightens, **looks and waves them off** (right hand up, flapping out, x 100, z 20 ↔ 60 at 3 Hz, a head shake, 1.4 s) while the kid looks up; the kid hops back out and runs home, the grown-up goes back to the row. The second kid sits on the top instead and swings (B58.k's sit), then slides off the street side. 1 time in 4 the first clips the top: the hurdle **wobbles** (roll 6° → 0, `Back` 0.6 s) and the kid looks back guiltily (yaw 150°, 0.4 s) | R B58.k, B54.w, `Squash`, `Pick`. N the hop over, the hurdle wobble, the wave-off | **"Hurdle: kids climb over"** |
 
-B58.j/k fit as they are once they can pick a hurdle: the work is giving them the hurdle's spots (B86.8).
+B58.j/k fit as they are once they can pick a hurdle: the work is giving them the hurdle's spots (B86.8). The weeding in the patch is the
+existing `ActivityKind.Weed` at a home spot in the patch (its move is `Pick`); the Editor phase adds the patch to `v1_wattle` and the spot.
 
 ### B86.g The inn gallery (set C town inn)
 
@@ -3524,7 +3523,7 @@ door and window): a new `Pieces.TavernFace(PieceData, out TavernFace)` and new f
 | Ale stake keeper / jump | 1 / 2 | under the bush (A: the bench's right end is the step) | c.1, c.3 |
 | Porch post-lean / shelter / step | 2 / 3 / 2 | the posts; between them either side of the door; the footing's lip | b.2–b.4 |
 | Gallery rail / street below / gallery door | 3 / 3 / 1 | the rail line; 0.15 u out below each; the middle upper window | g.1–g.4; the plan sends the evening's first two `Drink` people up |
-| Woodpile end / top | 1 / 1–2 | the pile's open end; its top (not under a lean-to) | e.1–e.4; **`HomeSpot.Block` moves here** when the look has a pile |
+| Woodpile end / top | 1 / 1–2 | the pile's open end; its top (not under a lean-to) | e.1–e.2 (e.3 and e.4 dropped 2026-12-08); **`HomeSpot.Block` moves here** when the look has a pile |
 | Hurdle middle (hut side, far side) / climb point | 2 / 1 | the run's middle, 0.05 u either side; its back third | f.1–f.4 |
 
 **Sim changes (small):** the brew-day bump in `LifePlanner.StyleOf` (c.2). `Drink`, `Serve`, `SweepStep`, `RollBarrel`, `StackWood`,
@@ -3536,7 +3535,7 @@ door and window): a new `Pieces.TavernFace(PieceData, out TavernFace)` and new f
 |---|---|---|
 | a.1 sit and drink, a.3–a.4 mugs, b.1 sweep, d.2 roll to the door, e.2 stack | every evening or day it applies | always, if the Keeper looks there |
 | b.2 post lean, f.3 chat over the hurdle, g.2 gallery lean, e.1 fetch (winter) | most evenings or days | usually |
-| a.2 kid on the bench, a.5 table out, b.3 rain shelter, b.4 kids on the step, c.3 jump for the bush, d.4 perch, d.5 hide, e.3 sit, e.4 climb, f.1 mend, f.4 climb over, g.1 blankets, g.3 wave, g.4 kids at the gallery | 1 day in 2 to 1 in 3, at most one a view day per piece | one or two of them |
+| a.2 kid on the bench, a.5 table out, b.3 rain shelter, b.4 kids on the step, c.3 jump for the bush, d.4 perch, d.5 hide, f.1 mend, f.4 climb over, g.1 blankets, g.3 wave, g.4 kids at the gallery | 1 day in 2 to 1 in 3, at most one a view day per piece | one or two of them |
 | c.1 brew day (+ c.2, d.3) | once a season per village tavern (~15 real min) | about one a visit |
 | f.2 a new hurdle panel | once a year per hut (~1 real hour) | rarely |
 
@@ -3551,7 +3550,7 @@ its result line; with no such piece in the box it says so and points to the set 
 - Mead hall: **"Mead hall: sweep the porch"**, **"Mead hall: lean on the porch"**, **"Mead hall: rain under the porch"**, **"Mead hall: kids on the step"**.
 - Ale stake: **"Ale stake: brew day now"** (c.1 + c.2 + d.3), **"Ale stake: kids jump for the bush"**, **"Ale stake: brown bush"** (the season's end, to judge the faded colour).
 - Barrels: **"Barrels: roll a full one in"**, **"Barrels: roll one to the door"**, **"Barrels: perch on one"**, **"Barrels: kids hide"**.
-- Woodpile: **"Woodpile: fetch an armful"**, **"Woodpile: stack the logs"**, **"Woodpile: sit on it"**, **"Woodpile: kids climb it"**.
+- Woodpile: **"Woodpile: fetch an armful"**, **"Woodpile: stack the logs"** (e.3's "Woodpile: sit on it" and e.4's "Woodpile: kids climb it" dropped 2026-12-08).
 - Hurdle: **"Hurdle: mend it"**, **"Hurdle: a new panel"**, **"Hurdle: chat over it"**, **"Hurdle: kids climb over"**.
 - Inn gallery: **"Inn gallery: air the blankets"**, **"Inn gallery: lean on the rail"**, **"Inn gallery: wave to a friend"**, **"Inn gallery: kids wave down"**.
 
@@ -3574,7 +3573,7 @@ its result line; with no such piece in the box it says so and points to the set 
   small extension (no game change), alongside B85's `house` and `ladder`: drawn kinds `bench` (a plank at a height), `barrel` (standing
   or lying), `post` (a vertical), `rail` (a horizontal at a height: the hurdle, the gallery rail), `pile` (stacked logs).
 - **Clips (AnimBench, then one AnimLab render each):** `b86-tavern-evening` (a.1 + a.2 + a.3), `b86-brew-day` (c.1 + c.2 + d.3),
-  `b86-bush-jump` (c.3), `b86-barrels` (d.1 + d.2 + d.4), `b86-porch` (b.2 + b.3 + b.4), `b86-woodpile` (e.1 + e.4), `b86-hurdle`
+  `b86-bush-jump` (c.3), `b86-barrels` (d.1 + d.2 + d.4), `b86-porch` (b.2 + b.3 + b.4), `b86-woodpile` (e.1; e.4 dropped 2026-12-08), `b86-hurdle`
   (f.1 + f.3 + f.4), `b86-gallery` (g.0 in and out, g.2, g.3). Each asserts motion: the mallet's head lands on the spigot and on the
   stake; the kid's hand reaches the bush on the second jump; each sip brings the mug to the head.
 - **Tests (when built):** pure: the spots from `TavernFace` / `HomeFace` stay inside the lot, off path cells and 0.06 u clear of the
@@ -3818,13 +3817,7 @@ Each flies to the box's windmill, sets the hour it needs and says so when the bo
 sound (none: every beat reads with the sound off).
 ## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
 
-**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
-review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
-cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
-17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
-pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
-(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
-Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (MarketPartScenes, CampLife.Trades, cheats "Market parts (B87)"); the stall shutters and CV1's fish follow the hours (8-16 h; the catch 7-16 h). AnimLab renders (F:/GameDev-media/anims-1207/b87/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
 the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
@@ -3939,13 +3932,7 @@ Every cheat flies the camera to the part, sets the hour it needs and names the l
 
 ## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
 
-**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
-review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
-cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
-17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
-pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
-(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
-Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (ShopCounterScenes, CampLife.Trades, cheats "B90 Shop counter"); the counters follow the hours (8-16 h, the bakery hatch 7-14 h). AnimLab renders (F:/GameDev-media/anims-1207/b90/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
 lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one

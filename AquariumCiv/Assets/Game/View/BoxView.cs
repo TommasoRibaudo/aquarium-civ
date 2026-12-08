@@ -110,6 +110,11 @@ namespace AquariumCiv.View
         readonly List<PegDollView> dolls = new();
         static readonly List<VillagerData> NoVillagers = new();
         bool plannedPeople;
+        /// <summary>B87/B90 (#928/#932): the chunks leave out the parts that follow the hour (stall shutters, CV1's fish, shop counters) when
+        /// the planner's people are on in play: CampLife.DrawTradeParts draws them open or shut. Read on the main thread (chunks build on workers).</summary>
+        bool tradeApart;
+        public bool TradePartsApart => tradeApart;
+        static bool HourParts(PieceKind k) => k == PieceKind.Stall || k == PieceKind.Market || k == PieceKind.Shop || k == PieceKind.Bakery;
 
         /// <summary>A <see cref="PeopleView"/> draws the people from the activity planner (#30): the layout's standing
         /// people (#33's placeholders) are dropped, and come back when it lets go.</summary>
@@ -233,6 +238,7 @@ namespace AquariumCiv.View
         {
             Clear();
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            tradeApart = Application.isPlaying && plannedPeople;
             root = new GameObject("Generated") { hideFlags = GenFlags }.transform;
             root.SetParent(transform, false);
             shore = land.Shoreline(64);
@@ -322,6 +328,7 @@ namespace AquariumCiv.View
             Reserve();
             if (Eco) PruneSpots(); // #730: a lifted tree or bush leaves no spot behind for the kids, the deer or the charms
             System.Array.Clear(wantHash, 0, ChunkCount);
+            tradeApart = Application.isPlaying && plannedPeople;
             ChunkHashes(wantHash, wantParts);
             PickChunks(Spread ? ScrubChunksPerFrame : ChunkCount);
             string why = logRebuilds && lastChunks.Count > 0 ? WhyRebuilt() : ""; // #632: before RebuildChunks takes the new parts
@@ -822,6 +829,7 @@ namespace AquariumCiv.View
                 e.Add((int)p.kind); e.Add(p.x); e.Add(p.z); e.Add(p.yaw); e.Add(p.w); e.Add(p.d); e.Add((int)p.era); e.Add((int)p.roof);
                 e.Add(p.storeys); e.Add(p.chimney); e.Add(p.seed); e.Add(p.variant); e.Add(p.live); e.Add((int)p.houseSet); e.Add(p.houseLook); // #894
                 if (!p.live) e.Add(p.grow); // #632: a live piece's grow scales its own object (SyncLivePieces), not the chunk
+                if (HourParts(p.kind)) e.Add(tradeApart); // B87/B90
                 float r = PieceRadius(p) + (p.kind == PieceKind.Fire ? 0.6f : 0f);
                 Into(parts[3], p.x - r, p.z - r, p.x + r, p.z + r, e.h);
             }
@@ -1574,7 +1582,7 @@ namespace AquariumCiv.View
                     float g = p.grow;
                     p.grow = 1f;
                     var mb = MeshBuilder.Rent(p.seed * 31 + 632);
-                    PieceMesh(mb, p);
+                    PieceMesh(mb, p, false); // a live piece keeps its parts (CampLife draws only the chunks' ones)
                     p.grow = g;
                     var mesh = mb.ToMesh("BoxLive" + p.seed);
                     mb.Free();
@@ -1596,15 +1604,33 @@ namespace AquariumCiv.View
             }
         }
 
-        void PieceMesh(MeshBuilder mb, PieceData p)
+        /// <summary>B87/B90: a piece's hour-following parts alone (<see cref="Pieces.PartsMode.Only"/>), open or shut, with
+        /// <paramref name="fish"/> fish on CV1's rack, in the box's frame as the chunk draws the piece (CampLife.DrawTradeParts). Null if
+        /// nothing is drawn.</summary>
+        public Mesh TradePartsMesh(PieceData p, bool shut, int fish)
+        {
+            var lb = MeshBuilder.Rent(p.seed * 7919 + (int)p.era * 31 + seed);
+            lb.M = Matrix4x4.TRS(land.OnGround(p.x, p.z), Quaternion.Euler(0, p.yaw, 0), Vector3.one * Mathf.Max(0.02f, p.grow));
+            Pieces.TradeParts = Pieces.PartsMode.Only; Pieces.PartsShut = shut; Pieces.PartsFish = fish;
+            try { Pieces.Draw(lb, p, LotGround(lb)); }
+            finally { Pieces.TradeParts = Pieces.PartsMode.All; Pieces.PartsShut = false; Pieces.PartsFish = 0; }
+            Mesh m = null;
+            if (lb.VertexCount > 0) { m = lb.ToMesh("TradeParts" + p.seed); m.hideFlags = HideFlags.DontSave; }
+            lb.Free();
+            return m;
+        }
+
+        void PieceMesh(MeshBuilder mb, PieceData p, bool apart = true)
         {
             // Each piece gets its own builder seeded by its seed, so its look doesn't change when others are added.
             var lb = MeshBuilder.Rent(p.seed * 7919 + (int)p.era * 31 + seed);
             float sink = 0f; // #894: was 0.04 for a village or town home (today's House sat its 0.1 u footing in the ground); the house looks stand on it with a footing below
             lb.M = Matrix4x4.TRS(land.OnGround(p.x, p.z) - Vector3.up * sink, Quaternion.Euler(0, p.yaw, 0), Vector3.one * Mathf.Max(0.02f, p.grow));
             Pieces.LiveSails = sailsApart; // #202: this may be a worker thread
+            Pieces.TradeParts = apart && tradeApart ? Pieces.PartsMode.Without : Pieces.PartsMode.All; // B87/B90
             Pieces.Draw(lb, p, LotGround(lb));
             Pieces.LiveSails = false;
+            Pieces.TradeParts = Pieces.PartsMode.All;
             if (p.kind != PieceKind.Herd) lb.FlagBuilt(); // #889: roofs, sills, fence and wall tops take winter's snow (never the herd's animals)
             mb.AppendFree(lb);
         }
