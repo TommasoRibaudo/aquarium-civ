@@ -318,7 +318,7 @@ namespace AnimBench
             bool hunting = seg.Hunt != HuntPhase.None;
             var stalkNow = default(HuntStalk.Now);
             if (seg.Hunt == HuntPhase.Stalk) stalkNow = HuntStalk.Sample(since, seg.FreezeA, seg.FreezeB);
-            var plan = seg.Moves ? Vector2.Lerp(seg.From, seg.To, seg.Hunt == HuntPhase.Stalk ? stalkNow.fraction : progress) : seg.From;   // #362: seven creeping steps
+            var plan = seg.Moves ? Vector2.Lerp(seg.From, seg.To, seg.Hunt == HuntPhase.Stalk ? stalkNow.fraction : seg.Glide > 0f ? Mathf.Clamp01(since / seg.Glide) /* #917: the glide's steady side step, then still */ : progress) : seg.From;   // #362: seven creeping steps
 
             // #700 (B27): at a rack move: where the plan says the person stands (PeopleView.Drive's rackNow), and what they face
             AquariumCiv.Life.RackMovePlan rackPlan = null; var rackRole = AquariumCiv.Life.RackRole.Lifter; float rackSince = 0f; Vector2? rackFace = null;
@@ -351,7 +351,7 @@ namespace AnimBench
             d.Speed = Mathf.Lerp(d.Speed, inst, dt > 0f ? 1f - Mathf.Exp(-dt * 10f) : 1f);
             d.Placed = true;
             if (d.Speed > Bench.WalkStarts) d.Walking = true; else if (d.Speed < Bench.WalkStops) d.Walking = false;
-            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue; // #700 carry legs; #705 side step: part of the beat
+            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue && seg.Glide <= 0f; // #700 carry legs; #705 side step: part of the beat; #917 a camp glide
 
             var style = seg.Style;
             var kind = seg.Activity ?? ActivityKind.None;
