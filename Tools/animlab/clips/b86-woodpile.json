@@ -1,6 +1,6 @@
 {
  "name": "b86-woodpile",
- "notes": "B86 e.1 + e.4 live at the set A wattle hut: an armful fetched from the woodpile, a kid climbs it.",
+ "notes": "B86 e.1 live at the set A wattle hut: an armful fetched from the woodpile (e.4, kids climbing it, dropped by the owner 2026-12-08).",
  "animlab": {
   "issue": "B86"
  },
@@ -14,10 +14,10 @@
    "return \"waiting for the village\";",
    "return AquariumCiv.View.CampCheats.HouseSetAll(0, 2);",
    "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(11f) + \" | \" + AquariumCiv.View.CampCheats.HouseStatus();",
-   "AquariumCiv.View.CampCheats.Later(29f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodFetch, null)); AquariumCiv.View.CampCheats.Later(41f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodClimb, null)); return \"queued\";"
+   "AquariumCiv.View.CampCheats.Later(29f, () => AquariumCiv.View.CampCheats.HousePiece(AquariumCiv.View.CampUse.WoodFetch, null)); return \"queued\";"
   ],
   "warm": 25,
-  "seconds": 32,
+  "seconds": 18,
   "fps": 30,
   "follow": "camp",
   "span": 0.9,

@@ -334,11 +334,9 @@ namespace AquariumCiv.View
                     // e.2: the chopper stacks the split logs after ChopKindling (often)
                     if (h >= 7f && h < 17f && Ready(site, PartPile, CampUse.WoodStackHome) && ChopperAt(acts, site) != Nobody && !OnceToday(site, CampUse.WoodStackHome) && R(site, 21) < Often && Mark(CampUse.WoodStackHome)
                         && Tried(CampUse.WoodStackHome, TryWoodStack(acts, time, site, false))) return true;
-                    // e.3: sit on it at the evening sit-out (sometimes, dry, open piles); e.4: kids climb it (sometimes, dry, by day, open piles)
+                    // e.3: sit on it at the evening sit-out (sometimes, dry, open piles); e.4 (kids climb it) dropped by the owner 2026-12-08: no headroom under the eave
                     if (site.s.pileOpen && !wet && h >= 17f && h < 18.2f && !OnceToday(site, CampUse.WoodSit) && R(site, 22) < Sometimes && Ready(site, PartPile, CampUse.WoodSit) && Mark(CampUse.WoodSit)
                         && Tried(CampUse.WoodSit, TryPileSit(acts, time, site, false))) return true;
-                    if (site.s.pileOpen && !wet && h >= 9f && h < 16.5f && !OnceToday(site, CampUse.WoodClimb) && R(site, 23) < Sometimes && Ready(site, PartPile, CampUse.WoodClimb) && Mark(CampUse.WoodClimb)
-                        && Tried(CampUse.WoodClimb, TryPileClimb(acts, time, site, false))) return true;
                 }
                 if (site.Patch && !wet && h >= 8f && h < 17.5f)
                 {
@@ -670,18 +668,6 @@ namespace AquariumCiv.View
             return StartH(HousePieceScenes.PileSit(who, At(who).Value, site.W(site.s.pileMid), site.front.outward, partner, site.front, force ? 10f : 25f, time), site, PartPile, CampUse.WoodSit);
         }
 
-        string TryPileClimb(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
-        {
-            if (!site.s.pile) return "this home has no woodpile";
-            if (!site.s.pileOpen) return "the pile is under the lean-to (no climbing it)";
-            int kid = HouseholdAt(acts, site, true, force);
-            if (kid == Nobody) return "no kid free ('Two kids join the camp' first)";
-            bool rolls = force ? houseVariant != "steady" : BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8731) < 0.34f;
-            if (LabYaw.HasValue) LabCamYaw = YawFor(PileCam(site));
-            var away = site.s.pileGap > 0f ? site.W(site.s.pileMid + site.s.pileAway) - site.W(site.s.pileMid) : Vector2.zero;
-            return StartH(HousePieceScenes.PileClimb(kid, At(kid).Value, site.W(site.s.pileMid), site.front.outward, site.front, rolls, time, away, site.s.pileGap > 0f ? site.s.pileGap : float.PositiveInfinity), site, PartPile, CampUse.WoodClimb);
-        }
-
         // ---- the hurdle round the veg patch
         string NoPatch(HouseSite site) => site.s.hurdle ? "no free ground beside this hut for its veg patch" : "this home has no hurdle (set A's wattle hut has)";
 
@@ -819,15 +805,13 @@ namespace AquariumCiv.View
                 case CampUse.WoodFetch:
                 case CampUse.WoodStackHome:
                 case CampUse.WoodSit:
-                case CampUse.WoodClimb:
                     site = CheatSite(s => s.s.pile && (s.s.pileOpen || use is CampUse.WoodFetch or CampUse.WoodStackHome)); if (site == null) return Need("no home with an open woodpile (set A wattle hut, set C turf hut)");
                     FlyTo(site);
                     return Named(site, use switch
                     {
                         CampUse.WoodFetch => TryWoodFetch(acts, time, site, true),
                         CampUse.WoodStackHome => TryWoodStack(acts, time, site, true),
-                        CampUse.WoodSit => TryPileSit(acts, time, site, true),
-                        _ => TryPileClimb(acts, time, site, true),
+                        _ => TryPileSit(acts, time, site, true),
                     });
                 case CampUse.HurdleMend:
                 case CampUse.HurdlePanel:

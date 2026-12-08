@@ -42,13 +42,10 @@ namespace AquariumCiv.View
         public bool gallery;
         public float galleryFloor, galleryHalf, railZ, galleryDoorX;
         // ---- the homes
-        /// <summary>The woodpile: its middle, its open end (the fetch spot is out from here), along its logs (toward the open end); open: a sit and
-        /// a climb are allowed (not under the frame's lean-to).</summary>
+        /// <summary>The woodpile: its middle, its open end (the fetch spot is out from here), along its logs (toward the open end); open: a sit is
+        /// allowed (not under the frame's lean-to).</summary>
         public bool pile, pileOpen;
         public Vector2 pileMid, pileEnd, pileAlong;
-        /// <summary>Owner 2026-12-07 (b86-woodpile: the climbing kid went through the wall): the way out from the house wall the pile stands
-        /// against, and the pile's middle's distance from that wall (lot units; 0: not known).</summary>
-        public Vector2 pileAway; public float pileGap;
         /// <summary>The wattle hut's hurdle run (#894's line beside the left wall): its back and front ends; the veg patch closes it outward.</summary>
         public bool hurdle;
         public Vector2 hurdleBack, hurdleFront;
@@ -86,7 +83,7 @@ namespace AquariumCiv.View
                     s.doorX = L(0.08f, 0f).x; s.doorHalf = 0.05f * sc.x;
                     float wx = SidePull(w / 2f + 0.09f, Woodpile3Half, w / 2f + Woodpile3Half - 0.004f, lotL, lotR);
                     if (float.IsNaN(wx)) wx = SidePull(w / 2f + 0.09f, Woodpile2Half, w / 2f + 0.03f, lotL, lotR);
-                    if (!float.IsNaN(wx)) { s.pile = s.pileOpen = true; s.pileMid = L(wx, 0.04f); s.pileEnd = L(wx, -0.02f); s.pileAlong = Vector2.down; var off = L(wx, 0f) - L(w / 2f, 0f); s.pileAway = off.normalized; s.pileGap = off.magnitude; } // a mirrored look: its sc.x < 0
+                    if (!float.IsNaN(wx)) { s.pile = s.pileOpen = true; s.pileMid = L(wx, 0.04f); s.pileEnd = L(wx, -0.02f); s.pileAlong = Vector2.down; }
                     float hx = SidePull(-w / 2f - 0.12f, 0.008f, -w / 2f - 0.03f, lotL, lotR);
                     if (!float.IsNaN(hx)) { s.hurdle = true; s.hurdleBack = L(hx, 0.2f); s.hurdleFront = L(hx, -0.12f); }
                     return true;
@@ -176,7 +173,6 @@ namespace AquariumCiv.View
                 s.kind = HouseSpotKind.TurfC; s.k = k; s.frontZ = (-(D + 0.048f) / 2f - cy) * k;
                 s.doorX = L(-0.12f * fx, 0f).x; s.doorHalf = 0.045f * k;
                 s.pile = s.pileOpen = true; s.pileMid = L(0.15f * fx, -D / 2f - 0.06f); s.pileEnd = L(0.15f * fx + 0.06f, -D / 2f - 0.06f); s.pileAlong = Vector2.right;
-                s.pileAway = Vector2.down; s.pileGap = s.pileMid.y > s.frontZ ? 0f : s.frontZ - s.pileMid.y;
                 return true;
             }
             return false;

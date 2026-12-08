@@ -42,7 +42,7 @@ namespace AquariumCiv.View.PlayTests
             (CampUse.PorchSweep, null), (CampUse.PorchLean, null), (CampUse.PorchShelter, null), (CampUse.PorchKids, null),
             (CampUse.BrewDay, null), (CampUse.BushJump, null),
             (CampUse.BarrelIn, null), (CampUse.BarrelOut, null), (CampUse.BarrelPerch, null), (CampUse.BarrelHide, null),
-            (CampUse.WoodFetch, null), (CampUse.WoodStackHome, null), (CampUse.WoodSit, null), (CampUse.WoodClimb, null),
+            (CampUse.WoodFetch, null), (CampUse.WoodStackHome, null), (CampUse.WoodSit, null),
             (CampUse.HurdleMend, null), (CampUse.HurdlePanel, null), (CampUse.HurdleChat, null), (CampUse.HurdleClimb, null),
             (CampUse.GalleryAir, null), (CampUse.GalleryLean, "friend"), (CampUse.GalleryKids, null),
         };

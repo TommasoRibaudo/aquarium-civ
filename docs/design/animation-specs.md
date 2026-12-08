@@ -3465,7 +3465,7 @@ house look draws a pile, **the Block spot moves to the pile's open end** (0.06 u
 | e.1 W **Fetch an armful for the fire** | a household grown-up (or a kid 8+) at the evening chore (17.5–18.2), cold or wet days and every winter evening; **often** in winter, **sometimes** otherwise | walks to the pile's end, bends (lean 35, squash 0.9), lifts **three logs one by one** into the arms (arm x 60 → 80, each `Log` `Pop`s into `PropSlot.Arms`, 0.35 s apart), straightens with a small stagger back (0.02 u, 0.3 s), walks in at the door (`Hidden`); soon after, the smoke at the smoke hole or chimney thickens for 10 s (the existing smoke × 1.5). The pile's top row shows one log fewer per two fetches; e.2 and each dawn refill it | R B54.c's fetch, `Log`, `PropSlot.Arms`. N the pile's top-log count (view only, 3–5) | **"Woodpile: fetch an armful"** |
 | e.2 W **Stack the split logs** | the household's chopper after `ChopKindling` (exists); **often** | gathers the split halves from the block (2 trips, arms as e.1), **lays them on the pile one at a time** (arm x 60, a push 0.04 u, the pile `Jolt`s, 0.5 s each), squares the end with two pats (arms x 50, 0.25 s each); the top row refills | R B54.c (`StackWood`), `Jolt` | **"Woodpile: stack the logs"** |
 | e.3 L **Sit on it** | a household grown-up at the evening `SitOut` (exists, about half the home evenings), dry; open piles only (A wattle, C turf; never under the A frame's lean-to); **sometimes** | sits on the pile's top (+0.055 u, squash 0.85) as B57.i: chats with the partner at the door (B7.a), or whittles (a `Twig`, arm x 60 ↔ 50 at 2 Hz, 2 small `Chips`). A neighbour passing stops for B50.b's chat | R B57.i, `Sit`, B7.a, B50.b, `Twig` | **"Woodpile: sit on it"** |
-| e.4 L **Kids climb it** | 1–2 kids at play at home, dry, by day; open piles only; **sometimes** (at most once a view day per home) | **Owner 2026-12-07 round 3: never on the pile's top** (it stands under the hut's eave and can't move, the huts fill their lots): comes up to the pile's outer side, turns its back to it and **hops up onto the low outer log** (0.029 u, 0.45 s), **sits facing away from the wall** a few seconds (4 s), hunched forward 32° with chin in hands (b.4's porch kids), **legs swinging** (a.2's swing: roll ±5° at 1.5 Hz) and a small look round (yaw ±15°), then **hops down away from the wall** (`Squash` on landing); 1 time in 3 a log rolls off as they hop down (`Arc` h 0.02, rolls 0.08 u, `Dust`): the kid looks at it, looks at the door, and **puts it back** (B54.c's push at kid scale) before running off | R a.2's climb onto the bench end and its swing, b.4's chin in hands, `Squash`, `Arc`, B54.c. N the sit on the low log (its height and hunch) | **"Woodpile: kids climb it"** |
+| e.4 L ~~Kids climb it~~ **dropped** | (none) | **Dropped by the owner 2026-12-08:** the hut's eave leaves no headroom over the pile (it stands against the wall under the eave and can't move, the huts fill their lots). On the top the kid's head went into the thatch (round 2); sitting upright on the low outer log the head still reaches the eave (round 3 needed a 32° forward hunch, rejected as "45°, looking down"). No kid play at the woodpile; only e.1–e.3 stay | (none) | (no cheat) |
 
 No rain shelter here: the home piles have no roof a doll fits under (B54.d stays the camp woodpile's).
 
@@ -3517,7 +3517,7 @@ door and window): a new `Pieces.TavernFace(PieceData, out TavernFace)` and new f
 | Ale stake keeper / jump | 1 / 2 | under the bush (A: the bench's right end is the step) | c.1, c.3 |
 | Porch post-lean / shelter / step | 2 / 3 / 2 | the posts; between them either side of the door; the footing's lip | b.2–b.4 |
 | Gallery rail / street below / gallery door | 3 / 3 / 1 | the rail line; 0.15 u out below each; the middle upper window | g.1–g.4; the plan sends the evening's first two `Drink` people up |
-| Woodpile end / top | 1 / 1–2 | the pile's open end; its top (not under a lean-to) | e.1–e.4; **`HomeSpot.Block` moves here** when the look has a pile |
+| Woodpile end / top | 1 / 1–2 | the pile's open end; its top (not under a lean-to) | e.1–e.3 (e.4 dropped 2026-12-08); **`HomeSpot.Block` moves here** when the look has a pile |
 | Hurdle middle (hut side, far side) / climb point | 2 / 1 | the run's middle, 0.05 u either side; its back third | f.1–f.4 |
 
 **Sim changes (small):** the brew-day bump in `LifePlanner.StyleOf` (c.2). `Drink`, `Serve`, `SweepStep`, `RollBarrel`, `StackWood`,
@@ -3529,7 +3529,7 @@ door and window): a new `Pieces.TavernFace(PieceData, out TavernFace)` and new f
 |---|---|---|
 | a.1 sit and drink, a.3–a.4 mugs, b.1 sweep, d.2 roll to the door, e.2 stack | every evening or day it applies | always, if the Keeper looks there |
 | b.2 post lean, f.3 chat over the hurdle, g.2 gallery lean, e.1 fetch (winter) | most evenings or days | usually |
-| a.2 kid on the bench, a.5 table out, b.3 rain shelter, b.4 kids on the step, c.3 jump for the bush, d.4 perch, d.5 hide, e.3 sit, e.4 climb, f.1 mend, f.4 climb over, g.1 blankets, g.3 wave, g.4 kids at the gallery | 1 day in 2 to 1 in 3, at most one a view day per piece | one or two of them |
+| a.2 kid on the bench, a.5 table out, b.3 rain shelter, b.4 kids on the step, c.3 jump for the bush, d.4 perch, d.5 hide, e.3 sit, f.1 mend, f.4 climb over, g.1 blankets, g.3 wave, g.4 kids at the gallery | 1 day in 2 to 1 in 3, at most one a view day per piece | one or two of them |
 | c.1 brew day (+ c.2, d.3) | once a season per village tavern (~15 real min) | about one a visit |
 | f.2 a new hurdle panel | once a year per hut (~1 real hour) | rarely |
 
@@ -3544,7 +3544,7 @@ its result line; with no such piece in the box it says so and points to the set 
 - Mead hall: **"Mead hall: sweep the porch"**, **"Mead hall: lean on the porch"**, **"Mead hall: rain under the porch"**, **"Mead hall: kids on the step"**.
 - Ale stake: **"Ale stake: brew day now"** (c.1 + c.2 + d.3), **"Ale stake: kids jump for the bush"**, **"Ale stake: brown bush"** (the season's end, to judge the faded colour).
 - Barrels: **"Barrels: roll a full one in"**, **"Barrels: roll one to the door"**, **"Barrels: perch on one"**, **"Barrels: kids hide"**.
-- Woodpile: **"Woodpile: fetch an armful"**, **"Woodpile: stack the logs"**, **"Woodpile: sit on it"**, **"Woodpile: kids climb it"**.
+- Woodpile: **"Woodpile: fetch an armful"**, **"Woodpile: stack the logs"**, **"Woodpile: sit on it"** (e.4's "Woodpile: kids climb it" dropped 2026-12-08).
 - Hurdle: **"Hurdle: mend it"**, **"Hurdle: a new panel"**, **"Hurdle: chat over it"**, **"Hurdle: kids climb over"**.
 - Inn gallery: **"Inn gallery: air the blankets"**, **"Inn gallery: lean on the rail"**, **"Inn gallery: wave to a friend"**, **"Inn gallery: kids wave down"**.
 
@@ -3567,7 +3567,7 @@ its result line; with no such piece in the box it says so and points to the set 
   small extension (no game change), alongside B85's `house` and `ladder`: drawn kinds `bench` (a plank at a height), `barrel` (standing
   or lying), `post` (a vertical), `rail` (a horizontal at a height: the hurdle, the gallery rail), `pile` (stacked logs).
 - **Clips (AnimBench, then one AnimLab render each):** `b86-tavern-evening` (a.1 + a.2 + a.3), `b86-brew-day` (c.1 + c.2 + d.3),
-  `b86-bush-jump` (c.3), `b86-barrels` (d.1 + d.2 + d.4), `b86-porch` (b.2 + b.3 + b.4), `b86-woodpile` (e.1 + e.4), `b86-hurdle`
+  `b86-bush-jump` (c.3), `b86-barrels` (d.1 + d.2 + d.4), `b86-porch` (b.2 + b.3 + b.4), `b86-woodpile` (e.1; e.4 dropped 2026-12-08), `b86-hurdle`
   (f.1 + f.3 + f.4), `b86-gallery` (g.0 in and out, g.2, g.3). Each asserts motion: the mallet's head lands on the spigot and on the
   stake; the kid's hand reaches the bush on the second jump; each sip brings the mug to the head.
 - **Tests (when built):** pure: the spots from `TavernFace` / `HomeFace` stay inside the lot, off path cells and 0.06 u clear of the
