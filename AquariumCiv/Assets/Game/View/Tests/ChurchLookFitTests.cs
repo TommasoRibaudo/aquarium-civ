@@ -115,9 +115,10 @@ namespace AquariumCiv.View.Tests
                     string at = $"{look} on {w:0.00} x {d:0.00}";
                     Assert.That(a.Door.z, Is.InRange(-d / 2f, 0f), at + ": the door in the lot's front half");
                     Assert.That(a.DoorW, Is.InRange(0.06f, 0.12f), at);
-                    Assert.That(a.DoorH, Is.InRange(0.12f, 0.2f), at);
+                    Assert.That(a.DoorH, Is.InRange(0.12f, 0.23f), at); // #935: the doors 13-15% taller (A town 0.19 in the design, ~0.2 on a lot)
                     Assert.AreEqual(a.DoorH / 2f, a.Door.y, 1e-5f, at + ": the door stands on the ground");
-                    Assert.Greater(a.GarlandY - a.GarlandSag, a.DoorH * 0.7f, at + ": the garland hangs over the door (C: along the skirt, across the door's head)");
+                    // #935: C's garland stays on the walkway skirt's edge (as signed off) while its door grew 0.13 → 0.15, so it sags to ~2/3 of the door
+                    Assert.Greater(a.GarlandY - a.GarlandSag, a.DoorH * 0.62f, at + ": the garland hangs over the door (C: along the skirt, across the door's head)");
                     Assert.LessOrEqual(a.BuntFaceZ, a.Door.z + 0.1f, at + ": the bunting ties to the front");
                     Assert.Greater(a.BuntTop, 0.3f, at);
                     Assert.Greater(a.Top.y, a.BuntTop, at + ": the top over the bunting's highest tie");
