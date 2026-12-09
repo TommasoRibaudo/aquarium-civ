@@ -137,10 +137,25 @@ gently instead ("Tob never did ask her").
 
 ### 2.5 "Show me" and its echo
 
-1. **Fly-to** (≤ 1.2 s, eased): the camera frames the place in the part of the screen above the card. Place = the
-   entry's building, else the person's current spot, else the spot where it happened (§6: positions).
-2. **The echo** (3–5 s, Choice 4): the people involved interrupt what they're doing (life-in-the-box §10, a "story
-   scene") and do a short pose of the story, then go back to their day.
+**#688 option A (owner 2026-12-09, research 26): land where it plays, frame the people, never on nothing.**
+
+0. **Only where something plays.** Show me is hidden on a card whose story has no echo: the weather, an era or the box's
+   big days, a death, a job change, coming of age or retiring, and a story whose people (or relic) are no longer in the
+   box (`ShowMeCore.Offers`). A story older than ~5 years keeps its fly-to (the owner's call on research 26 §4 Q7). The
+   dilemma card's Show me (the choice scene, #224) is unchanged.
+1. **The echo is staged first**, before the camera moves: the lead starts walking over during the flight.
+2. **Fly-to** (≤ 1.2 s, eased) **to where the echo plays**: the aim is the middle of the echo's spot and the cast near
+   it (`ShowMeFrame.Reach`, 1.2 u), the lead always in it, so a lead still walking in puts the aim between them and the
+   spot. The aim sits at the **middle of the screen** (it was 60 %, for a card that by then has slid off). The zoom is
+   the held lean's (#783): a standing doll at most 5 % of the screen's height, wider when the people framed don't fit
+   between the caption (top ~20 %) and the bar (bottom ~18 %); never closer than the player's floor, never wider than
+   the whole box. Pitch at least 52°. With nothing to play (an old story), the fly-to goes to the person or the place as
+   before, at the middle of the screen; never to another story's spot.
+3. **The echo** (5 s, the top of the 3–5 s of Choice 4: the flight eats up to 1.2 s of it): the people involved
+   interrupt what they're doing (life-in-the-box §10, a "story scene") and do a short pose of the story, then go back
+   to their day. **The camera looks every second** and follows them (someone framed leaving the band, the aim drifting
+   7 % off the middle, or the cast gathered: closer). A touch on the box takes the camera, as before.
+4. The card comes back by itself after the echo (unchanged). Cheat: debug panel, Cards, "Story card + open (#688)".
 
 | Story | Echo |
 |---|---|
@@ -152,10 +167,10 @@ gently instead ("Tob never did ask her").
 | Keeper's gift answered | The worker at the new field or building, with a tool raised |
 | Invention, prank, turnip | The thing itself (the five-wheeled barrow, the pink roof, the turnip) next to its maker |
 | Relic | The relic in the world, people around it pointing |
-| Death | No echo: the remembering stone (life-in-the-box Choice 7) and a flower |
-| Weather (storm, fog, snow) | No echo; the place only |
+| Death | No echo: no Show me on its card (#688). The debug panel's Show me still flies to the stone and lays a flower |
+| Weather (storm, fog, snow), era, job, coming of age | No echo: no Show me on its card (#688) |
 
-If the story is older than ~5 years [est] or the people have moved away from the place, it's fly-to only. The camera
+If the story is older than ~5 years [est], it's fly-to only. The camera
 returns to the default view when the stack closes.
 
 ---

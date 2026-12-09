@@ -45,7 +45,7 @@ namespace AquariumCiv.View.ShowMe.Tests
             Assert.LessOrEqual(Math.Abs(t.x), BoundX, $"{t}: inside the glass");
             Assert.LessOrEqual(Math.Abs(t.z), BoundZ, $"{t}: inside the glass");
             Assert.That(t.zoom, Is.InRange(0.3f, 1f));
-            Assert.That(t.anchorY, Is.InRange(0.55f, 0.85f), "above the card");
+            Assert.AreEqual(ShowMeFrame.AnchorY, t.anchorY, 1e-4f, "#688: the middle of the screen (the card slides off)");
         }
 
         static Notable Grown(SimCore sim, int skip = 0) =>

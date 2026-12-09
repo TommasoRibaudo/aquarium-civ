@@ -81,7 +81,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(GameHud.Instance.ToolsHidden, "the tools wait while the stack is open");
             foreach (var n in new[] { "cards-next", "cards-skip", "cards-showme" })
             {
-                var b = View.Root.Q(n); // drawn 44 to 46 pt: the reach takes it to a full target (spec §1)
+                var b = View.Root.Q(n);
+                if (n == "cards-showme" && !Shown(b)) continue; // #688: hidden on a card whose story has no echo // drawn 44 to 46 pt: the reach takes it to a full target (spec §1)
                 Assert.IsTrue(b.ContainsPoint(new Vector2(b.layout.width * 0.5f, b.layout.height * 0.5f - GameUiPanel.MinTarget * 0.5f + 1f)), n);
             }
             Assert.IsTrue(MomentPlayer.PromptsBlocked(), "prompts wait for the cards");
@@ -177,6 +178,9 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Returned();
             yield return Tap("cards-peek");
+            // #688: Show me is hidden on a story with no echo (the weather, an era, a death, a job or age): the first card that has it
+            for (int i = 0; i < 8 && !Shown(View.Root.Q("cards-showme")); i++) { Model.Next(); yield return Frames(4); }
+            Assume.That(Shown(View.Root.Q("cards-showme")), "a card with Show me in this return");
             var cam = Camera.main.GetComponent<BoxCamera>();
             var before = cam.target;
             var sheet = View.Root.Q("cards-sheet");
