@@ -237,6 +237,10 @@ namespace AquariumCiv.GameUI
         /// <summary>Rows are paragraphs: the view may end inside one, on a whole line of it, so room isn't left empty. A row's own pitch is
         /// its <c>userData</c> (a float), else <see cref="LinePitch"/>.</summary>
         public bool SplitRows { get; set; }
+        /// <summary>#945: the view fills all its room, with no snap to whole lines or rows (the person card while renaming: the field and
+        /// its buttons need the whole height between the head and the keyboard). Set it back to false and the snap returns.</summary>
+        public bool Fill { get => fill; set { if (fill == value) return; fill = value; if (fill) Fit(); else Snap(); } }
+        bool fill;
         public ScrollView View => view;
         public override VisualElement contentContainer => view != null ? view.contentContainer : this;
 
@@ -327,7 +331,9 @@ namespace AquariumCiv.GameUI
 
         void Snap()
         {
-            if (Moving)
+            // #945: a filling view never waits for rest: it has no whole rows to snap to, so a refit can't jump mid-glide. (The tap that
+            // opens the rename field can leave `fingers` at 1 -- its row is rebuilt under the finger -- and the fill then never landed.)
+            if (Moving && !fill)
             {   // #667: never re-fit mid-drag or mid-glide: once, at rest
                 if (snapWaits) return;
                 snapWaits = true;
@@ -341,6 +347,7 @@ namespace AquariumCiv.GameUI
         {
             float room = layout.height;
             if (float.IsNaN(room) || room <= 0f || LinePitch <= 0f) return;
+            if (fill) { view.style.height = room; Bar(); return; }
             float fit = WholeRows ? LastWholeRow(room) : 0f;
             // #674 (tester): a view snapped under the first rows could be shorter than a taller row further down (the person card's
             // pencil, 121 against 113): that row then never showed whole at any scroll. The view is at least as tall as its tallest row.

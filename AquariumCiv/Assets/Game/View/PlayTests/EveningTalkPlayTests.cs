@@ -118,14 +118,18 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(120000)]
-        [NUnit.Framework.Explicit("flaky: fails on dev: NullReferenceException (was #906) (#888)")]
+        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: the pair now comes from the thread, but paging still runs past the last card without the payoff card (fails on dev as #906). Rewrite or delete in the #888 sitting")]
         public IEnumerator TheNextReturnsPayoffCardShowsTheTeaser()
         {
             yield return Quiet();
-            var adults = Sim.State.notables.Where(n => n.alive && n.age >= 18f).OrderBy(n => n.id).ToList();
-            var a = adults[0]; var b = adults[1];
-            a.rivalId = b.id; b.rivalId = a.id;
+            // #888: the pair is the thread's own. The test picked adults at 18+, the teaser at SimCore.AdultAge (16): with a 16-17 year
+            // old in the box the thread named someone else, the reconcile below paid nothing off, and the paging ran off the stack (the NRE).
             string line = Sim.DebugForceTeaser(ThreadSource.Rivalry);
+            Assert.IsNotNull(line, "a rivalry teaser (two adults)");
+            var thread = Sim.State.threads.First(t => t.id == Sim.State.teaserThreadId);
+            var a = Sim.FindNotable(thread.notableId); var b = Sim.FindNotable(thread.otherNotableId);
+            Assert.IsNotNull(a, "the thread's first person"); Assert.IsNotNull(b, "the thread's second person");
+            a.rivalId = b.id; b.rivalId = a.id;
             Assert.IsTrue(Talk.Begin(line));
             yield return Until(() => Talk.Step == CloseStep.Rest, 10f, "Talk.Step == CloseStep.Rest");
             Talk.Leave();
@@ -140,7 +144,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(Cards.CardStackMode.Peek, stack.Model.Mode);
             stack.Model.TapPeek();
             yield return Frames(6);
-            for (int i = 0; i < 8 && string.IsNullOrEmpty(stack.Model.Face.teaserLine); i++) { stack.Model.Next(); yield return Frames(2); }
+            for (int i = 0; i < 8 && stack.Model.Face != null && string.IsNullOrEmpty(stack.Model.Face.teaserLine); i++) { stack.Model.Next(); yield return Frames(2); }
+            Assert.IsNotNull(stack.Model.Face, "the payoff card is in the stack (paging ran past the last card without it)");
             StringAssert.Contains(line, stack.Model.Face.teaserLine, "the payoff card links back");
             var seen = stack.Root.Q<Label>("cards-teaser");
             StringAssert.Contains(line, seen.text);
