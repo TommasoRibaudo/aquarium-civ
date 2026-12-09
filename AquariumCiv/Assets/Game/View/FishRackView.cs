@@ -130,8 +130,9 @@ namespace AquariumCiv.View
         {
             float was = smokeClock;
             smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            Smoking = sim.FishOnRack > 0 || smokeClock < smokeUntil;
+            Smoking = sim.FishOnRack > 0 || smokeClock < smokeUntil || Time.unscaledTime < thickUntil;
             ChimneySmoking = Smoking;
+            if (Time.unscaledTime < thickUntil) smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f); // B91 a.5: twice the puffs after the hearth is fed
             if (!Smoking) return;
             int n = RackSmokeBeats.PuffsBetween(was, smokeClock);
             if (n <= 0) return;
@@ -139,6 +140,10 @@ namespace AquariumCiv.View
             var o = PuffOptions.Default;
             for (int i = 0; i < Mathf.Min(n, 2); i++) { SmokePuffs++; if (HitFx.Enabled) HitFx.Puff(PuffKind.Steam, at, Vector3.up, RackSmokeBeats.PuffScale, o); }
         }
+
+        static float thickUntil = -1f;
+        /// <summary>#878 (B91 a.5): the chimney's smoke thickens (twice the puffs) for <paramref name="seconds"/> after the hearth is fed.</summary>
+        public static void ThickenChimney(float seconds) => thickUntil = Mathf.Max(thickUntil, Time.unscaledTime + seconds);
 
         /// <summary>#878: the smokehouse's chimney is smoking now (tests, the debug panel).</summary>
         public bool ChimneySmoking { get; private set; }
