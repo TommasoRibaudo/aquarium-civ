@@ -117,7 +117,7 @@ namespace AquariumCiv.View
 
         // ---------------- #926 (B88.c): the town churches' bell rope ----------------
         static readonly Color CRope = CMix(Palette.Straw, Palette.Bark, 0.45f);
-        static readonly Color CSally = CMix(Palette.Ember, Palette.Door, 0.2f);
+        public static readonly Color CSally = CMix(Palette.Ember, Palette.Door, 0.2f), CSallyCream = CMix(Palette.Straw, Color.white, 0.55f);
 
         /// <summary>A rod from <paramref name="a"/> to <paramref name="b"/>, <paramref name="t"/> thick.</summary>
         static void Rod(HouseKit k, Vector3 a, Vector3 b, float t, Color col)
@@ -142,7 +142,11 @@ namespace AquariumCiv.View
             var path = ChurchBellGeo.RestPath(look);
             for (int i = 0; i + 1 < path.Length; i++) Rod(pk, path[i], path[i + 1], 0.0045f, CRope);
             var end = path[path.Length - 1]; var up = (path[path.Length - 2] - end).normalized;
-            Rod(pk, end + up * 0.008f, end + up * 0.042f, 0.008f, CSally);
+            // the sally: red between two cream bands (B88.c.0 "a red and cream grip"; Editor phase: all red vanished against the stave
+            // church's red door post)
+            Rod(pk, end + up * 0.008f, end + up * 0.016f, 0.008f, CSallyCream);
+            Rod(pk, end + up * 0.016f, end + up * 0.034f, 0.008f, CSally);
+            Rod(pk, end + up * 0.034f, end + up * 0.042f, 0.008f, CSallyCream);
         }
 
         static void Cross(HouseKit k, float x, float y, float z, float s, Color col, float t)

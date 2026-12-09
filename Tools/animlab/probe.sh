@@ -20,7 +20,8 @@ else: print("ERROR: " + json.dumps(d.get("errors") or r.get("diagnostics") or d)
 mkdir -p AquariumCiv/Temp/agent/animlab
 echo "enter: $(ueval 'return AquariumCiv.EditorTools.AnimLabLive.EnterPlay();')"
 for i in $(seq 1 30); do sleep 2; [ "$(ueval 'return UnityEditor.EditorApplication.isPlaying ? "yes" : "no";')" = yes ] && break; done
-echo "load: $(ueval 'return AquariumCiv.EditorTools.AnimLabLive.Load(4242, 1);')"
+SEED="$($PY -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("live", {}).get("seed", 4242))' "$1")" # the request's own seed (was always 4242)
+echo "load: $(ueval "return AquariumCiv.EditorTools.AnimLabLive.Load($SEED, 1);")"
 for i in $(seq 1 45); do sleep 2; s="$(ueval 'return AquariumCiv.EditorTools.AnimLabLive.Status();')"; echo "$s" | grep -q '^ready' && break; done
 echo "status: $s"
 while IFS= read -r stepq; do

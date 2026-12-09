@@ -480,7 +480,7 @@ namespace AquariumCiv.View
                         if (p.era < Era.Town && MarketLooks.LotLookOf(p) == MarketLook.CV1) partPieces.Add((p, 1, 0));
                         break;
                     case PieceKind.Church: // #926: the town church's swinging bell and its rope (left out while the keeper rings)
-                        if (ChurchBellRope.Has(Pieces.ChurchLookOf(p))) partPieces.Add((p, 4, 0));
+                        if (ChurchBellRope.Has(Pieces.ChurchLookOf(p))) { partPieces.Add((p, 4, 0)); bellBase = new Vector2(p.x, p.z); }
                         break;
                     case PieceKind.Shop:
                     case PieceKind.Bakery:
@@ -557,6 +557,7 @@ namespace AquariumCiv.View
                 if (mesh == null) continue;
                 var t = VPiece(root, material, used++, mesh);
                 t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+                if (what == 4) bellRestDrawn = true; // #926
             }
         }
 
@@ -584,6 +585,19 @@ namespace AquariumCiv.View
                 default: mb.Ico(new Vector3(0f, 0.008f, 0f), 0.011f, Vector3.one, Palette.Accents[0], 0.1f); break; // a good (a pot, fruit)
             }
             m = mb.ToMesh("Trade_Thing_" + kind); m.hideFlags = HideFlags.DontSave;
+            return villageMeshes[key] = m;
+        }
+
+        /// <summary>#926: the bell rope's sally, a unit long up y (scaled to 0.034): red between cream bands, as PiecesChurch draws it on the hook.</summary>
+        Mesh SallyMesh()
+        {
+            const int key = 2800 + 98;
+            if (villageMeshes.TryGetValue(key, out var m) && m != null) return m;
+            var mb = new MeshBuilder(9398);
+            mb.Box(new Vector3(0f, 0.118f, 0f), new Vector3(0.008f, 0.236f, 0.008f), Pieces.CSallyCream);
+            mb.Box(new Vector3(0f, 0.5f, 0f), new Vector3(0.008f, 0.53f, 0.008f), Pieces.CSally);
+            mb.Box(new Vector3(0f, 0.882f, 0f), new Vector3(0.008f, 0.236f, 0.008f), Pieces.CSallyCream);
+            m = mb.ToMesh("Church_Sally"); m.hideFlags = HideFlags.DontSave;
             return villageMeshes[key] = m;
         }
 
@@ -674,7 +688,13 @@ namespace AquariumCiv.View
                         var d = top - pos;
                         t.localPosition = pos; t.localRotation = Quaternion.FromToRotation(Vector3.up, d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.up);
                         t.localScale = new Vector3(1f, d.magnitude, 1f);
-                        if (th.hangFrom.HasValue) { BellRopeEndY = pos.y; BellDrawnAt = clock; } // #926: the PlayMode test reads the rope's end
+                        if (th.hangFrom.HasValue)
+                        {
+                            BellRopeEndY = pos.y; BellDrawnAt = clock; bellBeatParts |= 1; // #926: the PlayMode test reads the rope's end
+                            var up = d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.up; // the sally rides up the rope from its end, as on the hook
+                            var sally = VPiece(root, material, used++, SallyMesh());
+                            sally.localPosition = pos + up * 0.008f; sally.localRotation = Quaternion.FromToRotation(Vector3.up, up); sally.localScale = new Vector3(1f, 0.034f, 1f);
+                        }
                         break;
                     }
                     case HouseThingKind.Bar:
@@ -682,10 +702,12 @@ namespace AquariumCiv.View
                         t.localScale = new Vector3(Mathf.Max(0.04f, th.length), 1f, 1f);
                         break;
                     case HouseThingKind.Bell when th.halfWidth > 0f:
-                        // #926: the church bell (PiecesChurch's shape at its radius), rolled across its opening about its hanger, as the clips swing it
-                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, tilt);
+                        // #926: the church bell (PiecesChurch's shape at its radius), rolled across its opening about its hanger, as the clips swing it:
+                        // + tilt takes the bell to the right seen from in front (AnimBench: right = (-outward.y, outward.x)); about the outward axis a
+                        // + Euler z took it left (Editor phase 2026-12-09: the sign flipped to match the signed-off clips)
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, -tilt);
                         t.localScale = Vector3.one * th.halfWidth;
-                        BellTiltNow = tilt;
+                        BellTiltNow = tilt; bellBeatParts |= 2;
                         break;
                     case HouseThingKind.Bell:
                     case HouseThingKind.Fish:

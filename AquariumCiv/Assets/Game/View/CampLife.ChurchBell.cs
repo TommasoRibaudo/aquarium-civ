@@ -132,6 +132,42 @@ namespace AquariumCiv.View
 
         internal static void CheatBellKid(bool kid) => bellCheatKid = kid;
 
+        /// <summary>#926 Editor phase: while the bell rope plays, the people not in it keep out of a circle on the door's wall line (the keeper's
+        /// spot left of the door, the kid's right of it, the rope and the bell above), growing over 1.5 s so nobody is pushed in one frame
+        /// (the #897 KeepUpgradeClear mechanism: the middle on the wall line, so KeepOut pushes away from the church, never into it).</summary>
+        void KeepBellClear()
+        {
+            foreach (var s in scenes)
+            {
+                if (s.thing != ThingChurchBell || !BellRopeNow(out var rope)) continue;
+                float grow = Mathf.Clamp01((clock - s.t0) / BellClearGrow);
+                PeopleView.KeepClear.Add((new Solid(rope.door.x, rope.door.y, BellClearR * grow), new HashSet<int>(s.keys)));
+            }
+        }
+        public const float BellClearR = 0.26f, BellClearGrow = 1.5f;
+
+        // #926 Editor phase: the handover audit. Each village draw: the rest parts (the bell and the rope on the hook, PiecesChurch's parts)
+        // and the beat's things (the rope in the hands: 1, the swinging bell: 2) must take turns: never both (a double), never neither (a gap).
+        bool bellRestDrawn; int bellBeatParts;
+        /// <summary>The town church piece's middle (box), where the chunk stands it: the beat's things are drawn on its ground.</summary>
+        Vector2? bellBase;
+        /// <summary>The tests: draws with the rest parts and the beat's things both drawn, with neither or half the beat's, and the beat's
+        /// draws in all (since <see cref="BellHandoverReset"/>).</summary>
+        public int BellDoubles { get; private set; }
+        public int BellGaps { get; private set; }
+        public int BellBeatDraws { get; private set; }
+        public string BellHandoverLast { get; private set; } = "";
+        public void BellHandoverReset() { BellDoubles = BellGaps = BellBeatDraws = 0; BellHandoverLast = ""; }
+        void AuditBellHandover()
+        {
+            var box = LandBox;
+            if (box == null || !box.TradePartsApart || !BellRopeNow(out _)) return;
+            bool busy = ThingBusy(ThingChurchBell);
+            if (bellBeatParts != 0) BellBeatDraws++;
+            if (bellRestDrawn && bellBeatParts != 0) { BellDoubles++; BellHandoverLast = $"double at {clock:0.00} (busy {busy}, beat {bellBeatParts})"; }
+            else if (!bellRestDrawn && bellBeatParts != 3) { BellGaps++; BellHandoverLast = $"gap at {clock:0.00} (busy {busy}, beat {bellBeatParts})"; }
+        }
+
         /// <summary>The tests: the rope's end height (box space) and the bell's swing (deg) as last drawn, and when.</summary>
         public float BellRopeEndY { get; private set; }
         public float BellTiltNow { get; private set; }

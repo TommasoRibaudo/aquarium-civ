@@ -1,6 +1,6 @@
 {
  "name": "926-b88c-stave",
- "notes": "B88.c (#926, signed off 2026-12-08): the tiered stave church (C town), the keeper alone: the keeper unhooks the rope left of the door, four pulls (the bell swings 40 deg, rings), hooks it back. Live: a town box, the church drawn in its look ('Church look' cheat), warm 35 s, the hour slowed (DebugSpeed 0.02) and set to 6.0 h (just after the RingBell slot: the dawn hook has had its go) 1 s before the cheat (4 s into the clip). \"lead\": -1 as the 930 clips (the unhook has a hit, but the warm-then-lead path is untested here).",
+ "notes": "B88.c (#926, signed off 2026-12-08): the tiered stave church (C town), the keeper alone: the keeper unhooks the rope left of the door, four pulls (the bell swings 40 deg, rings), hooks it back. Live: a town box, the church drawn in its look ('Church look' cheat), warm 35 s, the hour slowed (DebugSpeed 0.02) and set to 6.0 h (just after the RingBell slot: the dawn hook has had its go) 1 s before the cheat (4 s into the clip). \"lead\": -1 as the 930 clips. Editor phase 2026-12-09: follow \"church\" (the door yard, held still), both cameras lifted so the bell is in frame, the near cuts drop what stands in front; the game keeps passers-by off the door while it rings (CampLife.KeepBellClear).",
  "animlab": {
   "issue": 926
  },
@@ -19,11 +19,17 @@
   "warm": 35,
   "seconds": 18,
   "fps": 30,
-  "follow": "camp",
-  "span": 1.6,
-  "closeSpan": 0.8,
+  "follow": "church",
+  "span": 1.5,
+  "closeSpan": 0.95,
   "yaw": 25,
   "pitch": 20,
-  "lead": -1
+  "lead": -1,
+  "lift": 0.28,
+  "closeLift": 0.36,
+  "nearCut": 0.3,
+  "closeNearCut": 0.45,
+  "waitFollow": true,
+  "keep": "Village use"
  }
 }

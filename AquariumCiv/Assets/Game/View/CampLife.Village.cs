@@ -447,6 +447,7 @@ namespace AquariumCiv.View
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
+            KeepBellClear(); // #926: passers-by keep off the church door while the keeper rings
             KeepHouse(acts); // B86: what the house pieces keep between beats
             if (OnlyCheats || meals == null || meals.Eaters > 0) return;
             if (Hour >= 6.5f && Hour < 22.2f && TryHouse(acts, time, Hour)) return; // B86: the tavern's evening runs past LastStart (B86.a: 17-22 h)
@@ -1253,6 +1254,7 @@ namespace AquariumCiv.View
         {
             lastVillageRoot = root;
             int used = 0;
+            bellRestDrawn = false; bellBeatParts = 0; // #926: the handover audit (BellHandover)
             Vector3 G3(Vector2 p, float h = 0f) => new Vector3(p.x, groundAt(p.x, p.y) + h, p.y);
             PegDollView V(CampScene s, int m) { var v = m >= 0 && m < s.Count ? pv.ViewOf(s.keys[m]) : null; return v != null && v.gameObject.activeInHierarchy ? v : null; }
             Vector3 Hand(PegDollView v) => root.InverseTransformPoint(v.armR.TransformPoint(new Vector3(0f, -PegDoll.ArmLen * v.scale, 0f)));
@@ -1325,6 +1327,13 @@ namespace AquariumCiv.View
                 if (!IsVillageUse(s.use)) continue;
                 float u = time - s.t0;
                 if (IsMarketUse(s.use)) { DrawMarket(root, material, ref used, s, u, G3, V, Hand); continue; } // #862
+                if (s.use == CampUse.ChurchBellRope && bellBase is Vector2 bb)
+                {   // #926 Editor phase: the church's things stand on the church piece's own ground (its lot's middle, as the chunk draws the
+                    // tower), not the land under each thing: the bell and the rope's top hung 0.02 u low on a sloped lot
+                    float by = groundAt(bb.x, bb.y);
+                    Vector3 G3c(Vector2 p, float h = 0f) => new Vector3(p.x, by + h, p.y);
+                    DrawTrade(root, material, ref used, s, u, G3c, V, Hand); continue;
+                }
                 if (IsTradeUse(s.use)) { DrawTrade(root, material, ref used, s, u, G3, V, Hand); continue; } // #928/#932
                 if (IsChurchUse(s.use)) { DrawChurchUse(root, material, ref used, s, u, G3, V, Hand); continue; } // #861
                 switch (s.use)
@@ -1416,6 +1425,7 @@ namespace AquariumCiv.View
             }
             if (VillageEra) DrawHouse(root, material, ref used, time, G3, V, Hand, groundAt); // B86: the house pieces' things
             if (VillageEra) DrawChurch(root, material, ref used, time, G3); // #861: the church day's dressing, the open door, the square's table
+            AuditBellHandover(); // #926
             for (int i = used; i < villagePool.Count; i++) if (villagePool[i] != null) villagePool[i].gameObject.SetActive(false);
         }
 
