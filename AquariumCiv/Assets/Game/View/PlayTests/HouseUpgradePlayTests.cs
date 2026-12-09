@@ -46,6 +46,16 @@ namespace AquariumCiv.View.PlayTests
             if (!(orFirst && plan.step == RoofStep.FirstRoof)) Assert.AreEqual(want, plan.step, "the beat: " + r); // the box's era may still owe its staged first (S.a)
             var lot = Sim.Settlement.LookPending;
             Assert.IsNotNull(lot, "its home is pending while it plays");
+            if (plan.step != RoofStep.CampBand)
+            {   // 2026-12-09 retakes: once the keep-clear has grown, nobody but the cast stands in the house's front yard (they hid the ladder)
+                yield return Until(() => Camp.UpgradePlanNow(out float into, out _) == null || into > CampLife.UpgradeClearGrow + 1f, 10f, "the yard clears");
+                var pv = PeopleView.Find();
+                var yard = plan.house.Ground(0f, 0f);
+                float clearR = Mathf.Max(plan.house.w * 0.5f + 0.2f, CampLife.UpgradeClearR) - 0.02f;
+                var inYard = pv.Activities.Where(a => !scene.keys.Contains(a.who.Key) && pv.TryGetDollFeet(a.who, out var w)
+                    && (new Vector2(pv.transform.InverseTransformPoint(w).x, pv.transform.InverseTransformPoint(w).z) - yard).magnitude < clearR).Select(a => $"{a.who.Key} {a.kind}").ToList();
+                Assert.IsEmpty(inYard, "nobody outside the cast in the front yard");
+            }
             yield return Until(() => Camp.UpgradePlanNow(out _, out _) == null, scene.Length + 15f, $"{want} ends");
             yield return Frames(3);
             Debug.Log("[897] " + Camp.UpgradeStatus() + $"; lift {Camp.UpgradeLiftMax:0.000}");

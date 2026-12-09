@@ -28,6 +28,8 @@
   "cutaway": true,
   "waitFollow": true,
   "closePitch": 52,
-  "nearCut": 0.6
+  "nearCut": 0.3,
+  "closeNearCut": 0.6,
+  "keep": "House upgrade"
  }
 }
