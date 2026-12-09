@@ -83,6 +83,7 @@ namespace AquariumCiv.View
                 planner.ResolveEggGathers(pv.Now); // #574: the egg gather's take is settled here, once per gather (same per-frame hook)
             }
             if (planner.RackMoveCovers(RackKind.Fish, pv.Now)) { Hide("rack move"); return; } // #700 (B27): the take-down and set-up beat draws it (RackMoveView)
+            if (planner.SmokehouseChimney(out float chx, out float chz, out float chh)) { Hide("the smokehouse"); ChimneySmoke(sim, chx, chz, chh); return; } // #878
             if (!planner.TryGetFishRack(pv.Now, out var look)) { Hide("no rack"); return; }
             // #692 p5 retakes (the rack popped out of view while the last fish went to the pile, and back once they lay on it): a rack that has
             // stood stays standing, empty, for as long as the camp keeps it
@@ -123,10 +124,29 @@ namespace AquariumCiv.View
             for (int i = 0; i < Mathf.Min(n, 2); i++) { SmokePuffs++; if (HitFx.Enabled) HitFx.Puff(PuffKind.Steam, at, Vector3.up, RackSmokeBeats.PuffScale, o); }
         }
 
+        /// <summary>#878 (B91.10): in a town with its smokehouse the fish hang inside: the same grey puffs rise from its chimney top while fish
+        /// hang there (or the cheat smokes it), and no rack is drawn.</summary>
+        void ChimneySmoke(SimCore sim, float x, float z, float h)
+        {
+            float was = smokeClock;
+            smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            Smoking = sim.FishOnRack > 0 || smokeClock < smokeUntil;
+            ChimneySmoking = Smoking;
+            if (!Smoking) return;
+            int n = RackSmokeBeats.PuffsBetween(was, smokeClock);
+            if (n <= 0) return;
+            var at = box.Root.TransformPoint(box.land.OnGround(x, z) + Vector3.up * h);
+            var o = PuffOptions.Default;
+            for (int i = 0; i < Mathf.Min(n, 2); i++) { SmokePuffs++; if (HitFx.Enabled) HitFx.Puff(PuffKind.Steam, at, Vector3.up, RackSmokeBeats.PuffScale, o); }
+        }
+
+        /// <summary>#878: the smokehouse's chimney is smoking now (tests, the debug panel).</summary>
+        public bool ChimneySmoking { get; private set; }
+
         void Hide(string why)
         {
             HideWhy = why;
-            Smoking = false;
+            Smoking = false; ChimneySmoking = false;
             if (rack != null) rack.SetActive(false);
             FreshShown = DryShown = 0;
         }

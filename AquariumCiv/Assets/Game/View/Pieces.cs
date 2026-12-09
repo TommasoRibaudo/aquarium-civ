@@ -121,6 +121,8 @@ namespace AquariumCiv.View
                 case PieceKind.DuckPen: DuckPen(mb, ground, w, d, p.seed, p.variant == 1 ? 0f : 1f, p.variant >= PenMaskVariant ? p.variant - PenMaskVariant : -1); break; // #431
                 case PieceKind.FishPond: FishPond(mb, ground, w, d, p.seed, p.variant == 1 ? 0.45f : p.variant == 2 ? 0.8f : 1f); break;
                 case PieceKind.Weir: Weir(mb, ground, p.seed, p.variant == 0, p.variant == 2 ? -1 : 1); break; // #432
+                case PieceKind.Smokehouse: DrawSmokeTan(mb, SmokeTanLook.Smokehouse, p.houseSet, w, d, p.seed); break; // #878: the chimney smokehouse in the box's lean
+                case PieceKind.Tannery: DrawSmokeTan(mb, SmokeTanLook.Tannery, p.houseSet, w, d, p.seed); break; // #878: the tanner's house with its drying loft
                 case PieceKind.SquareFurniture: SquareFurniture(mb, (AquariumCiv.Sim.Settle.SquareThing)p.variant, p.seed); break; // #861
             }
         }
