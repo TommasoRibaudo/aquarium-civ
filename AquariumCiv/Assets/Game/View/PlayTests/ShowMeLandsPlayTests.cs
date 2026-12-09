@@ -141,6 +141,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (var (who, v) in CastOnScreen()) Debug.Log($"[688 shot] a second in: {who} at ({v.x:0.00}, {v.y:0.00}); re-aims {d.Reaims}");
             yield return Shot("688/2-wedding-echo");
             yield return Until(() => Shown(View.Root.Q("cards-sheet")), 6f, "the card comes back by itself");
+            yield return Frames(45); // the sheet's slide-in, so the shot shows the card up
             yield return Shot("688/3-wedding-card-back");
             View.Model.Close();
             yield return Frames(30);
