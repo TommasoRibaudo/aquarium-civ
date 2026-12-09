@@ -31,7 +31,10 @@ namespace AquariumCiv.View
         BoxCamera cam;
         GameHud hud;
         ParticleSystem mist, splash, haze, ripples;
-        Material dropMat;
+        Material dropMat, rippleMat;
+        /// <summary>#944 follow-up: the pond rings' own wet albedo. The droplets' 0.4 (mock a) keeps them dark on the land, but a pale ring
+        /// that dark is lost on the water; the rings stay lit by the land's light (no glow at dusk), only paler.</summary>
+        public const float RippleAlbedo = 0.85f;
         MistSound sound;
         bool pressed, misting;
         float pressT, pulseT, refreshT;
@@ -407,8 +410,8 @@ namespace AquariumCiv.View
                       new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.45f, 0.4f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
-            dropMat ??= EcoSurface.MakeMaterial("EcoDrop", 4, 5, 10);
-            r.sharedMaterial = dropMat;
+            if (rippleMat == null) { rippleMat = EcoSurface.MakeMaterial("EcoDrop", 4, 5, 10); if (rippleMat != null) { rippleMat.name = "EcoRipple"; rippleMat.SetFloat("_DropAlbedo", RippleAlbedo); } }
+            r.sharedMaterial = rippleMat;
             r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
