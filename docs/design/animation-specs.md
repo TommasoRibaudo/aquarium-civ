@@ -3104,7 +3104,7 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
 
 ## B85. House upgrades: the material pile, the roofing beat, the first new roof of each era (#897, 2026-12-04)
 
-**Status (2026-12-08): spec approved by the owner 2026-12-04; the 8 AnimBench clips approved 2026-12-04 (`Tools/AnimBench/clips/897-*`,
+**Status (2026-12-09): the 8 AnimLab renders signed off by the owner 2026-12-09 (all Good); L.b and L.c skipped. Earlier: spec approved by the owner 2026-12-04; the 8 AnimBench clips approved 2026-12-04 (`Tools/AnimBench/clips/897-*`,
 the beats in `View/Beats/HouseUpgradeScenes*.cs`). The Editor phase (the rafter layer and dark inside on the house meshes, CampLife
 wiring, cheats, one AnimLab render per clip) is on branch `vs/897-editor`.** Every number is [est] until the AnimLab render.
 **2026-12-08: built in the game** (`View/CampLife.HouseUpgrade.cs`): the pile by the door, the five beats through `HouseUpgradeScenes.*`
