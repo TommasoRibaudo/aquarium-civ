@@ -1590,3 +1590,13 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+
+### 2026-12-08 · #897 Editor phase: robocopy from Git Bash, AnimLab for houses, worktree media paths
+- **Trap:** `robocopy src dst /E` from Git Bash fails ("Invalid Parameter #3 E:/"): MSYS turns `/E` into a path. **Fix:** run robocopy
+  from PowerShell (exit 1 = files copied, success).
+- **Trap:** AnimLab queue mode (edit mode, AnimBench objects) draws a house and a ladder as grey blobs. **Fix:** live requests for every
+  house-upgrade clip (`Tools/animlab/clips/897/*.json`: seed 7, `HouseSetAll`, `AllHomesToLook(0)`, the `#897` cheat in a `Later(29f)`).
+- `PlayTestBase.Media` resolves to `GameDev-wt/GameDev-media` from a worktree (three folders up): `HouseUpgradeShots.Out` walks up to
+  the first folder that holds `GameDev-media` instead.
+- `offline-csc.py` compiles against the MAIN project's ScriptAssemblies: after a Sim change, always name `AquariumCiv.Sim` in the same
+  run, or View reports the new Sim members as missing.

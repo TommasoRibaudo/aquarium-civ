@@ -293,6 +293,31 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
+        /// <summary>#897 cheats ("Play the roofing beat" on the home the camera sees): this home becomes the pending one, whatever its age and
+        /// the pace (a home already pending is let go: it keeps its look). False when it is not a home with a next look.</summary>
+        public bool DebugMakePending(int lotId)
+        {
+            var l = LotById(lotId);
+            if (l == null || l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind) || !NextLookOf(l, out _, out _)) return false;
+            if (St.lookPendingLot == l.id) return true;
+            ClearPending();
+            MakePending(l);
+            return true;
+        }
+
+        /// <summary>#897 cheats "Roofing: tent to hut" / "Roofing: up a storey" (B85.7): this home goes back to the era before the box's (its first
+        /// look there: a tent in a village, a hut in a town) and is the pending catch-up now. False in a camp, or when it is not a home.</summary>
+        public bool DebugCatchUpPending(int lotId)
+        {
+            var l = LotById(lotId);
+            if (S.era == Era.Camp || l == null || l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind)) return false;
+            ClearPending();
+            l.lookEra = S.era - 1; l.look = 0; l.lookMonth = S.month;
+            LogLook(l);
+            MakePending(l);
+            return true;
+        }
+
         /// <summary>A set change keeps the look and its month (the house is not rebuilt); the log gets the change at this month.</summary>
         void LogSetChange(Lot l) => St.houseLooks.Add(new HouseLookChange { lot = l.id, month = S.month, set = l.houseSet, era = l.lookEra, look = l.look });
     }

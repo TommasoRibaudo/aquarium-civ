@@ -661,9 +661,18 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
-            // #897 House upgrades (B85.7): the beats' cheats join this row with the CampLife director (EDITOR-PHASE-897)
+            // #897 House upgrades (B85.7): the pending home's beat (R.a roofing, R.b tent to hut, R.c the band, R.d up a storey; S.a the staged first)
             Row(); // #897
+            if (Btn("Play the roofing beat")) last = CampCheats.PlayRoofing(); // #897: the pending home's beat now (else the home facing the camera)
+            if (Btn("Roofing: material pile now")) last = CampCheats.RoofingPileNow(); // #897 B85.1: a home pending, its pile full by the door
+            if (Btn("Roofing: tent to hut / up a storey")) last = CampCheats.RoofingCatchUp(); // #897 R.b in a village, R.d in a town
+            if (Btn("Roofing: off-camera trace")) last = CampCheats.RoofingOffCamera(); // #897 B85.5: done unseen, the ladder stays until dusk
+            EndRow();
+            Row(); // #897
+            if (Btn("Roofing: kids watch")) last = CampCheats.RoofingKidsWatch(); // #897 L.a: 1-2 kids watch the roofing
             if (Btn("Stage the first upgrade")) last = CampCheats.StageFirstUpgrade(); // #897: the era's first new roof again, the nearest home pending
+            if (Btn("Stage + play the first")) last = CampCheats.StageAndPlayFirst(); // #897 S.a (village/town) or S.b (camp)
+            if (Btn("Roofing: status")) last = CampCheats.RoofingStatus(); // #897
             EndRow();
             // B86 House pieces (docs/design/animation-specs.md B86.10): a village or town box first, then the house sets (A: the wattle hut, the
             // village hall, the town inn; C: the turf hut, the mead hall, the board inn); each cheat flies to the nearest piece and names it
