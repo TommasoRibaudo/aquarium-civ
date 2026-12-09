@@ -1620,6 +1620,7 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   a line) on a neighbour's roof. `closeLift` (box units) raises the close camera's aim so a beat on a roof is in frame.
 - **R.b's tent was drawn at 2 % in every staged village** (probe: the home piece `era Camp grow 0.02 live True`): `CampView.GrowOf`
   holds every hut at 0.02 while `FoundersWait` (`NewStartOn && !StockSetDown`), and `StageVillage` forces the era without the new start's
-  set-down. Tent clips call `GameClock.Instance.Sim.SetDownStock()` in a setup step. Check a piece's `grow` before blaming a draw.
+  set-down. Calling `Sim.SetDownStock()` releases the hold and queues every hut for a raising (no good); SimLayout now asks the grow only in a
+  camp box (a tent still standing in a village stands whole). Check a piece's `grow` before blaming a draw.
 - `TryGetDollFeet` is world space and `pv.transform` is NOT the box frame (y 1.03, z off by ~1 u in the staged village): convert with
   `BoxView.Root.InverseTransformPoint` to compare with a beat's box-unit positions.
