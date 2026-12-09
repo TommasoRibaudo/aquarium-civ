@@ -1624,6 +1624,7 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   camp box (a tent still standing in a village stands whole). Check a piece's `grow` before blaming a draw.
 - `TryGetDollFeet` is world space and `pv.transform` is NOT the box frame (y 1.03, z off by ~1 u in the staged village): convert with
   `BoxView.Root.InverseTransformPoint` to compare with a beat's box-unit positions.
+
 ### 2026-12-08: #888 quarantine pass (offline)
 - **EditMode statics:** a View EditMode assembly run shares the game's statics across tests, and EditMode has no `TestStatics.ClearShared`
   (`CampLife` tree visits by id, `PairStage`, `PondLife.DuckStarts`, `PeopleView.ExtraSolids`/`KeepClear`, the SubsystemRegistration resets).
