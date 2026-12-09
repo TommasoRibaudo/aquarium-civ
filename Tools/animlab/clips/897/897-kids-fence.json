@@ -20,14 +20,14 @@
   "seconds": 38,
   "fps": 30,
   "follow": "camp",
-  "span": 0.8,
-  "closeSpan": 0.4,
+  "span": 1.6,
+  "closeSpan": 0.75,
   "yaw": 28,
-  "pitch": 36,
+  "pitch": 46,
   "lead": -1,
   "cutaway": true,
   "waitFollow": true,
-  "closePitch": 26,
+  "closePitch": 40,
   "nearCut": 0.3
  }
 }
