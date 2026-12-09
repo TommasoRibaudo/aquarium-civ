@@ -94,7 +94,7 @@ namespace AquariumCiv.Life
             var things = new List<AquariumCiv.Sim.Settle.SquareSpot>();
             AquariumCiv.Sim.Settle.SquareFurniture.Of(st, things);
             if (things.Count == 0) return null;
-            return (x, z) => { foreach (var t in things) if (t.Covers(x, z, 0.03f)) return true; return false; };
+            return (x, z) => { foreach (var t in things) if (t.Covers(x, z, 0.045f)) return true; return false; }; // 0.045: a dancer keeps a clear step (ChurchSquareDressTests wants 0.04 from the drawn furniture)
         }
 
         /// <summary>#770: is (x, z) inside a building's footprint (a cell nobody can walk: a lot, its wall, the water)? Null when the box has no

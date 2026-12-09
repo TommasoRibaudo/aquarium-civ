@@ -294,6 +294,226 @@ namespace AquariumCiv.Tests
                 Assert.IsFalse(TownStalls.Fits(p.w, p.d, k), $"seed {seed}: {k} would fit too: the cap took too few");
         }
 
+        // ---------------- tester 2026-12-07 (owner "ok"): the plaza's stalls on level ground, off the neighbouring houses ----------------
+
+        /// <summary>A living land staged to a town exactly as the debug panel's "Jump: a town box" does it in the game (CampCheats.StageCamp
+        /// then StageVillage, with the game's config: 20 building slots, married births, moments, dilemmas): the big mists, the camp gate, the
+        /// camp, the wood and the fire; the village forced, fed and given wood for five three-year skips, the town forced and four more, a
+        /// bakery if none stands, four kids.</summary>
+        internal static SimCore StagedTown(int seed)
+        {
+            var cfg = new SimConfig { settle = true, moments = true, ecology = true, marriedBirths = true, dilemmas = true };
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            foreach (var (x, z) in new[] { (-1.6f, 0.6f), (-1.0f, -0.8f), (-2.0f, -0.2f), (1.6f, 0.9f), (0.8f, -0.9f) }) sim.DebugMistBig(x, z);
+            sim.DebugOpenCampGate();
+            for (int i = 0; i < 12 && sim.State.era != Era.Camp; i++) { var m = sim.Settlement.Map; sim.Mist(m.greenX + 0.5f, m.greenZ, 2f); sim.DebugSkipSeasons(1); }
+            sim.DebugGrowFarWood();
+            sim.MarkFirstWildWoodSeen();
+            if (!sim.StockSetDown) sim.SetDownStock();
+            sim.DebugFireStage(2);
+            sim.DebugAddKids(2);
+            void Grow(int steps)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    sim.State.population = System.Math.Max(sim.State.population, 26);
+                    sim.State.wood = 2000f; sim.State.food = System.Math.Max(sim.State.food, 200f);
+                    for (int y = 0; y < 3; y++) { sim.Advance(sim.Config.StepHours * SimConfig.MonthsPerYear); if (sim.State.eraReady) sim.AdvanceEra(); }
+                }
+            }
+            if (sim.State.era == Era.Camp) { sim.ForceNextEra(); Grow(5); }
+            if (sim.State.era == Era.Village) { sim.ForceNextEra(); Grow(4); }
+            if (!sim.State.buildings.Exists(b => b.type == BuildingType.Bakery)) sim.DebugBuild(BuildingType.Bakery);
+            sim.DebugFillOpenJobs(); // as StageVillage
+            sim.State.festivalUntilMonth = sim.State.month;
+            sim.DebugAddKids(4);
+            return sim;
+        }
+
+        static readonly int[] StagedSeeds = { 7, 1, 3, 5, 9, 11, 13, 15, 21, 42 };
+
+        /// <summary>The towns the stall tests measure: staged living lands (the tester's box is seed 7) and grown old-slice towns.</summary>
+        static IEnumerable<(string what, SimCore sim)> StallTowns()
+        {
+            foreach (int seed in StagedSeeds) yield return ($"staged living land, seed {seed}", StagedTown(seed));
+            foreach (var (seed, preset) in Runs) yield return ($"old slice, seed {seed}/{preset}", Town(seed, preset));
+        }
+
+        /// <summary>World corners of each stall footprint the box draws (the settlement's nudged spots), with the plaza.</summary>
+        static List<(float x, float z)[]> StallCorners(Settlement st, Lot p, int n)
+        {
+            var all = new List<(float x, float z)[]>();
+            float r = p.yaw * (System.MathF.PI / 180f), cs = System.MathF.Cos(r), sn = System.MathF.Sin(r);
+            foreach (var s in st.PlazaStallSpots(p, n))
+            {
+                var f = TownStalls.Footprint(s.side, s.x, s.z);
+                var c = new (float x, float z)[4];
+                int k = 0;
+                foreach (var (lx, lz) in new[] { (f.x0, f.z0), (f.x1, f.z0), (f.x1, f.z1), (f.x0, f.z1) })
+                    c[k++] = (p.x + lx * cs + lz * sn, p.z - lx * sn + lz * cs);
+                all.Add(c);
+            }
+            return all;
+        }
+
+        /// <summary>Tester 2026-12-07: the stalls stood on a slope, 0.15 between their corners. The ground under each stall's footprint is
+        /// levelled (the view's land with the plaza's pads, Terrain.OnPads): its four corners within 5 mm.</summary>
+        [Category("Slow")]
+        [Test]
+        public void Tester1207_PlazaStalls_StandOnLevelGround()
+        {
+            var bad = new List<string>();
+            int measured = 0;
+            foreach (var (what, sim) in StallTowns())
+            {
+                var st = sim.Settlement; var p = st.Era == Era.Town ? st.Plaza() : null;
+                if (p == null) { Log($"{what}: no plaza"); continue; }
+                int n = st.PlazaStallCount(p);
+                var spec = st.Terrain0;
+                var pads = st.PlazaStallPads(p, n);
+                int i = 0;
+                foreach (var c in StallCorners(st, p, n))
+                {
+                    float lo = float.MaxValue, hi = float.MinValue, rawLo = float.MaxValue, rawHi = float.MinValue;
+                    foreach (var (x, z) in c)
+                    {
+                        float raw = Terrain.Height(spec, x, z), h = Terrain.OnPads(pads, x, z, raw);
+                        lo = System.MathF.Min(lo, h); hi = System.MathF.Max(hi, h); rawLo = System.MathF.Min(rawLo, raw); rawHi = System.MathF.Max(rawHi, raw);
+                    }
+                    measured++;
+                    Log($"{what}: stall {i} corners {hi - lo:0.0000} apart (the land's own {rawHi - rawLo:0.000})");
+                    if (hi - lo > 0.005f) bad.Add($"{what}: stall {i} stands on {hi - lo:0.000} of slope");
+                    i++;
+                }
+            }
+            Assert.That(measured, Is.GreaterThan(10), "enough stalls measured");
+            Assert.That(bad, Is.Empty, string.Join("\n", bad));
+        }
+
+        /// <summary>Tester 2026-12-07: the back stall's roof stood against the plank house's side (the plaza 0.01 off its neighbours, the counter
+        /// 0.02 in). Every stall's footprint (its roof is inside it) keeps <see cref="TownStalls.HouseClear"/> from every neighbouring building's
+        /// lot wherever the plaza has a spot for it that does (checked here by brute force: inside the plaza, a person's width from the other
+        /// counters), still inside the plaza and a person's width from the next counter; and no stall stands nearer a house than its plain spot.
+        /// A stall the plaza boxes in (no such spot) is logged, not failed: the owner's plan keeps the plaza and its count.</summary>
+        [Category("Slow")]
+        [Test]
+        public void Tester1207_PlazaStallRoofs_ClearOfNeighbouringHouses()
+        {
+            var bad = new List<string>();
+            int measured = 0, boxed = 0;
+            foreach (var (what, sim) in StallTowns())
+            {
+                var st = sim.Settlement; var p = st.Era == Era.Town ? st.Plaza() : null;
+                if (p == null) continue;
+                int n = st.PlazaStallCount(p);
+                var spots = st.PlazaStallSpots(p, n);
+                float r = p.yaw * (System.MathF.PI / 180f), cs = System.MathF.Cos(r), sn = System.MathF.Sin(r);
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    var f = TownStalls.Footprint(spots[i].side, spots[i].x, spots[i].z);
+                    Assert.That(f.x0 >= -p.w / 2 - 1e-3f && f.x1 <= p.w / 2 + 1e-3f && f.z0 >= -p.d / 2 - 1e-3f && f.z1 <= p.d / 2 + 1e-3f, Is.True, $"{what}: stall {i} inside the plaza");
+                    for (int j = i + 1; j < spots.Count; j++)
+                    {
+                        var g = TownStalls.Footprint(spots[j].side, spots[j].x, spots[j].z);
+                        float gap = System.MathF.Max(System.MathF.Max(f.x0 - g.x1, g.x0 - f.x1), System.MathF.Max(f.z0 - g.z1, g.z0 - f.z1));
+                        Assert.That(gap, Is.GreaterThanOrEqualTo(TownStalls.StallGap - 1e-3f), $"{what}: stalls {i} and {j} a person's width apart");
+                    }
+                    float lx = (f.x0 + f.x1) / 2f, lz = (f.z0 + f.z1) / 2f, wx = p.x + lx * cs + lz * sn, wz = p.z - lx * sn + lz * cs;
+                    float worst = float.MaxValue; Lot near = null;
+                    foreach (var l in st.Lots)
+                    {
+                        if (l.retired || l.open || l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare) continue;
+                        float gp = SiteMap.RectGap(wx, wz, p.yaw, f.x1 - f.x0, f.z1 - f.z0, l.x, l.z, l.yaw, l.w, l.d);
+                        if (gp < worst) { worst = gp; near = l; }
+                    }
+                    measured++;
+                    var plain = TownStalls.PlazaLocalSpots(p.w, p.d, n)[i];
+                    float plainGap = Gap(st, p, spots[i].side, plain.x, plain.z);
+                    Log($"{what}: stall {i} {worst:0.000} from {near?.kind} #{near?.id} (its plain spot {plainGap:0.000})");
+                    Assert.That(worst, Is.GreaterThanOrEqualTo(System.MathF.Min(plainGap, TownStalls.HouseClear) - 1e-3f), $"{what}: stall {i} no nearer a house than its plain spot");
+                    if (worst >= TownStalls.HouseClear - 1e-3f) continue;
+                    if (RoomFor(st, p, spots, i)) bad.Add($"{what}: stall {i}'s roof {worst:0.000} from {near.kind} #{near.id}, though the plaza has a spot {TownStalls.HouseClear} clear");
+                    else { boxed++; Log($"{what}: stall {i} is boxed in ({worst:0.000})"); }
+                }
+            }
+            Log($"{measured} stalls, {boxed} boxed in by their plaza");
+            Assert.That(measured, Is.GreaterThan(10), "enough stalls measured");
+            Assert.That(bad, Is.Empty, string.Join("\n", bad));
+        }
+
+        /// <summary>The smallest gap from a stall footprint at plaza-frame (<paramref name="x"/>, <paramref name="z"/>) to a neighbouring building's lot.</summary>
+        static float Gap(Settlement st, Lot p, bool side, float x, float z)
+        {
+            float r = p.yaw * (System.MathF.PI / 180f), cs = System.MathF.Cos(r), sn = System.MathF.Sin(r);
+            var f = TownStalls.Footprint(side, x, z);
+            float lx = (f.x0 + f.x1) / 2f, lz = (f.z0 + f.z1) / 2f, wx = p.x + lx * cs + lz * sn, wz = p.z - lx * sn + lz * cs;
+            float worst = float.MaxValue;
+            foreach (var l in st.Lots)
+                if (!l.retired && !l.open && l.kind != LotKind.Plaza && l.kind != LotKind.ChurchSquare)
+                    worst = System.MathF.Min(worst, SiteMap.RectGap(wx, wz, p.yaw, f.x1 - f.x0, f.z1 - f.z0, l.x, l.z, l.yaw, l.w, l.d));
+            return worst;
+        }
+
+        /// <summary>Brute force: is there a spot within the nudge's reach of stall <paramref name="i"/>'s plain spot, inside the plaza and a
+        /// person's width (or the plain spots' gap, if less) from the other counters where they stand, that keeps <see cref="TownStalls.HouseClear"/>?</summary>
+        static bool RoomFor(Settlement st, Lot p, List<(float x, float z, bool side)> spots, int i)
+        {
+            int n = spots.Count;
+            var plain = TownStalls.PlazaLocalSpots(p.w, p.d, n);
+            float PairGap((float x0, float x1, float z0, float z1) a, (float x0, float x1, float z0, float z1) b) =>
+                System.MathF.Max(System.MathF.Max(a.x0 - b.x1, b.x0 - a.x1), System.MathF.Max(a.z0 - b.z1, b.z0 - a.z1));
+            bool side = spots[i].side;
+            for (float dx = -TownStalls.NudgeMax; dx <= TownStalls.NudgeMax + 1e-4f; dx += 0.0025f)
+                for (float dz = -TownStalls.NudgeMax; dz <= TownStalls.NudgeMax + 1e-4f; dz += 0.0025f)
+                {
+                    float x = plain[i].x + dx, z = plain[i].z + dz;
+                    var f = TownStalls.Footprint(side, x, z);
+                    if (f.x0 < -p.w / 2 - 1e-4f || f.x1 > p.w / 2 + 1e-4f || f.z0 < -p.d / 2 - 1e-4f || f.z1 > p.d / 2 + 1e-4f) continue;
+                    bool ok = true;
+                    for (int j = 0; j < n && ok; j++)
+                    {
+                        if (j == i) continue;
+                        float keep = System.MathF.Min(TownStalls.StallGap, PairGap(TownStalls.Footprint(side, plain[i].x, plain[i].z), TownStalls.Footprint(spots[j].side, plain[j].x, plain[j].z)));
+                        if (PairGap(f, TownStalls.Footprint(spots[j].side, spots[j].x, spots[j].z)) < keep - 1e-3f) ok = false;
+                    }
+                    if (ok && Gap(st, p, side, x, z) >= TownStalls.HouseClear + 2e-3f) return true;
+                }
+            return false;
+        }
+
+        /// <summary>The nudge only moves what it must: no neighbours, the plain spots; a neighbour against one side wall moves that wall's
+        /// counter in (away from it) and leaves the others.</summary>
+        [Test]
+        public void Tester1207_Nudge_MovesOnlyTheStallByTheHouse()
+        {
+            float w = 0.72f, d = 0.62f;
+            int n = 3;
+            var plain = TownStalls.PlazaLocalSpots(w, d, n);
+            var none = TownStalls.NudgedSpots(w, d, n, 0f, 0f, 0f, new List<(float, float, float, float, float)>());
+            for (int i = 0; i < n; i++) Assert.That((none[i].x, none[i].z), Is.EqualTo(plain[i]), "no neighbours: no move");
+            // a house 0.01 past the plaza's left side (x < -w/2)
+            var house = new List<(float, float, float, float, float)> { (-w / 2f - 0.01f - 0.2f, 0f, 0f, 0.4f, 0.4f) };
+            var moved = TownStalls.NudgedSpots(w, d, n, 0f, 0f, 0f, house);
+            int left = plain.FindIndex(s => s.x < -0.1f);
+            Assert.That(moved[left].x, Is.GreaterThan(plain[left].x + 0.02f), "the left wall's counter moves in, away from the house");
+            Assert.That(moved[left].side, Is.True, "it stays a side counter");
+            for (int i = 0; i < n; i++) if (i != left) Assert.That((moved[i].x, moved[i].z), Is.EqualTo(plain[i]), "the others stay");
+            var f = TownStalls.Footprint(true, moved[left].x, moved[left].z);
+            Assert.That(f.x0 - (-w / 2f - 0.01f), Is.GreaterThanOrEqualTo(TownStalls.HouseClear - 1e-3f), "and keeps the room from the house");
+        }
+
+        /// <summary>The pads: flat inside, the land beyond the skirt, between them in the skirt.</summary>
+        [Test]
+        public void Tester1207_Pads_AreFlatInsideAndEaseOut()
+        {
+            var pads = new[] { new GroundPad { x = 0f, z = 0f, yaw = 30f, hw = 0.16f, hd = 0.12f, y = 1.05f } };
+            Assert.That(Terrain.OnPads(pads, 0.05f, 0.03f, 1.2f), Is.EqualTo(1.05f).Within(1e-5f), "inside: the pad's level");
+            Assert.That(Terrain.OnPads(pads, 0.5f, 0.5f, 1.2f), Is.EqualTo(1.2f).Within(1e-5f), "beyond the skirt: the land");
+            float mid = Terrain.OnPads(pads, 0.2f * System.MathF.Cos(30f * (System.MathF.PI / 180f)), -0.2f * System.MathF.Sin(30f * (System.MathF.PI / 180f)), 1.2f); // 0.04 past the long side's end
+            Assert.That(mid, Is.InRange(1.05f, 1.2f), "the skirt eases between");
+            Assert.That(Terrain.OnPads(null, 0f, 0f, 1.2f), Is.EqualTo(1.2f), "no pads: the land");
+        }
+
         [System.Serializable]
         class LotList { public List<Lot> lots; }
     }

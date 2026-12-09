@@ -89,6 +89,34 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(15, cells.Count, "0.5 × 0.3 at 0.1 cells");
         }
 
+        /// <summary>#919: the first well stands on the green's rim without claiming cells, and often after the first homes. Its spot is kept
+        /// from the start: no lot comes nearer its middle than the well lot's half (0.12) plus Placer.Gap, so its 0.3 u roof stands clear of
+        /// every house (before: a home lot within 0.22 of it in 17 of 30 seeds, the well's middle inside a home lot in 2).</summary>
+        [Test]
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
+        public void NoLotIsLaidOnTheFirstWellsSpot()
+        {
+            int wells = 0;
+            foreach (int seed in new[] { 3, 4, 7, 12, 13, 16, 21, 28, 29, 30 })
+            {
+                var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 30 };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                for (int m = 0; m < 12 * 60 && sim.State.era != Era.Town; m++) Month(sim);
+                var st = sim.Settlement;
+                var well = st.Lots.FirstOrDefault(l => l.kind == LotKind.Well && l.open);
+                if (well == null) continue;
+                wells++;
+                foreach (var l in st.Lots)
+                {
+                    if (l.retired || l.open) continue;
+                    float g = SiteMap.PointRectDist(well.x, well.z, l.x, l.z, l.yaw, l.w, l.d);
+                    Assert.GreaterOrEqual(g, 0.12f + Placer.Gap - 0.005f, $"seed {seed}: {l.kind} lot {l.id} at {g:0.000} from the first well's middle");
+                }
+            }
+            Log($"first well kept clear in {wells} boxes");
+            Assert.Greater(wells, 5, "most boxes have their first well by the town");
+        }
+
         [Test]
         public void ANewBoxHasItsCampAndFirstHutPlaced()
         {
@@ -484,7 +512,7 @@ namespace AquariumCiv.Tests
         }
 
         // ---------- criterion 6: cost ----------
-        [Test]
+        [Test, Explicit("flaky: wall-clock budget, 306-307 ms vs 300 on slow CI runners (2026-12-04, 2026-12-06), ~186 ms locally; quarantined, rewrite or delete (#888)")]
         public void CostPerMonthAndCatchUp()
         {
             NewBox(3).Advance(5); // warm up (JIT)

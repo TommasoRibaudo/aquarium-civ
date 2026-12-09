@@ -158,7 +158,7 @@ namespace AquariumCiv.View
                         kd.WalkTo(mid, KidRun, PropKind.None, PropSlot.Hand, true, HoldPose);
                         float dropT = kd.t + 0.05f;
                         Lay(it, G3(mid + perp * 0.03f, 0.01f), dropT, dropT + 0.05f);
-                        Mark(s, plan, dropT, HouseFx.Drop, i, G3(mid, 0.01f));
+                        Mark(s, plan, dropT, UpgradeFx.Drop, i, G3(mid, 0.01f));
                         s.Fx(dropT, CampFxKind.Dust, G3(mid, 0.01f), 0.6f, 4);
                         kd.Do(0.7f, mid + perp, (ref DollPose p, float u, float l) => { ArmsUpPose(ref p, u, l); p.lean -= 10f * Bump(u, 0f, 0.4f); });
                         laughAt = dropT + 0.2f;
@@ -234,7 +234,7 @@ namespace AquariumCiv.View
 
             // ---- 4 done: CompletePendingLook; everyone steps back 0.05 u and looks up, one after another
             float done = wallsEnd + 0.4f;
-            Mark(s, plan, done, HouseFx.Done, 0, G3(house.centre, 0f));
+            Mark(s, plan, done, UpgradeFx.Done, 0, G3(house.centre, 0f));
             plan.doneAt = done;
             s.Fx(done, CampFxKind.Dust, G3(house.centre + house.front * house.Half, 0.01f), 1.4f, 8);
             h.WalkTo(house.Ground(house.PanelU(2) + 0.1f, 0.3f), Walk, PropKind.Broom);

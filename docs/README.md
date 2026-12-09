@@ -41,6 +41,7 @@ aquarium — you have to look after it (clean up, keep it healthy) or it degrade
 | 32 | [research/32-p10-art-plan.md](research/32-p10-art-plan.md) | P10 art plan (#454): build in code (kits as blockout only), postcards as a rendered 3D set, rooms, bugs and the cat, worn gear slots, decorations by size, airship options |
 | 33 | [research/33-vine-into-overgrowth.md](research/33-vine-into-overgrowth.md) | The vine folds into the forest-edge overgrowth (#685): code audit, the fly-buzz sound finding, the removal plan and checklist |
 | 34 | [research/34-expedition-upgrades.md](research/34-expedition-upgrades.md) | What drives expedition power (#451, owner: not party size): games' dispatch upgrades, candidates, the lab rerun party-neutral; recommends the airship's hold built from salvage |
+| 37 | [research/37-mill-looks.md](research/37-mill-looks.md) | Mill looks (building looks wave 1): post mill → smock mill ladder for the windmill, shared shape with A/C colours by the box's lean, the A and C watermills, the weir fits; Blender proposals in `F:/GameDev-media/building-looks/mills/` |
 
 ## Design documents
 | File | Topic |

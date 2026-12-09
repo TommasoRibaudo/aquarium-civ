@@ -174,7 +174,45 @@ namespace AquariumCiv.Sim.Settle
         {
             float r = plaza.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r), dx = x - plaza.x, dz = z - plaza.z;
             // the plaza's own frame (SimLayout.PlazaStallSpots turns local (x, z) by the yaw: x → (cos, −sin), z → (sin, cos))
-            return TownStalls.OnAStall(plaza.w, plaza.d, PlazaStallCount(plaza), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
+            return TownStalls.OnAStall(PlazaStallSpots(plaza, PlazaStallCount(plaza)), dx * cs - dz * sn, dx * sn + dz * cs, -TownStalls.WalkInset);
+        }
+
+        readonly Dictionary<int, List<(float x, float z, bool side)>> stallSpots = new Dictionary<int, List<(float x, float z, bool side)>>();
+        long stallKey = long.MinValue;
+
+        /// <summary>Tester 2026-12-07 (owner "ok"): where <paramref name="plaza"/>'s <paramref name="n"/> stalls stand in its own frame, nudged
+        /// in off the neighbouring buildings (<see cref="TownStalls.NudgedSpots"/>), with each one's side-ness. The sim's walk grid, the box,
+        /// the people and the stallholders all read these. Recomputed when the plaza, the count or the lots change; nothing saved.</summary>
+        public List<(float x, float z, bool side)> PlazaStallSpots(Lot plaza, int n)
+        {
+            long key;
+            unchecked
+            {
+                key = plaza.id * 397L;
+                key = key * 31 + BitConverter.SingleToInt32Bits(plaza.x); key = key * 31 + BitConverter.SingleToInt32Bits(plaza.z);
+                key = key * 31 + BitConverter.SingleToInt32Bits(plaza.yaw); key = key * 31 + BitConverter.SingleToInt32Bits(plaza.w) + BitConverter.SingleToInt32Bits(plaza.d) * 7;
+                key = key * 31 + Lots.Count;
+                foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
+            }
+            if (key != stallKey) { stallSpots.Clear(); stallKey = key; }
+            if (stallSpots.TryGetValue(n, out var have)) return have;
+            var bodies = new List<(float x, float z, float yaw, float w, float d)>();
+            foreach (var l in Lots)
+            {
+                if (l.retired || l.open || l == plaza || l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare) continue;
+                if (SiteMap.RectGap(plaza, l) < TownStalls.HouseClear + 0.02f) bodies.Add((l.x, l.z, l.yaw, l.w, l.d));
+            }
+            var spots = TownStalls.NudgedSpots(plaza.w, plaza.d, n, plaza.x, plaza.z, plaza.yaw, bodies);
+            stallSpots[n] = spots;
+            return spots;
+        }
+
+        /// <summary>Tester 2026-12-07 (owner "ok"): the levelled ground under <paramref name="plaza"/>'s <paramref name="n"/> stalls
+        /// (<see cref="TownStalls.Pads"/>) at the land's own height under each stall's middle. The view's land draws them (Land.Height).</summary>
+        public GroundPad[] PlazaStallPads(Lot plaza, int n)
+        {
+            var spec = Map.spec;
+            return TownStalls.Pads(PlazaStallSpots(plaza, n), plaza.x, plaza.z, plaza.yaw, (x, z) => Terrain.Height(spec, x, z));
         }
 
         /// <summary>#861 step 1 (decisions.md 2026-12-02: the squares join the road network): mark the paved squares' cells on the map
@@ -239,6 +277,16 @@ namespace AquariumCiv.Sim.Settle
         {
             foreach (var ce in Centres) if (ce.Touches(x, z, yaw, w, d, gap)) return true;
             return false;
+        }
+
+        /// <summary>#919: would a lot here come within <paramref name="gap"/> of the first well's spot (<see cref="FirstWellDX"/>,
+        /// <see cref="FirstWellDZ"/> off the green's centre, a well lot's size)? The first well stands there without claiming cells, and it often
+        /// comes after the first homes: a home laid on its spot had the well (its roof reaches 0.15 u) standing in the house. The spot is kept from
+        /// the start, whether the well is there yet or not.</summary>
+        public bool OnFirstWellSpot(float x, float z, float yaw, float w, float d, float gap)
+        {
+            float s = Encyclopedia.Of(LotKind.Well).wMax;
+            return SiteMap.RectGap(Map.greenX + FirstWellDX, Map.greenZ + FirstWellDZ, 0f, s, s, x, z, yaw, w, d) < gap;
         }
 
         /// <summary>#861 step 2 (SquareFrontage): would a lot here keep clear of every road's mouth into a square? Always true before a square
@@ -691,6 +739,13 @@ namespace AquariumCiv.Sim.Settle
                 return site;
             }
             bool ok = cluster.Place(site, answer);
+            if (!ok && kind == LotKind.Church)
+            {
+                // #923: no room for the bigger church lot (with its square): the old lot's size (the look draws a little smaller on it)
+                site.w = Encyclopedia.ChurchLotOldW0 + (Encyclopedia.ChurchLotOldW1 - Encyclopedia.ChurchLotOldW0) * Terrain.Hash3(Seed, id, 11);
+                site.d = Encyclopedia.ChurchLotOldD0 + (Encyclopedia.ChurchLotOldD1 - Encyclopedia.ChurchLotOldD0) * Terrain.Hash3(Seed, id, 12);
+                ok = cluster.Place(site, answer);
+            }
             return ok ? site : null;
         }
 

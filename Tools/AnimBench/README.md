@@ -79,6 +79,7 @@ doll-level fields as defaults and can override any of them.
 | `endBeat` | mark this segment as the end beat of the loop before it |
 | `hidden` | not drawn |
 | `pose` | #789: a camp scene's pose by name (`LastEveningScenes.PoseOf`: `HandOnShoulderL`, `HelpUpR`, `PairWalkL`, ...), laid over the move on the segment's own clock, walking too |
+| `glide` | #917: a camp part's glide (`CampPart.glide`, the weir's side step between stakes): `from` → `to` at a steady pace over the first `glide` seconds, then still; never walking legs, the face kept, the pose on its own clock throughout |
 | `t` / `dur` / `hours` / `until` | timing. Without `t` a segment starts where the last ended. Without an end it runs to the next `t` or forever |
 | `label` | shown on the curves |
 
@@ -146,6 +147,14 @@ An opened house (owner 2026-12-04) shows rafters and battens over a dark inside:
 (1 the attic: a dark ceiling at the wall plate + the fill under the roof; 2 the floor + the walls' inner faces) and `popBand`/`popScale`
 channels come from the game's `RoofPlan.Shell(t)`, and `render.py` draws the insides from those channels alone (`INSIDE_BIAS`: they draw
 before every other face of the house, so anything standing covers them).
+**The mills (#930, B89.11).** A clip-level `"millScene"` block builds the dolls and the mill from the game's B89 builders
+(`View/Beats/MillScenes.cs`, `src/MillClip.cs`): `{"use": "IntoTheWind" | "CapRound" | "Cloths" | "Ladder", "post", "lotYaw", "turn0", ...}`
+(IntoTheWind / CapRound: `by`, `slip`, `miller`, `kids`; Cloths: `set`, `town`; Ladder: `kids`, `sitFor`, `climb`; the sails: `wind` (deg/s),
+`spin0`, `base`). It adds one `mill` object (kind `mill`), posed by the scene's `MillPlan` exactly as WindView plays it: channels `bodyYaw`,
+`lotYaw`, `spin`, `base`, `cloth0..3` (0 furled, 1 set), `squash`, `town`, `held`. render.py draws the post mill (trestle, the body at its
+yaw, ladder, tail pole and bar) or the smock (tower, stage, winch, the cap at its yaw), the four sails at their spin and each cloth. A Hidden
+part (inside the smock, up its stair) puts the doll on its spot at once and hides it, as PeopleView does. `MillClipTests` holds the checks:
+the yaw changes only in the push, the hands on the bar, no foot slide, the cloths one by one with the sail down, the kids on the bottom rung.
 
 ## The principles (research 17 §4, without pixels)
 
@@ -180,6 +189,17 @@ Not modelled: crowd easing and catch-up glides (the doll stands on the clip's po
   (`render.py`).
 - A new principle goes in `src/Principles.cs` (add it to `All`). Test it in `Tools/AnimBench.Tests/PrincipleTests.cs`
   with one clip that passes and one that fails.
+
+- B86 (the house pieces, `HousePieceClipTests` writes the `b86-*` clips from `View/Beats/HousePieceScenes.cs`):
+  - drawn kinds `house` (a flat front: door, windows, `gdoorX` the gallery door; state numbers), `gallery`, `roof` (the porch, an
+    outline), `hut` (the set A wattle hut, v1_wattle at k 0.85: per-face drawing with backface culling, hipped thatch with smoke holes), `smoke` (rising puffs; state `thick` 1 for the fed fire), `patch` (a veg patch: dark soil, plant rows; state `rows`), `bench`, `barrel`, `post`, `rail` (the hurdle), `pile`, `alestake`, `bushball` (state `brown` 0..1), `mug`, `log`,
+    `cloth`, `panel`, `table`, `spigot`, `puff` (an effect shown from `showAt` to `hideAt`, a hit target);
+  - an object's `"carry": [{"t", "at", "move", "arc", "tilt"}]`: where a carried thing is from `t` on (`"id.hand"`, `"id.handL"`,
+    `"id.hands"`, `"a.hand|b.handL"` between two people, `"id.front"` rolled before them, `"id.back"`, `[x, y, z]`, `"gone"`), eased
+    there over `move` s; it is hidden while its holder is hidden (indoors);
+  - those kinds (and any object with `"state": {"jolt": 1}`) answer a hit aimed at them with act `jolt n`;
+  - a segment's `"beatStep": true` (`CampPart.step`): a beat's own little move (a knee shuffle back, the back-step onto a seat), no
+    walking legs and no turn to the way it goes, as PeopleView.
 
 ## Gotchas
 

@@ -41,9 +41,25 @@ namespace AquariumCiv.View
             if (church == null) return false;
             church.Front(out float fx, out float fz);
             front = new Vector2(fx, fz);
-            door = new Vector2(church.doorX, church.doorZ);
+            // #923: the look's door stands back in the lot (the log church's tower, the stave churches' walkway): the beats' door point keeps
+            // its old distance in front of the door they see
+            door = new Vector2(church.doorX, church.doorZ) - front * ChurchLooks.DoorBack(ChurchLookNow(), church.w, church.d);
             return true;
         }
+
+        /// <summary>#923: the church look standing now (the box's lean, its era; the cheat's look over it), as SimLayout draws it.</summary>
+        ChurchLook ChurchLookNow() => ChurchLooks.Of(sim.Settlement.Lean, sim.State.era);
+
+        /// <summary>#935: the church door as a roof people step under (the shared fit-under rule): its room is the look's door height.</summary>
+        void ChurchDoorRoof(CampScene s)
+        {
+            if (s == null || !ChurchNow(out var church, out var door, out var front)) return;
+            var an = AnchorsOf(church);
+            s.roofs.Add(CampRoof.Door(door, front, an.DoorW * 0.5f + 0.01f, an.DoorH));
+        }
+
+        /// <summary>#923: the dressing's anchors for <paramref name="church"/> in the look standing now.</summary>
+        ChurchDressing.Anchors AnchorsOf(Lot church) => new ChurchDressing.Anchors(ChurchLookNow(), church.w, church.d);
 
         /// <summary>The church square (B83.0) standing now, the church door, and the way out of the door.</summary>
         bool ChurchSquareNow(out Lot square, out Vector2 door, out Vector2 front)
@@ -103,17 +119,18 @@ namespace AquariumCiv.View
         // ================================================================== drawn
         Mesh ChurchMesh(int which, Lot church, bool winter)
         {
-            int key = 8610_000 + which * 4 + (winter ? 1 : 0) + (church != null ? church.id * 64 : 0);
+            var an = church != null ? AnchorsOf(church) : default;
+            int key = 8610_000 + which * 4 + (winter ? 1 : 0) + (church != null ? church.id * 256 + (int)an.look * 64 : 0); // #923: per look
             if (villageMeshes.TryGetValue(key, out var m) && m != null) return m;
             m = which switch
             {
-                0 => ChurchDressing.Garland(church.d, winter),
+                0 => ChurchDressing.Garland(an, winter),
                 1 => ChurchDressing.Flowers(),
                 2 => ChurchDressing.Pole(),
                 3 => ChurchDressing.Lantern(),
-                4 => ChurchDressing.Doorway(church.d),
-                5 => ChurchDressing.DoorLeaf(),
-                6 => ChurchDressing.WindowsLit(church.w, church.d),
+                4 => ChurchDressing.Doorway(an),
+                5 => ChurchDressing.DoorLeaf(an),
+                6 => ChurchDressing.WindowsLit(an),
                 7 => ConsequenceMeshes.Build(ConsequenceKind.LongTable, TableBoards(sim, false)),
                 _ => ChurchDressing.Pole(),
             };
@@ -143,17 +160,17 @@ namespace AquariumCiv.View
             return true;
         }
         /// <summary>
-        /// B83.a: where a bunting string meets the tower: on the tower's front face, at the corner on the pole's side (not its middle, so the string
-        /// never runs through the tower), and no higher than <see cref="BuntingMaxSlope"/> over the pole's top allows. With the poles at the square's
-        /// corners one can stand almost under the tower, and a string to the tower's top then ran straight up into the air (the sign-off shots).
+        /// B83.a: where a bunting string meets the church: on the look's tie face (the tower's front; #923, the stave churches' front gable), at the
+        /// corner on the pole's side (not its middle, so the string never runs through the tower), and no higher than <see cref="BuntingMaxSlope"/>
+        /// over the pole's top allows. With the poles at the square's corners one can stand almost under the tower, and a string to the tower's top
+        /// then ran straight up into the air (the sign-off shots).
         /// </summary>
-        public static Vector3 BuntingAnchor(Vector3 churchAt, Quaternion churchRot, float churchD, Vector3 poleTop)
+        public static Vector3 BuntingAnchor(Vector3 churchAt, Quaternion churchRot, in ChurchDressing.Anchors a, Vector3 poleTop)
         {
             var local = Quaternion.Inverse(churchRot) * (poleTop - churchAt);
-            float faceZ = -churchD / 2f + ChurchDressing.TowerIn - ChurchDressing.TowerHalf;
-            var corner = new Vector3((local.x < 0f ? -1f : 1f) * ChurchDressing.TowerHalf * 0.9f, 0f, faceZ);
+            var corner = new Vector3((local.x < 0f ? -1f : 1f) * a.BuntHalf * 0.9f, 0f, a.BuntFaceZ);
             float run = new Vector2(local.x - corner.x, local.z - corner.z).magnitude;
-            corner.y = Mathf.Clamp(local.y + run * BuntingMaxSlope, local.y, ChurchDressing.TowerH - 0.04f);
+            corner.y = Mathf.Clamp(local.y + run * BuntingMaxSlope, local.y, a.BuntTop - 0.04f);
             return churchAt + churchRot * corner;
         }
         /// <summary>B83.a [est]: the steepest a bunting string climbs from its pole to the tower (rise over run, about 31 degrees).</summary>
@@ -178,7 +195,7 @@ namespace AquariumCiv.View
             if (doorOpen > 0.01f)
             {
                 P(ChurchMesh(4, church, false), at, rot, ref used);
-                var hinge = at + rot * ChurchDressing.HingeLocal(church.d);
+                var hinge = at + rot * AnchorsOf(church).Hinge;
                 P(ChurchMesh(5, church, false), hinge, rot * Quaternion.Euler(0f, ChurchDressing.DoorOpenDeg * CampPose.Smooth(doorOpen), 0f), ref used);
             }
             if (open) P(ChurchMesh(6, church, false), at, rot, ref used);
@@ -186,7 +203,11 @@ namespace AquariumCiv.View
             // B83.a: the dressing, as far as the beat has put it up (all of it on a dressed day)
             var stage = ChurchDressStage(time);
             if (stage.garland) P(ChurchMesh(0, church, winter), at, rot, ref used);
-            if (stage.flowers) P(ChurchMesh(1, church, false), at + rot * (ChurchDressing.DoorLocal(church.d) + new Vector3(0f, ChurchDressing.GarlandY - ChurchDressing.GarlandSag - ChurchDressing.DoorY, -0.02f)), rot, ref used);
+            if (stage.flowers)
+            {
+                var fa = AnchorsOf(church);
+                P(ChurchMesh(1, church, false), at + rot * (fa.Door + new Vector3(0f, fa.GarlandY - fa.GarlandSag - fa.Door.y, -0.02f)), rot, ref used);
+            }
             if (stage.lanterns)
             {
                 var across = new Vector2(-front.y, front.x);
@@ -207,11 +228,12 @@ namespace AquariumCiv.View
                     float share = side == 0 ? stage.buntL : stage.buntR;
                     if (share <= 0f) continue;
                     int q = Mathf.Clamp(Mathf.RoundToInt(share * 10f), 1, 10);
-                    int key = church.id * 1000 + side * 100 + q + (Mathf.RoundToInt(foot.x * 100f) * 7 + Mathf.RoundToInt(foot.z * 100f) * 13) * 10000;
+                    var ba = AnchorsOf(church);
+                    int key = church.id * 1000 + side * 100 + q + (Mathf.RoundToInt(foot.x * 100f) * 7 + Mathf.RoundToInt(foot.z * 100f) * 13) * 10000 + (int)ba.look * 7919; // #923: per look
                     if (!buntingMeshes.TryGetValue(key, out var bm) || bm == null)
                     {
                         var top = foot + new Vector3(0f, ChurchDressing.PoleH, 0f);
-                        buntingMeshes[key] = bm = ChurchDressing.Bunting(BuntingAnchor(at, rot, church.d, top), top, q / 10f, side);
+                        buntingMeshes[key] = bm = ChurchDressing.Bunting(BuntingAnchor(at, rot, ba, top), top, q / 10f, side);
                     }
                     P(bm, Vector3.zero, Quaternion.identity, ref used);
                 }

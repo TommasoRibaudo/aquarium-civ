@@ -132,9 +132,9 @@ namespace AnimBench
 
         public static string TargetId(RoofHit h) => h.what switch
         {
-            HouseFx.Strip => "strip" + h.index, HouseFx.Panel => "panel" + h.index, HouseFx.Stone => "stone" + h.index,
-            HouseFx.Storey => "storey" + h.index, HouseFx.BandArc => "arc" + h.index, HouseFx.Dot => "dot" + h.index,
-            HouseFx.WallPart => "wall" + h.index, HouseFx.Daub => "daub" + h.index, HouseFx.StripOff => "off" + h.index,
+            UpgradeFx.Strip => "strip" + h.index, UpgradeFx.Panel => "panel" + h.index, UpgradeFx.Stone => "stone" + h.index,
+            UpgradeFx.Storey => "storey" + h.index, UpgradeFx.BandArc => "arc" + h.index, UpgradeFx.Dot => "dot" + h.index,
+            UpgradeFx.WallPart => "wall" + h.index, UpgradeFx.Daub => "daub" + h.index, UpgradeFx.StripOff => "off" + h.index,
             _ => h.what.ToString().ToLowerInvariant() + h.index,
         };
 
@@ -150,23 +150,23 @@ namespace AnimBench
             st["mode"] = step switch { RoofStep.TentToHut => 1f, RoofStep.UpAStorey => 2f, _ => 0f };
             spec.Drive = (t, state) =>
             {
-                state["strips"] = plan.Count(HouseFx.Strip, t);
-                state["oldOff"] = plan.Count(HouseFx.StripOff, t);
-                state["panels"] = plan.Count(HouseFx.Panel, t);
-                for (int i = 0; i < 3; i++) { float at = plan.When(HouseFx.Panel, i); state["wipe" + i] = at < 0f || t < at ? 0f : Mathf.Clamp01((t - at) / RoofGeo.Wipe); } // each panel's colour wipes top to bottom
-                state["stone"] = plan.Count(HouseFx.Stone, t);
-                state["storey"] = plan.Count(HouseFx.Storey, t);
-                state["walls"] = plan.Count(HouseFx.WallPart, t);
-                state["daub"] = plan.Count(HouseFx.Daub, t);
-                for (int k = 0; k < 2; k++) { float at = plan.When(HouseFx.Daub, k); state["daub" + k] = at >= 0f && t >= at ? 1f : 0f; } // each half by its own mark
+                state["strips"] = plan.Count(UpgradeFx.Strip, t);
+                state["oldOff"] = plan.Count(UpgradeFx.StripOff, t);
+                state["panels"] = plan.Count(UpgradeFx.Panel, t);
+                for (int i = 0; i < 3; i++) { float at = plan.When(UpgradeFx.Panel, i); state["wipe" + i] = at < 0f || t < at ? 0f : Mathf.Clamp01((t - at) / RoofGeo.Wipe); } // each panel's colour wipes top to bottom
+                state["stone"] = plan.Count(UpgradeFx.Stone, t);
+                state["storey"] = plan.Count(UpgradeFx.Storey, t);
+                state["walls"] = plan.Count(UpgradeFx.WallPart, t);
+                state["daub"] = plan.Count(UpgradeFx.Daub, t);
+                for (int k = 0; k < 2; k++) { float at = plan.When(UpgradeFx.Daub, k); state["daub" + k] = at >= 0f && t >= at ? 1f : 0f; } // each half by its own mark
                 state["done"] = plan.doneAt >= 0f && t >= plan.doneAt ? 1f : 0f;
-                state["arcs"] = plan.Count(HouseFx.BandArc, t);
-                state["pelt"] = plan.Count(HouseFx.PeltUp, t);
-                state["hurdle"] = plan.Count(HouseFx.HurdleUp, t);
-                state["dots"] = plan.Count(HouseFx.Dot, t);
-                float slump = plan.When(HouseFx.TentSlump);
+                state["arcs"] = plan.Count(UpgradeFx.BandArc, t);
+                state["pelt"] = plan.Count(UpgradeFx.PeltUp, t);
+                state["hurdle"] = plan.Count(UpgradeFx.HurdleUp, t);
+                state["dots"] = plan.Count(UpgradeFx.Dot, t);
+                float slump = plan.When(UpgradeFx.TentSlump);
                 state["slump"] = slump < 0f ? 0f : Mathf.Clamp01((t - slump) / 0.8f);
-                state["tentGone"] = plan.Count(HouseFx.TentGone, t);
+                state["tentGone"] = plan.Count(UpgradeFx.TentGone, t);
                 // the insides (owner 2026-12-04): render.py draws the rafters and the dark inside from these alone
                 var sh = plan.Shell(t);
                 state["rafters"] = sh.rafters;
@@ -182,9 +182,9 @@ namespace AnimBench
                 var tent = new ObjectSpec { Id = "tent", Kind = "camptent", Pos = spec.Pos, Yaw = spec.Yaw, Radius = HouseUpgradeScenes.TentR };
                 tent.Drive = (t, state) =>
                 {
-                    float slump = plan.When(HouseFx.TentSlump);
+                    float slump = plan.When(UpgradeFx.TentSlump);
                     state["slump"] = slump < 0f ? 0f : Mathf.Clamp01((t - slump) / 0.8f);
-                    state["tentGone"] = plan.Count(HouseFx.TentGone, t);
+                    state["tentGone"] = plan.Count(UpgradeFx.TentGone, t);
                     return state["tentGone"] < 0.5f;
                 };
                 c.Objects.Add(tent);

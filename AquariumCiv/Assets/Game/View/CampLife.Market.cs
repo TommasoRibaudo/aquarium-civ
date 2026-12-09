@@ -36,14 +36,14 @@ namespace AquariumCiv.View
             plaza = sim.Settlement.Plaza();
             if (plaza == null) return false;
             stalls = new List<(Vector2, Vector2)>();
-            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(plaza, sim.Settlement.PlazaStallCount(plaza)))
+            foreach (var (at, yaw, _) in SimLayout.PlazaStallSpots(sim.Settlement, plaza, sim.Settlement.PlazaStallCount(plaza)))
                 stalls.Add((at, new Vector2(-Mathf.Sin(yaw * Mathf.Deg2Rad), -Mathf.Cos(yaw * Mathf.Deg2Rad))));
             return true;
         }
 
         Vector2 HallDoor(Lot plaza)
         {
-            foreach (var l in sim.Settlement.Lots) if (l.kind == LotKind.Market && !l.retired) return new Vector2(l.doorX, l.doorZ);
+            foreach (var l in sim.Settlement.Lots) if (l.kind == LotKind.Market && !l.retired) return MarketLooks.HallDoor(l, MarketLooks.Now(sim.Settlement, sim.State.era)); // #922: CT2's door is in its end
             return new Vector2(plaza.doorX, plaza.doorZ);
         }
 

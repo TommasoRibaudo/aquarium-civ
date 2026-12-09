@@ -38,9 +38,13 @@ namespace AquariumCiv.View.PlayTests
         }
 
         /// <summary>The smallest gap (box units) between the carried doll's bounds and any standing solid lot, or large with no doll carried.</summary>
-        static float CarriedGap(BoxView box, SimCore sim, out bool carried)
+        static float CarriedGap(BoxView box, SimCore sim, out bool carried) => CarriedGap(box, sim, out carried, out _);
+
+        /// <summary>As above, and <paramref name="where"/>: the closest lot (kind, id) and the doll's point there, for the log.</summary>
+        static float CarriedGap(BoxView box, SimCore sim, out bool carried, out string where)
         {
             carried = false;
+            where = "";
             float best = float.MaxValue;
             var st = sim.Settlement;
             if (st == null) return best;
@@ -59,7 +63,12 @@ namespace AquariumCiv.View.PlayTests
                 {
                     var l = box.transform.InverseTransformPoint(w);
                     float g = RitualClearance.NearestGap(st, l.x, l.z);
-                    if (g < best) best = g;
+                    if (g < best)
+                    {
+                        best = g;
+                        var near = st.Lots.Where(q => !q.retired && !q.open && q.kind is not (LotKind.ChurchSquare or LotKind.Plaza)).OrderBy(q => RitualClearance.Gap(q, l.x, l.z)).FirstOrDefault();
+                        where = $"{near?.kind} {near?.id} at ({l.x:0.00},{l.z:0.00})";
+                    }
                 }
             }
             return best;
@@ -94,7 +103,7 @@ namespace AquariumCiv.View.PlayTests
                     for (int f = 0; f < 4000 && pv.Now.day == day && pv.Now.hour < info.end + 0.3f; f++)
                     {
                         foreach (var dv in Resources.FindObjectsOfTypeAll<PegDollView>()) if (dv.propKind != PropKind.None) kinds.Add(dv.propKind);
-                        float g = CarriedGap(box, sim, out bool carried);
+                        float g = CarriedGap(box, sim, out bool carried, out string where);
                         if (carried)
                         {
                             if (shots < 3 && (f % 25 == 0))
@@ -109,7 +118,7 @@ namespace AquariumCiv.View.PlayTests
                                 if (f % 50 == 0) { yield return new WaitForSecondsRealtime(0.3f); yield return Shot("carry_" + shots++); }
                             }
                             samples++;
-                            if (g < -0.02f) inside++;
+                            if (g < -0.02f) { inside++; Debug.Log($"[RitualView] inside {where}, gap {g:F3} at hour {pv.Now.hour:0.00}"); }
                             if (g < worst) { worst = g; worstAt = $"hour {pv.Now.hour:0.00}"; }
                         }
                         yield return null;

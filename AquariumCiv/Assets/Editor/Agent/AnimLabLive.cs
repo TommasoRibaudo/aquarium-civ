@@ -105,6 +105,10 @@ namespace AquariumCiv.EditorTools
         {
             YawOverride = null; AquariumCiv.View.CampLife.LabCamYaw = null;
             if (!EditorApplication.isPlaying) return "ERROR: not in play mode";
+            // 2026-12-07 (b87-shutter-up snapped shut at 9.7 s, then 14.1 s): nobody touches a live clip, so after ~20 s idle in the
+            // first sitting the session close (EveningTalkView) began, set the hour to the evening, cleared the live scenes and gathered
+            // everyone at the fire, mid-clip. Off for every live clip, as PlayTestBase.OpenSlice does; ExitPlay puts it back.
+            AquariumCiv.View.EveningTalkView.AutoStart = false;
             ecologyWas = -1;
             if (ecology >= 0)
             {
@@ -128,6 +132,7 @@ namespace AquariumCiv.EditorTools
         public static string ExitPlay()
         {
             Stop();
+            AquariumCiv.View.EveningTalkView.AutoStart = true;
             if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
             return "exiting play mode";
         }

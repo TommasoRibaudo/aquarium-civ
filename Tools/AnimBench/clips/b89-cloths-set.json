@@ -1,0 +1,8 @@
+{
+  "name": "b89-cloths-set",
+  "notes": "#930 B89.b.1 (MillScenes.Cloths, set at dawn): the miller walks under the post mill's sails (standing still overnight, bare lattices), reaches up and pulls each cloth down its lattice (1.2 s) and ties it, and the sails creep a quarter turn to bring the next one down; after the fourth they are let go and pick up the wind. Every number [est].",
+  "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.0, -0.1], "span": 1.7, "yaw": 20, "pitch": 18 },
+  "knownGaps": [],
+  "millScene": { "use": "Cloths", "set": true, "post": [0, 0], "lotYaw": 0, "turn0": 0, "miller": [-0.5, -0.7], "wind": 40, "spin0": 0, "base": 0 }
+}

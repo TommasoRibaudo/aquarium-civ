@@ -215,7 +215,7 @@ namespace AquariumCiv.Tests
         public void ThePlannerWalksFromSquareToSquareAcrossTheCentre()
         {
             int walks = 0;
-            foreach (int seed in new[] { 7, 11, 3, 13, 15 })
+            foreach (int seed in new[] { 2, 7, 9, 11, 3, 13, 15 }) // #920: 2 and 7 back (#919 had dropped them): their church square stands on a bank above the plaza, joined by a paved strip (SquareCentres.Link)
             {
                 var sim = GrownTown(seed);
                 if (sim == null) continue;

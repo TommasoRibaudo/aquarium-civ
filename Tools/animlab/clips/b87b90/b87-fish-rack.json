@@ -1,0 +1,33 @@
+{
+ "name": "b87-fish-rack",
+ "notes": "B87.b a C village morning: the keeper carries the fish basket up from the shore and hangs three fish on CV1's rack one by one (each sways); a shopper at the store's counter points at the rack, the keeper takes one down and hands it over, a nod each; later a kid stops at the rack, pokes a fish (it swings) and runs off giggling. Live: a village box of seed 4242 with its market forced to CV1.",
+ "animlab": {
+  "issue": "#928"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(7.0f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.MarketLookSet(AquariumCiv.View.MarketLook.CV1);",
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(7.0f) + \" | \" + AquariumCiv.View.CampCheats.TradePartsNow();",
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(7.05f); }); AquariumCiv.View.CampCheats.Later(39f, () => { return AquariumCiv.View.CampCheats.FishRackHang(); }); AquariumCiv.View.CampCheats.Later(51f, () => { return AquariumCiv.View.CampCheats.FishRackSell(); }); AquariumCiv.View.CampCheats.Later(61f, () => { return AquariumCiv.View.CampCheats.FishRackPoke(); }); return \"queued\";"
+  ],
+  "warm": 35,
+  "seconds": 34,
+  "fps": 30,
+  "follow": "camp",
+  "span": 0.9,
+  "closeSpan": 0.6,
+  "yaw": 28,
+  "pitch": 40,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 32,
+  "nearCut": 0.3
+ }
+}

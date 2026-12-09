@@ -24,6 +24,8 @@ namespace AnimBench
         public SheetSpec Sheet = new SheetSpec();
         public readonly List<DollSpec> Dolls = new List<DollSpec>();
         public readonly List<ObjectSpec> Objects = new List<ObjectSpec>();
+        /// <summary>#935: the doors and roofs of the place (CampScene.roofs): a doll under one is fitted to it where it stands (Headroom.FitAt).</summary>
+        public readonly List<AquariumCiv.View.CampRoof> Roofs = new List<AquariumCiv.View.CampRoof>();
         public ExpectSpec Expect = new ExpectSpec();
         /// <summary>Principles this clip is known to fail today (research 17 §4): the tests report them as gaps, not failures.</summary>
         public readonly HashSet<string> KnownGaps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -53,6 +55,19 @@ namespace AnimBench
 
         static readonly JsonDocumentOptions DocOptions = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
+        /// <summary>#935: a roof: {"mid": [x, z], "out": [x, z], "half", "inside", "depth", "lead", "roomWall", "roomEdge", "floor"}.</summary>
+        static AquariumCiv.View.CampRoof ParseRoof(JsonObject o)
+        {
+            UnityEngine.Vector2 V2(string k) => o[k] is JsonArray a && a.Count >= 2 ? new UnityEngine.Vector2((float)a[0].GetValue<double>(), (float)a[1].GetValue<double>()) : UnityEngine.Vector2.zero;
+            var outward = V2("out");
+            return new AquariumCiv.View.CampRoof
+            {
+                mid = V2("mid"), outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : UnityEngine.Vector2.down,
+                half = Num(o, "half", 0.05f), inside = Num(o, "inside", 0f), depth = Num(o, "depth", 0f), lead = Num(o, "lead", 0f),
+                roomWall = Num(o, "roomWall", 0f), roomEdge = Num(o, "roomEdge", Num(o, "roomWall", 0f)), floor = Num(o, "floor", 0f),
+            };
+        }
+
         public static Clip Load(string path)
         {
             var c = Parse(File.ReadAllText(path), Path.GetFileNameWithoutExtension(path));
@@ -77,6 +92,7 @@ namespace AnimBench
             if (root["expect"] is JsonObject ex) c.Expect = ExpectSpec.Parse(ex);
             if (root["knownGaps"] is JsonArray gaps) foreach (var g in gaps) c.KnownGaps.Add(g.GetValue<string>());
             if (root["objects"] is JsonArray objs) foreach (var o in objs) c.Objects.Add(ObjectSpec.Parse((JsonObject)o, c));
+            if (root["roofs"] is JsonArray roofs) foreach (var r in roofs) c.Roofs.Add(ParseRoof((JsonObject)r)); // #935
             if (root["dolls"] is JsonArray dolls)
             {
                 int i = 0;
@@ -89,6 +105,7 @@ namespace AnimBench
             if (root["moment"] is JsonObject mo) c.Moment = MomentClip.Expand(c, mo, root["duration"] == null); // #370: the dolls from the game's staged-moment plan
             if (root["duckScene"] is JsonObject dk) DuckClip.Expand(c, dk, root["duration"] == null); // #428: the dolls and the ducks from the game's B15 timelines
             if (root["roofScene"] is JsonObject rf) RoofClip.Expand(c, rf, root["duration"] == null); // #897: the house upgrade beats from the game's B85 builders
+            if (root["millScene"] is JsonObject mk) MillClip.Expand(c, mk, root["duration"] == null); // #930: the dolls and the mill from the game's B89 builders
             if (c.Dolls.Count == 0 && c.Objects.Count == 0) throw new ClipException("a clip needs at least one doll or object");
             var ids = new HashSet<string>();
             foreach (var d in c.Dolls) if (!ids.Add(d.Id)) throw new ClipException($"duplicate id '{d.Id}'");
@@ -258,9 +275,18 @@ namespace AnimBench
         /// <summary>#789: a camp scene's pose laid over the move, by name (<c>"pose"</c>: LastEveningScenes.PoseOf), on the segment's own clock.</summary>
         public CampPoseFn Pose;
         public string PoseName;
+        /// <summary>B90 fix (CampPart.fit): drawn no taller than this (box units, feet to hat), 0: its own size.</summary>
+        public float Fit;
+        /// <summary>B90 / #935: <see cref="Fit"/> is a keeper's inside a shop's opening (no PegDoll.MinFitSize floor).</summary>
+        public bool FitDeep;
+        /// <summary>#917: a camp part's glide (CampPart.glide): from -> to over the first <see cref="Glide"/> seconds at a steady pace, then
+        /// still; never walking legs, the face kept (PeopleView: the side step between the weir's stakes, knee-deep). 0: a plain move.</summary>
+        public float Glide;
 
         public float Length => Math.Max(1e-4f, T1 - T0);
         public bool Moves => (To - From).sqrMagnitude > 1e-10f;
+        /// <summary>B86 (CampPart.step): a beat's own little move: no walking legs, no turn to the way it goes (faces <see cref="Face"/>).</summary>
+        public bool BeatStep;
     }
 
     public sealed class DollSpec
@@ -363,22 +389,26 @@ namespace AnimBench
                 seg.Pace = Get("pace") is JsonValue pv ? (float)pv.GetValue<double>() : 1f;
                 seg.Rate = Get("rate") is JsonValue rv ? (float)rv.GetValue<double>() : 1f; // #429
                 if (so["step"] != null) seg.Step = Clip.Int(so, "step", 0);
+                if (so["beatStep"] is JsonNode bs) seg.BeatStep = bs.GetValue<bool>();
                 seg.Count = Get("count") is JsonValue cv ? (int)cv.GetValue<double>() : 0;
                 seg.AtRack = Get("atRack")?.ToString(); seg.Role = Get("role")?.ToString();
                 seg.AtLine = Get("atLine") is JsonValue al ? al.GetValue<string>() : null;
                 seg.StepSeconds = Get("stepSeconds") is JsonValue ss ? (float)ss.GetValue<double>() : 0.25f * clip.SecondsPerViewHour; // LifePlanner.StepHours
                 seg.CopiesPartner = Get("copiesPartner") is JsonValue cp && cp.GetValue<bool>();
                 seg.Hidden = Get("hidden") is JsonValue hv && hv.GetValue<bool>();
+                seg.Fit = so["fit"] is JsonValue fv ? (float)fv.GetValue<double>() : 0f; // B90 fix
+                seg.FitDeep = so["fitDeep"] is JsonValue fd && fd.GetValue<bool>(); // B90: a keeper inside a shop's opening (no #935 floor)
                 seg.EndBeat = so["endBeat"] is JsonValue eb && eb.GetValue<bool>();
                 seg.Queue = Clip.Int(so, "queue", 0);
                 seg.Muddy = Get("water")?.ToString() == "muddy";
                 seg.Partner = Get("partner")?.ToString();
                 seg.Target = Get("target")?.ToString();
                 seg.Label = Clip.Str(so, "label");
+                seg.Glide = Clip.Num(so, "glide", 0f); // #917
                 if (Get("pose") is JsonValue pn) // #789
                 {
                     seg.PoseName = pn.GetValue<string>();
-                    seg.Pose = (seg.PoseName.StartsWith("BerryRabbit.") ? BerryRabbitScenes.PoseOf(seg.PoseName.Substring(12)) : null) /* #430: Scoop, SetDown and Nod are also #431's and #862's names */ ?? LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? AquariumCiv.View.VillageScenes.PoseOf(seg.PoseName) /* hammer grip: WallTap, PostTap, PenMendTap */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks; #430 the berries' and rabbits'
+                    seg.Pose = (seg.PoseName.StartsWith("BerryRabbit.") ? BerryRabbitScenes.PoseOf(seg.PoseName.Substring(12)) : null) /* #430: Scoop, SetDown and Nod are also #431's and #862's names */ ?? LastEveningScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.MarketScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.ChurchScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.WeirScenes.PoseOf(seg.PoseName) ?? HowlBeats.PoseOf(seg.PoseName) ?? WolfScenes.PoseOf(seg.PoseName) ?? AquariumCiv.View.PenWolfScenes.PoseOf(seg.PoseName) ?? BerryRabbitScenes.PoseOf(seg.PoseName) /* #430 */ ?? AquariumCiv.View.VillageScenes.PoseOf(seg.PoseName) /* hammer grip: WallTap, PostTap, PenMendTap */ ?? AquariumCiv.View.HousePieceScenes.PoseOf(seg.PoseName) /* B86 the house pieces */ ?? AquariumCiv.View.MarketPartScenes.PoseOf(seg.PoseName) /* B87 the market's parts */ ?? AquariumCiv.View.ShopCounterScenes.PoseOf(seg.PoseName) /* B90 the shop counter */ ?? throw new ClipException($"{sw} pose: '{seg.PoseName}' is not a known camp pose"); // #862: the market's too; #861 the church's; #431 the pen's and the fish pond's; #432 the weir's; #441/#442 the wolves'; #446 the pen's tracks; #430 the berries' and rabbits'
                 }
                 d.Segments.Add(seg);
                 t = seg.T1;
@@ -417,8 +447,21 @@ namespace AnimBench
         public bool Rides => ShowAt > float.MinValue;
     }
 
+    /// <summary>B86: one step of a carried thing's path (a mug, the ale bush, a log): from <see cref="T"/> it is at <see cref="At"/> ("dollId.hand",
+    /// "dollId.handL", "dollId.hands" between both hands, "dollId.front" rolled on the ground before them, "dollId.back", "a.hand|b.handL" between
+    /// two people, or "gone") or at the point <see cref="Point"/>; it gets there over <see cref="Move"/> s along an arc <see cref="Arc"/> high,
+    /// turning to <see cref="Tilt"/> deg from upright (a barrel: 0 standing, 90 lying).</summary>
+    public sealed class CarryStep
+    {
+        public float T, Move, Arc, Tilt;
+        public string At;
+        public Vector3? Point;
+    }
+
     public sealed class ObjectSpec
     {
+        /// <summary>B86: a carried thing's path (null: not one).</summary>
+        public List<CarryStep> Carry;
         public string Id, Kind;
         public Vector3 Pos;
         /// <summary>#432: drawn only from <see cref="ShowAt"/> until <see cref="HideAt"/> (clip seconds; any kind).</summary>
@@ -458,6 +501,8 @@ namespace AnimBench
         public List<CarryLeg> Legs;
         /// <summary>#897: colours by palette name for render.py (the old and new roof, the walls, the items).</summary>
         public readonly Dictionary<string, string> Look = new Dictionary<string, string>();
+        /// <summary>#930: a "mill" posed by the game's B89 plan (MillClip): its body's yaw, the sails' spin, the cloths.</summary>
+        public Func<float, MillFrame> Mill;
 
         static float DefaultRadius(string kind) => kind switch
         {
@@ -488,6 +533,18 @@ namespace AnimBench
             s.HideAt = Clip.Num(o, "hideAt", float.MaxValue);
             s.BirdT0 = Clip.Num(o, "birdT0", 0f); // #430
             s.DropEvery = Clip.Num(o, "dropEvery", 5f);
+            if (o["carry"] is JsonArray ca)
+            {
+                s.Carry = new List<CarryStep>();
+                foreach (var n in ca)
+                {
+                    if (n is not JsonObject c) throw new ClipException($"{w} carry: each step is an object");
+                    var step = new CarryStep { T = Clip.Num(c, "t", 0f), Move = Clip.Num(c, "move", 0f), Arc = Clip.Num(c, "arc", 0f), Tilt = Clip.Num(c, "tilt", 0f) };
+                    if (c["at"] is JsonArray) step.Point = Clip.XYZ(c["at"], w + " carry.at"); else step.At = Clip.Str(c, "at") ?? throw new ClipException($"{w} carry: a step needs \"at\"");
+                    s.Carry.Add(step);
+                }
+                s.Carry.Sort((x, y) => x.T.CompareTo(y.T));
+            }
             if (o["arc"] is JsonObject a)
             {
                 var arc = new ArcSpec { T0 = Clip.Num(a, "t0", 0f), T1 = Clip.Num(a, "t1", 1f), Height = Clip.Num(a, "height", 0.15f), HeldBefore = Clip.Bool(a, "heldBefore", true), HideAt = Clip.Num(a, "hideAt", float.MaxValue), ShowAt = Clip.Num(a, "showAt", float.MinValue), By = Clip.Str(a, "by") };

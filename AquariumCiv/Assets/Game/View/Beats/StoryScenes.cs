@@ -501,7 +501,7 @@ namespace AquariumCiv.View
                 into.parts[member].Add(new CampPart
                 {
                     from = p.from + at, to = p.to + at, pos = p.pos, face = p.face, keepSpot = p.keepSpot, style = p.style, prop = p.prop, slot = p.slot,
-                    speed = p.speed, run = p.run, pose = p.pose, poseWalking = p.poseWalking, carried = p.carried, dipFrom = p.dipFrom,
+                    speed = p.speed, run = p.run, pose = p.pose, poseWalking = p.poseWalking, carried = p.carried, step = p.step, dipFrom = p.dipFrom,
                 });
             foreach (var f in from.fx) { var g = f; g.time += at; if (g.member == 0) g.member = member; into.fx.Add(g); }
             foreach (var tp in from.tips) { var g = tp; g.from += at; g.to += at; g.member = member; into.tips.Add(g); }

@@ -38,6 +38,12 @@ namespace AquariumCiv.View
 
         /// <summary>The piece kind a lot kind stands as (before era dressing). Farms, orchards and pastures are fields
         /// (with a piece on top); the hearth is the fire.</summary>
+        /// <summary>#924 debug (the panel's "Mill look" row, <see cref="CampCheats.MillLookEra"/>): hold the windmill's look at the village's post
+        /// mill or the town's smock mill, and its colours at set A or C, whatever the lot's era and the box's lean say; null follows them.
+        /// The camp's granary and the time-lapse replay are left alone.</summary>
+        public static Era? DebugMillEra;
+        public static AquariumCiv.Sim.Settle.HouseSet? DebugMillSet;
+
         public static PieceKind PieceFor(LotKind k) => k switch
         {
             LotKind.Camp => PieceKind.Fire,
@@ -246,8 +252,48 @@ namespace AquariumCiv.View
         /// <summary>#656/#677: <see cref="PieceData.variant"/> of a camp fire of dry grass and twigs (0 = the log fire).</summary>
         public const int GrassFireVariant = 1;
 
+        /// <summary>#919: a well drawn without its roof (<see cref="Pieces.Well"/>): a home's lot reaches under where the roof would be. The
+        /// first well stands at a fixed spot off the green without claiming cells (Settlement.FirstWellDX), often after the first homes, so a
+        /// home could stand right by it (seed 7: 0.08 u from its middle) and the 0.3 u roof ran into the house's. The placers now keep that
+        /// spot clear (Settlement.OnFirstWellSpot), so a new game never gets here; this is the fallback for an old save whose lot already
+        /// stands there (lots never move): the view drops the roof, the well keeps its stone ring, water and bucket.</summary>
+        public const int WellUnroofed = 1;
+        /// <summary>#919: the well's roof across (<see cref="Pieces.Well"/>: 0.3 u).</summary>
+        public const float WellRoofSpan = 0.3f;
+
+        static bool WellCrowded(Settlement st, float x, float z, float yaw, ReplayFrame replay)
+        {
+            foreach (var o in st.Lots)
+            {
+                if (!Encyclopedia.IsHome(o.kind) || (replay != null ? !replay.Shows(o) : o.retired)) continue;
+                if (SiteMap.RectGap(x, z, yaw, WellRoofSpan, WellRoofSpan, o.x, o.z, o.yaw, o.w, o.d) < 0.01f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A small home (a cottage, or a village hut off the paths) draws on this share of its lot's width and depth, centred (#919:
+        /// HouseLookFitTests fits every house look to these sizes).</summary>
+        public const float SmallHomeW = 0.82f, SmallHomeD = 0.85f;
+
         /// <summary>#284: how much of a building stands, 0..1, while its tent is being raised (the camp view sets it; null = all of them stand).</summary>
         public static Func<int, float> BuildingGrow;
+
+        /// <summary>#894: a home lot's house look (#893). <see cref="has"/> false: none logged (a save from before #893): drawn in the era it is shown in.</summary>
+        struct HomeLookAt { public bool has; public HouseSet set; public Era era; public int look; }
+
+        /// <summary>#894: live, the lot's own look; in a replay, the year's frame (<see cref="BuildingAt"/>'s house look), else the look log at
+        /// the frame's month (#861 step 2b's square homes have no building record).</summary>
+        static HomeLookAt HomeLookOf(Settlement st, Lot l, ReplayFrame replay)
+        {
+            if (replay != null)
+            {
+                if (replay.HouseLookOf(l.id, out var set, out var era, out int look)) return new HomeLookAt { has = true, set = set, era = era, look = look };
+                if (st.LookAt(l.id, replay.month, out var at)) return new HomeLookAt { has = true, set = at.set, era = at.era, look = at.look };
+                return new HomeLookAt { set = l.houseSet };
+            }
+            if (l.lookMonth >= 0) return new HomeLookAt { has = true, set = l.houseSet, era = l.lookEra, look = l.look };
+            return new HomeLookAt { set = l.houseSet };
+        }
 
         public static void Fill(BoxLayout L, SimCore sim, Func<Lot, Era> eraOf = null, Func<int, bool> cobbled = null, ReplayFrame replay = null)
         {
@@ -295,7 +341,10 @@ namespace AquariumCiv.View
             // (the cheer); this stand-in covers only the moment before the cheer, a replay of those years and older saves, on the
             // same spot (Settlement: green + (0.17, -0.1)) and looking the same, so the handover shows nothing.
             if (greenEra >= Era.Village && !HasOpenWell(st))
-                L.Add(PieceKind.Well, green.x + FirstWellDX, green.y + FirstWellDZ, 0f, 0.3f, 0.3f, greenEra, 19000);
+            {
+                var wp = L.Add(PieceKind.Well, green.x + FirstWellDX, green.y + FirstWellDZ, 0f, 0.3f, 0.3f, greenEra, 19000);
+                if (WellCrowded(st, wp.x, wp.z, 0f, replay)) wp.variant = WellUnroofed; // #919: as the sim's well (below)
+            }
 
             // ---- ground: yards, commons, the Keeper's shapings. A replay's finished years leave them out; its last step grows them in (#196) ----
             float live = replay != null ? replay.liveShare : 1f;
@@ -342,9 +391,14 @@ namespace AquariumCiv.View
                     case LotKind.SquareHome: // #861 step 2b: a young household's house on a square is a normal home of its era
                     {
                         bool cottage = l.kind == LotKind.Cottage;
-                        if (e == Era.Camp)
+                        // #894 (#893): a home is drawn from its own look (set, look era, which look), not the box's era: at an era change it
+                        // keeps its look until its turn comes, so neither the era wave nor the replay's era moves it. Never ahead of the wave.
+                        var look = HomeLookOf(st, l, replay);
+                        var he = look.has && look.era < e ? look.era : e;
+                        PieceData Home(float w, float d) { var hp = L.Add(PieceKind.Home, l.x, l.z, l.yaw, w, d, he, s); hp.houseSet = look.set; hp.houseLook = look.has && look.era == he ? look.look : 0; return hp; }
+                        if (he == Era.Camp)
                         {
-                            var tent = P(PieceKind.Home, l.w, l.d);
+                            var tent = Home(l.w, l.d);
                             if (replay == null && BuildingGrow != null && l.buildingId > 0)
                             {
                                 tent.grow = Mathf.Clamp(BuildingGrow(l.buildingId), 0.02f, 1f); // #284
@@ -354,10 +408,10 @@ namespace AquariumCiv.View
                         }
                         int tier = st.Tier(l.door);
                         float dg = Vector2.Distance(new Vector2(l.x, l.z), green);
-                        bool big = !cottage && (tier >= PathNet.PathTier || e == Era.Town);
-                        bool two = e == Era.Town && !cottage && (tier >= PathNet.Road || dg < 1.1f);
-                        var p = P(PieceKind.Home, big ? l.w : l.w * 0.82f, big ? l.d : l.d * 0.85f);
-                        p.roof = big || e == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
+                        bool big = !cottage && (tier >= PathNet.PathTier || he == Era.Town);
+                        bool two = he == Era.Town && !cottage && (tier >= PathNet.Road || dg < 1.1f);
+                        var p = Home(big ? l.w : l.w * SmallHomeW, big ? l.d : l.d * SmallHomeD);
+                        p.roof = big || he == Era.Town ? RoofStyle.Auto : RoofStyle.Thatch;
                         p.storeys = two ? 2 : 1;
                         p.chimney = big && h < 0.5f;
                         break;
@@ -388,9 +442,13 @@ namespace AquariumCiv.View
                         break;
                     case LotKind.TimberYard: P(PieceKind.Lumbermill, l.w, l.d).variant = 1; break;
                     case LotKind.Well:
+                    {
                         // The first well stands as the moment showed it, so the sim taking over changes nothing on screen.
-                        P(PieceKind.Well, 0.3f, 0.3f).yaw = l.open ? 0f : l.yaw;
+                        var wp = P(PieceKind.Well, 0.3f, 0.3f);
+                        wp.yaw = l.open ? 0f : l.yaw;
+                        if (WellCrowded(st, l.x, l.z, wp.yaw, replay)) wp.variant = WellUnroofed; // #919
                         break;
+                    }
                     case LotKind.Outbuilding: P(PieceKind.Barn, l.w, l.d).variant = st.IsBarn(l) ? 0 : 1; break;
                     case LotKind.DuckPen: // #431 (B18.a): the stakes only until the build scene weaves them (CampLife.Pens: span by span), then the whole weave
                         P(PieceKind.DuckPen, l.w, l.d).variant = sim.PenBuildSeen(LotKind.DuckPen) || replay != null ? 0
@@ -413,13 +471,36 @@ namespace AquariumCiv.View
                         // is drawn only in a town, and a town's plaza is paved all over like the other squares: one slab over the lot,
                         // straight edges, no earth floor (in a town centre it is merged into the centre's slab: CentrePaving)
                         L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, PlazaCorner, ClearingKind.Cobble);
-                        PlazaStalls(L, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
+                        PlazaStalls(L, st, l, replay != null ? Mathf.Min(TownStalls, StallsFor(S.population, l)) : StallsFor(S.population, l), seed);
                         break;
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
                         ChurchSquarePaving(L, l);
-                        ChurchSquareFurniture(L, l, st.Church(), e); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
+                        ChurchSquareFurniture(L, l, st.Church(), e, st.Lean); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
+                    case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
+                    case LotKind.Church: // #923: the church in the box's lean, its village or town look (the cheat's look over it; the look is in the piece hash)
+                    {
+                        var cp = P(PieceKind.Church, l.w, l.d);
+                        cp.houseSet = st.Lean;
+                        cp.houseLook = (int)ChurchLooks.Of(st.Lean, e);
+                        break;
+                    }
+                    case LotKind.Shop: case LotKind.Bakery: case LotKind.Guildhall: case LotKind.Smithy: case LotKind.Workshop:
+                    {
+                        var tp = P(PieceFor(l.kind), l.w, l.d); // #925: the building's set (the lean, ~70/30) and its option (A1/A2, C1/C2), or a cheat's
+                        TradeLooks.Pick(st.Seed, l.id, st.Lean, out tp.houseSet, out tp.houseLook);
+                        break;
+                    }
+                    case LotKind.Windmill: // #924: the mill's look follows the lot's era and the box's lean (the debug panel can hold either)
+                    {
+                        var mp = P(PieceKind.Windmill, l.w, l.d);
+                        mp.houseSet = DebugMillSet ?? st.Lean;
+                        if (DebugMillEra.HasValue && e != Era.Camp && replay == null) mp.era = DebugMillEra.Value;
+                        break;
+                    }
+                    case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
+                    case LotKind.Market: MarketLooks.SetLot(P(PieceKind.Market, l.w, l.d), st, e); break; // #922: the market in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;
                 }
             }
@@ -467,6 +548,7 @@ namespace AquariumCiv.View
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
             if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
+            MarketLooks.SetStalls(L, st); // #922: each stall's design, leaning to the box's set (70/30)
 
             // ---- dug channels: canal cells joined to their canal or pond neighbours ----
             for (int c = 0; c < SiteMap.N; c++)
@@ -613,7 +695,7 @@ namespace AquariumCiv.View
         /// <summary>#861 (owner 2026-12-02: "the church square looks like a piece of something on top of the terrain"): its furniture on the rim
         /// (<see cref="ChurchSquareDress"/>: the benches the people sit on, a tree in a stone ring or planters, a lamp post), and the stone landing
         /// from the church door down to it (the grass strip between them gone).</summary>
-        static void ChurchSquareFurniture(BoxLayout L, Lot l, Lot church, Era e)
+        static void ChurchSquareFurniture(BoxLayout L, Lot l, Lot church, Era e, HouseSet lean)
         {
             if (church == null) return;
             church.Front(out float fx, out float fz);
@@ -626,8 +708,10 @@ namespace AquariumCiv.View
                 if (it.kind == AquariumCiv.Sim.Settle.SquareThing.Lamp) L.Add(PieceKind.Lantern, it.at.x, it.at.y, it.Yaw + 90f, 0.1f, 0.1f, e, 86100 + i);
                 else L.Add(PieceKind.SquareFurniture, it.at.x, it.at.y, it.Yaw, it.halfLong * 2f, it.halfDeep * 2f, e, 86100 + i).variant = (int)it.kind;
             }
-            // the door's face on the ground (ChurchDressing.DoorLocal: 1.4 cm in from the lot's front)
-            var face = new Vector2(church.x, church.z) + front * (church.d * 0.5f - DoorStepIn);
+            // the door's face on the ground (#923: the look's own door, ChurchLooks.DoorBack behind the old door 1.4 cm in from the lot's front;
+            // the landing runs from it to the square)
+            float back = ChurchLooks.DoorBack(ChurchLooks.Of(lean, e), church.w, church.d);
+            var face = new Vector2(church.x, church.z) + front * (church.d * 0.5f - DoorStepIn - back);
             L.doorSteps.Add((face, front, DoorStepHalfW));
         }
 
@@ -682,19 +766,22 @@ namespace AquariumCiv.View
         /// <summary>#862 (B84.0): where the plaza's <paramref name="n"/> stalls stand, in its own frame (x across, z back from the open front at
         /// −z): 3 = one on each side wall and one at the back; 4 = two at the back; 5 = two on each side wall and one at the back (a counter
         /// is 0.26 u across, Pieces.MarketStall). Each counter faces the middle. World (position, yaw, width).</summary>
-        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Lot plaza, int n)
+        /// <remarks>Tester 2026-12-07 (owner "ok"): with <paramref name="st"/> the spots are the settlement's, nudged in off the neighbouring
+        /// buildings (Settlement.PlazaStallSpots), as the sim's walk grid has them; without one, the plain spots.</remarks>
+        public static List<(Vector2 at, float yaw, float w)> PlazaStallSpots(Settlement st, Lot plaza, int n)
         {
             var r = new List<(Vector2, float, float)>();
-            var local = new List<Vector2>();
-            foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add(new Vector2(lx, lz)); // #861 step 1: shared with the sim
+            var local = st != null ? st.PlazaStallSpots(plaza, n) : new List<(float x, float z, bool side)>();
+            if (st == null) foreach (var (lx, lz) in AquariumCiv.Sim.TownStalls.PlazaLocalSpots(plaza.w, plaza.d, n)) local.Add((lx, lz, AquariumCiv.Sim.TownStalls.IsSide(plaza.w, lx))); // #861 step 1: shared with the sim
             var rot = Quaternion.Euler(0f, plaza.yaw, 0f);
             var c = new Vector2(plaza.x, plaza.z);
-            foreach (var p in local)
+            foreach (var (px, pz, side) in local)
             {
+                var p = new Vector2(px, pz);
                 var wp = rot * new Vector3(p.x, 0f, p.y);
                 var at = c + new Vector2(wp.x, wp.z);
                 // the counter faces straight across the plaza (its own wall's normal), not the exact middle
-                bool side = AquariumCiv.Sim.TownStalls.IsSide(plaza.w, p.x); // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front)
+                // polish-p9 resume: was |x| > 0.6 hw (a narrow plaza's side counters faced the front); tester 2026-12-07: the spot's own side-ness (a nudged one keeps it)
                 var inward = rot * new Vector3(side ? -Mathf.Sign(p.x) : 0f, 0f, side ? 0f : -1f);
                 r.Add((at, Face(at, at + new Vector2(inward.x, inward.z)), StallW));
             }
@@ -702,10 +789,11 @@ namespace AquariumCiv.View
         }
 
         /// <summary>#862 (B84.0): the plaza's stalls, counters facing in (the customer side, local −z, toward the middle).</summary>
-        static void PlazaStalls(BoxLayout L, Lot plaza, int n, int seed)
+        static void PlazaStalls(BoxLayout L, Settlement st, Lot plaza, int n, int seed)
         {
             int placed = 0;
-            foreach (var (at, yaw, w) in PlazaStallSpots(plaza, n))
+            L.groundPads.AddRange(st.PlazaStallPads(plaza, n)); // tester 2026-12-07 (owner "ok"): the stalls stand on levelled ground
+            foreach (var (at, yaw, w) in PlazaStallSpots(st, plaza, n))
             {
                 L.Add(PieceKind.Stall, at.x, at.y, yaw, w, StallD, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
                 placed++;
@@ -783,8 +871,9 @@ namespace AquariumCiv.View
                 int step = (k + 1) / 2 * (k % 2 == 1 ? 1 : -1);
                 float a = a0 + step * 1.0f; // ~0.3 u apart on the arc: stalls and their crates never touch
                 var p = green + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (SiteMap.GreenR * 0.74f);
-                if (!StallSpot(st, map, p)) continue;
-                L.Add(PieceKind.Stall, p.x, p.y, Face(p, green), 0.3f, 0.22f, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
+                float yaw = Face(p, green);
+                if (!StallSpot(st, map, p) || !StallClearOfLots(st, p, yaw)) continue;
+                L.Add(PieceKind.Stall, p.x, p.y, yaw, 0.3f, 0.22f, Era.Town, 22000 + placed * 13 + (seed & 0xFF));
                 placed++;
             }
         }
@@ -801,6 +890,27 @@ namespace AquariumCiv.View
             if (c < 0 || map.Water(c) || map.lot[c] != 0) return false;
             foreach (var l in st.Lots)
                 if (!l.retired && (l.open || l.kind == LotKind.Well) && Vector2.Distance(p, new Vector2(l.x, l.z)) < 0.3f) return false;
+            return true;
+        }
+
+        /// <summary>Tester 2026-12-04: how far a town stall's drawn parts reach in its own frame (front at −z): the counter's footprint
+        /// (<see cref="StallW"/> × <see cref="StallD"/>, the back stock inside it) plus the level crates StallProps sets out in front.
+        /// #922: the crates now stand at the front corners and reach 0.133 (Pieces.StallCrateZ); the room is kept as it was, so no
+        /// layout moves.</summary>
+        public const float StallFrontReach = 0.175f;
+
+        /// <summary>Tester 2026-12-04: does a green-rim stall at <paramref name="p"/> facing <paramref name="yaw"/> keep its whole drawn
+        /// footprint (not only its middle's cell) off every standing lot? The middle-cell test let a stall's side or back stand in a house.</summary>
+        public static bool StallClearOfLots(Settlement st, Vector2 p, float yaw)
+        {
+            float depth = StallD * 0.5f + StallFrontReach, mid = (StallD * 0.5f - StallFrontReach) * 0.5f; // local z of the drawn middle
+            float r = yaw * Mathf.Deg2Rad;
+            float cx = p.x + mid * Mathf.Sin(r), cz = p.y + mid * Mathf.Cos(r);
+            foreach (var l in st.Lots)
+            {
+                if (l.retired || l.open || l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare) continue;
+                if (SiteMap.RectGap(cx, cz, yaw, StallW, depth, l.x, l.z, l.yaw, l.w, l.d) < 0.01f) return false;
+            }
             return true;
         }
 

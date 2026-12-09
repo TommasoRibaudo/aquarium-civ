@@ -1,0 +1,8 @@
+{
+  "name": "b89-cap",
+  "notes": "#930 B89.a.3 (MillScenes.CapRound via millScene): the town's miller goes in at the smock mill's door, is on the stage after 3 s (the stair is inside), cranks the winch (arm circles 1.2 Hz) while the cap and its sails turn 30 deg about the smock, the tail pole's end sliding along the back rail; down and out. Every number [est].",
+  "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.05, 0.0], "span": 1.6, "yaw": 150, "pitch": 30 },
+  "knownGaps": [],
+  "millScene": { "use": "CapRound", "post": [0, 0], "lotYaw": 0, "turn0": 0, "by": 30, "miller": [0.3, -0.6], "wind": 40, "spin0": 0, "base": 0 }
+}

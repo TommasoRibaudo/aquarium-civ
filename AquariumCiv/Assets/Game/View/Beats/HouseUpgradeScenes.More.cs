@@ -27,7 +27,7 @@ namespace AquariumCiv.View
             return it;
         }
 
-        static void Hit(RoofPlan plan, int member, float t, HouseFx what, int index, Vector3 at) =>
+        static void Hit(RoofPlan plan, int member, float t, UpgradeFx what, int index, Vector3 at) =>
             plan.hits.Add(new RoofHit { member = member, time = t, len = 0.1f, what = what, index = index, at = at });
 
         /// <summary>A pose with the hit on for [<paramref name="at"/>, +0.1 s).</summary>
@@ -50,14 +50,14 @@ namespace AquariumCiv.View
                 p.lean += 8f;
             }, 1.4f));
             for (int j = 0; j < 3; j++) s.Fx(st + 0.45f + j * 0.5f, CampFxKind.Droplets, at, 0.35f, 2);
-            Mark(s, plan, st + 1.4f, HouseFx.Daub, k, at);
-            Hit(plan, d.m, st + 1.4f, HouseFx.Daub, k, at);
+            Mark(s, plan, st + 1.4f, UpgradeFx.Daub, k, at);
+            Hit(plan, d.m, st + 1.4f, UpgradeFx.Daub, k, at);
         }
 
         // ================================================================== R.b tent to hut
         /// <summary>B85.2 R.b (~31 s): one pulls two pegs, the hide slumps, both roll it and it goes on the pile as a rolled pelt; the walls go up
         /// (A: three hurdle panels, then the daub slapped on in two halves; C: three turf courses); the ladder, R.a's three strips on the bare
-        /// rafters; <see cref="HouseFx.Done"/>; the household's kids run in through the new door, the grown-ups follow, the last turns at the door
+        /// rafters; <see cref="UpgradeFx.Done"/>; the household's kids run in through the new door, the grown-ups follow, the last turns at the door
         /// and looks at where the tent stood. <paramref name="house"/>: the hut, where the tent stood (its centre).</summary>
         public static CampScene TentToHut(RoofCast c, RoofHouse house, bool setC, float t0, out RoofPlan plan)
         {
@@ -82,7 +82,7 @@ namespace AquariumCiv.View
                 h.Do(0.6f, peg, (ref DollPose p, float u, float l) => { CrouchPose(ref p, u, l); p.squash = Mathf.Min(p.squash, 0.8f); p.armR = Lerp(new Vector3(40f, 0f, 8f), new Vector3(20f, 0f, 8f), Bump(u, 0.25f, 0.3f)); p.lean -= 8f * Bump(u, 0.3f, 0.25f); });
                 s.Fx(h.t - 0.25f, CampFxKind.Jolt, G3(peg, 0.01f), 0.4f);
             }
-            Mark(s, plan, h.t, HouseFx.TentSlump, 0, G3(house.centre, 0f));
+            Mark(s, plan, h.t, UpgradeFx.TentSlump, 0, G3(house.centre, 0f));
             s.Fx(h.t + 0.4f, CampFxKind.Dust, G3(house.centre, 0.01f), 1f, 5);
             float rollAt = h.t + 0.9f;
             var rollH = house.centre + front * (TentR * 0.5f) + along * 0.06f; var rollR = house.centre + front * (TentR * 0.5f) - along * 0.06f;
@@ -92,7 +92,7 @@ namespace AquariumCiv.View
             h.Until(rollAt, house.centre);
             CampPoseFn roll = (ref DollPose p, float u, float l) => { CrouchPose(ref p, u, l); p.armL = new Vector3(50f + 12f * Mathf.Sin(u * 9f), 0f, -10f); p.armR = new Vector3(50f + 12f * Mathf.Sin(u * 9f + 1f), 0f, 10f); p.lean += 14f; };
             r.Do(1f, house.centre, roll); h.Do(1f, house.centre, roll);
-            Mark(s, plan, h.t, HouseFx.TentGone, 0, G3(house.centre, 0f));
+            Mark(s, plan, h.t, UpgradeFx.TentGone, 0, G3(house.centre, 0f));
             var rolled = InHands(plan, h.m, h.t, 4);
             h.WalkTo(plan.pileAt + front * 0.07f, Walk * 0.85f, PropKind.None, PropSlot.Hand, false, HoldPose);
             h.Do(0.4f, plan.pileAt, (ref DollPose p, float u, float l) => { p.lean += 22f * Bump(u, 0f, l); p.armL = new Vector3(40f, 0f, -10f); p.armR = new Vector3(40f, 0f, 10f); });
@@ -128,8 +128,8 @@ namespace AquariumCiv.View
                 float setT = d.t - 0.12f;
                 var at = G3(wallAt, y);
                 Lay(it, at, setT, setT);
-                Mark(s, plan, setT, HouseFx.WallPart, i, at);
-                Hit(plan, d.m, setT, HouseFx.WallPart, i, at);
+                Mark(s, plan, setT, UpgradeFx.WallPart, i, at);
+                Hit(plan, d.m, setT, UpgradeFx.WallPart, i, at);
                 s.Fx(setT, setC ? CampFxKind.Grass : CampFxKind.Jolt, at, 0.5f, 3);
                 wallsUp = Mathf.Max(wallsUp, setT);
                 if (!setC && i < 2) Daub(s, plan, d, house, i, d.t + 0.2f);
@@ -148,7 +148,7 @@ namespace AquariumCiv.View
             RooferDown(r, house);
             // ---- 4 in: the kids run in through the new door, the grown-ups follow; the last turns and looks where the tent stood
             float done = Mathf.Max(r.t, h.t) + 0.2f;
-            Mark(s, plan, done, HouseFx.Done, 0, G3(house.centre, 0f));
+            Mark(s, plan, done, UpgradeFx.Done, 0, G3(house.centre, 0f));
             plan.doneAt = done;
             s.Fx(done, CampFxKind.Dust, G3(house.centre + front * house.Half, 0.01f), 1.2f, 6);
             float tIn = done + 0.6f;
@@ -176,7 +176,7 @@ namespace AquariumCiv.View
 
         /// <summary>B85.2 R.c (~14 s): the painter dips the brush in the ochre pot, walks round the camera side of the tent painting the band in
         /// three arcs (arm x 90, a sideways sweep, 1.2 s each; each arc appears behind the brush), hangs the rolled pelt over the door (arms x 150),
-        /// stands the hurdle on the weather side, steps back and nods: <see cref="HouseFx.Done"/>. A kid of the household (<see cref="RoofCast.dotKid"/>)
+        /// stands the hurdle on the weather side, steps back and nods: <see cref="UpgradeFx.Done"/>. A kid of the household (<see cref="RoofCast.dotKid"/>)
         /// dips a finger and adds a dot.</summary>
         public static CampScene CampBand(RoofCast c, Vector2 tent, Vector2 toCam, float t0, out RoofPlan plan)
         {
@@ -213,8 +213,8 @@ namespace AquariumCiv.View
                     p.lean += 14f; p.squash = Mathf.Min(p.squash, 0.9f);
                 }, 0.55f), PropKind.Broom);
                 float arcT = p0.t - 1.2f + 0.55f;
-                Mark(s, plan, arcT, HouseFx.BandArc, k, at);
-                Hit(plan, p0.m, arcT, HouseFx.BandArc, k, at);
+                Mark(s, plan, arcT, UpgradeFx.BandArc, k, at);
+                Hit(plan, p0.m, arcT, UpgradeFx.BandArc, k, at);
                 s.Fx(arcT + 0.1f, CampFxKind.Droplets, at, 0.3f, 2);
             }
             // the pelt over the door
@@ -229,8 +229,8 @@ namespace AquariumCiv.View
             p0.Do(0.7f, tent, WithHit((ref DollPose p, float t, float l) => { float k = In(t, 0f, 0.35f); p.armL = new Vector3(85f + 65f * k, 0f, -8f); p.armR = new Vector3(85f + 65f * k, 0f, 8f); p.offset.y += 0.015f * k; }, 0.45f));
             float peltT = p0.t - 0.25f;
             Lay(pelt, doorAt, peltT, peltT);
-            Mark(s, plan, peltT, HouseFx.PeltUp, 0, doorAt);
-            Hit(plan, p0.m, peltT, HouseFx.PeltUp, 0, doorAt);
+            Mark(s, plan, peltT, UpgradeFx.PeltUp, 0, doorAt);
+            Hit(plan, p0.m, peltT, UpgradeFx.PeltUp, 0, doorAt);
             // the hurdle on the weather side (away from the pot)
             var hSpot = new Vector2(hurdle.legs[0].at.x, hurdle.legs[0].at.z);
             p0.WalkTo(hSpot + Rot(toCam, -60f) * 0.06f);
@@ -244,13 +244,13 @@ namespace AquariumCiv.View
             p0.Do(0.6f, weather, WithHit((ref DollPose p, float t, float l) => { float k = Bump(t, 0f, l); p.lean += 20f * k; p.squash = Mathf.Min(p.squash, 1f - 0.1f * k); p.armL = new Vector3(60f - 25f * k, 0f, -10f); p.armR = new Vector3(60f - 25f * k, 0f, 10f); }, 0.4f));
             float hT = p0.t - 0.2f;
             Lay(hurdle, hAt, hT, hT);
-            Mark(s, plan, hT, HouseFx.HurdleUp, 0, hAt);
-            Hit(plan, p0.m, hT, HouseFx.HurdleUp, 0, hAt);
+            Mark(s, plan, hT, UpgradeFx.HurdleUp, 0, hAt);
+            Hit(plan, p0.m, hT, UpgradeFx.HurdleUp, 0, hAt);
             // the kid's dot, while the painter hangs the pelt
             if (c.dotKid != Nobody)
             {
                 var k = new Doer(s, c.dotKid, c.dotKidAt);
-                float from = plan.When(HouseFx.BandArc, 2) + 0.4f;
+                float from = plan.When(UpgradeFx.BandArc, 2) + 0.4f;
                 k.Until(from, tent, LookRound(20f, 1.4f));
                 k.WalkTo(potAt + Rot(toCam, -10f) * 0.06f, KidWalk);
                 k.Do(0.4f, potAt, DipPose);
@@ -259,8 +259,8 @@ namespace AquariumCiv.View
                 var dotAt = G3(tent + dotDir * (TentR * (1f - BandAt)), bandY + 0.005f);
                 k.Do(0.6f, tent, WithHit((ref DollPose p, float t, float l) => { float q = Bump(t, 0f, l); p.armR = Lerp(p.armR, new Vector3(70f, 0f, 6f), q); p.lean += 10f * q; }, 0.3f));
                 float dotT = k.t - 0.3f;
-                Mark(s, plan, dotT, HouseFx.Dot, 0, dotAt);
-                Hit(plan, k.m, dotT, HouseFx.Dot, 0, dotAt);
+                Mark(s, plan, dotT, UpgradeFx.Dot, 0, dotAt);
+                Hit(plan, k.m, dotT, UpgradeFx.Dot, 0, dotAt);
                 k.Do(0.8f, tent + toCam, CheerPose);
                 k.WalkTo(k.at + toCam * 0.3f + along * 0.25f, KidRun, PropKind.None, PropSlot.Hand, true);
             }
@@ -269,7 +269,7 @@ namespace AquariumCiv.View
             p0.WalkTo(back);
             p0.Do(0.8f, tent, (ref DollPose p, float u, float l) => { NodPose(ref p, u, l); HipsPose(ref p, u, l); });
             float done = p0.t - 0.6f;
-            Mark(s, plan, done, HouseFx.Done, 0, G3(tent, 0f));
+            Mark(s, plan, done, UpgradeFx.Done, 0, G3(tent, 0f));
             plan.doneAt = done;
             p0.Do(0.6f, tent, HipsPose);
             return s;
@@ -314,7 +314,7 @@ namespace AquariumCiv.View
                 r.Do(1.5f, old.RoofXZ(old.StandU, 1f), PullPose);
                 float offT = r.t - 0.5f;
                 var at = old.Roof(old.StandU, band / 3f + 1f / 6f);
-                Mark(s, plan, offT, HouseFx.StripOff, band, at);
+                Mark(s, plan, offT, UpgradeFx.StripOff, band, at);
                 s.Fx(offT, CampFxKind.Chips, at, 0.6f, 4);
                 var bundle = InHands(plan, r.m, offT, 6);
                 var land = G3(plan.pileAt + after.Along * (-after.side * (0.06f + 0.035f * k)) - front * 0.02f, 0.02f);
@@ -351,8 +351,8 @@ namespace AquariumCiv.View
                 }, PropKind.Hammer);
                 float pop = tapsFrom + 2 * RoofGeo.Tap + 0.5f;
                 for (int i = 0; i < 3; i++) s.Fx(tapsFrom + i * RoofGeo.Tap + 0.5f, CampFxKind.Chips, setAt, 0.4f, 3);
-                Mark(s, plan, pop, HouseFx.Storey, k, setAt);
-                Hit(plan, r.m, pop, HouseFx.Storey, k, setAt);
+                Mark(s, plan, pop, UpgradeFx.Storey, k, setAt);
+                Hit(plan, r.m, pop, UpgradeFx.Storey, k, setAt);
                 s.Fx(pop, CampFxKind.Dust, G3(after.centre + front * after.Half, after.eave * 0.5f), 0.8f, 4);
                 st0 = Mathf.Max(h.t, r.t - 2.8f);
             }

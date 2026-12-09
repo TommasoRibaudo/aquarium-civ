@@ -205,6 +205,7 @@ namespace AquariumCiv.View
             // a person in two scenes: the new one wins (a cheat); the old one plays on without them
             foreach (int k in s.keys)
                 if (byKey.TryGetValue(k, out var old) && old != s) { int m = old.IndexOf(k); if (m >= 0) old.parts[m].Clear(); }
+            if (IsChurchUse(s.use) && !IsChurchBenchUse(s.use)) ChurchDoorRoof(s); // #935: in and out at the church door, fitted to it
             scenes.Add(s);
             foreach (var e in s.pairs) PairStage.Add(e); // #692 part 2: the hug at the end of a quiet visit
             Started[s.use] = Started.TryGetValue(s.use, out int n) ? n + 1 : 1;

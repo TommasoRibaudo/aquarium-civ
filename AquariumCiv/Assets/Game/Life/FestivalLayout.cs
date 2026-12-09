@@ -67,6 +67,26 @@ namespace AquariumCiv.Life
                     break;
                 }
             }
+            // #919: a crowded ring (houses on most sides, the glass on another) may leave no room along those rays: then the open spot
+            // nearest the ring, out to a metre past the poles, on a grid
+            for (int tries = 0; L.tables.Count < 2 && tries < 2; tries++)
+            {
+                float bestD = float.MaxValue, bx = 0f, bz = 0f;
+                for (float ox = -(td + 1f); ox <= td + 1f; ox += 0.05f)
+                    for (float oz = -(td + 1f); oz <= td + 1f; oz += 0.05f)
+                    {
+                        float d = (float)Math.Sqrt(ox * ox + oz * oz);
+                        if (d < td || d > td + 1f || d >= bestD) continue;
+                        float x = L.cx + ox, z = L.cz + oz;
+                        if (!OkC(x, z) || !RectFree(blocked, x, z, TableLen * 0.5f + 0.05f, TableW * 0.5f + 0.06f)) continue;
+                        bool apart = true;
+                        foreach (var t in L.tables) if (Math.Abs(t.x - x) < TableLen + 0.1f && Math.Abs(t.z - z) < 0.3f) apart = false;
+                        if (!apart) continue;
+                        bestD = d; bx = x; bz = z;
+                    }
+                if (bestD == float.MaxValue) break;
+                L.tables.Add((bx, bz));
+            }
             return L;
         }
 

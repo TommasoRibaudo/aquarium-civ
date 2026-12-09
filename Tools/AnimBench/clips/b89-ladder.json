@@ -1,0 +1,8 @@
+{
+  "name": "b89-ladder",
+  "notes": "#930 B89.c.1 (MillScenes.Ladder): two kids walk to the post mill's ladder, hop onto the bottom rung and sit facing out, heads nodding with the sails over the body, legs swinging; after 10 s hop down and run off. Every number [est].",
+  "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.0, 0.2], "span": 1.1, "yaw": 160, "pitch": 22 },
+  "knownGaps": [],
+  "millScene": { "use": "Ladder", "post": [0, 0], "lotYaw": 0, "turn0": 0, "sitFor": 10, "climb": false, "kids": [[-0.4, 0.6], [0.35, 0.65]], "wind": 40, "spin0": 0, "base": 0 }
+}

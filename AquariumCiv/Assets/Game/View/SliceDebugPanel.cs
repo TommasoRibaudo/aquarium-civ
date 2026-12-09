@@ -560,6 +560,19 @@ namespace AquariumCiv.View
             if (Btn("Break on the log pile")) last = CampCheats.LogPileSit(); // #695 B57.i
             if (Btn("Kid balances on a log")) last = CampCheats.LogBalance(); // #695 B57.j
             EndRow();
+            Row(); // #924 Mill looks: the windmill as the post mill or the smock mill, in set A or C colours (held until "as the box")
+            if (Btn("Mill: post mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Village); // #924 the village look
+            if (Btn("Mill: smock mill")) last = CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town); // #924 the town look
+            if (Btn("Mill: set A")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.A); // #924 pale oak / tarred smock
+            if (Btn("Mill: set C")) last = CampCheats.MillLookSet(AquariumCiv.Sim.Settle.HouseSet.C); // #924 tarred boards / falu red smock
+            if (Btn("Mill: as the box")) last = CampCheats.MillLookReset(); // #924 the lot's era and the box's lean again
+            EndRow();
+            Row(); // #930 Mill uses (B89): the wind's swing, the miller turning the mill, the cloths, kids on the ladder
+            if (Btn("Wind: swing 40°")) last = CampCheats.WindSwing(); // #930 the wind 40 deg off the mill's facing (each press the other side)
+            if (Btn("Miller: turn the mill")) last = CampCheats.MillTurn(); // #930 B89.a.1-a.3 (post mill: kids help; smock: the cap's crank)
+            if (Btn("Sails: set/furl")) last = CampCheats.MillCloths(); // #930 B89.b.1/b.2: set if furled, else furl
+            if (Btn("Kids on the ladder")) last = CampCheats.MillLadder(); // #930 B89.c.1; a second press while they sit: c.2's climb
+            EndRow();
             Row(); // #695 the bakery, streets, fences (B58.c/f/g/j/k)
             if (Btn("Kids wait for a crust")) last = CampCheats.CrustWait(); // #695 B58.c (a town)
             if (Btn("Kids play hopscotch")) last = CampCheats.Hopscotch(); // #695 B58.f
@@ -586,6 +599,37 @@ namespace AquariumCiv.View
             if (Btn("Stalls: pack up")) last = CampCheats.StallsPackUp(); // #862 B84.a at 16 h
             if (Btn("Show the shopping")) last = CampCheats.CarryHomeShow(); // #862 B84.d (the 1-in-3 meeting)
             EndRow();
+            // #928 Market parts (B87): a town box for the stalls and the bell ('#922 Market looks' forces AT1 / AT2 / CT1 / CT2); a C village for CV1's rack
+            Row(); // #928 Market parts (B87)
+            if (Btn("Market: ring the bell now")) last = CampCheats.MarketBellNow(); // B87.c (AT1, CT1; AT2: the clap)
+            if (Btn("Stalls: shutters up")) last = CampCheats.StallShuttersUp(); // B87.a (an AS2 / CS1 stall)
+            if (Btn("Stalls: shutters down")) last = CampCheats.StallShuttersDown(); // B87.a
+            if (Btn("CT2: prop the booths")) last = CampCheats.BoothsPropNow(); // B87.c (CT2)
+            EndRow();
+            Row(); // #928 CV1's fish rack (B87.b)
+            if (Btn("Fish rack: hang the catch")) last = CampCheats.FishRackHang(); // B87.b
+            if (Btn("Fish rack: sell one")) last = CampCheats.FishRackSell(); // B87.b
+            if (Btn("Fish rack: kid pokes a fish")) last = CampCheats.FishRackPoke(); // B87.b (1 day in 3)
+            if (Btn("Fish rack: take them in")) last = CampCheats.FishRackIn(); // B87.b at 16 h
+            EndRow();
+            // #932 B90 Shop counter: on the shop or bakery nearest the middle of the screen ('#925 Trade looks' cycles A1 / A2 / C1 / C2)
+            Row(); // #932 B90 Shop counter
+            if (Btn("Shop: open up now")) last = CampCheats.ShopOpenUp(); // B90.a.1
+            if (Btn("Shop: shut up now")) last = CampCheats.ShopShutUp(); // B90.a.2
+            if (Btn("Bakery: open the hatch")) last = CampCheats.BakeryOpenHatch(); // B90.a.3
+            if (Btn("Shop: serve someone")) last = CampCheats.ShopServe(); // B90.b.1 (the gold coin on the counter)
+            EndRow();
+            Row(); // #932 B90 Shop counter (2)
+            if (Btn("Shop: two customers")) last = CampCheats.ShopTwoCustomers(); // B90.b.2
+            if (Btn("Bakery: first bread")) last = CampCheats.BakeryFirstBread(); // B90.b.3 (the loaf sniffed)
+            if (Btn("Shop: a neighbour leans to chat")) last = CampCheats.ShopLean(); // B90.c.1
+            if (Btn("Shop: kids on the counter")) last = CampCheats.ShopKids(); // B90.d (the apple every other press)
+            EndRow();
+            Row(); // #928/#932 the parts follow the hour (B87.1, B87.b, B90.1)
+            if (Btn("Trade parts: what they show")) last = CampCheats.TradePartsNow();
+            if (Btn("Trade parts: 12 h (open)")) last = CampCheats.TradePartsAt(12f);
+            if (Btn("Trade parts: 20 h (shut)")) last = CampCheats.TradePartsAt(20f);
+            EndRow();
             // #861 Where the town gathers (B83): "Jump: a town box" first (a town with a church); the existing "Play {ritual} now" use the church when one stands
             Row(); // #861 the square and the church square
             if (Btn("Square: next size")) last = CampCheats.SquareNextSize(); // #861 B83.0/e: the town's paving to the grown size and back
@@ -607,6 +651,84 @@ namespace AquariumCiv.View
             if (Btn("Church benches: sit now")) last = CampCheats.ChurchBenchSitNow(); // #861: old ones sit as after the service
             if (Btn("Church benches: chat")) last = CampCheats.ChurchBenchChatNow(); // #861: a pair's evening chat
             if (Btn("Church benches: kid climbs")) last = CampCheats.ChurchBenchKidNow(); // #861: a kid walks a bench and jumps off
+            EndRow();
+            // #894 House looks (#893, #686): "Jump: a village box" / "a town box" first; the house set A / C on the home nearest the screen's middle
+            Row(); // #894 the looks
+            if (Btn("Next house upgrades now")) last = CampCheats.HouseUpgradeNow(); // #893: the next in line takes its next look (no beat)
+            if (Btn("Next house in line now")) last = CampCheats.HousePendingNow(); // #893: its pile by the door; the beat plays it
+            if (Btn("All homes: first look")) last = CampCheats.AllHomesToLook(0); // #894 shots: a whole village or town in look 0
+            if (Btn("All homes: second look")) last = CampCheats.AllHomesToLook(1); // #894 shots: look 1
+            if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
+            if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
+            EndRow();
+            // B86 House pieces (docs/design/animation-specs.md B86.10): a village or town box first, then the house sets (A: the wattle hut, the
+            // village hall, the town inn; C: the turf hut, the mead hall, the board inn); each cheat flies to the nearest piece and names it
+            Row(); // B86 taverns
+            if (Btn("Tavern: fill the bench")) last = CampCheats.HousePiece(CampUse.TavernBench); // B86.a.1
+            if (Btn("Tavern: kid on the bench")) last = CampCheats.HousePiece(CampUse.TavernBench, "kid"); // B86.a.2
+            if (Btn("Tavern: set out the mugs")) last = CampCheats.HousePiece(CampUse.TavernMugs); // B86.a.3-a.4: set, then clear
+            if (Btn("Tavern: table out tonight")) last = CampCheats.HousePiece(CampUse.TavernTrestle); // B86.a.5: out, again: in
+            EndRow();
+            Row(); // B86 the mead hall's porch
+            if (Btn("Mead hall: sweep the porch")) last = CampCheats.HousePiece(CampUse.PorchSweep); // B86.b.1
+            if (Btn("Mead hall: lean on the porch")) last = CampCheats.HousePiece(CampUse.PorchLean); // B86.b.2
+            if (Btn("Mead hall: rain under the porch")) last = CampCheats.HousePiece(CampUse.PorchShelter); // B86.b.3
+            if (Btn("Mead hall: kids on the step")) last = CampCheats.HousePiece(CampUse.PorchKids); // B86.b.4
+            EndRow();
+            Row(); // B86 the ale stake
+            if (Btn("Ale stake: brew day now")) last = CampCheats.HousePiece(CampUse.BrewDay); // B86.c.1-c.2 + d.3
+            if (Btn("Ale stake: kids jump for the bush")) last = CampCheats.HousePiece(CampUse.BushJump); // B86.c.3
+            if (Btn("Ale stake: brown bush")) last = CampCheats.HousePiece(CampUse.BrewDay, "brown"); // B86.c: the season's end
+            EndRow();
+            Row(); // B86 the barrels
+            if (Btn("Barrels: roll a full one in")) last = CampCheats.HousePiece(CampUse.BarrelIn); // B86.d.1
+            if (Btn("Barrels: roll one to the door")) last = CampCheats.HousePiece(CampUse.BarrelOut); // B86.d.2
+            if (Btn("Barrels: perch on one")) last = CampCheats.HousePiece(CampUse.BarrelPerch); // B86.d.4
+            if (Btn("Barrels: kids hide")) last = CampCheats.HousePiece(CampUse.BarrelHide); // B86.d.5
+            EndRow();
+            Row(); // B86 the woodpile
+            if (Btn("Woodpile: fetch an armful")) last = CampCheats.HousePiece(CampUse.WoodFetch); // B86.e.1
+            if (Btn("Woodpile: stack the logs")) last = CampCheats.HousePiece(CampUse.WoodStackHome); // B86.e.2
+            EndRow();
+            Row(); // B86 the hurdle round the veg patch
+            if (Btn("Hurdle: mend it")) last = CampCheats.HousePiece(CampUse.HurdleMend); // B86.f.1
+            if (Btn("Hurdle: a new panel")) last = CampCheats.HousePiece(CampUse.HurdlePanel); // B86.f.2
+            if (Btn("Hurdle: chat over it")) last = CampCheats.HousePiece(CampUse.HurdleChat); // B86.f.3
+            if (Btn("Hurdle: kids climb over")) last = CampCheats.HousePiece(CampUse.HurdleClimb); // B86.f.4
+            EndRow();
+            Row(); // B86 the inn's gallery
+            if (Btn("Inn gallery: air the blankets")) last = CampCheats.HousePiece(CampUse.GalleryAir); // B86.g.1
+            if (Btn("Inn gallery: lean on the rail")) last = CampCheats.HousePiece(CampUse.GalleryLean); // B86.g.2
+            if (Btn("Inn gallery: wave to a friend")) last = CampCheats.HousePiece(CampUse.GalleryLean, "friend"); // B86.g.3
+            if (Btn("Inn gallery: kids wave down")) last = CampCheats.HousePiece(CampUse.GalleryKids); // B86.g.4
+            if (Btn("House pieces: status")) last = CampCheats.HouseStatus(); // B86: the pieces found, the bush's brown, what plays
+            EndRow();
+            Row(); // #923 the church looks (view only): the church drawn in one look whatever the lean and era; "the box's" puts it back
+            if (Btn("Church look: A village")) last = CampCheats.SetChurchLook(0); // #923 the log church
+            if (Btn("Church look: A town")) last = CampCheats.SetChurchLook(1); // #923 the Norman stone church
+            if (Btn("Church look: C village")) last = CampCheats.SetChurchLook(2); // #923 the small stave church
+            if (Btn("Church look: C town")) last = CampCheats.SetChurchLook(3); // #923 the tiered stave church
+            if (Btn("Church look: the box's")) last = CampCheats.SetChurchLook(-1); // #923 the lean and era decide again
+            EndRow();
+            // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
+            Row(); // #925 the trades
+            if (Btn("This trade: next look")) last = CampCheats.TradeLookHere(); // #925: shop/bakery A1 → A2 → C1 → C2; others flip the set
+            if (Btn("All trades: A1")) last = CampCheats.TradeAllTo(0); // #925 shots: every trade building in one design
+            if (Btn("All trades: A2")) last = CampCheats.TradeAllTo(1);
+            if (Btn("All trades: C1")) last = CampCheats.TradeAllTo(2);
+            if (Btn("All trades: C2")) last = CampCheats.TradeAllTo(3);
+            if (Btn("Trades: as rolled")) last = CampCheats.TradeLooksAsRolled(); // #925: drop the choices (each back to its own roll)
+            EndRow();
+            // #922 Market looks: "Jump: a village box" / "a town box" first; a forced look holds until "the box's own"
+            Row(); // #922 the market lot
+            if (Btn("Market: AV1")) last = CampCheats.MarketLookSet(MarketLook.AV1); // A village: thatched booth
+            if (Btn("Market: CV1")) last = CampCheats.MarketLookSet(MarketLook.CV1); // C village: turf log store
+            if (Btn("Market: AT1")) last = CampCheats.MarketLookSet(MarketLook.AT1); // A town: timber market house
+            if (Btn("Market: AT2")) last = CampCheats.MarketLookSet(MarketLook.AT2); // A town: stone arcade hall
+            if (Btn("Market: CT1")) last = CampCheats.MarketLookSet(MarketLook.CT1); // C town: red hall on posts
+            if (Btn("Market: CT2")) last = CampCheats.MarketLookSet(MarketLook.CT2); // C town: booth row
+            if (Btn("Market: the box's own")) last = CampCheats.MarketLookSet(null); // the lean's and the seed's pick
+            if (Btn("Stalls: reroll")) last = CampCheats.StallsReroll(); // every stall's design again (70/30 to the lean)
             EndRow();
             // #776 the founder's statue (B81): "Statue: raise now" first (it jumps to a village box if this one is a camp), the rest stand it by themselves
             Row(); // #776 the rule and the raising

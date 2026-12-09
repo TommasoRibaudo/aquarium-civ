@@ -3,7 +3,7 @@
 // colour, the household comes out to look. Pure builders (the #692 kit: CampScene parts and effects) plus a RoofPlan that says where the
 // ladder stands, what the pile holds and where every carried bundle is at any time, so the view (CampLife, Editor phase) and AnimBench draw
 // the same thing. Everything that happens to the house itself (a strip swaps, a wall panel turns, the upper storey goes up, the look is done)
-// is a HouseFx mark: in the plan for tests and AnimBench, and as a CampFxKind.House effect for CampLife.
+// is a UpgradeFx mark: in the plan for tests and AnimBench, and as a CampFxKind.House effect for CampLife.
 //
 // What is built here (AnimBench first, Editor last): R.a the roofing beat, R.b tent to hut, R.c the painted band, R.d up a storey (this file);
 // S.a the staged first new roof (HouseUpgradeScenes.First.cs). L.a the kids watching from the fence rides on R.a (RoofCast.kids).
@@ -18,7 +18,7 @@ namespace AquariumCiv.View
 {
     /// <summary>#897: what happens to the house in a <see cref="CampFxKind.House"/> effect (<see cref="CampFx.count"/>; the index in
     /// <see cref="CampFx.scale"/>). Appended only.</summary>
-    public enum HouseFx
+    public enum UpgradeFx
     {
         None,
         /// <summary>The ladder swung up against the eave (a Dust at its foot).</summary>
@@ -166,10 +166,10 @@ namespace AquariumCiv.View
         }
     }
 
-    public struct HouseMark { public float time; public HouseFx what; public int index; }
+    public struct HouseMark { public float time; public UpgradeFx what; public int index; }
 
     /// <summary>#897: a hit in the beat (the third tap, a brush's first stroke) and what it is aimed at (a strip, a panel, a post).</summary>
-    public struct RoofHit { public int member; public float time, len; public HouseFx what; public int index; public Vector3 at; }
+    public struct RoofHit { public int member; public float time, len; public UpgradeFx what; public int index; public Vector3 at; }
 
     /// <summary>#897: everything the view draws besides the people: the house's frame, the ladder, the pile, the carried bundles, the marks.</summary>
     public sealed class RoofPlan
@@ -194,9 +194,9 @@ namespace AquariumCiv.View
         public RoofPlan(RoofStep step, RoofHouse house) { this.step = step; this.house = house; after = house; }
 
         /// <summary>How many marks of <paramref name="what"/> have happened by <paramref name="t"/>.</summary>
-        public int Count(HouseFx what, float t) { int n = 0; foreach (var m in marks) if (m.what == what && m.time <= t) n++; return n; }
+        public int Count(UpgradeFx what, float t) { int n = 0; foreach (var m in marks) if (m.what == what && m.time <= t) n++; return n; }
         /// <summary>When the mark <paramref name="what"/> <paramref name="index"/> happens (−1: never).</summary>
-        public float When(HouseFx what, int index = 0) { foreach (var m in marks) if (m.what == what && m.index == index) return m.time; return -1f; }
+        public float When(UpgradeFx what, int index = 0) { foreach (var m in marks) if (m.what == what && m.index == index) return m.time; return -1f; }
         /// <summary>Items still on the pile at <paramref name="t"/>.</summary>
         public int PileAt(float t)
         {
@@ -224,10 +224,10 @@ namespace AquariumCiv.View
         {
             var sh = new HouseShell { popBand = -1, popScale = 1f, roof = 1 };
             if (step == RoofStep.CampBand) { sh.roof = 0; return sh; }
-            int strips = Count(HouseFx.Strip, t);
+            int strips = Count(UpgradeFx.Strip, t);
             if (strips > 0)
             {
-                float since = t - When(HouseFx.Strip, strips - 1);
+                float since = t - When(UpgradeFx.Strip, strips - 1);
                 if (since < PopSeconds) { sh.popBand = strips - 1; sh.popScale = PopScale(since); }
             }
             int bare = 0;
@@ -235,13 +235,13 @@ namespace AquariumCiv.View
             switch (step)
             {
                 case RoofStep.UpAStorey:
-                    int storey = Count(HouseFx.Storey, t);
-                    if (storey == 0) { int off = Count(HouseFx.StripOff, t); for (int k = 3 - off; k < 3; k++) bare |= 1 << k; }
+                    int storey = Count(UpgradeFx.Storey, t);
+                    if (storey == 0) { int off = Count(UpgradeFx.StripOff, t); for (int k = 3 - off; k < 3; k++) bare |= 1 << k; }
                     else if (storey == 1) { sh.roof = 0; upperFloor = true; }
                     else { sh.roof = 2; for (int k = strips; k < 3; k++) bare |= 1 << k; }
                     break;
                 case RoofStep.TentToHut:
-                    int walls = Count(HouseFx.WallPart, t);
+                    int walls = Count(UpgradeFx.WallPart, t);
                     if (walls >= 3) for (int k = strips; k < 3; k++) bare |= 1 << k;
                     else { sh.roof = 0; floorOnly = walls > 0; }
                     break;
@@ -360,7 +360,7 @@ namespace AquariumCiv.View
             }
         }
 
-        static void Mark(CampScene s, RoofPlan plan, float t, HouseFx what, int index, Vector3 at)
+        static void Mark(CampScene s, RoofPlan plan, float t, UpgradeFx what, int index, Vector3 at)
         {
             plan.marks.Add(new HouseMark { time = t, what = what, index = index });
             s.Fx(t, CampFxKind.House, at, index, (int)what);
@@ -482,7 +482,7 @@ namespace AquariumCiv.View
 
         // ================================================================== the shared pieces of R.a, R.b, R.d and S.a
         /// <summary>R.a 1: the hander walks to the pile, lifts the ladder off it (0.7 s, lean 20) and swings it up against the eave (0.5 s,
-        /// <see cref="HouseFx.LadderUp"/>), then steadies its foot. Returns when the ladder stands.</summary>
+        /// <see cref="UpgradeFx.LadderUp"/>), then steadies its foot. Returns when the ladder stands.</summary>
         static float SetLadder(CampScene s, RoofPlan plan, Doer h, RoofHouse house)
         {
             var atPile = plan.ladderLies + house.front * 0.07f;
@@ -496,7 +496,7 @@ namespace AquariumCiv.View
                 p.armL = Lerp(new Vector3(90f, 0f, -10f), new Vector3(150f, 0f, -6f), k); p.armR = Lerp(new Vector3(90f, 0f, 10f), new Vector3(150f, 0f, 6f), k);
             });
             plan.ladderUp = h.t;
-            Mark(s, plan, h.t, HouseFx.LadderUp, 0, G3(house.LadderFoot, 0f));
+            Mark(s, plan, h.t, UpgradeFx.LadderUp, 0, G3(house.LadderFoot, 0f));
             s.Fx(h.t, CampFxKind.Dust, G3(house.LadderFoot, 0.01f), 0.5f, 3);
             h.Do(0.3f, house.LadderTopXZ, SteadyPose);
             return h.t;
@@ -570,7 +570,7 @@ namespace AquariumCiv.View
         {
             var l0 = it.legs[0]; l0.to = t; it.legs[0] = l0;
             it.legs.Add(new RoofLeg { kind = RoofLegKind.Held, from = t, to = 1e6f, member = member });
-            Mark(s, plan, t, HouseFx.PileOff, plan.Count(HouseFx.PileOff, 1e6f), l0.at);
+            Mark(s, plan, t, UpgradeFx.PileOff, plan.Count(UpgradeFx.PileOff, 1e6f), l0.at);
         }
 
         /// <summary>From the holder's hands to <paramref name="to"/>'s over [<paramref name="a"/>, <paramref name="b"/>].</summary>
@@ -605,8 +605,8 @@ namespace AquariumCiv.View
             float swap = tapsFrom + 2 * RoofGeo.Tap + 0.5f;
             for (int i = 0; i < 3; i++) s.Fx(tapsFrom + i * RoofGeo.Tap + 0.5f, CampFxKind.Chips, tapAt, 0.45f, 3);
             foreach (var it in laid) Lay(it, tapAt + new Vector3(0f, 0.01f, 0f), layT, swap);
-            Mark(s, plan, swap, HouseFx.Strip, band, tapAt);
-            plan.hits.Add(new RoofHit { member = r.m, time = swap, len = 0.1f, what = HouseFx.Strip, index = band, at = tapAt });
+            Mark(s, plan, swap, UpgradeFx.Strip, band, tapAt);
+            plan.hits.Add(new RoofHit { member = r.m, time = swap, len = 0.1f, what = UpgradeFx.Strip, index = band, at = tapAt });
             return swap;
         }
 
@@ -690,18 +690,18 @@ namespace AquariumCiv.View
                 if (!mark) continue;
                 float wipe = start + 0.27f;
                 var hitAt = G3(wallAt, Mathf.Min(house.eave * 0.75f, 0.2f));
-                Mark(s, plan, wipe, HouseFx.Panel, i, hitAt);
-                plan.hits.Add(new RoofHit { member = b.m, time = wipe, len = 0.1f, what = HouseFx.Panel, index = i, at = hitAt });
+                Mark(s, plan, wipe, UpgradeFx.Panel, i, hitAt);
+                plan.hits.Add(new RoofHit { member = b.m, time = wipe, len = 0.1f, what = UpgradeFx.Panel, index = i, at = hitAt });
                 for (int k = 0; k < 2; k++) s.Fx(wipe + 0.2f + 0.25f * k, CampFxKind.Droplets, hitAt, 0.3f, 2);
             }
             return b.t;
         }
 
-        /// <summary>R.a 7: <see cref="HouseFx.Done"/> (CompletePendingLook: the rest of the look under a Dust puff), the household out of the
+        /// <summary>R.a 7: <see cref="UpgradeFx.Done"/> (CompletePendingLook: the rest of the look under a Dust puff), the household out of the
         /// door one by one (0.5 s apart), 0.15 u out, a look up at the roof (1.2 s); the first nods at <paramref name="nodTo"/>, who nods back.</summary>
         static float Done(CampScene s, RoofPlan plan, RoofHouse house, IList<Doer> household, Doer nodTo, float at, float apart = 0.5f, float step = 0.15f, float look = 1.2f)
         {
-            Mark(s, plan, at, HouseFx.Done, 0, G3(house.centre, 0f));
+            Mark(s, plan, at, UpgradeFx.Done, 0, G3(house.centre, 0f));
             plan.doneAt = at;
             s.Fx(at, CampFxKind.Dust, G3(house.centre + house.front * house.Half, 0.01f), 1.2f, 6);
             float end = at + 1f;
@@ -763,7 +763,7 @@ namespace AquariumCiv.View
                 };
                 foreach (var m in plan.marks)
                 {
-                    if (m.what != HouseFx.Strip) continue;
+                    if (m.what != UpgradeFx.Strip) continue;
                     k.Until(m.time + 0.1f + 0.08f * i, face, sit);
                     k.Do(0.55f, face, (ref DollPose p, float u, float l) => { sit(ref p, u, l); CheerPose(ref p, u, l); });
                 }
@@ -781,7 +781,7 @@ namespace AquariumCiv.View
         // ================================================================== R.a the roofing beat
         /// <summary>B85.2 R.a (~33 s): the hander sets the ladder, the roofer climbs onto the slope; three strips from the eave up (hand-up, lay,
         /// three taps → the strip swaps); the roofer comes down (the ladder stays); the walls are brushed panel by panel (town A <paramref name="stone"/>:
-        /// the roofer taps the ground floor into stone meanwhile); <see cref="HouseFx.Done"/>, the household come out and look up.</summary>
+        /// the roofer taps the ground floor into stone meanwhile); <see cref="UpgradeFx.Done"/>, the household come out and look up.</summary>
         public static CampScene Roofing(RoofCast c, RoofHouse house, bool stone, float t0, out RoofPlan plan)
         {
             var s = new CampScene(CampUse.HouseRoofing, t0, house.Ground(house.LadderU * 0.5f, 0.1f)) { holdFocus = true };
@@ -824,8 +824,8 @@ namespace AquariumCiv.View
                     }, PropKind.Hammer);
                     var at = G3(wallAt, StoneTapUp);
                     for (int k = 0; k < 2; k++) s.Fx(tapFrom + 0.5f + k * 0.6f, CampFxKind.Chips, at, 0.4f, 3);
-                    Mark(s, plan, tapFrom + 1.1f, HouseFx.Stone, i, at);
-                    plan.hits.Add(new RoofHit { member = r.m, time = tapFrom + 1.1f, len = 0.1f, what = HouseFx.Stone, index = i, at = at });
+                    Mark(s, plan, tapFrom + 1.1f, UpgradeFx.Stone, i, at);
+                    plan.hits.Add(new RoofHit { member = r.m, time = tapFrom + 1.1f, len = 0.1f, what = UpgradeFx.Stone, index = i, at = at });
                 }
                 wallsEnd = Walls(s, plan, h, house, new[] { 0, 1, 2 }, wallsFrom);
                 wallsEnd = Mathf.Max(wallsEnd, r.t);

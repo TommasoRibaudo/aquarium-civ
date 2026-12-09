@@ -56,7 +56,7 @@ namespace AnimBenchTests
         {
             var t = Run(clip, out var c);
             var p = c.Roof;
-            float s0 = p.When(HouseFx.Strip, 0), s1 = p.When(HouseFx.Strip, 1), s2 = p.When(HouseFx.Strip, 2);
+            float s0 = p.When(UpgradeFx.Strip, 0), s1 = p.When(UpgradeFx.Strip, 1), s2 = p.When(UpgradeFx.Strip, 2);
             Assert.That(s0, Is.GreaterThan(0f), "the eave strip is laid");
             Assert.That(s1, Is.GreaterThan(s0 + 2f), "the middle strip after the eave (a strip takes seconds, not a frame)");
             Assert.That(s2, Is.GreaterThan(s1 + 2f), "the ridge strip last");
@@ -72,8 +72,8 @@ namespace AnimBenchTests
             }
             Assert.AreEqual(3f, prev, $"{clip}: all three strips swapped");
             // each swap is the roofer's third tap (the hit): within a frame of it
-            foreach (var hit in p.hits.Where(x => x.what == HouseFx.Strip))
-                Assert.AreEqual(p.When(HouseFx.Strip, hit.index), hit.time, 1f / c.Fps, "the strip pops on the tap");
+            foreach (var hit in p.hits.Where(x => x.what == UpgradeFx.Strip))
+                Assert.AreEqual(p.When(UpgradeFx.Strip, hit.index), hit.time, 1f / c.Fps, "the strip pops on the tap");
         }
 
         // owner 2026-12-04: "when you remove the roof, or you show just the walls, you can see that the house behind is empty". An opened house
@@ -126,10 +126,10 @@ namespace AnimBenchTests
             var p = c.Roof;
             if (storeyStep)
             {
-                Assert.That(p.When(HouseFx.Storey, 0) - p.When(HouseFx.StripOff, 0), Is.GreaterThan(0.5f), "the old rafters bare before the posts go up");
-                Assert.That(p.When(HouseFx.Strip, 0) - p.When(HouseFx.Storey, 1), Is.GreaterThan(0.5f), "the new rafters bare before the first strip");
+                Assert.That(p.When(UpgradeFx.Storey, 0) - p.When(UpgradeFx.StripOff, 0), Is.GreaterThan(0.5f), "the old rafters bare before the posts go up");
+                Assert.That(p.When(UpgradeFx.Strip, 0) - p.When(UpgradeFx.Storey, 1), Is.GreaterThan(0.5f), "the new rafters bare before the first strip");
             }
-            else Assert.That(p.When(HouseFx.Strip, 0) - p.When(HouseFx.WallPart, 2), Is.GreaterThan(0.5f), "the rafters bare before the first strip");
+            else Assert.That(p.When(UpgradeFx.Strip, 0) - p.When(UpgradeFx.WallPart, 2), Is.GreaterThan(0.5f), "the rafters bare before the first strip");
         }
 
         [TestCase("897-roofing-thatch")]
@@ -169,7 +169,7 @@ namespace AnimBenchTests
         {
             Run(clip, out var c);
             var p = c.Roof;
-            Assert.AreEqual(1, p.marks.Count(m => m.what == HouseFx.Done), "CompletePendingLook fires once");
+            Assert.AreEqual(1, p.marks.Count(m => m.what == UpgradeFx.Done), "CompletePendingLook fires once");
             Assert.That(p.doneAt, Is.GreaterThan(0f));
             foreach (var h in p.hits) Assert.That(h.time, Is.LessThan(p.doneAt), $"{clip}: the {h.what} hit comes before the done beat");
             Assert.That(c.Duration, Is.GreaterThan(p.doneAt + (p.step == RoofStep.CampBand ? 1f : 2f)), "the beat after it (the nod, the household) is in the clip");
@@ -187,7 +187,7 @@ namespace AnimBenchTests
             Assert.That(rc.Roof.doneAt, Is.InRange(10f, 20f), "R.c ~14 s of work before the nod");
             Run("897-tent-to-hut", out var rb);
             Assert.That(rb.Roof.doneAt, Is.InRange(25f, 38f), "R.b ~31 s (done at ~27 s)");
-            float strip = (rb.Roof.When(HouseFx.Strip, 2) - rb.Roof.When(HouseFx.Strip, 0)) / 2f;
+            float strip = (rb.Roof.When(UpgradeFx.Strip, 2) - rb.Roof.When(UpgradeFx.Strip, 0)) / 2f;
             Assert.That(strip, Is.InRange(3.5f, 5f), "R.b's strips ~4 s each (the short ladder: a one-rung hand-up)");
             Run("897-up-a-storey", out var rd);
             Assert.That(rd.Roof.doneAt, Is.InRange(36f, 48f), "R.d ~44 s");

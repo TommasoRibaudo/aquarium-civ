@@ -290,6 +290,7 @@ namespace AnimBench
                 w.WriteEndArray();
                 w.WritePropertyName("hidden"); w.WriteStartArray(); foreach (var f in d.Frames) w.WriteBooleanValue(f.Pose.hidden); w.WriteEndArray();
                 w.WritePropertyName("ground"); w.WriteStartArray(); foreach (var f in d.Frames) { w.WriteStartArray(); Num(w, f.Pos.x); Num(w, f.Pos.y); w.WriteEndArray(); } w.WriteEndArray();
+                w.WritePropertyName("size"); w.WriteStartArray(); foreach (var f in d.Frames) Num(w, f.Size > 0f ? f.Size : 1f); w.WriteEndArray(); // B90 fix
                 w.WriteEndObject();
             }
             w.WriteEndArray();

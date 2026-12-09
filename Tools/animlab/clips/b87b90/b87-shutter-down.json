@@ -1,0 +1,38 @@
+{
+ "name": "b87-shutter-down",
+ "notes": "B87.a packing up (16 h, after B84.a's crate went back): from behind the counter round to the front; the props taken out and laid under the counter; a little hop catches the board's edge (it is out of reach standing) and it is let down slowly while they walk in under it; a small Dust as it closes; hands off and away. Live: the real game (AnimLab live), a town box of seed 7 (4242 has no plaza) staged, the cheat 4 s into the clip.",
+ "animlab": {
+  "issue": "#928"
+ },
+ "live": {
+  "seed": 7,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(16.0f, true, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.PlazaNow();",
+   {
+    "until": "AquariumCiv.View.CampCheats.PlazaShutterStall()",
+    "match": "^ready",
+    "tries": 12
+   },
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(16.0f) + \" | \" + AquariumCiv.View.CampCheats.TradePartsNow();",
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(16.05f); }); AquariumCiv.View.CampCheats.Later(39f, () => { return AquariumCiv.View.CampCheats.StallShuttersDown(); }); return \"queued\";"
+  ],
+  "warm": 35,
+  "seconds": 16,
+  "fps": 30,
+  "follow": "camp",
+  "span": 0.9,
+  "closeSpan": 0.6,
+  "yaw": 28,
+  "pitch": 40,
+  "lead": 1.5,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 32,
+  "nearCut": 0.3
+ }
+}
