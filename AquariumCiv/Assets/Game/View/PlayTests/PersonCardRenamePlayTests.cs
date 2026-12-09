@@ -76,7 +76,6 @@ namespace AquariumCiv.View.PlayTests
         /// <summary>#584: with the phone keyboard up the card fits between the top safe area and the keyboard instead of riding up whole,
         /// and the field, Never mind and Save all show. A fake keyboard (the Editor never raises one), a tall one on purpose.</summary>
         [UnityEngine.TestTools.UnityTest]
-        [NUnit.Framework.Explicit("#888: NOT a flake, a likely real UI regression kept quarantined: with the keyboard up the rename field's top is cut off (543 vs a body top of 651) at 1179x2556. RideKeyboard fits the sheet to max(panel x 0.3, 560) and the taller card head (#774 card B) leaves the body too short for the field and its buttons. A layout call for the user (was #908)")]
         public IEnumerator WithTheKeyboardUpTheCardFitsUnderTheSafeAreaAndShowsItsButtons()
         {
             foreach (var size in new[] { new Vector2Int(1179, 2556), new Vector2Int(750, 1334) })

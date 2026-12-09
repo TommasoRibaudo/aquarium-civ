@@ -76,7 +76,6 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(600000)]
-        [NUnit.Framework.Explicit("#888: NOT a flake, a real look bug kept quarantined: at 12, 20 and 21 h the spray's droplets come out 1.09-1.75x lighter than the land (limit 1.08). EcoGround.shader drop mode 4 lights the pale droplet colour (EcoMistView.MakeSpray, 0.70-1.0) by 0.12 + day, and it alpha-blends over the darker dusk land. A look change: needs the user's call before the fix (was #907)")]
         public IEnumerator Spraying_NeverLightensTheLand([Values(12f, 20f, 21f)] float hour)
         {
             UseLivingLand();

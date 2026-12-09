@@ -4,7 +4,9 @@
 //   2 Puddle wet-blue/brown water: a sky reflection that grows at grazing angles and lies brightest on the far side, a sun
 //            glint and a soft window highlight, a dark wet-mud rim with a thin bright meniscus, the odd ripple
 //   3 Tint   a plain soft-edged colour (the green that shows at once under the mister, until the chunk has caught up)
-//   4 Drop   a round, soft particle (the mister's droplets; stretched billboards make them streaks)
+//   4 Drop   a round, soft particle (the mister's droplets; stretched billboards make them streaks). #944: lit by the land's own light
+//            (LandLight: Stylized's sun band, shadow and ambient for a face looking up) with a wet albedo (_DropAlbedo x the particle
+//            colour), so a droplet is never lighter than the land under it at any hour: a light wet haze by day, dark wet streaks at dusk
 //   5 Fresh  the new grass since the last look (#281, #300): tints the ground it lies on (2x multiply, Blend DstColor SrcColor),
 //            so it keeps the land's own light at every hour. Vertex colour = the hue (scaled so no channel brightens), vertex
 //            alpha = how much; by day it also lifts a touch (fresh, lighter green), at night it never shows brighter than the land.
@@ -26,6 +28,7 @@ Shader "AquariumCiv/View/EcoGround"
         _Ripple ("Ripple", Range(0, 1)) = 0.6
         _FreshLift ("Fresh green lift by day", Range(0, 1)) = 0.25
         _FreshDay ("Daylight 0..1 (set by EcoSurface from the day's light)", Range(0, 1)) = 1
+        _DropAlbedo ("Droplet albedo (x the particle colour)", Range(0, 1)) = 0.4
         [HideInInspector] _SrcBlend ("Src blend", Float) = 5
         [HideInInspector] _DstBlend ("Dst blend", Float) = 10
     }
@@ -45,13 +48,17 @@ Shader "AquariumCiv/View/EcoGround"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float _Mode;
                 half4 _WetColor, _SkyHigh, _SkyLow, _PuddleDeep;
-                half _SheenAmount, _Gloss, _Ripple, _WetBoost, _FreshLift, _FreshDay;
+                half _SheenAmount, _Gloss, _Ripple, _WetBoost, _FreshLift, _FreshDay, _DropAlbedo;
             CBUFFER_END
+
+            // the day's extra ambient strength (DayLightDriver; Stylized adds it to its _Ambient)
+            float _AC_AmbientBoost;
 
             // #576: the season (SeasonLook; all 0 = none). The new grass and the green tint go gold in autumn and grey-blue in winter.
             float4 _AC_Season;
@@ -84,6 +91,20 @@ Shader "AquariumCiv/View/EcoGround"
                 half3 amb = SampleSH(half3(0, 1, 0));
                 half d = dot(amb, half3(0.33, 0.33, 0.33)) * 0.9 + dot(l.color, half3(0.33, 0.33, 0.33)) * 0.45;
                 return saturate(d);
+            }
+
+            // #944: the light the land gets at this point, as Stylized.shader works it out for the ground (its defaults: wrap 0.45,
+            // band 0.42 +- 0.16, cool shadow tint, ambient 0.75 + the day's boost), for a face looking up with no AO. The droplets take
+            // this, so at dusk they darken with the land instead of keeping a floor of their own.
+            half3 LandLight(float3 posWS)
+            {
+                Light l = GetMainLight(TransformWorldToShadowCoord(posWS));
+                half wrapped = saturate((l.direction.y + 0.45) / 1.45);
+                half band = smoothstep(0.26, 0.58, wrapped);
+                half lit = band * lerp(1, l.shadowAttenuation, 0.85);
+                half3 direct = lerp(half3(0.55, 0.6, 0.78) * 0.55, l.color, lit);
+                half3 amb = SampleSH(half3(0, 1, 0)) * (0.75 + _AC_AmbientBoost);
+                return direct + amb;
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -141,10 +162,12 @@ Shader "AquariumCiv/View/EcoGround"
                     half3 f = lerp(half3(1, 1, 1), hue * lift, a);
                     return half4(f * 0.5, 1); // 2x multiply: 0.5 leaves the ground as it is
                 }
-                // a droplet: round and soft from the quad's UV, a touch brighter in the middle
+                // a droplet: round and soft from the quad's UV, a touch thicker in the middle
                 float2 q = i.uv * 2.0 - 1.0;
                 half m = saturate(1.0 - dot(q, q));
-                half3 dcol = i.color.rgb * (0.12 + day * 1.0); // #379: lit like the land (a 0.55 floor made white puffs on a dusk land)
+                // #379, #944 (owner 2026-12-09, mock a): lit by the land's light with a wet albedo no lighter than the grass (the pale
+                // particle colour, 0.70..1.0, times _DropAlbedo): never lighter than the land under it, no glow at dusk, no sparkle
+                half3 dcol = i.color.rgb * _DropAlbedo * LandLight(i.posWS);
                 return half4(dcol, a * m * m);
             }
             ENDHLSL
