@@ -88,7 +88,7 @@ namespace AquariumCiv.Life
         public bool HideFrame(out float x, out float z, out float dirX, out float dirZ)
         {
             x = z = dirX = dirZ = 0f;
-            if (!sim.EcologyOn || !FirePoint(out float fx, out float fz)) return false;
+            if (!sim.EcologyOn || TanneryStands || !FirePoint(out float fx, out float fz)) return false; // #878: none in a town with its tannery
             float a = RackSites.Hide(sim, fx, fz); // fb4 #540: off the stash, the crumb's stone and the pot; #700: and off the paths
             float ux = (float)Math.Cos(a), uz = (float)Math.Sin(a);
             x = fx + ux * HideFrameDistance; z = fz + uz * HideFrameDistance;

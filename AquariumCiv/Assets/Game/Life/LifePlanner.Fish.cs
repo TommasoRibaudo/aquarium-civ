@@ -52,7 +52,7 @@ namespace AquariumCiv.Life
         {
             Sync();
             DebugSpearWhy = "";
-            if (!FishRackOn) { DebugSpearWhy = "spearing is the camp's, on a living land"; return -1; } // the camp's way to fish (a town has no rack, #878)
+            if (era != Era.Camp || !FishRackOn) { DebugSpearWhy = "spearing is the camp's, on a living land"; return -1; } // the camp's way to fish (a town has no rack, #878)
             // polish-p9 Pass 4 (#429): the cheat's spearer wades where natural spearing does, or nowhere (it waded on dry sand by the fire)
             if (!SpearSpot(0, out _, out _, out _, out _)) { DebugSpearWhy = "no shallows to spear in: no deep enough water on the pond away from the fire"; return -1; }
             int n = DebugFishNow(now, 1, hours);

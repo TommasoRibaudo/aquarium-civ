@@ -1678,3 +1678,16 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   that rebuilds its content, check `fingers` (reflection) first. [verified in the Editor]
 - **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
   live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]
+
+### 2026-12-09 · #878 offline: porting smoketan.py, and two partial-class traps
+- **Bench + render for a new building:** `HouseBench smoketan <dir>` writes PLYs (set A at x −0.39, C at +0.39, each turned 30°);
+  `Tools/HouseBench/render-smoketan.py` renders them with the source script's front camera (ortho scale and target height copied from
+  `smoketan.py`'s `front` shot) and `ffmpeg -i original.png -i port.png -filter_complex vstack` stacks the pair for the comparison
+  (`F:/GameDev-media/building-looks/smokehouse-tannery/port/compare-*.png`). Copy the camera numbers, or the pair can't be compared.
+- **Static colours across partial files:** a `static readonly Color` in one `Pieces` file that reads another file's static (`HGold`) can
+  read it before it is set (C# runs each file's static initializers in an order you don't control). Use `Palette.*` directly.
+- **A new building over the 4.5k piece budget:** the trades' 5.5k (`TownTradeVertexBudget`) applies; set C's plank cladding is what
+  tips it over (drop the back planks, as the trades' set C does).
+- **offline-csc for View.Tests:** name `AquariumCiv.Game.UI` in the same run before `AquariumCiv.View`, or View.Tests compiles against the
+  Editor's stale View DLL and reports dozens of unrelated missing types.
+

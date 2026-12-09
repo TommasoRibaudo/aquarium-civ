@@ -24,6 +24,9 @@ namespace AquariumCiv.View
         /// <summary>#861 (owner 2026-12-02): the church square's furniture (ChurchSquareDress; variant = Sim.Settle.SquareThing: a bench, a tree
         /// in a stone ring, a lamp post, a flower planter), standing on the paving. Appended last (saved as an int).</summary>
         SquareFurniture,
+        /// <summary>#878 (B91): the town's smokehouse and tannery (PiecesSmokeTan.cs: smokehouse B and tannery B, coloured by the box's house set).
+        /// Appended last (saved as an int).</summary>
+        Smokehouse, Tannery,
     }
 
     public enum RoofStyle { Auto, Thatch, Terracotta, Slate }

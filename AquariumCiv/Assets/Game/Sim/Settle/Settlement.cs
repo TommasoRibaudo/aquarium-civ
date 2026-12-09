@@ -97,6 +97,7 @@ namespace AquariumCiv.Sim.Settle
             (2, s => s.EnsurePlaza()), // #862 (B84.0): a town with a market hall and no plaza gets its plaza once
             (3, s => s.EnsureChurchSquare()), // #861 (B83.0): a box with a church gets its church square once, where the ground in front is free
             (4, s => s.MigrateLooks()), // #893 (#686): every home gets its house set (the lean from the seed) and its era's first look
+            (5, s => s.EnsureTownWork()), // #878 (B91): a town gets its smokehouse and tannery once, where the land has room
         };
 
         /// <summary>Run each migration step the saved settlement is older than, once, in order (B84.0's "a settle migration").</summary>
@@ -146,6 +147,27 @@ namespace AquariumCiv.Sim.Settle
         /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
         /// the green's rim and the planner shops there).</summary>
         public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+
+        // ---------------- #878 (B91): the town's smokehouse and tannery ----------------
+        /// <summary>#878 (decisions.md 2026-12-09, owner: "one of each per town"): does this box want its <paramref name="kind"/>
+        /// (<see cref="LotKind.Smokehouse"/> or <see cref="LotKind.Tannery"/>) now? A town without one standing.</summary>
+        public bool WantsTownWork(LotKind kind) => S.era == Era.Town && (kind == LotKind.Smokehouse || kind == LotKind.Tannery) && !Has(kind);
+
+        /// <summary>#878 (B91): lay out the town's smokehouse, then its tannery, each once (an added lot, <see cref="AddOpenLot"/>: its own id,
+        /// one per box), where the land has room: on the day the box becomes a town, for an older town by the settle migration (only adds,
+        /// never re-places), and once a year while one still found no ground. Returns how many it laid out now.</summary>
+        public int EnsureTownWork()
+        {
+            int n = 0;
+            foreach (var kind in new[] { LotKind.Smokehouse, LotKind.Tannery })
+                if (WantsTownWork(kind) && AddOpenLot(kind) != null) n++;
+            return n;
+        }
+
+        /// <summary>#878: the town's smokehouse lot (null: none stands, or not a town yet).</summary>
+        public Lot Smokehouse() => Standing(LotKind.Smokehouse);
+        /// <summary>#878: the town's tannery lot (null: none stands).</summary>
+        public Lot Tannery() => Standing(LotKind.Tannery);
 
         /// <summary>#861 (B83.0): the church square's lot id (an added open lot: <see cref="OpenLotIdBase"/> + its kind). Its cells are
         /// walked on (PathNet.Passable) and never worn into a path.</summary>
@@ -569,6 +591,7 @@ namespace AquariumCiv.Sim.Settle
             if (S.era >= Era.Village)
                 foreach (var l in Lots) if (l.kind == LotKind.Camp) l.retired = true;
             EnsurePlaza(); // #862 (B84.0): the town's market moves its stalls to a plaza of their own
+            EnsureTownWork(); // #878 (B91): the town's smokehouse and tannery take the racks' and the drying mat's work
             Outbuildings();
         }
 
@@ -576,6 +599,7 @@ namespace AquariumCiv.Sim.Settle
         {
             ClearKeptOffWood(); // #865
             EnsurePlaza(); // #862: no ground fitted the plaza: the land changes, try again once a year
+            EnsureTownWork(); // #878: the same for the smokehouse and the tannery
             // Builds that found no lot try again once a year (the land changes: rings released, woods cut back).
             if (Waiting() > 0)
                 foreach (var b in S.buildings)

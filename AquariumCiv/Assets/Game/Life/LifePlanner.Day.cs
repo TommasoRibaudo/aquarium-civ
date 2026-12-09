@@ -1110,7 +1110,7 @@ namespace AquariumCiv.Life
         /// <summary>#361: the view hours a carry of a basket to the camp's stash pile spends tipping it (0 for any other load or place).</summary>
         static float TipHours(Work work, float end)
         {
-            if (work.load == Prop.FishBasket && work.dest.kind == PlaceKind.FishRack) return BlockHours(end, HangBlockSeconds); // #543: the catch is hung up on the rack
+            if (work.load == Prop.FishBasket && IsFishHangPlace(work.dest)) return BlockHours(end, HangBlockSeconds); // #543: the catch is hung up on the rack
             if (work.load != Prop.Basket || work.dest.kind != PlaceKind.Stash) return 0f;
             return BlockHours(end, TipBlockSeconds);
         }

@@ -71,6 +71,8 @@ namespace AquariumCiv.View
             LotKind.DuckPen => PieceKind.DuckPen, // #431
             LotKind.FishPond => PieceKind.FishPond, // #431
             LotKind.Weir => PieceKind.Weir, // #432
+            LotKind.Smokehouse => PieceKind.Smokehouse, // #878
+            LotKind.Tannery => PieceKind.Tannery, // #878
             _ => PieceKind.Home,
         };
 
@@ -501,6 +503,7 @@ namespace AquariumCiv.View
                         if (DebugMillEra.HasValue && e != Era.Camp && replay == null) mp.era = DebugMillEra.Value;
                         break;
                     }
+                    case LotKind.Smokehouse: case LotKind.Tannery: P(PieceFor(l.kind), l.w, l.d).houseSet = st.Lean; break; // #878: one shape, the box's lean colours
                     case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
                     case LotKind.Market: MarketLooks.SetLot(P(PieceKind.Market, l.w, l.d), st, e); break; // #922: the market in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;
