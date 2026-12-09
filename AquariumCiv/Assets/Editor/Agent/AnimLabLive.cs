@@ -33,7 +33,7 @@ namespace AquariumCiv.EditorTools
         /// <summary>#692 p5 retakes: ≥ 0 keeps warming (unrecorded, at most 30 s more) until the camp use playing now is this many seconds before
         /// its hit (<c>CampScene.a</c>), so a long walk to the spot is not the clip. −1: off.</summary>
         public float lead = -1f;
-        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "fire", "go:...").</summary>
+        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "house", "fire", "go:...").</summary>
         public bool waitFollow;
         /// <summary>p9 reshoot: each shot hides the roofs, walls and trees that stand between the camera and the focus (not the dolls).</summary>
         public bool cutaway;
@@ -232,6 +232,21 @@ namespace AquariumCiv.EditorTools
                 world = box.Root.TransformPoint(nv.NestLocal);
                 return true;
             }
+            if (spec.follow == "house") // #897 retakes: the house a beat upgrades (its door yard, held still); else the camp use's focus
+            {
+                var pvh = PeopleView.Find();
+                var plan = pvh != null ? pvh.Camp.UpgradePlanNow(out _, out _) : null;
+                if (plan != null && plan.house.w > 0f)
+                {
+                    var f = plan.house.Ground(0f, 0.1f);
+                    world = box.Root.TransformPoint(new Vector3(f.x, box.SurfaceHeight(f.x, f.y), f.y));
+                    return true;
+                }
+                var fh = pvh != null ? pvh.Camp.FocusNow() : null;
+                if (plan == null || !(fh is Vector2 f2)) return false;
+                world = box.Root.TransformPoint(new Vector3(f2.x, box.SurfaceHeight(f2.x, f2.y), f2.y));
+                return true;
+            }
             if (spec.follow == "camp") // #692: the camp use playing now (its focus: the fire, the pot, the pole)
             {
                 var pvc = PeopleView.Find();
@@ -352,12 +367,12 @@ namespace AquariumCiv.EditorTools
         static Vector2 Focus(PeopleView pv)
         {
             var want = new Vector2(spec.fx, spec.fz);
-            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
+            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "house" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
             {
                 if (ThingFocus(out var w))
                 {
                     want = new Vector2(w.x, w.z);
-                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
+                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "house" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
                 else if (followSet) want = followAt; // polish-p9 resume (#441): lost (the knocked wolves gone into the trees): hold, never swing to (fx, fz)
             }

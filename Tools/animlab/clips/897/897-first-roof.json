@@ -19,7 +19,7 @@
   "warm": 25,
   "seconds": 62,
   "fps": 30,
-  "follow": "camp",
+  "follow": "house",
   "span": 1.6,
   "closeSpan": 0.75,
   "yaw": 28,
