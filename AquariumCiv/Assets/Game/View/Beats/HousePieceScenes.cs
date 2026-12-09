@@ -161,6 +161,9 @@ namespace AquariumCiv.View
         /// <summary>B87/B90: a board's or a stick's way out (its tilt turns it that way), its length and half width (0: the kind's default).</summary>
         public Vector2 outward = Vector2.down;
         public float length, halfWidth;
+        /// <summary>#926 (B88.c): where a rope hangs from when that is not straight above its first rest (the church's window over the door);
+        /// null: straight above, <see cref="length"/> up.</summary>
+        public Vector3? hangFrom;
         public HouseThing(HouseThingKind kind, float brown = 0f) { this.kind = kind; this.brown = brown; }
         /// <summary>B87/B90: the tilt at scene second <paramref name="u"/>, eased (smoothstep) from the step before over the step's move.</summary>
         public float TiltAt(float u)

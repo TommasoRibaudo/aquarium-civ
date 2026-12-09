@@ -114,7 +114,7 @@ namespace AquariumCiv.View
         /// the planner's people are on in play: CampLife.DrawTradeParts draws them open or shut. Read on the main thread (chunks build on workers).</summary>
         bool tradeApart;
         public bool TradePartsApart => tradeApart;
-        static bool HourParts(PieceKind k) => k == PieceKind.Stall || k == PieceKind.Market || k == PieceKind.Shop || k == PieceKind.Bakery;
+        static bool HourParts(PieceKind k) => k == PieceKind.Stall || k == PieceKind.Market || k == PieceKind.Shop || k == PieceKind.Bakery || k == PieceKind.Church; // #926: the town church's bell and rope
 
         /// <summary>A <see cref="PeopleView"/> draws the people from the activity planner (#30): the layout's standing
         /// people (#33's placeholders) are dropped, and come back when it lets go.</summary>

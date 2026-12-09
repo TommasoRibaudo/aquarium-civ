@@ -3694,17 +3694,97 @@ bell (it is 3× a doll's height); it is a look, rung by the life that already ex
 
 | # | When · who · how often | Beats | Reuse · new | Cheat |
 |---|---|---|---|---|
-| b.1 W **The bell at dawn** (open question 1) | the existing `RingBell` (5.6-5.9 h, the shrine-keeper, a hand bell `Prop.Bell`) in a box with a church: **often** (every day) | ★ today's hand-bell beat unchanged, at the church door (the shrine place): the keeper swings the hand bell (`DollStyle.Bell`) under the tower; the tower's bell is a look only. Later (B88.c): a bell rope | R `RingBell`, `DollStyle.Bell` | the existing ring-bell cheat |
+| b.1 W **The bell at dawn** (open question 1) | the existing `RingBell` (5.6-5.9 h, the shrine-keeper, a hand bell `Prop.Bell`) in a box with a church: **often** (every day) | ★ today's hand-bell beat unchanged, at the church door (the shrine place): the keeper swings the hand bell (`DollStyle.Bell`) under the tower; the tower's bell is a look only. **The town churches: the bell rope (B88.c, #926)** | R `RingBell`, `DollStyle.Bell` | the existing ring-bell cheat |
 | b.2 W **Tending a grave** | the shrine-keeper or the oldest grown-up, a free daytime slot (9-16 h), dry weather; **sometimes** (about 1 day in 3 in a box with a church) | walks to a grave, kneels (`Kneel`), pulls grass off the mound (arm x 40, 3 tugs, a `Grass` puff each), straightens a leaning cross (both hands on it, roll −8° → 0, `Squash` 0.95 on the hit), sits back on the heels, brushes the hands (B57's dust-off), stands; winter: brushes snow off the cross arm (2 sweeps, `Snow` puff) | R `Kneel`, `Grass`, `Snow`, B57 dust-off. N the straighten (two hands to one point, a tiny roll on the cross) | **"Church: tend a grave"** |
 | b.3 L **Visiting** | an old one (`LifeStage.Old`), the rest-day afternoon (13-16 h) after the bench sit (#861); **sometimes** (about 1 rest day in 2) | walks slowly to the mourners' spot, stands facing the graves with the hands folded (arms x 20 crossed in front, 6-10 s), a slow nod, sometimes (1 in 3) a younger family member comes and takes the arm, and they walk back together (B7's hold) | R B7's hold, the old walk (0.7 ×). N the folded-hands stand | **"Church: visit the graves"** |
 | b.4 L **A kid is shushed** | during b.3 or a.1, a kid of the family hops on a mound; **rare** (1 visit in 5 with a kid) | the kid hops (B2's hop), the nearest grown-up turns (yaw 40°), a finger to the lips (arm x 150, 0.6 s), the kid stops, takes their hand | R B2, the shush is new (a pose: hand to the face) | with b.3 |
 
-### B88.c Later: the bell rope (proposed, not for this build)
-A **bell rope** beat for the town churches (the Norman tower and the tiered stave church): at dawn the keeper goes in at the door, and
-the tower's bell **swings** (roll ±25°, 1 Hz, 4 swings, the view moves the bell's own mesh) while the door stands open; a kid waits at
-the door, hands over the ears. Needs the bell as its own small mesh (today it is part of the church mesh) and a door-open state outside
-a church day; it would replace b.1's hand bell in a town with a church. The village looks keep the hand bell (their bells are too small
-to read swinging). ★ (Q1: later, its own issue)
+### B88.c The bell rope for the town churches (#926, 2026-12-08)
+
+**Status: the 2 AnimLab renders signed off by the owner 2026-12-09 (both Good; the bell lip crossing the opening a little is accepted, the red sally with cream bands is fine). Spec and AnimBench clips signed off by the owner 2026-12-08 (all six ★ answers in B88.c.4; decisions.md); built in game, Editor pass done 2026-12-09; AnimLab renders** (`F:/GameDev-media/anims-1209/926/animlab/`, look shots `.../926/shots/`). **Editor pass fixes (2026-12-09):** the bell and the rope's top drawn on the church piece's own ground (they hung 0.02 u low on a sloped lot); the bell's swing sign matched to the clips (+ tilt to the right seen from in front); the sally red between cream bands on the hook and in the hands (all red vanished on the stave church's red door post); passers-by keep off the door while it rings (`CampLife.KeepBellClear`, 0.26 u); `ChurchBellGeo` in its own file. Open for the owner: at ±40° the 1.4× bell's lip crosses the opening's jamb at the top of each swing (B88.c.4 Q3). Checked: rest parts and beat parts hand over with no double and no gap (both looks, 10 h and 6 h); the dawn hook fires by itself in a town box with the Priest, no hand bell; the kid holds its spot right of the door through the rings and walks home; 6.0 h light reads (dim, warm, lit windows). Also seen: on church days the dressing's left lantern post stands just behind the keeper's spot. Branch `vs/926-bell-rope` (no PR):
+the beat is game code in `View/Beats/ChurchBellScenes.cs` (pure builder, the #897/B87 pattern), the clips `Tools/AnimBench/clips/b88c-norman`
+and `b88c-stave` are written from it by `Tools/AnimBench.Tests/ChurchBellClipTests` (review media: `F:/GameDev-media/anims-1209/926/`).
+**Built offline 2026-12-08 (no Editor yet):** the swinging bell (1.4×, pivot at the hanger), the rope at rest and the hook in `PiecesChurch`
+(`BellRope`: the bell and the rope are hour parts, `CampLife` leaves them out while the beat's things swing and carry them);
+`CampLife.ChurchBell.cs` plays the beat in the keeper's `RingBell` slot in the town looks (PeopleView drops the hand bell there), the kid
+1 dawn in 3 on dry spring/summer days from the keeper's house (back home after); cheats "Church: ring the bell rope now / (kid along) /
+status"; AnimLab requests `Tools/animlab/clips/926-b88c-*.json`; `ChurchBellRopePlayTests`. The build moved two points to match the meshes
+(the clips were rewritten, the motion unchanged): the Norman bell is the hanger of the front-left belfry bell (0.613 up), and the stave
+rope's rest bends over the aisle roof's eave to a hook on the door frame's left post. Every number [est] until the AnimLab render. Order (CLAUDE.md animation rule): this spec → owner sign-off →
+AnimBench until the motion is liked → one AnimLab render per approved clip → merge. Sources: decisions.md 2026-12-07 (B88: keep the hand
+bell now, a bell-rope beat for the town churches as its own issue); the meshes as built in #923/#935 (`View/PiecesChurch.cs`,
+`Sim/Settle/ChurchLooks.cs`); B87.c (the market bell: the same rope-and-pull kit); "seen, not read" (2026-11-06).
+
+#### The one thing, in a sentence
+At dawn in a town, the shrine-keeper unhooks the rope that hangs out of the little window over the church door and pulls it four times:
+up in the tower the bell swings and a bronze note puffs each time, the rope rises and takes the keeper's arms with it, and on the last pull
+it lifts them off their feet for a moment; then they hook it back and look up at the bell. Sometimes a kid stands by the door with the
+hands over the ears.
+
+#### B88.c.0 Where the rope and the bell are (design space as `ChurchLooks`: x right, y back, the door at −y; at a 0.52 × 0.76 lot, k 1.04, x stretch 1.12)
+
+| Look | The rope hangs from | Its end at rest | The bell that swings | Where the keeper pulls | The kid |
+|---|---|---|---|---|---|
+| **A town** (Norman church) | the round window over the door (tower front, 0.375 up → 0.39) | on an iron hook left of the door (x −0.058, 0.13 up: hand height) | the front belfry pair's left bell (`ChurchLooks` bell: x −0.032, 0.6 up), seen from the camera | left of the door, 0.05 out from the tower's face, side-on to the wall and facing along it toward the rope (the pull in profile; the rope never behind the body) | right of the door, 0.1 out |
+| **C town** (tiered stave church) | the slit in the nave's front gable (0.35 up → 0.36); it lies over the two porch roofs | hanging off the walkway roof's eave left of the door (x −0.055, 0.13 up) | the bell in the ridge tower's front opening (0.72 up → 0.75) | as above, 0.075 out (clear of the walkway roof's eave, 0.1 up: head height) | as above |
+| **A / C village** | no rope: the hand bell (b.1) | | | | |
+
+**Scale:** a grown-up's hands reach ~0.2 u up standing; the hook is at 0.13 (in reach), the window 3× the hands' height: the keeper never
+reaches the top, only the rope's end with its sally (a red and cream grip, 0.04 long).
+
+#### B88.c.1 Rules (rules, not beats)
+- **Town only.** A box whose church look is A town or C town plays the rope in place of the hand bell; the villages keep b.1 unchanged
+  (their bells are too small to read swinging). The Sim does not change: the same `RingBell` slot (5.6-5.9 h, the shrine-keeper), the same
+  place (the church).
+- **Seen, not read.** No caption, no text, no sound needed: the swing, the bronze notes and the rope's rise carry it.
+- **The rope is outside and always drawn**, hooked beside the door between rings (★ Q1): no door-open state, the church day's door beats
+  (B83.b) are untouched; the hook sits left of the door, clear of the B83 garland (over the door) and the lanterns (right).
+- **Weather:** rain and snow ring the same (the keeper rings every dawn); the kid only comes in dry weather.
+- **Offline:** nothing here is state. A returning Keeper never sees a "missed" ring.
+
+#### B88.c.2 The beats
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 W **The bell rope at dawn** | the existing `RingBell` (5.6-5.9 h) of the shrine-keeper (`RoleType.Priest`) in a town box with a church: **often** (every day) | walks to the spot left of the door, turns side-on to the wall; **unhooks** the rope (the hands down to the hook, x 70, the hit at 0.35 s, then up over the head, x 155; 0.8 s); **four pulls** (★ Q2), each 1 s: **down** 0.4 s (arms 155/172 → 55, a knee bend: squash 0.94, lean 8; the bell swings out to +40° ★ Q3, the ring: a bronze note puffs over the bell) and **the rope's rise** 0.6 s (the arms go up with it to 172, the heels lift 0.008 at the top; the bell swings back to −32°); **the last rise lifts the keeper** 0.022 off the ground (★ Q4) and drops them back with a small squash; the bell settles (+12°, then still, 1.1 s); **hooks the rope back** (0.8 s, the rope carried to the hook); a step back, **a look up at the bell** (lean −18, 1.3 s) and a dust of the hands; goes about the day. At the door: ~7.8 s | R B87.c's rope and pull (`MarketPartScenes.Bell`: the rope's end in the hands, the bell piece's swing, the bronze note `CampFxKind.Chime`), `HouseUse`/`HouseThing`. N the unhook and hook, the rise on tiptoe, the lift, the bell as its own piece in `PiecesChurch`, the rope from a window (`HouseThing.hangFrom`) | **"Church: ring the bell rope now"** (a town church; a village one: the hand bell) |
+| c.2 L **A kid covers the ears** (★ Q5) | during c.1: a kid of the keeper's household (or the nearest awake kid), dry weather, spring and summer; **sometimes** (1 dawn in 3) | walks along to the spot right of the door; from the first ring **the hands over the ears** (arms x 150, z ∓60, a look up), a scrunch at each ring (squash 0.93, 0.25 s); when the bell settles the hands come down and **a hop**; follows the keeper away | R `CampScenes3.EarsPose`'s hold (new as `BellKidEars`: the scrunches and the hop) | **"Church: ring the bell rope (kid along)"** |
+
+Built as one pure builder, `ChurchBellScenes.BellRope(keeper, at, ChurchBellRope, after, kid, kidAt, t0)` with `ChurchBellRope.Of(look, lot,
+outward, w, d)` for the spots (only the town looks have one: `ChurchBellRope.Has`). Effects (`ChurchBellFx`, count base 600): `RopeOff`,
+`RopeOn`, `Ring` (value: which pull) for the view to swing the bell piece; a `Chime` at each ring.
+
+#### B88.c.3 Reuse, new, AnimBench, tests
+- **Reuse:** B87.c's whole kit (the rope's end held in both hands, the bell's tilt steps, the bronze note), `HousePieceScenes.Who`, the ears
+  hold, the `RingBell` slot.
+- **New, motion:** the unhook and hook, the rope's rise on tiptoe, the lift on the last rise, the kid's scrunch and hop.
+- **New, look (after sign-off):** in `PiecesChurch` the swinging bell becomes its own small mesh with its pivot at the hanger (Norman: the
+  front-left belfry bell; tiered: the ridge tower's bell), plus the rope (a thin line from the window to the hook, over the porch eaves in C)
+  with its sally and the iron hook. The view swings the bell on `Ring` as WindView/the market hall swing theirs.
+- **AnimBench (drawn, draft):** `b88c-norman` (keeper + kid), `b88c-stave` (keeper alone). render.py draws a `townchurch` (the Norman tower
+  and nave, or the tiered stave church's walkway, aisles, nave and ridge tower; a stand-in, not the look) and the rope's sally.
+- **Tests (AnimBench, pass):** the clips match the builder; every principle passes (hitNear 0.03 u at the unhook; react); nobody stands
+  inside the tower, nave or walkway; the bell swings out once per pull (4); the rope's end stays in the hands and travels ≥ 0.09 u down and
+  up; the last rise lifts the keeper; the rope ends on its hook and the bell still; the kid's hands go over the ears; only the town looks
+  have a rope; the hook in reach, the keeper in front of the door's face and clear of the stave eave, the bell ≥ 0.6 up.
+- **Tests (PlayMode, when built):** the cheat in a cached town box with each town look plays the beat and frees the keeper; in a village box
+  the hand bell plays; the bell piece is back at rest after the beat.
+
+#### B88.c.4 Open questions for the owner (★ = recommended, used in the draft clips)
+1. **Where the rope hangs:** ★ outside, out of the little window over the door, its end hooked beside the door: the whole rope, the pull and
+   the bell are seen together, and no door-open state is needed. Or: inside the tower, the keeper ringing in the open doorway (truer, but
+   the rope hides in the dark door and the church needs a door that opens outside the church days).
+2. **How many pulls:** ★ four (about 4.5 s; the draft's "4 swings at 1 Hz"). Or three (the market bell's count: the two bells read the same)
+   or six (a longer peal, ~6.5 s).
+3. **The bell's swing:** ★ ±40° (the market bell swings 25°, but the church bell is up at 0.6-0.75 and small on a phone) and the swinging
+   bell drawn ~1.4× its #923 size (Norman r 0.0095 → 0.013) so the swing reads. Or 25° at today's size.
+4. **The lift on the last pull:** ★ yes, 0.022 u, once per ring (the rope "takes" the keeper up; one cute beat). Or no lift: a plain pull.
+5. **The kid:** ★ 1 dawn in 3, dry spring and summer days, a kid of the keeper's house (else the nearest awake kid): hands over the ears,
+   a hop at the end. Or never (dawn: the kids are asleep), or every dawn.
+6. **The tiered stave church's rope:** ★ out of the slit in the nave's front gable, lying over the two porch roofs to the walkway's eave by
+   the door. Or down the roof's camera side from the ridge tower (longer, it lies along the steep roof).
+
+**Not in this spec:** the village churches (the hand bell stays, decided 2026-12-07), a peal on church days or for a death (a later
+issue if wanted), sound.
 
 ### B88.8 Sim slots and spots
 - **Built (#923):** `ChurchLooks.MournLocal` (the mourners' spot: the graves' spot pushed 0.05 u past the nearer lot edge) →

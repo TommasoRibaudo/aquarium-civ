@@ -1590,6 +1590,39 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+### 2026-12-08: AnimBench with a tall building (#926, the church bell rope)
+- **Trap:** render.py sorts every primitive by the depth of its own centre, and a tall face's centre is high up, so it sorts *nearer* than a
+  doll standing in front of it: the keeper vanished behind the Norman tower, and the door patch drew under the tower's face. **Fix**
+  (`townchurch` in `_trade_prims`): draw the building's prims back to front, then give them all the depth of the door face's ground point
+  plus a tiny step each (later = nearer). People in front of the face draw over it; the rope and the bell, being higher and in front, too.
+- **Trap:** the clip's `focus` is a ground point at the frame's middle and `span` the width; a 0.9 u tower cut off at the top with the focus at
+  the door. Put the focus *behind* the building (Norman: z +0.07, span 1.3; the stave church: z +0.26, span 1.4) and check one video frame
+  (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1`), not only the sheet: the two crop differently.
+
+### 2026-12-09: #926 Editor phase (the bell rope): a hung thing's ground, a swing sign, close shots, a worktree's Media
+- **A beat's things drawn with `g3` stand on the land under each thing, a piece on the land under its lot's middle.** On a sloped lot the
+  swinging bell and the rope's top hung 0.02 u below the belfry opening and the window the piece draws (the rest parts sat right). Fix: the
+  church beat's `DrawTrade` gets a `g3` on the church piece's own ground (`bellBase`, the lot's middle from `ScanTradeParts`). Any HouseUse
+  thing hung high on a building (bells, signs) wants the same.
+- **Check a swing's sign against AnimBench, not against the comment.** render.py moves a `bell`'s body along `right = (-outward.y, outward.x)`
+  for + tilt (right seen from in front); in Unity `LookRotation(outward) * Euler(0, 0, +tilt)` takes the hanging bell to the LEFT seen from
+  in front (local x of a camera-facing look is the viewer's left). The church bell now uses `-tilt`. A one-line probe: shoot the bell at
+  the first `BellTiltNow > 37` and compare with the clip.
+- **Close shots need the camera put by hand.** `BoxCamera.zoom` stops well short of a belfry close-up (zoom 0.11 and 0.20 framed alike);
+  `ChurchBellRopeShots.Aim` disables the rig, puts `Camera.main` at target + direction × span/(2 tan(hfov/2)), and sets the near clip to
+  cut what stands well in front (a neighbour's roof filled a side shot).
+- **`PlayTestBase.Media` in a worktree Editor is `F:/GameDev-wt/GameDev-media/`** (three folders up from `Assets`), not `F:/GameDev-media/`:
+  set `AC_MEDIA=F:/GameDev-media` for the run, or give the shot class the keep folder. `OpenBox(..., w: 750, h: 1334)` sets the phone size
+  (a `SetSize` before `OpenBox` is undone by it). Hour tags: format with the invariant culture (this machine writes "10,0h").
+- **AnimLab live:** follow `"church"` (the town church's door yard, held still; `AnimLabLive.ThingFocus`) and `lift` (box units: the wide
+  camera's aim above the focus, as `closeLift` for the close one) so the tower's bell is in the wide frame. `keep`, `closeNearCut`,
+  `closeLift` ported from vs/897-editor (its `"house"` follow needs `CampLife.UpgradePlanNow`, not on dev yet: left out).
+- **HouseBench did not build after the #926 offline pass** (`PiecesChurch.BellRope` uses `ChurchBellGeo`, which lived in
+  `ChurchBellScenes.cs` with the beat's dependencies). `ChurchBellGeo` is its own file (`View/Beats/ChurchBellGeo.cs`) and in
+  HouseBench.csproj; AnimBench picks it up through its `Beats/**` glob.
+- **`ChurchLooks.DebugOverride` outlived an AnimLab live run** (static; the Editor enters play mode without a domain reload): the stave
+  clip's `SetChurchLook(3)` stayed on, and the next EditMode batch failed `ChurchLotTests.TheLookFollowsTheLeanAndTheEra` (CTown for
+  A+Village). `AnimLabLive.ExitPlay` now resets it. Any static cheat a clip's setup turns on wants the same reset there.
 
 ### 2026-12-08 · #897 Editor phase: robocopy from Git Bash, AnimLab for houses, worktree media paths
 - **Trap:** `robocopy src dst /E` from Git Bash fails ("Invalid Parameter #3 E:/"): MSYS turns `/E` into a path. **Fix:** run robocopy

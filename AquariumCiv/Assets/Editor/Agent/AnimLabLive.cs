@@ -33,7 +33,7 @@ namespace AquariumCiv.EditorTools
         /// <summary>#692 p5 retakes: ≥ 0 keeps warming (unrecorded, at most 30 s more) until the camp use playing now is this many seconds before
         /// its hit (<c>CampScene.a</c>), so a long walk to the spot is not the clip. −1: off.</summary>
         public float lead = -1f;
-        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "house", "fire", "go:...").</summary>
+        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "church", "house", "fire", "go:...").</summary>
         public bool waitFollow;
         /// <summary>p9 reshoot: each shot hides the roofs, walls and trees that stand between the camera and the focus (not the dolls).</summary>
         public bool cutaway;
@@ -62,6 +62,8 @@ namespace AquariumCiv.EditorTools
         /// <summary>#897 retakes: the close camera aims this far (box units) above the focus, so a beat on a roof is in frame (the "camp"
         /// focus is on the ground in front of the house; the roofer's head was cut by the frame's top).</summary>
         public float closeLift = 0f;
+        /// <summary>#926 (2026-12-09): the wide camera aims this far (box units) above the focus (a church's bell tower in frame).</summary>
+        public float lift = 0f;
         public int dw = 480, dh = 360, cw = 360, ch = 360;
     }
 
@@ -142,6 +144,7 @@ namespace AquariumCiv.EditorTools
         {
             Stop();
             AquariumCiv.View.EveningTalkView.AutoStart = true;
+            AquariumCiv.Sim.Settle.ChurchLooks.DebugOverride = -1; // #926: a clip's church look (setup cheat) must not outlive the run: it is static and leaked into ChurchLotTests
             if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
             return "exiting play mode";
         }
@@ -230,6 +233,14 @@ namespace AquariumCiv.EditorTools
                 var nv = NestView.Instance;
                 if (nv == null || !nv.NestShown && !nv.BirdShown) return false;
                 world = box.Root.TransformPoint(nv.NestLocal);
+                return true;
+            }
+            if (spec.follow == "church") // #926: the town church's door yard (the rope's hook and the keeper's spot), held still
+            {
+                var pvh = PeopleView.Find();
+                if (pvh == null || !pvh.Camp.BellRopeGeo(out var rope)) return false;
+                var f = rope.door + rope.outward * 0.1f;
+                world = box.Root.TransformPoint(new Vector3(f.x, box.SurfaceHeight(f.x, f.y), f.y));
                 return true;
             }
             if (spec.follow == "house") // #897 retakes: the house a beat upgrades (its door yard, held still); else the camp use's focus
@@ -367,12 +378,12 @@ namespace AquariumCiv.EditorTools
         static Vector2 Focus(PeopleView pv)
         {
             var want = new Vector2(spec.fx, spec.fz);
-            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "house" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
+            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "church" or "house" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
             {
                 if (ThingFocus(out var w))
                 {
                     want = new Vector2(w.x, w.z);
-                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "house" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
+                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "church" or "house" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
                 else if (followSet) want = followAt; // polish-p9 resume (#441): lost (the knocked wolves gone into the trees): hold, never swing to (fx, fz)
             }
@@ -557,7 +568,7 @@ namespace AquariumCiv.EditorTools
                 int f = frame - warmFrames;
                 var focus = Focus(pv);
                 string dir = Path.Combine(spec.outDir, "frames");
-                Aim(focus, spec.span, spec.dw / (float)spec.dh);
+                Aim(focus, spec.span, spec.dw / (float)spec.dh, -1f, -1f, spec.lift);
                 Shoot(spec.dw, spec.dh, Path.Combine(dir, $"d_{f:00000}.jpg"));
                 Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch, spec.closeNearCut, spec.closeLift);
                 Shoot(spec.cw, spec.ch, Path.Combine(dir, $"c_{f:00000}.jpg"));

@@ -25,7 +25,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsTradeUse(CampUse u) => u >= CampUse.MarketShutterUp && u <= CampUse.ShopKids;
+        static bool IsTradeUse(CampUse u) => u >= CampUse.MarketShutterUp && u <= CampUse.ShopKids || u == CampUse.ChurchBellRope; // #926: the bell rope is a HouseUse too (CampLife.ChurchBell)
         /// <summary>600: the market house's opening beat (the bell, the clap, the booths); 602: CV1's rack; 610+i: plaza stall i's shutter;
         /// 700+: a shop (its piece's index among the shops, mod 200).</summary>
         const int ThingMarketOpen = ThingVillageBase + 600, ThingRack = ThingVillageBase + 602, ThingShutterBase = ThingVillageBase + 610, ThingShopBase = ThingVillageBase + 700;
@@ -386,6 +386,7 @@ namespace AquariumCiv.View
         // ================================================================== cheats (CampCheats → Force → here)
         string ForceTrade(CampUse use)
         {
+            if (use == CampUse.ChurchBellRope) return ForceBellRope(); // #926
             var acts = pv.Activities; float time = clock;
             switch (use)
             {
@@ -478,6 +479,9 @@ namespace AquariumCiv.View
                     case PieceKind.Market:
                         if (p.era < Era.Town && MarketLooks.LotLookOf(p) == MarketLook.CV1) partPieces.Add((p, 1, 0));
                         break;
+                    case PieceKind.Church: // #926: the town church's swinging bell and its rope (left out while the keeper rings)
+                        if (ChurchBellRope.Has(Pieces.ChurchLookOf(p))) { partPieces.Add((p, 4, 0)); bellBase = new Vector2(p.x, p.z); }
+                        break;
                     case PieceKind.Shop:
                     case PieceKind.Bakery:
                         if (CounterOf(p, out var c)) partPieces.Add((p, c.bakery ? 3 : 2, shopThing.TryGetValue(p, out int th) ? th : -1));
@@ -496,7 +500,7 @@ namespace AquariumCiv.View
             foreach (var (p, what, index) in partPieces)
             {
                 int st = PartState(what, index);
-                sb.Append(what == 0 ? " stall " + (st == 0 ? "up" : "down") : what == 1 ? " rack " + (st - 10) + " fish" : (what == 3 ? " bakery " : " shop ") + (st == 0 ? "down" : "up"));
+                sb.Append(what == 4 ? " church bell rope" : what == 0 ? " stall " + (st == 0 ? "up" : "down") : what == 1 ? " rack " + (st - 10) + " fish" : (what == 3 ? " bakery " : " shop ") + (st == 0 ? "down" : "up"));
                 if (st < 0) sb.Append(" (beat)");
                 if (what == 0) sb.Append($" [#{index}{(shutterBeat.TryGetValue(index, out var b) ? $" beat {(b.up ? "up" : "down")} at {b.h:0.00}" : "")}]");
                 else if (what >= 2 && counterBeat.TryGetValue(index, out var cb)) sb.Append($" [beat {(cb.down ? "down" : "up")} at {cb.h:0.00}]");
@@ -517,6 +521,7 @@ namespace AquariumCiv.View
                     bool beat = shutterBeat.TryGetValue(index, out var b);
                     return MarketPartGeo.ShutterShownUp(h, beat, b.up, b.h) ? 0 : 1;
                 }
+                case 4: return ThingBusy(ThingChurchBell) ? -1 : 0; // #926
                 case 1:
                     if (ThingBusy(ThingRack)) return -1;
                     return 10 + MarketPartGeo.RackFishShown(h, rackBeatH >= 0f, rackFish, rackBeatH);
@@ -542,7 +547,7 @@ namespace AquariumCiv.View
                 int st = PartState(what, index);
                 if (st < 0) continue;
                 uint where = unchecked((uint)System.HashCode.Combine(System.HashCode.Combine(p.x, p.z, p.yaw, p.w, p.d, p.grow), (int)p.era, (int)p.houseSet, p.houseLook, p.variant, (int)p.kind,
-                    what == 1 ? (int)MarketLooks.LotLookOf(p) : 0));
+                    what == 1 ? (int)MarketLooks.LotLookOf(p) : what == 4 ? 100 + (int)Pieces.ChurchLookOf(p) /* #926 */ : 0));
                 var key = (p.seed, st, where);
                 if (!partMeshes.TryGetValue(key, out var mesh))
                 {
@@ -552,6 +557,7 @@ namespace AquariumCiv.View
                 if (mesh == null) continue;
                 var t = VPiece(root, material, used++, mesh);
                 t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+                if (what == 4) bellRestDrawn = true; // #926
             }
         }
 
@@ -579,6 +585,33 @@ namespace AquariumCiv.View
                 default: mb.Ico(new Vector3(0f, 0.008f, 0f), 0.011f, Vector3.one, Palette.Accents[0], 0.1f); break; // a good (a pot, fruit)
             }
             m = mb.ToMesh("Trade_Thing_" + kind); m.hideFlags = HideFlags.DontSave;
+            return villageMeshes[key] = m;
+        }
+
+        /// <summary>#926: the bell rope's sally, a unit long up y (scaled to 0.034): red between cream bands, as PiecesChurch draws it on the hook.</summary>
+        Mesh SallyMesh()
+        {
+            const int key = 2800 + 98;
+            if (villageMeshes.TryGetValue(key, out var m) && m != null) return m;
+            var mb = new MeshBuilder(9398);
+            mb.Box(new Vector3(0f, 0.118f, 0f), new Vector3(0.008f, 0.236f, 0.008f), Pieces.CSallyCream);
+            mb.Box(new Vector3(0f, 0.5f, 0f), new Vector3(0.008f, 0.53f, 0.008f), Pieces.CSally);
+            mb.Box(new Vector3(0f, 0.882f, 0f), new Vector3(0.008f, 0.236f, 0.008f), Pieces.CSallyCream);
+            m = mb.ToMesh("Church_Sally"); m.hideFlags = HideFlags.DontSave;
+            return villageMeshes[key] = m;
+        }
+
+        /// <summary>#926: the church bell at radius 1, its pivot at the hanger (PiecesChurch.Bell's shapes; y up).</summary>
+        Mesh ChurchBellMesh()
+        {
+            const int key = 2800 + 99;
+            if (villageMeshes.TryGetValue(key, out var m) && m != null) return m;
+            var mb = new MeshBuilder(9399);
+            var bronze = Color.LerpUnclamped(Palette.Flowers[1], Palette.Bark, 0.45f);
+            mb.Prism(new Vector3(0f, -1.25f, 0f), 1f, 0.62f, 0.95f, 8, bronze, capBottom: true);
+            mb.Prism(new Vector3(0f, -0.3f, 0f), 0.62f, 0.3f, 0.35f, 8, bronze);
+            mb.Box(new Vector3(0f, 0.12f, 0f), new Vector3(0.35f, 0.3f, 0.25f), Palette.Iron);
+            m = mb.ToMesh("Church_Bell"); m.hideFlags = HideFlags.DontSave;
             return villageMeshes[key] = m;
         }
 
@@ -631,7 +664,7 @@ namespace AquariumCiv.View
                 var out3 = new Vector3(th.outward.x, 0f, th.outward.y);
                 if (out3.sqrMagnitude < 1e-6f) out3 = Vector3.back;
                 float tilt = th.TiltAt(u);
-                var t = VPiece(root, material, used++, TradeMesh(th.kind));
+                var t = VPiece(root, material, used++, th.kind == HouseThingKind.Bell && th.halfWidth > 0f ? ChurchBellMesh() : TradeMesh(th.kind));
                 t.localPosition = pos; t.localScale = Vector3.one;
                 switch (th.kind)
                 {
@@ -651,15 +684,30 @@ namespace AquariumCiv.View
                     case HouseThingKind.Rope:
                     {
                         var first = th.path[0];
-                        var top = g3(new Vector2(first.at.x, first.at.z), first.at.y + th.length);
+                        var top = th.hangFrom is Vector3 hf ? g3(new Vector2(hf.x, hf.z), hf.y) : g3(new Vector2(first.at.x, first.at.z), first.at.y + th.length); // #926: from the church's window
                         var d = top - pos;
                         t.localPosition = pos; t.localRotation = Quaternion.FromToRotation(Vector3.up, d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.up);
                         t.localScale = new Vector3(1f, d.magnitude, 1f);
+                        if (th.hangFrom.HasValue)
+                        {
+                            BellRopeEndY = pos.y; BellDrawnAt = clock; bellBeatParts |= 1; // #926: the PlayMode test reads the rope's end
+                            var up = d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.up; // the sally rides up the rope from its end, as on the hook
+                            var sally = VPiece(root, material, used++, SallyMesh());
+                            sally.localPosition = pos + up * 0.008f; sally.localRotation = Quaternion.FromToRotation(Vector3.up, up); sally.localScale = new Vector3(1f, 0.034f, 1f);
+                        }
                         break;
                     }
                     case HouseThingKind.Bar:
                         t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, -tilt);
                         t.localScale = new Vector3(Mathf.Max(0.04f, th.length), 1f, 1f);
+                        break;
+                    case HouseThingKind.Bell when th.halfWidth > 0f:
+                        // #926: the church bell (PiecesChurch's shape at its radius), rolled across its opening about its hanger, as the clips swing it:
+                        // + tilt takes the bell to the right seen from in front (AnimBench: right = (-outward.y, outward.x)); about the outward axis a
+                        // + Euler z took it left (Editor phase 2026-12-09: the sign flipped to match the signed-off clips)
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, -tilt);
+                        t.localScale = Vector3.one * th.halfWidth;
+                        BellTiltNow = tilt; bellBeatParts |= 2;
                         break;
                     case HouseThingKind.Bell:
                     case HouseThingKind.Fish:

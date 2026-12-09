@@ -471,6 +471,9 @@ namespace AquariumCiv.View
         HouseUpAStorey,
         /// <summary>B85.3 S.a: the first new roof of the era (held: the neighbours pass the bundles hand to hand).</summary>
         HouseFirstRoof,
+        // #926 the town church's bell rope (B88.c; View/Beats/ChurchBellScenes.cs). Appended: keep these last.
+        /// <summary>B88.c: at dawn the shrine-keeper rings the town church's bell by its rope (the village churches keep the hand bell).</summary>
+        ChurchBellRope,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

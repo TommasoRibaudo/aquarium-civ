@@ -1,0 +1,510 @@
+{
+  "name": "b88c-norman",
+  "notes": "B88.c (draft) dawn at the Norman church: the shrine-keeper walks to the tower\u0027s door and unhooks the rope that hangs out of the round window over the door; four pulls (down with a knee bend: the front belfry\u0027s bell swings out 40 deg and a bronze note puffs; then the rope rises and takes the arms up on tiptoe); the last rise lifts the keeper off their feet a moment; the rope hooked back, a step back and a look up at the bell, then away. A kid of the house stands right of the door with the hands over the ears, scrunching at each ring, and hops when it stops.",
+  "duration": 14.313,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.12,
+      0.07
+    ],
+    "span": 1.3,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 14.013,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "church",
+      "kind": "townchurch",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.3,
+      "yaw": 180,
+      "state": {
+        "look": 1,
+        "k": 1.041,
+        "sx": 1.12
+      }
+    },
+    {
+      "id": "rope1",
+      "kind": "rope",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.068,
+            0.135,
+            -0.368
+          ]
+        },
+        {
+          "t": 3.234,
+          "at": "keeper.hands",
+          "move": 0.15
+        },
+        {
+          "t": 8.534,
+          "at": [
+            -0.068,
+            0.135,
+            -0.368
+          ],
+          "move": 0.25
+        }
+      ],
+      "state": {
+        "len": 0.264,
+        "half": 0.006,
+        "tx": 0,
+        "ty": 0.39,
+        "tz": -0.368
+      }
+    },
+    {
+      "id": "bell1",
+      "kind": "bell",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ]
+        },
+        {
+          "t": 3.784,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.3,
+          "tilt": 40
+        },
+        {
+          "t": 4.184,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.5,
+          "tilt": -32
+        },
+        {
+          "t": 4.784,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.3,
+          "tilt": 40
+        },
+        {
+          "t": 5.184,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.5,
+          "tilt": -32
+        },
+        {
+          "t": 5.784,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.3,
+          "tilt": 40
+        },
+        {
+          "t": 6.184,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.5,
+          "tilt": -32
+        },
+        {
+          "t": 6.784,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.3,
+          "tilt": 40
+        },
+        {
+          "t": 7.184,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.5,
+          "tilt": -32
+        },
+        {
+          "t": 7.684,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.5,
+          "tilt": 12
+        },
+        {
+          "t": 8.184,
+          "at": [
+            -0.037,
+            0.638,
+            -0.359
+          ],
+          "move": 0.6
+        }
+      ],
+      "yaw": 180,
+      "state": {
+        "half": 0.014
+      }
+    },
+    {
+      "id": "puff1",
+      "kind": "puff",
+      "pos": [
+        -0.037,
+        0.688,
+        -0.359
+      ],
+      "radius": 0.02,
+      "showAt": 4.084,
+      "hideAt": 4.534,
+      "state": {
+        "fx": 7
+      }
+    },
+    {
+      "id": "puff2",
+      "kind": "puff",
+      "pos": [
+        -0.037,
+        0.688,
+        -0.359
+      ],
+      "radius": 0.02,
+      "showAt": 5.084,
+      "hideAt": 5.534,
+      "state": {
+        "fx": 7
+      }
+    },
+    {
+      "id": "puff3",
+      "kind": "puff",
+      "pos": [
+        -0.037,
+        0.688,
+        -0.359
+      ],
+      "radius": 0.02,
+      "showAt": 6.084,
+      "hideAt": 6.534,
+      "state": {
+        "fx": 7
+      }
+    },
+    {
+      "id": "puff4",
+      "kind": "puff",
+      "pos": [
+        -0.037,
+        0.688,
+        -0.359
+      ],
+      "radius": 0.02,
+      "showAt": 7.084,
+      "hideAt": 7.534,
+      "state": {
+        "fx": 7
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "keeper",
+      "seed": 8701,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.634,
+          "from": [
+            -0.55,
+            -0.8
+          ],
+          "to": [
+            -0.117,
+            -0.415
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.634,
+          "dur": 0.25,
+          "pos": [
+            -0.117,
+            -0.415
+          ],
+          "style": "Stand",
+          "face": [
+            0.883,
+            -0.415
+          ]
+        },
+        {
+          "t": 2.884,
+          "dur": 0.8,
+          "pos": [
+            -0.117,
+            -0.415
+          ],
+          "style": "Stand",
+          "face": [
+            0.883,
+            -0.415
+          ],
+          "pose": "BellUnhook",
+          "label": "BellUnhook",
+          "target": "rope1"
+        },
+        {
+          "t": 3.684,
+          "dur": 4.5,
+          "pos": [
+            -0.117,
+            -0.415
+          ],
+          "style": "Stand",
+          "face": [
+            0.883,
+            -0.415
+          ],
+          "pose": "BellPull",
+          "label": "BellPull"
+        },
+        {
+          "t": 8.184,
+          "dur": 0.8,
+          "pos": [
+            -0.117,
+            -0.415
+          ],
+          "style": "Stand",
+          "face": [
+            0.883,
+            -0.415
+          ],
+          "pose": "BellHook",
+          "label": "BellHook"
+        },
+        {
+          "t": 8.984,
+          "dur": 0.4,
+          "from": [
+            -0.117,
+            -0.415
+          ],
+          "to": [
+            -0.117,
+            -0.465
+          ],
+          "style": "Stand",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            0,
+            -0.365
+          ]
+        },
+        {
+          "t": 9.384,
+          "dur": 1.3,
+          "pos": [
+            -0.117,
+            -0.465
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            0,
+            -0.365
+          ],
+          "pose": "BellLookUp",
+          "label": "BellLookUp"
+        },
+        {
+          "t": 10.684,
+          "dur": 2.579,
+          "from": [
+            -0.117,
+            -0.465
+          ],
+          "to": [
+            0.4,
+            -0.7
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 13.263,
+          "dur": 0.25,
+          "pos": [
+            0.4,
+            -0.7
+          ],
+          "style": "Stand",
+          "face": [
+            1.311,
+            -1.113
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kid",
+      "seed": 8702,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.329,
+          "from": [
+            -0.45,
+            -0.8
+          ],
+          "to": [
+            0.163,
+            -0.465
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.329,
+          "dur": 0.25,
+          "pos": [
+            0.163,
+            -0.465
+          ],
+          "style": "Stand",
+          "face": [
+            0.082,
+            -0.435
+          ]
+        },
+        {
+          "t": 2.579,
+          "dur": 1.405,
+          "pos": [
+            0.163,
+            -0.465
+          ],
+          "style": "Stand",
+          "face": [
+            0.082,
+            -0.435
+          ]
+        },
+        {
+          "t": 3.984,
+          "dur": 4.9,
+          "pos": [
+            0.163,
+            -0.465
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            -0.365
+          ],
+          "pose": "BellKidEars",
+          "label": "BellKidEars"
+        },
+        {
+          "t": 8.884,
+          "dur": 2.1,
+          "pos": [
+            0.163,
+            -0.465
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            -0.365
+          ]
+        },
+        {
+          "t": 10.984,
+          "dur": 1.314,
+          "from": [
+            0.163,
+            -0.465
+          ],
+          "to": [
+            0.48,
+            -0.7
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 12.298,
+          "dur": 0.25,
+          "pos": [
+            0.48,
+            -0.7
+          ],
+          "style": "Stand",
+          "face": [
+            1.284,
+            -1.295
+          ]
+        },
+        {
+          "t": 12.948,
+          "dur": 1.365,
+          "pos": [
+            0.48,
+            -0.7
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

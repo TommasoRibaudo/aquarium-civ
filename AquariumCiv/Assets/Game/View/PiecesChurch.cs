@@ -33,7 +33,8 @@ namespace AquariumCiv.View
             var m = Matrix4x4.identity; // a scale (no TRS: the offline bench runs without the engine)
             m.m00 = k * sx; m.m11 = k; m.m22 = k;
             mb.M = saved * m;
-            var kit = new HouseKit(mb, seed, Phase(seed));
+            var use = PartsBegin(mb); // #926: Only draws the town church's bell and its rope alone (CampLife draws them apart in play)
+            var kit = new HouseKit(use, seed, Phase(seed));
             kit.Box(new Vector3(0f, 0f, -0.03f), new Vector3(0.3f, 0.5f, 0.06f), Palette.Stone, bare: true); // a footing under the ground: shows only on a slope
             var s = ChurchLooks.SpecOf(look);
             switch (look)
@@ -45,6 +46,7 @@ namespace AquariumCiv.View
             }
             kit.FlushFrames();
             kit.LitOff();
+            PartsEnd(use, mb);
             mb.M = saved;
         }
 
@@ -111,6 +113,40 @@ namespace AquariumCiv.View
             k.Prism(c + V(0, 0, -r * 1.25f), r, r * 0.62f, r * 0.95f, 8, CBronze, bottom: true);
             k.Prism(c + V(0, 0, -r * 0.3f), r * 0.62f, r * 0.3f, r * 0.35f, 8, CBronze);
             k.Box(c + V(0, 0, r * 0.12f), V(r * 0.35f, r * 0.25f, r * 0.3f), Palette.Iron);
+        }
+
+        // ---------------- #926 (B88.c): the town churches' bell rope ----------------
+        static readonly Color CRope = CMix(Palette.Straw, Palette.Bark, 0.45f);
+        public static readonly Color CSally = CMix(Palette.Ember, Palette.Door, 0.2f), CSallyCream = CMix(Palette.Straw, Color.white, 0.55f);
+
+        /// <summary>A rod from <paramref name="a"/> to <paramref name="b"/>, <paramref name="t"/> thick.</summary>
+        static void Rod(HouseKit k, Vector3 a, Vector3 b, float t, Color col)
+        {
+            var d = b - a;
+            if (d.sqrMagnitude < 1e-8f) return;
+            k.Box((a + b) * 0.5f, V(t, t, d.magnitude), col, R3.Up(d));
+        }
+
+        /// <summary>B88.c: the hook beside the door (always drawn), and the parts that move in the dawn beat: the swinging bell (its own piece
+        /// apart in play, its pivot at the hanger, 1.4× its old size) and the rope at rest from the window (the gable slit) to the hook, with
+        /// its red sally just above the end. CampLife draws the parts by the hour and leaves them out while the keeper rings (its things swing
+        /// and carry them then).</summary>
+        static void BellRope(HouseKit k, ChurchLook look)
+        {
+            var hook = ChurchBellGeo.Hook(look);
+            k.Box(hook, V(0.012f, 0.008f, 0.006f), Palette.Iron);
+            k.Box(hook + V(0f, -0.004f, 0.006f), V(0.006f, 0.004f, 0.012f), Palette.Iron);
+            var pk = PartKit(k);
+            if (pk == null) return;
+            Bell(pk, ChurchBellGeo.BellAt(look), ChurchBellGeo.BellR(look));
+            var path = ChurchBellGeo.RestPath(look);
+            for (int i = 0; i + 1 < path.Length; i++) Rod(pk, path[i], path[i + 1], 0.0045f, CRope);
+            var end = path[path.Length - 1]; var up = (path[path.Length - 2] - end).normalized;
+            // the sally: red between two cream bands (B88.c.0 "a red and cream grip"; Editor phase: all red vanished against the stave
+            // church's red door post)
+            Rod(pk, end + up * 0.008f, end + up * 0.016f, 0.008f, CSallyCream);
+            Rod(pk, end + up * 0.016f, end + up * 0.034f, 0.008f, CSally);
+            Rod(pk, end + up * 0.034f, end + up * 0.042f, 0.008f, CSallyCream);
         }
 
         static void Cross(HouseKit k, float x, float y, float z, float s, Color col, float t)
@@ -249,7 +285,7 @@ namespace AquariumCiv.View
                 foreach (float u in new[] { -0.032f, 0.032f })
                 {
                     Arch(k, bt, f, u, 0.57f, 0.026f, 0.065f, Palette.RockLight, lit: false);
-                    if (f != Right) Bell(k, FPt(bt, f, u, 0.613f, 0f), 0.0095f); // #923: the bells seen in the front and the camera-side pairs
+                    if (f != Right && !(f == Front && u < 0f)) Bell(k, FPt(bt, f, u, 0.613f, 0f), 0.0095f); // #923: the bells seen in the front and the camera-side pairs; #926: the front-left one swings (BellRope)
                 }
             Arch(k, bt, Front, 0, 0.37f, 0.03f, 0.055f, Palette.RockLight);
             Arch(k, bt, Front, 0, 0f, s.doorW, s.doorH, Palette.RockLight, Palette.Door);
@@ -285,6 +321,7 @@ namespace AquariumCiv.View
             for (int i = 0; i + 1 < s.graves.Length; i += 2)
                 Headstone(k, s.graves[i], s.graves[i + 1], 90f, k.Uni(-8f, 8f), s.graves[i] < 0f ? Palette.RockLight : Palette.Stone);
             Yew(k, 0.165f, 0.3f, 0.9f);
+            BellRope(k, ChurchLook.ATown); // #926
         }
 
         // ======================== set C ========================
@@ -379,10 +416,11 @@ namespace AquariumCiv.View
             k.Box(V(0, ny, z + 0.14f), V(0.06f, 0.06f, 0.06f), CTar);
             foreach (int sx in new[] { -1, 1 }) k.Box(V(sx * 0.031f, ny, z + 0.14f), V(0.004f, 0.03f, 0.035f), CHole);
             k.Box(V(0, ny - 0.031f, z + 0.14f), V(0.03f, 0.004f, 0.035f), CHole);
-            Bell(k, V(s.bellX, s.bellY, s.bellZ), 0.011f);
+            // #926: the bell swings in the dawn beat (BellRope draws it, 1.4× and apart in play)
             Frustum(k, 0, ny, z + 0.17f, 0.05f, 0f, 0.2f, CShingleDark);
             Cross(k, 0, ny, z + 0.36f, 0.04f, Palette.Iron, 0.007f);
             GraveCrosses(k, s);
+            BellRope(k, ChurchLook.CTown); // #926
         }
     }
 }

@@ -8,6 +8,7 @@
     <Compile Include="$(ViewSrc)/PiecesHouseSpots.cs" Condition="Exists('$(ViewSrc)/PiecesHouseSpots.cs')" />
     <Compile Include="$(ViewSrc)/PiecesChurch.cs" />
     <Compile Include="$(ViewSrc)/../Sim/Settle/ChurchLooks.cs" />
+    <Compile Include="$(ViewSrc)/Beats/ChurchBellGeo.cs" /><!-- #926 the bell rope's geometry (PiecesChurch.BellRope) -->
     <Compile Include="$(ViewSrc)/PiecesTrades.cs" Condition="Exists('$(ViewSrc)/PiecesTrades.cs')" />
     <Compile Include="$(ViewSrc)/PiecesMills.cs" />
     <Compile Include="$(ViewSrc)/Pieces.Mills.Consts.cs" />
