@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using AquariumCiv.Sim;
 using NUnit.Framework;
@@ -69,6 +72,49 @@ namespace AquariumCiv.View.Tests
         {
             sim = NewSliceSim(seed, livingLand);
             return New(sim, out box, out people);
+        }
+
+        /// <summary>#888: what a new play session (and PlayMode's TestStatics.ClearShared) resets, for a headless box. An EditMode assembly run
+        /// shares the game's statics across tests: a box built earlier with the same seed left CampLife's tree visits done, and a later
+        /// box's quiet visit and wedding were skipped (RunInViewTests.ATownsRunInsPlayClean passed alone, failed in the assembly run). Call
+        /// it before building a box. It leaves out what needs the scene (CampBedrolls.Clear destroys its drawn rolls, the HUD's toasts).</summary>
+        public static void FreshSession()
+        {
+            CampLife.ForgetTreeVisits();
+            PairStage.Clear();
+            PondLife.DuckStarts.Clear();
+            PeopleView.ExtraSolids.Clear();
+            PeopleView.KeepClear.Clear();
+            ConsequencePropsView.HeldBack.Clear();
+            ConsequencePropsView.ResetLooks();
+            foreach (var m in SessionResets()) m.Invoke(null, null);
+        }
+
+        static List<MethodInfo> sessionResets;
+        /// <summary>The game's own "fresh play session" resets: [RuntimeInitializeOnLoadMethod(SubsystemRegistration)] on a static method with
+        /// no parameters, in the AquariumCiv.* runtime assemblies (as TestStatics finds them in PlayMode).</summary>
+        static List<MethodInfo> SessionResets()
+        {
+            if (sessionResets != null) return sessionResets;
+            sessionResets = new List<MethodInfo>();
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                string name = a.GetName().Name;
+                if (!name.StartsWith("AquariumCiv.") || name.Contains("Tests") || name.Contains("Editor") || name.Contains("Prototypes") || name.Contains("Spikes")) continue;
+                Type[] types;
+                try { types = a.GetTypes(); }
+                catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); }
+                foreach (var t in types)
+                {
+                    if (t.ContainsGenericParameters) continue;
+                    foreach (var m in t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    {
+                        var at = m.GetCustomAttribute<RuntimeInitializeOnLoadMethodAttribute>();
+                        if (at != null && at.loadType == RuntimeInitializeLoadType.SubsystemRegistration && m.GetParameters().Length == 0) sessionResets.Add(m);
+                    }
+                }
+            }
+            return sessionResets;
         }
 
         /// <summary><paramref name="n"/> frames of <see cref="Dt"/> (a PlayMode <c>Frames(n)</c> / <c>yield return null</c>).</summary>

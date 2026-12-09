@@ -103,6 +103,7 @@ namespace AquariumCiv.View
         readonly List<PersonRef> shownCrowd = new();
         GlassTag pinTag, nameTag;
         ScrollView body;
+        GlassScroll bodyScroll; // #945: fills its room while renaming (GlassScroll.Fill), whole rows otherwise
         GlassPortrait portrait;
         GlassTabs tabs;
         readonly Label[] tabCounts = new Label[2];
@@ -1020,6 +1021,7 @@ namespace AquariumCiv.View
             sheet.Add(tabs);
 
             var scroll = new GlassScroll { WholeRows = true };
+            bodyScroll = scroll;
             scroll.AddToClassList("pc-scroll");
             body = scroll.View;
             body.name = "person-card-body";

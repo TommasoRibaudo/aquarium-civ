@@ -17,7 +17,7 @@ namespace AquariumCiv.View.PlayTests
     /// <summary>
     /// The people at the glass and the relic moments (#92) in the real Slice scene at a portrait phone size: each relic's
     /// moment plays without an error and gives its cast back to their day; the kids at the window in stage 2; a tap on the
-    /// glass in the town is a knock and nobody knocks back (#718: the Lens and the tap-back are gone). Screenshots go to Temp/agent. Run alone
+    /// glass in the town is a knock (nobody knocks back: LifeGlassTests) (#718: the Lens and the tap-back are gone). Screenshots go to Temp/agent. Run alone
     /// (one InputTestFixture class per run); it backs up and restores the slice's save file.
     /// </summary>
     [Category("GlassPlay")]
@@ -51,57 +51,9 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.7f);
         }
 
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
-        [UnityTest]
-        public IEnumerator EachRelicMomentPlaysAndGivesItsCastBackToTheirDay()
-        {
-            yield return Open();
-            try
-            {
-                var sim = GameClock.Instance.Sim;
-                var pv = PeopleView.Find();
-                Assert.IsNotNull(pv); Assert.IsNotNull(GlassVoice.Instance, "the glass layer is on the box");
-                yield return GrowInto(Era.Village);
-                EnsureScholar(sim);
-                foreach (var id in new[] { RelicId.KeeperDoll, RelicId.LeftSandal, RelicId.FestivalMask })
-                {
-                    PeopleView.DebugSetHour(10f);
-                    yield return null;
-                    string r = GlassVoice.DebugPlayMoment(id);
-                    var info = GlassVoice.Instance.LastMoment;
-                    Debug.Log($"[GlassPlay] {id}: {r}");
-                    Assert.IsNotNull(info, $"{id}: the moment plays ({r})");
-                    Assert.AreEqual(id, info.relicId);
-                    Assert.Greater(info.cast.Count, 0, $"{id}: someone plays it");
-                    // Watch it at 6x; a screenshot of the crowd half way, close in.
-                    pv.timeScale = 6f;
-                    var planner = pv.Planner;
-                    var spot = id == RelicId.FestivalMask ? info.spot : LifePlanner.RelicPlace(id);
-                    yield return Look(spot);
-                    float mid = (info.start + info.end) * 0.5f;
-                    yield return Until(() => pv.Now.hour >= mid || pv.Now.day != info.day, 30f, "pv.Now.hour >= mid || pv.Now.day != info.day");
-                    yield return Shot("relic_" + id);
-                    if (id is RelicId.KeeperDoll)
-                        Assert.IsTrue(GlassVoice.Instance.GetComponent<RelicProps>().Made.ContainsKey(id), $"{id}: its prop stands in the box");
-                    int inScene = info.cast.Count(c => planner.Plan(c.who, pv.Now).source == ActivitySource.Scene);
-                    Assert.Greater(inScene, 0, $"{id}: the cast is in the scene half way");
-                    yield return Until(() => pv.Now.hour >= info.end + 0.6f || pv.Now.day != info.day, 40f, "pv.Now.hour >= info.end + 0.6f || pv.Now.day != info.day");
-                    pv.timeScale = 1f;
-                    // still in this moment: a staged scene (chronicleId -1); a story scene from the chronicle they walk into after it
-                    // (a visit at midday) is their day
-                    var still = info.cast.Where(c => { var a = planner.Plan(c.who, pv.Now); return a.source == ActivitySource.Scene && a.chronicleId < 0; }).ToList();
-                    Assert.IsEmpty(still, $"{id}: the cast is back in their day ({string.Join(", ", still.Select(c => c.who))})");
-                    var moments = new List<RelicMomentInfo>();
-                    Assert.AreEqual(0, planner.ActiveRelicMoments(pv.Now, moments), "the moment is over");
-                    Assert.IsEmpty(errors, $"{id}: no errors: {string.Join(" | ", errors)}");
-                }
-                var sm = ShowMeDirector.Instance;
-                Assert.Greater(sm.SceneLines, 0, "the moments' lines go on the caption with their speaker (#327 Option B)");
-                StringAssert.DoesNotContain("{0}", sm.LastLine, "a line was said with the name filled in");
-                Assert.IsNotEmpty(sm.LastLine);
-            }
-            finally { Close(); }
-        }
+        // #888: EachRelicMomentPlaysAndGivesItsCastBackToTheirDay is gone. Its plan side (cast, lines, the moment ends) is
+        // LifeGlassTests.EachRelicMomentPlays (EditMode); BigRelicsAndARelicMomentNudgesTheCamera below plays one in the scene; and the
+        // relic events are out of the game for now (decisions 2026-11-07 and 2026-11-10; the Left Sandal is removed).
 
         [UnityTest]
         public IEnumerator Stage2KidsComeToTheWindow()
@@ -186,22 +138,27 @@ namespace AquariumCiv.View.PlayTests
             finally { Close(); }
         }
 
+        /// <summary>#888 rewrite: a cached town (no forty-year growth), the people held still while the taps land (a doll walking under
+        /// the spot turned a tap into a card), the camera settled first. "Nobody knocks back" is a plan check:
+        /// LifeGlassTests.AKnockInTheTownGetsNoKnockBack.</summary>
         [UnityTest]
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
-        public IEnumerator ATapOnTheGlassInTheTownIsAKnockAndNobodyKnocksBack()
+        public IEnumerator ATapOnTheGlassInTheTownIsAKnock()
         {
-            yield return Open();
+            yield return OpenBox(BoxStage.Town);
             try
             {
                 var sim = GameClock.Instance.Sim;
                 var pv = PeopleView.Find();
                 var glass = GlassVoice.Instance;
-                yield return GrowInto(Era.Town);
+                Assert.IsNotNull(glass, "the glass layer is on the box");
+                sim.CleanAll(); // grime would turn the glass under the finger into a wipe
                 EnsureScholar(sim);
                 sim.DebugSetBelief(3, true);
                 PeopleView.DebugSetHour(10f);
-                yield return null; yield return null;
                 var cam = Camera.main.GetComponent<BoxCamera>();
+                yield return Until(() => !cam.IsFlying && !cam.Gliding, 5f, "the camera settled");
+                pv.timeScale = 0f; // nobody walks under the spot between the pick and the taps
+                yield return Frames(2);
                 // Glass with no doll behind it: a tap on a doll opens their card instead.
                 var centre = new Vector2(-1f, -1f);
                 for (float fy = 0.3f; fy <= 0.7f && centre.x < 0f; fy += 0.03f)
@@ -212,30 +169,29 @@ namespace AquariumCiv.View.PlayTests
                         centre = p;
                         break;
                     }
-                Assume.That(centre.x, Is.GreaterThanOrEqualTo(0f), "some glass has no doll behind it");
+                Assert.GreaterOrEqual(centre.x, 0f, "some glass has no doll behind it");
+                // One tap first, its own knock: the first knock's work (the people's marks, the first sound) can make one long frame, and a
+                // frame longer than GlassVoice.TapGap between two taps split the three into two knocks (issue: "of three taps, was 2").
+                int warm = glass.Knocks;
+                yield return TapAt(centre);
+                yield return Until(() => glass.Knocks > warm, 3f, "the warm-up tap is a knock");
+                Assert.AreEqual(1, glass.LastTaps, "the warm-up knock is one tap");
+                yield return Frames(3);
                 // Three quick taps: one knock of three.
+                int before = glass.Knocks;
                 for (int i = 0; i < 3; i++) yield return TapAt(centre);
-                yield return Until(() => glass.Knocks > 0, 3f, "glass.Knocks > 0");
-                Assert.AreEqual(1, glass.Knocks, "the taps are one knock");
+                yield return Until(() => glass.Knocks > before, 3f, "glass.Knocks > before");
+                Assert.AreEqual(before + 1, glass.Knocks, "the taps are one knock");
                 Assert.AreEqual(3, glass.LastTaps, "of three taps");
-                // #718: nobody walks over to knock back.
-                pv.timeScale = 4f;
-                bool knocked = false;
-                for (float t = 0f; t < 8f; t += Time.unscaledDeltaTime)
-                {
-                    foreach (var n in sim.State.notables)
-                        if (n.alive && pv.Planner.Plan(PersonRef.Notable(n.id), pv.Now).kind == ActivityKind.TapBack) knocked = true;
-                    yield return null;
-                }
-                pv.timeScale = 1f;
-                Assert.IsFalse(knocked, "nobody knocks back");
+                Assert.IsFalse(PersonCardView.Instance.IsOpen, "no card opened under the taps");
                 // Clean mode: a tap is a wipe, never a knock.
                 GameHud.Instance.SetCleanMode(true);
                 yield return null;
                 yield return TapAt(centre);
                 yield return new WaitForSecondsRealtime(GlassVoice.TapGap + 0.2f);
-                Assert.AreEqual(1, glass.Knocks, "no knock in clean mode");
+                Assert.AreEqual(before + 1, glass.Knocks, "no knock in clean mode");
                 GameHud.Instance.SetCleanMode(false);
+                pv.timeScale = 1f;
                 Assert.IsEmpty(errors, string.Join(" | ", errors));
             }
             finally { Close(); }
