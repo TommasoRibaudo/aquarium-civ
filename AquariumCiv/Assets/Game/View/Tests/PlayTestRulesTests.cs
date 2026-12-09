@@ -17,7 +17,7 @@ namespace AquariumCiv.View.Tests
     public class PlayTestRulesTests
     {
         /// <summary>new WaitForSecondsRealtime(x) / new WaitForSeconds(x) with a literal x &gt; 1, on 2026-11-30. May only go down.</summary>
-        const int MaxLongFixedWaits = 406;
+        const int MaxLongFixedWaits = 402;
         /// <summary>DebugSkipYears(x) / SkipSeasons(x) with a literal x &gt;= 5, on 2026-11-30. May only go down.</summary>
         const int MaxLongSkips = 79;
 

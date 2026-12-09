@@ -512,26 +512,45 @@ namespace AquariumCiv.Tests
         }
 
         // ---------- criterion 6: cost ----------
-        [Test, Explicit("flaky: wall-clock budget, 306-307 ms vs 300 on slow CI runners (2026-12-04, 2026-12-06), ~186 ms locally; quarantined, rewrite or delete (#888)")]
+        // #888: the catch-up's budget was a wall clock (300 ms), which a slow CI runner crossed (306-307 ms) with no code change. It is
+        // now measured against the same run's own month-by-month growth, on the same machine in the same process: a month of catch-up
+        // (years 60-108, a bigger box) costs less than a lived month of years 0-60 (~0.6 of it here). Both paths are warmed up first and
+        // each is the best of a few runs (one GC or JIT pause moved a single pair from 0.57 to 0.93).
+        [Test]
         public void CostPerMonthAndCatchUp()
         {
-            NewBox(3).Advance(5); // warm up (JIT)
-            var sim = NewBox(7);
-            var sw = Stopwatch.StartNew();
-            ToYear(sim, 60, Keeper);
-            double total = sw.Elapsed.TotalMilliseconds;
+            var warm = NewBox(3); // warm up (JIT): the month-by-month path and the catch-up's one call
+            ToYear(warm, 5, Keeper);
+            warm.Advance(5.0 + (warm.State.month * warm.Config.StepHours - warm.State.simHours));
+            SimCore sim = null;
+            double total = double.MaxValue;
+            for (int run = 0; run < 2; run++)
+            {
+                var grown = NewBox(7);
+                var sw0 = Stopwatch.StartNew();
+                ToYear(grown, 60, Keeper);
+                total = Math.Min(total, sw0.Elapsed.TotalMilliseconds);
+                sim ??= grown;
+            }
             var w = sim.Settlement;
             double f = 1000.0 / Stopwatch.Frequency;
             double place = w.placeTicks * f / w.monthsStepped, wear = w.wearTicks * f / w.monthsStepped;
-            sw.Restart();
-            sim.Advance(48.0 + (sim.State.month * sim.Config.StepHours - sim.State.simHours)); // 576 months in one call
-            double catchUp = sw.Elapsed.TotalMilliseconds;
-            Assert.AreEqual(108 * 12, sim.State.month);
-            Log($"C6 placement {place:0.000} + wear {wear:0.000} = {place + wear:0.000} ms per month (whole sim {total / 720:0.000} ms per month); " +
-                $"576-month catch-up from year 60 (whole sim): {catchUp:0} ms");
+            string at60 = JsonUtility.ToJson(sim.State);
+            double catchUp = double.MaxValue;
+            for (int run = 0; run < 3; run++)
+            {
+                var box = run == 0 ? sim : new SimCore(sim.Config, JsonUtility.FromJson<SimState>(at60)); // the same year-60 box (ASavedBoxLoadsAndGoesOnTheSameWay)
+                var sw = Stopwatch.StartNew();
+                box.Advance(48.0 + (box.State.month * box.Config.StepHours - box.State.simHours)); // 576 months in one call
+                catchUp = Math.Min(catchUp, sw.Elapsed.TotalMilliseconds);
+                Assert.AreEqual(108 * 12, box.State.month);
+            }
+            double grownPerMonth = total / 720.0, catchUpPerMonth = catchUp / 576.0;
+            Log($"C6 placement {place:0.000} + wear {wear:0.000} = {place + wear:0.000} ms per month (whole sim {grownPerMonth:0.000} ms per month, best of 2); " +
+                $"576-month catch-up from year 60 (whole sim, best of 3): {catchUp:0} ms, {catchUpPerMonth:0.000} ms per month = {catchUpPerMonth / grownPerMonth:0.00} of a lived month");
 #if !UNITY_2017_1_OR_NEWER
             Assert.Less(place + wear, 1.0, "placement + wear per month");
-            Assert.Less(catchUp, 300.0, "576-month catch-up");
+            Assert.Less(catchUpPerMonth, grownPerMonth, "a month of the 576-month catch-up costs less than a month lived one by one (same run, same machine)");
 #endif
         }
 

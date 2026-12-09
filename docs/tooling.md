@@ -1581,3 +1581,12 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+### 2026-12-08: #888 quarantine pass (offline)
+- **EditMode statics:** a View EditMode assembly run shares the game's statics across tests, and EditMode has no `TestStatics.ClearShared`
+  (`CampLife` tree visits by id, `PairStage`, `PondLife.DuckStarts`, `PeopleView.ExtraSolids`/`KeepClear`, the SubsystemRegistration resets).
+  **Fix:** call `HeadlessBox.FreshSession()` before building a headless box (RunInViewTests.ToEra does). It leaves out `CampBedrolls.Clear`
+  (it destroys scene objects).
+- **A hitch is not a new block:** a view that latches a per-block value on `clock - seen > 0.5 s` re-latches it after any long frame (a Shot is
+  one). FishingView/SpearFishingView now latch only on a real new block (`FishingView.LatchGap`, 5 s). Look for the same pattern elsewhere.
+- **Wall-clock asserts:** a timing budget in a test compares against the same run (SettleTests' catch-up vs its own growth, best of a few
+  runs) or counts work (TimeLapse's chunks built), never a fixed ms on a shared runner or the Editor.

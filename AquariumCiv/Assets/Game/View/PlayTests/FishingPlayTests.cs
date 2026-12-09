@@ -18,7 +18,8 @@ namespace AquariumCiv.View.PlayTests
     {
         static SimCore Sim => GameClock.Instance.Sim;
 
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
+        // #888: un-quarantined with the fix in FishingView.OnFisher: the Shot below (a hitch over 0.5 s) re-latched the bite rate mid-block,
+        // and with the rate lowered by the first catch the cheat's catch re-indexed into a miss.
         [UnityTest, Timeout(900000)]
         public IEnumerator TheCheatSendsFishers_AndAFishFlipsIntoTheBasket()
         {

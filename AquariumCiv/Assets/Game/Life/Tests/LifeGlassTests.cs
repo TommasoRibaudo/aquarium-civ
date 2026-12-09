@@ -269,6 +269,28 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        /// <summary>#718 (#888: from GlassPlayTests' town knock, a plan check): a knock of three taps in the town, belief stage 3, gets no
+        /// knock back. The people look up; no scholar walks to the glass to tap back, for the rest of the view day.</summary>
+        [Test]
+        public void AKnockInTheTownGetsNoKnockBack()
+        {
+            var sim = Believing(Era.Town, 1234, 3, true);
+            Assume.That(sim.Scholars.Count, Is.GreaterThan(0));
+            var planner = new LifePlanner(sim);
+            long day = sim.State.month;
+            for (int i = 0; i < 3; i++) planner.ReactKnock(new ViewTime(day, 10f + i * 0.002f), null); // three quick taps
+            var acts = new List<PersonActivity>();
+            bool lookedUp = false;
+            for (float h = 10f; h < 18f; h += 0.02f)
+            {
+                planner.PlanAll(new ViewTime(day, h), acts);
+                lookedUp |= acts.Any(a => a.source == ActivitySource.Reaction);
+                var back = acts.Where(a => a.kind == ActivityKind.TapBack).Select(a => a.who.ToString()).ToList();
+                Assert.IsEmpty(back, $"nobody knocks back at {h:0.00} h");
+            }
+            Assert.IsTrue(lookedUp, "the knock was seen: someone reacted");
+        }
+
         // ------------------------------------------------------------------ the relic moments (§1)
 
         static readonly (string relic, Era era, int stage)[] Moments =
