@@ -3660,7 +3660,7 @@ bell (it is 3× a doll's height); it is a look, rung by the life that already ex
 
 ### B88.c The bell rope for the town churches (#926, 2026-12-08)
 
-**Status: spec draft with AnimBench draft clips of the ★ answers; waits for the owner's sign-off.** Branch `vs/926-bell-rope` (no PR):
+**Status: spec and AnimBench clips signed off by the owner 2026-12-08 (all six ★ answers in B88.c.4; decisions.md). Next: the build below, then the AnimLab render.** Branch `vs/926-bell-rope` (no PR):
 the beat is game code in `View/Beats/ChurchBellScenes.cs` (pure builder, the #897/B87 pattern), the clips `Tools/AnimBench/clips/b88c-norman`
 and `b88c-stave` are written from it by `Tools/AnimBench.Tests/ChurchBellClipTests` (review media: `F:/GameDev-media/anims-1209/926/`).
 **Not built yet:** the bell as its own mesh piece, the rope and hook pieces in `PiecesChurch`, the `CampLife` hook that plays it in place of
