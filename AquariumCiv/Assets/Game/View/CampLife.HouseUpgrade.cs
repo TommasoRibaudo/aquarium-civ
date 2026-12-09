@@ -108,6 +108,25 @@ namespace AquariumCiv.View
         }
 
 
+        /// <summary>The house front's work yard while a beat plays (2026-12-09 AnimLab retakes: villagers hammering at the home's slots stood
+        /// at its door, between the camera and the ladder, for the whole beat): everyone but the cast steps out of a circle over the door yard
+        /// (the ladder, the pile, the household's spot), as at the bakery door (CrustWait). The circle's middle is on the front wall line, so
+        /// the push (out along the ray from the middle) takes people forward or to the side, never into the house; it grows over the first
+        /// <see cref="UpgradeClearGrow"/> s, so whoever stood in it walks out instead of jumping to its rim.</summary>
+        void KeepUpgradeClear()
+        {
+            foreach (var up in upgrades)
+            {
+                if (!scenes.Contains(up.s) || up.plan.step == RoofStep.CampBand) continue;
+                var h = up.plan.house;
+                if (h.w <= 0f) continue;
+                float grow = Mathf.Clamp01((clock - up.s.t0) / UpgradeClearGrow);
+                var c = h.Ground(0f, 0f);
+                PeopleView.KeepClear.Add((new Solid(c.x, c.y, Mathf.Max(h.w * 0.5f + 0.2f, UpgradeClearR) * grow), new HashSet<int>(up.s.keys)));
+            }
+        }
+        public const float UpgradeClearR = 0.45f, UpgradeClearGrow = 1.5f;
+
         /// <summary>R.b and R.d: the house leaves the box's chunks once the tent slumps or the old roof starts to come off (the beat draws it).</summary>
         void KeepHidden(Upgrade up)
         {

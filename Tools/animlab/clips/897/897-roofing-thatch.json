@@ -27,7 +27,7 @@
   "lead": -1,
   "cutaway": true,
   "waitFollow": true,
-  "closePitch": 40,
-  "nearCut": 0.3
+  "closePitch": 52,
+  "nearCut": 0.6
  }
 }
