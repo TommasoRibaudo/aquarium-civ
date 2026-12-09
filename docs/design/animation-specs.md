@@ -3107,6 +3107,11 @@ baskets, look along the stalls, buy something, and carry it home, while kids han
 **Status (2026-12-08): spec approved by the owner 2026-12-04; the 8 AnimBench clips approved 2026-12-04 (`Tools/AnimBench/clips/897-*`,
 the beats in `View/Beats/HouseUpgradeScenes*.cs`). The Editor phase (the rafter layer and dark inside on the house meshes, CampLife
 wiring, cheats, one AnimLab render per clip) is on branch `vs/897-editor`.** Every number is [est] until the AnimLab render.
+**2026-12-08: built in the game** (`View/CampLife.HouseUpgrade.cs`): the pile by the door, the five beats through `HouseUpgradeScenes.*`
+(gates B85.0; S.a/S.b through `HeldMomentLean`), the done mark completes the look once, the off-camera trace until dusk, L.a with a short
+drawn fence (the clip's) [est: owner call]. Not built: L.b (a neighbour brings a bundle) and L.c (kids on the pile): no approved clip.
+Set C's hander brushes ~0.17 u off the low turf wall (limit 0.11, vertical: the panel target is low): left as is, owner call. The AnimLab
+renders wait for the owner's sign-off before the merge.
 Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
 AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
 approved clip → merge. Sources: decisions.md 2026-12-04 ("The upgrade is watched: materials pile by the door first, then a short

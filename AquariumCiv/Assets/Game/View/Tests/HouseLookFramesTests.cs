@@ -41,8 +41,8 @@ namespace AquariumCiv.View.Tests
                 if (Mathf.Abs(Mathf.Abs(door.y) - Mathf.Abs(f.frontZ)) > Tol) fails.Add($"{id}: front wall frame {door.y:0.000} vs drawn {f.frontZ:0.000}");
                 if (Mathf.Abs(h.w * 0.5f - f.hw) > Tol && Mathf.Abs(h.w - f.hw) > Tol) fails.Add($"{id}: width frame {h.w:0.000} vs drawn half {f.hw:0.000}");
                 if (h.eave <= 0.03f || h.eave + h.rise > 0.6f) fails.Add($"{id}: eave {h.eave:0.000}, rise {h.rise:0.000} out of range");
-                if (Pieces.HouseSpotsOf(p, out var s) && (s.kind == HouseSpotKind.WattleA || s.kind == HouseSpotKind.FrameA) && Mathf.Abs(h.eave - s.eaveLow) > EaveTol)
-                    fails.Add($"{id}: eave frame {h.eave:0.000} vs drawn {s.eaveLow:0.000}");
+                if (Pieces.HouseSpotsOf(p, out var s) && (s.kind == HouseSpotKind.WattleA || s.kind == HouseSpotKind.FrameA) && Mathf.Abs(h.EdgeY - h.thick - s.eaveLow) > EaveTol) // eaveLow: the lip's underside over the overhang
+                    fails.Add($"{id}: eave lip frame {h.EdgeY - h.thick:0.000} vs drawn {s.eaveLow:0.000}");
             }
             Assert.That(n, Is.GreaterThan(20), "homes checked");
             Assert.That(fails, Is.Empty, string.Join("\n", fails));

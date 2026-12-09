@@ -78,6 +78,7 @@ namespace AquariumCiv.View.PlayTests
                 float want = at[i] * len;
                 yield return Until(() => camp.UpgradePlanNow(out float u, out _) == null || u >= want, len + 10f, $"{name} at {want:0} s");
                 yield return Front(Out + $"{name}-{i + 1}", piece, Zoom);
+                { var pv = PeopleView.Find(); var h = plan.house; Debug.Log($"[897] probe {name}-{i + 1}: house c ({h.centre.x:0.00},{h.centre.y:0.00}) front ({h.front.x:0.00},{h.front.y:0.00}) eave {h.eave:0.000} ridge {h.TopY(1f):0.000} ladder ({plan.ladderFoot.x:0.00},{plan.ladderFoot.y:0.00}) | roofer " + pv.DebugSpotOf(ChatterView.RefOf(scene.keys[0])) + " | hander " + pv.DebugSpotOf(ChatterView.RefOf(scene.keys[1]))); }
             }
             yield return Until(() => camp.UpgradePlanNow(out _, out _) == null, len + 20f, name + " ends");
             yield return Frames(5);

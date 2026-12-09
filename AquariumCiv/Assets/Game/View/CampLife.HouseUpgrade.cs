@@ -11,6 +11,7 @@
 // it here from the game's own look meshes (Pieces.DrawHouseLook) cut at the wall plate, with the roof frame (dark inside, rafters, strips)
 // from the beat's RoofPlan.Shell. Cheats: the "#897" row in SliceDebugPanel (CampCheats.*Roofing*).
 using System.Collections.Generic;
+using System.Linq;
 using AquariumCiv.Life;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
@@ -195,6 +196,7 @@ namespace AquariumCiv.View
             var hh = HouseholdOf(lot);
             var door = beat.step == RoofStep.CampBand ? p.Pos : house.DoorAt;
             var taken = new List<int>();
+            foreach (var a in acts) if (a.kind == ActivityKind.Fish) taken.Add(a.who.Key); // a fisher's doll stays at the water: the roof lift would play over the pond (town shot 2026-12-08)
             int Grown(Vector2 near)
             {
                 foreach (var (k, kid) in hh)
@@ -210,7 +212,7 @@ namespace AquariumCiv.View
                 foreach (var (k, _) in hh) taken.Add(k);
                 c.roofer = VGrown(acts, door, force, taken); if (c.roofer != Nobody) taken.Add(c.roofer);
                 c.hander = VGrown(acts, door, force, taken); if (c.hander != Nobody) taken.Add(c.hander);
-                taken.RemoveAll(k => hh.Exists(x => x.key == k));
+                taken.RemoveAll(k => hh.Exists(x => x.key == k) && !acts.Any(a => a.who.Key == k && a.kind == ActivityKind.Fish));
             }
             else
             {
@@ -295,6 +297,7 @@ namespace AquariumCiv.View
             {
                 if (a.who.Key != key) continue;
                 if (!(At(key) is Vector2 p) || (p - near).magnitude > (force ? 9f : BorrowReach)) return false;
+                if (a.kind == ActivityKind.Fish) return false;
                 return force ? !byKey.ContainsKey(key) && a.hunt == HuntPhase.None && a.tent == TentPhase.None && !HeldElsewhere(a) : VFree(a);
             }
             return false;
