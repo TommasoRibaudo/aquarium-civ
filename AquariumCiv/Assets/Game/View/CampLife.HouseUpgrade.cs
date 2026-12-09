@@ -989,6 +989,7 @@ namespace AquariumCiv.View
             if (pileOnly) { pileFullLot = lot.id; return $"lot {lot.id} pending, its pile full by the door"; }
             if (offCamera)
             {
+                lastPendingLot = lot.id; beatCompleted.Remove(lot.id); // made pending this frame: the next step sees it go unwatched
                 st.CompletePendingLook(); // the sim's own off-camera path: the trace follows on the next step (StepUpgrades)
                 RefreshBox();
                 return $"lot {lot.id} finished off camera: the ladder and loose material stay until dusk";
