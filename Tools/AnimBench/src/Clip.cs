@@ -40,6 +40,10 @@ namespace AnimBench
         public MealSpec Meal;
         /// <summary>#370: the staged moment the dolls were built from (null for a hand-made clip).</summary>
         public AquariumCiv.Life.MomentStagePlan Moment;
+        /// <summary>#897: hand-to-hand passes a block made (each checked by the arcs principle, as a play group's throws are).</summary>
+        public readonly List<ArcEvent> ArcEvents = new List<ArcEvent>();
+        /// <summary>#897: a roofScene clip's plan (the game's own HouseUpgradeScenes output), for the clip tests.</summary>
+        public AquariumCiv.View.RoofPlan Roof;
 
         public int FrameCount => Math.Max(1, (int)Math.Round(Duration * Fps) + 1);
         public float Dt => 1f / Fps;
@@ -100,6 +104,7 @@ namespace AnimBench
             if (root["meal"] is JsonObject ml) c.Meal = MealSpec.Parse(ml); // #365
             if (root["moment"] is JsonObject mo) c.Moment = MomentClip.Expand(c, mo, root["duration"] == null); // #370: the dolls from the game's staged-moment plan
             if (root["duckScene"] is JsonObject dk) DuckClip.Expand(c, dk, root["duration"] == null); // #428: the dolls and the ducks from the game's B15 timelines
+            if (root["roofScene"] is JsonObject rf) RoofClip.Expand(c, rf, root["duration"] == null); // #897: the house upgrade beats from the game's B85 builders
             if (root["millScene"] is JsonObject mk) MillClip.Expand(c, mk, root["duration"] == null); // #930: the dolls and the mill from the game's B89 builders
             if (c.Dolls.Count == 0 && c.Objects.Count == 0) throw new ClipException("a clip needs at least one doll or object");
             var ids = new HashSet<string>();
@@ -490,6 +495,12 @@ namespace AnimBench
         public float BirdT0;
         /// <summary>#428: a "duck" or "duckling" posed by the game's B15 timeline (DuckClip).</summary>
         public Func<float, AquariumCiv.View.DuckFrame> Duck;
+        /// <summary>#897: state set per frame from a game plan (the house's strips and panels, the ladder's raise, the pile's count); false hides it.</summary>
+        public Func<float, Dictionary<string, float>, bool> Drive;
+        /// <summary>#897: where a carried bundle is, leg by leg (on the pile, in hands, passed, laid).</summary>
+        public List<CarryLeg> Legs;
+        /// <summary>#897: colours by palette name for render.py (the old and new roof, the walls, the items).</summary>
+        public readonly Dictionary<string, string> Look = new Dictionary<string, string>();
         /// <summary>#930: a "mill" posed by the game's B89 plan (MillClip): its body's yaw, the sails' spin, the cloths.</summary>
         public Func<float, MillFrame> Mill;
 

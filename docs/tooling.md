@@ -1297,6 +1297,15 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
   artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
 
+### 2026-12-04 · AnimBench: a camp pose's height belongs in `lift`, not `offset.y` (#897) [verified]
+- A CampPart pose that raises a doll (ladder, roof, top rail) by adding the height to `pose.offset.y` makes the doll jump up by that
+  height again for ~0.1 s at every walk-to-stand change: `PeopleView` (and AnimBench's copy) blends from `d.pose`, which already holds
+  the overlay, and then the overlay is added a second time. On a roof at 0.5 u that is a doll popping up half a house. Put heights in
+  `pose.lift` (box units, not scaled by the doll, and `DollMotion.Blend` takes it from the new pose). `HomeMend` (B57.d) still uses
+  offset for its two-rung climb: small enough not to show, but the same bug.
+- AnimBench's new `roofScene` block (houses, ladders, piles, items carried hand to hand): see `Tools/AnimBench/README.md`.
+- Feet checks in tests: `DollFrame.Body.O` is the feet (ground + offset·scale + lift); assert it against the surface frame by frame.
+
 - **2026-12-04 · Nightly baseline ran fake test classes from comments.** `playmode_classes()` in `Tools/test-baseline.py`
   matched `class <word>` anywhere in the source, so prose like "the class doesn't ..." became classes `doesn`, `in`, `is`;
   each ran as a name filter (`pm-in` took 40 min and returned nothing). Fix: blank comments, strings and chars before the
@@ -1581,6 +1590,41 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+
+### 2026-12-08 · #897 Editor phase: robocopy from Git Bash, AnimLab for houses, worktree media paths
+- **Trap:** `robocopy src dst /E` from Git Bash fails ("Invalid Parameter #3 E:/"): MSYS turns `/E` into a path. **Fix:** run robocopy
+  from PowerShell (exit 1 = files copied, success).
+- **Trap:** AnimLab queue mode (edit mode, AnimBench objects) draws a house and a ladder as grey blobs. **Fix:** live requests for every
+  house-upgrade clip (`Tools/animlab/clips/897/*.json`: seed 7, `HouseSetAll`, `AllHomesToLook(0)`, the `#897` cheat in a `Later(29f)`).
+- `PlayTestBase.Media` resolves to `GameDev-wt/GameDev-media` from a worktree (three folders up): `HouseUpgradeShots.Out` walks up to
+  the first folder that holds `GameDev-media` instead.
+- `offline-csc.py` compiles against the MAIN project's ScriptAssemblies: after a Sim change, always name `AquariumCiv.Sim` in the same
+  run, or View reports the new Sim members as missing.
+
+### 2026-12-09 · #897 AnimLab retakes: bystanders in front of the house, and three live-request options
+- **Find who crowds a live clip with a probe, not by eye:** `Tools/animlab/probe.sh <request> <lines>` (it now loads the request's own
+  seed, not 4242) with a line that lists every doll within 1 u of the subject and whether it is in the scene's cast
+  (`pv.Camp.UpgradePlanNow(out into, out sc)`, `sc.keys`, `pv.TryGetDollFeet`: world, so `pv.transform.InverseTransformPoint` for box
+  units). Here: villagers on `Hammer@Home` slots stood 0.14-0.7 u in front of the door the whole beat. Fix in the game (players saw it
+  too): `CampLife.KeepUpgradeClear` adds a `PeopleView.KeepClear` circle (the CrustWait mechanism) on the front wall line while a beat
+  plays, cast excepted, growing over 1.5 s. Put such a circle's middle on the wall line, not in front of it: `KeepOut` pushes along the
+  ray from the middle, and a middle 0.24 u out pushed a hammerer at the door INTO the house.
+- **`nearCut` is one number for both cameras:** 0.3 drops the roofs in front of the wide shot, but at the close shot's short span it
+  slices dolls a step in front of the focus (half dolls at the bottom). New `closeNearCut` (spans, -1 = `nearCut`) for the close camera.
+- **A higher close pitch makes the cutaway hide the subject:** at closePitch 52 the cutaway's rays crossed the beat's own house walls
+  ("House upgrade" pool renderers) and up-a-storey showed the house's floor. New `keep` (name prefixes the cutaway never hides).
+- Run `animlab.sh live` against a worktree Editor with `UNITY_PROJECT_PATH=<wt>/AquariumCiv` exported, or every call fails with
+  AMBIGUOUS_EDITOR when the main Editor is open too.
+- **New follow `"house"`** (`AnimLabLive.ThingFocus`): the upgrading house's door yard (`Camp.UpgradePlanNow().house.Ground(0, 0.1)`),
+  held still. `"camp"` (FocusOf: the scene's thing pulled to the cast's middle) put S.a's camera 0.5 u off the house (six neighbours in
+  a line) on a neighbour's roof. `closeLift` (box units) raises the close camera's aim so a beat on a roof is in frame.
+- **R.b's tent was drawn at 2 % in every staged village** (probe: the home piece `era Camp grow 0.02 live True`): `CampView.GrowOf`
+  holds every hut at 0.02 while `FoundersWait` (`NewStartOn && !StockSetDown`), and `StageVillage` forces the era without the new start's
+  set-down. Calling `Sim.SetDownStock()` releases the hold and queues every hut for a raising (no good); SimLayout now asks the grow only in a
+  camp box (a tent still standing in a village stands whole). Check a piece's `grow` before blaming a draw.
+- `TryGetDollFeet` is world space and `pv.transform` is NOT the box frame (y 1.03, z off by ~1 u in the staged village): convert with
+  `BoxView.Root.InverseTransformPoint` to compare with a beat's box-unit positions.
+
 ### 2026-12-08: #888 quarantine pass (offline)
 - **EditMode statics:** a View EditMode assembly run shares the game's statics across tests, and EditMode has no `TestStatics.ClearShared`
   (`CampLife` tree visits by id, `PairStage`, `PondLife.DuckStarts`, `PeopleView.ExtraSolids`/`KeepClear`, the SubsystemRegistration resets).

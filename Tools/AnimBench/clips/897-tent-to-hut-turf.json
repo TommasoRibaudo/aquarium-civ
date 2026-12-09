@@ -1,0 +1,59 @@
+{
+ "name": "897-tent-to-hut-turf",
+ "notes": "#897 B85.2 R.b, set C (camp tent -> turf hut): the tent down as in set A; three turf courses laid (the wall rises a third each, grass bits); the short ladder, three strips of turf on the bare rafters; done, in through the new door. Built by HouseUpgradeScenes.TentToHut (setC). Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.1,
+   0.05
+  ],
+  "span": 1.3,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "TentToHut",
+  "shape": "Hut",
+  "set": "C",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "roofer": [
+   -0.25,
+   -0.38
+  ],
+  "hander": [
+   0.3,
+   -0.36
+  ],
+  "household": [
+   "kid"
+  ],
+  "look": {
+   "roofOld": "Turf",
+   "roofNew": "Turf",
+   "wallOld": "Loam",
+   "wallNew": "Loam",
+   "walls": "course",
+   "item": "Turf",
+   "tent": "Hide"
+  }
+ }
+}

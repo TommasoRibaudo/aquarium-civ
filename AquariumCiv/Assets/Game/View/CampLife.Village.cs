@@ -446,6 +446,7 @@ namespace AquariumCiv.View
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
+            KeepUpgradeClear(); // #897: the house front's work yard while its upgrade beat plays
             KeepHouse(acts); // B86: what the house pieces keep between beats
             if (OnlyCheats || meals == null || meals.Eaters > 0) return;
             if (Hour >= 6.5f && Hour < 22.2f && TryHouse(acts, time, Hour)) return; // B86: the tavern's evening runs past LastStart (B86.a: 17-22 h)

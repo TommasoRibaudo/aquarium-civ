@@ -399,7 +399,9 @@ namespace AquariumCiv.View
                         if (he == Era.Camp)
                         {
                             var tent = Home(l.w, l.d);
-                            if (replay == null && BuildingGrow != null && l.buildingId > 0)
+                            // #897 retakes: only a camp box raises tents; a tent still standing in a village (a home its era wave has not
+                            // reached yet: R.b's catch-up) stands whole (a staged village's founders' hold drew it at 2 %)
+                            if (replay == null && BuildingGrow != null && l.buildingId > 0 && e == Era.Camp)
                             {
                                 tent.grow = Mathf.Clamp(BuildingGrow(l.buildingId), 0.02f, 1f); // #284
                                 tent.live = tent.grow < 1f; // #632: a rising tent scales its own object, not its chunk

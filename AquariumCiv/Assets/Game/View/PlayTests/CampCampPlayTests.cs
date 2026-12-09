@@ -107,6 +107,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Play(pv, CampUse.FeetInWater, CampCheats.FeetInWater, null, "");
             yield return Play(pv, CampUse.CutReeds, CampCheats.CutReeds, null, "");
             yield return Play(pv, CampUse.ReedWhistle, CampCheats.ReedWhistle, null, "");
+            yield return Play(pv, CampUse.HouseCampBand, CampCheats.PlayRoofing, () => camp.UpgradesCompleted > 0, "the tent's painted band done", false); // #897 R.c
             // last: placing the thicket and the rabbits starts their arrival, which holds everyone for a while
             Debug.Log("[692p5 uses] " + CampCheats.ThicketReady());
             yield return new WaitForSeconds(3f);

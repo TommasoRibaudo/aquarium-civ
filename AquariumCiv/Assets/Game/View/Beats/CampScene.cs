@@ -460,6 +460,17 @@ namespace AquariumCiv.View
         MillCloths,
         /// <summary>B89.c: kids sit on the post mill's bottom rung and watch the sails (one now and then climbs to the 3rd).</summary>
         MillLadder,
+        // #897 house upgrades (View/Beats/HouseUpgradeScenes.cs, B85). Appended: keep these last.
+        /// <summary>B85.2 R.a: the roofing beat (a second look in the village or town).</summary>
+        HouseRoofing,
+        /// <summary>B85.2 R.b: tent to hut (catch-up camp → village).</summary>
+        HouseTentToHut,
+        /// <summary>B85.2 R.c: the painted band (a camp tent's second look).</summary>
+        HouseCampBand,
+        /// <summary>B85.2 R.d: up a storey (catch-up village → town).</summary>
+        HouseUpAStorey,
+        /// <summary>B85.3 S.a: the first new roof of the era (held: the neighbours pass the bundles hand to hand).</summary>
+        HouseFirstRoof,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -621,7 +632,10 @@ namespace AquariumCiv.View
         Village,
         /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
         /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
-        Sound }
+        Sound,
+        /// <summary>#897: something happens to the house being upgraded (what: <see cref="CampFx.count"/>, a <see cref="UpgradeFx"/>; which
+        /// strip or panel: <see cref="CampFx.scale"/>). CampLife carries it out (Editor phase).</summary>
+        House }
 
     /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
     /// the cues). New ones go at the end.</summary>

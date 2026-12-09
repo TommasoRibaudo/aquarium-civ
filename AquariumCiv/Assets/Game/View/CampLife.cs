@@ -118,6 +118,7 @@ namespace AquariumCiv.View
             if (sim != null && planner != null) StepRituals(acts, time); // S-ritual: the offering basket's look, the table's boards, purple hands, the boat
             StepTeller(acts); // B76: the Keeper's pick tells tonight's story
             if (sim != null && planner != null && sim.State.era != Era.Camp) StepVillage(acts, time); // #695: the village's and the town's things
+            if (sim != null && planner != null) StepUpgrades(acts, time); // #897: the pending home's pile, its beat, the traces (every era)
             if (sim != null && planner != null) StepStories(acts, time); // #722: the story events' things (the fruit, the marks, the second stone), every era
             if (sim != null && planner != null && meals != null) StepWolves(acts, time); // #443: the kill's answers (every era; #442's thief cut 2026-12-03)
             if (sim != null && planner != null) StepPenWolves(acts, time); // #446: the wolves at the duck pen (wherever a pen stands)
@@ -763,6 +764,7 @@ namespace AquariumCiv.View
             DrawWolves(root, material, time, groundAt); // #443: the meat on the pole
             DrawPenWolves(root, material, time, groundAt); // #446: the wolves round the duck pen, the prints, the thorn fence and its torch
             DrawVillage(root, material, time, groundAt); // #695: the scarecrow, a home's things, the ladder, the buckets, the grid, the posts
+            DrawUpgrades(root, material, time, groundAt); // #897: the material pile, the ladder, the new roof's strips and panels
             DrawRituals(root, material, time, groundAt); // S-ritual: the log heap, the ladder, the board, the small basket, the empty basket carried, the rod on the boat
             DrawStories(root, material, time, groundAt); // #722: the fruit on the tree, the marks on its trunk, the second stone rolled in
             DrawBerries(root, material, time, groundAt); // #430: the songbird, the drying mat and its patch, the snare's stake and loop
@@ -822,6 +824,7 @@ namespace AquariumCiv.View
                 case CampFxKind.WaterRing: case CampFxKind.WaterDrops: case CampFxKind.Leave: case CampFxKind.Creak: case CampFxKind.BushSway: FireCamp(root, s, f, world); break; // #692 part 5
                 case CampFxKind.Prop: FireProp(s, f); break; // #693
                 case CampFxKind.Village: FireVillage(s, f); break; // #695
+                case CampFxKind.House: FireHouseUpgrade(s, f); break; // #897: the done mark completes the look
                 case CampFxKind.Sound: WolfSounds.Play((WildSound)f.count, world, f.scale > 0f ? f.scale : 1f); break; // #447
             }
             if (s.use == CampUse.FeatherTie && f.kind == CampFxKind.Jolt && sim != null && s.kind >= 0) { sim.MarkPoleFeatherTied(s.kind); s.kind = -1; }
@@ -989,6 +992,7 @@ namespace AquariumCiv.View
             DestroyWolves();
             DestroyPenWolves();
             DestroyVillage();
+            DestroyUpgrades(); // #897
             DestroyStories();
             DestroyBerries();
         }
@@ -1009,7 +1013,7 @@ namespace AquariumCiv.View
             int before = scenes.Count;
             forcing = true;
             string r;
-            try { r = IsPenWolfUse(use) ? ForcePenWolf(use) : IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
+            try { r = IsHouseUpgradeUse(use) ? ForceHouseUpgrade(use) : IsPenWolfUse(use) ? ForcePenWolf(use) : IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
             finally { forcing = false; }
             if (scenes.Count > before) forced = scenes[^1];
             return r + ended;

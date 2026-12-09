@@ -33,7 +33,7 @@ namespace AquariumCiv.EditorTools
         /// <summary>#692 p5 retakes: ≥ 0 keeps warming (unrecorded, at most 30 s more) until the camp use playing now is this many seconds before
         /// its hit (<c>CampScene.a</c>), so a long walk to the spot is not the clip. −1: off.</summary>
         public float lead = -1f;
-        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "fire", "go:...").</summary>
+        /// <summary>p9 reshoot: keep warming (unrecorded, at most 30 s more) until the follow finds its thing ("camp", "house", "fire", "go:...").</summary>
         public bool waitFollow;
         /// <summary>p9 reshoot: each shot hides the roofs, walls and trees that stand between the camera and the focus (not the dolls).</summary>
         public bool cutaway;
@@ -44,6 +44,9 @@ namespace AquariumCiv.EditorTools
         /// <summary>p9 reshoot: objects hidden in every shot, by name prefix ('|' between them; e.g. "RitualBubbles", the symbol bubbles that
         /// BubblesOn = false leaves on).</summary>
         public string hide = "";
+        /// <summary>#897 retakes (2026-12-09): objects the cutaway never hides, by name prefix ('|' between them; e.g. "House upgrade", the
+        /// beat's own walls and roof, which a higher close camera cut away as if they stood in front of the focus).</summary>
+        public string keep = "";
         /// <summary>"hunt" (whoever is on a hunt step), "play" (the kids at play), a doll name substring, or "" (the fixed focus).</summary>
         public string follow = "";
         public float fx, fz, span = 1.5f, closeSpan = 0.6f, yaw = 28f, pitch = 34f;
@@ -53,6 +56,12 @@ namespace AquariumCiv.EditorTools
         /// crowns between the camera and the movers are cut off; the cutaway hides whole renderers only, and the box's houses and trees are
         /// drawn in shared chunk meshes it can't hide.</summary>
         public float nearCut = 0f;
+        /// <summary>#897 retakes (2026-12-09): the close camera's own near cut (spans; −1 = <see cref="nearCut"/>). The wide shot needs the
+        /// cut to drop the roofs in front of it; at the close shot's short span the same 0.3 sliced the dolls standing a step in front of the door.</summary>
+        public float closeNearCut = -1f;
+        /// <summary>#897 retakes: the close camera aims this far (box units) above the focus, so a beat on a roof is in frame (the "camp"
+        /// focus is on the ground in front of the house; the roofer's head was cut by the frame's top).</summary>
+        public float closeLift = 0f;
         public int dw = 480, dh = 360, cw = 360, ch = 360;
     }
 
@@ -223,6 +232,21 @@ namespace AquariumCiv.EditorTools
                 world = box.Root.TransformPoint(nv.NestLocal);
                 return true;
             }
+            if (spec.follow == "house") // #897 retakes: the house a beat upgrades (its door yard, held still); else the camp use's focus
+            {
+                var pvh = PeopleView.Find();
+                var plan = pvh != null ? pvh.Camp.UpgradePlanNow(out _, out _) : null;
+                if (plan != null && plan.house.w > 0f)
+                {
+                    var f = plan.house.Ground(0f, 0.1f);
+                    world = box.Root.TransformPoint(new Vector3(f.x, box.SurfaceHeight(f.x, f.y), f.y));
+                    return true;
+                }
+                var fh = pvh != null ? pvh.Camp.FocusNow() : null;
+                if (plan == null || !(fh is Vector2 f2)) return false;
+                world = box.Root.TransformPoint(new Vector3(f2.x, box.SurfaceHeight(f2.x, f2.y), f2.y));
+                return true;
+            }
             if (spec.follow == "camp") // #692: the camp use playing now (its focus: the fire, the pot, the pole)
             {
                 var pvc = PeopleView.Find();
@@ -343,12 +367,12 @@ namespace AquariumCiv.EditorTools
         static Vector2 Focus(PeopleView pv)
         {
             var want = new Vector2(spec.fx, spec.fz);
-            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
+            if (spec.follow is "fish" or "glass" or "nest" or "fishgrab" or "camp" or "house" or "fire" or "eyes" || spec.follow.StartsWith("go:"))
             {
                 if (ThingFocus(out var w))
                 {
                     want = new Vector2(w.x, w.z);
-                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
+                    followY = spec.follow is "fish" or "fishgrab" or "camp" or "house" or "fire" or "eyes" ? float.NaN : (float.IsNaN(followY) ? w.y : Mathf.Lerp(followY, w.y, 0.08f));
                 }
                 else if (followSet) want = followAt; // polish-p9 resume (#441): lost (the knocked wolves gone into the trees): hold, never swing to (fx, fz)
             }
@@ -398,18 +422,20 @@ namespace AquariumCiv.EditorTools
         static Vector2 closeAt;
         static bool closeSet;
 
-        static void Aim(Vector2 focus, float span, float aspect, float pitch = -1f)
+        static void Aim(Vector2 focus, float span, float aspect, float pitch = -1f, float nearCut = -1f, float lift = 0f)
         {
             if (pitch < 0f) pitch = spec.pitch;
+            if (nearCut < 0f) nearCut = spec.nearCut;
             float y = 0f;
             var box = Object.FindAnyObjectByType<BoxView>();
             if (box != null) y = box.SurfaceHeight(focus.x, focus.y);
             var target = float.IsNaN(followY) ? new Vector3(focus.x, y + 0.07f, focus.y) : new Vector3(focus.x, followY, focus.y); // #708/#709: the glass fish, the nest
+            target.y += lift;
             float hfov = 2f * Mathf.Atan(Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * aspect);
             float dist = span * 0.5f / Mathf.Tan(hfov * 0.5f);
             cam.transform.position = target + Quaternion.Euler(pitch, YawOverride ?? AquariumCiv.View.CampLife.LabCamYaw ?? spec.yaw, 0) * Vector3.back * dist;
             cam.transform.LookAt(target);
-            cam.nearClipPlane = spec.nearCut > 0f ? Mathf.Max(0.05f, dist - spec.nearCut * span) : 0.05f;
+            cam.nearClipPlane = nearCut > 0f ? Mathf.Max(0.05f, dist - nearCut * span) : 0.05f;
             cam.aspect = aspect;
             aimTarget = target;
         }
@@ -451,6 +477,7 @@ namespace AquariumCiv.EditorTools
                 cutListFrame = frame;
             }
             var hideParts = string.IsNullOrEmpty(spec.hide) ? new string[0] : spec.hide.Split('|');
+            var keepParts = string.IsNullOrEmpty(spec.keep) ? new string[0] : spec.keep.Split('|');
             var from = cam.transform.position;
             float dist = Vector3.Distance(from, aimTarget);
             float half = Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * dist * 0.8f;
@@ -466,7 +493,10 @@ namespace AquariumCiv.EditorTools
                 var b = r.bounds;
                 if (b.size.x > 2.5f || b.size.z > 2.5f) continue; // the ground, the water, the glass
                 if (r.GetComponentInParent<PegDollView>() != null) continue;
-                if (FollowedPart(r.transform)) continue; // clipfix5 verify: never the followed things themselves (the knocked wolves were cut away at the focus)
+                if (FollowedPart(r.transform)) continue;
+                bool kept = false;
+                foreach (var part in keepParts) if (part.Length > 0 && r.name.StartsWith(part)) { kept = true; break; }
+                if (kept) continue; // clipfix5 verify: never the followed things themselves (the knocked wolves were cut away at the focus)
                 foreach (var a in aims)
                 {
                     var dir = a - from; float len = dir.magnitude;
@@ -529,7 +559,7 @@ namespace AquariumCiv.EditorTools
                 string dir = Path.Combine(spec.outDir, "frames");
                 Aim(focus, spec.span, spec.dw / (float)spec.dh);
                 Shoot(spec.dw, spec.dh, Path.Combine(dir, $"d_{f:00000}.jpg"));
-                Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch);
+                Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch, spec.closeNearCut, spec.closeLift);
                 Shoot(spec.cw, spec.ch, Path.Combine(dir, $"c_{f:00000}.jpg"));
             }
             else Focus(pv);
