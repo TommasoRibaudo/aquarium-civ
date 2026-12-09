@@ -1615,3 +1615,11 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   ("House upgrade" pool renderers) and up-a-storey showed the house's floor. New `keep` (name prefixes the cutaway never hides).
 - Run `animlab.sh live` against a worktree Editor with `UNITY_PROJECT_PATH=<wt>/AquariumCiv` exported, or every call fails with
   AMBIGUOUS_EDITOR when the main Editor is open too.
+- **New follow `"house"`** (`AnimLabLive.ThingFocus`): the upgrading house's door yard (`Camp.UpgradePlanNow().house.Ground(0, 0.1)`),
+  held still. `"camp"` (FocusOf: the scene's thing pulled to the cast's middle) put S.a's camera 0.5 u off the house (six neighbours in
+  a line) on a neighbour's roof. `closeLift` (box units) raises the close camera's aim so a beat on a roof is in frame.
+- **R.b's tent was drawn at 2 % in every staged village** (probe: the home piece `era Camp grow 0.02 live True`): `CampView.GrowOf`
+  holds every hut at 0.02 while `FoundersWait` (`NewStartOn && !StockSetDown`), and `StageVillage` forces the era without the new start's
+  set-down. Tent clips call `GameClock.Instance.Sim.SetDownStock()` in a setup step. Check a piece's `grow` before blaming a draw.
+- `TryGetDollFeet` is world space and `pv.transform` is NOT the box frame (y 1.03, z off by ~1 u in the staged village): convert with
+  `BoxView.Root.InverseTransformPoint` to compare with a beat's box-unit positions.
