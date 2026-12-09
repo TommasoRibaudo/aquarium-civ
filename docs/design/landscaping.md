@@ -71,7 +71,7 @@ deer jar (`jarDeerTrees`) and the village (`villageTrees`)? As written they do, 
   Never the Keeper's tree (the user: a tended bonsai). Grown trees are the real question: keepers-hands §5.7 worried that
   plucking trees reads as "the Keeper fells trees"; the user now wants to landscape freely, so this is likely wanted. If
   a grown tree goes, the woodcutters, the camp's wood and the kids' tree (#404) must not break (see people-and-things.md).
-- **What the tweezers keep:** weeds round the Keeper's tree, the creeping vine, later the field weeds. `CanPluckSapling`
+- **What the tweezers keep:** weeds round the Keeper's tree and the weed patches, later the field weeds (#685: the vine is gone). `CanPluckSapling`
   and `PluckSapling` move to the new tool; `EcoTweezersTests` and `TweezersPlayTests` are updated.
 - **Name and look:** the user names it (they named the tweezers, 2026-11-04). Candidates: trowel, shears, spade.
 - **Picking on a phone:** forest trees and bushes are cells in a mesh. Use nearest-cell pick within a reach (as
@@ -149,7 +149,7 @@ tuned with `EcoBushCountTests` and the pacing lab. Still open: the tool's name, 
 One landscaping tool plucks seedlings, young trees and bushes (the tap lifts it out with the pop), never the Keeper's tree.
 A bush pluck lowers that thicket's count and, because the crowding rule is by thicket count, **plucking a whole thicket's
 bushes away frees room for the others to grow back** to their larger target. Whether it also lifts **grown** trees stays the
-user's call (§7). The tweezers keep weeds and the vine.
+user's call (§7). The tweezers keep the weeds.
 
 ### 8.4 Issues to build (small, one agent each)
 1. Seeds earned as the civ grows: the counters, the steps, the pouch UI (lane sim, then view).
@@ -169,7 +169,7 @@ Sim and tests only; nothing here is seen in the game until the Editor pass wires
 | #727 | After the Keeper's tree, `PlantTree` spends a pouch seed and makes a normal Seedling on open ground inside the tree bed (not the hollow, yard, fire ring, a thicket, the Keeper's tree or anything the settlement holds). `TreeCellFor` answers for the earned seed once the tree stands, so the ghost needs no new call. | `EcoModel.cs` `Plant`, `SeedCellFor` |
 | #728 | `thickets` is a list (max 12, areas never overlap). The first is the jar's; each pouch bush (`SimCore.PlaceBush`) founds a small one with 3 founders. `ThicketRefusal(cell)` gives the reason a tap is refused. `thicketA/Radius` stay in step with the first; a save without the list reads as one full thicket. Planner, rabbits and the seedling choke read every thicket. | `EcoModel.Thickets.cs`, `EcoModel.Jar.cs`, `Settlement.SyncEco` |
 | #729 | `n` thickets: each holds `floor(22 / sqrt n)` bushes (22, 15, 12, 11, 7 at n = 1, 2, 3, 4, 9; floor 3) and its disc is x `n^-0.25`. One above its target sheds a bush a season, the farthest from its centre that was not picked on the latest view day; the disc closes in behind it. When the crowd thins it opens again and refills. Totals 22, 30, 36, 44 ... 63 (n = 9), 72 (n = 12); rounding down makes n = 10 (60) a few under n = 9 (63). | `EcoModel.Thickets.cs` |
-| #730 phase 1 | `SimCore.EcoLandscapePluck / EcoNearestLandscape / EcoLandscapeKind` take seedlings, young trees (not a wood's heart, as before), bushes, and grown trees only when `landscapePluckGrown` is on (**off**). Never the Keeper's tree. A plucked thicket bush lowers that thicket's target by one and does not grow back; its last bush takes the thicket with it. The tweezers keep weeds, tufts and vine. One history line a month. | `EcoModel.Pluck.cs`, `CareView.PluckAt` |
+| #730 phase 1 | `SimCore.EcoLandscapePluck / EcoNearestLandscape / EcoLandscapeKind` take seedlings, young trees (not a wood's heart, as before), bushes, and grown trees only when `landscapePluckGrown` is on (**off**). Never the Keeper's tree. A plucked thicket bush lowers that thicket's target by one and does not grow back; its last bush takes the thicket with it. The tweezers keep weeds and tufts (#685: the vine is gone). One history line a month. | `EcoModel.Pluck.cs`, `CareView.PluckAt` |
 
 **Pacing, round 2 (lab `EarnedSeeds_VillageYear` and `CampTimeline`, Active Keeper, seeds 7 / 21 / 42).** The first tuning (an era, or +5 people) paid nothing before year 45: the lab camp peaks at 8 people, keeps 2 buildings until about year 20, and has 1 grown wild tree at year 9 and 6 to 8 at year 22. So the steps now follow what grows in the camp years [est]: camp gate, people +2, building kind, 8 grown trees, era.
 

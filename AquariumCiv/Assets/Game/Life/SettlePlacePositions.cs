@@ -557,7 +557,7 @@ namespace AquariumCiv.Life
 
         /// <summary>#92: a relic's spot (index into <see cref="RelicId.All"/>): the Festival Mask's dance at the fire, the
         /// Keeper Doll's post at the shrine's (or the green's) door, the others where the sim put them (where the crumb fell,
-        /// the vines, the lamp), on the nearest walkable ground.</summary>
+        /// the pulled weeds, the lamp), on the nearest walkable ground.</summary>
         bool RelicSpot(int index, out float x, out float z)
         {
             x = z = 0f;

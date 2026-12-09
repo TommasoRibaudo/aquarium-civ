@@ -7,8 +7,9 @@ using NUnit.Framework;
 
 namespace AquariumCiv.Tests
 {
-    /// <summary>#311 / #314: what the tweezers take (weeds round the tree) and the creeping vine, and the forest edge's saplings. #730: the saplings
-    /// are the landscaping tool's now (EcoLandscapePluck; PluckToolTests has the rest of it); the tweezers keep the weeds and the vine. Pure sim.</summary>
+    /// <summary>#311: what the tweezers take (weeds round the tree) and the forest edge's saplings. #730: the saplings are the landscaping
+    /// tool's now (EcoLandscapePluck; PluckToolTests has the rest of it); the tweezers keep the weeds. #685: the creeping vine (#314) is
+    /// folded into the edge (VineFoldTests). Pure sim.</summary>
     public class EcoTweezersTests
     {
         static SimCore World(int seed = 7)
@@ -138,98 +139,6 @@ namespace AquariumCiv.Tests
             for (int k = 2; k >= 0; k--) { Assert.IsTrue(sim.EcoPluckTreeWeed()); Assert.AreEqual(k, sim.EcoTreeWeedPieces); }
             Assert.IsFalse(sim.EcoPluckTreeWeed());
             Assert.AreEqual(0f, sim.EcoTree.weeds, 1e-4f);
-        }
-
-        // ---------------------------------------------------------------- the vine
-        /// <summary>A camp with young trees on damp ground: where a vine may start.</summary>
-        static SimCore Shaded(int seed = 7)
-        {
-            var sim = World(seed);
-            var e = sim.State.eco;
-            e.campGateMonth = 0;
-            var land = sim.EcoGround;
-            for (int c = 0; c < EcoLand.N; c++) if (!land.InBasin(c)) e.cover[c] = (byte)EcoCover.Grass;
-            int mid = OpenCell(sim);
-            for (int k = 0; k < 6; k++) e.cover[SiteMap.Index(SiteMap.I(mid) + k * 2, SiteMap.J(mid))] = (byte)EcoCover.Young;
-            return sim;
-        }
-
-        static void Seasons(SimCore sim, int n)
-        {
-            for (int k = 0; k < n; k++)
-            {
-                for (int c = 0; c < EcoLand.N; c++) sim.State.eco.moisture[c] = 0.7f;
-                sim.Advance(3.0 / 12);
-            }
-        }
-
-        [Test]
-        public void Vine_DoesNotStartBeforeTheCamp()
-        {
-            var sim = World(); // a barren land: the camp gate is shut
-            Assert.IsTrue(sim.BeforeCamp);
-            Seasons(sim, 12);
-            Assert.AreEqual(0, sim.EcoVine.Count);
-        }
-
-        [Test]
-        public void Vine_StartsInDampShade_GrowsInALine_AndIsCapped()
-        {
-            var sim = Shaded();
-            Seasons(sim, 40);
-            var v = sim.EcoVine;
-            Assert.Greater(v.Count, 0, "a vine came up in the damp shade");
-            Assert.LessOrEqual(v.Count, new EcoTuning().vineCap);
-            Assert.AreEqual(v.Count, v.Distinct().Count(), "one piece per cell");
-            foreach (var c in v) Assert.IsFalse(sim.EcoGround.yard[c] || sim.EcoGround.InBasin(c));
-            int linked = v.Count(c => v.Any(o => o != c && System.Math.Abs(SiteMap.I(o) - SiteMap.I(c)) <= 1 && System.Math.Abs(SiteMap.J(o) - SiteMap.J(c)) <= 1));
-            Assert.GreaterOrEqual(linked, v.Count / 2, "a strand runs in a line, not a scatter");
-        }
-
-        [Test]
-        public void Vine_IsSlowerThanTheWeeds()
-        {
-            var sim = Shaded();
-            Seasons(sim, 4); // a game year
-            Assert.LessOrEqual(sim.EcoVine.Count * SimCore.VineLoadPerCell, 0.25f, "a year of vine is under a quarter of the overgrowth");
-            Assert.Less(sim.EcoVine.Count, 10);
-        }
-
-        [Test]
-        public void Vine_IsDeterministic()
-        {
-            var a = Shaded(); var b = Shaded();
-            Seasons(a, 20); Seasons(b, 20);
-            CollectionAssert.AreEqual(a.EcoVine.ToList(), b.EcoVine.ToList());
-        }
-
-        [Test]
-        public void Vine_CountsAsOvergrowth_AndPluckingTakesIt()
-        {
-            var sim = World();
-            sim.State.eco.campGateMonth = 0;
-            int c = OpenCell(sim);
-            float before = sim.MessLevel;
-            Assert.Greater(sim.DebugGrowVine(X(c), Z(c), 6), 0);
-            int n = sim.EcoVine.Count;
-            Assert.AreEqual(n * SimCore.VineLoadPerCell / 3f, sim.MessLevel - before, 1e-4f);
-            var first = sim.EcoVine[0];
-            Assert.IsTrue(sim.EcoPluckVine(first));
-            Assert.AreEqual(n - 1, sim.EcoVine.Count);
-            Assert.IsFalse(sim.EcoPluckVine(first));
-            foreach (var cell in sim.EcoVine.ToList()) sim.EcoPluckVine(cell);
-            Assert.AreEqual(before, sim.MessLevel, 1e-5f);
-        }
-
-        [Test]
-        public void Vine_SurvivesASaveAndLoad()
-        {
-            var sim = World();
-            int c = OpenCell(sim);
-            sim.DebugGrowVine(X(c), Z(c), 5);
-            var json = UnityEngine.JsonUtility.ToJson(sim.State);
-            var back = UnityEngine.JsonUtility.FromJson<SimState>(json);
-            CollectionAssert.AreEqual(sim.State.eco.vine, back.eco.vine);
         }
     }
 }

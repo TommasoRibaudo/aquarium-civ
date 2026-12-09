@@ -201,10 +201,10 @@ namespace AquariumCiv.View.PlayTests
             weedChecks++;
             foreach (var p in care.Props.AllPieces)
             {
-                if (p.leaving || (p.kind != MessProps.Kind.Weed && p.kind != MessProps.Kind.Vine)) continue;
+                if (p.leaving || p.kind != MessProps.Kind.Weed) continue;
                 weedsSeen++;
                 var l = box.transform.InverseTransformPoint(p.Center);
-                if (Sim.IsTroddenGround(l.x, l.z)) { weedsTrodden++; Log($"weed/vine on trodden ground at ({l.x:0.00},{l.z:0.00}) {when}"); }
+                if (Sim.IsTroddenGround(l.x, l.z)) { weedsTrodden++; Log($"weed on trodden ground at ({l.x:0.00},{l.z:0.00}) {when}"); }
             }
         }
 
@@ -361,7 +361,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Fly(box, fireLocal, 2.0f);
                 yield return new WaitForSecondsRealtime(1f);
                 yield return Shot("f3_c_weeds_camp");
-                Log($"c weeds now {care.Props.WeedCount}, vine {care.Props.VineCount}");
+                Log($"c weeds now {care.Props.WeedCount}");
 
                 // ---- h1) no drawn water yet: the duck ground is empty, no duck story
                 var duckGround = new List<int>();
@@ -510,7 +510,7 @@ namespace AquariumCiv.View.PlayTests
                 // ---- d) the caption lines seen over the whole run
                 CheckWeeds("end");
                 Log($"c weeds: {weedChecks} checks, {weedsSeen} pieces seen, {weedsTrodden} on trodden ground");
-                Check(weedsTrodden == 0, $"c: no weed or vine on the fire's ring or camp ground ({weedsTrodden} of {weedsSeen})");
+                Check(weedsTrodden == 0, $"c: no weed on the fire's ring or camp ground ({weedsTrodden} of {weedsSeen})");
                 Log($"d caption lines {watch.Lines.Count}, crowd {watch.Crowd}, crowd named {watch.CrowdNamed}, 'someone' {watch.Someone}; first crowd {watch.FirstCrowd}");
                 foreach (var l in watch.Lines.Take(30)) Log("d line: " + l);
                 Check(watch.Someone == 0, "d: no 'someone' on the caption");

@@ -274,7 +274,7 @@ namespace AquariumCiv.GameUI
         public const string ViewTail = "Two fingers move the view.";
         public const string MisterHint = "Hold a finger on the land to mist it. " + ViewTail;
         /// <summary>#311: the tweezers pull what overgrows; the cloth keeps the glass (#730: saplings are the spade's).</summary>
-        public const string TweezersHint = "Tap or drag over weeds and vines to pull them. " + ViewTail;
+        public const string TweezersHint = "Tap or drag over weeds to pull them. " + ViewTail;
         /// <summary>#518: the seed places like the life slot: a tap shows where it would go, a second tap on that plants it.</summary>
         public const string SeedHint = "One seed: it grows into the box's tree, anywhere, even on bare sand. Tap where it should go. " + ViewTail; // #675
         /// <summary>#727: once the Keeper's tree stands, the seed in hand is an earned one (#726): it grows into a young wild tree.</summary>
