@@ -61,7 +61,7 @@ namespace AquariumCiv.View
 
         /// <summary>The bite rate this spearer's block started with, else the sim's now.</summary>
         public static float RateOf(int key)
-            => Instance != null && Instance.spearers.TryGetValue(key, out var f) && f.init && Instance.clock - f.seen < 0.5f ? f.rate : FishingView.CurrentRate();
+            => Instance != null && Instance.spearers.TryGetValue(key, out var f) && f.init && Instance.clock - f.seen < FishingView.LatchGap ? f.rate : FishingView.CurrentRate();
 
         /// <summary>Where a spearer stands: from the bank stand (0.06 u back from the edge, facing the water) <see cref="SpearBeats.WadeIn"/> out into
         /// the shallows, still facing the same way (<paramref name="newFace"/>: well out over the water; the bank stand's face point is only 0.04 u
@@ -147,9 +147,10 @@ namespace AquariumCiv.View
             if (v == null) return;
             int key = who.Key;
             if (!spearers.TryGetValue(key, out var st)) spearers[key] = st = new Spearer();
-            bool fresh = !st.init || clock - st.seen > 0.5f || s < st.lastS - 0.25f;
+            bool newBlock = !st.init || s < st.lastS - 0.25f || clock - st.seen > FishingView.LatchGap; // #888 (#880): a hitch keeps the block's rate
+            bool fresh = newBlock || clock - st.seen > 0.5f;
             if (fresh && s < st.lastS - 0.25f) shift.Remove(key);
-            if (fresh) st.rate = FishingView.CurrentRate(); // the strikes of this block hit at the rate it started with
+            if (newBlock) st.rate = FishingView.CurrentRate(); // the strikes of this block hit at the rate it started with
             st.seen = clock; st.left = left;
             if (wantStrike.Remove(key) && left > SpearBeats.HitBeat.Duration + FishBeats.EndSeconds + 2f)
             {   // "Spear a fish now": the next strike (a hit, if the pond allows one) comes after a short still wait with the shadow drawn close

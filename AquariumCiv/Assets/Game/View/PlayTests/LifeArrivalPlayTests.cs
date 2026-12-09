@@ -70,7 +70,9 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Sim.State.chronicle.Any(e => e.kind == kind), $"{s}: the history line {kind}");
         }
 
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
+        /// <summary>#888 rewrite: each placing waits for the camera to settle first. The settle at the end of the loop was a WaitAtMost (it
+        /// went on after 30 s whatever the camera did), so a placing could start while the last arrival's lean or its glide home still
+        /// moved the view under the finger. Now a camera that never settles fails here, by name.</summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator EveryArrival_FromTheKitTap()
         {
@@ -85,6 +87,7 @@ namespace AquariumCiv.View.PlayTests
                 if (s == LifeSpecies.Wolves && Sim.State.eco.villageGateMonth < 0) Debug.Log("[p9-arr] " + EcoDebug.VillageGate());
                 yield return Frames(5);
                 if (!Sim.JarReady(s)) { Assert.Inconclusive($"{s}: its jar would not open ({Sim.JarStateOf(s)})"); yield break; }
+                yield return Until(() => !Cam.Leaning && !Cam.Gliding && !Cam.GlideArmed && !Cam.IsFlying, 30f, $"{s}: the camera settled before the placing");
                 int played0 = la.PlayedOf(s);
                 var ground = new List<int>();
                 Sim.LifeGround(s, ground);

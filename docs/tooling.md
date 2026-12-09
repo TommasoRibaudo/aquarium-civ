@@ -1581,3 +1581,23 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+### 2026-12-08: #888 quarantine pass (offline)
+- **EditMode statics:** a View EditMode assembly run shares the game's statics across tests, and EditMode has no `TestStatics.ClearShared`
+  (`CampLife` tree visits by id, `PairStage`, `PondLife.DuckStarts`, `PeopleView.ExtraSolids`/`KeepClear`, the SubsystemRegistration resets).
+  **Fix:** call `HeadlessBox.FreshSession()` before building a headless box (RunInViewTests.ToEra does). It leaves out `CampBedrolls.Clear`
+  (it destroys scene objects).
+- **A hitch is not a new block:** a view that latches a per-block value on `clock - seen > 0.5 s` re-latches it after any long frame (a Shot is
+  one). FishingView/SpearFishingView now latch only on a real new block (`FishingView.LatchGap`, 5 s). Look for the same pattern elsewhere.
+- **Wall-clock asserts:** a timing budget in a test compares against the same run (SettleTests' catch-up vs its own growth, best of a few
+  runs) or counts work (TimeLapse's chunks built), never a fixed ms on a shared runner or the Editor.
+
+### 2026-12-09 · #888/#944/#945 Editor pass: a worktree Editor by moving a Library, and a GlassScroll that never "lets go" in play tests
+- **A worktree Editor in ~2 min without a copy:** quit another worktree's Editor whose work is committed (eval `EditorApplication.Exit(0)`),
+  `mv` its `AquariumCiv/Library` into the new worktree (same drive: instant), then `PROJ=<wt>/AquariumCiv EDITOR_LOG=F:/GameDev-wt/Editor-<n>.log
+  bash Tools/restart-editor.sh` in the background. Keep the log outside the worktree (it isn't gitignored). [verified]
+- **`GlassScroll.Moving` stays true after a PlayTestBase `TapAt` on a row that the tap rebuilds** (the person card's rename pencil): the
+  view's `fingers` count stays at 1 (the pointer-up never reaches the view, nor the panel root), so `Snap()` waits forever and no refit lands.
+  `GlassScroll.Fill` now skips that gate. Whether a phone does the same is unproven: if a GlassScroll stops fitting whole rows after a tap
+  that rebuilds its content, check `fingers` (reflection) first. [verified in the Editor]
+- **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
+  live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]

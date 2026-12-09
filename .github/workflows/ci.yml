@@ -77,7 +77,7 @@ jobs:
   sim-tests:
     name: Sim tests (dotnet)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30 # ~15 min on dev; a slow runner hit 20 on #948 (2026-12-09)
     permissions:
       contents: read
     steps:

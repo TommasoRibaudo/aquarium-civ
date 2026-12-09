@@ -80,9 +80,12 @@ namespace AquariumCiv.View
         /// <summary>#429: the bite rate of this fisher's block (latched when the block began), else the sim's now: PeopleView poses the bites with it.</summary>
         public static float RateOf(int key)
         {
-            if (Instance != null && Instance.fishers.TryGetValue(key, out var f) && f.init && Instance.clock - f.seen < 0.5f) return f.rate;
+            if (Instance != null && Instance.fishers.TryGetValue(key, out var f) && f.init && Instance.clock - f.seen < LatchGap) return f.rate;
             return CurrentRate();
         }
+
+        /// <summary>#888 (#880): a fisher unseen this long (real seconds) starts a new block; a shorter gap is a hitch and keeps the block's rate.</summary>
+        public const float LatchGap = 5f;
 
         /// <summary>#429: how readily the fish bite now (the sim's <c>SimCore.FishBiteRate</c>; 1 with no sim).</summary>
         public static float CurrentRate() => FishBites.Rate(GameClock.Instance != null ? GameClock.Instance.Sim : null);
@@ -151,9 +154,13 @@ namespace AquariumCiv.View
             if (v == null) return;
             int key = who.Key;
             if (!fishers.TryGetValue(key, out var st)) fishers[key] = st = new Fisher();
-            bool fresh = !st.init || clock - st.seen > 0.5f || s < st.lastS - 0.25f; // a new block (or the first frame we see)
+            // #888 (#880): a hitch (a screenshot, a load, one long frame) is not a new block. Re-latching the rate there re-indexed the bites
+            // under the fisher (BiteAt counts only the groups that bite at the rate, and Miss goes by that count), so the cheat's hurried catch
+            // and the bites after it played as misses. The rate is latched only when a block begins.
+            bool newBlock = !st.init || s < st.lastS - 0.25f || clock - st.seen > LatchGap;
+            bool fresh = newBlock || clock - st.seen > 0.5f; // a new block, or the first frame after a gap (no events replayed for the gap)
             if (fresh && s < st.lastS - 0.25f) shift.Remove(key); // the cheat's shift belonged to the block that ended
-            if (fresh) st.rate = CurrentRate(); // #429: the bites of this block come at the rate it started with
+            if (newBlock) st.rate = CurrentRate(); // #429: the bites of this block come at the rate it started with
             st.seen = clock; st.left = left;
             if (wantBite.Remove(key) && left > FishBeats.BiteSeconds + FishBeats.EndSeconds + 0.5f && st.rate > 0f)
             {   // "Fish bite now": move this block's clock so the next catch's nibble starts in 0.3 s
