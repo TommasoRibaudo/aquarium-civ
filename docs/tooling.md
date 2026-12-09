@@ -1590,3 +1590,14 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   one). FishingView/SpearFishingView now latch only on a real new block (`FishingView.LatchGap`, 5 s). Look for the same pattern elsewhere.
 - **Wall-clock asserts:** a timing budget in a test compares against the same run (SettleTests' catch-up vs its own growth, best of a few
   runs) or counts work (TimeLapse's chunks built), never a fixed ms on a shared runner or the Editor.
+
+### 2026-12-09 · #888/#944/#945 Editor pass: a worktree Editor by moving a Library, and a GlassScroll that never "lets go" in play tests
+- **A worktree Editor in ~2 min without a copy:** quit another worktree's Editor whose work is committed (eval `EditorApplication.Exit(0)`),
+  `mv` its `AquariumCiv/Library` into the new worktree (same drive: instant), then `PROJ=<wt>/AquariumCiv EDITOR_LOG=F:/GameDev-wt/Editor-<n>.log
+  bash Tools/restart-editor.sh` in the background. Keep the log outside the worktree (it isn't gitignored). [verified]
+- **`GlassScroll.Moving` stays true after a PlayTestBase `TapAt` on a row that the tap rebuilds** (the person card's rename pencil): the
+  view's `fingers` count stays at 1 (the pointer-up never reaches the view, nor the panel root), so `Snap()` waits forever and no refit lands.
+  `GlassScroll.Fill` now skips that gate. Whether a phone does the same is unproven: if a GlassScroll stops fitting whole rows after a tap
+  that rebuilds its content, check `fingers` (reflection) first. [verified in the Editor]
+- **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
+  live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]

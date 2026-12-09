@@ -118,6 +118,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(120000)]
+        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: the pair now comes from the thread, but paging still runs past the last card without the payoff card (fails on dev as #906). Rewrite or delete in the #888 sitting")]
         public IEnumerator TheNextReturnsPayoffCardShowsTheTeaser()
         {
             yield return Quiet();

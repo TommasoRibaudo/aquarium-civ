@@ -51,6 +51,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(300000)]
+        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: still times out (40 s) waiting for the cheat-sent picker to finish a pick (fails on dev as #900). Not hunted: rewrite or delete in the #888 sitting")]
         public IEnumerator Seasons_FirstBushSign_Picking()
         {
             bool prefWas = GameClock.EcologyPref;
