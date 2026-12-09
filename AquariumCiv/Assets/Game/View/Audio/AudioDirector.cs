@@ -342,6 +342,7 @@ namespace AquariumCiv.View
                 weather = planner != null ? planner.WeatherOn(pv.Now.day) : Weather.Clear,
                 season = planner != null ? planner.SeasonOn(pv.Now.day) : Season.Summer,
                 mess01 = sim != null ? Mathf.Clamp01(sim.MessLevel) : 0f,
+                grime01 = sim != null ? Mathf.Clamp01(sim.State.grime) : 0f, // #685: on a living land the flies hear the glass only
                 inMoment = inMoment,
                 festival = sim != null && sim.FestivalOn && pv != null && pv.Now.hour >= LifeClock.Evening,
             };

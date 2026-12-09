@@ -35,7 +35,7 @@ namespace AquariumCiv.View.PlayTests
 
     /// <summary>
     /// Playtest-feedback batch 2 played the way a phone plays it: a fresh living-land box (seed 4242), wipe, mist, name; Kit with the mister, the
-    /// cloth and the tweezers (weed patch, tuft round the tree, vine, sapling); one rabbit tapped and watched bolting; time only until the camp
+    /// cloth and the tweezers (weed patch, tuft round the tree, sapling; #685: no vine); one rabbit tapped and watched bolting; time only until the camp
     /// has hides drying on the rack (no log seats, rack built), shots at the default camera and close; the recall question must never open over the
     /// Kit or a tool; sand gusts over the bare early box. State cheats only make the tweezers' targets exist. Shots: Temp/agent/f2_*.png. Explicit.
     /// </summary>
@@ -281,11 +281,8 @@ namespace AquariumCiv.View.PlayTests
                 sim.DebugTreeStage(1);
                 sim.AddMess(0f, 0.4f);
                 sim.DebugGrowTreeWeeds();
-                var tree = sim.EcoTree;
-                sim.DebugGrowVine(tree.x + 0.5f, tree.z + 0.5f, 8);
                 yield return Frames(40);
                 Assert.Greater(care.Props.WeedCount, 0, "weed patches are drawn");
-                Assert.Greater(care.Props.VineCount, 0, "the vine is drawn");
                 yield return Shot("f2_05_overgrown");
                 yield return PickFromKit(hud, "kit-tweezers");
                 Assert.AreEqual(GameHud.KitTool.Tweezers, hud.Hand, "the tweezers in hand");
@@ -306,12 +303,6 @@ namespace AquariumCiv.View.PlayTests
                     Assert.AreEqual("treeweed", care.LastPluck);
                 }
                 else Miss("a tree tuft on screen");
-                int vines0 = sim.EcoVine.Count;
-                var vine = care.Props.AllPieces.FirstOrDefault(p => !p.leaving && p.kind == MessProps.Kind.Vine && OnScreen(ScreenOf(p)));
-                Assert.IsNotNull(vine, "a vine strand on screen");
-                yield return TapAt(ScreenOf(vine));
-                Assert.AreEqual(vines0 - 1, sim.EcoVine.Count, "a cell of vine came away");
-                Assert.AreEqual("vine", care.LastPluck);
                 int made = sim.DebugCreepForestEdge(4);
                 box.Refresh();
                 yield return Frames(10);
@@ -326,7 +317,7 @@ namespace AquariumCiv.View.PlayTests
                 }
                 else Miss($"a sapling on screen (crept {made})");
                 yield return Shot("f2_06_after_tweezers");
-                Debug.Log($"[f2] 2c plucks {care.Plucks}, last {care.LastPluck}, overgrowth {og0:0.00} -> {sim.State.overgrowth:0.00}, vine {vines0} -> {sim.EcoVine.Count}");
+                Debug.Log($"[f2] 2c plucks {care.Plucks}, last {care.LastPluck}, overgrowth {og0:0.00} -> {sim.State.overgrowth:0.00}");
                 yield return PutDownTool(hud);
                 AssertNoErrors("kit");
 

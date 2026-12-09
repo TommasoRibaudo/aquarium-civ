@@ -176,7 +176,7 @@ smithy, watch house: notable-roles §1–§2).
 | **Weaver / dyer** | Works a loom by an open door (shuttle back and forth); dips cloth in vats; hangs it on lines | Bolts of cloth → the market | Loom, cloth, drying lines | **Coloured cloth on lines** (dye meadow colours) | The shuttle |
 | **Baker** | At dawn carries loaves to the market; kneads; the oven glows | Loaf board on the head | Board, loaves | The dawn walk to the market | Steam from the loaves |
 | **Stallholder** | Stands at a stall, calls out (a jump-bob), hands goods over | Restocks from the carts | Stall, goods | Dolls behind stall awnings, shoppers in front | The call, the trade |
-| **Sweeper / gardener** (care, §7) | Mornings: sweeps the streets. Afternoons: weeds the green, trims vines | Cuttings basket → the midden | Broom, cart, shears | A doll sweeping the lanes, one with shears at the green | The broom strokes |
+| **Sweeper / gardener** (care, §7) | Mornings: sweeps the streets. Afternoons: weeds the green, trims the hedges | Cuttings basket → the midden | Broom, cart, shears | A doll sweeping the lanes, one with shears at the green | The broom strokes |
 | **Lord** (role, inherited) | Morning round of the market and workshops with the heir trailing behind; holds court on the market steps (sits; people come up, bow, leave); **speaks from the steps** in the evening; leads the yearly procession; answers the Keeper's spring | — | A chair on the steps; accent cloak | A seated doll at the steps, a small one behind them on the round | The bow, the heir copying the lord |
 | **Priest** (role) | As the village; blesses the storm's new pond | — | As village | As village | As village |
 | **Innkeeper** (role) | Sweeps the inn's doorstep, rolls barrels in; **at dusk carries tables out** (more under the Keeper's lamp); serves; takes the orchard's cider | Barrels, tables, cider jugs | Tables, mugs, lantern | Tables appearing outside at dusk, a crowd round them | The serve, the laugh |
@@ -254,7 +254,7 @@ glass is always the Keeper's (game definition §5 rule 5).
 |---|---|---|---|
 | **Camp** | Nobody | Nothing to see | Glass, overgrowth |
 | **Village** | Everyone a little, cosmetically | People sweep their own doorsteps and weed their crofts; a spring tidy | Glass, overgrowth (the people can't reach the roofs yet) |
-| **Town** | The **sweeper/gardener** job (notables) plus crowd sweepers (§5) | Morning: a sweeper with a broom sweeps the streets. Afternoon: weeding the green, trimming vines off roofs with shears. Under a grump or a worrier in office, busier | **The glass, always.** |
+| **Town** | The **sweeper/gardener** job (notables) plus crowd sweepers (§5) | Morning: a sweeper with a broom sweeps the streets. Afternoon: weeding the green, trimming the hedges with shears. Under a grump or a worrier in office, busier | **The glass, always.** |
 
 Under Choice 6 ★ the sim needs a small change: in the town, a little overgrowth goes away every N real hours per
 sweeper [est], so the view has something real to show them doing. That touches care state, not the economy.
@@ -277,7 +277,7 @@ then the person picks up where they left off.
 | **Returns** (> ~15 min away, decided) | Everyone outdoors turns to the camera and **waves** for 2–3 s, more of them the longer you were away [est]. At night they step out with lanterns (Choice 2) |
 | **Wipes** grime off the glass | People under the clearing patch stop and **look up** (whole-body lean back), shade their eyes; at a full clean, everyone **cheers** (a jump) and someone says "Look at that sky!" |
 | ~~Flicks trash away~~ | Removed with the trash heaps (#313). The Prune row below covers the weeds (the Tweezers tool will come later) |
-| **Prunes** a vine off a roof | The family steps out of the door and waves |
+| **Pulls** a weed by a house | The family steps out of the door and waves |
 | **Rains** (tap) | People stop, look up, hold their hands out; some run under the eaves with baskets over their heads; **kids splash**; later the gatherers or farmers walk over (the tool's "who reacts", research 10) |
 | **Other shapings** (grove, herd, channel, lamp, hill, outcrop, spring, dye meadow, decorate) | The nearest look and **point**; a few walk over to look (that doesn't count as "used", research 10); then the tool's job or role arrives (the chief leads the hunt, the captain lights the night round from the lamp) |
 | **Holds a finger on clean glass** (Choice 8) | People under it look up; kids run to stand under it, point and jump; they scatter when you lift |

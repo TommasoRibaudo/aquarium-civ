@@ -371,7 +371,7 @@ namespace AquariumCiv.Life
                 }
                 case JobType.Sweeper:
                 {
-                    // Town care (§7): mornings the streets (the trash heaps are gone, #313); afternoons the green and the vines.
+                    // Town care (§7): mornings the streets (the trash heaps are gone, #313); afternoons they trim the hedges and weed the green (#685: no vine).
                     bool morning = R(p.key, d.day, 80) < 0.5f || box.sweeperExtraBlocks > 0;
                     if (morning)
                     {

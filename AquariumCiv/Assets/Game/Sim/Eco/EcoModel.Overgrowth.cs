@@ -1,21 +1,19 @@
 using System;
-using System.Collections.Generic;
 using AquariumCiv.Sim.Settle;
 
 namespace AquariumCiv.Sim.Eco
 {
     /// <summary>
-    /// What overgrows, and what the Keeper's tweezers take (#311, #314; keepers-hands 5.5): the weeds round the Keeper's tree, the
-    /// forest's edge (wild seedlings and saplings that crept into the meadow, the yard and the paths) and the creeping vine. All of it is
-    /// rule and hash dice: nothing here draws from the sim's random streams. The Keeper's tree, grown trees and the heart of a wood are
-    /// never plucked.
+    /// What overgrows, and what the Keeper's tweezers take (#311; keepers-hands 5.5): the weeds round the Keeper's tree and the
+    /// forest's edge (wild seedlings and saplings that crept into the meadow, the yard and the paths). #685: the creeping vine (#314) is
+    /// folded into this edge overgrowth; there is no separate vine. All of it is rule and hash dice: nothing here draws from the sim's
+    /// random streams. The Keeper's tree, grown trees and the heart of a wood are never plucked.
     /// </summary>
     public sealed partial class EcoModel
     {
         /// <summary>The weeds round the tree show as this many tufts; each pluck takes one.</summary>
         public const int TreeWeedSlots = 3;
         const float TreeWeedMin = 0.05f;
-        static readonly int[] VDI = { 1, 1, 0, -1, -1, -1, 0, 1 }, VDJ = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
         // ---------------------------------------------------------------- the forest's edge
         /// <summary>The grown trees round this cell (of its 8 neighbours).</summary>
@@ -109,74 +107,6 @@ namespace AquariumCiv.Sim.Eco
             if (st.treeCell < 0) return false;
             st.treeWeeds = 1f;
             return true;
-        }
-
-        // ---------------------------------------------------------------- the creeping vine (#314)
-        bool VineOk(int c)
-        {
-            if (c < 0 || c >= EcoLand.N || c == st.treeCell || land.InBasin(c) || land.yard[c]) return false;
-            var cv = Cv(c);
-            return cv == EcoCover.Bare || cv == EcoCover.Grass || cv == EcoCover.Tall || cv == EcoCover.Bush;
-        }
-
-        bool Shaded(int c)
-        {
-            int n = EcoLand.Neighbours8(c, nb);
-            for (int k = 0; k < n; k++) { var cv = Cv(nb[k]); if (cv == EcoCover.Tree || cv == EcoCover.Young || cv == EcoCover.Seedling) return true; }
-            return false;
-        }
-
-        /// <summary>The direction a strand runs over this stretch of ground (0..7): one heading per block of cells, so strands run in lines.</summary>
-        int VineDir(int c) => (int)(Terrain.Hash3(st.seed * 13 + 7, SiteMap.I(c) / 8, SiteMap.J(c) / 8) * 8f) & 7;
-
-        static int NeighbourAt(int c, int dir)
-        {
-            int i = SiteMap.I(c) + VDI[dir & 7], j = SiteMap.J(c) + VDJ[dir & 7];
-            return i < 0 || j < 0 || i >= SiteMap.NX || j >= SiteMap.NZ ? -1 : SiteMap.Index(i, j);
-        }
-
-        /// <summary>Once a season, camp onwards: the vine creeps on from its tips along the ground, and now and then a new strand starts where
-        /// the ground is damp and shaded by young trees. Slower than the weeds, never random: hash dice of (seed, cell, season).</summary>
-        void Vines(int s)
-        {
-            if (st.campGateMonth < 0) return;
-            st.vine ??= new List<int>();
-            int n0 = st.vine.Count;
-            for (int k = 0; k < n0 && st.vine.Count < t.vineCap; k++)
-            {
-                int c = st.vine[k];
-                if (Chance(40, c, k) >= t.vineGrowChance) continue;
-                int d = VineDir(c), f = NeighbourAt(c, d);
-                if (f >= 0 && st.vine.Contains(f)) continue; // not the tip
-                if (!VineOk(f)) { f = NeighbourAt(c, d + (Chance(43, c, k) < 0.5f ? 1 : -1)); if (f >= 0 && st.vine.Contains(f)) continue; }
-                if (VineOk(f)) st.vine.Add(f);
-            }
-            if (st.vine.Count >= t.vineCap || Chance(41, 0) >= t.vineSeedChance) return;
-            for (int k = 0; k < 24; k++)
-            {
-                int c = (int)(Chance(42, 0, k) * EcoLand.N) % EcoLand.N;
-                if (VineOk(c) && st.moisture[c] >= t.vineDamp && Shaded(c) && !st.vine.Contains(c)) { st.vine.Add(c); break; }
-            }
-        }
-
-        /// <summary>A strand on this cell (the view draws one piece per cell).</summary>
-        public bool HasVine(int c) => st.vine != null && st.vine.Contains(c);
-
-        /// <summary>Plucks the vine cell (a strand piece comes away).</summary>
-        public bool PluckVine(int c) => st.vine != null && st.vine.Remove(c);
-
-        /// <summary>Debug: lays a strand of up to <paramref name="len"/> cells from the cell at a point, running with the ground's heading. Returns the cells added.</summary>
-        public int GrowVineAt(float x, float z, int len)
-        {
-            st.vine ??= new List<int>();
-            int c = SiteMap.CellAt(x, z), added = 0;
-            for (int k = 0; k < len && c >= 0; k++)
-            {
-                if (!VineOk(c)) break;
-                if (!st.vine.Contains(c)) { st.vine.Add(c); added++; }
-                c = NeighbourAt(c, VineDir(c));
-            }
-            return added;
         }
     }
 }

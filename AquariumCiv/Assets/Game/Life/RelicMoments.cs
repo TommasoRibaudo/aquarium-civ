@@ -29,7 +29,7 @@ namespace AquariumCiv.Life
     {
         /// <summary>Where they stand (no walk).</summary>
         Here,
-        /// <summary>The relic's spot (<see cref="PlaceKind.Relic"/>): the doll's post, the vines.</summary>
+        /// <summary>The relic's spot (<see cref="PlaceKind.Relic"/>): the doll's post, the pulled weeds.</summary>
         Spot,
         /// <summary>The fire (the camp's fire, the village hearth).</summary>
         Fire,
@@ -133,7 +133,7 @@ namespace AquariumCiv.Life
             return d;
         }
 
-        /// <summary>§1.4: a sandal flips out of the cut vines. The finder picks it up and holds it up to the glass; the owner
+        /// <summary>§1.4: a sandal flips out of the pulled weeds (#685; found on a weed prune). The finder picks it up and holds it up to the glass; the owner
         /// comes over, puts it on and does a lopsided little dance. An heir takes it to the remembering stone instead.</summary>
         public static RelicMomentDef LeftSandal()
         {
