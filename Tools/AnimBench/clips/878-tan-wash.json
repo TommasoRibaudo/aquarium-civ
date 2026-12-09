@@ -1,0 +1,505 @@
+{
+  "name": "878-tan-wash",
+  "notes": "B91 d.5: at the end of the work day the tanner kneels at the bank behind the yard, scrubs the arms (droplets), sniffs one arm, pulls a face (a head shake), scrubs again and goes. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
+  "duration": 8.429,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.12,
+      0.15
+    ],
+    "span": 0.8,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 8.129,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "house",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.36,
+        "col": 0,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "loft",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.47,
+        "col": 2,
+        "h0": 0.36,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "roof",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.135,
+      "yaw": 180,
+      "state": {
+        "w": 0.27,
+        "d": 0.2,
+        "h": 0.6,
+        "col": 5,
+        "h0": 0.47,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "door",
+      "kind": "box",
+      "pos": [
+        -0.012,
+        0,
+        -0.051
+      ],
+      "radius": 0.043,
+      "yaw": 180,
+      "state": {
+        "w": 0.085,
+        "d": 0.004,
+        "h": 0.18,
+        "col": 3
+      }
+    },
+    {
+      "id": "rail",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0.425,
+        -0.072
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.055,
+        "ty": 0.425,
+        "tz": -0.072,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "limeVat",
+      "kind": "barrel",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.045
+    },
+    {
+      "id": "limeTop",
+      "kind": "box",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.034,
+      "yaw": 180,
+      "state": {
+        "w": 0.068,
+        "d": 0.068,
+        "h": 0.062,
+        "col": 7,
+        "h0": 0.056,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "barkVat",
+      "kind": "barrel",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.038
+    },
+    {
+      "id": "barkTop",
+      "kind": "box",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.028,
+      "yaw": 180,
+      "state": {
+        "w": 0.057,
+        "d": 0.057,
+        "h": 0.057,
+        "col": 8,
+        "h0": 0.051,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "beam",
+      "kind": "rod",
+      "pos": [
+        0.1,
+        0.01,
+        0.07
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 4,
+        "wd": 0.02
+      }
+    },
+    {
+      "id": "beamLeg",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.14
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "barkHeap",
+      "kind": "box",
+      "pos": [
+        -0.175,
+        0,
+        -0.12
+      ],
+      "radius": 0.035,
+      "yaw": 180,
+      "state": {
+        "w": 0.07,
+        "d": 0.05,
+        "h": 0.03,
+        "col": 6
+      }
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "pos": [
+        -0.1,
+        0.045,
+        -0.1
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "size": [
+        0.12,
+        0.04
+      ]
+    },
+    {
+      "id": "water",
+      "kind": "pond",
+      "pos": [
+        0.05,
+        0,
+        0.42
+      ],
+      "radius": 0.3,
+      "size": [
+        0.8,
+        0.3
+      ]
+    },
+    {
+      "id": "limeTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.15,
+        0.06,
+        -0.13
+      ],
+      "radius": 0.045,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "barkTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.165,
+        0.055,
+        -0.035
+      ],
+      "radius": 0.038,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "beamSpot",
+      "kind": "spot",
+      "pos": [
+        0.18,
+        0.08,
+        0.118
+      ],
+      "radius": 0.05,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "slab",
+      "kind": "spot",
+      "pos": [
+        -0.149,
+        0.025,
+        -0.135
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "leatherSpot",
+      "kind": "spot",
+      "pos": [
+        0.035,
+        0.01,
+        -0.085
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "puff1",
+      "kind": "puff",
+      "pos": [
+        0.12,
+        0.01,
+        0.27
+      ],
+      "radius": 0.02,
+      "showAt": 1.465,
+      "hideAt": 1.915,
+      "state": {
+        "fx": 4
+      }
+    },
+    {
+      "id": "puff2",
+      "kind": "puff",
+      "pos": [
+        0.12,
+        0.01,
+        0.27
+      ],
+      "radius": 0.02,
+      "showAt": 2.065,
+      "hideAt": 2.515,
+      "state": {
+        "fx": 4
+      }
+    },
+    {
+      "id": "puff3",
+      "kind": "puff",
+      "pos": [
+        0.12,
+        0.01,
+        0.27
+      ],
+      "radius": 0.02,
+      "showAt": 2.665,
+      "hideAt": 3.115,
+      "state": {
+        "fx": 4
+      }
+    },
+    {
+      "id": "puff4",
+      "kind": "puff",
+      "pos": [
+        0.12,
+        0.01,
+        0.27
+      ],
+      "radius": 0.02,
+      "showAt": 5.165,
+      "hideAt": 5.615,
+      "state": {
+        "fx": 4
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "tanner",
+      "seed": 8710,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 0.815,
+          "from": [
+            0.228,
+            0.092
+          ],
+          "to": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 0.815,
+          "dur": 0.25,
+          "pos": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "face": [
+            0.12,
+            0.32
+          ]
+        },
+        {
+          "t": 1.065,
+          "dur": 2,
+          "pos": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "face": [
+            0.12,
+            0.32
+          ],
+          "pose": "TanScrubArms",
+          "label": "TanScrubArms",
+          "target": "beamSpot"
+        },
+        {
+          "t": 3.065,
+          "dur": 1.6,
+          "pos": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "face": [
+            0.12,
+            0.32
+          ],
+          "pose": "TanSniffArm",
+          "label": "TanSniffArm",
+          "target": "beamSpot"
+        },
+        {
+          "t": 4.665,
+          "dur": 1.4,
+          "pos": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "face": [
+            0.12,
+            0.32
+          ],
+          "pose": "TanScrubArms",
+          "label": "TanScrubArms",
+          "target": "beamSpot"
+        },
+        {
+          "t": 6.065,
+          "dur": 0.5,
+          "pos": [
+            0.12,
+            0.235
+          ],
+          "style": "Stand",
+          "face": [
+            0.12,
+            0.32
+          ],
+          "pose": "TanStandUp",
+          "label": "TanStandUp",
+          "target": "beamSpot"
+        },
+        {
+          "t": 6.565,
+          "dur": 0.815,
+          "from": [
+            0.12,
+            0.235
+          ],
+          "to": [
+            0.228,
+            0.092
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 7.379,
+          "dur": 0.25,
+          "pos": [
+            0.228,
+            0.092
+          ],
+          "style": "Stand",
+          "face": [
+            0.831,
+            -0.706
+          ]
+        }
+      ]
+    }
+  ]
+}

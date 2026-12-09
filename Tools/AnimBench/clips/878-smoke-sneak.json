@@ -1,0 +1,835 @@
+{
+  "name": "878-smoke-sneak",
+  "notes": "B91 b.1 (R B42.d, moved): the take-down basket stands by the hatch while the smoker works at it; a kid tiptoes up, grabs a fish and runs behind the hut; the smoker turns, points, chases a little, gives up hands on hips and laughs; the kid shares it with a friend behind the hut. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
+  "duration": 10.869,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.02,
+      -0.02
+    ],
+    "span": 1,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 10.569,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "hut",
+      "kind": "box",
+      "pos": [
+        -0.045,
+        0,
+        0.07
+      ],
+      "radius": 0.1,
+      "yaw": 180,
+      "state": {
+        "w": 0.2,
+        "d": 0.18,
+        "h": 0.2,
+        "col": 0,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "hutRoof",
+      "kind": "box",
+      "pos": [
+        -0.045,
+        0,
+        0.07
+      ],
+      "radius": 0.115,
+      "yaw": 180,
+      "state": {
+        "w": 0.23,
+        "d": 0.2,
+        "h": 0.32,
+        "col": 5,
+        "h0": 0.2,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "door",
+      "kind": "box",
+      "pos": [
+        -0.075,
+        0,
+        -0.021
+      ],
+      "radius": 0.04,
+      "yaw": 180,
+      "state": {
+        "w": 0.08,
+        "d": 0.004,
+        "h": 0.18,
+        "col": 3
+      }
+    },
+    {
+      "id": "hearth",
+      "kind": "box",
+      "pos": [
+        0.125,
+        0,
+        0.065
+      ],
+      "radius": 0.075,
+      "yaw": 180,
+      "state": {
+        "w": 0.15,
+        "d": 0.15,
+        "h": 0.22,
+        "col": 0,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "stack",
+      "kind": "box",
+      "pos": [
+        0.125,
+        0,
+        0.065
+      ],
+      "radius": 0.032,
+      "yaw": 180,
+      "state": {
+        "w": 0.063,
+        "d": 0.063,
+        "h": 0.62,
+        "col": 0,
+        "h0": 0.22,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "hatch",
+      "kind": "box",
+      "pos": [
+        0.125,
+        0,
+        -0.012
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.1,
+        "d": 0.004,
+        "h": 0.18,
+        "col": 3,
+        "h0": 0.03
+      }
+    },
+    {
+      "id": "hatchRod0",
+      "kind": "rod",
+      "pos": [
+        0.079,
+        0.17,
+        -0.022
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.171,
+        "ty": 0.17,
+        "tz": -0.022,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "hatchRod1",
+      "kind": "rod",
+      "pos": [
+        0.079,
+        0.14,
+        -0.022
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.171,
+        "ty": 0.14,
+        "tz": -0.022,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "hatchRod2",
+      "kind": "rod",
+      "pos": [
+        0.079,
+        0.11,
+        -0.022
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.171,
+        "ty": 0.11,
+        "tz": -0.022,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "leanTo",
+      "kind": "box",
+      "pos": [
+        -0.175,
+        0,
+        0.075
+      ],
+      "radius": 0.075,
+      "yaw": 180,
+      "state": {
+        "w": 0.06,
+        "d": 0.15,
+        "h": 0.16,
+        "col": 2,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "tray",
+      "kind": "box",
+      "pos": [
+        -0.175,
+        0,
+        -0.004
+      ],
+      "radius": 0.028,
+      "yaw": 180,
+      "state": {
+        "w": 0.056,
+        "d": 0.012,
+        "h": 0.086,
+        "col": 9,
+        "h0": 0.076,
+        "bias": -0.02
+      }
+    },
+    {
+      "id": "table",
+      "kind": "box",
+      "pos": [
+        0.02,
+        0,
+        -0.12
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "state": {
+        "w": 0.12,
+        "d": 0.055,
+        "h": 0.074,
+        "col": 4,
+        "h0": 0.062
+      }
+    },
+    {
+      "id": "tableLegs",
+      "kind": "box",
+      "pos": [
+        0.02,
+        0,
+        -0.12
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.1,
+        "d": 0.02,
+        "h": 0.062,
+        "col": 2
+      }
+    },
+    {
+      "id": "salt",
+      "kind": "barrel",
+      "pos": [
+        -0.12,
+        0,
+        -0.12
+      ],
+      "radius": 0.027
+    },
+    {
+      "id": "logs",
+      "kind": "box",
+      "pos": [
+        0.175,
+        0,
+        -0.13
+      ],
+      "radius": 0.038,
+      "yaw": 180,
+      "state": {
+        "w": 0.035,
+        "d": 0.075,
+        "h": 0.04,
+        "col": 2
+      }
+    },
+    {
+      "id": "wallRod0",
+      "kind": "rod",
+      "pos": [
+        -0.108,
+        0,
+        -0.055
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.103,
+        "ty": 0.16,
+        "tz": -0.024,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "wallRod1",
+      "kind": "rod",
+      "pos": [
+        -0.096,
+        0,
+        -0.055
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.091,
+        "ty": 0.16,
+        "tz": -0.024,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "wallRod2",
+      "kind": "rod",
+      "pos": [
+        -0.084,
+        0,
+        -0.055
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.079,
+        "ty": 0.16,
+        "tz": -0.024,
+        "col": 2,
+        "wd": 0.004
+      }
+    },
+    {
+      "id": "smoke",
+      "kind": "smoke",
+      "pos": [
+        0.125,
+        0.62,
+        0.065
+      ],
+      "radius": 0.03
+    },
+    {
+      "id": "warmBench",
+      "kind": "bench",
+      "pos": [
+        0.222,
+        0.045,
+        0.055
+      ],
+      "radius": 0.06,
+      "yaw": 90,
+      "size": [
+        0.11,
+        0.04
+      ]
+    },
+    {
+      "id": "tableTop",
+      "kind": "spot",
+      "pos": [
+        0.02,
+        0.074,
+        -0.12
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "basketSpot",
+      "kind": "spot",
+      "pos": [
+        0.07,
+        0.02,
+        -0.17
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "saltTop",
+      "kind": "spot",
+      "pos": [
+        -0.12,
+        0.065,
+        -0.12
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "embers",
+      "kind": "spot",
+      "pos": [
+        0.125,
+        0.04,
+        -0.02
+      ],
+      "radius": 0.05,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "rodTop",
+      "kind": "spot",
+      "pos": [
+        0.125,
+        0.17,
+        -0.022
+      ],
+      "radius": 0.046,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "rodMid",
+      "kind": "spot",
+      "pos": [
+        0.125,
+        0.14,
+        -0.022
+      ],
+      "radius": 0.046,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "rodLow",
+      "kind": "spot",
+      "pos": [
+        0.125,
+        0.11,
+        -0.022
+      ],
+      "radius": 0.046,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "trayMid",
+      "kind": "spot",
+      "pos": [
+        -0.175,
+        0.08,
+        0
+      ],
+      "radius": 0.035,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "basketg1",
+      "kind": "basketg",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            0.06,
+            0,
+            -0.086
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fishflat1",
+      "kind": "fishflat",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            0.06,
+            0.03,
+            -0.086
+          ]
+        },
+        {
+          "t": 3.999,
+          "at": "kid.hand",
+          "move": 0.08
+        },
+        {
+          "t": 5.9,
+          "at": "gone"
+        }
+      ]
+    }
+  ],
+  "dolls": [
+    {
+      "id": "smoker",
+      "seed": 8702,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 3.899,
+          "pos": [
+            0.125,
+            -0.06
+          ],
+          "style": "Stand",
+          "face": [
+            0.125,
+            -0.01
+          ],
+          "pose": "SmkTendHatch",
+          "label": "SmkTendHatch",
+          "target": "embers"
+        },
+        {
+          "t": 3.899,
+          "dur": 0.5,
+          "pos": [
+            0.125,
+            -0.06
+          ],
+          "style": "Stand",
+          "face": [
+            0.02,
+            -0.106
+          ],
+          "pose": "SmkHey",
+          "label": "SmkHey",
+          "target": "tableTop"
+        },
+        {
+          "t": 4.399,
+          "dur": 0.952,
+          "from": [
+            0.125,
+            -0.06
+          ],
+          "to": [
+            -0.275,
+            -0.049
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 5.351,
+          "dur": 0.25,
+          "pos": [
+            -0.275,
+            -0.049
+          ],
+          "style": "Stand",
+          "face": [
+            -0.25,
+            -0.05
+          ]
+        },
+        {
+          "t": 5.601,
+          "dur": 1.4,
+          "pos": [
+            -0.275,
+            -0.049
+          ],
+          "style": "Stand",
+          "face": [
+            -0.24,
+            0.2
+          ],
+          "pose": "SmkHips",
+          "label": "SmkHips",
+          "target": "trayMid"
+        },
+        {
+          "t": 7.001,
+          "dur": 1,
+          "pos": [
+            -0.275,
+            -0.049
+          ],
+          "style": "Laugh",
+          "face": [
+            -0.24,
+            0.2
+          ]
+        },
+        {
+          "t": 8.001,
+          "dur": 1.818,
+          "from": [
+            -0.275,
+            -0.049
+          ],
+          "to": [
+            0.125,
+            -0.06
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.819,
+          "dur": 0.25,
+          "pos": [
+            0.125,
+            -0.06
+          ],
+          "style": "Stand",
+          "face": [
+            0.125,
+            -0.01
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kid",
+      "seed": 8706,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 3.499,
+          "from": [
+            -0.35,
+            -0.4
+          ],
+          "to": [
+            0.02,
+            -0.106
+          ],
+          "style": "Stand",
+          "pose": "SmkTiptoe",
+          "label": "walk",
+          "target": "tableTop"
+        },
+        {
+          "t": 3.499,
+          "dur": 0.25,
+          "pos": [
+            0.02,
+            -0.106
+          ],
+          "style": "Stand",
+          "face": [
+            0.06,
+            -0.086
+          ],
+          "pose": "SmkTiptoe",
+          "label": "SmkTiptoe",
+          "target": "tableTop"
+        },
+        {
+          "t": 3.749,
+          "dur": 0.5,
+          "pos": [
+            0.02,
+            -0.106
+          ],
+          "style": "Stand",
+          "face": [
+            0.06,
+            -0.086
+          ],
+          "pose": "SmkGrabFish",
+          "label": "SmkGrabFish",
+          "target": "tableTop"
+        },
+        {
+          "t": 4.249,
+          "dur": 0.551,
+          "from": [
+            0.02,
+            -0.106
+          ],
+          "to": [
+            -0.25,
+            -0.05
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 4.8,
+          "dur": 0.25,
+          "pos": [
+            -0.25,
+            -0.05
+          ],
+          "style": "Stand",
+          "face": [
+            -1.229,
+            0.154
+          ]
+        },
+        {
+          "t": 5.05,
+          "dur": 0.5,
+          "from": [
+            -0.25,
+            -0.05
+          ],
+          "to": [
+            -0.24,
+            0.2
+          ],
+          "style": "Stand",
+          "label": "run"
+        },
+        {
+          "t": 5.55,
+          "dur": 0.25,
+          "pos": [
+            -0.24,
+            0.2
+          ],
+          "style": "Stand",
+          "face": [
+            -0.2,
+            1.199
+          ]
+        },
+        {
+          "t": 5.8,
+          "dur": 2,
+          "prop": "Fish",
+          "slot": "Hand",
+          "pos": [
+            -0.24,
+            0.2
+          ],
+          "style": "Stand",
+          "face": [
+            -1.24,
+            0.2
+          ],
+          "pose": "SmkEatFish",
+          "label": "SmkEatFish",
+          "target": "trayMid"
+        },
+        {
+          "t": 8.2,
+          "dur": 2.669,
+          "pos": [
+            -0.24,
+            0.2
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "friend",
+      "seed": 8707,
+      "kid": true,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 4.653,
+          "pos": [
+            -0.55,
+            0.3
+          ],
+          "style": "Stand",
+          "face": [
+            -0.55,
+            -0.7
+          ]
+        },
+        {
+          "t": 4.653,
+          "dur": 0.898,
+          "from": [
+            -0.55,
+            0.3
+          ],
+          "to": [
+            -0.3,
+            0.2
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 5.55,
+          "dur": 0.25,
+          "pos": [
+            -0.3,
+            0.2
+          ],
+          "style": "Stand",
+          "face": [
+            -0.24,
+            0.2
+          ]
+        },
+        {
+          "t": 5.8,
+          "dur": 2,
+          "pos": [
+            -0.3,
+            0.2
+          ],
+          "style": "Stand",
+          "face": [
+            -0.24,
+            0.2
+          ],
+          "pose": "SmkEatFish",
+          "label": "SmkEatFish",
+          "target": "trayMid"
+        },
+        {
+          "t": 8.2,
+          "dur": 2.669,
+          "pos": [
+            -0.3,
+            0.2
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

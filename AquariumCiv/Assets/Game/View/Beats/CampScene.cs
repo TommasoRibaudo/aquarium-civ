@@ -474,6 +474,17 @@ namespace AquariumCiv.View
         // #926 the town church's bell rope (B88.c; View/Beats/ChurchBellScenes.cs). Appended: keep these last.
         /// <summary>B88.c: at dawn the shrine-keeper rings the town church's bell by its rope (the village churches keep the hand bell).</summary>
         ChurchBellRope,
+        // #878 the smokehouse and the tannery (B91, option B of each; View/Beats/SmokehouseScenes.cs, TanneryScenes.cs). Appended: keep these last.
+        /// <summary>B91.a: the catch in, split and salted, hung at the hatch; the smoke fed; a fish checked; taken down; meat; berries to the loft and sacked.</summary>
+        SmokeCatch, SmokeSplit, SmokeHang, SmokeFeed, SmokeCheck, SmokeTakeDown, SmokeMeat, SmokeBerries, SmokeSack,
+        /// <summary>B91.b: a kid sneaks a fish; kids watch the plume; the smell; the warm wall; a smoked fish shared; the pup at the table (and d.9 at the beam).</summary>
+        SmokeSneak, SmokePlume, SmokeSniff, SmokeWarmWall, SmokeShare, SmokePup,
+        /// <summary>B91.c: a hide into the lime; the lime stirred; lifted onto the beam and scraped; bark into the vat; carried up to the loft; the leather down.</summary>
+        TanHideIn, TanStir, TanBeam, TanBark, TanStretch, TanTakeDown,
+        /// <summary>B91.d: noses pinched; the dare at the vat; the tanner washes; a break on the bark heap; the leather shown; the bench by the door.</summary>
+        TanNoses, TanDare, TanWash, TanBreak, TanShow, TanBench,
+        /// <summary>B91.e: the day the racks go (the fish rack to the smokehouse, the hide rack to the tannery, the mat to the lean-to).</summary>
+        RacksGo,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
