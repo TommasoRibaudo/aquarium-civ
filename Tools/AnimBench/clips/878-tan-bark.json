@@ -1,7 +1,7 @@
 {
   "name": "878-tan-bark",
   "notes": "B91 c.5 (B91.11: no pit, no tread): a helper kneels at the bark heap, breaks a slab with the mallet (chips), gathers the pieces in an armful and tips them into the bark vat. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 12.498,
+  "duration": 12.678,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 12.198,
+    "to": 12.378,
     "frames": 24,
     "columns": 6
   },
@@ -225,7 +225,7 @@
       "id": "bench",
       "kind": "bench",
       "pos": [
-        -0.1,
+        -0.112,
         0.045,
         -0.1
       ],
@@ -369,8 +369,8 @@
         -0.035
       ],
       "radius": 0.02,
-      "showAt": 7.511,
-      "hideAt": 7.961,
+      "showAt": 7.597,
+      "hideAt": 8.047,
       "state": {
         "fx": 3
       }
@@ -465,7 +465,7 @@
         },
         {
           "t": 5.937,
-          "dur": 0.924,
+          "dur": 1.01,
           "prop": "Bundle",
           "slot": "Arms",
           "from": [
@@ -473,20 +473,20 @@
             -0.244
           ],
           "to": [
-            0.095,
-            -0.05
+            0.11,
+            -0.035
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 6.861,
+          "t": 6.947,
           "dur": 0.25,
           "prop": "Bundle",
           "slot": "Arms",
           "pos": [
-            0.095,
-            -0.05
+            0.11,
+            -0.035
           ],
           "style": "Stand",
           "face": [
@@ -495,13 +495,13 @@
           ]
         },
         {
-          "t": 7.111,
+          "t": 7.197,
           "dur": 0.8,
           "prop": "Bundle",
           "slot": "Arms",
           "pos": [
-            0.095,
-            -0.05
+            0.11,
+            -0.035
           ],
           "style": "Stand",
           "face": [
@@ -513,11 +513,11 @@
           "target": "barkTopSpot"
         },
         {
-          "t": 7.911,
+          "t": 7.997,
           "dur": 0.4,
           "pos": [
-            0.095,
-            -0.05
+            0.11,
+            -0.035
           ],
           "style": "Stand",
           "face": [
@@ -526,11 +526,11 @@
           ]
         },
         {
-          "t": 8.311,
-          "dur": 3.138,
+          "t": 8.397,
+          "dur": 3.231,
           "from": [
-            0.095,
-            -0.05
+            0.11,
+            -0.035
           ],
           "to": [
             -0.5,
@@ -540,7 +540,7 @@
           "label": "walk"
         },
         {
-          "t": 11.448,
+          "t": 11.628,
           "dur": 0.25,
           "pos": [
             -0.5,
@@ -548,8 +548,8 @@
           ],
           "style": "Stand",
           "face": [
-            -1.362,
-            -0.907
+            -1.358,
+            -0.913
           ]
         }
       ]

@@ -225,7 +225,7 @@
       "id": "bench",
       "kind": "bench",
       "pos": [
-        -0.1,
+        -0.112,
         0.045,
         -0.1
       ],
@@ -345,8 +345,8 @@
           "prop": "Scraper",
           "slot": "Hand",
           "pos": [
-            0.228,
-            0.152
+            0.218,
+            0.142
           ],
           "style": "Stand",
           "face": [
@@ -363,8 +363,8 @@
           "prop": "Scraper",
           "slot": "Hand",
           "pos": [
-            0.228,
-            0.152
+            0.218,
+            0.142
           ],
           "style": "Stand",
           "face": [
@@ -381,8 +381,8 @@
           "prop": "Scraper",
           "slot": "Hand",
           "pos": [
-            0.228,
-            0.152
+            0.218,
+            0.142
           ],
           "style": "Stand",
           "face": [

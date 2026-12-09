@@ -606,8 +606,8 @@ namespace AquariumCiv.View
             return u;
         }
 
-        /// <summary>The warm-wall bench's seat <paramref name="i"/> (0..2 along it) and the stand before it.</summary>
-        public static Vector2 WarmSeat(SmokeTanLot lot, int i) => lot.At(SH.WarmBench.x, SH.WarmBench.y - SH.WarmHalf * 0.7f + SH.WarmHalf * 0.7f * i);
+        /// <summary>The warm-wall bench's seat <paramref name="i"/> (0..1, SmokeTanSpots' WarmBench / WarmBench2) and the stand before it.</summary>
+        public static Vector2 WarmSeat(SmokeTanLot lot, int i) => lot.At(SH.WarmSeats[Mathf.Clamp(i, 0, SH.WarmSeats.Length - 1)]);
         static Vector2 WarmFace(SmokeTanLot lot, Vector2 seat) => seat + lot.Dir(1f, 0f);
 
         /// <summary>b.3 (cold months, evenings; often in winter): <paramref name="sitters"/> walk to the warm-wall bench at the chimney's foot and sit
@@ -619,7 +619,7 @@ namespace AquariumCiv.View
             var s = u.scene;
             var ws = new Who[sitters.Length];
             float seated = 0f;
-            for (int i = 0; i < sitters.Length && i < 3; i++)
+            for (int i = 0; i < sitters.Length && i < 2; i++)
             {
                 ws[i] = new Who(u, sitters[i], at[i]);
                 var seat = WarmSeat(lot, i);
@@ -629,7 +629,7 @@ namespace AquariumCiv.View
                 seated = Mathf.Max(seated, ws[i].t);
             }
             s.a = seated;
-            for (int i = 0; i < ws.Length && i < 3; i++)
+            for (int i = 0; i < ws.Length && i < 2; i++)
             {
                 var w = ws[i]; w.Until(seated, SitWarmPose);
                 bool dz = sitters[i] == dozer;

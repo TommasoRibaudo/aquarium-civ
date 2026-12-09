@@ -1,7 +1,7 @@
 {
   "name": "878-smoke-warmwall",
   "notes": "B91 b.3 (B91.11: the chimney\u0027s foot; a bench added there): two grown-ups sit on the warm-wall bench, backs to the warm stones; each turns round and lays the palms flat on the chimney; the old one dozes off. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 9.37,
+  "duration": 9.515,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 9.07,
+    "to": 9.215,
     "frames": 24,
     "columns": 6
   },
@@ -206,7 +206,7 @@
       "pos": [
         -0.175,
         0,
-        -0.004
+        0.036
       ],
       "radius": 0.028,
       "yaw": 180,
@@ -346,9 +346,9 @@
       "id": "warmBench",
       "kind": "bench",
       "pos": [
-        0.222,
+        0.209,
         0.045,
-        0.055
+        0.065
       ],
       "radius": 0.06,
       "yaw": 90,
@@ -454,7 +454,7 @@
       "pos": [
         -0.175,
         0.08,
-        0
+        0.04
       ],
       "radius": 0.035,
       "state": {
@@ -469,115 +469,115 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 1.773,
+          "dur": 1.894,
           "from": [
             0.5,
             -0.3
           ],
           "to": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 1.773,
+          "t": 1.894,
           "dur": 0.25,
           "pos": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ]
         },
         {
-          "t": 2.023,
+          "t": 2.144,
           "dur": 0.35,
           "from": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "to": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "pose": "SmkSitWarm",
           "label": "step",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "target": "embers"
         },
         {
-          "t": 2.373,
-          "dur": 0.197,
+          "t": 2.494,
+          "dur": 0.22,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 2.57,
+          "t": 2.715,
           "dur": 0.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 3.17,
+          "t": 3.315,
           "dur": 1.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkPalmsToWall",
           "label": "SmkPalmsToWall",
           "target": "embers"
         },
         {
-          "t": 4.77,
+          "t": 4.915,
           "dur": 3.8,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
@@ -604,98 +604,98 @@
         },
         {
           "t": 0.4,
-          "dur": 1.57,
+          "dur": 1.715,
           "from": [
             0.55,
             -0.15
           ],
           "to": [
-            0.272,
-            0.055
+            0.259,
+            0.09
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 1.97,
+          "t": 2.115,
           "dur": 0.25,
           "pos": [
-            0.272,
-            0.055
+            0.259,
+            0.09
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.055
+            0.209,
+            0.09
           ]
         },
         {
-          "t": 2.22,
+          "t": 2.365,
           "dur": 0.35,
           "from": [
-            0.272,
-            0.055
+            0.259,
+            0.09
           ],
           "to": [
-            0.222,
-            0.055
+            0.209,
+            0.09
           ],
           "style": "Stand",
           "pose": "SmkSitWarm",
           "label": "step",
           "beatStep": true,
           "face": [
-            1.222,
-            0.055
+            1.209,
+            0.09
           ],
           "target": "embers"
         },
         {
-          "t": 2.57,
+          "t": 2.715,
           "dur": 1.5,
           "pos": [
-            0.222,
-            0.055
+            0.209,
+            0.09
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.055
+            1.209,
+            0.09
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 4.07,
+          "t": 4.215,
           "dur": 1.6,
           "pos": [
-            0.222,
-            0.055
+            0.209,
+            0.09
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.055
+            1.209,
+            0.09
           ],
           "pose": "SmkPalmsToWall",
           "label": "SmkPalmsToWall",
           "target": "embers"
         },
         {
-          "t": 5.67,
+          "t": 5.815,
           "dur": 2.9,
           "pos": [
-            0.222,
-            0.055
+            0.209,
+            0.09
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.055
+            1.209,
+            0.09
           ],
           "pose": "SmkDozeWall",
           "label": "SmkDozeWall",

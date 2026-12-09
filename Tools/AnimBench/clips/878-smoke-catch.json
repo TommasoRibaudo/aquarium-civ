@@ -1,7 +1,7 @@
 {
   "name": "878-smoke-catch",
   "notes": "B91 a.1-a.3: the fisher walks the basket from the shore to the fish table and sets it down; the smoker takes the fish out one by one, lays each on the table and splits it (three quick strokes: it pops open), a hand into the salt barrel and the salt sprinkled over the row. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 13.959,
+  "duration": 13.976,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 13.659,
+    "to": 13.676,
     "frames": 24,
     "columns": 6
   },
@@ -206,7 +206,7 @@
       "pos": [
         -0.175,
         0,
-        -0.004
+        0.036
       ],
       "radius": 0.028,
       "yaw": 180,
@@ -346,9 +346,9 @@
       "id": "warmBench",
       "kind": "bench",
       "pos": [
-        0.222,
+        0.209,
         0.045,
-        0.055
+        0.065
       ],
       "radius": 0.06,
       "yaw": 90,
@@ -454,7 +454,7 @@
       "pos": [
         -0.175,
         0.08,
-        0
+        0.04
       ],
       "radius": 0.035,
       "state": {
@@ -602,8 +602,8 @@
         -0.12
       ],
       "radius": 0.02,
-      "showAt": 11.559,
-      "hideAt": 12.009,
+      "showAt": 11.576,
+      "hideAt": 12.026,
       "state": {
         "fx": 3
       }
@@ -617,8 +617,8 @@
         -0.12
       ],
       "radius": 0.02,
-      "showAt": 12.059,
-      "hideAt": 12.509,
+      "showAt": 12.076,
+      "hideAt": 12.526,
       "state": {
         "fx": 3
       }
@@ -720,7 +720,7 @@
         },
         {
           "t": 6.8,
-          "dur": 7.159,
+          "dur": 7.176,
           "pos": [
             0.65,
             -0.45
@@ -840,24 +840,24 @@
         },
         {
           "t": 9,
-          "dur": 0.479,
+          "dur": 0.488,
           "from": [
             0.02,
             -0.07
           ],
           "to": [
-            -0.07,
-            -0.125
+            -0.075,
+            -0.12
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 9.48,
+          "t": 9.488,
           "dur": 0.25,
           "pos": [
-            -0.07,
-            -0.125
+            -0.075,
+            -0.12
           ],
           "style": "Stand",
           "face": [
@@ -866,11 +866,11 @@
           ]
         },
         {
-          "t": 9.73,
+          "t": 9.738,
           "dur": 0.7,
           "pos": [
-            -0.07,
-            -0.125
+            -0.075,
+            -0.12
           ],
           "style": "Stand",
           "face": [
@@ -882,11 +882,11 @@
           "target": "saltTop"
         },
         {
-          "t": 10.43,
-          "dur": 0.479,
+          "t": 10.438,
+          "dur": 0.488,
           "from": [
-            -0.07,
-            -0.125
+            -0.075,
+            -0.12
           ],
           "to": [
             0.02,
@@ -896,7 +896,7 @@
           "label": "walk"
         },
         {
-          "t": 10.909,
+          "t": 10.926,
           "dur": 0.25,
           "pos": [
             0.02,
@@ -909,7 +909,7 @@
           ]
         },
         {
-          "t": 11.159,
+          "t": 11.176,
           "dur": 1.4,
           "pos": [
             0.02,
@@ -925,7 +925,7 @@
           "target": "tableTop"
         },
         {
-          "t": 12.559,
+          "t": 12.576,
           "dur": 0.6,
           "pos": [
             0.02,

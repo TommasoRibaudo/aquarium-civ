@@ -143,8 +143,8 @@ namespace AquariumCiv.View
         /// <summary>d.5: up from the kneel (0.5 s).</summary>
         public static void StandUpPose(ref DollPose p, float t, float len) => BerryRabbitScenes.StandUpPose(ref p, t, len);
         /// <summary>d.6 (R B57.i at the mill's log pile): seated on the bark heap, a cup: sips every 3 s, turned to the neighbour between them.</summary>
-        public static void HeapSipPose(ref DollPose p, float t, float len) { Seated(ref p); p.lift += HousePieceGeo.Lift(TB.HeapTop); SipChat(ref p, t, 0.6f, 3f, 12f); }
-        public static void HeapSipLatePose(ref DollPose p, float t, float len) { Seated(ref p); p.lift += HousePieceGeo.Lift(TB.HeapTop); SipChat(ref p, t, 1.9f, 3f, -12f); }
+        public static void HeapSipPose(ref DollPose p, float t, float len) { Seated(ref p); p.lift += HousePieceGeo.Lift(TB.BenchSeat); SipChat(ref p, t, 0.6f, 3f, 12f); }
+        public static void HeapSipLatePose(ref DollPose p, float t, float len) { Seated(ref p); p.lift += HousePieceGeo.Lift(TB.BenchSeat); SipChat(ref p, t, 1.9f, 3f, -12f); }
         /// <summary>d.8 (R B7.a): seated on the bench by the door, chatting (a bob, a turn to the neighbour; one laughs at 2.5 s).</summary>
         public static void BenchChatPose(ref DollPose p, float t, float len)
         {
@@ -477,10 +477,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>The bark heap's seats (d.6: two, side by side, facing the camera) and the bench's (d.8).</summary>
-        public static Vector2 HeapSeat(SmokeTanLot lot, int i) => lot.At(TB.BarkHeap.x - 0.02f + 0.05f * i, TB.BarkHeap.y - 0.01f);
-        public static Vector2 BenchSeat(SmokeTanLot lot, int i) => lot.At(TB.Bench.x - TB.BenchHalf * 0.5f + TB.BenchHalf * i, TB.Bench.y);
+        public static Vector2 BenchSeat(SmokeTanLot lot, int i) => lot.At(TB.BenchSeats[Mathf.Clamp(i, 0, 1)]);
 
-        /// <summary>d.6 (R B57.i; the tanner and a helper, midday, often): they sit on the bark heap with a cup each and chat (sips out of step).
+        /// <summary>d.6 (R B57.i; the tanner and a helper, midday, often; B: on the bench by the door, no heap to sit on): they sit with a cup each and chat (sips out of step).
         /// d.8 (anyone tired from the yard, or the household in the evening): <paramref name="bench"/> true: the bench by the door, a chat (B7.a).
         /// <see cref="CampScene.a"/>: both seated.</summary>
         public static HouseUse SitAndChat(int a, Vector2 aAt, int b, Vector2 bAt, bool bench, SmokeTanLot lot, float sitFor, float t0)
@@ -488,10 +487,10 @@ namespace AquariumCiv.View
             var u = new HouseUse(Scene(bench ? CampUse.TanBench : CampUse.TanBreak, t0, lot));
             var s = u.scene;
             var wa = new Who(u, a, aAt); var wb = new Who(u, b, bAt);
-            var sa = bench ? BenchSeat(lot, 0) : HeapSeat(lot, 0); var sb = bench ? BenchSeat(lot, 1) : HeapSeat(lot, 1);
+            var sa = BenchSeat(lot, 0); var sb = BenchSeat(lot, 1); // d.6 too: B has no bark heap to sit on (SmokeTanSpots)
             var fa = sa + lot.outward; var fb = sb + lot.outward;
             PropKind cup = bench ? PropKind.None : PropKind.Mug;
-            CampPoseFn sit = bench ? SitBenchPose : SitHeapPose;
+            CampPoseFn sit = SitBenchPose;
             wa.Go(sa + lot.outward * 0.05f, fa, 0f, null, cup); wb.Until(0.5f); wb.Go(sb + lot.outward * 0.05f, fb, 0f, null, cup);
             wa.Move(sa, 0.35f, sit, fa, cup); wb.Move(sb, 0.35f, sit, fb, cup);
             float t = Mathf.Max(wa.t, wb.t); wa.Until(t, sit, DollStyle.Stand, cup); wb.Until(t, sit, DollStyle.Stand, cup);

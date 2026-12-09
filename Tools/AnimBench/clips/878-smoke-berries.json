@@ -206,7 +206,7 @@
       "pos": [
         -0.175,
         0,
-        -0.004
+        0.036
       ],
       "radius": 0.028,
       "yaw": 180,
@@ -346,9 +346,9 @@
       "id": "warmBench",
       "kind": "bench",
       "pos": [
-        0.222,
+        0.209,
         0.045,
-        0.055
+        0.065
       ],
       "radius": 0.06,
       "yaw": 90,
@@ -454,7 +454,7 @@
       "pos": [
         -0.175,
         0.08,
-        0
+        0.04
       ],
       "radius": 0.035,
       "state": {
@@ -467,7 +467,7 @@
       "pos": [
         -0.175,
         0.09,
-        0.02
+        0.06
       ],
       "radius": 0.02,
       "showAt": 3.468,
@@ -482,7 +482,7 @@
       "pos": [
         -0.175,
         0.09,
-        0.02
+        0.06
       ],
       "radius": 0.02,
       "showAt": 12.975,
@@ -497,7 +497,7 @@
       "pos": [
         -0.175,
         0.13,
-        0.02
+        0.06
       ],
       "radius": 0.02,
       "showAt": 13.675,
@@ -512,7 +512,7 @@
       "pos": [
         -0.175,
         0.09,
-        0.02
+        0.06
       ],
       "radius": 0.02,
       "showAt": 14.375,
@@ -555,7 +555,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ]
         },
         {
@@ -570,7 +570,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkTipTray",
           "label": "SmkTipTray",
@@ -586,7 +586,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkSpreadTray",
           "label": "SmkSpreadTray",
@@ -602,7 +602,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ]
         },
         {
@@ -669,7 +669,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ]
         },
         {
@@ -684,7 +684,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkScoopTray",
           "label": "SmkScoopTray",
@@ -702,7 +702,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkScoopTray",
           "label": "SmkScoopTray",
@@ -720,7 +720,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkScoopTray",
           "label": "SmkScoopTray",
@@ -738,7 +738,7 @@
           "style": "Stand",
           "face": [
             -0.175,
-            0
+            0.04
           ],
           "pose": "SmkShoulderSack",
           "label": "SmkShoulderSack",

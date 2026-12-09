@@ -1,7 +1,7 @@
 {
   "name": "878-tan-wash",
   "notes": "B91 d.5: at the end of the work day the tanner kneels at the bank behind the yard, scrubs the arms (droplets), sniffs one arm, pulls a face (a head shake), scrubs again and goes. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 8.429,
+  "duration": 8.452,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 8.129,
+    "to": 8.152,
     "frames": 24,
     "columns": 6
   },
@@ -225,7 +225,7 @@
       "id": "bench",
       "kind": "bench",
       "pos": [
-        -0.1,
+        -0.112,
         0.045,
         -0.1
       ],
@@ -324,8 +324,8 @@
         0.27
       ],
       "radius": 0.02,
-      "showAt": 1.465,
-      "hideAt": 1.915,
+      "showAt": 1.476,
+      "hideAt": 1.926,
       "state": {
         "fx": 4
       }
@@ -339,8 +339,8 @@
         0.27
       ],
       "radius": 0.02,
-      "showAt": 2.065,
-      "hideAt": 2.515,
+      "showAt": 2.076,
+      "hideAt": 2.526,
       "state": {
         "fx": 4
       }
@@ -354,8 +354,8 @@
         0.27
       ],
       "radius": 0.02,
-      "showAt": 2.665,
-      "hideAt": 3.115,
+      "showAt": 2.676,
+      "hideAt": 3.126,
       "state": {
         "fx": 4
       }
@@ -369,8 +369,8 @@
         0.27
       ],
       "radius": 0.02,
-      "showAt": 5.165,
-      "hideAt": 5.615,
+      "showAt": 5.176,
+      "hideAt": 5.626,
       "state": {
         "fx": 4
       }
@@ -383,10 +383,10 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 0.815,
+          "dur": 0.826,
           "from": [
-            0.228,
-            0.092
+            0.218,
+            0.082
           ],
           "to": [
             0.12,
@@ -396,7 +396,7 @@
           "label": "walk"
         },
         {
-          "t": 0.815,
+          "t": 0.826,
           "dur": 0.25,
           "pos": [
             0.12,
@@ -409,7 +409,7 @@
           ]
         },
         {
-          "t": 1.065,
+          "t": 1.076,
           "dur": 2,
           "pos": [
             0.12,
@@ -425,7 +425,7 @@
           "target": "beamSpot"
         },
         {
-          "t": 3.065,
+          "t": 3.076,
           "dur": 1.6,
           "pos": [
             0.12,
@@ -441,7 +441,7 @@
           "target": "beamSpot"
         },
         {
-          "t": 4.665,
+          "t": 4.676,
           "dur": 1.4,
           "pos": [
             0.12,
@@ -457,7 +457,7 @@
           "target": "beamSpot"
         },
         {
-          "t": 6.065,
+          "t": 6.076,
           "dur": 0.5,
           "pos": [
             0.12,
@@ -473,30 +473,30 @@
           "target": "beamSpot"
         },
         {
-          "t": 6.565,
-          "dur": 0.815,
+          "t": 6.576,
+          "dur": 0.826,
           "from": [
             0.12,
             0.235
           ],
           "to": [
-            0.228,
-            0.092
+            0.218,
+            0.082
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 7.379,
+          "t": 7.402,
           "dur": 0.25,
           "pos": [
-            0.228,
-            0.092
+            0.218,
+            0.082
           ],
           "style": "Stand",
           "face": [
-            0.831,
-            -0.706
+            0.757,
+            -0.76
           ]
         }
       ]

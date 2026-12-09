@@ -1,7 +1,7 @@
 {
   "name": "878-smoke-takedown",
   "notes": "B91 a.7 \u002B b.4: the smoker takes the smoked fish down from the hatch into the basket; then holds one out to a neighbour sitting on the warm-wall bench, who tears it in two and gives half back; both eat. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 13.333,
+  "duration": 13.647,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 13.033,
+    "to": 13.347,
     "frames": 24,
     "columns": 6
   },
@@ -206,7 +206,7 @@
       "pos": [
         -0.175,
         0,
-        -0.004
+        0.036
       ],
       "radius": 0.028,
       "yaw": 180,
@@ -346,9 +346,9 @@
       "id": "warmBench",
       "kind": "bench",
       "pos": [
-        0.222,
+        0.209,
         0.045,
-        0.055
+        0.065
       ],
       "radius": 0.06,
       "yaw": 90,
@@ -454,7 +454,7 @@
       "pos": [
         -0.175,
         0.08,
-        0
+        0.04
       ],
       "radius": 0.035,
       "state": {
@@ -542,16 +542,16 @@
       "radius": 0.012,
       "carry": [
         {
-          "t": 6.285,
+          "t": 6.407,
           "at": "smoker.hand"
         },
         {
-          "t": 7.709,
+          "t": 7.927,
           "at": "sitter.hands",
           "move": 0.15
         },
         {
-          "t": 8.459,
+          "t": 8.677,
           "at": "gone"
         }
       ]
@@ -562,16 +562,16 @@
       "radius": 0.012,
       "carry": [
         {
-          "t": 8.459,
+          "t": 8.677,
           "at": "sitter.hand"
         },
         {
-          "t": 9.109,
+          "t": 9.327,
           "at": "smoker.hand",
           "move": 0.15
         },
         {
-          "t": 11.409,
+          "t": 11.627,
           "at": "gone"
         }
       ]
@@ -582,16 +582,16 @@
       "radius": 0.012,
       "carry": [
         {
-          "t": 8.459,
+          "t": 8.677,
           "at": "sitter.handL"
         },
         {
-          "t": 9.109,
+          "t": 9.327,
           "at": "sitter.hand",
           "move": 0.1
         },
         {
-          "t": 11.409,
+          "t": 11.627,
           "at": "gone"
         }
       ]
@@ -613,7 +613,7 @@
           ],
           "to": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "label": "walk"
@@ -625,7 +625,7 @@
           "slot": "Arms",
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -640,7 +640,7 @@
           "slot": "Arms",
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -658,7 +658,7 @@
           "slot": "Arms",
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -676,7 +676,7 @@
           "slot": "Arms",
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -694,7 +694,7 @@
           "slot": "Arms",
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -709,11 +709,11 @@
           "slot": "Arms",
           "from": [
             0.125,
-            -0.06
+            -0.08
           ],
           "to": [
             0.155,
-            -0.12
+            -0.14
           ],
           "style": "Stand",
           "label": "walk"
@@ -725,136 +725,136 @@
           "slot": "Arms",
           "pos": [
             0.155,
-            -0.12
+            -0.14
           ],
           "style": "Stand",
           "face": [
             0.602,
-            -1.014
+            -1.034
           ]
         },
         {
           "t": 3.934,
-          "dur": 2.351,
+          "dur": 2.473,
           "pos": [
             0.155,
-            -0.12
+            -0.14
           ],
           "style": "Stand"
         },
         {
-          "t": 6.285,
-          "dur": 0.874,
+          "t": 6.407,
+          "dur": 0.97,
           "from": [
             0.155,
-            -0.12
+            -0.14
           ],
           "to": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 7.159,
+          "t": 7.377,
           "dur": 0.25,
           "pos": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ]
         },
         {
-          "t": 7.409,
+          "t": 7.627,
           "dur": 0.6,
           "pos": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "pose": "MktHandOut",
           "label": "MktHandOut",
           "target": "embers"
         },
         {
-          "t": 8.009,
+          "t": 8.227,
           "dur": 0.8,
           "pos": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ]
         },
         {
-          "t": 8.809,
+          "t": 9.027,
           "dur": 0.6,
           "pos": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "pose": "MktTakeHand",
           "label": "MktTakeHand",
           "target": "embers"
         },
         {
-          "t": 9.409,
+          "t": 9.627,
           "dur": 2,
           "pos": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "pose": "SmkEatFish",
           "label": "SmkEatFish",
           "target": "embers"
         },
         {
-          "t": 11.409,
-          "dur": 0.874,
+          "t": 11.627,
+          "dur": 0.97,
           "from": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "to": [
             0.155,
-            -0.12
+            -0.14
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 12.283,
+          "t": 12.597,
           "dur": 0.25,
           "pos": [
             0.155,
-            -0.12
+            -0.14
           ],
           "style": "Stand",
           "face": [
-            -0.627,
-            -0.743
+            -0.489,
+            -0.905
           ]
         }
       ]
@@ -865,214 +865,214 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 1.651,
+          "dur": 1.773,
           "from": [
             0.45,
             -0.3
           ],
           "to": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 1.651,
+          "t": 1.773,
           "dur": 0.25,
           "pos": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ]
         },
         {
-          "t": 1.901,
+          "t": 2.023,
           "dur": 0.35,
           "from": [
-            0.272,
-            0.016
+            0.259,
+            0.04
           ],
           "to": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "pose": "SmkSitWarm",
           "label": "step",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "target": "embers"
         },
         {
-          "t": 2.251,
+          "t": 2.373,
           "dur": 0.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 2.851,
+          "t": 2.973,
           "dur": 1.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkPalmsToWall",
           "label": "SmkPalmsToWall",
           "target": "embers"
         },
         {
-          "t": 4.451,
+          "t": 4.573,
           "dur": 1.734,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 6.185,
+          "t": 6.307,
           "dur": 0.1,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand"
         },
         {
-          "t": 6.285,
-          "dur": 0.724,
+          "t": 6.407,
+          "dur": 0.82,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            1.222,
-            0.016
+            1.209,
+            0.04
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 7.009,
+          "t": 7.227,
           "dur": 0.4,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 7.409,
+          "t": 7.627,
           "dur": 0.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "pose": "SmkSitWarm",
           "label": "SmkSitWarm",
           "target": "embers"
         },
         {
-          "t": 8.009,
+          "t": 8.227,
           "dur": 0.8,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "pose": "SmkTear",
           "label": "SmkTear",
           "target": "embers"
         },
         {
-          "t": 8.809,
+          "t": 9.027,
           "dur": 0.6,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "pose": "SmkGiveHalf",
           "label": "SmkGiveHalf",
           "target": "embers"
         },
         {
-          "t": 9.409,
+          "t": 9.627,
           "dur": 2,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "style": "Stand",
           "face": [
-            0.305,
-            -0
+            0.292,
+            0.023
           ],
           "pose": "SmkSitEat",
           "label": "SmkSitEat",
           "target": "embers"
         },
         {
-          "t": 11.809,
-          "dur": 1.524,
+          "t": 12.027,
+          "dur": 1.62,
           "pos": [
-            0.222,
-            0.016
+            0.209,
+            0.04
           ],
           "hidden": true
         }

@@ -1,7 +1,7 @@
 {
   "name": "878-smoke-sneak",
   "notes": "B91 b.1 (R B42.d, moved): the take-down basket stands by the hatch while the smoker works at it; a kid tiptoes up, grabs a fish and runs behind the hut; the smoker turns, points, chases a little, gives up hands on hips and laughs; the kid shares it with a friend behind the hut. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 10.869,
+  "duration": 10.779,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 10.569,
+    "to": 10.479,
     "frames": 24,
     "columns": 6
   },
@@ -206,7 +206,7 @@
       "pos": [
         -0.175,
         0,
-        -0.004
+        0.036
       ],
       "radius": 0.028,
       "yaw": 180,
@@ -346,9 +346,9 @@
       "id": "warmBench",
       "kind": "bench",
       "pos": [
-        0.222,
+        0.209,
         0.045,
-        0.055
+        0.065
       ],
       "radius": 0.06,
       "yaw": 90,
@@ -454,7 +454,7 @@
       "pos": [
         -0.175,
         0.08,
-        0
+        0.04
       ],
       "radius": 0.035,
       "state": {
@@ -471,7 +471,7 @@
           "at": [
             0.06,
             0,
-            -0.086
+            -0.106
           ]
         }
       ]
@@ -486,16 +486,16 @@
           "at": [
             0.06,
             0.03,
-            -0.086
+            -0.106
           ]
         },
         {
-          "t": 3.999,
+          "t": 3.908,
           "at": "kid.hand",
           "move": 0.08
         },
         {
-          "t": 5.9,
+          "t": 5.819,
           "at": "gone"
         }
       ]
@@ -508,10 +508,10 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 3.899,
+          "dur": 3.808,
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -523,41 +523,41 @@
           "target": "embers"
         },
         {
-          "t": 3.899,
+          "t": 3.808,
           "dur": 0.5,
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
             0.02,
-            -0.106
+            -0.126
           ],
           "pose": "SmkHey",
           "label": "SmkHey",
           "target": "tableTop"
         },
         {
-          "t": 4.399,
+          "t": 4.308,
           "dur": 0.952,
           "from": [
             0.125,
-            -0.06
+            -0.08
           ],
           "to": [
-            -0.275,
-            -0.049
+            -0.274,
+            -0.048
           ],
           "style": "Stand",
           "label": "run"
         },
         {
-          "t": 5.351,
+          "t": 5.261,
           "dur": 0.25,
           "pos": [
-            -0.275,
-            -0.049
+            -0.274,
+            -0.048
           ],
           "style": "Stand",
           "face": [
@@ -566,11 +566,11 @@
           ]
         },
         {
-          "t": 5.601,
+          "t": 5.511,
           "dur": 1.4,
           "pos": [
-            -0.275,
-            -0.049
+            -0.274,
+            -0.048
           ],
           "style": "Stand",
           "face": [
@@ -582,11 +582,11 @@
           "target": "trayMid"
         },
         {
-          "t": 7.001,
+          "t": 6.911,
           "dur": 1,
           "pos": [
-            -0.275,
-            -0.049
+            -0.274,
+            -0.048
           ],
           "style": "Laugh",
           "face": [
@@ -595,25 +595,25 @@
           ]
         },
         {
-          "t": 8.001,
+          "t": 7.911,
           "dur": 1.818,
           "from": [
-            -0.275,
-            -0.049
+            -0.274,
+            -0.048
           ],
           "to": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 9.819,
+          "t": 9.729,
           "dur": 0.25,
           "pos": [
             0.125,
-            -0.06
+            -0.08
           ],
           "style": "Stand",
           "face": [
@@ -630,14 +630,14 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 3.499,
+          "dur": 3.408,
           "from": [
             -0.35,
             -0.4
           ],
           "to": [
             0.02,
-            -0.106
+            -0.126
           ],
           "style": "Stand",
           "pose": "SmkTiptoe",
@@ -645,43 +645,43 @@
           "target": "tableTop"
         },
         {
-          "t": 3.499,
+          "t": 3.408,
           "dur": 0.25,
           "pos": [
             0.02,
-            -0.106
+            -0.126
           ],
           "style": "Stand",
           "face": [
             0.06,
-            -0.086
+            -0.106
           ],
           "pose": "SmkTiptoe",
           "label": "SmkTiptoe",
           "target": "tableTop"
         },
         {
-          "t": 3.749,
+          "t": 3.658,
           "dur": 0.5,
           "pos": [
             0.02,
-            -0.106
+            -0.126
           ],
           "style": "Stand",
           "face": [
             0.06,
-            -0.086
+            -0.106
           ],
           "pose": "SmkGrabFish",
           "label": "SmkGrabFish",
           "target": "tableTop"
         },
         {
-          "t": 4.249,
-          "dur": 0.551,
+          "t": 4.158,
+          "dur": 0.561,
           "from": [
             0.02,
-            -0.106
+            -0.126
           ],
           "to": [
             -0.25,
@@ -691,7 +691,7 @@
           "label": "run"
         },
         {
-          "t": 4.8,
+          "t": 4.719,
           "dur": 0.25,
           "pos": [
             -0.25,
@@ -699,12 +699,12 @@
           ],
           "style": "Stand",
           "face": [
-            -1.229,
-            0.154
+            -1.212,
+            0.222
           ]
         },
         {
-          "t": 5.05,
+          "t": 4.969,
           "dur": 0.5,
           "from": [
             -0.25,
@@ -718,7 +718,7 @@
           "label": "run"
         },
         {
-          "t": 5.55,
+          "t": 5.469,
           "dur": 0.25,
           "pos": [
             -0.24,
@@ -731,7 +731,7 @@
           ]
         },
         {
-          "t": 5.8,
+          "t": 5.719,
           "dur": 2,
           "prop": "Fish",
           "slot": "Hand",
@@ -749,8 +749,8 @@
           "target": "trayMid"
         },
         {
-          "t": 8.2,
-          "dur": 2.669,
+          "t": 8.119,
+          "dur": 2.66,
           "pos": [
             -0.24,
             0.2
@@ -766,7 +766,7 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 4.653,
+          "dur": 4.572,
           "pos": [
             -0.55,
             0.3
@@ -778,7 +778,7 @@
           ]
         },
         {
-          "t": 4.653,
+          "t": 4.572,
           "dur": 0.898,
           "from": [
             -0.55,
@@ -792,7 +792,7 @@
           "label": "walk"
         },
         {
-          "t": 5.55,
+          "t": 5.469,
           "dur": 0.25,
           "pos": [
             -0.3,
@@ -805,7 +805,7 @@
           ]
         },
         {
-          "t": 5.8,
+          "t": 5.719,
           "dur": 2,
           "pos": [
             -0.3,
@@ -821,8 +821,8 @@
           "target": "trayMid"
         },
         {
-          "t": 8.2,
-          "dur": 2.669,
+          "t": 8.119,
+          "dur": 2.66,
           "pos": [
             -0.3,
             0.2

@@ -1,7 +1,7 @@
 {
   "name": "878-tan-rest",
   "notes": "B91 d.6 (R B57.i) and d.8 (R B7.a): midday the tanner and a helper sit on the bark heap with a cup each and chat; in the evening two of the household sit on the bench by the door and chat (one laughs). (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
-  "duration": 17.923,
+  "duration": 18.283,
   "fps": 30,
   "warmup": 0.5,
   "camera": {
@@ -16,7 +16,7 @@
   },
   "sheet": {
     "from": 0.2,
-    "to": 17.623,
+    "to": 17.983,
     "frames": 24,
     "columns": 6
   },
@@ -225,7 +225,7 @@
       "id": "bench",
       "kind": "bench",
       "pos": [
-        -0.1,
+        -0.112,
         0.045,
         -0.1
       ],
@@ -323,7 +323,7 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 1.66,
+          "dur": 1.484,
           "prop": "Mug",
           "slot": "Hand",
           "from": [
@@ -331,94 +331,94 @@
             -0.3
           ],
           "to": [
-            -0.195,
-            -0.18
+            -0.14,
+            -0.15
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 1.66,
+          "t": 1.484,
           "dur": 0.25,
           "prop": "Mug",
           "slot": "Hand",
           "pos": [
-            -0.195,
-            -0.18
+            -0.14,
+            -0.15
           ],
           "style": "Stand",
           "face": [
-            -0.195,
-            -1.13
+            -0.14,
+            -1.1
           ]
         },
         {
-          "t": 1.91,
+          "t": 1.734,
           "dur": 0.35,
           "prop": "Mug",
           "slot": "Hand",
           "from": [
-            -0.195,
-            -0.18
+            -0.14,
+            -0.15
           ],
           "to": [
-            -0.195,
-            -0.13
+            -0.14,
+            -0.1
           ],
           "style": "Stand",
-          "pose": "TanSitHeap",
+          "pose": "TanSitBench",
           "label": "step",
           "beatStep": true,
           "face": [
-            -0.195,
-            -1.13
+            -0.14,
+            -1.1
           ],
           "target": "slab"
         },
         {
-          "t": 2.26,
-          "dur": 0.233,
+          "t": 2.084,
+          "dur": 0.712,
           "prop": "Mug",
           "slot": "Hand",
           "pos": [
-            -0.195,
-            -0.13
+            -0.14,
+            -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.195,
-            -1.13
+            -0.14,
+            -1.1
           ],
-          "pose": "TanSitHeap",
-          "label": "TanSitHeap",
+          "pose": "TanSitBench",
+          "label": "TanSitBench",
           "target": "slab"
         },
         {
-          "t": 2.493,
+          "t": 2.796,
           "dur": 6,
           "prop": "Mug",
           "slot": "Hand",
           "pos": [
-            -0.195,
-            -0.13
+            -0.14,
+            -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.195,
-            -1.13
+            -0.14,
+            -1.1
           ],
           "pose": "TanHeapSip",
           "label": "TanHeapSip",
           "target": "slab"
         },
         {
-          "t": 8.893,
-          "dur": 9.03,
+          "t": 9.196,
+          "dur": 9.087,
           "pos": [
-            -0.195,
-            -0.13
+            -0.14,
+            -0.1
           ],
           "hidden": true
         }
@@ -443,7 +443,7 @@
         },
         {
           "t": 0.5,
-          "dur": 1.393,
+          "dur": 1.696,
           "prop": "Mug",
           "slot": "Hand",
           "from": [
@@ -451,75 +451,75 @@
             -0.35
           ],
           "to": [
-            -0.145,
-            -0.18
+            -0.085,
+            -0.15
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 1.893,
+          "t": 2.196,
           "dur": 0.25,
           "prop": "Mug",
           "slot": "Hand",
           "pos": [
-            -0.145,
-            -0.18
+            -0.085,
+            -0.15
           ],
           "style": "Stand",
           "face": [
-            -0.145,
-            -1.13
+            -0.085,
+            -1.1
           ]
         },
         {
-          "t": 2.143,
+          "t": 2.446,
           "dur": 0.35,
           "prop": "Mug",
           "slot": "Hand",
           "from": [
-            -0.145,
-            -0.18
+            -0.085,
+            -0.15
           ],
           "to": [
-            -0.145,
-            -0.13
+            -0.085,
+            -0.1
           ],
           "style": "Stand",
-          "pose": "TanSitHeap",
+          "pose": "TanSitBench",
           "label": "step",
           "beatStep": true,
           "face": [
-            -0.145,
-            -1.13
+            -0.085,
+            -1.1
           ],
           "target": "slab"
         },
         {
-          "t": 2.493,
+          "t": 2.796,
           "dur": 6,
           "prop": "Mug",
           "slot": "Hand",
           "pos": [
-            -0.145,
-            -0.13
+            -0.085,
+            -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.145,
-            -1.13
+            -0.085,
+            -1.1
           ],
           "pose": "TanHeapSipLate",
           "label": "TanHeapSipLate",
           "target": "slab"
         },
         {
-          "t": 8.893,
-          "dur": 9.03,
+          "t": 9.196,
+          "dur": 9.087,
           "pos": [
-            -0.145,
-            -0.13
+            -0.085,
+            -0.1
           ],
           "hidden": true
         }
@@ -531,7 +531,7 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 8.993,
+          "dur": 9.296,
           "pos": [
             -0.45,
             -0.3
@@ -539,41 +539,41 @@
           "hidden": true
         },
         {
-          "t": 8.993,
-          "dur": 1.606,
+          "t": 9.296,
+          "dur": 1.565,
           "from": [
             -0.45,
             -0.3
           ],
           "to": [
-            -0.13,
+            -0.14,
             -0.15
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 10.599,
+          "t": 10.861,
           "dur": 0.25,
           "pos": [
-            -0.13,
+            -0.14,
             -0.15
           ],
           "style": "Stand",
           "face": [
-            -0.13,
+            -0.14,
             -1.1
           ]
         },
         {
-          "t": 10.849,
+          "t": 11.111,
           "dur": 0.35,
           "from": [
-            -0.13,
+            -0.14,
             -0.15
           ],
           "to": [
-            -0.13,
+            -0.14,
             -0.1
           ],
           "style": "Stand",
@@ -581,22 +581,22 @@
           "label": "step",
           "beatStep": true,
           "face": [
-            -0.13,
+            -0.14,
             -1.1
           ],
           "target": "slab"
         },
         {
-          "t": 11.199,
-          "dur": 0.923,
+          "t": 11.461,
+          "dur": 1.021,
           "pos": [
-            -0.13,
+            -0.14,
             -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.13,
+            -0.14,
             -1.1
           ],
           "pose": "TanSitBench",
@@ -604,16 +604,16 @@
           "target": "slab"
         },
         {
-          "t": 12.123,
+          "t": 12.483,
           "dur": 5,
           "pos": [
-            -0.13,
+            -0.14,
             -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.13,
+            -0.14,
             -1.1
           ],
           "pose": "TanBenchChat",
@@ -628,7 +628,7 @@
       "timeline": [
         {
           "t": 0,
-          "dur": 8.993,
+          "dur": 9.296,
           "pos": [
             0.3,
             -0.4
@@ -636,7 +636,7 @@
           "hidden": true
         },
         {
-          "t": 8.993,
+          "t": 9.296,
           "dur": 0.5,
           "pos": [
             0.3,
@@ -649,41 +649,41 @@
           ]
         },
         {
-          "t": 9.493,
-          "dur": 2.03,
+          "t": 9.796,
+          "dur": 2.087,
           "from": [
             0.3,
             -0.4
           ],
           "to": [
-            -0.07,
+            -0.085,
             -0.15
           ],
           "style": "Stand",
           "label": "walk"
         },
         {
-          "t": 11.523,
+          "t": 11.883,
           "dur": 0.25,
           "pos": [
-            -0.07,
+            -0.085,
             -0.15
           ],
           "style": "Stand",
           "face": [
-            -0.07,
+            -0.085,
             -1.1
           ]
         },
         {
-          "t": 11.773,
+          "t": 12.133,
           "dur": 0.35,
           "from": [
-            -0.07,
+            -0.085,
             -0.15
           ],
           "to": [
-            -0.07,
+            -0.085,
             -0.1
           ],
           "style": "Stand",
@@ -691,22 +691,22 @@
           "label": "step",
           "beatStep": true,
           "face": [
-            -0.07,
+            -0.085,
             -1.1
           ],
           "target": "slab"
         },
         {
-          "t": 12.123,
+          "t": 12.483,
           "dur": 5,
           "pos": [
-            -0.07,
+            -0.085,
             -0.1
           ],
           "style": "Stand",
           "beatStep": true,
           "face": [
-            -0.07,
+            -0.085,
             -1.1
           ],
           "pose": "TanBenchListen",
