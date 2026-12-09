@@ -194,6 +194,7 @@ namespace AquariumCiv.Life
             // #284: a tent being raised from the hides takes its builders (and a watching kid) until it stands.
             if (TentActivityAt(p, t, out var raising)) return raising;
             if (EggActivityAt(p, t, out var gathering)) return gathering; // #574: an egg gathered at the reeds, carried to the pile
+            if (PenActivityAt(p, t, out var penDuty)) return penDuty; // #431: the keeper's round at the pen and the fish pond, the kid's herding
             if (NestActivityAt(p, t, out var nesting)) return nesting; // #709: a nest egg taken, or the kids looking in
             if (DebugPickerAt(p, t, out var picking)) return picking; // #361 debug: pickers to the nearest bush
             if (DebugFishAt(p, t, out var fishing)) return fishing; // #364 debug: "Fish bite now"
@@ -396,6 +397,17 @@ namespace AquariumCiv.Life
                 }
                 if (newestB == null || b.foundedMonth > newestB.foundedMonth || (b.foundedMonth == newestB.foundedMonth && b.id > newestB.id)) newestB = b;
             }
+            // #861 step 2b: the move-out houses on the squares have no economy building: a stand-in home each (Settlement.SquareHomeBuilding), so the
+            // households that moved there have their home, door and walks. Not among the crowd's homes (positions.GetHomes leaves them out).
+            var stl = sim.Config.settle ? sim.Settlement : null;
+            if (stl != null)
+                foreach (var l in stl.Lots)
+                    if (!l.retired && l.kind == AquariumCiv.Sim.Settle.LotKind.SquareHome && l.buildingId != 0 && !buildingById.ContainsKey(l.buildingId))
+                    {
+                        var tb = AquariumCiv.Sim.Settle.Settlement.SquareHomeBuilding(l);
+                        buildingIds.Add(tb.id);
+                        buildingById[tb.id] = tb;
+                    }
             // Placed homes (#32): the huts that stand on a lot, in the settlement's order.
             positions.GetHomes(tmpIds);
             if (tmpIds.Count > 0)
@@ -411,7 +423,7 @@ namespace AquariumCiv.Life
             stash = era == Era.Camp && fire.kind == PlaceKind.Fire ? CampStash.Stand : fire; // #150
             gather = era == Era.Camp ? fire
                 : era == Era.Village ? (campB != null ? fire : wellB != null ? PlaceOf(wellB) : fire) // #588: the stone fire pit on the green
-                : marketB != null ? PlaceOf(marketB) : wellB != null ? PlaceOf(wellB) : fire;
+                : TownSquare; // #861 (B83.0): the town gathers on the square (the green's centre, paved), no longer at the market's door
             remembering = Place.Land(PlaceKind.Remembering, churchB != null ? 1 : 0); // a cairn, later the churchyard
 
             nudgeIds.Clear();
@@ -558,7 +570,7 @@ namespace AquariumCiv.Life
             foreach (var f in farms) Slots(f, 1, era == Era.Camp ? 2 : 3, era == Era.Camp ? JobType.Gatherer : JobType.Farmer);
             if (lumberB != null) Slots(lumberB, 2, era == Era.Camp ? 1 : 2, era == Era.Camp ? CrowdSplitter : CrowdSawyer);
             if (windmillB != null) Slots(windmillB, 3, 1, CrowdMillhand);
-            if (marketB != null) Slots(marketB, 4, 2, JobType.Stallholder);
+            if (marketB != null) Slots(marketB, 4, StallholderSlots(), JobType.Stallholder); // #862: one more per plaza stall past the third
             if (tavernB != null) Slots(tavernB, 5, 1, CrowdServer);
             foreach (var w in workshops) Slots(w, 6, 2, JobType.Weaver);
             if (era == Era.Town) Slots(null, 7, sim.CrowdSweepers, JobType.Sweeper); // the sim's crowd sweepers (#60): 1 per 12 people

@@ -47,9 +47,15 @@ namespace AnimBench
         public HuntPhase Hunt;
         public PropKind Prop;
         public PropSlot Slot;
+        /// <summary>#429: the spear's point, degrees above level (PegDollView.AimSpear: SpearBeats.SpearUp), or null for the carry/aim of SpearAim.</summary>
+        public float? SpearUp;
         public Frame Body, ArmL, ArmR;
         public Frame? PropFrame;
         public Vector3 HandL, HandR, Head;
+        /// <summary>B90 fix: the top of the dressed doll (PegDoll.DressedTop: the hat's crown), as placed.</summary>
+        public Vector3 Top;
+        /// <summary>B90 fix: the drawn size over the doll's own (PeopleView's d.size: a CampPart's fit; 0 = 1).</summary>
+        public float Size;
         /// <summary>The working end of a hand tool (spear point, axe head), else the right hand.</summary>
         public Vector3 Tip;
         /// <summary>#358 play groups: whom this frame's hit lands on (a doll or object id; <see cref="HitEvent.ReleaseTarget"/> for a throw), the round's
@@ -152,6 +158,7 @@ namespace AnimBench
             f.HandL = f.ArmL.Point(new Vector3(0, -ArmLen * s, 0));
             f.HandR = f.ArmR.Point(new Vector3(0, -ArmLen * s, 0));
             f.Head = body.Point(new Vector3(0, HeadY * s, 0));
+            f.Top = body.Point(new Vector3(0, AquariumCiv.View.PegDoll.DressedTop * s, 0));
             f.Tip = f.HandR;
             f.PropFrame = null;
             if (f.Prop == PropKind.None) return;
@@ -174,7 +181,7 @@ namespace AnimBench
             else if (f.Slot == PropSlot.Hand)
             {
                 var rest = Quaternion.Inverse(Quaternion.Euler(-35f, 0, 10f)) * Quaternion.Euler(0, 0, IsTool(f.Prop) ? -ToolTilt : 0f) * rot;
-                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * SpearAim(pose.extend, pose.lean) : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : pose.extend ? DollMotion.ToolGrip(f.Prop) : rest; // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
+                var grip = f.Prop == PropKind.Spear ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * (f.SpearUp.HasValue ? Quaternion.Euler(f.SpearUp.Value + pose.lean - 90f, 0f, 0f) : SpearAim(pose.extend, pose.lean)) /* #429: PegDollView.SpearAt */ : f.Prop == PropKind.Pot ? Quaternion.Inverse(Quaternion.Euler(f.Pose.armR)) * rot : DollMotion.GripRotation(rest, f.Prop, DollMotion.StrikeGrip(pose, f.Prop)); // batch 2: PegDollView.SpearAim; batch 5: a pot stays upright in the hand
                 var pr = f.ArmR.Child(pos * s, grip, Vector3.one * ps);
                 f.PropFrame = pr;
                 if (ToolTip(f.Prop) != Vector3.zero) f.Tip = pr.Point(ToolTip(f.Prop));
@@ -205,6 +212,8 @@ namespace AnimBench
         public DollFrame Last;
         /// <summary>#361: when the doll stood still at the pile and began tipping (PeopleView.Doll.tipStart).</summary>
         public float TipStart;
+        /// <summary>B90 fix: the drawn size (PeopleView's d.size), eased toward the segment's fit.</summary>
+        public float Size = 1f;
     }
 
     /// <summary>One object's running state (a rabbit's scare, a bush's berries).</summary>
@@ -220,6 +229,10 @@ namespace AnimBench
         public int LastStir = int.MinValue;
         public bool ArcLaunched, Startled;
         public float RippleT = -1f; public int Ripples; // #360
+        /// <summary>B86: a carried thing's current place and tilt, and the step it is moving to.</summary>
+        public Vector3 CarryPos; public float CarryTilt; public int CarryStep = -1; public Vector3 CarryFrom; public float CarryTiltFrom; public bool CarryPlaced;
+        /// <summary>B86 d: a rolled barrel: how far it has rolled (u), where it was last frame, the yaw it lies at.</summary>
+        public float CarryRoll, CarryYaw; public Vector3? CarryRollLast; public bool CarryRolledOnce;
     }
 
     public sealed partial class Simulator
@@ -316,7 +329,7 @@ namespace AnimBench
             bool hunting = seg.Hunt != HuntPhase.None;
             var stalkNow = default(HuntStalk.Now);
             if (seg.Hunt == HuntPhase.Stalk) stalkNow = HuntStalk.Sample(since, seg.FreezeA, seg.FreezeB);
-            var plan = seg.Moves ? Vector2.Lerp(seg.From, seg.To, seg.Hunt == HuntPhase.Stalk ? stalkNow.fraction : progress) : seg.From;   // #362: seven creeping steps
+            var plan = seg.Moves ? Vector2.Lerp(seg.From, seg.To, seg.Hunt == HuntPhase.Stalk ? stalkNow.fraction : seg.Glide > 0f ? Mathf.Clamp01(since / seg.Glide) /* #917: the glide's steady side step, then still */ : progress) : seg.From;   // #362: seven creeping steps
 
             // #700 (B27): at a rack move: where the plan says the person stands (PeopleView.Drive's rackNow), and what they face
             AquariumCiv.Life.RackMovePlan rackPlan = null; var rackRole = AquariumCiv.Life.RackRole.Lifter; float rackSince = 0f; Vector2? rackFace = null;
@@ -349,7 +362,7 @@ namespace AnimBench
             d.Speed = Mathf.Lerp(d.Speed, inst, dt > 0f ? 1f - Mathf.Exp(-dt * 10f) : 1f);
             d.Placed = true;
             if (d.Speed > Bench.WalkStarts) d.Walking = true; else if (d.Speed < Bench.WalkStops) d.Walking = false;
-            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue; // #700 carry legs; #705 side step: part of the beat
+            bool walking = d.Walking && rackPlan == null && !lineFace.HasValue && !seg.BeatStep && seg.Glide <= 0f; // #700 carry legs; #705 side step: part of the beat; #917 a camp glide
 
             var style = seg.Style;
             var kind = seg.Activity ?? ActivityKind.None;
@@ -417,11 +430,15 @@ namespace AnimBench
             // #364, as PeopleView.Drive: the fishing runs on the block's seconds (consecutive Fish segments are one block); in the end beat the catch is on the stick
             float fishS = 0f, fishLeft = 99f;
             bool fishing = kind == ActivityKind.Fish && style == DollStyle.Fish;
-            if (fishing)
+            bool spearing = fishing && seg.Prop == PropKind.Spear; // #429 (B16.b), as PeopleView.Drive: a Fish block with the spear is spearing
+            if (spearing) fishing = false;
+            float? spearUp = null;
+            if (fishing || spearing)
             {
                 FishBlock(spec, si, out float blockStart, out float blockEnd);
                 fishS = Mathf.Max(0f, tc - blockStart); fishLeft = blockEnd - tc;
-                if (FishBeats.HoldsFish(spec.Seed, fishS, fishLeft)) { propKind = PropKind.Fish; propSlot = PropSlot.Hand; }
+                if (spearing ? SpearBeats.HoldsFish(spec.Seed, fishS, fishLeft, seg.Rate) : FishBeats.HoldsFish(spec.Seed, fishS, fishLeft, seg.Rate)) { propKind = PropKind.Fish; propSlot = PropSlot.Hand; }
+                if (spearing) spearUp = SpearBeats.SpearUp(fishS, spec.Seed, fishLeft, seg.Rate);
             }
             bool holds = propKind != PropKind.None && propKind != PropKind.Mask;
             d.Stride = Mathf.Repeat(d.Stride + DollMotion.Cadence(style, d.Speed) * Mathf.PI * dt, Mathf.PI * 2f);
@@ -458,16 +475,23 @@ namespace AnimBench
                 if (style == DollStyle.DrawWater) WaterBeats.Apply(ref pose, since, spec.Seed, seg.Queue);
                 else if (style == DollStyle.Walk && seg.Moves) WaterBeats.Heavy(ref pose, d.Stride);
             }
-            if (fishing) FishBeats.Apply(ref pose, fishS, spec.Seed, fishLeft); // #364
+            if (fishing) FishBeats.Apply(ref pose, fishS, spec.Seed, fishLeft, seg.Rate); // #364
+            else if (spearing) SpearBeats.Apply(ref pose, fishS, spec.Seed, fishLeft, seg.Rate); // #429
+            if (kind == ActivityKind.HangFish && style == DollStyle.Hang && !walking) RackSmokeBeats.HangAndFan(ref pose, since); // #429 (B16.c), as PeopleView.Drive
             if (bendTo.HasValue) ToddleFollow.CarerPose(ref pose, DollById(clip.Toddle.Toddler).Spec.Seed, clip.Clock + t); // 2026-11-06
             d.Pose = pose;
+            // B90 fix, as PeopleView.Drive: a fit (inside a shop's opening) eases the drawn size while seen, sets it at once out of view
+            // #935, as PeopleView.Drive: and under a door or roof of the place (the clip's "roofs"), fitted to it where the doll stands
+            float fitNow = seg.FitDeep ? seg.Fit : AquariumCiv.View.Headroom.Min(seg.Fit, AquariumCiv.View.Headroom.FitAt(clip.Roofs, d.Pos, pose.lift));
+            d.Size = PegDoll.EaseSize(d.Size, PegDoll.SizeToFit(fitNow, spec.Scale, seg.FitDeep), pose.hidden || jump, dt);
 
             var f = new DollFrame
             {
                 Pose = pose, Style = style, Pos = d.Pos, BodyYaw = d.Yaw, Yaw = d.Yaw + pose.yaw, Walking = walking, Speed = d.Speed,
-                Progress = progress, Since = since, Segment = si, Step = step, Hunt = seg.Hunt, Prop = propKind, Slot = propSlot,
+                Progress = progress, Since = since, Segment = si, Step = step, Hunt = seg.Hunt, Prop = propKind, Slot = propSlot, SpearUp = spearUp,
+                Size = d.Size,
             };
-            Bench.Place(ref f, spec.Scale);
+            Bench.Place(ref f, spec.Scale * d.Size);
             d.Last = f;
         }
 
@@ -551,6 +575,31 @@ namespace AnimBench
                     f.Act = live && o.RippleT >= 0f && t - o.RippleT < 0.4f ? "pop " + o.Ripples : "";
                     break;
                 }
+                case "songbird": // #430 B17.b: the game's own flight (in, the hops, up and round once after the shoo, back, off)
+                {
+                    var off = BerryRabbitScenes.BirdAt(t - s.BirdT0, CampGeo5.HomeToCam, out bool flying, out bool shown);
+                    f.Pos = s.Pos + off; f.Visible = shown; f.Act = flying ? "fly" : "perch";
+                    break;
+                }
+                case "mill": // #930: the game's B89 plan (the body's yaw, the sails' spin, each cloth)
+                {
+                    if (s.Mill == null) break;
+                    var m = s.Mill(Mathf.Max(0f, t));
+                    f.Yaw = m.bodyYaw; f.Act = m.held ? "held" : "";
+                    f.State["bodyYaw"] = m.bodyYaw; f.State["lotYaw"] = m.lotYaw; f.State["spin"] = m.spin; f.State["base"] = m.baseAngle;
+                    f.State["squash"] = m.squash; f.State["town"] = m.town ? 1f : 0f; f.State["held"] = m.held ? 1f : 0f;
+                    f.State["cloth0"] = m.c0; f.State["cloth1"] = m.c1; f.State["cloth2"] = m.c2; f.State["cloth3"] = m.c3;
+                    break;
+                }
+                case "duck": case "duckling":
+                {
+                    // #428: the game's DuckFrame: where, the hop, the facing, the act, the wings, the neck, the tail
+                    if (s.Duck == null) break;
+                    var fr = s.Duck(Mathf.Max(0f, t));
+                    f.Pos = new Vector3(fr.pos.x, fr.hop, fr.pos.y); f.Yaw = fr.yaw; f.Act = fr.act.ToString();
+                    f.State["wing"] = fr.wing; f.State["neck"] = fr.neck; f.State["tail"] = fr.tail; f.State["land"] = fr.onLand ? 1f : 0f;
+                    break;
+                }
                 case "bush":
                 case "root": // #361: a spot of dry ground that gives up a root on each of the digger's hits
                 {
@@ -571,9 +620,17 @@ namespace AnimBench
                     break;
                 }
             }
+            if (s.Carry != null) StepCarry(o, ref f, t);
+            if ((JoltKinds.Contains(s.Kind) || (s.State != null && s.State.ContainsKey("jolt"))) && f.Visible)
+            {
+                // B86: a house piece (or a thing on it) jolts on a hit aimed at it: act "jolt n" over the contact (and a frame after) (the view's small wobble)
+                foreach (var dd in dolls) if (dd.Placed && dd.Last.Pose.hit > 0.5f && dd.Spec.Segments[dd.Last.Segment].Target == s.Id) { if (o.RippleT < 0f || t - o.RippleT > 0.15f) o.Ripples++; o.RippleT = t; }
+                if (live && o.RippleT >= 0f && t - o.RippleT < 0.03f) f.Act = "jolt " + o.Ripples;
+            }
             if (s.Arc != null) StepArc(o, ref f, t);
             StepBall(o, ref f, t); // #358
             StepSpray(o, ref f, t); // #359
+            if (t < s.ShowAt || t >= s.HideAt) f.Visible = false; // #432: an object shown only for a while
             o.Last = f;
         }
 
@@ -614,16 +671,68 @@ namespace AnimBench
             f.Phase = p.phase;
         }
 
+        /// <summary>B86: the kinds that answer a hit aimed at them with a jolt (the house pieces and the things set on them); any other object
+        /// does with <c>"state": {"jolt": 1}</c> (the B86 benches: older clips' benches, stakes and tables keep their own answers).</summary>
+        static readonly HashSet<string> JoltKinds = new HashSet<string> { "barrel", "post", "rail", "pile", "alestake", "bushball", "gallery", "house", "spigot", "mug", "log", "puff" };
+
+        /// <summary>B86: a carried thing (<see cref="ObjectSpec.Carry"/>): at the step it is in, eased there from where it was over the step's move (and arc).</summary>
+        void StepCarry(ObjectState o, ref ObjectFrame f, float t)
+        {
+            var c = o.Spec.Carry;
+            int i = -1;
+            for (int k = 0; k < c.Count; k++) if (c[k].T <= t + 1e-4f) i = k;
+            if (i < 0) { f.Visible = false; f.Act = ""; return; }
+            var st = c[i];
+            if (st.At == "gone") { f.Visible = false; f.Act = "gone"; o.CarryStep = i; return; }
+            var target = st.Point ?? Anchor(st.At, null);
+            if (i != o.CarryStep)
+            {
+                o.CarryFrom = o.CarryPlaced ? o.CarryPos : target; o.CarryTiltFrom = o.CarryPlaced ? o.CarryTilt : st.Tilt; o.CarryStep = i;
+            }
+            float u = st.Move > 1e-4f ? Mathf.Clamp01((t - st.T) / st.Move) : 1f;
+            float e = u * u * (3f - 2f * u);
+            var p = Vector3.LerpUnclamped(o.CarryFrom, target, e) + Vector3.up * (st.Arc * 4f * u * (1f - u));
+            o.CarryPos = p; o.CarryTilt = Mathf.Lerp(o.CarryTiltFrom, st.Tilt, e); o.CarryPlaced = true;
+            f.Pos = p; f.State["tilt"] = o.CarryTilt;
+            f.Act = u < 1f ? "moving" : st.Point.HasValue ? "set" : "held";
+            int dot = st.At != null ? st.At.IndexOf('.') : -1;
+            // owner 2026-12-07: rolled ahead of them on its side, the axis across the way they go (yaw: the axis is the object's right,
+            // render.py), turning as it goes ("roll": u rolled along their facing, HousePieceGeo.BarrelRot)
+            if (o.Spec.Kind == "barrel")
+            {
+                if (dot > 0 && st.At.EndsWith(".front") && DollById(st.At.Substring(0, dot)) is DollState fd)
+                {
+                    f.Yaw = fd.Last.BodyYaw;
+                    float yr = fd.Last.BodyYaw * Mathf.Deg2Rad; var fw = -new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr));
+                    if (o.CarryRollLast.HasValue) o.CarryRoll += Vector3.Dot(p - o.CarryRollLast.Value, fw);
+                    o.CarryYaw = f.Yaw; o.CarryRolledOnce = true;
+                }
+                else if (o.CarryRolledOnce) f.Yaw = o.CarryYaw; // set down: it keeps the way it lay
+                o.CarryRollLast = p;
+                f.State["roll"] = o.CarryRoll;
+            }
+            // in the hands of someone indoors (hidden): indoors with them
+            if (st.Point == null && dot > 0 && DollById(st.At.Substring(0, st.At.IndexOf('.'))) is DollState hd && hd.Last.Style == DollStyle.Hidden) f.Visible = false;
+        }
+
         Vector3 Anchor(string a, Vector3? point)
         {
             if (point.HasValue) return point.Value;
             if (string.IsNullOrEmpty(a)) return Vector3.zero;
+            int bar = a.IndexOf('|');
+            if (bar > 0) return (Anchor(a.Substring(0, bar), null) + Anchor(a.Substring(bar + 1), null)) * 0.5f; // B86: between two people's hands
             int dot = a.LastIndexOf('.');
             string id = dot > 0 ? a.Substring(0, dot) : a, part = dot > 0 ? a.Substring(dot + 1) : "";
             var d = DollById(id);
             if (d != null)
             {
                 if (part == "basket" && d.Last.PropFrame.HasValue) return d.Last.PropFrame.Value.Point(new Vector3(0f, 0.04f, 0f)); // #361: the basket's rim (BerryPickView.BasketTop)
+                if (part == "hands") return (d.Last.HandL + d.Last.HandR) * 0.5f; // B86: hugged between both hands
+                if (part == "front" || part == "back") // B86: rolled on the ground before them (a barrel's radius up); on the back
+                {
+                    float yr = d.Last.BodyYaw * Mathf.Deg2Rad; var fw = -new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr)); // the doll's front is local -z
+                    return part == "front" ? HousePieceGeo.RolledAt(new Vector3(d.Pos.x, 0f, d.Pos.y), fw) : new Vector3(d.Pos.x, 0.12f * d.Spec.Scale, d.Pos.y) - fw * 0.05f; // front: the ground point under it
+                }
                 return part switch { "tip" => d.Last.Tip, "handL" => d.Last.HandL, "head" => d.Last.Head, _ => d.Last.HandR };
             }
             var o = ObjectById(id) ?? throw new ClipException($"arc anchor '{a}' is neither a doll nor an object");
@@ -635,6 +744,7 @@ namespace AnimBench
         {
             var a = o.Spec.Arc;
             if (t >= a.HideAt) { f.Visible = false; f.Act = "gone"; return; }
+            if (t < a.ShowAt) { f.Visible = false; f.Pos = Anchor(a.From, a.FromPoint); f.Act = ""; return; } // #429
             if (t < a.T0)
             {
                 f.Visible = a.HeldBefore;

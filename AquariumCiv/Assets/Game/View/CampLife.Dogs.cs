@@ -21,7 +21,7 @@ namespace AquariumCiv.View
     public sealed partial class CampLife
     {
         static bool IsDogUse(CampUse u) => u >= CampUse.PupChew && u <= CampUse.KidsClose;
-        static bool NeedsWolf(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.KidsClose;
+        static bool NeedsWolf(CampUse u) => u is CampUse.DogGuard or CampUse.WolfDriveOff or CampUse.KidsClose || WolfVisitUse(u); // #443: the kill's wolf
 
         sealed class DogActor
         {
@@ -36,8 +36,12 @@ namespace AquariumCiv.View
         readonly Dictionary<int, DogActor> dogActors = new();
         readonly HashSet<CampScene> dogFlushed = new();
         Transform dogHolder, stickT;
-        QuadDoll wolfDoll; Vector2 wPos; float wYaw, wGrow, wLast = -1f, dLast = -1f; QuadAct wAct; float wActSince; bool wPlaced;
+        int wolfLook = -1; QuadDoll wolfDoll; Vector2 wPos; float wYaw, wGrow, wLast = -1f, dLast = -1f; QuadAct wAct; float wActSince; bool wPlaced;
         long wolfNight = long.MinValue; int howlsSeen = -1; float howlHoldUntil = -1f;
+        bool eyesTonight;
+        /// <summary>#441 (B21.b) "Eyes now": the wolves at the firelight's edge tonight are the eyes' (someone feeds the fire), so the night's
+        /// guard or drive-off (#694, once a night) is spent and does not take a wolf away from them.</summary>
+        public void EyesTonight() => eyesTonight = true;
         readonly List<Vector3> wolfBuf = new();
         readonly Dictionary<int, HuntPhase> huntWas = new();
         readonly Dictionary<int, float> huntSince = new();
@@ -106,6 +110,8 @@ namespace AquariumCiv.View
         }
         bool DogBusy(int id) { foreach (var s in scenes) if (s.dog == id) return true; return false; }
         bool WolfScenePlaying() { foreach (var s in scenes) if (NeedsWolf(s.use) && s.quads.Exists(q => q.actor == 1)) return true; return false; }
+        /// <summary>#441: a camp scene has a wolf to answer it (the guard, the drive-off, a visit); the kids held close at a howl only shows one at the edge.</summary>
+        public bool WolfAnsweredNow() { foreach (var s in scenes) if (NeedsWolf(s.use) && s.use != CampUse.KidsClose && s.quads.Exists(q => q.actor == 1)) return true; return false; }
         Vector2 DogNow(Dog d) => DogAt(d.id) ?? (meals != null && meals.HasFire ? meals.Fire + Vector2.down * 0.3f : Vector2.zero);
 
         bool KeeperTent(Dog d, out Tent tent)
@@ -187,6 +193,7 @@ namespace AquariumCiv.View
             if (sim.WolvesPlaced && meals.HasFire && (h >= 19f || h < 5f) && !WolfScenePlaying())
             {
                 long night = h < 5f ? now.day - 1 : now.day;
+                if (eyesTonight) { eyesTonight = false; wolfNight = night; } // #441 "Eyes now": the stick on the fire answers them tonight, not the drive-off
                 if (wolfNight != night && WolfNear(out var wolfAt)) { wolfNight = night; TryWolfNear(acts, time, false, wolfAt); return; }
             }
             // the howl (B21.a): kids held close, often
@@ -574,14 +581,16 @@ namespace AquariumCiv.View
 
         void DrawDogs(Transform root, Material material, float time, System.Func<float, float, float> groundAt)
         {
-            if (sim == null || meals == null || planner == null || sim.State.era != Era.Camp || !sim.EcologyOn)
+            // #864 (feedback: "I've never seen the dogs": a tamed pup grew up in a village, and the dogs were drawn in the camp only):
+            // the dogs are drawn in every era
+            if (sim == null || meals == null || planner == null || !sim.EcologyOn)
             {
                 foreach (var a in dogActors.Values) a.doll?.SetActive(false);
                 wolfDoll?.SetActive(false); if (stickT != null) stickT.gameObject.SetActive(false);
                 WolfView.LentId = -1; return;
             }
             var alive = AliveDogs();
-            if (alive.Count == 0 && dogHolder == null && !WolfScenePlaying()) { WolfView.LentId = -1; return; } // nothing to draw: no holder yet
+            if (alive.Count == 0 && dogHolder == null && !WolfScenePlaying() && !PenThingsShown) { WolfView.LentId = -1; return; } // nothing to draw: no holder yet (#446: the pen's torch glows)
             var holder = DogHolder(root);
             float dt = dLast < 0f ? 0f : Mathf.Clamp(time - dLast, 0f, 0.1f); dLast = time;
             var keep = new HashSet<int>();
@@ -708,10 +717,21 @@ namespace AquariumCiv.View
                 else
                 {
                     bool fireTime = night || h >= 19.5f || st == DogStage.Old && h >= 15f || planner.WeatherOn(now.day) is Weather.KeeperRain or Weather.Storm;
-                    if (fireTime && meals.HasFire)
+                    if (night && PenDogBed(d, out var penBed, out var penFace))
+                    {   // #446 (B26, the dogs keep watch): the watch dog sleeps curled outside the duck pen's gate every night
+                        target = penBed; act = QuadAct.Sleep; face = penFace; speed = DogGeo.DogWalk;
+                    }
+                    else if (fireTime && meals.HasFire)
                     {
                         target = FireSpot(idx, st == DogStage.Old ? DogGeo.FireSleep + 0.03f : DogGeo.FireSleep);
                         act = night ? QuadAct.Sleep : QuadAct.Lie; face = target + Rotate(fire - target, 90f); speed = DogGeo.DogWalk;
+                    }
+                    else if (sim.State.era != Era.Camp && keeper is Vector2 k3)
+                    {
+                        // #864: in a village or town the dog keeps to its person by day, where the people are (and the Keeper looks)
+                        target = k3 - a.keeperHeading * DogGeo.PupBehind * 1.4f + new Vector2(-a.keeperHeading.y, a.keeperHeading.x) * (0.04f * (idx % 2 == 0 ? 1 : -1));
+                        speed = (target - a.pos).magnitude > 0.3f ? DogGeo.DogRun : DogGeo.DogTrot;
+                        act = a.keeperStill > 6f ? QuadAct.Lie : a.keeperStill > 2f ? QuadAct.Sit : QuadAct.Wag; face = k3;
                     }
                     else { target = SunSpot(d, idx); act = QuadAct.Lie; speed = DogGeo.DogWalk; face = target + CameraAcross(); }
                 }
@@ -736,6 +756,11 @@ namespace AquariumCiv.View
             if (!moving && act == QuadAct.Bark && face != Vector2.zero) pos += Dir2(a.pos, face) * DogGeo.BarkHop * Mathf.Min(3f, a.actSince / DogGeo.BarkEvery + 0.5f) * 0.5f;
             var p = QuadPose.Stand(new Vector3(pos.x, groundAt(pos.x, pos.y), pos.y), a.yaw);
             PoseQuad(ref p, moving, speed, act, a.actSince, time + d.id * 0.37f, true);
+            if (s != null && s == penGuardScene)
+            {   // clipfix5 (#446): the watch dog by night: standing on watch it turns its head to and fro, ears up; the firelight's warm wash is on it
+                if (!moving && act == QuadAct.Alert) { p.headYaw = 16f * Mathf.Sin(a.actSince * 2.4f); p.earSwivel = 20f; }
+                penGuardDogAt = pos; penGuardDogFrame = Time.frameCount;
+            }
             a.doll.Apply(p); a.doll.SetActive(true);
             DrawHeld(a, held, holder, material);
         }
@@ -866,15 +891,21 @@ namespace AquariumCiv.View
         void DrawVisitor(Transform holder, Material material, float time, System.Func<float, float, float> groundAt)
         {
             CampScene s = null; foreach (var x in scenes) if (NeedsWolf(x.use) && x.quads.Exists(q => q.actor == 1)) s = x;
-            if (s == null) { wolfDoll?.SetActive(false); WolfView.LentId = -1; wPlaced = false; return; }
+            if (s == null) { wolfDoll?.SetActive(false); WolfView.LentId = -1; wPlaced = false; DrawVisitorHeld(holder, material, QuadHeld.None); return; }
             int lend = LendId();
             WolfView.LentId = lend;
-            if (wolfDoll == null || wolfDoll.go == null) { wolfDoll = new QuadDoll(QuadLook.Of(QuadKind.Wolf, lend), holder, material); wolfDoll.go.name = "Visiting wolf"; }
+            if (wolfDoll != null && wolfDoll.go != null && wolfLook != lend) { wolfDoll.Destroy(); wolfDoll = null; }
+            if (wolfDoll == null || wolfDoll.go == null)
+            {
+                var look = QuadLook.Of(QuadKind.Wolf, lend);
+                look.paleFace = lend == WolfPack.GreyWolf;
+                wolfDoll = new QuadDoll(look, holder, material); wolfDoll.go.name = lend == WolfPack.GreyWolf ? "The grey wolf" : "Visiting wolf"; wolfLook = lend;
+            }
             float u = time - s.t0;
             var part = s.QuadAt(1, u);
             float first = float.MaxValue, last = 0f; QuadPart lastPart = null;
             foreach (var q in s.quads) if (q.actor == 1) { first = Mathf.Min(first, q.from); if (q.to > last) { last = q.to; lastPart = q; } }
-            if (part == null) { wolfDoll.SetActive(false); wPlaced = false; return; }
+            if (part == null) { wolfDoll.SetActive(false); wPlaced = false; DrawVisitorHeld(holder, material, QuadHeld.None); return; }
             float dt = wLast < 0f ? 0f : Mathf.Clamp(time - wLast, 0f, 0.1f); wLast = time;
             if (!wPlaced)
             {
@@ -913,7 +944,9 @@ namespace AquariumCiv.View
             p.scale = Mathf.SmoothStep(0f, 1f, wGrow);
             PoseQuad(ref p, moving && !backing, part.speed, part.act, wActSince, time, false);
             if (backing) { QuadMotion.Walk(ref p, -time); QuadMotion.Alert(ref p, 1f, 0f, false); p.neck = -4f; p.tail = -20f; }
+            if (moving && part.held is QuadHeld.Strip or QuadHeld.Hide) p.tail = 28f; // B22.a: it trots off with it, tail up
             wolfDoll.Apply(p); wolfDoll.SetActive(p.scale > 0.02f);
+            DrawVisitorHeld(holder, material, part.held); // #443: the leftovers bundle in its mouth
             // the hard rules, every frame it is drawn
             VisitorFrames++;
             bool bad = WolfRules.InTentRing(wPos.x, wPos.y, ringNow);
@@ -957,12 +990,12 @@ namespace AquariumCiv.View
         {
             glPos.Clear(); gUv0.Clear(); gUv1.Clear(); gUv2.Clear(); gCol.Clear(); gTri.Clear();
             if (wolfDoll?.go != null && wolfDoll.go.activeInHierarchy && wGrow > 0.5f)
-            {   // B21.b / B55.a: the eye dots (two pale gold glints, 0.01 u) [est]
+            {   // B21.b / B55.a: the eye dots (two pale gold glints) [est]
                 var head = wolfDoll.HeadWorld; var muz = wolfDoll.MuzzleWorld;
                 var fwd = muz - head; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-8f ? fwd.normalized : Vector3.forward;
                 var right = Vector3.Cross(Vector3.up, fwd).normalized;
                 var mid = Vector3.Lerp(head, muz, 0.3f) + Vector3.up * 0.008f;
-                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), 0.024f, 1f, Vector2.zero, new Color(1f, 0.86f, 0.45f) * 1.6f); // [est] big enough to show at phone scale
+                foreach (int sd in new[] { -1, 1 }) GlowQuad(holder.InverseTransformPoint(mid + right * (0.012f * sd)), WolfView.EyeGlowRadius, 1f, Vector2.zero, WolfView.EyeGlow); // #446: two small glints (WolfView.EyeGlow)
                 EyeFrames++;
             }
             foreach (var s in scenes)
@@ -981,6 +1014,7 @@ namespace AquariumCiv.View
                     break;
                 }
             }
+            PenWolfGlows(groundAt); // #446: the pen's torch stake
             if (glPos.Count == 0) { if (glowT != null) glowT.gameObject.SetActive(false); return; }
             var mat = LandBox != null ? LandBox.GlowMaterial : null;
             if (mat == null) return;

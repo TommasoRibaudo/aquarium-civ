@@ -186,11 +186,12 @@ namespace AquariumCiv.GameUI
                 handAwayMark.Shape = away ? "close" : "check";
                 handAwayWord.text = away ? PutAway : "Done";
             }
-            bool dotWord = kitBox && !chip && cleanButton.ClassListContains("kg-tool--life");
-            SetWord(cleanButton, cleanButton.text + (dotWord ? " ·" : ""));
+            // p9-ui-polish (tester p9, crops/kit_dot: "New", a red dot and "Kit ·" at once): one signal. The word stays plain; the dot says a jar
+            // waits, the New tag says a new tool came (and hides the dot while it is up, Glass.uss).
+            SetWord(cleanButton, cleanButton.text);
         }
 
-        /// <summary>#661: what the Kit button says now, as the player reads it ("Mister · Put away", "Cloth · Done", "Kit ·", "Kit").</summary>
+        /// <summary>#661: what the Kit button says now, as the player reads it ("Mister · Put away", "Cloth · Done", "Kit").</summary>
         public string KitWord
         {
             get
@@ -676,6 +677,14 @@ namespace AquariumCiv.GameUI
             Wiggle(cleanButton);
         }
 
+        /// <summary>#726/#731 an earned seed or bush: "The camp grew. A seed waits in your kit." p9-ui-polish (tester p9, run2/A10: "The village
+        /// grew" over a five-person camp): the place is named as it is now (<paramref name="place"/>: tribe, camp, village, town).</summary>
+        public static string GrewToast(string place, bool seed, bool bush)
+        {
+            string grew = "The " + (string.IsNullOrEmpty(place) ? "camp" : place) + " grew. ";
+            return grew + (seed && bush ? "A seed and a bush wait in your kit." : seed ? "A seed waits in your kit." : "A bush waits in your kit.");
+        }
+
         /// <summary>#660: "The rabbits are ready in your kit."</summary>
         public static string ReadyToast(AquariumCiv.Sim.Eco.LifeSpecies s) => "The " + AquariumCiv.Sim.Eco.EcoModel.PlainName(s).ToLowerInvariant() + " are ready in your kit.";
 
@@ -739,13 +748,13 @@ namespace AquariumCiv.GameUI
                     SetShapeNew(true);
                     bool both = bush && bushChanged;
                     Toast(sim.CanPlantTree ? "A seed is in your kit. It grows the box's one tree, even on bare sand."
-                        : both ? "The village grew. A seed and a bush wait in your kit." : "The village grew. A seed waits in your kit.", 5f);
+                        : GrewToast(sim.PlaceNoun, true, both), 5f);
                 }
                 if (!seed && hand == KitTool.Seed) SetHand(KitTool.None);
             }
             if (bushChanged)
             {
-                if (bush && !(seed && seedChanged)) { SetShapeNew(true); Toast("The village grew. A bush waits in your kit.", 5f); }
+                if (bush && !(seed && seedChanged)) { SetShapeNew(true); Toast(GrewToast(sim.PlaceNoun, false, true), 5f); }
                 if (!bush && hand == KitTool.Bush) SetHand(KitTool.None);
             }
             foreach (var s in AquariumCiv.Sim.Eco.LifeJar.All) if (!sim.JarReady(s)) { toastedJars.Remove(s); seenTiles.Remove("jar-" + s); }

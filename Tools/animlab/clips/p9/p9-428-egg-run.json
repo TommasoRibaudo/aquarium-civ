@@ -1,0 +1,36 @@
+{
+ "name": "p9-428-egg-run",
+ "notes": "B15.a: a kid takes an egg from the reeds, the mother duck charges.",
+ "animlab": {
+  "issue": 428
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; return sim.EcoPondCells > 0 ? \"pond \" + sim.EcoPondCells : AquariumCiv.View.EcoDebug.Table(0.3f);",
+   "return AquariumCiv.View.CampCheats.EggRun();",
+   {
+    "until": "(AquariumCiv.View.PondLife.Instance.DucksOnWater > 0 ? \"ducks on water \" + AquariumCiv.View.PondLife.Instance.DucksOnWater : \"pressed: \" + AquariumCiv.View.CampCheats.Ducklings())",
+    "match": "ducks on water",
+    "tries": 20
+   },
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.State.eco.ducks = System.Math.Max(sim.State.eco.ducks, 8); return \"ducks \" + sim.EcoDucks + \", eggs \" + sim.DebugEggsToNests(3);",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(10.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.EggRun());"
+  ],
+  "warm": 0.5,
+  "seconds": 12,
+  "fps": 30,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 32,
+  "follow": "camp",
+  "span": 1.6,
+  "closeSpan": 0.7,
+  "lead": 1.0,
+  "hide": "RitualBubbles"
+ }
+}

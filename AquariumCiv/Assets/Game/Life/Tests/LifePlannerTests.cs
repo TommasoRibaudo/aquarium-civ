@@ -50,6 +50,7 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         public void EveryPersonEveryHourHasAValidActivityAndPlace(int seed)
@@ -217,6 +218,7 @@ namespace AquariumCiv.Life.Tests
             Assert.AreNotEqual(first, Dump(new LifePlanner(SimIn(Era.Town, 1234)), times));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void PlanningNeverTouchesTheSimOrItsDice()
         {

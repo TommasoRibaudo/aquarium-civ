@@ -72,7 +72,11 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(clock.config.dilemmaLab);
             Assert.AreEqual(GameClock.LabSpeed, clock.speed, "the lab runs at x60");
             long before = Sim.State.month;
+            // #842: the lab's x60 runs months, and the people raised a choice of their own in them (camp_travellers): every dilemma in
+            // this test must be a cheat's (its telemetry checks below), so the sim's own choices wait while the lab runs
+            clock.config.dilemmas = false;
             yield return new WaitForSecondsRealtime(6.5f); // a month is 5 real seconds at x60
+            clock.config.dilemmas = true;
             Assert.Greater(Sim.State.month - before, 0, "at x60 the months run (a year a real minute)");
             DilemmaCheats.Lab(false);
             Assert.AreEqual(1f, clock.speed);
@@ -114,7 +118,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(DilemmaState.Answered, d2.state);
             Assert.AreEqual(DilemmaPath.Box, d2.path);
             Debug.Log("[DilemmaCheats] " + DilemmaCheats.LeaveBox());
-            yield return Until(() => ChoiceSceneView.Instance.State == ChoiceSceneView.Phase.Idle, 12f);
+            yield return WaitAtMost(() => ChoiceSceneView.Instance.State == ChoiceSceneView.Phase.Idle, 12f);
             if (Model.Mode == CardStackMode.Open) Model.Close();
             yield return Frames(4);
 

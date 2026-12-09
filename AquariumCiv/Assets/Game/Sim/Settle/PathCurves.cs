@@ -40,7 +40,7 @@ namespace AquariumCiv.Sim.Settle
             var tier = tiers ?? map.tier;
             var on = new bool[N];
             for (int c = 0; c < N; c++)
-                on[c] = tier[c] >= PathNet.Trail && !map.Green(c) && !map.pond[c];
+                on[c] = tier[c] >= PathNet.Trail && !map.Green(c) && !map.pond[c] && !map.Square(c);
             Thin(on);
 
             // Adjacency without the diagonal shortcuts of an L-corner (they make false junctions).
@@ -102,9 +102,12 @@ namespace AquariumCiv.Sim.Settle
                 for (int end = 0; end < 2; end++)
                 {
                     int c = end == 0 ? ch[0] : ch[ch.Count - 1];
-                    if (!NextToGreen(map, c)) continue;
-                    float x = SiteMap.CXc(c), z = SiteMap.CZc(c), dx = map.greenX - x, dz = map.greenZ - z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-6f;
-                    float ex = x + dx / l * 0.09f, ez = z + dz / l * 0.09f;
+                    float x = SiteMap.CXc(c), z = SiteMap.CZc(c), dx, dz, reach;
+                    if (NextToGreen(map, c)) { dx = map.greenX - x; dz = map.greenZ - z; reach = 0.09f; }
+                    else if (TowardSquare(map, c, out dx, out dz)) reach = IntoSquare; // #861 step 1: the road runs on under the square's edge
+                    else continue;
+                    float l = MathF.Sqrt(dx * dx + dz * dz) + 1e-6f;
+                    float ex = x + dx / l * reach, ez = z + dz / l * reach;
                     if (end == 0) { px.Insert(0, ex); pz.Insert(0, ez); pt.Insert(0, tier[c]); }
                     else { px.Add(ex); pz.Add(ez); pt.Add(tier[c]); }
                 }
@@ -132,6 +135,27 @@ namespace AquariumCiv.Sim.Settle
                 curves.Add(curve);
             }
             return curves;
+        }
+
+        /// <summary>#861 step 1: how far a path's end next to a paved square reaches in past its rim cell's centre, so the ribbon meets the
+        /// square's edge at its full width and its round cap lies under the paving (a rim cell's centre is up to a cell from the edge).</summary>
+        public const float IntoSquare = 0.2f;
+
+        /// <summary>#861 step 1: a cell beside a paved square (<see cref="SiteMap.Square"/>): the way into it (the sum of the steps to its square
+        /// neighbours).</summary>
+        static bool TowardSquare(SiteMap map, int c, out float dx, out float dz)
+        {
+            dx = dz = 0f;
+            int i = SiteMap.I(c), j = SiteMap.J(c), n = 0;
+            for (int dj = -1; dj <= 1; dj++)
+                for (int di = -1; di <= 1; di++)
+                {
+                    int ni = i + di, nj = j + dj;
+                    if ((di == 0 && dj == 0) || ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
+                    if (!map.Square(SiteMap.Index(ni, nj))) continue;
+                    dx += di * SiteMap.Cell; dz += dj * SiteMap.Cell; n++;
+                }
+            return n > 0 && dx * dx + dz * dz > 1e-6f;
         }
 
         static bool NextToGreen(SiteMap map, int c)

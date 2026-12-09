@@ -31,22 +31,22 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(seed: 1234);
             var year = Panel.Q<Label>(className: "hud-title-year");
             Assert.IsNotNull(year);
-            yield return Until(() => year.text.Contains("people") || year.text.Contains("person"), 4f);
+            yield return Until(() => year.text.Contains("people") || year.text.Contains("person"), 4f, "year.text.Contains(\"people\") || year.text.Contains(\"person\")");
             Assert.AreEqual(GameHud.TitleLine(AquariumCiv.Sim.SimCore.YearNo(Sim.State.month), GameHud.SeasonWord(Sim.State), Sim.State.population), year.text);
             yield return Shot("fb5-571-title-1179");
             int pop = Sim.State.population;
             Sim.DebugBirth();      // a newborn notable...
             Sim.State.population++; // ...and the town counts them (the month step does this on a real birth)
-            yield return Until(() => year.text.Contains((pop + 1) + " "), 3f);
+            yield return Until(() => year.text.Contains((pop + 1) + " "), 3f, "year.text.Contains((pop + 1) + \" \")");
             StringAssert.Contains($"{pop + 1} people", year.text, "a birth shows");
             Sim.State.population -= 2;
-            yield return Until(() => year.text.Contains((pop - 1) + " "), 3f);
+            yield return Until(() => year.text.Contains((pop - 1) + " "), 3f, "year.text.Contains((pop - 1) + \" \")");
             StringAssert.Contains($"{pop - 1} people", year.text, "a death shows");
             Sim.State.population = 1;
-            yield return Until(() => year.text.EndsWith("1 person"), 3f);
+            yield return Until(() => year.text.EndsWith("1 person"), 3f, "year.text.EndsWith(\"1 person\")");
             StringAssert.EndsWith("1 person", year.text);
             Sim.State.population = 1288;
-            yield return Until(() => year.text.Contains("1288"), 3f);
+            yield return Until(() => year.text.Contains("1288"), 3f, "year.text.Contains(\"1288\")");
             Sim.State.population = pop;
         }
 

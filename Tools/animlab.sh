@@ -6,7 +6,7 @@
 #                                                         S seconds per Editor call (default 40, always < 60); --calls C caps the
 #                                                         Editor calls (default 80): an unfinished batch resumes on the next render
 #   bash Tools/animlab.sh live                            render the LIVE requests (a "live" section: the real game in play
-#                                                         mode, a cheat sets the scene up), all in one play-mode session
+#                                                         mode, a cheat sets the scene up), one play-mode session, a fresh box per request
 #   bash Tools/animlab.sh status                          the queue, the batch in progress, the last outputs
 #
 # Queue: AquariumCiv/Temp/agent/animlab/requests/*.json, one AnimBench clip per file (Tools/AnimBench/README.md), with an optional
@@ -145,7 +145,8 @@ print("rendered %d frame steps x %d clips x 2 cameras in %.1f s of Editor time (
     echo "total $(( $(date +%s) - t0 )) s. Look at: $OUT/_batch/$id/grid.png, grid.mp4 and each $OUT/<clip>/sheet.png"
     ;;
   live)
-    # Live requests (a "live" section): one play-mode session for all of them. Every wait is a bounded loop of bounded calls.
+    # Live requests (a "live" section): one play-mode session for all of them, a fresh box (its own seed) for each. Every wait is a
+    # bounded loop of bounded calls.
     mapfile -t reqs < <(grep -l '"live"' "$REQ"/*.json 2>/dev/null)
     [ ${#reqs[@]} -gt 0 ] || { echo "no live requests"; exit 0; }
     st="$(timeout 30 unity status --project-path "$WPROJ" --format json 2>/dev/null | tr -d '\n')"
@@ -172,11 +173,26 @@ print("rendered %d frame steps x %d clips x 2 cameras in %.1f s of Editor time (
     fi
     echo "  [$(( $(date +%s) - t0 )) s] scene ready"
     labs=(); done_reqs=()
+    first=1
     for r in "${reqs[@]}"; do
       name="$(basename "$r" .json)"; o="$OUT/$name"
+      if [ $first -eq 0 ]; then
+        # polish-p9 (#443): a fresh box for every request. Sharing the box carried the pen/pond clips' village into p9-443-trail
+        # (StageVillage had grown it), and its 20 s showed the village with no trailing wolf. Same play session, new save, own seed.
+        rseed="$("$PY" "$ROOT/Tools/animlab/prep.py" field "$r" live.seed 4242)"
+        reco="$("$PY" "$ROOT/Tools/animlab/prep.py" field "$r" live.ecology 1)"
+        echo "  $name load: $(ueval "return AquariumCiv.EditorTools.AnimLabLive.Load($rseed, $reco);")"
+        if ! wait_for 'AquariumCiv.EditorTools.AnimLabLive.Status()' '^ready' 45 >/dev/null; then echo "  $name: the fresh box never came up"; continue; fi
+      fi
+      first=0
       rm -rf "$o/frames"; mkdir -p "$o"
       spec="$("$PY" "$ROOT/Tools/animlab/prep.py" live "$r" "$o")" || { echo "  $name: bad request"; continue; }
       while IFS= read -r stepq; do
+        if [ "${stepq:0:1}" = "{" ]; then # {"until": expr, "match": regex, "tries": N}: wait for a condition, not a fixed delay
+          mapfile -t w < <("$PY" -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["until"]); print(d.get("match",".")); print(int(d.get("tries",30)))' "$stepq" | tr -d '\r')
+          echo "  $name until /${w[1]}/: $(wait_for "${w[0]}" "${w[1]}" "${w[2]}")"
+          continue
+        fi
         step="$("$PY" -c 'import json,sys; print(json.loads(sys.argv[1]))' "$stepq")"
         echo "  $name setup: $(ueval "$step")"
         sleep 2   # the game runs between steps (rabbits come out, a plan settles)

@@ -39,6 +39,8 @@ namespace AquariumCiv.Life
         LiftOffering, CarryCareful, KidCarry, KneelSet, Still, LookBack, TurnHead,
         /// <summary>A short laugh (B73's fumble, B72's hands).</summary>
         Laugh,
+        /// <summary>#441 (B21.d): a grown-up lifts a kid onto the back (0.6 s) and holds it there; the kid rides up (keep these last).</summary>
+        PiggyLift, PiggyRide,
     }
 
     /// <summary>#370: one step of one member: what, when (real seconds from the moment's start), where (box x, z; a straight move
@@ -129,6 +131,13 @@ namespace AquariumCiv.Life
         /// <summary>S-ritual (B72-B75): the ritual's own targets, filled by the view (<c>LifePlanner.RitualSpots</c>). None: the festival's
         /// gathering stands in (the spec's "where a ritual has no target").</summary>
         public RitualSpots spots;
+        /// <summary>#861 (B83.d): the moment is held on the church square (its middle is fireX, fireZ): the vow and the dance ring stay on it,
+        /// the ring no wider than <see cref="squareR"/>.</summary>
+        public bool onSquare; public float squareR;
+        /// <summary>#861 (owner 2026-12-02): the church square's furniture (null: none): the ring steps aside from it a little, never off the square.</summary>
+        public Func<float, float, bool> furniture;
+        /// <summary>#441 (B21.d): the high ground at the wood's edge where the white wolf stands (box x, z); none: the white wolf can't be staged.</summary>
+        public bool hasRidge; public float ridgeX, ridgeZ;
     }
 
     /// <summary>S-ritual: where a ritual plays (box x, z) and how this year's goes. A field with no "has" is not there.</summary>
@@ -274,7 +283,7 @@ namespace AquariumCiv.Life
                 MomentKind.NewLeader => plan.Chief(cast),
                 MomentKind.Festival => plan.Festival(cast),
                 MomentKind.Ruling => plan.Festival(cast), // #422: a gathering at the fire, the ruling notable speaking (its own beats: a view ticket)
-                MomentKind.WhiteWolf => plan.Festival(cast), // #437: the camp gathers to watch the white wolf (B21.d; its own beats: #441)
+                MomentKind.WhiteWolf => plan.WhiteWolf(cast), // #441 (B21.d): everyone comes out and looks to the white wolf on the high ground
                 MomentKind.Ritual => plan.Ritual(cast), // S-ritual: each ritual's own plan (B72-B75); the festival's gathering where it has no target
                 _ => plan.Fail("not a staged kind"),
             };
@@ -298,6 +307,30 @@ namespace AquariumCiv.Life
         /// </summary>
         void VowPoint(ref float R, out float x, out float z)
         {
+            if (geo.onSquare)
+            {   // #861 (B83.d): at the church the pair stand in the square's middle and the ring dances round them on it
+                x = geo.fireX; z = geo.fireZ;
+                R = Math.Min(R, Math.Max(0.25f, geo.squareR));
+                if (geo.blocked != null && OpenGround.RingHits(x, z, R, geo.blocked) > 0)
+                {
+                    var sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
+                    x = sq.x; z = sq.z; R = sq.r;
+                }
+                if (geo.furniture != null)
+                {   // #861: off the benches and the tree too, by a short step or a smaller ring; never farther (a crowded square keeps its ring)
+                    var furn = geo.furniture; var bl = geo.blocked;
+                    Func<float, float, bool> both = (a, b) => furn(a, b) || bl != null && bl(a, b);
+                    // #923: the dancers swing in to 0.6 of the ring, so the inner circle stays off the furniture too
+                    int Hits(float cx, float cz, float r) => OpenGround.RingHits(cx, cz, r, both) + OpenGround.RingHits(cx, cz, 0.6f * r, both);
+                    if (Hits(x, z, R) > 0)
+                        foreach (float reach in new[] { 0.2f, 0.35f })
+                        {
+                            var f = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.8f * R), both, RingOk, reach, Gx, Gz);
+                            if (Hits(f.x, f.z, f.r) == 0) { x = f.x; z = f.z; R = f.r; break; }
+                        }
+                }
+                return;
+            }
             float dist = R + 0.34f, best = float.MaxValue;
             x = geo.fireX + Gx * dist; z = geo.fireZ + Gz * dist;
             ClampIn(ref x, ref z, R + 0.12f);

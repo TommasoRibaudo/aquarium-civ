@@ -117,6 +117,7 @@ def make_lab(clip_path, bench_dir, lab_path):
         slots = slots_for(clip_dolls.get(d["id"], {}))
         f = []
         props = []
+        spear = [r4(v) for v in ch["spearUp"]] if "spearUp" in ch else None  # #429: PegDollView.AimSpear per frame (-999 none)
         for i in range(n):
             off, al, ar = ch["offset"][i], ch["armL"][i], ch["armR"][i]
             tip, hand = ch["tip"][i], ch["handR"][i]
@@ -128,7 +129,7 @@ def make_lab(clip_path, bench_dir, lab_path):
             props.append(f'{ch["prop"][i]}/{slots[min(seg, len(slots) - 1)]}')
         assert len(f) == n * DOLL_STRIDE
         dolls.append({"id": d["id"], "kid": d["kid"], "camp": d["camp"], "seed": d["seed"], "scale": d["scale"],
-                      "f": [r4(v) for v in f], "prop": props})
+                      "f": [r4(v) for v in f], "prop": props, "spearUp": spear or []})
     clip_objs = {o.get("id"): o for o in clip.get("objects", [])}
     objects = []
     for o in track["objects"]:
@@ -186,8 +187,12 @@ def make_live(clip_path, out_dir):
     focus = live.get("focus", [0.0, 0.0])
     spec = {"clip": name, "outDir": os.path.abspath(out_dir), "warm": float(live.get("warm", 1)), "seconds": seconds, "fps": fps,
             "follow": live.get("follow", ""), "fx": focus[0], "fz": focus[1], "span": float(live.get("span", 1.5)),
-            "closeSpan": float(live.get("closeSpan", 0.6)), "yaw": float(live.get("yaw", 28)), "pitch": float(live.get("pitch", 34)),
-            "lead": float(live.get("lead", -1))}  # #692 p5 retakes: warm on until the camp use is this many s before its hit
+            "closeSpan": float(live.get("closeSpan", 0.6)), "closePitch": float(live.get("closePitch", -1)), "nearCut": float(live.get("nearCut", 0)), "yaw": float(live.get("yaw", 28)), "pitch": float(live.get("pitch", 34)),
+            "lead": float(live.get("lead", -1)),  # #692 p5 retakes: warm on until the camp use is this many s before its hit
+            "waitFollow": bool(live.get("waitFollow", False)),  # p9 reshoot: warm on (<= 30 s) until the follow finds its thing
+            "cutaway": bool(live.get("cutaway", False)),  # p9 reshoot: hide roofs/trees between the camera and the focus
+            "realtime": bool(live.get("realtime", False)),
+            "hide": str(live.get("hide", ""))}  # p9 reshoot: name prefixes hidden in every shot ("RitualBubbles|...")  # p9 reshoot: pace frames at 1/fps real time (the wolves run on unscaled time)
     os.makedirs(out_dir, exist_ok=True)
     lab = {"format": "animlab-live/1", "clip": name, "request": os.path.abspath(clip_path), "issue": str(head.get("issue", "")),
            "branch": str(head.get("branch", "")), "commit": str(head.get("commit", "")), "fps": fps, "frames": int(round(seconds * fps)) + 1}
@@ -207,7 +212,9 @@ def field(clip_path, path, default=""):
 
 
 def setup_steps(clip_path):
-    """live.setup: one C# snippet or a list of them (the driver lets the game run ~2 s between steps). Printed one per line, JSON-quoted."""
+    """live.setup: one C# snippet or a list of them (the driver lets the game run ~2 s between steps). Printed one per line, JSON-quoted.
+    A step may also be {"until": "<C# expression giving a string>", "match": "<regex>", "tries": N}: the driver polls the expression
+    every 2 s (at most N times) until it matches, instead of a fixed number of "waiting" steps."""
     live = json.load(open(clip_path, encoding="utf-8")).get("live", {})
     steps = live.get("setup", [])
     if isinstance(steps, str):

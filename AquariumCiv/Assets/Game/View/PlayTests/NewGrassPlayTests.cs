@@ -62,7 +62,7 @@ namespace AquariumCiv.View.PlayTests
 
                 // the fade: at 45 s in, about half; speed it up to get to the end
                 EcoSurface.FadeSpeed = 45f;
-                yield return Until(() => surf.LandSeconds >= 80f, 8f);
+                yield return Until(() => surf.LandSeconds >= 80f, 8f, "surf.LandSeconds >= 80f");
                 float mid = surf.NewGrassShown(fresh[0]);
                 Assert.That(mid, Is.GreaterThan(0.05f).And.LessThan(0.95f), "part-way through the fade");
                 yield return Shot("newgrass_mid_fade");

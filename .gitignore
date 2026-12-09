@@ -24,6 +24,8 @@ AquariumCiv/Assets/Prototypes/_Shared/Resources/BuildInfo.txt*
 !Tools/SimTests/SimTests.csproj
 !Tools/AnimBench/AnimBench.csproj
 !Tools/AnimBench.Tests/AnimBench.Tests.csproj
+!Tools/ExpeditionLab/ExpeditionLab.csproj
+!Tools/ExpeditionLab/Tests/ExpeditionLab.Tests.csproj
 Tools/AnimBench/out/
 *.unityproj
 *.sln
@@ -69,3 +71,6 @@ Thumbs.db
 .env
 .env.*
 .agent-editor.lock
+
+# Python bytecode from Tools/*.py (#817)
+__pycache__/

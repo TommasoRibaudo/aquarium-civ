@@ -226,13 +226,14 @@ never scored; moods may dip a little at night, as with weather.
 - **Boldness** (0–1, starts 0.2): **+** leaving the scraps, leaving them their kill; **−** chasing them off, taking
   their kill, the dogs on guard. It sets how often eyes show at the firelight, whether a wolf trails the hunters, and
   how near the grey wolf comes to the bone spot. Its cap is "the edge of the firelight": never closer.
-- **Scenes:** the pack hunt (#440), the howl at dusk and eyes at the edge (#441), the meat thief and the grey wolf
-  (#442), trailing the hunters and the ravens' kill (#443), the knock sends them into the trees (exists).
+- **Scenes:** the pack hunt (#440), the howl at dusk and eyes at the edge (#441), ~~the meat thief and the grey wolf
+  (#442)~~ (cut 2026-12-03), trailing the hunters and the ravens' kill (#443), the knock sends them into the trees (exists).
 - **The choices** (each waits for the Keeper, plays live, and has "Let them decide"):
-  1. **The meat thief** (after the first theft): chase them off, or leave the scraps (#442). Scraps opens the grey wolf
-     at the bone spot and the early lost pup.
-  2. **The lost pup** (spring, on the scraps path; or two springs after the first choice on the chase path, so dogs
-     are never closed off): bring it home, or leave it with its mother (#444). Asked again next spring if left.
+  1. ~~**The meat thief** (after the first theft): chase them off, or leave the scraps (#442). Scraps opens the grey wolf
+     at the bone spot and the early lost pup.~~ **Cut 2026-12-03 (owner, P9 sign-off: nothing reads at night)**, with the
+     theft scene and the grey wolf at the bone spot.
+  2. **The lost pup** (spring, from the second spring after the wolves were placed; decided 2026-12-03 with #442's cut,
+     was the scraps path / two springs after the chase / the third spring with no choice): bring it home, or leave it with its mother (#444). Asked again next spring if left.
   3. **The wolves' kill** (ravens over the wood): take their meat, or leave it to them (#443).
   4. **The duck pen** (village, once): a thorn fence, or let the dogs keep watch (#446; the second only with a dog).
   5. **The white wolf** (rare, once): a pure moment, not a choice. Everyone comes out to see it; a book page (D5).

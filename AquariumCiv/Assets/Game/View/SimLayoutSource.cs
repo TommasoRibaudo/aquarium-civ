@@ -36,7 +36,7 @@ namespace AquariumCiv.View
         SimCore preview;
         BoxView box;
         long seenMonth = -1;
-        int seenCoverEdits;
+        int seenCoverEdits, seenDen = -1;
         Era seenEra;
         bool seenAny;
         readonly List<int> waveOrder = new();
@@ -106,9 +106,11 @@ namespace AquariumCiv.View
             if (Replay != null)
             {
                 SimLayout.Fill(layout, sim, Replay.EraOf, Cobbled(sim), Replay);
+                Box.land.pads = layout.groundPads.Count > 0 ? layout.groundPads.ToArray() : null;
                 return; // a replay does not move what the live view has seen
             }
             SimLayout.Fill(layout, sim, MomentLook ? MomentEra : WaveRunning ? WaveEra : null, Cobbled(sim));
+            Box.land.pads = layout.groundPads.Count > 0 ? layout.groundPads.ToArray() : null; // tester 2026-12-07: the plaza stalls' level ground
             seenMonth = sim.State.month; seenEra = sim.State.era; seenAny = true;
         }
 
@@ -241,6 +243,7 @@ namespace AquariumCiv.View
             }
             if (sim.State.era > seenEra && waveOnEraChange && !MomentLook) { StartWave(seenEra); return; }
             if (sim.CoverEdits != seenCoverEdits) { seenCoverEdits = sim.CoverEdits; Box.Refresh(); } // a cheat rewrote the cover
+            if (sim.WolfDen != seenDen) { seenDen = sim.WolfDen; Box.Refresh(); } // #883: the den's tree gives way to its clearing
             if (sim.State.month != seenMonth || sim.State.era != seenEra) Box.Refresh();
         }
 

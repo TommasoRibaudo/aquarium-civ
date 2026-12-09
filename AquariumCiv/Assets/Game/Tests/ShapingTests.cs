@@ -39,6 +39,7 @@ namespace AquariumCiv.Tests
             return (0, 0);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(SimCore.NudgeKind.Rain)]
         [TestCase(SimCore.NudgeKind.Grove)]
         [TestCase(SimCore.NudgeKind.Herd)]

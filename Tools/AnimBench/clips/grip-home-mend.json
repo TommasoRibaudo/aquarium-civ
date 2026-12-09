@@ -1,0 +1,74 @@
+{
+ "name": "grip-home-mend",
+ "notes": "Owner 2026-12-04: B57.d HomeMend's three wall taps from the ladder's rung (VillageScenes.WallTapPose: the contact at the low end, x 140), the wall 0.062 u ahead (the ladder's foot 0.095 out, the doll 35% of the way in); the mark is on the wall at the tap's height (tapH 0.27 to 0.355 by the home). The main view is a level side view (the doll stands a rung up: the strip below crops its head).",
+ "duration": 2.6,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "side",
+  "sideYaw": 0,
+  "focus": [
+   0.03,
+   0.0
+  ],
+  "span": 0.8
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 2.3,
+  "frames": 18,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react",
+  "endBeat"
+ ],
+ "objects": [
+  {
+   "id": "wall",
+   "kind": "mark",
+   "pos": [
+    0.062,
+    0.33,
+    0.075
+   ],
+   "radius": 0.01
+  }
+ ],
+ "dolls": [
+  {
+   "id": "worker",
+   "seed": 517,
+   "role": "worker",
+   "prop": "Hammer",
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "face": [
+    1.0,
+    0.0
+   ],
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 0.3,
+     "style": "Stand"
+    },
+    {
+     "t": 0.3,
+     "dur": 2.0,
+     "style": "Stand",
+     "pose": "WallTap",
+     "target": "wall",
+     "label": "WallTap"
+    },
+    {
+     "t": 2.3,
+     "dur": 0.3,
+     "style": "Stand"
+    }
+   ]
+  }
+ ]
+}

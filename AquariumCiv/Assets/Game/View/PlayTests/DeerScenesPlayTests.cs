@@ -38,7 +38,7 @@ namespace AquariumCiv.View.PlayTests
             Sim.DebugGrowFarWood();
             yield return Frames(20);
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Deer), 0, "deer placed");
-            yield return Until(() => !LifeArrivalView.Instance.Playing(LifeSpecies.Deer), 30f);
+            yield return WaitAtMost(() => !LifeArrivalView.Instance.Playing(LifeSpecies.Deer), 30f);
             Sim.DebugDeerToCap();
             DilemmaCheats.Toggle(true); // the Keeper's choices on (the white stag is one)
             for (int calm = 0, f = 0; calm < 60 && f < 900; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
@@ -64,10 +64,10 @@ namespace AquariumCiv.View.PlayTests
             pv.timeScale = 0.35f; // first light is short: watch it slowly
             Debug.Log("[p9-dawn] " + dsv.DebugDawnNow());
             var drinking = new System.Collections.Generic.List<Vector3>();
-            yield return Until(() => { dv.DrinkingNow(drinking); return drinking.Count > 0; }, 40f);
+            yield return Until(() => { dv.DrinkingNow(drinking); return drinking.Count > 0; }, 40f, "{ dv.DrinkingNow(drinking); return drinking.Count > 0; }");
             Assert.Greater(drinking.Count, 0, "the does drink at first light: " + dv.Status());
             yield return LookAt(drinking[0], 0.24f);
-            yield return Until(() => dsv.DawnPlaying, 15f);
+            yield return Until(() => dsv.DawnPlaying, 15f, "dsv.DawnPlaying");
             Debug.Log("[p9-dawn] " + dsv.Status());
             Assert.IsTrue(dsv.DawnPlaying && dsv.DawnWatchers > 0, "the people near stop and watch: " + dsv.Status());
             yield return new WaitForSecondsRealtime(DeerScenesView.ShhAt + 0.5f);
@@ -90,7 +90,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(WhiteStag.Seen, Sim.WhiteStagState);
             var d = OpenStag();
             Assert.IsNotNull(d, "the choice is asked: " + said);
-            yield return Until(() => dsv.WhiteShown, 5f);
+            yield return Until(() => dsv.WhiteShown, 5f, "dsv.WhiteShown");
             Assert.IsTrue(dsv.WhiteShown, "it stands at the wood's edge while the choice waits");
             float fx = Sim.EcoGround.campX, fz = Sim.EcoGround.campZ;
             Assert.GreaterOrEqual(new Vector2(dsv.WhiteAt.x - fx, dsv.WhiteAt.z - fz).magnitude, 0.95f, "out at the wood's edge, not in the camp");
@@ -101,15 +101,15 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("white stag", LifeChoices.WhiteStagDef.question);
             Assert.IsTrue(Sim.AnswerDilemma(d.id, 0, DilemmaPath.Card), "hunt it");
             Assert.AreEqual(WhiteStag.Hunted, Sim.WhiteStagState);
-            yield return Until(() => dsv.WhiteHunt != null, 10f);
+            yield return Until(() => dsv.WhiteHunt != null, 10f, "dsv.WhiteHunt != null");
             var p = dsv.WhiteHunt;
             Assert.IsNotNull(p, "the hunters go after it: " + dsv.Status());
             Assert.IsTrue(p.white && p.playsHit && p.HasScene);
-            yield return Until(() => Now.hour >= p.shootStart, 150f);
+            yield return Until(() => Now.hour >= p.shootStart, 150f, "Now.hour >= p.shootStart");
             yield return LookAt(Box.land.OnGround((p.shotX + p.targetX) * 0.5f, (p.shotZ + p.targetZ) * 0.5f), 0.2f);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("p9-stag-2-aim");
-            yield return Until(() => Now.hour >= p.landHour, 30f);
+            yield return Until(() => Now.hour >= p.landHour, 30f, "Now.hour >= p.landHour");
             yield return Frames(5);
             Assert.IsTrue(p.caught, "the white stag's hunt settles");
             Assert.IsFalse(dsv.WhiteShown, "the stage has it now");
@@ -129,7 +129,7 @@ namespace AquariumCiv.View.PlayTests
             dsv.DebugWhiteStagNow();
             var d = OpenStag();
             Assert.IsNotNull(d, "asked");
-            yield return Until(() => dsv.WhiteShown, 5f);
+            yield return Until(() => dsv.WhiteShown, 5f, "dsv.WhiteShown");
             Assert.IsTrue(Sim.AnswerDilemma(d.id, 1, DilemmaPath.Card), "let it be");
             Assert.AreEqual(WhiteStag.LetBe, Sim.WhiteStagState);
             Assert.IsTrue(Sim.WhiteStagAtDawn);
@@ -138,13 +138,13 @@ namespace AquariumCiv.View.PlayTests
             yield return LookAt(dsv.WhiteAt, 0.26f);
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot("p9-stag-letbe-1-leaving");
-            yield return Until(() => !dsv.WhiteShown, 20f);
+            yield return Until(() => !dsv.WhiteShown, 20f, "!dsv.WhiteShown");
             Assert.IsFalse(dsv.WhiteShown, "gone into the wood");
             Assert.IsNull(dsv.WhiteHunt, "never a target");
             // a later dawn: it shows at the back
             pv.timeScale = 0.35f;
             Debug.Log("[p9-stag] " + dsv.DebugWhiteDawnNow());
-            yield return Until(() => dsv.WhiteShown, 10f);
+            yield return Until(() => dsv.WhiteShown, 10f, "dsv.WhiteShown");
             Assert.IsTrue(dsv.WhiteShown, "at dawn it comes back, at the back");
             foreach (var p in pv.Planner.DeerHuntsOn(Now.day)) Assert.IsFalse(p.white, "never a target");
             yield return LookAt(dsv.WhiteAt, 0.3f);

@@ -63,6 +63,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>A box saved and reloaded mid-life (the settlement rebuilt from the save, its lazy caches cold) lives on exactly
         /// like one that never stopped: same state, same plans.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1, 12)]
         public void AReloadedBoxLivesAndPlansLikeOneThatNeverStopped(int from, int count)
         {
@@ -81,6 +82,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         /// <summary>A planner that has planned and routed through earlier months (its caches warm) answers like a fresh one.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1, 10)]
         public void AUsedPlannerAnswersLikeAFreshOne(int from, int count)
         {
@@ -106,6 +108,7 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1, 25)]
         [TestCase(1, 200, Explicit = true, Category = "OnDemand", Reason = "#117: the 200-seed order sweep, about 3 minutes under .NET, 8 in the Editor")]
         [Timeout(900000)] // #206: Unity's default is 180 s a test, and the 200 seeds take 460 s under Mono

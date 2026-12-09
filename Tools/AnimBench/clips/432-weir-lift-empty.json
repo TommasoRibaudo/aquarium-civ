@@ -1,0 +1,587 @@
+{
+  "name": "432-weir-lift-empty",
+  "knownGaps": [],
+  "notes": "#432 B19 the morning lift, empty (1 in 3 mornings): the same wade, bend and lift, nothing inside; they look at each other across the trap, shrug (one, then the other 0.15 s later), set it straight back in (Ring), wade out and stand back. Every number [est] until the owner signs off the clip.",
+  "duration": 14.03,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "span": 0.85,
+    "yaw": 28,
+    "pitch": 34,
+    "focus": [
+      0.08,
+      -0.05
+    ]
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 13.83,
+    "frames": 24,
+    "columns": 6
+  },
+  "objects": [
+    {
+      "id": "pond",
+      "kind": "pond",
+      "pos": [
+        0,
+        0,
+        0.32
+      ],
+      "size": [
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "id": "canalA",
+      "kind": "puddle",
+      "pos": [
+        0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canalB",
+      "kind": "puddle",
+      "pos": [
+        -0.02,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.07,
+        0.12
+      ]
+    },
+    {
+      "id": "canal2",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.09
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal3",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal4",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.30999997
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal5",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.42
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "canal6",
+      "kind": "puddle",
+      "pos": [
+        0,
+        0,
+        -0.53000003
+      ],
+      "size": [
+        0.1,
+        0.14
+      ]
+    },
+    {
+      "id": "stake0",
+      "kind": "stake",
+      "pos": [
+        -0.1,
+        0
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake1",
+      "kind": "stake",
+      "pos": [
+        -0.082,
+        -0.009
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake2",
+      "kind": "stake",
+      "pos": [
+        -0.063,
+        -0.018
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake3",
+      "kind": "stake",
+      "pos": [
+        -0.045,
+        -0.026
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake4",
+      "kind": "stake",
+      "pos": [
+        -0.026,
+        -0.035
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake5",
+      "kind": "stake",
+      "pos": [
+        0.1,
+        0
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake6",
+      "kind": "stake",
+      "pos": [
+        0.082,
+        -0.009
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake7",
+      "kind": "stake",
+      "pos": [
+        0.063,
+        -0.018
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake8",
+      "kind": "stake",
+      "pos": [
+        0.045,
+        -0.026
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "stake9",
+      "kind": "stake",
+      "pos": [
+        0.026,
+        -0.035
+      ],
+      "radius": 0.008
+    },
+    {
+      "id": "trap",
+      "kind": "basket",
+      "pos": [
+        0,
+        0.01,
+        -0.047
+      ],
+      "hideAt": 4.833
+    },
+    {
+      "id": "trapHeld",
+      "kind": "bundle",
+      "follows": "lifterA",
+      "showAt": 4.833,
+      "hideAt": 7.483
+    },
+    {
+      "id": "trapBack",
+      "kind": "basket",
+      "pos": [
+        0,
+        0.01,
+        -0.047
+      ],
+      "showAt": 7.483
+    }
+  ],
+  "dolls": [
+    {
+      "id": "lifterA",
+      "seed": 4320,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.45,
+            -0.3
+          ],
+          "to": [
+            0.06,
+            -0.03
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 2.356,
+          "from": [
+            0.06,
+            -0.03
+          ],
+          "to": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 3.081,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.233,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirBendLift",
+          "target": "canalA",
+          "label": "BendLift"
+        },
+        {
+          "t": 5.633,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            -0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 6.533,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            -0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirShrug",
+          "label": "Shrug"
+        },
+        {
+          "t": 7.333,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            -0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 7.483,
+          "pos": [
+            0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirSet",
+          "target": "canalA",
+          "label": "Set"
+        },
+        {
+          "t": 8.483,
+          "from": [
+            0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            -0.03
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 9.208,
+          "from": [
+            0.06,
+            -0.03
+          ],
+          "to": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 9.827,
+          "dur": 3.603,
+          "pos": [
+            0.15,
+            -0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    },
+    {
+      "id": "lifterB",
+      "seed": 4327,
+      "timeline": [
+        {
+          "t": 0,
+          "from": [
+            0.5,
+            0
+          ],
+          "to": [
+            0.06,
+            0.03
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 2.205,
+          "from": [
+            0.06,
+            0.03
+          ],
+          "to": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 4.233,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirBendLift",
+          "target": "canalB",
+          "label": "BendLift"
+        },
+        {
+          "t": 5.633,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 6.533,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirHold",
+          "label": "Hold"
+        },
+        {
+          "t": 6.683,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0.065,
+            -0.077
+          ],
+          "style": "Stand",
+          "pose": "WeirShrug",
+          "label": "Shrug"
+        },
+        {
+          "t": 7.483,
+          "pos": [
+            -0.065,
+            -0.077
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirSet",
+          "target": "canalB",
+          "label": "Set"
+        },
+        {
+          "t": 8.483,
+          "from": [
+            -0.065,
+            -0.077
+          ],
+          "to": [
+            0.06,
+            0.03
+          ],
+          "face": [
+            0.15,
+            0
+          ],
+          "style": "Stand",
+          "pose": "WeirWade",
+          "label": "Wade"
+        },
+        {
+          "t": 10.811,
+          "from": [
+            0.06,
+            0.03
+          ],
+          "to": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 11.43,
+          "dur": 2,
+          "pos": [
+            0.15,
+            0.05
+          ],
+          "face": [
+            0,
+            -0.047
+          ],
+          "style": "Stand",
+          "pose": "WeirStandBack",
+          "endBeat": true,
+          "label": "StandBack"
+        }
+      ]
+    }
+  ]
+}

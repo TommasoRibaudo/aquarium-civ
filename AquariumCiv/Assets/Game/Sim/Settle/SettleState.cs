@@ -14,6 +14,45 @@ namespace AquariumCiv.Sim.Settle
         Outbuilding,
         Pasture, Orchard, Jetty, Quarry, Kiln, TimberYard,
         Bakery,
+        /// <summary>#862 (B84.0): the town's market plaza, an open square beside the market hall where the stalls stand. No economy
+        /// building (buildingId 0); it claims its cells so homes and fields go round it. Appended last so the saved ints stay.</summary>
+        Plaza,
+        /// <summary>#861 (B83.0): the church's own paved square in front of its door (about 1.1 x 0.9 u): the long table, the dance and the
+        /// waiting rows on a church day. No economy building; it claims its cells (homes and fields go round it) but people walk on it
+        /// (PathNet.Passable). Appended last so the saved ints stay.</summary>
+        ChurchSquare,
+        /// <summary>#431 (B18.a): the village's duck pen, a ring of woven stakes at the pond's edge with a gate toward the water. No economy
+        /// building; a lot of its own above the flood line (Settlement.EnsurePens). Appended after the plaza so the saved ints stay
+        /// (#861's ChurchSquare, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the village's fish pond, a small pool dug beside the pond (or off a canal), its cut closed with stones.
+        /// No economy building; a lot of its own above the flood line. Appended last.</summary>
+        FishPond,
+        /// <summary>#432 (B19): the weir, a fence of stakes across the canal where it leaves the pond, a woven basket trap in its gap. No
+        /// economy building; an open lot on the water (it claims no cells, so the canal still flows and every path still crosses: Settlement.AddWeirLot).
+        /// Appended after the fish pond so the saved ints stay.</summary>
+        Weir,
+        /// <summary>#861 step 2b (branch vs/861-step2b-townhouses, for the owner to compare): a house on the church square or the plaza, its
+        /// front and door toward it, that a young household moved into out of a crowded family home (Settlement.Townhouses.cs). A normal
+        /// full-size home of the town (the view dresses it as the era's home); no economy building (the economy's 20 slots are untouched).
+        /// Appended last so the saved ints stay.</summary>
+        SquareHome,
+    }
+
+    /// <summary>#893 (#686, decisions 2026-12-04): the two house sets every box mixes. A: historic (wattle hut, timber frame, jettied
+    /// town house). C: northern (turf hut, plank longhouse, painted board house). Saved as an int: new sets go at the end.</summary>
+    public enum HouseSet { A, C }
+
+    /// <summary>#893: one change of a home's look, for the time-lapse (<see cref="Settlement.LookAt"/>; not the History's per-building <see cref="AquariumCiv.Sim.LookChange"/>, which moves every building to the era at once): from <see cref="month"/> on the
+    /// lot shows <see cref="set"/> in <see cref="era"/>'s look <see cref="look"/>. A home's first entry is the month it was built.</summary>
+    [Serializable]
+    public class HouseLookChange
+    {
+        public int lot;
+        public long month;
+        public HouseSet set;
+        public Era era;
+        public int look;
     }
 
     /// <summary>An oriented rect on the ground (centre, yaw in degrees as for a lot, width across the front, depth along it).</summary>
@@ -39,6 +78,17 @@ namespace AquariumCiv.Sim.Settle
         public int door = -1;        // the cell just outside the front, joined to the path network
         public float doorX, doorZ;
         public int yard;             // the family yard it belongs to (0 = none)
+        // #893 (#686 house looks): a home's look. Only homes (Encyclopedia.IsHome) carry one; lookMonth -1 = no look (not a home, or a
+        // save from before #893 until its migration). See Settlement.HouseLooks.cs.
+        /// <summary>The house set it is drawn in (A historic, C northern), rolled when it is built with the box's lean.</summary>
+        public HouseSet houseSet;
+        /// <summary>Which of its era's two looks it shows: 0 the first (rough) look, 1 the second.</summary>
+        public int look;
+        /// <summary>The era whose look it shows. At an era change a house keeps its look until its turn comes, so this can be behind the
+        /// box's era (a village hut in a town).</summary>
+        public Era lookEra;
+        /// <summary>The month it took its current look (built or upgraded); -1 = no look.</summary>
+        public long lookMonth = -1;
 
         /// <summary>World direction of the lot's front (local −z after yaw).</summary>
         public void Front(out float fx, out float fz)
@@ -68,6 +118,15 @@ namespace AquariumCiv.Sim.Settle
         public int head, lot;
     }
 
+    /// <summary>#861 step 2b: a young household's move out of a crowded family home into a house: when, whose household (its
+    /// head and the partner, -1 none), the old home's lot, the new one's, and the parent whose house they left (-1 none).</summary>
+    [Serializable]
+    public class MoveOut
+    {
+        public long month;
+        public int head, partner = -1, fromLot, toLot, parent = -1;
+    }
+
     /// <summary>A notable family's yard.</summary>
     [Serializable]
     public class FamilyYard
@@ -91,7 +150,11 @@ namespace AquariumCiv.Sim.Settle
     [Serializable]
     public class SettleState
     {
-        public const int Version = 1;
+        /// <summary>1: placement (2026-10-29). 2 (#862): a town with a market hall gets its plaza once on load (<see cref="Settlement"/>'s
+        /// migration steps, which only add). 3 (#861): a box with a church gets its church square once on load, where the ground in
+        /// front of the door is free. 4 (#893): every home gets its house set and look (the set from the lot and the box's lean, the era's
+        /// first look, since it was founded), once on load.</summary>
+        public const int Version = 4;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset
@@ -124,5 +187,25 @@ namespace AquariumCiv.Sim.Settle
         public long noLotSince = -1;
         /// <summary>Lots ever refused (a build that found nothing on its first try).</summary>
         public int noLotBuilds;
+        /// <summary>#861 step 2b: the young households that moved out of a crowded family home into a house on a square, in order
+        /// (Settlement.Townhouses.cs). Old saves: empty (nothing moves on load).</summary>
+        public List<MoveOut> moves = new List<MoveOut>();
+
+        // ---- #893 (#686): house looks (Settlement.HouseLooks.cs) ----
+        /// <summary>The founders' lean: the house set most homes of this box are built in (<see cref="HouseSet"/> as an int), fixed when
+        /// the box is founded, from its seed. -1 = not yet (a save from before #893 until its migration).</summary>
+        public int lean = -1;
+        /// <summary>The home next in line for its new look (its material pile by the door), waiting for the Keeper to watch it; 0 = none.</summary>
+        public int lookPendingLot;
+        /// <summary>The month <see cref="lookPendingLot"/> became next in line (-1 = none). The pace counts from here.</summary>
+        public long lookPendingMonth = -1;
+        /// <summary>The month the last home became next in line for its era's second look (-1 = never): at most one a game year.</summary>
+        public long lookLastPickMonth = -1;
+        /// <summary>The month the last catch-up (a home behind the era) became next in line (-1 = never): one every few months.</summary>
+        public long lookLastCatchUpMonth = -1;
+        /// <summary>Eras (bit per <see cref="Era"/>) whose first second look (the first new roof) has had its chronicle line.</summary>
+        public int lookFirstEras;
+        /// <summary>Every change of a home's look, in order (the founding look included), for the time-lapse.</summary>
+        public List<HouseLookChange> houseLooks = new List<HouseLookChange>();
     }
 }

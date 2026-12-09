@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="440" viewBox="0 0 780 440" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="780" height="440" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Decorations found vs the placing cap</text>
+<text x="20" y="45" font-size="12" fill="#666666">Decorations unpacked so far (of 31; the 3 wear-or-place finds count when placed). Band = 10th-90th percentile, regular.</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="88" y="66" font-size="12" fill="#191919">2 a day</text>
+<line x1="140.2" y1="62" x2="158.2" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round"/><text x="164.2" y="66" font-size="12" fill="#191919">3-4 a day</text>
+<line x1="229.6" y1="62" x2="247.6" y2="62" stroke="#00b894" stroke-width="3" stroke-linecap="round"/><text x="253.6" y="66" font-size="12" fill="#191919">5 a day</text>
+<line x1="305.8" y1="62" x2="323.8" y2="62" stroke="#6a4ce2" stroke-width="3" stroke-linecap="round"/><text x="329.8" y="66" font-size="12" fill="#191919">every waking hour</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#ececec" stroke-width="1"/><text x="56" y="392" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="350" x2="630" y2="350" stroke="#ececec" stroke-width="1"/><text x="56" y="354" font-size="11" text-anchor="end" fill="#666666">4</text>
+<line x1="64" y1="312" x2="630" y2="312" stroke="#ececec" stroke-width="1"/><text x="56" y="316" font-size="11" text-anchor="end" fill="#666666">8</text>
+<line x1="64" y1="274" x2="630" y2="274" stroke="#ececec" stroke-width="1"/><text x="56" y="278" font-size="11" text-anchor="end" fill="#666666">12</text>
+<line x1="64" y1="236" x2="630" y2="236" stroke="#ececec" stroke-width="1"/><text x="56" y="240" font-size="11" text-anchor="end" fill="#666666">16</text>
+<line x1="64" y1="198" x2="630" y2="198" stroke="#ececec" stroke-width="1"/><text x="56" y="202" font-size="11" text-anchor="end" fill="#666666">20</text>
+<line x1="64" y1="160" x2="630" y2="160" stroke="#ececec" stroke-width="1"/><text x="56" y="164" font-size="11" text-anchor="end" fill="#666666">24</text>
+<line x1="64" y1="122" x2="630" y2="122" stroke="#ececec" stroke-width="1"/><text x="56" y="126" font-size="11" text-anchor="end" fill="#666666">28</text>
+<line x1="64" y1="84" x2="630" y2="84" stroke="#ececec" stroke-width="1"/><text x="56" y="88" font-size="11" text-anchor="end" fill="#666666">32</text>
+<text x="97.29" y="406" font-size="11" text-anchor="middle" fill="#666666">2</text>
+<text x="163.88" y="406" font-size="11" text-anchor="middle" fill="#666666">3</text>
+<text x="230.47" y="406" font-size="11" text-anchor="middle" fill="#666666">4</text>
+<text x="297.06" y="406" font-size="11" text-anchor="middle" fill="#666666">5</text>
+<text x="363.65" y="406" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="430.24" y="406" font-size="11" text-anchor="middle" fill="#666666">7</text>
+<text x="496.82" y="406" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="563.41" y="406" font-size="11" text-anchor="middle" fill="#666666">9</text>
+<text x="630" y="406" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
+<text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">real day of the box</text>
+<text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">decorations found</text>
+<line x1="64" y1="293" x2="630" y2="293" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="70" y="288" font-size="11" fill="#666666">cap 10</text>
+<line x1="64" y1="274" x2="630" y2="274" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="70" y="269" font-size="11" fill="#666666">cap 12</text>
+<line x1="64" y1="93.5" x2="630" y2="93.5" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="70" y="88.5" font-size="11" fill="#666666">all 31</text>
+<line x1="230.47" y1="84" x2="230.47" y2="388" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="234.47" y="96" font-size="11" fill="#666666">town</text>
+<polygon points="64,388 80.65,378.5 97.29,369 113.94,369 130.59,359.5 147.24,350 163.88,340.5 180.53,340.5 197.18,331 213.82,312 230.47,302.5 247.12,302.5 263.76,293 280.41,283.5 297.06,264.5 313.71,264.5 330.35,255 347,245.5 363.65,226.5 380.29,226.5 396.94,217 413.59,207.5 430.24,188.5 446.88,188.5 463.53,179 480.18,169.5 496.82,160 513.47,160 530.12,150.5 546.76,141 563.41,131.5 580.06,131.5 596.71,131.5 613.35,122 630,122 630,188.5 613.35,188.5 596.71,198 580.06,207.5 563.41,207.5 546.76,217 530.12,226.5 513.47,236 496.82,236.95 480.18,245.5 463.53,255 446.88,274 430.24,274 413.59,274 396.94,283.5 380.29,293 363.65,293 347,302.5 330.35,312 313.71,321.5 297.06,321.5 280.41,331 263.76,340.5 247.12,350 230.47,350 213.82,359.5 197.18,369 180.53,369 163.88,369 147.24,378.5 130.59,388 113.94,388 97.29,388 80.65,388 64,388" fill="#f47230" fill-opacity="0.13" stroke="none"/>
+<path d="M64,388 L80.65,388 L97.29,388 L113.94,388 L130.59,381.09 L147.24,381.09 L163.88,375.29 L180.53,375.27 L197.18,369.86 L213.82,369.86 L230.47,356.89 L247.12,356.72 L263.76,345.7 L280.41,345.7 L297.06,329.74 L313.71,329.65 L330.35,319.32 L347,319.32 L363.65,303.52 L380.29,303.4 L396.94,294.09 L413.59,294.09 L430.24,275.97 L446.88,275.71 L463.53,266.9 L480.18,266.9 L496.82,250.84 L513.47,250.63 L530.12,240.89 L546.76,240.89 L563.41,225.27 L580.06,225.08 L596.71,216.91 L613.35,216.91 L630,202.37" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,388 L80.65,386.77 L97.29,378.83 L113.94,378.81 L130.59,373.66 L147.24,365.51 L163.88,357.77 L180.53,357.53 L197.18,347.86 L213.82,334.82 L230.47,325.56 L247.12,325.44 L263.76,314.95 L280.41,303.78 L297.06,293.43 L313.71,293.31 L330.35,280.91 L347,270.96 L363.65,261.89 L380.29,261.84 L396.94,251.03 L413.59,239.35 L430.24,229.11 L446.88,229.07 L463.53,217.05 L480.18,206.38 L496.82,197.38 L513.47,197.26 L530.12,188.41 L546.76,179.45 L563.41,172.35 L580.06,172.33 L596.71,165.96 L613.35,159.17 L630,154.56" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,388 L80.65,387.05 L97.29,380.14 L113.94,380.02 L130.59,371.07 L147.24,363.04 L163.88,356.27 L180.53,356.25 L197.18,343.35 L213.82,334.8 L230.47,324.21 L247.12,324.21 L263.76,310.03 L280.41,302.81 L297.06,292.53 L313.71,292.43 L330.35,275.88 L347,268.7 L363.65,259.44 L380.29,259.39 L396.94,244.29 L413.59,235.83 L430.24,225.27 L446.88,225.12 L463.53,208.83 L480.18,202.37 L496.82,193.2 L513.47,193.08 L530.12,181.8 L546.76,176.15 L563.41,168.76 L580.06,168.69 L596.71,161.26 L613.35,156.77 L630,152.33" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,388 L80.65,380.92 L97.29,374.49 L113.94,374.49 L130.59,364.04 L147.24,356.01 L163.88,349.55 L180.53,349.5 L197.18,335.37 L213.82,324.68 L230.47,316.63 L247.12,316.63 L263.76,302.22 L280.41,287.13 L297.06,275.31 L313.71,275.24 L330.35,254.67 L347,240.87 L363.65,230.32 L380.29,230.3 L396.94,212.54 L413.59,197.95 L430.24,185.48 L446.88,185.46 L463.53,169.5 L480.18,160.62 L496.82,155.63 L513.47,155.63 L530.12,149.17 L546.76,144.82 L563.41,142.97 L580.06,142.97 L596.71,138.98 L613.35,136.25 L630,135.28" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="636" y="131.28" width="8" height="3" rx="1" fill="#6a4ce2"/><text x="648" y="139.28" font-size="11" fill="#191919">every waking hour</text>
+<rect x="636" y="148.33" width="8" height="3" rx="1" fill="#00b894"/><text x="648" y="156.33" font-size="11" fill="#191919">5 a day</text>
+<rect x="636" y="162.33" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="170.33" font-size="11" fill="#191919">3-4 a day</text>
+<rect x="636" y="198.37" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="206.37" font-size="11" fill="#191919">2 a day</text>
+</svg>

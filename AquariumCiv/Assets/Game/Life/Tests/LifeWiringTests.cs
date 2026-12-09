@@ -201,7 +201,16 @@ namespace AquariumCiv.Life.Tests
                                 px = w.x; pz = w.z;
                             }
                             float hours = Math.Max(LifePlanner.MinWalk, Math.Min(LifePlanner.MaxWalk, walked / LifePlanner.WalkSpeed));
-                            Assert.AreEqual(hours, tr.end - tr.start, 1e-3f, $"{who}: the walk to work takes the route's time");
+                            if (walked / LifePlanner.WalkSpeed <= LifePlanner.MaxWalk)
+                                Assert.AreEqual(hours, tr.end - tr.start, 1e-3f, $"{who}: the walk to work takes the route's time");
+                            else
+                            {
+                                // A route longer than MaxWalk is already walked faster than the pace; one that sets off before WorkStart, in the
+                                // quicker dawn hours, is set off a little earlier so it never reads as a rush (PaceNightWalks, #206). So: at
+                                // least the cap, never longer than the route at the walking pace (#862: seed 1234's plaza moved a home to 6.5 u).
+                                Assert.GreaterOrEqual(tr.end - tr.start, hours - 1e-3f, $"{who}: a long walk to work takes at least the cap");
+                                Assert.LessOrEqual(tr.end - tr.start, walked / LifePlanner.WalkSpeed + 1e-3f, $"{who}: and never longer than the route at the walking pace");
+                            }
                             timed++;
                         }
                     }
@@ -217,6 +226,7 @@ namespace AquariumCiv.Life.Tests
         /// minutes, out of step). The view keeps the day it is on until midnight (<see cref="LifeClock.NextViewDay"/>), so
         /// across the tick the plan for that day must stay put: the same people where they were, but for what the month
         /// really changed (a heap swept away, a birth, a new holder), which the view walks them over to.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 1234)]
         [TestCase(Era.Town, 3)]
@@ -298,6 +308,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>#109: the same check over many towns and days. Floats differ a little between .NET and Unity's Mono
         /// (docs/tooling.md), so a single pinned seed walks a different day in each; this sweeps camp, village and town for
         /// several seeds, a week each (a rest day), every kind of weather, a few months apart.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoWalkRushes_AcrossSeedsErasAndWeather() => RushSweep(Enumerable.Range(1, 6).Concat(new[] { 7, 1234 }), 2, 2f);
 
@@ -310,6 +321,7 @@ namespace AquariumCiv.Life.Tests
         /// <summary>#92: the walks to and from the glass and the relics (the people at the glass by belief stage and half)
         /// keep the pace too. Every stage and half is forced (with its relic), over several seeds, a week each and every
         /// weather; the glass walks are counted so the sweep can't pass by having none.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoWalkRushes_AtTheGlass_EveryStageAndHalf()
         {
@@ -540,6 +552,7 @@ namespace AquariumCiv.Life.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1, true)]
         [TestCase(7, false)]
         public void TheWiredPlannerGivesEveryoneAValidActivity(int seed, bool settle)
@@ -582,6 +595,7 @@ namespace AquariumCiv.Life.Tests
             else Assert.AreEqual(0, routed, "no routes without settling");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 7)]
         [TestCase(Era.Town, 1234)]

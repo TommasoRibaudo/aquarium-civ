@@ -29,6 +29,9 @@ namespace AquariumCiv.GameUI
         /// <summary>#805: is a full page (the book) open under the button? It then stands on a soft disc, so it reads as a button and
         /// not as ink on the page. Set by the page's view (another assembly).</summary>
         public static System.Func<bool> OverPage;
+        /// <summary>p9-ui-polish (tester p9, run1/A08: the evening close's caption under the button): is a caption plate up in the top row's
+        /// place? The button steps out of sight while it is (set by the moment overlay, another assembly).</summary>
+        public static System.Func<bool> UnderCaption;
         /// <summary>Set false (tests) to keep the bootstrap from adding the sheet to the scene.</summary>
         public static bool AutoCreate = true;
         /// <summary>Feedback is for test builds (the Editor, development builds, and slice test builds with the SLICE_TEST define,
@@ -128,6 +131,11 @@ namespace AquariumCiv.GameUI
             if (pillSlot != null && (Screen.safeArea != pillSafe || Screen.width != pillScreen.x || Screen.height != pillScreen.y)) PlacePill();
             Ride();
             pill?.EnableInClassList("hud-icon--on-page", OverPage != null && OverPage());
+            if (pill != null)
+            {
+                var vis = UnderCaption != null && UnderCaption() && !IsOpen ? Visibility.Hidden : Visibility.Visible;
+                if (pill.style.visibility != vis) pill.style.visibility = vis;
+            }
             if (IsOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
         }
 

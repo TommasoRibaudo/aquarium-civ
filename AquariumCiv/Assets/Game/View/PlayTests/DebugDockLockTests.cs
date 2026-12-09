@@ -125,7 +125,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return OpenSlice(seed: 4242, skipFirstRun: false);
                 var fr = FirstRunView.Instance;
                 Assert.IsTrue(fr.Active, "the first run");
-                yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f);
+                yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f, "fr.Step == FirstRunStep.Wipe");
                 yield return Frames(4);
                 var row = fr.Root.Q("firstrun-skip-row");
                 Assert.AreEqual(DisplayStyle.None, row.resolvedStyle.display, "no Skip for the outside tester");

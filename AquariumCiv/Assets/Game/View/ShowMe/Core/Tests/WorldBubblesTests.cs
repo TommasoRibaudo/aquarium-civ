@@ -69,6 +69,7 @@ namespace AquariumCiv.View.ShowMe.Tests
             return got;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Camp, 1, 1, false)]
         [TestCase(Era.Camp, 1, 1, true)]
         [TestCase(Era.Village, 7, 2, false)]
@@ -214,6 +215,7 @@ namespace AquariumCiv.View.ShowMe.Tests
 
         /// <summary>#719: one telling per story. Over two hours in every stage, a story that is a card is never also told in the story
         /// voice (only its card quote may be a bubble); the voice is for lines that are never cards.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Camp, 1, 1)]
         [TestCase(Era.Village, 7, 2)]
         [TestCase(Era.Town, 1234, 3)]

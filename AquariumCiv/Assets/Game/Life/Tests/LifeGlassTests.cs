@@ -95,6 +95,7 @@ namespace AquariumCiv.Life.Tests
         [TestCase(Era.Village, 7, 2, true)]
         [TestCase(Era.Town, 1234, 3, false)]
         // #718: no Sky Crumb and no Lens, so stages 1 and 3 have no later half in a real box (their cases are gone)
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         public void ThePeopleAtTheGlassFollowTheirBelief(Era era, int seed, int stage, bool later)
         {
             var sim = Believing(era, seed, stage, later);
@@ -371,6 +372,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>Every walk in a relic moment or a gathering keeps the walking pace (≤ 2x, as the day's walks,
         /// #30/#109): sampled from where the planner has each person, frame by frame.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void LiveGlassAndRelicWalksKeepThePace()
         {
@@ -432,6 +434,7 @@ namespace AquariumCiv.Life.Tests
 
         /// <summary>The walk back into the day after a relic moment or an echo keeps the pace too, sampled until everyone has
         /// rejoined their day, from early to late-evening starts (view hours run faster after 20h).</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void MomentTailsKeepThePace_RelicMomentsAndEchoes()
         {

@@ -36,7 +36,7 @@ namespace AquariumCiv.View.PlayTests
                 if (hitAt >= 0f || st is not (DollStyle.Chop or DollStyle.Hammer) || !HitFx.InView(at)) return;
                 hits++; style = st; hitAt = Time.unscaledTime; spawnedBefore = fx.PuffsSpawned;
             };
-            yield return Until(() => hitAt >= 0f, 120f);
+            yield return Until(() => hitAt >= 0f, 120f, "hitAt >= 0f");
             Assert.GreaterOrEqual(hits, 1, "a Chop or Hammer stroke landed in view within 2 minutes (seed 7, 30 years): pick another seed if the box changed");
             // HitFx handles the same event; its puff is made in that frame (the subscription is older than ours, so it ran first).
             yield return null;

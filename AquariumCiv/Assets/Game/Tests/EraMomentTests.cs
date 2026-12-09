@@ -132,6 +132,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual("The village chose someone as its headman.", new AquariumCiv.View.Moments.MomentContext().Fill("The village chose {winner} as its headman."));
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(5)]
         [TestCase(21)]
         public void TheFirstWellIsBuiltAtTheVillageChangeWhereTheViewStoodIt(int seed)
@@ -206,6 +207,7 @@ namespace AquariumCiv.Tests
         }
 
         // ---------- the peak ----------
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ThePeakRuleFiresOnA120YearBox()
         {

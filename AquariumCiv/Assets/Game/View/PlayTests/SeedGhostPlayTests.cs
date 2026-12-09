@@ -41,7 +41,7 @@ namespace AquariumCiv.View.PlayTests
             string r = EcoDebug.SeedInHand();
             Assert.IsTrue(Sim.CanPlantTree, "the seed is ready: " + r);
             hud.SetHand(GameHud.KitTool.None);
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (hud.SheetOpen) hud.CloseSheet();
             yield return Frames(10);
         }
@@ -117,7 +117,7 @@ namespace AquariumCiv.View.PlayTests
             yield return PickSeedFromLifeJar(hud, "558-seed-chooser");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.AreEqual(GameHud.KitTool.Seed, hud.Hand, "the seed in hand");
-            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.SeedHint, 6f);
+            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.SeedHint, 6f, "GameUiPanel.Toasts.Current == GameHud.SeedHint");
             Assert.AreEqual(GameHud.SeedHint, GameUiPanel.Toasts.Current, "its hint says to choose a spot");
 
             int cell = TreeCellOnScreen();
@@ -129,7 +129,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(-1, Sim.State.eco.treeCell, "a ghost plants nothing");
             Assert.IsTrue(Sim.CanPlantTree, "the seed is still in hand");
             Assert.AreEqual(GameHud.KitTool.Seed, hud.Hand);
-            yield return Until(() => GameUiPanel.Toasts.Current == SeedPlaceView.TapAgainHint, 3f);
+            yield return Until(() => GameUiPanel.Toasts.Current == SeedPlaceView.TapAgainHint, 3f, "GameUiPanel.Toasts.Current == SeedPlaceView.TapAgainHint");
             Assert.AreEqual(SeedPlaceView.TapAgainHint, GameUiPanel.Toasts.Current, $"the tap-again hint is up (held by: {GameUiPanel.Toasts.Holders})");
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot("518-seed-1-ghost");
@@ -199,7 +199,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Living();
             var hud = GameHud.Instance; var lpv = LifePlaceView.Instance;
             Assert.Greater(Sim.DebugJarsReady(), 0, "jars ready");
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             hud.TakeLife(LifeSpecies.Thicket);
             yield return Frames(5);
             Assert.AreEqual(GameHud.KitTool.Life, hud.Hand, "the thicket in hand");
@@ -221,7 +221,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(lpv.GhostShown, "a single tap shows the ghost: " + lpv.Last);
             var bc = Camera.main.GetComponent<BoxCamera>();
             yield return new WaitForSecondsRealtime(0.3f);
-            yield return Until(() => !bc.IsFlying, 8f); // the lean on the ghost
+            yield return WaitAtMost(() => !bc.IsFlying, 8f); // the lean on the ghost
             yield return TwoFingerPan(lpv.ScreenOf(lpv.GhostCell), 3);
             Assert.IsTrue(Sim.JarReady(LifeSpecies.Thicket), "a pan from the ghost places nothing");
             Assert.AreEqual(placings0, lpv.Placings);
@@ -234,7 +234,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Living();
             var hud = GameHud.Instance; var mist = EcoMistView.Instance; var sp = SeedPlaceView.Instance;
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             hud.SetHand(GameHud.KitTool.Mister);
             yield return Frames(3);
             int pulses0 = mist.MistPulses;
@@ -249,7 +249,7 @@ namespace AquariumCiv.View.PlayTests
             // a quick single tap still mists, at once
             int c2 = TreeCellOnScreen();
             yield return TapAt(sp.ScreenOf(c2));
-            yield return Until(() => mist.MistPulses > pulses0, 2f);
+            yield return Until(() => mist.MistPulses > pulses0, 2f, "mist.MistPulses > pulses0");
             Assert.Greater(mist.MistPulses, pulses0, "a tap mists");
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.IsFalse(mist.Misting, "the tap's spray ends");

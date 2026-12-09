@@ -48,7 +48,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual((1, 1), (Sim.SeedsInPouch, Sim.BushesInPouch), "one seed and one bush earned");
             UnityEngine.Object.FindAnyObjectByType<BoxView>().Refresh();
             hud.SetHand(GameHud.KitTool.None);
-            yield return Until(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
+            yield return WaitAtMost(() => hud.IsVisible && !(PersonCardView.Instance != null && (PersonCardView.Instance.AnyOpen || PersonCardView.Instance.BuildingOpen)), 30f);
             if (hud.SheetOpen) hud.CloseSheet();
             yield return Frames(20);
         }
@@ -170,11 +170,11 @@ namespace AquariumCiv.View.PlayTests
             var ths = new List<(int cell, float radius, int bushes)>(); Sim.BushThickets(ths);
             var bc = Camera.main.GetComponent<BoxCamera>();
             yield return new WaitForSecondsRealtime(0.2f);
-            yield return Until(() => !bc.IsFlying, 8f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
             var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
             // the bush's camera frames free ground near the camp; the player pans to the old thicket to try there (a fly stands in for the pan)
             bc.FlyTo(box.transform.TransformPoint(box.land.OnGround(SiteMap.CXc(ths[0].cell), SiteMap.CZc(ths[0].cell))), Mathf.Min(bc.zoom, 0.6f));
-            yield return Until(() => !bc.IsFlying, 8f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
             yield return Frames(5);
             var inThicket = lpv.ScreenOf(ths[0].cell);
             if (Clear(inThicket))
@@ -184,7 +184,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Frames(5);
                 Assert.AreEqual(refused0 + 1, lpv.Refusals, "a tap inside the thicket is refused: " + lpv.Last);
                 Assert.AreEqual("Already a thicket here", lpv.LastRefusal);
-                yield return Until(() => GameUiPanel.Toasts.Current == "Already a thicket here.", 3f);
+                yield return Until(() => GameUiPanel.Toasts.Current == "Already a thicket here.", 3f, "GameUiPanel.Toasts.Current == \"Already a thicket here.\"");
                 Assert.AreEqual("Already a thicket here.", GameUiPanel.Toasts.Current, "the refused tap says why");
                 Assert.AreEqual(1, Sim.BushesInPouch, "a refusal spends nothing");
                 yield return new WaitForSecondsRealtime(0.2f);
@@ -198,7 +198,7 @@ namespace AquariumCiv.View.PlayTests
                 int near = Sim.LifePlaceCellNearCamp(LifeSpecies.Thicket);
                 Assert.GreaterOrEqual(near, 0, "valid ground for a bush somewhere");
                 bc.FlyTo(box.transform.TransformPoint(box.land.OnGround(SiteMap.CXc(near), SiteMap.CZc(near))), Mathf.Min(bc.zoom, 0.6f));
-                yield return Until(() => !bc.IsFlying, 8f);
+                yield return WaitAtMost(() => !bc.IsFlying, 8f);
                 yield return Frames(5);
                 bushCell = BushCellOnScreen();
             }
@@ -207,7 +207,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(5);
             Assert.IsTrue(lpv.GhostShown, "the bush's ghost: " + lpv.Last);
             yield return new WaitForSecondsRealtime(0.2f);
-            yield return Until(() => !bc.IsFlying, 8f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot("731-4-bush-ghost");
             yield return TapAt(lpv.ScreenOf(lpv.GhostCell));
@@ -232,7 +232,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(GameHud.KitTool.Landscape, hud.Hand, "the tool in hand");
             // the camera leaned on the new thicket; pan back to the seedling (a fly stands in for the pan)
             bc.FlyTo(box.transform.TransformPoint(box.land.OnGround(SiteMap.CXc(cell), SiteMap.CZc(cell))), Mathf.Min(bc.zoom, 0.6f));
-            yield return Until(() => !bc.IsFlying, 8f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
             yield return Frames(5);
             int sc = PluckCellOnScreen(PluckKind.Sapling, cell);
             Assert.GreaterOrEqual(sc, 0, "a seedling on screen");
@@ -281,7 +281,7 @@ namespace AquariumCiv.View.PlayTests
             var cam = Camera.main.GetComponent<BoxCamera>();
             var g = Sim.EcoGround;
             cam.FlyTo(box.transform.TransformPoint(box.land.OnGround(g.campX, g.campZ)), 0.7f);
-            yield return Until(() => !cam.IsFlying, 8f);
+            yield return WaitAtMost(() => !cam.IsFlying, 8f);
             yield return Shot($"731-th-n1-{Sim.State.eco.cBush}");
             Sim.DebugCrowdThickets(1);
             Sim.DebugSkipSeasons(16);

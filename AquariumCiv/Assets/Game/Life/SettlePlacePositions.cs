@@ -252,6 +252,37 @@ namespace AquariumCiv.Life
                 case PlaceKind.Market:
                     st.MarketCentre(out x, out z);
                     return true;
+                case PlaceKind.Plaza: // #862: the plaza's open side, where the way meets it (the view stands people at the stalls), else the market's centre
+                {
+                    var pl = st.Plaza();
+                    if (pl == null) { st.MarketCentre(out x, out z); return true; }
+                    x = pl.doorX; z = pl.doorZ; // one point for the walk and the place, so a walk's time is the route's (LifeWiringTests)
+                    return true;
+                }
+                case PlaceKind.ChurchSquare: // #861: the church square's middle (one point for the walk and the place); the town square without one
+                {
+                    var cs = st.ChurchSquare();
+                    if (cs == null) { x = st.GreenX; z = st.GreenZ; return true; }
+                    x = cs.x; z = cs.z;
+                    return true;
+                }
+                case PlaceKind.DuckPen: // #431: outside the gate (the lot's door) or the pen's middle; before the lot stands, the pond's shore
+                case PlaceKind.FishPond:
+                {
+                    var l = p.kind == PlaceKind.DuckPen ? st.DuckPen() : st.FishPondLot();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
+                case PlaceKind.Weir: // #432: the bank beside it (the lot's door) or the trap in the water; before it stands, the pond's shore
+                {
+                    var l = st.Weir();
+                    if (l == null) return Position(Place.Land(PlaceKind.Pond), door, out x, out z);
+                    if (p.index == 1) { x = l.x; z = l.z; }
+                    else { x = l.doorX; z = l.doorZ; }
+                    return true;
+                }
                 case PlaceKind.BushCell: // P8 #288
                 case PlaceKind.Deadfall: // #656/#677: the tree's foot
                     if (p.index < 0 || p.index >= SiteMap.N) return false;
@@ -288,7 +319,8 @@ namespace AquariumCiv.Life
             }
             if (p.kind == PlaceKind.Green) { x = st.GreenX; z = st.GreenZ; return true; }
             if (!landReady) BuildLand();
-            int key = (int)p.kind * 4 + (p.kind is PlaceKind.Remembering or PlaceKind.Stash or PlaceKind.FishRack or PlaceKind.HideRack && p.index == 1 ? 1 : 0);
+            int key = (int)p.kind * 4 + (p.kind is PlaceKind.Remembering or PlaceKind.Stash or PlaceKind.FishRack or PlaceKind.HideRack && p.index == 1 ? 1
+                : p.kind == PlaceKind.Remembering && p.index == 2 ? 2 : 0); // #923: index 2, the church's middle (the mourners' fan faces away from it)
             if (!land.TryGetValue(key, out var s)) return false;
             x = s.x; z = s.z;
             if (p.kind == PlaceKind.Woods && p.index > 0 && sim != null && sim.EcologyOn) // #573: the next grown wild tree (two choppers to a tree)
@@ -412,8 +444,18 @@ namespace AquariumCiv.Life
             Set(PlaceKind.Midden, midden);
             Set(PlaceKind.Road, Cell(road), midden);
             Set(PlaceKind.Remembering, new Spot(gx + st.GreenRadius * 0.9f, gz)); // the cairn at the green's rim
-            var church = LotOfKind(LotKind.Church, true);
-            land[(int)PlaceKind.Remembering * 4 + 1] = church ?? land[(int)PlaceKind.Remembering * 4]; // the churchyard
+            // the churchyard: #923, at the graves of the church's look (by the camera-side ones); index 2 is the church's middle, so the
+            // view fans the mourners out on the graves' open side (PeopleView)
+            Lot churchLot = null;
+            foreach (var cl in st.Lots) if (cl.kind == LotKind.Church && !cl.retired && (churchLot == null || cl.id < churchLot.id)) churchLot = cl;
+            if (churchLot != null)
+            {
+                ChurchLooks.MournLocal(ChurchLooks.Of(st.Lean, sim.State.era), churchLot.w, churchLot.d, out float mournLx, out float mournLz);
+                ChurchLooks.ToBox(churchLot, mournLx, mournLz, out float mournX, out float mournZ);
+                land[(int)PlaceKind.Remembering * 4 + 1] = new Spot(mournX, mournZ);
+                land[(int)PlaceKind.Remembering * 4 + 2] = new Spot(churchLot.x, churchLot.z);
+            }
+            else land[(int)PlaceKind.Remembering * 4 + 1] = land[(int)PlaceKind.Remembering * 4];
 
             // #150: the camp's stash.
             st.Fire(out float fx, out float fz, out _);

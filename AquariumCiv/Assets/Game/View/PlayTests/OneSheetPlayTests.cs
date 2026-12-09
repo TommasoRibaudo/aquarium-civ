@@ -23,17 +23,17 @@ namespace AquariumCiv.View.PlayTests
 
         int LegendId;
 
-        IEnumerator Remembered(int w, int h)
+        IEnumerator Remembered(int w, int h, bool earnAll = true, bool town = false)
         {
-            yield return OpenSlice(w, h, seed: Seed);
+            if (town) yield return OpenBox(BoxStage.Town, Seed, w: w, h: h); // #866: the report came from a town at year 85
+            else yield return OpenSlice(w, h, seed: Seed);
             GameUiPanel.AcceptInputUnfocused(true);
-            SimLayoutSource.DebugSkipYears(8f);
+            if (!town) SimLayoutSource.DebugSkipYears(8f);
             yield return null;
             Sim.CleanAll();
             GameClock.DebugAway(24);
             yield return Frames(6);
-            Assert.That(BookView.DebugEarnAll(), Does.Contain("book pages"));
-            yield return Frames(4);
+            if (earnAll) { Assert.That(BookView.DebugEarnAll(), Does.Contain("book pages")); yield return Frames(4); }
             Assert.That(CardStackView.DebugCard(CardKind.Legend), Does.StartWith("cards"));
             yield return Frames(6);
             Assert.AreEqual(CardKind.Legend, Cards.Model.Face.kind);
@@ -71,6 +71,18 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsFalse(Shown(Cards.Root.Q("cards-sheet")), "the note stays closed");
             yield return Shot($"766/{w}_2_other_card");
             AssertNoErrors("one sheet");
+        }
+            /// <summary>#866 (feedback: "remember" on a death card opened nothing): as in play, without earning every book page first. Remember
+        /// opens the legend's page if the book has it, else their person card; never nothing.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator RememberWithoutEveryPageEarnedStillOpensSomething([Values(false, true)] bool town)
+        {
+            yield return Remembered(1179, 2556, earnAll: false, town: town);
+            var person = PersonCardView.Instance;
+            bool book = Book != null && Book.IsOpen, card = person != null && person.IsOpen && person.OpenId == LegendId;
+            yield return Shot("866/remember_unearned_" + (town ? "town" : "camp"));
+            Assert.IsTrue(book || card, $"Remember opens their page or their card (book open {Book?.IsOpen}, card open {person?.IsOpen} on {person?.OpenId}, legend {LegendId}, page {Sim.BookPages().Any(p => p.key == SimCore.BookLegendKey(LegendId))})");
+            AssertNoErrors("remember unearned");
         }
     }
 }

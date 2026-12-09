@@ -54,6 +54,7 @@ namespace AquariumCiv.Tests
             barns.UnionWith(now);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryVillageAndTownHasABarnThatStaysABarn()
         {
@@ -85,6 +86,7 @@ namespace AquariumCiv.Tests
             Assert.That(firstOnly, Is.GreaterThan(0), "no seed needed the first-outbuilding rule: the test proves nothing");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void AVillageGrownOnItsOwnHasABarnFromItsFirstYear()
         {

@@ -1,0 +1,417 @@
+{
+  "name": "861-bench-chat",
+  "notes": "#861 (owner 2026-12-02) a pair on the church square\u0027s bench in the evening (ChurchScenes.BenchSit chat): they walk up, sit, turned 20 deg to each other, and talk in turns of 2.5 s (the talker\u0027s hand up and gesturing, the listener nodding), a laugh together halfway (leaning back), more talk, then up and away together. Every number [est].",
+  "duration": 22.744,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.372,
+      0.205
+    ],
+    "span": 0.9,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 22.444,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "react"
+  ],
+  "objects": [
+    {
+      "id": "church",
+      "kind": "church",
+      "pos": [
+        0,
+        0,
+        0.55
+      ],
+      "radius": 0.2
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "pos": [
+        0.372,
+        0.069,
+        0.205
+      ],
+      "radius": 0.035
+    }
+  ],
+  "dolls": [
+    {
+      "id": "talkerA",
+      "seed": 8611,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.925,
+          "from": [
+            0.098,
+            -0.408
+          ],
+          "to": [
+            0.294,
+            0.205
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.925,
+          "dur": 0.25,
+          "pos": [
+            0.294,
+            0.205
+          ],
+          "style": "Stand",
+          "face": [
+            -0.48,
+            -0.428
+          ]
+        },
+        {
+          "t": 3.175,
+          "dur": 0.3,
+          "pos": [
+            0.294,
+            0.205
+          ],
+          "style": "Stand",
+          "face": [
+            -0.433,
+            -0.39
+          ]
+        },
+        {
+          "t": 3.475,
+          "dur": 0.3,
+          "from": [
+            0.294,
+            0.205
+          ],
+          "to": [
+            0.341,
+            0.243
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 3.775,
+          "dur": 0.2,
+          "pos": [
+            0.341,
+            0.243
+          ],
+          "style": "Sit",
+          "face": [
+            -0.433,
+            -0.39
+          ],
+          "pose": "BenchSitDown",
+          "label": "BenchSitDown"
+        },
+        {
+          "t": 3.975,
+          "dur": 8,
+          "pos": [
+            0.341,
+            0.243
+          ],
+          "style": "Sit",
+          "face": [
+            -0.433,
+            -0.39
+          ],
+          "pose": "BenchChatL",
+          "label": "BenchChatL"
+        },
+        {
+          "t": 11.975,
+          "dur": 1.2,
+          "pos": [
+            0.341,
+            0.243
+          ],
+          "style": "Sit",
+          "face": [
+            -0.433,
+            -0.39
+          ],
+          "pose": "BenchLaugh",
+          "label": "BenchLaugh"
+        },
+        {
+          "t": 13.175,
+          "dur": 6.8,
+          "pos": [
+            0.341,
+            0.243
+          ],
+          "style": "Sit",
+          "face": [
+            -0.433,
+            -0.39
+          ],
+          "pose": "BenchChatL",
+          "label": "BenchChatL"
+        },
+        {
+          "t": 19.975,
+          "dur": 0.4,
+          "from": [
+            0.341,
+            0.243
+          ],
+          "to": [
+            0.294,
+            0.205
+          ],
+          "style": "Stand",
+          "pose": "BenchStandUp",
+          "label": "walk"
+        },
+        {
+          "t": 20.375,
+          "dur": 0.1,
+          "pos": [
+            0.294,
+            0.205
+          ],
+          "style": "Stand",
+          "face": [
+            -0.433,
+            -0.39
+          ],
+          "pose": "BenchStandUp",
+          "label": "BenchStandUp"
+        },
+        {
+          "t": 20.475,
+          "dur": 1.319,
+          "from": [
+            0.294,
+            0.205
+          ],
+          "to": [
+            0.063,
+            0.029
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 21.794,
+          "dur": 0.25,
+          "pos": [
+            0.063,
+            0.029
+          ],
+          "style": "Stand",
+          "face": [
+            -0.711,
+            -0.604
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talkerB",
+      "seed": 8612,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.703,
+          "from": [
+            -0.236,
+            0.159
+          ],
+          "to": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.703,
+          "dur": 0.25,
+          "pos": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "face": [
+            -0.416,
+            -0.505
+          ]
+        },
+        {
+          "t": 2.953,
+          "dur": 0.522,
+          "pos": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "face": [
+            -0.37,
+            -0.467
+          ]
+        },
+        {
+          "t": 3.475,
+          "dur": 0.3,
+          "from": [
+            0.357,
+            0.128
+          ],
+          "to": [
+            0.404,
+            0.166
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 3.775,
+          "dur": 0.2,
+          "pos": [
+            0.404,
+            0.166
+          ],
+          "style": "Sit",
+          "face": [
+            -0.37,
+            -0.467
+          ],
+          "pose": "BenchSitDown",
+          "label": "BenchSitDown"
+        },
+        {
+          "t": 3.975,
+          "dur": 8,
+          "pos": [
+            0.404,
+            0.166
+          ],
+          "style": "Sit",
+          "face": [
+            -0.37,
+            -0.467
+          ],
+          "pose": "BenchChatR",
+          "label": "BenchChatR"
+        },
+        {
+          "t": 11.975,
+          "dur": 1.2,
+          "pos": [
+            0.404,
+            0.166
+          ],
+          "style": "Sit",
+          "face": [
+            -0.37,
+            -0.467
+          ],
+          "pose": "BenchLaugh",
+          "label": "BenchLaugh"
+        },
+        {
+          "t": 13.175,
+          "dur": 6.8,
+          "pos": [
+            0.404,
+            0.166
+          ],
+          "style": "Sit",
+          "face": [
+            -0.37,
+            -0.467
+          ],
+          "pose": "BenchChatR",
+          "label": "BenchChatR"
+        },
+        {
+          "t": 19.975,
+          "dur": 0.4,
+          "from": [
+            0.404,
+            0.166
+          ],
+          "to": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "pose": "BenchStandUp",
+          "label": "walk"
+        },
+        {
+          "t": 20.375,
+          "dur": 0.1,
+          "pos": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "face": [
+            -0.37,
+            -0.467
+          ],
+          "pose": "BenchStandUp",
+          "label": "BenchStandUp"
+        },
+        {
+          "t": 20.475,
+          "dur": 0.2,
+          "pos": [
+            0.357,
+            0.128
+          ],
+          "style": "Stand",
+          "face": [
+            -0.37,
+            -0.467
+          ]
+        },
+        {
+          "t": 20.675,
+          "dur": 1.319,
+          "from": [
+            0.357,
+            0.128
+          ],
+          "to": [
+            0.139,
+            -0.063
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 21.994,
+          "dur": 0.25,
+          "pos": [
+            0.139,
+            -0.063
+          ],
+          "style": "Stand",
+          "face": [
+            -0.635,
+            -0.697
+          ]
+        }
+      ]
+    }
+  ]
+}

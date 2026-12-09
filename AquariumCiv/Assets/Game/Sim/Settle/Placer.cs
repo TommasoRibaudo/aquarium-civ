@@ -12,7 +12,8 @@ namespace AquariumCiv.Sim.Settle
         public string reject;
         public float score;               // Σ wᵢ·fᵢ (only meaningful when valid)
         public int yard;                  // ClusterPlacer: joins this yard (> 0), founds one (-2), a lone house (-3), none (0)
-        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 green ring, 6 infill, 9 row, 10 join, 11 found
+        public int square = -1;           // #861 step 2: the square a frontage spot lines (SquareFrontage.Candidates), else -1
+        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862), 13 church square (#861), 14/15 duck pen and fish pond, gate to the water/land (#431), 16 a square's frontage (#861 step 2)
     }
 
     /// <summary>
@@ -36,6 +37,8 @@ namespace AquariumCiv.Sim.Settle
         readonly int[] reach = new int[SiteMap.N];
         readonly List<Candidate> cands = new List<Candidate>();
         const float FarmGroundFrom = 1.6f; // #768: fertile-ground candidates start this far from the green
+        readonly List<int> squareCells = new List<int>();
+        bool noSquare; // #861: the church's square rule is waived (no spot had room for both)
         bool relaxed; // #768/#769: no spot off the ring and clear of the wood was found: the floors (KindSpec.minGreenDist, woodMargin) are waived
         // One per thread: the run ahead at close (#97) lives a copy of the box off the main thread.
         [ThreadStatic] static List<int> scratch;
@@ -59,6 +62,12 @@ namespace AquariumCiv.Sim.Settle
                 relaxed = true;
                 foreach (var c in cands) if (c.reject == "ring" || c.reject == "wood") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
             }
+            if (order.Count == 0 && site.kind == LotKind.Church && !noSquare)
+            {   // #861: nowhere has room for the church and its square: the church still goes up (its days fall back to the town square)
+                noSquare = true;
+                foreach (var c in cands) if (c.reject == "square") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
+                noSquare = false;
+            }
             int seed = w.Seed, id = site.id;
             order.Sort((a, b) =>
             {
@@ -69,7 +78,7 @@ namespace AquariumCiv.Sim.Settle
             foreach (int i in order)
             {
                 var c = cands[i];
-                if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, site.kind == LotKind.Shop))
+                if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, false)) // #862: no lot takes the green any more (shops face the plaza)
                 {
                     if (relaxed && spec.woodMargin > 0f)
                     {   // #769: no clear ground to be had: the trees round it are cleared as it is built
@@ -88,16 +97,36 @@ namespace AquariumCiv.Sim.Settle
         {
             var map = w.Map;
             float lw = site.w, ld = site.d;
+            if (site.kind == LotKind.Plaza)
+            {
+                PlazaCandidates(lw, ld, into);
+                return;
+            }
+            if (site.kind == LotKind.ChurchSquare)
+            {
+                ChurchSquareCandidates(lw, ld, into);
+                return;
+            }
+            if (site.kind == LotKind.DuckPen || site.kind == LotKind.FishPond)
+            {
+                PenCandidates(lw, ld, into);
+                return;
+            }
             if (site.kind == LotKind.Shop)
             {
-                // Market stalls harden into shops: on the green's rim, facing in (encroachment, research 08 §1.2).
-                for (int a = 0; a < 32; a++)
+                // Market stalls harden into shops (research 08 §1.2). #862 (B84.0): round the market plaza, facing it; the green's rim
+                // is no longer offered (the square is the town's gathering place). The frontage below is the fallback.
+                foreach (var o in w.Lots)
                 {
-                    float ang = a / 32f * MathF.PI * 2f, r = SiteMap.GreenR - ld / 2f + 0.06f;
-                    float x = map.greenX + MathF.Cos(ang) * r, z = map.greenZ + MathF.Sin(ang) * r;
-                    into.Add(Facing(x, z, map.greenX, map.greenZ, lw, ld, 5));
+                    if (o.retired || o.kind != LotKind.Plaza) continue;
+                    float r0 = 0.5f * MathF.Sqrt(o.w * o.w + o.d * o.d) + ld / 2f + Gap;
+                    for (int a = 0; a < 24; a++)
+                        for (float r = r0 - 0.08f; r <= r0 + 0.17f; r += 0.08f)
+                        {
+                            float ang = a / 24f * MathF.PI * 2f;
+                            into.Add(Facing(o.x + MathF.Cos(ang) * r, o.z + MathF.Sin(ang) * r, o.x, o.z, lw, ld, 5));
+                        }
                 }
-                return;
             }
 
             // A: frontage along the network (both sides of every edge cell, at a setback, facing it).
@@ -228,6 +257,217 @@ namespace AquariumCiv.Sim.Settle
                 }
         }
 
+        /// <summary>#862 (B84.0): spots for the market plaza: beside each standing market hall (its front in line with the hall's, so the
+        /// hall is one side of it), in front of it to either side, and on rings round its door facing it; only those whose centre lies
+        /// <see cref="Encyclopedia.PlazaGreenMin"/>–<see cref="Encyclopedia.PlazaGreenMax"/> from the green's middle.</summary>
+        void PlazaCandidates(float lw, float ld, List<Candidate> into)
+        {
+            var map = w.Map;
+            float hallDg = 0f;
+            void Add(Candidate c)
+            {
+                // on the hall's far side from the green (2026-12-01: on its near side it took the ground the festival's tables and a church
+                // by the green want), within the band
+                float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
+                if (dg >= Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall) && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+            }
+            foreach (var m in w.Lots)
+            {
+                if (m.retired || m.kind != LotKind.Market) continue;
+                hallDg = Terrain.Dist(m.x, m.z, map.greenX, map.greenZ);
+                m.Front(out float fx, out float fz);
+                float rx = -fz, rz = fx;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // beside: fronts in line, the hall's side wall the plaza's side
+                    float side = m.w / 2f + Gap + lw / 2f;
+                    for (float back = -0.1f; back <= 0.101f; back += 0.05f)
+                    {
+                        float bx = m.x + rx * side * s - fx * ((ld - m.d) / 2f + back), bz = m.z + rz * side * s - fz * ((ld - m.d) / 2f + back);
+                        Add(new Candidate { x = bx, z = bz, yaw = m.yaw, w = lw, d = ld, source = 12 });
+                        // turned a quarter: its open side toward the hall's front path
+                        Add(new Candidate { x = bx, z = bz, yaw = m.yaw + 90f * s, w = ld, d = lw, source = 12 });
+                    }
+                    // in front, off to one side of the door's path, facing across it
+                    for (float o = 0.35f; o <= 0.75f; o += 0.1f)
+                    {
+                        float cx = m.doorX + rx * s * o + fx * (ld / 2f + 0.05f), cz = m.doorZ + rz * s * o + fz * (ld / 2f + 0.05f);
+                        var c = Facing(cx, cz, m.doorX, m.doorZ, lw, ld, 12);
+                        Add(c);
+                    }
+                }
+                // rings round the door, facing it
+                for (int a = 0; a < 24; a++)
+                    for (float r = 0.5f; r <= 1.0f; r += 0.1f)
+                    {
+                        float ang = a / 24f * MathF.PI * 2f;
+                        Add(Facing(m.doorX + MathF.Cos(ang) * r, m.doorZ + MathF.Sin(ang) * r, m.doorX, m.doorZ, lw, ld, 12));
+                    }
+                // a grown town is full round its hall: any free ground near it, its open side to the nearest way, at full size or a
+                // little smaller (B84.0 "about 0.7 x 0.6"), the score keeps it close to the hall
+                for (float gz = -PlazaSearch; gz <= PlazaSearch + 1e-3f; gz += 0.1f)
+                    for (float gx = -PlazaSearch; gx <= PlazaSearch + 1e-3f; gx += 0.1f)
+                    {
+                        if (gx * gx + gz * gz > PlazaSearch * PlazaSearch) continue;
+                        float x = m.doorX + gx, z = m.doorZ + gz;
+                        float dg = Terrain.Dist(x, z, map.greenX, map.greenZ);
+                        if (dg < Encyclopedia.PlazaGreenMin || dg > Encyclopedia.PlazaGreenMax) continue;
+                        int near = NearestNetwork(x, z);
+                        float tx = near >= 0 ? SiteMap.CXc(near) : m.doorX, tz = near >= 0 ? SiteMap.CZc(near) : m.doorZ;
+                        for (int size = 0; size < 2; size++)
+                        {
+                            float sw = size == 0 ? lw : lw * PlazaSmall, sd = size == 0 ? ld : ld * PlazaSmall;
+                            // squared with the hall (a tidy square beside it, not a diamond across the lane), its open side toward the way
+                            float face = Placer.FacingYaw(x, z, tx, tz);
+                            for (int q = 0; q < 4; q++)
+                            {
+                                float yaw = m.yaw + 90f * q;
+                                if (MathF.Abs(MathF.IEEERemainder(yaw - face, 360f)) > 45.01f) continue;
+                                Add(new Candidate { x = x, z = z, yaw = yaw, w = sw, d = sd, source = 12 });
+                            }
+                        }
+                    }
+            }
+        }
+
+        /// <summary>#861 (B83.0): the church square goes in front of the church's door, squared with it: full size first, then a little to
+        /// either side, then shallower and narrower (an old save's church, where the ground in front is only partly free).</summary>
+        void ChurchSquareCandidates(float lw, float ld, List<Candidate> into)
+        {
+            foreach (var ch in w.Lots)
+            {
+                if (ch.retired || ch.kind != LotKind.Church) continue;
+                ch.Front(out float fx, out float fz);
+                float rx = -fz, rz = fx;
+                foreach (float k in OldSaveScales)
+                    foreach (float side in SquareSides)
+                    {
+                        float sw = lw * k, sd = ld * k;
+                        ChurchSquareRect(ch.x, ch.z, ch.yaw, ch.d, sw, sd, out float cx, out float cz);
+                        into.Add(new Candidate { x = cx + rx * side, z = cz + rz * side, yaw = ch.yaw, w = sw, d = sd, source = 13 });
+                    }
+            }
+        }
+
+        /// <summary>#861: the gap between the church's front and its square [est].</summary>
+        public const float ChurchSquareGap = 0.02f;
+
+        /// <summary>#861: the centre of the church square in front of a church at (x, z, yaw) of depth <paramref name="churchD"/>.</summary>
+        public static void ChurchSquareRect(float x, float z, float yaw, float churchD, float sw, float sd, out float cx, out float cz)
+        {
+            float r = yaw * (MathF.PI / 180f), fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+            float o = churchD / 2f + ChurchSquareGap + sd / 2f;
+            cx = x + fx * o; cz = z + fz * o;
+        }
+
+        /// <summary>#861 (B83.0): would the church square fit in front of a church candidate? Null if so, else why not (the land as for a
+        /// lot, but paths may run under it and it may take the green's rim, not its middle).</summary>
+        string ChurchSquareFits(Candidate c, int[] reachField)
+        {
+            string why = null;
+            float r = c.yaw * (MathF.PI / 180f), rx = MathF.Cos(r), rz = -MathF.Sin(r); // across the front
+            foreach (float k in SquareScales)
+                foreach (float side in SquareSides)
+                {
+                    float sw = Encyclopedia.ChurchSquareW * k, sd = Encyclopedia.ChurchSquareD * k;
+                    ChurchSquareRect(c.x, c.z, c.yaw, c.d, sw, sd, out float qx, out float qz);
+                    var probe = new Candidate { x = qx + rx * side, z = qz + rz * side, yaw = c.yaw, w = sw, d = sd };
+                    why = SquareLand(probe, Encyclopedia.Of(LotKind.ChurchSquare), reachField, true);
+                    if (why == null) return null;
+                }
+            return why;
+        }
+
+        /// <summary>#861 [est]: the church square's sizes tried (a share of the full 1.1 x 0.9 u; the smallest still holds the dance ring and
+        /// a table of 8 boards) and its offsets across the church's front (the door stays on it).</summary>
+        static readonly float[] SquareScales = { 1f, 0.9f, 0.8f }, OldSaveScales = { 1f, 0.9f, 0.8f, 0.7f }, SquareSides = { 0f, -0.08f, 0.08f, -0.16f, 0.16f, -0.24f, 0.24f };
+
+        /// <summary>#861: the land test of a church square at <paramref name="c"/>; sets its door (the cell past its front edge).</summary>
+        string SquareLand(Candidate c, KindSpec spec, int[] reachField, bool withChurch)
+        {
+            var map = w.Map;
+            const float mx = Terrain.HX - Terrain.GlassMargin, mz = Terrain.HZ - Terrain.GlassMargin;
+            var cx = cornerX; var cz = cornerZ;
+            SiteMap.Corners(c.x, c.z, c.yaw, c.w, c.d, cx, cz);
+            for (int k = 0; k < 4; k++) if (MathF.Abs(cx[k]) > mx || MathF.Abs(cz[k] - Terrain.CZ) > mz) return "glass";
+            var sq = squareCells; sq.Clear();
+            SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, 0f, sq);
+            if (sq.Count == 0) return "tiny";
+            float slope = 0f;
+            foreach (int k in sq)
+            {
+                if (map.Water(k) || map.pond[k]) return "water";
+                if (map.NoBuild(k)) return "flood";
+                if (map.CommonsAt(k) || map.YardAt(k)) return "commons"; // a family's reserved ring may give way (its homes go round)
+                if (map.lot[k] != 0) return "lot";
+                if (map.Rock(k)) return "rock";
+                if (Terrain.Dist(SiteMap.CXc(k), SiteMap.CZc(k), map.greenX, map.greenZ) < SiteMap.GreenR - ChurchSquareGreenRim) return "green";
+                slope += map.slope[k];
+            }
+            if (slope / sq.Count > spec.maxSlope) return "slope";
+            // #861 step 2b: a square may lie on the town centre (it joins it), so no centre test here
+            foreach (var o in w.Lots)
+            {
+                if (o.open || o.retired) continue;
+                float dx = o.x - c.x, dz = o.z - c.z, rr = 0.5f * (MathF.Sqrt(o.w * o.w + o.d * o.d) + MathF.Sqrt(c.w * c.w + c.d * c.d)) + Gap;
+                if (dx * dx + dz * dz > rr * rr) continue;
+                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < 0.01f) return "overlap";
+            }
+            float r = c.yaw * (MathF.PI / 180f);
+            float fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+            int door = SiteMap.CellAt(c.x + fx * (c.d / 2f + 0.07f), c.z + fz * (c.d / 2f + 0.07f));
+            if (door < 0 || map.pond[door] || map.lot[door] != 0) return "door";
+            if (reachField != null && reachField[door] >= PathNet.Inf) return "no way";
+            c.door = door;
+            return null;
+        }
+
+        /// <summary>#861 [est]: the church square may take this much of the green's rim (never its middle, the town's square).</summary>
+        public const float ChurchSquareGreenRim = 0.12f;
+
+        /// <summary>#431 (B18): spots for the duck pen and the fish pond: on the shore's rim, the first dry cells above the flood line next to
+        /// the ground the water can reach (or next to the water itself: the pond with the ecology off, a canal), pushed back from the rim by
+        /// 0 to 0.1 u. Each spot twice: its front (the pen's gate, the pool's cut) toward the water (source 14, preferred: the ducks waddle
+        /// straight out) and toward the land (source 15; 13 is #861's church square). Check keeps every cell off the flood line ("flood") and the water.</summary>
+        void PenCandidates(float lw, float ld, List<Candidate> into)
+        {
+            var map = w.Map;
+            for (int c = 0; c < SiteMap.N; c++)
+            {
+                if (Shore(map, c) || map.lot[c] != 0) continue;
+                int i = SiteMap.I(c), j = SiteMap.J(c);
+                float ax = 0, az = 0;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int ni = i + di, nj = j + dj;
+                        if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ) continue;
+                        if (Shore(map, SiteMap.Index(ni, nj))) { ax -= di; az -= dj; }
+                    }
+                float len = MathF.Sqrt(ax * ax + az * az);
+                if (len < 0.5f) continue;
+                ax /= len; az /= len; // away from the water
+                for (float back = 0f; back <= 0.101f; back += 0.05f)
+                {
+                    float cx = SiteMap.CXc(c) + ax * (ld / 2f - 0.04f + back), cz = SiteMap.CZc(c) + az * (ld / 2f - 0.04f + back);
+                    into.Add(new Candidate { x = cx, z = cz, yaw = MathF.Atan2(ax, az) * (180f / MathF.PI), w = lw, d = ld, source = 14 });
+                    into.Add(new Candidate { x = cx, z = cz, yaw = MathF.Atan2(-ax, -az) * (180f / MathF.PI), w = lw, d = ld, source = 15 });
+                }
+            }
+        }
+
+        /// <summary>#431: ground the water has or can reach: water (the pond, a canal) or below the ecology's flood line (not the thicket's
+        /// reserve, which is no shore).</summary>
+        static bool Shore(SiteMap map, int c) => map.Water(c) || (map.noBuild != null && map.noBuild[c]);
+
+        /// <summary>#431 [est]: a pen whose gate faces the water scores this much more than one whose gate faces the land.</summary>
+        public const float PenGateToWater = 0.5f;
+
+        /// <summary>#862 [est]: how far from the hall's door the plaza looks for free ground, and the smaller plaza's share of the full size.</summary>
+        public const float PlazaSearch = 1.4f, PlazaSmall = 0.85f;
+        /// <summary>#862 [est]: the plaza's centre keeps at least this much farther from the green's middle than the hall's.</summary>
+        public const float PlazaBeyondHall = 0.15f;
+
         int NearestNetwork(float x, float z)
         {
             int best = -1; float bd = float.MaxValue;
@@ -303,6 +543,12 @@ namespace AquariumCiv.Sim.Settle
                 sum += spec.w[t] * TermValue((Term)t, w, site.kind, spec, nudge, c.x, c.z, c.yaw, c.w, c.d, c.door, reachField);
             }
             if (nudge == null) sum -= KeepClear(w, c.x, c.z);
+            if (c.source == 14) sum += PenGateToWater; // #431: the pen's gate toward the water
+            if (site.kind == LotKind.ChurchSquare) // #861: the biggest square first, then the one most squarely before the door
+            {
+                var ch = w.Church();
+                sum = c.w * c.d * 10f - (ch != null ? Terrain.Dist(c.x, c.z, ch.doorX, ch.doorZ) : 0f);
+            }
             c.score = sum;
         }
 
@@ -322,6 +568,7 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>Null if the lot may go here, else why not. Sets the candidate's door.</summary>
         public string Check(Lot site, KindSpec spec, Candidate c, int[] reachField)
         {
+            if (site.kind == LotKind.ChurchSquare) return SquareLand(c, spec, reachField, false); // #861: its own land test
             var map = w.Map;
             const float mx = Terrain.HX - Terrain.GlassMargin, mz = Terrain.HZ - Terrain.GlassMargin;
             var cx = cornerX; var cz = cornerZ;
@@ -347,25 +594,33 @@ namespace AquariumCiv.Sim.Settle
                 if (map.CommonsAt(k) || map.YardAt(k)) return "commons";
                 if (map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
                 if (map.lot[k] != 0) return "lot";
-                if (map.Green(k) && site.kind != LotKind.Shop) return "green";
+                if (map.centreCell[k] && site.kind != LotKind.Plaza) return "centre"; // #861 step 2b (decisions.md 2026-12-02): no lot on the town centre (a square may join it)
+                if (map.Green(k)) return "green"; // #862 (B84.0): shops too, now
                 if (map.Laid(k) || map.tier[k] >= PathNet.PathTier) return "path";
                 if (map.Rock(k)) return "rock";
                 slope += map.slope[k];
                 if (map.waterDist[k] < minWater) minWater = map.waterDist[k];
             }
             if (slope / cells.Count > spec.maxSlope) return "slope";
+            if (site.kind != LotKind.Plaza && w.OnTheCentre(c.x, c.z, c.yaw, c.w, c.d)) return "centre";
             if (spec.needsWater)
             {
                 if (minWater > 0.16f) return "dry";
             }
             else if (minWater < spec.minWaterDist) return "wet";
+            if (site.kind != LotKind.Well && site.kind != LotKind.Plaza && site.kind != LotKind.ChurchSquare && w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Gap)) return "well"; // #919 (a square is paving: it may take the well in, as the town centre does)
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;
                 float dx = o.x - c.x, dz = o.z - c.z, rr = 0.5f * (MathF.Sqrt(o.w * o.w + o.d * o.d) + MathF.Sqrt(c.w * c.w + c.d * c.d)) + Gap;
                 if (dx * dx + dz * dz > rr * rr) continue;
-                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "overlap";
+                if (SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, c.x, c.z, c.yaw, c.w, c.d) < (o.kind == LotKind.Plaza || site.kind == LotKind.Plaza ? 0.01f : Gap)) return "overlap"; // #862: buildings may line the open square
             }
+            // tester 2026-12-07: a workshop's drawn yard keeps off the fountain and the square furniture (and a well's basin off a yard)
+            string clash = TradeYards.Clash(w, site.kind, c.x, c.z, c.yaw, c.w, c.d);
+            if (clash != null) return clash;
+            // #861 step 2: in a town no new lot sits on or closes off a road's mouth into a square (the squares themselves excepted)
+            if (site.kind != LotKind.Plaza && !w.ClearOfSquareMouths(c.x, c.z, c.yaw, c.w, c.d)) return "mouth";
             if (spec.trips == TripGroup.Field)
                 foreach (var k in w.KeepClear) // #762: a field keeps clear of the drying racks
                     if (SiteMap.RectGap(k.x, k.z, k.yaw, k.w, k.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "rack";
@@ -376,6 +631,7 @@ namespace AquariumCiv.Sim.Settle
             if (door < 0 || map.pond[door] || map.lot[door] != 0) return "door";
             if (reachField[door] >= PathNet.Inf) return "no way";
             c.door = door;
+            if (site.kind == LotKind.Church && !noSquare && ChurchSquareFits(c, reachField) != null) return "square"; // #861: the church goes where its square fits too
             return null;
         }
 

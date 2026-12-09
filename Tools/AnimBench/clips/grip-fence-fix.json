@@ -1,0 +1,73 @@
+{
+ "name": "grip-fence-fix",
+ "notes": "Owner 2026-12-04 (the head strikes, never the handle): B58.j FenceFix's three taps, kneeling (VillageScenes.PostTapPose: the contact at the low end, x 130), from CampPose.StrikeStand's spot a hammer's length (KneelTapReach 0.19, KneelTapSide 22) off the post; the mark is the post's side under the top rail.",
+ "duration": 2.4,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.08,
+   0.03
+  ],
+  "span": 0.7
+ },
+ "sheet": {
+  "from": 0.3,
+  "to": 2.1,
+  "frames": 18,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react",
+  "endBeat"
+ ],
+ "objects": [
+  {
+   "id": "post",
+   "kind": "mark",
+   "pos": [
+    0.176,
+    0.1,
+    0.071
+   ],
+   "radius": 0.01
+  }
+ ],
+ "dolls": [
+  {
+   "id": "worker",
+   "seed": 517,
+   "role": "worker",
+   "prop": "Hammer",
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "face": [
+    1.0,
+    0.0
+   ],
+   "timeline": [
+    {
+     "t": 0.0,
+     "dur": 0.3,
+     "style": "Stand"
+    },
+    {
+     "t": 0.3,
+     "dur": 1.8,
+     "style": "Stand",
+     "pose": "PostTap",
+     "target": "post",
+     "label": "PostTap"
+    },
+    {
+     "t": 2.1,
+     "dur": 0.3,
+     "style": "Stand"
+    }
+   ]
+  }
+ ]
+}

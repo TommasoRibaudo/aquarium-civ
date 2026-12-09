@@ -28,8 +28,8 @@ namespace AnimBench
 
     public static class Principles
     {
-        public const string HitNear = "hitNear", React = "react", EndBeat = "endBeat", Neighbours = "neighbours", Arcs = "arcs";
-        public static readonly string[] All = { HitNear, React, EndBeat, Neighbours, Arcs };
+        public const string HitNear = "hitNear", React = "react", EndBeat = "endBeat", Neighbours = "neighbours", Arcs = "arcs", HeadFirst = "headFirst";
+        public static readonly string[] All = { HitNear, React, EndBeat, Neighbours, Arcs, HeadFirst };
 
         /// <summary>Work and play loops: a move that repeats while the activity lasts (research 17 §4.5 wants each to end in something seen once).</summary>
         static readonly HashSet<DollStyle> LoopStyles = new HashSet<DollStyle>
@@ -58,7 +58,7 @@ namespace AnimBench
 
         public static List<PrincipleResult> CheckAll(Track t)
         {
-            var list = new List<PrincipleResult> { CheckHitNear(t), CheckReact(t), CheckEndBeat(t), CheckNeighbours(t), CheckArcs(t) };
+            var list = new List<PrincipleResult> { CheckHitNear(t), CheckReact(t), CheckEndBeat(t), CheckNeighbours(t), CheckArcs(t), CheckHeadFirst(t) };
             foreach (var r in list) r.KnownGap = t.Clip.KnownGaps.Contains(r.Id);
             return list;
         }
@@ -250,12 +250,49 @@ namespace AnimBench
             return null;
         }
 
+        // ---------------------------------------------------------------- the head strikes, never the handle
+        /// <summary>Owner 2026-12-04 ("the guy hitting with the handle while keeping the hammer top close to himself"): on every hit with a
+        /// striking tool in the hand (<see cref="DollMotion.Strikes"/>: hammer, axe, hoe), the tool's head is farther from the shoulder than the
+        /// fist that grips it, and, with a target, the head is the tool's end nearest the target (nearer than the fist).</summary>
+        public static PrincipleResult CheckHeadFirst(Track t)
+        {
+            var r = new PrincipleResult { Id = HeadFirst, Title = "on a hit with a hammer, axe or hoe the head leads: out past the fist, nearest the target (owner 2026-12-04)" };
+            int n = 0;
+            foreach (var h in t.Hits)
+            {
+                var d = t.Doll(h.Doll);
+                if (h.IsRelease || d == null) continue;
+                var f0 = d.Frames[h.F0];
+                if (f0.Slot != PropSlot.Hand || !DollMotion.Strikes(f0.Prop) || f0.PropFrame == null) continue;
+                n++;
+                r.Marks.Add(new PrincipleMark { Doll = h.Doll, Kind = "head", T0 = h.T0, T1 = h.T1 });
+                bool bad = false;
+                for (int f = h.F0; f <= h.F1 && !bad; f++)
+                {
+                    var fr = d.Frames[f];
+                    if (fr.PropFrame == null || !DollMotion.Strikes(fr.Prop)) continue;
+                    var shoulder = fr.ArmR.O; var fist = fr.PropFrame.Value.O; var head = fr.Tip;
+                    float hs = (head - shoulder).magnitude, fs = (fist - shoulder).magnitude;
+                    if (hs <= fs) { r.Fail($"{h.Doll}'s {fr.Prop} hits at {t.Times[f]:0.00}s with its head {hs:0.000} u from the shoulder, no farther than the fist ({fs:0.000}): the handle leads"); bad = true; continue; }
+                    string aim = h.Target;
+                    if (aim != null && t.TargetAt(aim, f, out var c, out _))
+                    {
+                        float ht = (head - c).magnitude, ft = (fist - c).magnitude;
+                        if (ht >= ft) { r.Fail($"{h.Doll}'s {fr.Prop} hits {aim} at {t.Times[f]:0.00}s with the fist nearer it ({ft:0.000} u) than the head ({ht:0.000} u)"); bad = true; }
+                    }
+                }
+                if (!bad) r.Note($"{h.Doll}'s {f0.Prop} head leads at {h.T0:0.00}s");
+            }
+            if (n == 0) { r.Applies = false; r.Note("no hit with a hammer, axe or hoe in the hand"); }
+            return r;
+        }
+
         // ---------------------------------------------------------------- arcs
         /// <summary>§4 / §6.4: every thrown thing the clip expects (ball, spear, berry, fish) leaves the thrower's hand and lands on its target.</summary>
         public static PrincipleResult CheckArcs(Track t)
         {
             var r = new PrincipleResult { Id = Arcs, Title = "arcs (ball, spear, berry, fish) start at the hand and land on the target" };
-            var arcs = t.Objects.Where(o => o.Spec.Arc != null).ToList();
+            var arcs = t.Objects.Where(o => o.Spec.Arc != null && !o.Spec.Arc.Rides).ToList(); // #429: a thing riding a hand or a tool (showAt) is not thrown
             if (t.Clip.Expect.Arcs.Count == 0 && arcs.Count == 0 && t.ArcEvents.Count == 0) { r.Applies = false; return r.Note("no arcs expected or present"); }
             CheckPlayArcs(t, r); // #358
             var checkedArcs = new HashSet<ObjectTrack>();

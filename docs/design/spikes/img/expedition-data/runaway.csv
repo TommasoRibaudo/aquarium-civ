@@ -1,0 +1,53 @@
+mode,points,finds,find_bonus
+diminishing (recommended),0,1.139,0
+diminishing (recommended),1,1.349,0.099
+diminishing (recommended),2,1.476,0.17
+diminishing (recommended),3,1.578,0.221
+diminishing (recommended),4,1.626,0.258
+diminishing (recommended),5,1.629,0.284
+diminishing (recommended),6,1.681,0.303
+diminishing (recommended),7,1.688,0.316
+diminishing (recommended),8,1.689,0.326
+diminishing (recommended),9,1.716,0.333
+diminishing (recommended),10,1.715,0.338
+diminishing (recommended),11,1.713,0.341
+diminishing (recommended),12,1.733,0.344
+linear +10 %/point,0,1.139,0
+linear +10 %/point,1,1.351,0.1
+linear +10 %/point,2,1.526,0.2
+linear +10 %/point,3,1.678,0.3
+linear +10 %/point,4,1.772,0.4
+linear +10 %/point,5,1.816,0.5
+linear +10 %/point,6,1.855,0.6
+linear +10 %/point,7,1.86,0.7
+linear +10 %/point,8,1.859,0.8
+linear +10 %/point,9,1.871,0.9
+linear +10 %/point,10,1.865,1
+linear +10 %/point,11,1.858,1.1
+linear +10 %/point,12,1.87,1.2
+diminishing, no bag cap,0,1.243,0
+diminishing, no bag cap,1,1.538,0.099
+diminishing, no bag cap,2,1.737,0.17
+diminishing, no bag cap,3,1.911,0.221
+diminishing, no bag cap,4,2.029,0.258
+diminishing, no bag cap,5,2.043,0.284
+diminishing, no bag cap,6,2.162,0.303
+diminishing, no bag cap,7,2.18,0.316
+diminishing, no bag cap,8,2.216,0.326
+diminishing, no bag cap,9,2.252,0.333
+diminishing, no bag cap,10,2.264,0.338
+diminishing, no bag cap,11,2.265,0.341
+diminishing, no bag cap,12,2.289,0.344
+linear, no bag cap,0,1.243,0
+linear, no bag cap,1,1.542,0.1
+linear, no bag cap,2,1.822,0.2
+linear, no bag cap,3,2.138,0.3
+linear, no bag cap,4,2.44,0.4
+linear, no bag cap,5,2.642,0.5
+linear, no bag cap,6,2.804,0.6
+linear, no bag cap,7,2.809,0.7
+linear, no bag cap,8,2.836,0.8
+linear, no bag cap,9,2.858,0.9
+linear, no bag cap,10,2.843,1
+linear, no bag cap,11,2.839,1.1
+linear, no bag cap,12,2.846,1.2

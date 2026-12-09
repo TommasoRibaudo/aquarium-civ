@@ -14,8 +14,6 @@ namespace AquariumCiv.View
     {
         /// <summary>Real seconds between looks at the stock: it changes by the game month.</summary>
         const float CheckSeconds = 0.5f;
-        /// <summary>The counter's top on <see cref="Pieces.MarketStall"/>.</summary>
-        const float Top = 0.1f;
 
         BoxView box;
         Transform root;
@@ -26,6 +24,10 @@ namespace AquariumCiv.View
 
         /// <summary>How many stalls stand, how many carry anything, and the fullest one's level (tests).</summary>
         public int StallCount => stalls.Count;
+        /// <summary>#862: is stall i's counter bare now (CampLife.StallBare: before the stallholder sets out, after the packing up)?</summary>
+        public static System.Func<int, bool> Bare;
+        /// <summary>#862: the "Stalls" stock cheat shows the stock whatever the hour (its counters are never bare after it).</summary>
+        public static bool ShowStock;
         public int Stocked { get; private set; }
         public int FullestLevel { get; private set; }
         /// <summary>The level of each stall, in order (tests, the debug panel).</summary>
@@ -80,7 +82,7 @@ namespace AquariumCiv.View
                 var (f, r) = shown[i];
                 bool on = i < stalls.Count;
                 var stock = on ? TownStalls.StockFor(sim, i, stalls.Count) : default;
-                on = on && !stock.Empty;
+                on = on && !stock.Empty && !(Bare != null && !ShowStock && Bare(i)); // #862: bare before the setting out and after the packing up
                 if (i < stalls.Count) Levels.Add(stock.Level);
                 if (f.gameObject.activeSelf != on) f.gameObject.SetActive(on);
                 if (!on) continue;
@@ -104,32 +106,9 @@ namespace AquariumCiv.View
             return meshes[key] = m;
         }
 
-        /// <summary>Produce heaps on the left, pots on the right, loaves hanging over the front edge; a crate per level on the ground before it.
-        /// Sized and set forward to read at default zoom, where a stall is a few dozen pixels (tester run 7): each level adds a clear
-        /// row, so bare, some, plenty and heaped tell apart from the whole-box view.</summary>
-        static void Goods(MeshBuilder mb, StallStock s)
-        {
-            for (int i = 0; i < s.produce * 3; i++)
-            {
-                int row = i / 3, n = i % 3;
-                float y = Top + 0.034f + (row == 2 ? 0.066f : row == 1 ? 0.03f : 0f);
-                float z = row == 0 ? -0.04f : row == 1 ? -0.008f : -0.024f;
-                mb.Ico(new Vector3(-0.112f + n * 0.05f, y, z), 0.036f, Vector3.one, n == 1 ? Palette.Wheat : Palette.Ember, 0.1f);
-            }
-            for (int i = 0; i < s.goods; i++)
-                mb.Prism(new Vector3(0.022f + i * 0.054f, Top, -0.018f), 0.034f, 0.024f, 0.08f, 6, Color.Lerp(Palette.Terracotta, Palette.SoilLight, i * 0.25f), topCol: Palette.Door);
-            for (int i = 0; i < s.bread; i++)
-                mb.Ico(new Vector3(0.022f + i * 0.054f, Top + 0.02f, -0.056f), 0.03f, new Vector3(1.25f, 0.75f, 0.9f), new Color(0.73f, 0.45f, 0.2f), 0.08f);
-            // The awning hides the counter from the camera's usual height, so the level is told out in front of it: a crate of goods per level.
-            var fill = new[] { Palette.Ember, Palette.Wheat, Palette.Terracotta };
-            for (int i = 0; i < s.Level; i++)
-            {
-                float x = -0.09f + i * 0.09f;
-                mb.Box(new Vector3(x, 0.03f, -0.14f), new Vector3(0.076f, 0.06f, 0.07f), Palette.WoodLight);
-                mb.Ico(new Vector3(x - 0.016f, 0.076f, -0.14f), 0.026f, Vector3.one, fill[i % fill.Length], 0.1f);
-                mb.Ico(new Vector3(x + 0.016f, 0.076f, -0.14f), 0.026f, Vector3.one, fill[(i + 1) % fill.Length], 0.1f);
-            }
-        }
+        /// <summary>What's on the counter by the stock (#154), drawn by <see cref="Pieces.StallGoods"/> (#922: the level crates at the
+        /// front corners, clear of the shopper's spot).</summary>
+        static void Goods(MeshBuilder mb, StallStock s) => Pieces.StallGoods(mb, s.produce, s.goods, s.bread);
 
         static int debugStep;
 
@@ -143,6 +122,7 @@ namespace AquariumCiv.View
             TownStalls.DebugStock(how, sim.State.population, out float food, out float wood);
             sim.State.food = food;
             sim.State.wood = wood;
+            ShowStock = true; // #862
             v.Refresh(sim);
             return $"stalls {how}: {string.Join(" ", v.Levels)}";
         }

@@ -87,14 +87,14 @@ namespace AquariumCiv.View
             Instance = this;
             box = GetComponent<BoxView>();
             PeopleView.LifeSpot = SpotHook;
-            PeopleView.LifePose = PoseHook;
+            PeopleView.LifePose += PoseHook; // #440: PackHuntView lays its point over the pose too
         }
 
         void OnDisable()
         {
             if (Instance == this) Instance = null;
             if (PeopleView.LifeSpot == (PeopleView.StagedSpotHook)SpotHook) PeopleView.LifeSpot = null;
-            if (PeopleView.LifePose == (PeopleView.StagedPoseHook)PoseHook) PeopleView.LifePose = null;
+            PeopleView.LifePose -= PoseHook;
             white?.Destroy(); white = null;
             if (holder != null) Destroy(holder.gameObject);
             holder = null;

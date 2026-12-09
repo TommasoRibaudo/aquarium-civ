@@ -268,6 +268,7 @@ namespace AquariumCiv.View
                 int m = ms[Mathf.Min(b, ms.Count - 1)];
                 var faceTo = spot + across * (b == 0 ? -1f : 1f);
                 s.Quad(Dog, t, t + 2.4f, spot, faceTo, QuadAct.PlayBow);
+                s.Sound(t + 0.2f, WildSound.PupYips, spot); // #447
                 foreach (int k in ms)
                 {
                     var st = s.parts[k][0].pos;
@@ -381,6 +382,7 @@ namespace AquariumCiv.View
             var off = at - across * 0.3f + toCam * 0.12f;
             float o = QTime(at, off, DogGeo.DogWalk);
             s.Quad(Dog, t + 0.6f, t + 0.6f + o, off, off - across, QuadAct.HeadDown, DogGeo.DogWalk);
+            s.Sound(t + 0.7f, WildSound.PupWhine, at); // #447: shooed, it whines as it slinks off
             s.Quad(Dog, t + 0.6f + o, t + 3.6f + o, off, meat, QuadAct.Lie);
             return s;
         }
@@ -418,6 +420,7 @@ namespace AquariumCiv.View
             s.Quad(Dog, t, t + leg * 0.9f, end + toCam * 0.13f + along * 0.06f, end + along, QuadAct.Stand, DogGeo.DogRun);
             s.a = t + leg;
             s.Quad(Dog, t + leg * 0.9f, t + 2f * leg * 0.92f, dlane - along * 0.06f, start - along, QuadAct.Bark, DogGeo.DogRun);
+            s.Sound(t + leg * 0.9f + 0.05f, WildSound.PupYips, end); // #447
             s.Quad(Dog, t + 2f * leg * 0.92f, t + 2f * leg + 2.4f, dlane - along * 0.06f, start + along, QuadAct.PlayBow);
             return s;
         }
@@ -455,6 +458,7 @@ namespace AquariumCiv.View
             s.Quad(Dog, t + d1, t + d1 + d2, far, rabbits, QuadAct.Stand, DogGeo.DogRun);
             float flush = t + d1 + d2; s.a = flush;
             s.Quad(Dog, flush, flush + 0.9f, rabbits + way * 0.06f, crouch, QuadAct.Bark, DogGeo.DogRun);
+            for (int k = 0; k < 2; k++) s.Sound(flush + 0.05f + k * DogGeo.BarkEvery, WildSound.Bark, rabbits + way * 0.06f); // #447
             s.Part(m, t + 0.8f, flush + 0.3f, crouch, rabbits, DollStyle.Stand, CrouchPose, PropKind.Spear);
             s.b = flush + 0.3f + CampScenes4.ThrowRelease;
             s.Part(m, flush + 0.3f, flush + 0.3f + CampScenes4.ThrowSeconds, crouch, rabbits, DollStyle.Stand, CampScenes4.ThrowPose, PropKind.Spear);
@@ -500,6 +504,7 @@ namespace AquariumCiv.View
             s.Quad(Wolf, wIn, t, plan.wolfStop, fire, QuadAct.Stand);
             s.a = t;
             s.Quad(Dog, t, t + 3f * DogGeo.BarkEvery, guard, plan.wolfStop, QuadAct.Bark);
+            for (int k = 0; k < 3; k++) s.Sound(t + 0.05f + k * DogGeo.BarkEvery, WildSound.GuardBark, guard + plan.dir * DogGeo.BarkHop * k); // #447 (B25.b)
             s.Quad(Wolf, t, t + 0.8f, plan.wolfStop, fire, QuadAct.Alert);
             float back = QTime(plan.wolfStop, plan.wolfBack, 0.12f);
             s.Quad(Wolf, t + 0.8f, t + 0.8f + back, plan.wolfBack, fire, QuadAct.Alert, 0.12f);

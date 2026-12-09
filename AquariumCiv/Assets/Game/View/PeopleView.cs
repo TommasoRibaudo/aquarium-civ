@@ -64,10 +64,19 @@ namespace AquariumCiv.View
         /// <summary>Average milliseconds of this component's frame work (planning + all dolls), for the perf budget (≤ 0.5 ms).</summary>
         public double FrameMs { get; private set; }
 
+        /// <summary>#429 clipfix5: within this of the bank stand a spearer wades straight in, whatever the shore cells between say.</summary>
+        const float SpearNear = 0.35f;
+
         sealed class Doll
         {
             public Vector2 dbgSpot, dbgSlot, dbgStand; public string dbgBy = ""; // tests: the plan's spot and the slot's target this frame (where a place's ring put them)
+            /// <summary>#429 clipfix5: the spearer's bank stand and face, held for the whole spear block (keyed by its start and end hours): picked
+            /// fresh each frame it flipped between neighbouring shore cells as the pond's level moved, and the doll walked out of the water between them.</summary>
+            public float spearStart = float.NaN, spearEnd; public Vector2 spearStand, spearFace;
             public PegDollView view;
+            /// <summary>B90 fix: the drawn size over the doll's own (eased; under 1 inside a shop's opening: CampPart.fit, PegDoll.SizeToFit; #935:
+            /// under a door or a roof of a use's place, at least PegDoll.MinFitSize: Headroom.FitNow).</summary>
+            public float size = 1f;
             public uint sig;
             public Vector2 pos;
             public float yaw, speed, phase;
@@ -84,11 +93,22 @@ namespace AquariumCiv.View
             /// <summary>#189: the planned point (<see cref="pos"/>) stays the plan's; the doll is drawn at <see cref="drawn"/>, eased aside
             /// by <see cref="offset"/> and kept off the solids. <see cref="heading"/> is the way the plan walks, its index this frame's in the crowd.</summary>
             public Vector2 drawn, offset, heading;
+            /// <summary>#858 (tests): the rule that chose the facing this frame and the point it faced.</summary>
+            public string dbgYawBy = ""; public Vector2 dbgFace;
             /// <summary>B3 tester fixes: the choice thing this person may step onto this frame (a use's seat on it: the stump, the rails, the
             /// boat, the table's benches), -1 none, -2 every one (a staged moment's own spot, standing).</summary>
             public int enterProp = -1;
+            /// <summary>Tester p9: kept off the footprints (<see cref="footSolids"/>: the stall counters, the wells, the homes) this frame. Off for
+            /// a camp or village scene's cast (its beats place them: the kid peeking out of a tent, the kids under a counter), a staged moment's,
+            /// a tent being raised and a stallholder behind the counter.</summary>
+            public bool footKeep;
+            /// <summary>Tester 2026-12-07: kept out of the trade buildings' bodies (<see cref="bodyBoxes"/>) this frame: everyone drawn (standing,
+            /// staged, walking: the path net runs round the lots, so only the crowd's sidestep can reach a wall) but one a camp use is drawing now
+            /// (it places its cast itself).</summary>
+            public bool bodyKeep;
             /// <summary>B3 tester fixes: the feeder kneels at the fire (signed off 2026-11-14): only the flames' own 0.2 holds her.</summary>
             public bool atFlames;
+            public float sceneKeep; public Vector2 sceneFire; // #441 Pass 5: the white wolf's ring round the fire this frame (0: none)
             public int crowdIndex = -1;
             /// <summary>0..1: how far the tall grass between a stalking hunter and the camera has flattened (GrassHide); eases in and out.</summary>
             public float grassHide;
@@ -164,6 +184,16 @@ namespace AquariumCiv.View
         readonly CrowdAvoid crowd = new();
         readonly MealDirector meals = new(); // #365 B9: bowls, the poke, the pot
         readonly List<Solid> solids = new();
+        /// <summary>Tester p9: the footprints nobody stands or walks in (the probe found people inside the stalls, in the well, in huts): each
+        /// stall's counter (two circles along it), each well, each home's inscribed circle. Only for dolls with <see cref="Doll.footKeep"/>.</summary>
+        readonly List<Solid> footSolids = new();
+        /// <summary>Tester 2026-12-07 (people stood inside the town workshop's house and the guildhall): each trade building's drawn body
+        /// (<see cref="Pieces.TradeBody"/>), box-local x, z middle, half sizes and the lot's yaw. Only for dolls with <see cref="Doll.bodyKeep"/>.</summary>
+        readonly List<(float cx, float cz, float hx, float hz, float yaw)> bodyBoxes = new();
+        readonly List<Vector4> bodyRects = new();
+        /// <summary>Tester p9: a stall counter's two circles (centres this far either side of its middle, this radius: the 0.26 × 0.12 counter;
+        /// the stallholder 0.09 behind the middle and a shopper 0.12 before it stay outside) and the room kept round a well's rim.</summary>
+        const float CounterHalf = 0.065f, CounterR = 0.08f, WellPad = 0.04f;
         /// <summary>B3 tester fixes: the fires at <see cref="CrowdAvoid.FireKeep"/> (the feet drawn are kept out of them too), and the choice
         /// things' footprints with the thing each belongs to.</summary>
         readonly List<Solid> fireSolids = new(), propSolids = new(), oneSolid = new() { default };
@@ -182,8 +212,8 @@ namespace AquariumCiv.View
         const float CatchLeast = 0.03f, CatchWalking = 1f, CatchArriving = 3f;
         /// <summary>Tester run 9: under this speed a doll hasn't really got a way to face, and turns at <see cref="SlowTurn"/> at the most (degrees a second).</summary>
         const float FaceFrom = 0.2f, SlowTurn = 110f;
-        /// <summary>#203: how fast the way a walker goes settles (per second), how fast a doll turns to face it, and the fastest it turns (degrees a second).</summary>
-        const float HeadingRate = 8f, VelocityRate = 10f, TurnRate = 9f, MostTurn = 300f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
+        /// <summary>#203: how fast the way a walker goes settles (per second) (TurnRate and MostTurn: PeopleView.Consts.cs).</summary>
+        const float HeadingRate = 8f, VelocityRate = 10f, GazeTurnRate = 2.2f, GazeHeadUp = 6f; // #494: 2.2 a second is a ~0.5 s lazy follow
         /// <summary>#203: slower than this a doll isn't walking, faster than that it is: a doll easing onto its spot doesn't flick between the two.</summary>
         const float WalkStops = 0.03f, WalkStarts = 0.05f;
         /// <summary>#203: how long one move takes to become the next.</summary>
@@ -201,6 +231,8 @@ namespace AquariumCiv.View
         readonly LaundryView laundryView = new();
         public LaundryView Washing => laundryView;
         readonly List<Lot> standingLots = new();
+        /// <summary>Every lot not retired, open ones (the plaza, the church square, a pen, the weir) and fields too: a washing line keeps off them all.</summary>
+        readonly List<Lot> allLots = new();
         readonly Dictionary<int, Notable> notables = new();
         readonly HashSet<int> seen = new();
         readonly List<int> gone = new();
@@ -292,9 +324,9 @@ namespace AquariumCiv.View
             if (replanIn <= 0f || acts.Count == 0)
             {
                 replanIn = replanSeconds;
-                Replan(sim);
+                MReplan.Begin(); Replan(sim); MReplan.End();
             }
-            Animate(sim, dt);
+            MAnimate.Begin(); Animate(sim, dt); MAnimate.End();
             snapAll = false;
             msAvg = msAvg <= 0 ? sw.Elapsed.TotalMilliseconds : msAvg * 0.95 + sw.Elapsed.TotalMilliseconds * 0.05;
             FrameMs = msAvg;
@@ -348,8 +380,23 @@ namespace AquariumCiv.View
             blockers.Clear();
             solids.Clear();
             fireSolids.Clear();
+            footSolids.Clear();
+            bodyBoxes.Clear();
             foreach (var pc in Box.layout.pieces)
             {
+                if (pc.era != Era.Camp && pc.kind is PieceKind.Shop or PieceKind.Bakery or PieceKind.Guildhall or PieceKind.Smithy or PieceKind.Workshop)
+                {
+                    TradeBodyBoxes(pc, bodyRects);
+                    foreach (var r in bodyRects) bodyBoxes.Add((r.x, r.y, r.z, r.w, pc.yaw));
+                }
+                if (pc.kind == PieceKind.Stall)
+                {   // tester p9: along the counter (the piece's local x)
+                    float yr = pc.yaw * Mathf.Deg2Rad; var along = new Vector2(Mathf.Cos(yr), -Mathf.Sin(yr));
+                    footSolids.Add(new Solid(pc.x + along.x * CounterHalf, pc.z + along.y * CounterHalf, CounterR));
+                    footSolids.Add(new Solid(pc.x - along.x * CounterHalf, pc.z - along.y * CounterHalf, CounterR));
+                }
+                else if (pc.kind == PieceKind.Well) footSolids.Add(new Solid(pc.x, pc.z, (pc.era >= Era.Town ? 0.16f : 0.13f) + WellPad)); // the fountain's basin, the well's rim
+                else if (pc.kind == PieceKind.Home) footSolids.Add(new Solid(pc.x, pc.z, Mathf.Min(pc.w, pc.d) * 0.5f));
                 if (pc.kind == PieceKind.Fire) fireSolids.Add(new Solid(pc.Pos.x, pc.Pos.y, CrowdAvoid.FireKeep)); // B3 tester fixes: FireKeep, not the flames' 0.2
                 if (pc.kind != PieceKind.Fire && pc.kind != PieceKind.LogSeat)
                     blockers.Add((pc.Pos, Mathf.Min(pc.w, pc.d) * 0.5f + 0.05f));
@@ -383,9 +430,11 @@ namespace AquariumCiv.View
                 blockSideOf.Clear();
                 lineAnchorOf.Clear();
                 standingLots.Clear();
+                allLots.Clear();
                 if (st != null)
                     foreach (var l in st.Lots)
                     {
+                        if (!l.retired) allLots.Add(l);
                         if (!l.retired && !l.open && l.kind != LotKind.Farm && l.kind != LotKind.Pasture && l.kind != LotKind.Orchard) standingLots.Add(l);
                         if (l.buildingId > 0 && (!lotOfBuilding.TryGetValue(l.buildingId, out var old) || (old.retired && !l.retired))) lotOfBuilding[l.buildingId] = l;
                     }
@@ -416,16 +465,19 @@ namespace AquariumCiv.View
         }
 
         /// <summary>The point is on or near another standing building's lot.</summary>
-        bool UnderEaves(Lot own, Vector2 p)
+        bool UnderEaves(Lot own, Vector2 p) => NearLot(standingLots, own, p, EavesReach);
+
+        static bool InLot(Lot l, Vector2 p, float reach)
         {
-            foreach (var l in standingLots)
-            {
-                if (l == own) continue;
-                float r = l.yaw * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
-                float lx = p.x - l.x, lz = p.y - l.z;
-                float u = lx * c - lz * s, v = lx * s + lz * c; // into the lot's own frame
-                if (Mathf.Abs(u) < l.w * 0.5f + EavesReach && Mathf.Abs(v) < l.d * 0.5f + EavesReach) return true;
-            }
+            float r = l.yaw * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
+            float lx = p.x - l.x, lz = p.y - l.z;
+            float u = lx * c - lz * s, v = lx * s + lz * c; // into the lot's own frame
+            return Mathf.Abs(u) < l.w * 0.5f + reach && Mathf.Abs(v) < l.d * 0.5f + reach;
+        }
+
+        static bool NearLot(List<Lot> lots, Lot own, Vector2 p, float reach)
+        {
+            foreach (var l in lots) if (l != own && InLot(l, p, reach)) return true;
             return false;
         }
 
@@ -470,13 +522,17 @@ namespace AquariumCiv.View
             float baseAng = Mathf.Atan2(outDir.y, outDir.x);
             var side = new Vector2(-outDir.y, outDir.x);
             int blockSide = lot != null ? BlockSide(lot, spot, baseAng) : 0; // the chopping block's side: the line takes the other
-            bool Fits(Vector2 centreAt, Vector2 w)
+            var settle = plannerSim != null ? plannerSim.Settlement : null;
+            var own = lot ?? (lotOfBuilding.TryGetValue(home.buildingId, out var ownLot) ? ownLot : null); // a tent's open lot is its own too
+            bool Fits(Vector2 centreAt, Vector2 w, Vector2 o)
             {
                 for (int k = -2; k <= 2; k++)
                     for (int e = 0; e < 2; e++)
                     {
-                        var q = centreAt + w * (k * LaundryLines.Pitch) + outDir * (e * LaundryLines.StandOut);
+                        var q = centreAt + w * (k * LaundryLines.Pitch) + o * (e * LaundryLines.StandOut);
                         if (lot != null && UnderEaves(lot, q)) return false;
+                        if (NearLot(allLots, own, q, 0.02f)) return false; // every other lot, open ones too (the plaza, a pen, the weir, a field)
+                        if (settle != null && (own == null || !InLot(own, q, 0.02f)) && settle.WalkCost(SiteMap.CellAt(q.x, q.y)) == 0) return false; // a closed cell (not the home's own)
                         if (RackSites.PathAt(plannerSim, q.x, q.y)) return false; // #700: never on a path cell
                         if (Box != null && Box.land != null && Box.land.IsWater(q.x, q.y)) return false;
                         foreach (var (bp, br) in blockers) if ((q - bp).sqrMagnitude < (br + 0.02f) * (br + 0.02f)) return false;
@@ -492,10 +548,21 @@ namespace AquariumCiv.View
                 if (sgn == blockSide) continue; // the block stands there
                 var w = side * sgn;
                 var c0 = spot + outDir * SlotSpots.YardOut + w * (SlotSpots.YardSide + 0.12f);
-                if (Fits(c0, w)) { an = new LaundryAnchor { centre = c0, along = w, outDir = outDir }; return true; }
+                if (Fits(c0, w, outDir)) { an = new LaundryAnchor { centre = c0, along = w, outDir = outDir }; return true; }
             }
             var front = spot + outDir * SlotSpots.FrontOut;
-            if (Fits(front, side)) { an = new LaundryAnchor { centre = front, along = side, outDir = outDir }; return true; }
+            if (Fits(front, side, outDir)) { an = new LaundryAnchor { centre = front, along = side, outDir = outDir }; return true; }
+            // the next free spot by the home: rings round it, from the way out round both sides; the cord across the ray, the stand outward
+            foreach (float ringR in new[] { 0.5f, 0.65f, 0.8f, 1.0f })
+                for (int step = 0; step < 16; step++)
+                {
+                    float ringA = baseAng + ((step + 1) / 2) * ((step & 1) == 1 ? 1f : -1f) * (Mathf.PI / 8f);
+                    var ringO = new Vector2(Mathf.Cos(ringA), Mathf.Sin(ringA));
+                    var c1 = spot + ringO * ringR;
+                    if (lot != null && InLot(lot, c1, 0.02f)) continue; // behind the home
+                    var ringW = new Vector2(-ringO.y, ringO.x);
+                    if (Fits(c1, ringW, ringO)) { an = new LaundryAnchor { centre = c1, along = ringW, outDir = ringO }; return true; }
+                }
             var fallback = -blockSide == 0 ? -1 : -blockSide;
             an = new LaundryAnchor { centre = spot + outDir * SlotSpots.YardOut + side * fallback * (SlotSpots.YardSide + 0.12f), along = side * fallback, outDir = outDir };
             return true;
@@ -527,6 +594,11 @@ namespace AquariumCiv.View
         }
 
         // ---------------- dolls ----------------
+        /// <summary>#655: where a frame of the people goes, for the profiler and FrameCostProbe.</summary>
+        static readonly Unity.Profiling.ProfilerMarker MReplan = new("People.Replan"), MAnimate = new("People.Animate"),
+            MScenes = new("People.Scenes"), MDolls = new("People.Dolls"), MLook = new("People.Look"), MPlace = new("People.Place"),
+            MHooks = new("People.Hooks"), MPos = new("People.PositionAt"), MSlot = new("People.Slot");
+
         void Animate(SimCore sim, float dt)
         {
             if (peopleRoot == null)
@@ -537,8 +609,10 @@ namespace AquariumCiv.View
             bool camp = sim.State.era == Era.Camp;
             poseClock += dt;
             float time = poseClock;
+            MScenes.Begin();
             KidPlay.Step(planner, acts, now, time, peopleRoot); // #358: the play groups
-            // #365 B9: the bowls round the fire, who pokes it, the pot beside it
+            // #365 B9: the bowls round the fire, who pokes it, the pot beside it; #848: only once a fire burns there
+            meals.Lit = !camp || planner.FireNow != CampFireStage.None;
             meals.Step(acts, time, pl => planner.Positions.TryGetPosition(pl, out float mx, out float mz) ? new Vector2(mx, mz) : (Vector2?)null, planner.StageOf, planner.JobOf,
                 k => dolls.TryGetValue(k, out var md) && md.placed ? md.pos : (Vector2?)null);
             if (camp && !meals.HasFire && planner.FireNow != CampFireStage.None && planner.FirePoint(out float cfx, out float cfz)) meals.FireAt(new Vector2(cfx, cfz)); // #692: the pot stands by the fire with nobody there
@@ -565,13 +639,15 @@ namespace AquariumCiv.View
                 else if (LifeSpot != null && !Camp.CheatHolds(hk) && LifeSpot(ha, now, out hx, out hz, out _)) heldSpots.Add((hk, new Vector2(hx, hz)));
             }
             restTaken.Clear();
-            if (plannerSim != null && plannerSim.EcologyOn) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era != Era.Camp && CampBedrolls.Count > 0) CampBedrolls.Clear(); // #854: homes now: the pelts are put away
+            if (plannerSim != null && plannerSim.EcologyOn && plannerSim.State.era == Era.Camp) // sign-off 2026-11-14: this session's laid-out bedrolls (CampBedrolls), drawn by the fire; #854: pelts, camp only
             {
                 CampBedrolls.Bind(plannerSim.State.seed);
                 if (Box != null && Box.Root != null && planner != null && planner.FirePoint(out float cbx, out float cbz)) CampBedrolls.Draw(Box.Root, Box.land, new Vector2(cbx, cbz));
             }
             if (Box != null && Box.Root != null && planner != null) // #705 (B28): the washing lines, drawn from the planner's day
                 laundryView.Tick(planner.LaundryOn(now.day), now, peopleRoot, Box.SolidMaterial, LineAnchorFor, (lx, lz) => Box.SurfaceHeight(lx, lz), dollZoomScale, poseClock);
+            MScenes.End();
             playSpots.Clear();
             // #189: everyone on view where they were drawn last frame, for the walkers to keep clear of (nobody goes round a sleeper they can't see, #203).
             crowd.Clear();
@@ -579,11 +655,13 @@ namespace AquariumCiv.View
                 if (dolls.TryGetValue(acts[i].who.Key, out var c))
                     c.crowdIndex = AvoidCrowds && c.placed && !c.wasHidden && !c.pose.hidden ? crowd.Add(acts[i].who.Key, c.drawn.x, c.drawn.y, PlanWalks(acts[i]), c.heading.x, c.heading.y) : -1;
             crowd.Build();
+            MDolls.Begin();
             for (int i = 0; i < acts.Count; i++)
             {
                 var a = acts[i];
                 int key = a.who.Key;
                 seen.Add(key);
+                MLook.Begin();
                 var stage = planner.StageOf(a.who);
                 Notable n = null;
                 if (a.who.IsNotable) notables.TryGetValue(a.who.notableId, out n);
@@ -600,8 +678,10 @@ namespace AquariumCiv.View
                     d.sig = sig;
                 }
                 d.act = a;
+                MLook.End();
                 Drive(d, a, stage, dt, time);
             }
+            MDolls.End();
             GrassHide.Flush();
             // #362: the thrown spear flies and stands in the ground
             huntStage.Tick(planner, now, peopleRoot, Box.SolidMaterial,
@@ -615,6 +695,7 @@ namespace AquariumCiv.View
 
         void Drive(Doll d, PersonActivity a, LifeStage stage, float dt, float time)
         {
+            MPlace.Begin();
             var v = d.view;
             var land = Box.land;
             // Babies are drawn on their carer (#192, §4 "Everyone"); 2026-11-06: a walking-age one on its feet toddles after them (ToddleFollow).
@@ -630,6 +711,7 @@ namespace AquariumCiv.View
                 out d.towerAt, out d.towerLift, out d.towerFace, out d.towerStyle);
             float x = 0f, z = 0f;
             Vector2? huntFace = null;
+            MHooks.Begin();
             bool hunting = a.hunt != HuntPhase.None && HuntSpot(a, out x, out z, out huntFace);
             // #656/#677: the new start's own scenes (the arrival with the basket and the bundle, the first logs carried home) hold their cast
             StartCue startCue = default;
@@ -639,8 +721,11 @@ namespace AquariumCiv.View
                 || (StagedSpot != null && !Camp.CheatHolds(a.who.Key) && StagedSpot(a, now, out x, out z, out huntFace)) // #370: a staged moment's own spots (the aisle, the ring, the glass) ride the same path; #695: never over a cheat's use
                 || (LifeSpot != null && !Camp.CheatHolds(a.who.Key) && LifeSpot(a, now, out x, out z, out huntFace)) // #427: a placed-life scene holds them (the dawn drink: stop and watch)
                 || (TellerSpot != null && !Camp.Busy(a.who.Key) && TellerSpot(a, now, out x, out z, out huntFace))); // B76: the teller behind the fire, the listeners round it
+            MHooks.End();
+            MPos.Begin();
             if (hunting || tenting) hidden = false;
             else if (!planner.PositionAt(a.who, now, out x, out z) && !planner.Positions.TryGetPosition(a.place, out x, out z)) hidden = true;
+            MPos.End();
             if (hidden && stage == LifeStage.Kid && HideReason != null) HideReason($"{a.who} hidden by Drive: kind {a.kind} place {a.place.kind} moving {a.moving} (kind None, or no position for the plan: #698 diagnosis)");
             var spot = new Vector2(x, z);
             var target = spot;
@@ -661,12 +746,14 @@ namespace AquariumCiv.View
             }
             else if (!a.moving && !a.enRoute && !hidden) // #197: a run-in stops on the path, it does not take a slot at a place
             {
+                MSlot.Begin();
                 target = SlotSpot(d, a, spot, out face);
                 d.dbgSpot = spot; d.dbgSlot = target;
                 bool yard = a.place.kind == PlaceKind.Home && (target - spot).sqrMagnitude > SlotSpots.AtDoorReach * SlotSpots.AtDoorReach;
                 if (!d.atTower) target = Standable(target, spot, !InField(a.place), yard); // #404: a spot on the ladder or the platform is the tower's own
                 if (!d.atTower) target = SettleSlot(target, spot, a.who.Key, !(a.place.kind == PlaceKind.Fire && a.kind is ActivityKind.Cook or ActivityKind.FeedFire) /* their own spots at the flames, below */); // #779: a place's slots collide (a notable and a crowd extra got the same one at a home): a body's width apart
                 d.dbgStand = target;
+                MSlot.End();
                 claimed.Add(target);
                 if (yard && lotOfBuilding.TryGetValue(a.place.buildingId, out var yardLot))
                 {
@@ -686,7 +773,7 @@ namespace AquariumCiv.View
             if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.place.kind == PlaceKind.Home && a.kind is ActivityKind.HangWashing or ActivityKind.TakeInWashing
                 && LaundryStand(a, out var lineAt, out var lineFace, out clothCount)) { target = lineAt; face = lineFace; laundryNow = true; claimed.Add(target); }
             // #365 B9.d: the cook stands at the pot, facing it
-            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = meals.CookSpot(target); face = meals.Pot; }
+            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.Pot; claimed.Add(target); } // #859: clear of the others there
             // #358: a play group has them: its game says where they stand, what they face and the move (KidPlayDirector).
             PlayCue playCue = default; KidGame playGame = null; int playIx = -1;
             bool playing = !hidden && !hunting && !tenting && KidPlay.TryCue(a.who.Key, time, out playCue, out playGame, out playIx);
@@ -739,6 +826,24 @@ namespace AquariumCiv.View
             bool fishing = (a.kind == ActivityKind.Fish || a.kind == ActivityKind.Gather && a.prop == Prop.Basket /* #574: the egg pick at the reeds */) && !a.moving && !a.enRoute && !hidden && !hunting && !tenting && !playing && a.place.kind == PlaceKind.Pond;
             if (fishing && a.kind == ActivityKind.Fish && IceStand(plannerSim, a.slot, out var onIce, out var hole, FishBeats.LineReach * (v != null ? v.scale : 1f) * dollZoomScale)) { target = onIce; face = hole; } // #618: through a hole in the ice, the rod's tip over it
             else if (fishing) target = DrawStand(land, plannerSim, PlaceKind.Pond, spot, target, a.slot, out face);
+            Vector2? wadeFrom = null; // #429: the spearer's bank stand: the wade into the water starts from there
+            if (fishing && a.kind == ActivityKind.Fish && a.prop == LifeProp.Spear && face.HasValue && !(IceView.Instance != null && IceView.Instance.OnIce(target))) // #429 (B16.b): knee-deep in the shallows
+            {
+                // polish-p9 Pass 4 (#429): from the spearing stand (the main pond, the shallows really wet, 0.6 u off the fire), never the nearest
+                // wet cell to the pond place (a stray one by the fire: the spearer "waded" on dry sand 0.27 u from it); none, and it stays on the bank
+                // #429 clipfix5: the stand is picked once per spear block and kept while its wade point is still under the water
+                float dollScale = (v != null ? v.scale : 1f) * dollZoomScale;
+                var heldWade = SpearFishingView.WadeStand(d.spearStand, d.spearFace, dollScale, out _);
+                bool held = d.spearStart == a.start && d.spearEnd == a.end && plannerSim != null && PondShore.IsWet(plannerSim, heldWade.x, heldWade.y);
+                if (!held && planner.SpearSpot(a.slot, out float spx, out float spz, out float sfx, out float sfz))
+                { d.spearStart = a.start; d.spearEnd = a.end; d.spearStand = new Vector2(spx, spz); d.spearFace = new Vector2(sfx, sfz); held = true; }
+                if (held)
+                {
+                    wadeFrom = d.spearStand;
+                    target = SpearFishingView.WadeStand(d.spearStand, d.spearFace, dollScale, out var wadeFace);
+                    face = wadeFace;
+                }
+            }
             if (!hunting && !tenting && !a.moving && !drawing && !fishing && !playing /* #359 */ && a.place.kind is PlaceKind.Pond or PlaceKind.Stream) face = land.pond;
             if (!hunting && !tenting && !a.moving && lookAt.Count > 0 && lookAt.TryGetValue(a.who.Key, out var lookTo)) face = lookTo; // #282: turned to the first rabbit
             if (!hunting && !tenting && !a.moving && a.facesGlass && a.place.kind != PlaceKind.Glass) face = target + GlassNormal(planner.GlassSide); // #92: a dance for the sky, a wave; at the glass itself SlotSpot turns each one a little (#190)
@@ -788,6 +893,25 @@ namespace AquariumCiv.View
                 // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
                 if (was != target) { d.dbgBy += " fire"; if (!stirring && !hunting && !a.moving && !a.enRoute) target = FreeSpot(target, spot, a.who.Key, true, was); }
             }
+            // polish-p9 Pass 4/5 (#441): while the white wolf plays, everyone keeps out of the fire's wider ring (LifePlanner.SceneFireKeep: the cast
+            // 0.39 on every walk leg, the rest 0.45, the cook and the feeder too, a kid's game, a seat at the tavern); KeepOutAll holds the doll drawn
+            // to it whatever else pushes it (the crowd's shoves, a slot the way to which is blocked)
+            d.sceneKeep = 0f;
+            bool crowdPushed = false;
+            if (!hidden && !hunting)
+            {
+                float wide = planner.SceneFireKeep(a.who, now, out float skx, out float skz);
+                if (wide > 0f)
+                {
+                    d.sceneKeep = wide; d.sceneFire = new Vector2(skx, skz);
+                    var was = target; target = OutOfRing(target, d.sceneFire, wide);
+                    if (was != target)
+                    {
+                        d.dbgBy += " crowd"; d.atFlames = false; crowdPushed = true;
+                        if (!tenting && !a.moving && !a.enRoute) target = OutOfRing(FreeSpot(target, spot, a.who.Key, true, was), d.sceneFire, wide);
+                    }
+                }
+            }
             // #791: the spot claimed is where they stand after every push (a pair's cue, the fire's ring), so the dolls after them keep off it:
             // a drinker took the spot a pair's cue had just put a woman on
             if (!hidden && !a.moving && !a.enRoute && claimed.Count > claimedFrom)
@@ -798,6 +922,9 @@ namespace AquariumCiv.View
             else if (!hidden && !a.moving && !a.enRoute && paired) claimed.Add(target);
             // B3 tester fixes: a use whose seat is on its thing may step onto it; a staged moment's spot is its own (the feast's benches)
             d.enterProp = hidden ? -1 : camping ? Camp.EnterThing(a.who.Key) : tenting && !started && a.tent == TentPhase.None && !d.walking ? -2 : -1;
+            d.footKeep = !d.walking && !a.moving && !hidden && !tenting && !hunting && d.enterProp != -2 && !(Camp != null && Camp.Busy(a.who.Key))
+                         && !(a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza); // tester p9
+            d.bodyKeep = !hidden && !d.atTower && !camping; // tester 2026-12-07: staged moments too (the festival's walk out of the workshop, the wedding's watcher in the guildhall), and a walker's sidestep // walkers stay on the path net, which runs round these already: the keep-off on a walk braked town crowds hard (WalkSmoothViewTests)
 
             // Chase the target: walks are continuous already (the planner's route); taking a slot on arrival glides at a
             // walking pace, never faster than the walk itself. Unseen (indoors) or a clock jump: just be there. A plan that
@@ -819,16 +946,19 @@ namespace AquariumCiv.View
                 var tentGoal = a.moving || Clear(d.pos, target) ? target : spot;
                 if ((tentGoal - d.pos).sqrMagnitude > TentArrived * TentArrived) { inTent = false; tentWalk = true; }
             }
-            bool jump = !d.placed || d.wasHidden || dt <= 0f || snapAll || inTent;
+            bool jump = !d.placed || d.wasHidden || dt <= 0f || snapAll || inTent || camping && campMoves && campPart.style == DollStyle.Hidden; // #930: a camp part hidden (up the mill's inside stair) is on its spot at once, never walked there
             if (jump) d.pos = target;
             else if (playing) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, playCue.speed * 1.15f + 0.15f + (target - d.pos).magnitude * 3f) * dt); // #358: the game's pace (a run in tag), catching up fast
             else if (paired) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, pairCue.speed * 1.1f + (target - d.pos).magnitude * 1.5f) * dt); // #363: the pair's pace
+            else if (campMoves && campPart.glide) d.pos = Vector2.MoveTowards(d.pos, target, campPart.speed * dt); // #917: a side step, at its own pace (no catching up)
             else if (campMoves) d.pos = Vector2.MoveTowards(d.pos, target, Mathf.Min(0.75f, campPart.speed * 1.1f + (target - d.pos).magnitude * 1.5f) * dt); // #692: the use's pace
             else if (toddling) d.pos = Vector2.MoveTowards(d.pos, target, ToddleFollow.Speed((target - d.pos).magnitude) * dt); // 2026-11-06: a toddler's pace
             else
             {
                 // Into a slot: straight if the way is clear, else by the place's middle (no cutting across a house corner).
-                var goal = a.moving || Clear(d.pos, target) || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
+                var goal = a.moving || crowdPushed /* #441 Pass 5: the ring's spot, not back by the fire */ || Clear(d.pos, target)
+                    || wadeFrom.HasValue && ((d.pos - wadeFrom.Value).sqrMagnitude < SpearNear * SpearNear || Clear(d.pos, wadeFrom.Value)) /* #429 clipfix4: the water is never "clear" to walk into: the way to the bank stand is; clipfix5: and from beside the stand (the pond place's own spot is 0.06 u off it, across a closed shore cell) the wade is straight on: it stood dry on that spot for the whole recording */
+                    || IceView.Instance != null && IceView.Instance.OnIce(target) /* #618: out onto the ice */ ? target : spot;
                 float gap = (goal - d.pos).magnitude;
                 // Tester run 9: most of a town's hard brakes were this, not the crowd. Off a slot a walker ran at twice the walk to reach the plan's point, then dropped to the walk
                 // on reaching it. Now the catching up fades as they near it, and they settle into the walk.
@@ -853,7 +983,8 @@ namespace AquariumCiv.View
             // 2026-11-23 (the stump clip): a use's seated part is a seat, never walking legs: the climb's last speed (still over WalkStops for a
             // tenth of a second) drew the walk without the seat's lift, so the kid dipped to the ground between climbing up and sitting
             if (camping && !campPart.poseWalking && campPart.style is DollStyle.Sit or DollStyle.SortBasket or DollStyle.EatMeal) d.walking = false;
-            bool walking = d.walking && !rackNow && !laundryNow; // #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too
+            bool walking = d.walking && !rackNow && !laundryNow && !(camping && (campPart.step || campPart.glide)); // #917: a camp glide; #700: the carry's legs are part of the beat's pose; #705: the side step along the cord too; B86: a use's own step
+            MPlace.End();
             var style = DollMotion.StyleOf(a.kind);
             if (style == DollStyle.HangWash && !laundryNow) style = DollStyle.Hang; // #705: no line here (the weaver's cloth at the workshop): the old hanging mime
             // #362: a crouched creep (0.1 u/s) is faster than the walk threshold, but it is a stalk, not a walk
@@ -864,7 +995,7 @@ namespace AquariumCiv.View
             if (hidden) style = DollStyle.Hidden;
             if (!walking && !hidden) style = BerryMotion.Retarget(style, a.kind, a.place.kind); // #361: berries and roots you can see
             if (playing) style = playCue.style; // #358
-            if (camping) style = walking && campMoves && !campPart.carried ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
+            if (camping) style = walking && campMoves && !campPart.carried && campPart.style != DollStyle.Hidden /* #930 */ ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
             else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && !meals.PotHot) style = DollStyle.Sit; // #692 (B30.e): no pot on tonight: the cook sits by the fire
             if (d.atTower && !walking) style = d.towerStyle; // #404
             if (toddling) style = DollStyle.Toddle; // 2026-11-06: it toddles, walking or not
@@ -891,12 +1022,16 @@ namespace AquariumCiv.View
             // in the end beat the line is in and the last catch is held up on the stick.
             float fishS = 0f, fishLeft = 99f;
             bool fishNow = style == DollStyle.Fish && a.kind == ActivityKind.Fish && !a.moving && !hidden;
-            if (fishNow)
+            bool spearNow = fishNow && a.prop == LifeProp.Spear; // #429 (B16.b): spearing in the shallows, not the line
+            if (spearNow) fishNow = false;
+            float fishRate = 1f;
+            if (fishNow || spearNow)
             {
                 float at = a.end > a.start ? Mathf.Clamp(now.hour, a.start, a.end) : a.start;
-                fishS = LifeClock.RealSecondsBetween(a.start, at) + FishingView.ShiftOf(a.who.Key);
+                fishS = LifeClock.RealSecondsBetween(a.start, at) + (spearNow ? SpearFishingView.ShiftOf(a.who.Key) : FishingView.ShiftOf(a.who.Key));
                 fishLeft = a.end > a.start ? LifeClock.RealSecondsBetween(at, a.end) : 99f;
-                if (FishBeats.HoldsFish(a.who.Key, fishS, fishLeft)) (kind, slot) = (PropKind.Fish, PropSlot.Hand);
+                fishRate = spearNow ? SpearFishingView.RateOf(a.who.Key) : FishingView.RateOf(a.who.Key); // #429: slower bites near the fish floor
+                if (spearNow ? SpearBeats.HoldsFish(a.who.Key, fishS, fishLeft, fishRate) : FishBeats.HoldsFish(a.who.Key, fishS, fishLeft, fishRate)) (kind, slot) = (PropKind.Fish, PropSlot.Hand);
             }
             if (hunting) (kind, slot) = HuntProp(a, kind, slot);   // #362: the spear leaves the hand; the catch is lifted up
             if (a.kind == ActivityKind.Eat && kind == PropKind.None && !walking && style == DollStyle.EatMeal) (kind, slot) = (PropKind.Bowl, PropSlot.Hand); // #365 B9.a: the meal's bowl (a berry snack at a bush is TasteBerry, not this style)
@@ -925,19 +1060,23 @@ namespace AquariumCiv.View
             float want = d.yaw;
             if (jump || dt <= 0f) d.velocity = Vector2.zero;
             else d.velocity = Vector2.Lerp(d.velocity, (d.drawn - drawnWas) / dt, 1f - Mathf.Exp(-dt * VelocityRate));
-            if (playing) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #358: the game says what they face, running or not
-            else if (paired && !walking && face.HasValue) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #363
-            else if (walking && !((hunting || tenting) && huntFace.HasValue)) { if (d.velocity.sqrMagnitude > 0.05f * 0.05f) want = Yaw(Vector2.zero, d.velocity); }
+            d.dbgYawBy = "keep"; d.dbgFace = face ?? new Vector2(float.NaN, float.NaN); // #858: which rule turned them, and to what
+            if (playing) { d.dbgYawBy = "play"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #358: the game says what they face, running or not
+            else if (paired && !walking && face.HasValue) { d.dbgYawBy = "pair"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #363
+            // #858 (feedback: a fisher fished facing away from the pond): a doll creeping too slowly for a heading (still "walking" by the
+            // stop/start band) faces what it does, as one standing does; it used to keep whatever way it last faced
+            else if (walking && !((hunting || tenting) && huntFace.HasValue) && d.velocity.sqrMagnitude > 0.05f * 0.05f) { d.dbgYawBy = "walk"; want = Yaw(Vector2.zero, d.velocity); }
             else
             {
-                if (camping && campPart.face != default && face.HasValue) { if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #789 tester (2026-11-27): a camp scene says what each one faces; the planner's partner turned the seated elder and partner to each other, 89 degrees off the scene's facing
+                if (camping && campPart.face != default && face.HasValue) { d.dbgYawBy = "camp"; if ((face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value); } // #789 tester (2026-11-27): a camp scene says what each one faces; the planner's partner turned the seated elder and partner to each other, 89 degrees off the scene's facing
                 else if (!a.partner.IsNone && dolls.TryGetValue(a.partner.Key, out var p) && p.placed && (p.pos - d.pos).sqrMagnitude < 0.6f * 0.6f && p.pos != d.pos)
                 {
+                    d.dbgYawBy = "partner " + a.partner.Key;
                     want = Yaw(d.pos, p.pos);
                     // #767: a fisher talking keeps the rod over the water: the shoulders turn a little toward the partner, no more (the head is part of the body mesh, so it cannot turn alone)
                     if (fishNow && face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = FishBeats.ChatYaw(Yaw(d.pos, face.Value), want);
                 }
-                else if (face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) want = Yaw(d.pos, face.Value);
+                else if (face.HasValue && (face.Value - d.pos).sqrMagnitude > 1e-5f) { d.dbgYawBy = "face"; want = Yaw(d.pos, face.Value); }
             }
             // 2026-11-06: a carer standing near their toddler when it plops turns to it and bends (ToddleFollow.CarerPose below).
             Vector2? bendTo = null;
@@ -976,7 +1115,7 @@ namespace AquariumCiv.View
             var pose = playing ? playGame.PoseOf(playIx, time, phase, d.stride, d.speed, out _) : DollMotion.Evaluate(style, phase, style == DollStyle.Chop ? a.pace * (0.9f + 0.2f * Hash01(a.who.Key, 6)) : a.pace /* #573: each chopper has their own tempo, so two at one tree never strike together */, a.step, steps, babyArms ? PropSlot.Arms : slot, holds || babyArms, d.speed, a.progress, since, laundryNow ? clothCount : a.count, d.stride); // #358; #705: the line's cloths
             if (rackNow) RackMoveBeats.Apply(ref pose, rackPlan, rackRole, rackSince, d.stride, holds); // #700 (B27)
             // sign-off 2026-11-14 (2nd run): a bedroll mended by the fire is laid out there for the rest of the session
-            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz));
+            if (d.drew == DollStyle.Mend && style != DollStyle.Mend && !jump && plannerSim != null && plannerSim.State.era == Era.Camp && planner.FirePoint(out float bfx, out float bfz)) CampBedrolls.Lay(new Vector2(bfx, bfz)); // #854: camp only
             if (style != d.drew)
             {
                 d.blendFrom = d.pose;
@@ -1014,7 +1153,9 @@ namespace AquariumCiv.View
                 if (style == DollStyle.DrawWater) WaterBeats.Apply(ref pose, since, a.who.Key, a.slot);
                 else if (style == DollStyle.Walk && a.moving) WaterBeats.Heavy(ref pose, d.stride);
             }
-            if (fishNow) FishBeats.Apply(ref pose, fishS, a.who.Key, fishLeft); // #364
+            if (fishNow) FishBeats.Apply(ref pose, fishS, a.who.Key, fishLeft, fishRate); // #364
+            else if (spearNow) SpearBeats.Apply(ref pose, fishS, a.who.Key, fishLeft, fishRate); // #429 (B16.b)
+            if (a.kind == ActivityKind.HangFish && style == DollStyle.Hang && !a.moving && !hidden) RackSmokeBeats.HangAndFan(ref pose, since); // #429 (B16.c): the fish up one at a time, then the fan
             // #363 B7: the pair beats lie over the pose the loop drew.
             if (paired) PairStage.Apply(pairEv, pairCue.index, time, ref pose, d.stride);
             if (paired && pairCue.index == 0 && PairStage.HeartDue(pairEv, time)) ShowMeDirector.Instance?.Chatter.Heart(a.who.Key, 1.6f); // visit loop: a heart over the carer as the arms close
@@ -1032,13 +1173,17 @@ namespace AquariumCiv.View
             if (d.gaze > 0f && !pose.lying) pose.lean -= GazeHeadUp * d.gaze; // #494: the head tilts up a little more toward the camera
             d.pose = pose;
             v.gameObject.SetActive(!pose.hidden);
+            // B90 fix (owner 2026-12-07): a camp use's part may fit the doll under a lintel; the size eases while seen, is there at once while hidden
+            // #935: and the shared fit-under rule: under a door or a roof of the scene's place (CampRoof) the doll is fitted to it where it stands
+            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep) : 1f, pose.hidden || d.wasHidden, dt);
             bool struck = d.hitEdge.Step(pose.hidden ? 0f : pose.hit); // #355
             if (pose.hidden) return;
             v.SetBaby(!a.carrying.IsNone && !a.carryOnFoot, a.carryOnBack);
-            float s = v.scale;
+            float s = v.scale * d.size;
             var yawQ = Quaternion.Euler(0, d.yaw + pose.yaw, 0);
             var ground = new Vector3(d.drawn.x, (Box != null ? Box.SurfaceHeight(d.drawn.x, d.drawn.y) : land.Height(d.drawn.x, d.drawn.y)) + (d.atTower ? d.towerLift : 0f), d.drawn.y); // #404: up the tower
             if (playing && playCue.sink > 0f && KidPlay.PondLevel(out float pondY)) ground.y = pondY - playCue.sink; // #359: wading, jumped in
+            if (spearNow && (d.drawn - target).sqrMagnitude < 0.03f * 0.03f && KidPlay.PondLevel(out float spearY)) ground.y = Mathf.Min(ground.y, spearY - SpearBeats.Sink * v.scale * dollZoomScale); // #429: knee-deep
             d.grassHide = Mathf.MoveTowards(d.grassHide, hunting && (a.hunt is HuntPhase.Stalk or HuntPhase.Strike or HuntPhase.ToCatch or HuntPhase.PickUp or HuntPhase.HoldUp or HuntPhase.CarryBack || DeerBeats.Crouched(a.hunt)) ? 1f : 0f, dt / 0.35f);
             // t3-hunt: the catch's phases (walk to it, lift, hold up, carry home) flatten a wider patch than the stalk does
             if (d.grassHide > 0f) GrassHide.Add(peopleRoot.TransformPoint(ground), d.grassHide, hunting && a.hunt is HuntPhase.ToCatch or HuntPhase.PickUp or HuntPhase.HoldUp or HuntPhase.CarryBack ? GrassHide.WideRadius : GrassHide.Radius);
@@ -1050,11 +1195,19 @@ namespace AquariumCiv.View
                 feet.x += fp.x - was.x; feet.z += fp.y - was.y;
             }
             v.transform.SetLocalPositionAndRotation(feet, yawQ * tilt);
-            float zs = toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale; // 2026-11-06: the little one is littler than a kid
+            float zs = (toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale) * d.size; // 2026-11-06: the little one is littler than a kid; B90 fix: d.size
             v.transform.localScale = new Vector3(zs, pose.squash * zs, zs);
             v.ApplyArms(pose);
             if (style == DollStyle.TipBasket) BasketTip?.Invoke(a.who, v, tipSince); // #361: every frame of the tip (BerryPickView pours the berries)
             Vector3 fishLine = default;
+            if (spearNow)
+            {   // #429 (B16.b): the spear's point aimed down at the water (up with a catch); the strike lands a reach out, on the water
+                v.AimSpear(SpearBeats.SpearUp(fishS, a.who.Key, fishLeft, fishRate), pose.lean);
+                float level = KidPlay.PondLevel(out float spearLevel) ? spearLevel : Land.WaterY;
+                var yq = Quaternion.Euler(0, d.yaw, 0);
+                fishLine = peopleRoot.TransformPoint(new Vector3(ground.x, level, ground.z) + (yq * Vector3.back * SpearBeats.StrikeReach + yq * Vector3.right * SpearBeats.StrikeSide) * (s * dollZoomScale));
+                Spearing?.Invoke(a.who, v, fishS, fishLeft, fishLine);
+            }
             if (fishNow)
             {   // #364: the line's end, on the water, a rod's reach out along the way the fisher faces: the splash is there and the fish leaves from there
                 float level = KidPlay.PondLevel(out float pondLevel) ? pondLevel : Land.WaterY;
@@ -1069,7 +1222,7 @@ namespace AquariumCiv.View
             {   // #355; #362: a throw's hit is the spear coming down, so the puff is where it lands, not at the hand; #364: a yank's is the line's end
                 var hitAt = hunting && a.hunt == HuntPhase.Strike && huntPlan != null
                     ? peopleRoot.TransformPoint(HuntStage.LandPoint(huntPlan, (hx, hz) => Box.SurfaceHeight(hx, hz)))
-                    : fishNow ? fishLine : WorkHitPoint.HitPoint(v);
+                    : fishNow || spearNow ? fishLine : WorkHitPoint.HitPoint(v);
                 WorkHit?.Invoke(a.who, a.place, poking ? (pokeBig ? DollStyle.PokeFireBig : DollStyle.PokeFire) : style, hitAt); // #365: the poke's sparks
             }
         }
@@ -1311,6 +1464,8 @@ namespace AquariumCiv.View
         void KeepOutAll(Doll d, ref Vector2 p)
         {
             CrowdAvoid.KeepOut(ref p.x, ref p.y, solids, d.heading.x, d.heading.y);
+            if (d.footKeep) CrowdAvoid.KeepOut(ref p.x, ref p.y, footSolids, d.heading.x, d.heading.y); // tester p9: out of the stalls, the wells, the homes
+            if (d.bodyKeep) foreach (var b in bodyBoxes) CrowdAvoid.KeepOutBox(ref p.x, ref p.y, b.cx, b.cz, b.hx, b.hz, b.yaw, d.heading.x, d.heading.y); // tester 2026-12-07: out of the trade buildings' walls
             if (d.enterProp != -2)
                 for (int i = 0; i < propSolids.Count; i++)
                 {
@@ -1324,6 +1479,29 @@ namespace AquariumCiv.View
                 oneSolid[0] = d.atFlames ? new Solid(f.x, f.z, CrowdAvoid.FireRadius) : f;
                 CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y);
             }
+            if (d.sceneKeep > 0f) { oneSolid[0] = new Solid(d.sceneFire.x, d.sceneFire.y, d.sceneKeep); CrowdAvoid.KeepOut(ref p.x, ref p.y, oneSolid, d.heading.x, d.heading.y); } // #441 Pass 5: the white wolf's ring, last
+        }
+
+        /// <summary>Tester 2026-12-07: a trade piece's body boxes in the box's frame (<see cref="Pieces.TradeBody"/>'s rectangles turned and moved
+        /// to the lot): x, z middle and half sizes; the yaw is the lot's.</summary>
+        public static void TradeBodyBoxes(PieceData pc, List<Vector4> into)
+        {
+            Pieces.TradeBody(pc.kind, pc.era, pc.houseSet, pc.houseLook, pc.w, pc.d, pc.seed, pc.kind == PieceKind.Workshop ? Pieces.TradeOf(pc) : Pieces.Trade.Weaver, into);
+            var q = Quaternion.Euler(0f, pc.yaw, 0f);
+            for (int i = 0; i < into.Count; i++)
+            {
+                var r = into[i];
+                var c = q * new Vector3(r.x, 0f, r.y);
+                into[i] = new Vector4(pc.x + c.x, pc.z + c.z, r.z, r.w);
+            }
+        }
+
+        /// <summary>#441 Pass 5: <paramref name="p"/> moved out to <paramref name="r"/> from <paramref name="c"/> when inside it.</summary>
+        static Vector2 OutOfRing(Vector2 p, Vector2 c, float r)
+        {
+            float x = p.x, z = p.y;
+            LifePlanner.PushOut(ref x, ref z, c.x, c.y, r);
+            return new Vector2(x, z);
         }
 
         /// <summary>B3 tester fixes: a spot within <paramref name="r"/> of a fire's middle, moved out to that ring (the way it lay from the fire;
@@ -1347,6 +1525,14 @@ namespace AquariumCiv.View
         public bool AtFlames(int key) => dolls.TryGetValue(key, out var d) && d.atFlames;
 
         /// <summary>Where in the place this person stands (rule 6: one doll per slot) and what they face there.</summary>
+        /// <summary>#862: the town's market plaza standing now (null: none, or no settlement).</summary>
+        AquariumCiv.Sim.Settle.Lot PlazaLot() => plannerSim != null && plannerSim.Settlement != null ? plannerSim.Settlement.Plaza() : null;
+
+        /// <summary>#923 [est]: the mourners' fan at the graves: its spread (radians, about 150 degrees) and its radius from the graves' spot.</summary>
+        public const float MournFan = 2.6f, MournR = 0.12f;
+        /// <summary>#923: the graves lie about this far in from the mourners' spot (the faces turn to them).</summary>
+        public const float MournGraves = AquariumCiv.Sim.Settle.ChurchLooks.MournOut + 0.07f;
+
         Vector2 SlotSpot(Doll d, PersonActivity a, Vector2 spot, out Vector2? face)
         {
             face = null;
@@ -1391,6 +1577,24 @@ namespace AquariumCiv.View
                     face = spot;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * PrayR;
                 }
+                case PlaceKind.Plaza: // #862 (B84.0): the stallholders behind their counters, the shoppers inside the U looking at the goods
+                {
+                    var plz = PlazaLot();
+                    if (plz == null) goto case PlaceKind.Market;
+                    var stalls = SimLayout.PlazaStallSpots(plannerSim.Settlement, plz, SimLayout.StallsFor(plannerSim.State.population, plz));
+                    var stl = stalls[Mathf.Abs(a.slot) % stalls.Count];
+                    var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
+                    if (a.kind == ActivityKind.MindStall)
+                    {
+                        face = stl.at + front;
+                        return stl.at - front * MarketScenes.BehindCounter;
+                    }
+                    // a shopper: before a counter (the stall for this slot), a little to one side when two share it
+                    int row = Mathf.Abs(a.slot) / stalls.Count;
+                    var side = new Vector2(-front.y, front.x);
+                    face = stl.at;
+                    return stl.at + front * (MarketScenes.BeforeCounter + row * 0.06f) + side * ((row & 1) == 1 ? 0.07f : 0f);
+                }
                 case PlaceKind.Relic:
                 case PlaceKind.Prop: // #371: round the thing a choice left, the same ring
                 {
@@ -1400,13 +1604,31 @@ namespace AquariumCiv.View
                     face = spot;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 }
+                case PlaceKind.Remembering when a.place.index == 1 && planner.Positions.TryGetPosition(Place.Land(PlaceKind.Remembering, 2), out float chX, out float chZ):
+                {
+                    // #923: the churchyard: the plan's spot is just outside the church lot beside its graves (ChurchLooks.MournLocal); the
+                    // mourners stand in a fan round it on the open side, away from the church's middle, facing the graves. A ring round
+                    // the graves would stand in the church's walls.
+                    var away = spot - new Vector2(chX, chZ);
+                    var awayDir = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.down;
+                    float baseAng = Mathf.Atan2(awayDir.y, awayDir.x);
+                    int n = Mathf.Max(count, 5);
+                    float ang = baseAng + (a.slot - (n - 1) * 0.5f) * (MournFan / (n - 1));
+                    float r = MournR + Mathf.Max(0, count - 6) * 0.015f;
+                    face = spot - awayDir * MournGraves;
+                    return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                }
                 case PlaceKind.Fire:
                 case PlaceKind.Green:
                 case PlaceKind.Remembering:
                 case PlaceKind.Market:
+                case PlaceKind.ChurchSquare: // #861: the church square, a ring on its middle
                 {
                     // A ring facing the middle; more people widen it a little.
                     float r = a.place.kind switch { PlaceKind.Fire => 0.3f, PlaceKind.Remembering => 0.2f, _ => 0.36f } + Mathf.Max(0, count - 8) * 0.015f;
+                    // #861 (B83.0): the green's grass edge, round the town's paving (some warm evenings the small groups sit there)
+                    if (a.place.kind == PlaceKind.Green && a.place.index == AquariumCiv.Life.LifePlanner.GrassEdgeIndex && plannerSim != null)
+                        r = AquariumCiv.Sim.TownSquare.EdgeR(plannerSim.State.population) + Mathf.Max(0, count - 12) * 0.01f;
                     float ang = h + a.slot * Mathf.PI * 2f / Mathf.Max(count, 8); // fixed spacing up to 8, so arrivals don't shift the ring
                     face = spot;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
@@ -1429,6 +1651,9 @@ namespace AquariumCiv.View
             {
                 // At a door: a half-ring outside it, facing the building (the sawyer at the mill, the server at the tavern).
                 var centre = new Vector2(lot.x, lot.z);
+                // B86.e: a house look with an open woodpile: the chopper's block stands at the pile's end (the first at it)
+                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace))
+                { face = blockFace; return blockAt; }
                 var outDir = (spot - centre).sqrMagnitude > 1e-6f ? (spot - centre).normalized : Vector2.down;
                 float baseAng = Mathf.Atan2(outDir.y, outDir.x);
                 var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind, a.start), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
@@ -1520,6 +1745,27 @@ namespace AquariumCiv.View
         /// <summary>Batch 2: no still doll (and, with <paramref name="players"/>, no kid at play) within <see cref="Personal"/>.</summary>
         /// <summary>2026-11-24 (tester: two village kids at play fused into one body, 0.000-0.023 u apart for over a second): a spot within a body's
         /// width (<see cref="BodyGap"/>) of one already taken this frame is pushed out to that width, away from it (sideways when they coincide).</summary>
+        /// <summary>#859 (feedback: two people on one spot by the pot): the cook's spot at the pot turns round it (same distance) to the nearest
+        /// angle clear of everyone already standing this frame (<see cref="claimed"/>); it used to take its spot whoever stood there.</summary>
+        Vector2 CookClear(Vector2 want, Vector2 pot, int others)
+        {
+            var off = want - pot;
+            float r = off.magnitude;
+            if (r < 1e-4f) return want;
+            float a0 = Mathf.Atan2(off.y, off.x);
+            for (int k = 0; k <= 8; k++)
+                for (int sgn = 1; sgn >= -1; sgn -= 2)
+                {
+                    if (k == 0 && sgn < 0) continue;
+                    float a = a0 + sgn * k * 0.35f; // ~20 degrees a step, both ways
+                    var p = pot + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    bool free = true;
+                    for (int i = 0; i < others && i < claimed.Count && free; i++) free = (claimed[i] - p).sqrMagnitude >= BodyGap * BodyGap; // the others' claims, not their own
+                    if (free) return p;
+                }
+            return want;
+        }
+
         static Vector2 Apart(Vector2 t, List<Vector2> taken, float gap = BodyGap)
         {
             for (int pass = 0; pass < 6; pass++)
@@ -1797,15 +2043,19 @@ namespace AquariumCiv.View
                 LifeProp.Axe => PropKind.Axe,
                 LifeProp.Spear => PropKind.Spear,
                 LifeProp.Rabbit => PropKind.Rabbit, // #283
-                LifeProp.Bow => PropKind.Bow, // #426
+                LifeProp.Bow => PondLife.ArrowsWhite ? PropKind.BowFletched : PropKind.Bow, // #426; #428 (B15.b): white-tipped arrows at the grip from the day after the feathers
                 LifeProp.Pole => PropKind.Pole,
                 LifeProp.Pots or LifeProp.Honey => PropKind.Pot,
                 LifeProp.Hoe or LifeProp.Scythe => PropKind.Hoe,
                 LifeProp.Hammer or LifeProp.Hammerstone or LifeProp.Pick => PropKind.Hammer,
                 LifeProp.FishStick => PropKind.Fish,
                 LifeProp.FishBasket => PropKind.FishBasket, // #543
+                LifeProp.Torch => PropKind.Stick, // #442: the burning stick (the flame: CampLife.Wolves)
+                LifeProp.Thorns => PropKind.StickBundle,
+                LifeProp.ScrapBowl => PropKind.Bowl,
                 LifeProp.Rod => PropKind.Rod,
                 LifeProp.Ball => PropKind.Ball, // #358: drawn (it fell to None)
+                LifeProp.Mug => PropKind.Mug, // B86: the drinker's and the server's mug (it fell to None)
                 _ => PropKind.None,
             };
             // Fit the slot to the mesh: a bundle rides on the back, buckets hang from the hand, a block is hugged.
@@ -1876,6 +2126,8 @@ namespace AquariumCiv.View
         internal BoxView BoxForPlay => Box; // #359
         internal PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
         /// <summary>#692: where a person's doll is drawn now (box x, z), if it is on view.</summary>
+        /// <summary>#441: the way a placed doll faces now (degrees, before its pose's own turn); null when it isn't drawn.</summary>
+        internal float? DrawnYaw(int key) => dolls.TryGetValue(key, out var d) && d.placed ? d.yaw : (float?)null;
         internal Vector2? DrawnAt(int key) => dolls.TryGetValue(key, out var d) && d.placed && d.view != null && d.view.gameObject.activeInHierarchy && !d.pose.hidden ? d.drawn : (Vector2?)null;
         // ---------------------------------------------------------------- #692: the camp's things used (CampLife)
         CampLife camp;
@@ -1888,7 +2140,7 @@ namespace AquariumCiv.View
         {
             s = 0f;
             if (!dolls.TryGetValue(key, out var d) || d.view == null) return false;
-            s = d.view.scale * dollZoomScale;
+            s = d.view.scale * dollZoomScale * d.size;
             return true;
         }
         /// <summary>The person on view nearest a spot who passes <paramref name="ok"/> and isn't in <paramref name="not"/> (a key, or −1).</summary>
@@ -1922,6 +2174,8 @@ namespace AquariumCiv.View
 
         /// <summary>#364: every frame a fisher stands fishing: who, the doll, the block's seconds so far (with the cheat's shift), the seconds left, and the line's end (world, on the water).</summary>
         public event System.Action<PersonRef, PegDollView, float, float, Vector3> Fishing;
+        /// <summary>#429 (B16.b): one call a frame per spearer standing in the shallows: the block's seconds, the seconds left, where the strike lands on the water.</summary>
+        public event System.Action<PersonRef, PegDollView, float, float, Vector3> Spearing;
         /// <summary>#361: every frame a doll tips its basket onto the stash pile: who, their view, seconds into the tip.</summary>
         public event System.Action<PersonRef, PegDollView, float> BasketTip;
 
@@ -2097,7 +2351,16 @@ namespace AquariumCiv.View
 
         /// <summary>Where a person's doll stands now (box-local x, z), false if they have none.</summary>
         /// <summary>Tests: where this person's plan put them and where their slot at the place did, this frame.</summary>
-        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}]" : "-";
+        public string DebugSpotOf(PersonRef who) => dolls.TryGetValue(who.Key, out var d) ? $"plan ({d.dbgSpot.x:0.00},{d.dbgSpot.y:0.00}) slot ({d.dbgSlot.x:0.00},{d.dbgSlot.y:0.00}) stand ({d.dbgStand.x:0.00},{d.dbgStand.y:0.00}) pos ({d.pos.x:0.00},{d.pos.y:0.00}) drawn ({d.drawn.x:0.00},{d.drawn.y:0.00}) off ({d.offset.x:0.00},{d.offset.y:0.00}) by [{d.dbgBy}] yaw {d.yaw:0} by {d.dbgYawBy} to ({d.dbgFace.x:0.00},{d.dbgFace.y:0.00}) doing {d.act.kind}@{d.act.place.kind} slot {d.act.slot} keep foot {d.footKeep} body {d.bodyKeep} enRoute {d.act.enRoute} busy {Camp != null && Camp.Busy(who.Key)}" : "-";
+
+        /// <summary>#840: the plan's point and the crowd's offset from it (the drawn doll is the two, kept off the solids), for the walk tests.</summary>
+        public bool DebugDollPlan(PersonRef who, out Vector2 plan, out Vector2 offset)
+        {
+            plan = offset = default;
+            if (!dolls.TryGetValue(who.Key, out var d) || !d.placed) return false;
+            plan = d.pos; offset = d.offset;
+            return true;
+        }
 
         public bool TryGetDollPosition(PersonRef who, out Vector2 pos)
         {
@@ -2114,7 +2377,7 @@ namespace AquariumCiv.View
             world = default;
             if (!dolls.TryGetValue(who.Key, out var d) || !d.placed || d.view == null || !d.view.gameObject.activeInHierarchy) return false;
             var t = d.view.transform;
-            float top = (PegDoll.HeadY + PegDoll.HeadR) * d.view.scale * dollZoomScale;
+            float top = (PegDoll.HeadY + PegDoll.HeadR) * d.view.scale * dollZoomScale * d.size;
             world = t.parent != null ? t.parent.TransformPoint(t.localPosition + Vector3.up * top) : t.position + Vector3.up * top;
             return true;
         }

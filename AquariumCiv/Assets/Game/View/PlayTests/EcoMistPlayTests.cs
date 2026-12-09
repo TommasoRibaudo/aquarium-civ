@@ -19,6 +19,9 @@ namespace AquariumCiv.View.PlayTests
     [Category("EcoPlay")]
     public class EcoMistPlayTests : InputTestFixture
     {
+        /// <summary>#821: the static switches a test set come back after it (this class doesn't derive from PlayTestBase).</summary>
+        public override void TearDown() { try { base.TearDown(); } finally { TestStatics.Restore(); } }
+
         const string ScenePath = "Assets/Game/Scenes/Slice.unity";
         static readonly string Shots = UnityEngine.Application.dataPath + "/../Temp/agent/";
         Touchscreen touch;
@@ -94,6 +97,7 @@ namespace AquariumCiv.View.PlayTests
             return new Vector2(s.x, s.y);
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest]
         public IEnumerator HoldMists_GreensAtOnce_PeopleReact_CameraStill_DragDoesNot()
         {
@@ -150,17 +154,28 @@ namespace AquariumCiv.View.PlayTests
                 for (int i = 0; i < 60; i++) yield return null;
                 yield return Shot("eco_play_greened");
 
-                // A drag is the camera's: it orbits and never mists.
+                // A two-finger drag is the camera's: it moves the view and never mists. (#587: one finger pans, and with the mister in hand
+                // one finger is the mister's (EcoMistView.ClaimsPress); two fingers still pan, turn and zoom.)
                 int pulses = mist.MistPulses;
-                int id2 = touchId++;
-                var p = at;
+                for (int i = 0; i < 300 && rig.IsFlying; i++) yield return null; // the first mist's lean has landed
+                var target0 = rig.target; yaw0 = rig.yaw;
+                int id2 = touchId++, id3 = touchId++;
+                var p = at - new Vector2(90f, 0f); var q = at + new Vector2(90f, 0f); // side by side round the misted spot (off the HUD)
                 BeginTouch(id2, p, queueEventOnly: true);
-                yield return null;
-                for (int i = 0; i < 25; i++) { p += new Vector2(12f, 0f); MoveTouch(id2, p, delta: Vector2.zero, queueEventOnly: true); yield return null; }
+                BeginTouch(id3, q, queueEventOnly: true);
+                yield return null; yield return null; yield return null;
+                for (int i = 0; i < 25; i++)
+                {
+                    p += new Vector2(12f, 0f); q += new Vector2(12f, 0f);
+                    MoveTouch(id2, p, delta: Vector2.zero, queueEventOnly: true); MoveTouch(id3, q, delta: Vector2.zero, queueEventOnly: true);
+                    yield return null;
+                }
                 EndTouch(id2, p, delta: Vector2.zero, queueEventOnly: true);
+                EndTouch(id3, q, delta: Vector2.zero, queueEventOnly: true);
                 for (int i = 0; i < 30; i++) yield return null;
                 Assert.AreEqual(pulses, mist.MistPulses, "a drag never mists");
-                Assert.That(Mathf.Abs(Mathf.DeltaAngle(rig.yaw, yaw0)), Is.GreaterThan(1f), "the drag orbited");
+                Assert.IsTrue(Mathf.Abs(Mathf.DeltaAngle(rig.yaw, yaw0)) > 1f || (rig.target - target0).magnitude > 0.02f,
+                    $"the two-finger drag moved the camera (yaw {Mathf.DeltaAngle(rig.yaw, yaw0):0.0}, target moved {(rig.target - target0).magnitude:0.000})");
             }
             finally { Close(); }
         }

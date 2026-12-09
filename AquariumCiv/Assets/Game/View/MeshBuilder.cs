@@ -21,8 +21,13 @@ namespace AquariumCiv.View
         public Matrix4x4 M = Matrix4x4.identity;
         /// <summary>Per-face brightness jitter (0.04 = ±4 %), so flat faces don't look machine-made.</summary>
         public float jitter = 0.035f;
-        /// <summary>Written into UV0 of every new face: wind sway weight and emission (0 = lit, 1 = full glow).</summary>
+        /// <summary>Written into UV0 of every new face: wind sway weight and emission (0 = lit, 1 = full glow; <see cref="DayDark"/> on a
+        /// window, #896).</summary>
         public float sway, emission;
+        /// <summary>#896: <see cref="emission"/> of a window that is dark by day. The face's colour is its day look (dark glass, a shutter
+        /// hole) and gets no glow; its lamp lights it at night with the window glow (<see cref="Palette.WindowLit"/>, in the Stylized
+        /// shader) instead of its own colour.</summary>
+        public const float DayDark = -1f;
         /// <summary>
         /// Below 0: not a lamp. 0..1: the face is a lamp (a window, a lantern) with this phase; the shader lights it with
         /// the global night level (<see cref="NightLamps"/>), each lamp at its own moment, flickering as it comes on.
@@ -62,6 +67,24 @@ namespace AquariumCiv.View
             jitter = 0.035f; sway = emission = 0f; lamp = -1f; frameSide = -1;
             flameBaseY = flameHeight = flamePhase = 0f;
             if (Pool.Count < PoolMax) Pool.Add(this);
+        }
+
+        /// <summary>#889: UV1.y on a built thing's plain vertices (UV1 = (0, BuiltFlag): a roof, a wall top, a sill, a fence rail, a bridge's
+        /// deck). In winter the Stylized shader lays snow on their up-facing faces per pixel (BuiltSnow), steep roofs patchier than flat
+        /// tops; lamps, flames, frame parts and paving keep their own UV1, and the shader skips what sways (leaves, crops) or glows.</summary>
+        public const float BuiltFlag = 8f;
+
+        /// <summary>#889: flags every plain vertex from <paramref name="from"/> on as built (<see cref="BuiltFlag"/>), but water. Once per mesh build, never per frame.</summary>
+        public void FlagBuilt(int from = 0)
+        {
+            var built = new Vector2(0f, BuiltFlag);
+            for (int i = from; i < lamps.Count; i++)
+            {
+                if (lamps[i] != Vector2.zero) continue;
+                var c = colors[i];
+                if (c.g > c.r * 1.8f && c.b > c.r * 1.8f) continue; // water (a pond, a fountain's basin, a trough): blue-green, no snow lies on it
+                lamps[i] = built;
+            }
         }
 
         /// <summary><see cref="Append"/>, then <see cref="Free"/>s <paramref name="src"/>.</summary>
@@ -130,6 +153,29 @@ namespace AquariumCiv.View
             tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
         }
 
+        /// <summary>#861 tweak: UV1.x of a paved face is this plus the stone-grid coordinate across (UV1.y: along). Far above the lamp
+        /// (0..1), flame (2..3) and frame (below 0) codes.</summary>
+        public const float PaveFlag = 1000f;
+
+        /// <summary>#861 tweak: a paved face (wound like <see cref="TriOut"/>) whose stones the Stylized shader draws from per-corner
+        /// stone-grid coordinates (<paramref name="ga"/>..: in stones, x across, y along; rows along y, every other row offset half a
+        /// stone): no stone geometry. No colour jitter, so the faces of one paving don't show as patches.</summary>
+        public void TriPave(Vector3 a, Vector3 b, Vector3 c, Vector2 ga, Vector2 gb, Vector2 gc, Vector3 inside, Color col)
+        {
+            var n0 = Vector3.Cross(b - a, c - a);
+            if (Vector3.Dot(n0, (a + b + c) / 3f - inside) < 0f) { (b, c) = (c, b); (gb, gc) = (gc, gb); }
+            a = M.MultiplyPoint3x4(a); b = M.MultiplyPoint3x4(b); c = M.MultiplyPoint3x4(c);
+            var n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) return;
+            n /= n.magnitude;
+            var lin = Linear(col);
+            lin.a = 1f;
+            int i = verts.Count;
+            Add(a, n, lin); Add(b, n, lin); Add(c, n, lin);
+            lamps[i] = new Vector2(PaveFlag + ga.x, ga.y); lamps[i + 1] = new Vector2(PaveFlag + gb.x, gb.y); lamps[i + 2] = new Vector2(PaveFlag + gc.x, gc.y);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
         /// <summary>A triangle with its own colour per corner (gradients: the wall, water depth).</summary>
         public void TriC(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
         {
@@ -151,6 +197,16 @@ namespace AquariumCiv.View
         }
 
         /// <summary>A box centred on <paramref name="c"/> (local), optionally rotated, without its bottom face by default.</summary>
+        /// <summary>#896: a window (or any lit opening): <paramref name="day"/> by day, lit at night with the window glow, coming on at
+        /// <paramref name="phase"/> in the dusk (<see cref="NightLamps"/>). Leaves <see cref="emission"/> and <see cref="lamp"/> as they were.</summary>
+        public void Window(Vector3 c, Vector3 size, float phase, Color day, Quaternion? rot = null)
+        {
+            float e = emission, l = lamp;
+            emission = DayDark; lamp = Mathf.Repeat(phase, 1f);
+            Box(c, size, day, rot);
+            emission = e; lamp = l;
+        }
+
         public void Box(Vector3 c, Vector3 size, Color col, Quaternion? rot = null, bool bottom = false)
         {
             var r = rot ?? Quaternion.identity;

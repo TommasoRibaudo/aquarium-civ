@@ -1,0 +1,57 @@
+config,checkins_per_day,finds_per_day,completion,relative
+old rule: party of 3,1,2.604,0.411,0.457
+old rule: party of 3,2,4.504,0.763,0.79
+old rule: party of 3,3,5.337,0.877,0.936
+old rule: party of 3,4,5.702,0.915,1
+old rule: party of 3,5,5.504,0.894,0.965
+old rule: party of 3,8,5.563,0.903,0.976
+old rule: party of 3,12,5.954,0.937,1.044
+old rule: party of 3,16,6.276,0.945,1.101
+"neutral party, no upgrade",1,1.75,0.282,0.344
+"neutral party, no upgrade",2,3.105,0.554,0.61
+"neutral party, no upgrade",3,4.474,0.764,0.879
+"neutral party, no upgrade",4,5.087,0.856,1
+"neutral party, no upgrade",5,4.911,0.823,0.965
+"neutral party, no upgrade",8,5.191,0.857,1.02
+"neutral party, no upgrade",12,5.67,0.912,1.115
+"neutral party, no upgrade",16,5.945,0.936,1.169
+"A. hold, 3 steps",1,2.563,0.412,0.46
+"A. hold, 3 steps",2,4.439,0.759,0.796
+"A. hold, 3 steps",3,5.332,0.873,0.956
+"A. hold, 3 steps",4,5.578,0.902,1
+"A. hold, 3 steps",5,5.373,0.874,0.963
+"A. hold, 3 steps",8,5.581,0.903,1.001
+"A. hold, 3 steps",12,5.667,0.907,1.016
+"A. hold, 3 steps",16,6.239,0.941,1.119
+B. town airship,1,2.504,0.401,0.461
+B. town airship,2,4.255,0.728,0.783
+B. town airship,3,4.973,0.834,0.916
+B. town airship,4,5.431,0.89,1
+B. town airship,5,5.323,0.874,0.98
+B. town airship,8,5.44,0.884,1.002
+B. town airship,12,5.786,0.914,1.065
+B. town airship,16,6.123,0.94,1.127
+C. maps (by hour),1,1.765,0.283,0.332
+C. maps (by hour),2,3.182,0.564,0.599
+C. maps (by hour),3,4.704,0.795,0.886
+C. maps (by hour),4,5.312,0.883,1
+C. maps (by hour),5,5.226,0.86,0.984
+C. maps (by hour),8,5.586,0.916,1.052
+C. maps (by hour),12,5.954,0.939,1.121
+C. maps (by hour),16,6.364,0.954,1.198
+C'. maps (by trip),1,1.766,0.283,0.331
+C'. maps (by trip),2,3.168,0.563,0.593
+C'. maps (by trip),3,4.665,0.796,0.873
+C'. maps (by trip),4,5.342,0.892,1
+C'. maps (by trip),5,5.337,0.877,0.999
+C'. maps (by trip),8,5.759,0.931,1.078
+C'. maps (by trip),12,6.027,0.945,1.128
+C'. maps (by trip),16,6.62,0.978,1.239
+"recommended: hold, 2 steps",1,2.533,0.407,0.447
+"recommended: hold, 2 steps",2,4.291,0.735,0.757
+"recommended: hold, 2 steps",3,5.146,0.854,0.908
+"recommended: hold, 2 steps",4,5.667,0.91,1
+"recommended: hold, 2 steps",5,5.283,0.869,0.932
+"recommended: hold, 2 steps",8,5.447,0.895,0.961
+"recommended: hold, 2 steps",12,5.749,0.92,1.014
+"recommended: hold, 2 steps",16,6.123,0.939,1.081

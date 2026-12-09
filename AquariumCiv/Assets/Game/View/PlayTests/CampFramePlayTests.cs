@@ -37,9 +37,9 @@ namespace AquariumCiv.View.PlayTests
 
             CampFrameView.Auto = true;
             Debug.Log("[t1camera] " + GameClock.DebugAway(6));
-            yield return Until(() => view.Framed > 0, 8f);
+            yield return Until(() => view.Framed > 0, 8f, "view.Framed > 0");
             Assert.Greater(view.Framed, 0, "the return framed the camp: " + view.LastWhy);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1f); // the glass's fade follows
             Debug.Log("[t1camera] " + CampFrameView.Status());
 
@@ -112,8 +112,8 @@ namespace AquariumCiv.View.PlayTests
             var view = CampFrameView.Instance;
             CampFrameView.Auto = true;
             GameClock.DebugAway(6);
-            yield return Until(() => view.Framed > 0, 8f);
-            yield return Until(() => !rig.IsFlying, 4f);
+            yield return Until(() => view.Framed > 0, 8f, "view.Framed > 0");
+            yield return WaitAtMost(() => !rig.IsFlying, 4f);
             yield return new WaitForSecondsRealtime(1f);
             Assert.Greater(view.Framed, 0, view.LastWhy);
             var box = Object.FindAnyObjectByType<BoxView>();

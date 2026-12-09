@@ -28,7 +28,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 if (attempt > 0) { SimLayoutSource.DebugSkipYears(0.02f); yield return Frames(5); PeopleView.DebugSetHour(5f); yield return Frames(5); }
                 pv.timeScale = 8f;
-            yield return Until(() =>
+            yield return WaitAtMost(() => // not Until (it throws): a miss tries the next day, and the assert below says what was seen
             {
                 foreach (var a in pv.Activities) { seen.Add(a.kind + "/" + a.prop + "/" + a.water); if (a.prop == Prop.EmptyBucket) ew = a.who; }
                 foreach (var a in pv.Activities)
@@ -94,7 +94,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 SimLayoutSource.DebugSkipYears(0.02f); yield return Frames(5); PeopleView.DebugSetHour(5f); yield return Frames(5);
                 pv.timeScale = 8f;
-                yield return Until(() => { foreach (var a in pv.Activities) if (a.kind == ActivityKind.FetchWater && (a.place.kind == PlaceKind.Puddle || a.from.kind == PlaceKind.Puddle)) { atPuddle = true; Assert.AreEqual(WaterKind.Muddy, a.water); } return atPuddle; }, 30f);
+                yield return WaitAtMost(() => { foreach (var a in pv.Activities) if (a.kind == ActivityKind.FetchWater && (a.place.kind == PlaceKind.Puddle || a.from.kind == PlaceKind.Puddle)) { atPuddle = true; Assert.AreEqual(WaterKind.Muddy, a.water); } return atPuddle; }, 30f); // a miss tries the next day
             }
             pv.timeScale = 1f;
             Assert.IsTrue(atPuddle, "someone scooped at the puddle");

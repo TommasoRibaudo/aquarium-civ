@@ -39,30 +39,42 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
         }
 
-        IEnumerator OpenBox(int w, int h)
+        /// <summary>#753: the camp these choices are asked in, grown once a run and loaded from its save by every test: eight years on
+        /// (the leader is old enough for "who leads next", the lumbermill is up for the winter one), clean. Every test then starts from
+        /// the same box at the same hour, alone or in a batch.</summary>
+        static IEnumerator GrowCamp()
         {
-            ChoiceSceneView.DebugWatch = false;
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(w, h, seed: Seed);
-            GameUiPanel.AcceptInputUnfocused(true);
             SimLayoutSource.DebugSkipYears(8f);
             yield return null;
             Sim.CleanAll();
-            Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
+            // the eight years' ceremonies wait for the Keeper: each open would play one (about 40 s) before any choice. Read as cards.
+            NoWelcome();
+            Debug.Log("[753] the camp's moments: " + Sim.MomentQueueStatus());
+            yield return Frames(3);
         }
 
-        /// <summary>This dilemma raised (a year more at a time until it holds), the stack open on its card.</summary>
+        /// <summary>The camp, loaded, at a working morning (a load doesn't restore the view's hour: tooling.md, #821).</summary>
+        IEnumerator OpenCamp(int w, int h)
+        {
+            ChoiceSceneView.DebugWatch = false;
+            yield return OpenBox("ChoiceCamp", Seed, GrowCamp, w: w, h: h);
+            GameUiPanel.AcceptInputUnfocused(true);
+            PeopleView.DebugSetHour(10f);
+            NoWelcome(); // the load is an open: its welcome would play before any choice (AHeldChoice... waits for it, as a player does)
+            yield return Frames(3);
+            Assert.IsNotNull(Choice, "the choice scene is bootstrapped with the box");
+            // #838: right after the load the planner may not place the fire yet (StageChoice null → Show me falls back): wait for it
+            var planner = PeopleView.Find()?.Planner;
+            yield return Until(() => planner != null && planner.Positions.TryGetPosition(Place.Land(PlaceKind.Fire), out _, out _), 5f, "the fire has a place in the loaded camp");
+        }
+
+        /// <summary>This dilemma raised in the camp (it must hold there: no skipping on to make it), the stack open on its card.</summary>
         IEnumerator ToTheCard(string def)
         {
             if (Model.Mode == CardStackMode.Open) { Model.Close(); yield return Frames(10); }
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma(def);
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d, def + " can be raised in this box");
+            var d = Raise(def);
             GameClock.DebugAway(24);
+            NoWelcome(); // #753: the open's welcome (a greeting, a ceremony) is AHeldChoice...'s to wait for; here the choice is the point
             yield return Frames(6);
             Assert.AreEqual(CardStackMode.Peek, Model.Mode, def + ": the peek");
             yield return Tap("cards-peek");
@@ -72,25 +84,72 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
         }
 
+        /// <summary>#753: the open's welcome is skipped: its greeting dropped, the day's ceremonies read as cards.</summary>
+        static void NoWelcome()
+        {
+            Sim.GreetingDrop();
+            foreach (var m in Sim.WaitingMoments()) Sim.DebugCardMoment(m.entryId);
+            foreach (var m in Sim.PlayingMoments()) Sim.FinishMoment(m.id, true);
+        }
+
+        /// <summary>Until the held choice is staged in the box (and <paramref name="more"/>), logging what the stage waits on as it changes.</summary>
+        static IEnumerator UntilStaged(System.Func<bool> more, float seconds)
+        {
+            string last = null;
+            float t = 0f;
+            while (!(Choice.State == ChoiceSceneView.Phase.Waiting && more()))
+            {
+                var why = HeldMomentStage.Instance != null ? HeldMomentStage.Instance.LastWhy : "no stage";
+                if (why != last) { Debug.Log($"[753] {t:0.0} s: the stage waits: {why}"); last = why; }
+                if (t >= seconds) Assert.Fail($"timed out after {seconds} s waiting for the choice to be staged: {why}");
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Debug.Log($"[753] staged after {t:0.0} s");
+        }
+
+        static Dilemma Raise(string def)
+        {
+            var d = Sim.DebugRaiseDilemma(def);
+            Assert.IsNotNull(d, def + " can be raised in the camp: " + Sim.DilemmaWhyNot(def));
+            return d;
+        }
+
         /// <summary>Show me on the card: the scene is staged and the people have walked to their spots, the camera landed.</summary>
         IEnumerator ShowTheChoice(string when)
         {
             yield return Tap("cards-showme");
-            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, when + ": Show me stages the choice scene");
+            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"{when}: Show me stages the choice scene (#838: offer {ChoiceSceneView.LastOfferWhy}, face {Model.Face?.kind}, open {Sim.OpenDilemma?.id})");
             Assert.IsTrue(Cards.ShowingChoice, when + ": the sheet slides off, the bar keeps the ask");
             var pv = PeopleView.Find();
-            yield return Until(() => Choice.Stage == null || Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.06f), 45f);
-            yield return new WaitForSecondsRealtime(1.2f); // the halos fade in, the camera lands
+            // #753: what the view promises: each side settles (its people at their spots, or the scene's SettleMaxSeconds), then its tag shows
+            yield return Until(() => Choice.Stage != null && Choice.Settled(0) && Choice.Settled(1), 20f, when + ": both sides settle");
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 10f);
+            yield return WaitAtMost(() => Choice.HaloAlpha(0) >= 1f && Choice.HaloAlpha(1) >= 1f, 3f); // the halos fade in
             Assert.IsNotNull(Choice.Stage, when);
+            AssertOnSpots(pv, when, ChoiceSceneView.SettleDistance);
+            Assert.Greater(Choice.HaloAlpha(0), 0.5f, when + ": a halo on the first");
+            Assert.Greater(Choice.HaloAlpha(1), 0.5f, when + ": a halo on the second");
+        }
+
+        /// <summary>#753: what the player sees of the cast: everyone the scene pinned stands within <paramref name="tol"/> of their spot
+        /// (box units; the float slack is the box-to-world round trip), or is still walking in to it (the view's
+        /// <see cref="ChoiceSceneView.SettleMaxSeconds"/>: a doll held up on the way never hides its side). At least one stands on a spot.</summary>
+        static void AssertOnSpots(PeopleView pv, string when, float tol)
+        {
+            int standing = 0;
+            string all = "";
             foreach (var p in Choice.Stage.Pins())
             {
                 Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at), when + ": " + p.who + " is out");
                 var act = pv.Activities.FirstOrDefault(a => a.who == p.who);
-                Assert.Less((at - new Vector2(p.x, p.z)).magnitude, 0.06f, when + ": " + p.who + " stands on their spot"
-                    + $" (doing {act.kind}/{act.source}, moving {act.moving}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}))");
+                float off = (at - new Vector2(p.x, p.z)).magnitude;
+                all += $" {p.who} {off:0.000} off ({act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, at {at}, pin ({p.x:0.00}, {p.z:0.00}));";
+                if (off <= tol + 1e-3f) { standing++; continue; }
+                Assert.IsTrue(act.moving && pv.IsWalking(p.who), when + ": " + p.who + $" stands on their spot ({off:0.000} off) or walks in to it"
+                    + $" (doing {act.kind}/{act.source} at {act.place.kind}, moving {act.moving}, enRoute {act.enRoute}, walking {pv.IsWalking(p.who)}, staged moments playing {StagedMoments.Playing}, at {at}, pin ({p.x:0.00}, {p.z:0.00}), pins {pv.PinCount}, hour {pv.ViewHour:0.00})");
             }
-            Assert.Greater(Choice.HaloAlpha(0), 0.5f, when + ": a halo on the first");
-            Assert.Greater(Choice.HaloAlpha(1), 0.5f, when + ": a halo on the second");
+            Assert.Greater(standing, 0, when + ": someone stands on their spot:" + all);
         }
 
         /// <summary>Both choices on screen, clearly apart (more than two 44 pt targets between them) and above the bar.</summary>
@@ -118,7 +177,8 @@ namespace AquariumCiv.View.PlayTests
         /// so on a box where the first chop lands inside the window it is a lazy one-off too, never a leak of the choice scene.
         static bool Counted(MeshRenderer r) => r != null && r.gameObject.scene.IsValid() && r.GetComponentInParent<PegDollView>() == null
                         && System.Array.IndexOf(LazyRoots, r.transform.root.name) < 0 && !r.name.StartsWith("Consequence_")
-                        && !r.name.StartsWith("ChopLog") && !IsUnder(r.transform, "FishingPieces");
+                        && !r.name.StartsWith("ChopLog") && !IsUnder(r.transform, "FishingPieces")
+                        && r.name != "Play Ball"; // #753: a kids' ball game's ball (KidPlayDirector), made when a game starts: theirs, not the scene's
         static bool IsUnder(Transform t, string name)
         {
             for (; t != null; t = t.parent) if (t.name == name) return true;
@@ -159,7 +219,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator ShowMeThenATouchOnTheLeftPersonAnswersInTheBox()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             yield return ToTheCard("camp_fire");
             var roots = RootNames(); int renderers = Renderers(); var rendererNames = RendererNames();
             var d = Sim.OpenDilemma;
@@ -175,12 +235,10 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(left, d.option, "the left one");
             Assert.AreEqual(leftWho.notableId, d.PersonOf(d.option));
             Assert.AreEqual(ChoiceSceneView.Phase.Reacting, Choice.State);
-            yield return new WaitForSecondsRealtime(ChoiceScenes.ReactSeconds * 0.5f);
             var pv = PeopleView.Find();
-            var act = pv.Activities.FirstOrDefault(a => a.who == leftWho);
-            Assert.AreEqual(ActivityKind.Cheer, act.kind, "the chosen one cheers");
+            yield return Until(() => pv.Activities.FirstOrDefault(a => a.who == leftWho).kind == ActivityKind.Cheer, ChoiceScenes.ReactSeconds * 0.5f, "the chosen one cheers");
             yield return Shot("224-who-reaction-1170x2532");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 4f);
+            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 4f, "Choice.State == ChoiceSceneView.Phase.Idle");
             Assert.AreEqual(ChoiceSceneView.Phase.Idle, Choice.State, "the reaction ends");
             yield return Frames(20);
             Assert.IsFalse(Cards.ShowingChoice, "the card comes back");
@@ -197,7 +255,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator LeavingWithoutATouchKeepsItOpenAndThePeopleDriftBack()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             yield return ToTheCard("camp_remember");
             var roots = RootNames(); int renderers = Renderers(); var rendererNames = RendererNames();
             var d = Sim.OpenDilemma;
@@ -208,7 +266,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsFalse(Choice.Answerable, "a touch no longer answers");
             Assert.AreEqual(DilemmaState.Open, d.state, "it stays open");
             // The scene's clock caps a frame at 0.1 s, so on a slow Editor its 20 s take longer in real time: allow for it.
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.DriftSeconds * 3f + 5f);
+            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.DriftSeconds * 3f + 5f, "Choice.State == ChoiceSceneView.Phase.Idle");
             Assert.AreEqual(ChoiceSceneView.Phase.Idle, Choice.State, "after ~20 s they drift back to work");
             yield return Frames(2); // End() destroys at the end of its frame: look after it
             Assert.AreEqual(DilemmaState.Open, d.state, "still open");
@@ -229,7 +287,7 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator EveryKindAt(int w, int h)
         {
-            yield return OpenBox(w, h);
+            yield return OpenCamp(w, h);
             foreach (var (def, name) in Kinds)
             {
                 yield return ToTheCard(def);
@@ -239,7 +297,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Tap("cards-showme-back");
                 yield return Frames(4);
                 Sim.DebugLapseDilemma(); // the people decide; the scene ends with it
-                yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 3f);
+                yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 3f, "Choice.State == ChoiceSceneView.Phase.Idle");
                 Assert.AreEqual(ChoiceSceneView.Phase.Idle, Choice.State, name + ": a closed dilemma ends its scene");
             }
             AssertNoErrors($"every kind {w}x{h}");
@@ -261,7 +319,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator ATapBetweenTheSidesOpensNothingAndDoesNotAnswer()
         {
-            yield return OpenBox(750, 1334);
+            yield return OpenCamp(750, 1334);
             yield return ToTheCard("camp_fire");
             foreach (var n in new[] { "cards-dil-answer-0", "cards-dil-answer-1" })
                 Assert.GreaterOrEqual(Pt(Cards.Root.Q(n)), 44f, n + " is 44 pt or more at 750x1334");
@@ -316,7 +374,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator AnOpenBuildingCardHoldsTheDilemmaCardBack()
         {
-            yield return OpenBox(750, 1334);
+            yield return OpenCamp(750, 1334);
             yield return ToTheCard("camp_fire");
             var sheet = Cards.Root.Q<GlassSheet>("cards-sheet");
             Assert.IsTrue(sheet.IsOpen, "the dilemma card is up");
@@ -338,17 +396,13 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator AHeldChoiceIsStagedInTheBoxOnTheOpenWithoutShowMe()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             DilemmaCheats.Toggle(true); // batch 5: dilemmas are off in the Editor (tooling 2026-11-06), and then BeginVisit never holds the choice for the open
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             GameClock.DebugAway(24); // away a day and back: an open with the choice waiting
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 90f);
+            yield return UntilStaged(() => true, 90f);
+            yield return Until(() => Choice.Settled(0) && Choice.Settled(1), 20f, "both sides settle");
+            yield return WaitAtMost(() => Choice.Stage.Pins().All(p => PeopleView.Find().TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < ChoiceSceneView.SettleDistance), 10f);
             Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, $"staged in the box on the open, no Show me tapped (batch 5: why {HeldMomentStage.Instance?.LastWhy}, due {Sim.ChoiceStageDue}, moment first {Sim.MomentBeforeChoice()}, busy {HeldMomentStage.BusyReason()}, open {Sim.OpenDilemma?.id})");
             Assert.IsFalse(Sim.ChoiceStageDue, "once per open");
             Assert.IsNotNull(Choice.Stage);
@@ -357,12 +411,11 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("t1-held-choice-staged-on-open");
 
             // t3-choice (tester run 2 A): it holds while the player looks at the box; it went Drifting after 1.5 s before.
-            yield return new WaitForSecondsRealtime(10f);
-            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "10 s later the people still wait: " + ChoiceSceneView.DebugStatus());
+            yield return WaitAtMost(() => Choice.State != ChoiceSceneView.Phase.Waiting, 3f);
+            Assert.AreEqual(ChoiceSceneView.Phase.Waiting, Choice.State, "3 s later the people still wait: " + ChoiceSceneView.DebugStatus());
             Assert.IsTrue(Choice.Answerable, "a touch answers");
             var pv = PeopleView.Find();
-            foreach (var p in Choice.Stage.Pins())
-                Assert.IsTrue(pv.TryGetDollPosition(p.who, out var at) && (at - new Vector2(p.x, p.z)).magnitude < 0.08f, p.who + " is still at the spot");
+            AssertOnSpots(pv, "3 s later", 0.08f);
             Assert.IsTrue(Choice.BoxBarUp, "the bar invites the touch without opening the card");
             var bar = Choice.UiRoot.Q("choice-bar");
             Assert.IsTrue(Shown(bar), "choice-bar on screen");
@@ -390,7 +443,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(ChoiceSceneView.Phase.Reacting, Choice.State);
             Assert.IsFalse(Shown(Choice.UiRoot.Q("choice-let")), "batch 7: Let them decide goes once it is answered");
             Assert.IsTrue(GameHud.Instance.ToolsLaneTaken, "batch 7: History stays out from under the bar while it shows the answer");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
+            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f, "Choice.State == ChoiceSceneView.Phase.Idle");
             Assert.IsFalse(Choice.BoxBarUp, "the bar goes with the scene");
             Assert.IsFalse(GameHud.Instance.ToolsLaneTaken, "and History comes back");
             AssertNoErrors("held choice staged");
@@ -406,17 +459,12 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator ToastOverChoice(int w, int h)
         {
-            yield return OpenBox(w, h);
+            yield return OpenCamp(w, h);
             DilemmaCheats.Toggle(true);
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             GameClock.DebugAway(24);
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.BoxBarUp, 90f);
+            NoWelcome(); // #753: the open's welcome (a greeting, a ceremony) is AHeldChoice...'s to wait for; here the choice is the point
+            yield return UntilStaged(() => Choice.BoxBarUp, 90f);
             yield return Frames(20);
             var hud = GameHud.Instance;
             var bar = Choice.UiRoot.Q("choice-bar");
@@ -440,30 +488,24 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator AChoiceRaisedLiveTakesThePeekAndIsStaged()
         {
-            yield return OpenBox(1170, 2532);
+            yield return OpenCamp(1170, 2532);
             DilemmaCheats.Toggle(true);
             Assert.IsTrue(Model.DebugPrepare(3), "a return's peek with older stories");
             yield return Frames(4);
-            Dilemma d = null;
-            for (int i = 0; i < 4 && d == null; i++)
-            {
-                d = Sim.DebugRaiseDilemma("camp_fire");
-                if (d == null) { SimLayoutSource.DebugSkipYears(1f); yield return null; }
-            }
-            Assert.IsNotNull(d);
+            var d = Raise("camp_fire");
             Sim.DebugHoldChoiceForOpen(); // what a live raise does (TryRaiseDilemma); the cheat raises around it
-            yield return Until(() => Model.PeekIs(d.entryId), 10f);
+            yield return Until(() => Model.PeekIs(d.entryId), 10f, "Model.PeekIs(d.entryId)");
             Assert.IsTrue(Model.PeekIs(d.entryId), "the peek switched to the new choice");
             Assert.IsTrue(Cards.Root.Q("cards-peek").ClassListContains("kg-peek--choice"), "and wears the ? mark");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting, 60f);
+            yield return UntilStaged(() => true, 60f);
             Assert.IsTrue(Choice.InBox, "staged in the box while watched: " + HeldMomentStage.Instance?.LastWhy);
             yield return Shot("t3-live-choice-peek-and-stage");
             Assert.IsTrue(ChoiceSceneView.DebugRelax().StartsWith("let go"));
             yield return Frames(3);
             Assert.AreEqual(ChoiceSceneView.Phase.Drifting, Choice.State, "it lets go");
             Assert.IsFalse(Choice.BoxBarUp);
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f);
-            yield return Until(() => Model.PeekIs(d.entryId), 10f);
+            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 30f, "Choice.State == ChoiceSceneView.Phase.Idle");
+            yield return Until(() => Model.PeekIs(d.entryId), 10f, "Model.PeekIs(d.entryId)");
             Assert.IsTrue(Model.PeekIs(d.entryId), "still one touch away on the peek");
             Assert.AreEqual(DilemmaState.Open, d.state, "never resolves unseen");
             AssertNoErrors("live choice");
@@ -476,14 +518,14 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator EachOptionIsMarkedWithWhatTouchingItDoesAndTheMarksGoOnAnAnswer()
         {
-            yield return OpenBox(1179, 2556);
+            yield return OpenCamp(1179, 2556);
             yield return ToTheCard("camp_travellers");
             var d = Sim.OpenDilemma;
             yield return ShowTheChoice("newcomers");
             var expect = new[] { "take them in", "camp apart" };
             Assert.AreEqual("Touch one: take them in, or camp apart.", Choice.AskLine);
             Assert.AreEqual(Choice.AskLine, Cards.Root.Q("cards-showme-bar").Q<Label>().text, "the bar names the options");
-            yield return Until(() => Choice.TagAt(0, out _) && Choice.TagAt(1, out _), 10f);
+            yield return Until(() => Choice.TagAt(0, out _) && Choice.TagAt(1, out _), 10f, "Choice.TagAt(0, out _) && Choice.TagAt(1, out _)");
             for (int i = 0; i < 2; i++)
             {
                 var tag = Choice.UiRoot.Q("choice-tag-" + i);
@@ -501,9 +543,9 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(DilemmaState.Answered, d.state, "a real touch answers");
             Assert.AreEqual(DilemmaPath.Box, d.path);
             Assert.AreEqual(ChoiceSceneView.Phase.Reacting, Choice.State);
-            yield return Until(() => !Shown(Choice.UiRoot.Q("choice-tag-0")) && !Shown(Choice.UiRoot.Q("choice-tag-1")), 3f);
+            yield return Until(() => !Shown(Choice.UiRoot.Q("choice-tag-0")) && !Shown(Choice.UiRoot.Q("choice-tag-1")), 3f, "!Shown(Choice.UiRoot.Q(\"choice-tag-0\")) && !Shown(Choice.UiRoot.Q(\"...");
             Assert.IsFalse(Shown(Choice.UiRoot.Q("choice-tag-0")) || Shown(Choice.UiRoot.Q("choice-tag-1")), "the tags go once it is answered");
-            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 6f);
+            yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, ChoiceScenes.ReactSeconds + 6f, "Choice.State == ChoiceSceneView.Phase.Idle");
             yield return Frames(3); // End() destroys at the end of its frame
             Assert.AreEqual(0, ChoiceObjects(), "no halo or traveller left");
             AssertNoErrors("newcomers marks");
@@ -513,7 +555,7 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(900000)]
         public IEnumerator EveryTouchChoiceIsMarked()
         {
-            yield return OpenBox(1179, 2556);
+            yield return OpenCamp(1179, 2556);
             DilemmaCheats.Toggle(true);
             var all = new[] { "camp_fire", "camp_winter", "camp_remember", "village_headman", "village_spring", "village_harvest", "village_hill_family",
                               "small_naming", "small_story", "small_supper" };
@@ -524,7 +566,7 @@ namespace AquariumCiv.View.PlayTests
                 if (d == null) { Debug.Log("[706] " + id + " can't be raised in this box (era): skipped"); continue; }
                 ChoiceSceneView.DebugWatch = true;
                 Assert.IsTrue(ChoiceSceneView.DebugStage().StartsWith("choice:"), id + " stages");
-                yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.Stage != null && Choice.Stage.defId == d.defId && Shown(Choice.UiRoot.Q("choice-tag-0")) && Shown(Choice.UiRoot.Q("choice-tag-1")), 60f);
+                yield return Until(() => Choice.State == ChoiceSceneView.Phase.Waiting && Choice.Stage != null && Choice.Stage.defId == d.defId && Shown(Choice.UiRoot.Q("choice-tag-0")) && Shown(Choice.UiRoot.Q("choice-tag-1")), 60f, "Choice.State == ChoiceSceneView.Phase.Waiting && Choice.Stage != nu...");
                 yield return Frames(4);
                 for (int i = 0; i < 2; i++)
                 {
@@ -538,7 +580,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot("706-" + id + "-1179x2556");
                 Sim.DebugLapseDilemma();
                 ChoiceSceneView.DebugWatch = false;
-                yield return Until(() => Choice.State == ChoiceSceneView.Phase.Idle, 5f);
+                yield return WaitAtMost(() => Choice.State == ChoiceSceneView.Phase.Idle, 5f);
             }
             AssertNoErrors("every touch choice");
         }

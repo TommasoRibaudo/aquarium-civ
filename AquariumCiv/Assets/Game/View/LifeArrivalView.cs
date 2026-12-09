@@ -165,9 +165,21 @@ namespace AquariumCiv.View
             if (howlVoiced && !cheat) { HowlsSilent++; return false; }
             howlVoiced = true;
             HowlsVoiced++;
-            Sfx.Play(CueLibrary.WolfHowl, 0f, 1f);
-            Sfx.Play(CueLibrary.WolfHowl, -2f, 0.8f, 0.7f);
+            // #447: one wolf leads (the solo howl), the pack's chorus joins 1.2 s in, from the den: quieter with the distance (the far wood)
+            var at = HowlFrom();
+            WolfSounds.SoloHowl(at);
+            WolfSounds.Chorus(at, 1.2f);
             return true;
+        }
+
+        /// <summary>#447: where a howl comes from: the wolves' den (or where they were placed); the camera's focus when there is none.</summary>
+        Vector3 HowlFrom()
+        {
+            var sim = Sim;
+            int den = sim == null ? -1 : sim.WolfDen >= 0 ? sim.WolfDen : sim.LifePlacedCell(LifeSpecies.Wolves);
+            if (den >= 0 && box != null && box.land != null) return Ground(SiteMap.CXc(den), SiteMap.CZc(den), false);
+            var cam = Camera.main != null ? Camera.main.GetComponent<BoxCamera>() : null;
+            return cam != null ? cam.target : Vector3.zero;
         }
 
         /// <summary>Has a howl been heard this visit?</summary>

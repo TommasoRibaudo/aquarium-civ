@@ -132,6 +132,9 @@ namespace AquariumCiv.Sim
             s.apartGroups ??= new List<ApartGroup>();
             s.consequenceProps ??= new List<ConsequenceProp>();
             if (s.dilemmaNextId < 1) s.dilemmaNextId = 1;
+            // #442 cut 2026-12-03 (owner): an old save's open meat-thief choice has no def any more: it lapses (no effects, no line), so it
+            // never holds the one open slot
+            foreach (var d in s.dilemmas) if (d.state == DilemmaState.Open && d.defId == LifeChoices.CutThiefId) LapseDilemma(d, DilemmaEnd.Gone);
             // #714: an old save's goat pen is the pond family's boat now (the old leans in a save are ignored on load)
             // 2026-11-16 "Bring a pen back": and the pen comes back beside it, with its goat (queued; the monthly step places it). A box
             // that took "a home here" after #714 (a boat, no pen) gets its pen too.
@@ -243,7 +246,7 @@ namespace AquariumCiv.Sim
             if (s.dilemmaNextHours < 0) s.dilemmaNextHours = DilemmaScheduleFrom(s.clockHours, s.dilemmas.Count == 0);
             var size = NextDilemmaSize();
             if (CatchingUp) return false;
-            if (TryRaiseSeasonalLife()) return true; // user 2026-11-08: the thief and the pup don't wait for the gap
+            if (TryRaiseSeasonalLife()) return true; // user 2026-11-08: the pup and the white stag don't wait for the gap
             if (HoursSinceDilemmaRaised + ClockEps < DilemmaGapNow) return false;
             // t4-fixes (tester run 3): the small slot is open but no small kind is there (no newborn, the everyday ones asked): the next
             // eligible big comes after the 3 h gap instead of waiting out its 6-10 h window, so a return still finds a choice.
@@ -266,7 +269,7 @@ namespace AquariumCiv.Sim
             return true;
         }
 
-        /// <summary>User 2026-11-08: a seasonal life choice (the meat thief, the lost pup) is raised as soon as it happens, without the
+        /// <summary>User 2026-11-08: a seasonal life choice (the lost pup, the white stag) is raised as soon as it happens, without the
         /// small-choice gap, the next small slot or the wishes' gap; still never with another choice or a wish open (it waits its turn),
         /// and only from <see cref="TryRaiseDilemma"/> (the Keeper watches, or an open). True if one was raised.</summary>
         bool TryRaiseSeasonalLife()

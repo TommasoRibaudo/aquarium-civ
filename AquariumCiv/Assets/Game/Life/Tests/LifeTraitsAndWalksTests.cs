@@ -214,6 +214,7 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual(ActivityKind.Chat, planner.Plan(who, new ViewTime(day, mid + 0.4f)).kind, "they chat once they get there");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 1234)]
         public void WalksCutByRoleBeatsAndScenesNeverJump(Era era, int seed)

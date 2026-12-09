@@ -40,6 +40,7 @@ namespace AquariumCiv.Tests
             return (sim, chief);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(77)]
@@ -70,6 +71,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(JsonUtility.ToJson(off.State), JsonUtility.ToJson(stripped), "the whole box: notables, links, jobs, roles, ids, dice");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(1234)]
@@ -98,6 +100,7 @@ namespace AquariumCiv.Tests
             Assert.Less(terms.Count, sim.State.chronicle.Count / 3, "term lines don't crowd out the chronicle");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EachTraitTellsItsOwnTerm()
         {

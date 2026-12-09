@@ -43,27 +43,22 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Village(float years = 14f, int seed = Seed)
         {
-            yield return OpenSlice(1080, 1920, seed);
+            yield return OpenBox(BoxStage.Village, seed, w: 1080, h: 1920, villageYears: years); // #821: grown once a run, then loaded
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(years);
-            yield return Frames(3);
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         IEnumerator Town(int seed = Seed)
         {
-            yield return Village(14f, seed);
-            MomentPlayer.DebugGrowVillage(30f);
-            yield return Frames(3);
-            Sim.ForceNextEra();
-            yield return Frames(3);
-            SimLayoutSource.DebugSkipYears(10f);
-            yield return Frames(6);
+            yield return OpenBox(BoxStage.Town, seed, w: 1080, h: 1920); // #821: the town recipe, grown once a run, then loaded
+            ShowMeDirector.BubblesOn = false;
             Sim.CleanAll();
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            PeopleView.DebugSetHour(10f); // the recipe's village step set it; a load starts the view's day afresh
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         IEnumerator Grown(bool town) => town ? Town() : Village(30f);
@@ -438,7 +433,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(Hud.CleanMode, "clean mode");
             Assert.AreNotEqual(CleanHint.Text, GameUiPanel.Toasts.Current, "Clean was tapped: it stops asking");
             const string wipe = "Drag across the glass to wipe it. Flick junk and weeds out.";
-            yield return Until(() => GameUiPanel.Toasts.Current == wipe, 6f); // a cheer from the box's clean-up may finish first
+            yield return Until(() => GameUiPanel.Toasts.Current == wipe, 6f, "GameUiPanel.Toasts.Current == wipe"); // a cheer from the box's clean-up may finish first
             Assert.AreEqual(wipe, GameUiPanel.Toasts.Current, "and the next hint gets the lane");
             AssertNoErrors("hint swap");
         }
@@ -450,7 +445,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(1179, 2556, seed, skipFirstRun: false);
             var fr = FirstRunView.Instance;
             Assert.IsTrue(fr.Active, "the first run");
-            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f);
+            yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f, "fr.Step == FirstRunStep.Wipe");
             fr.Run.DebugSkipTo(FirstRunStep.Name);
             yield return Frames(6);
             var skip = fr.Root.Q("firstrun-skip-row");

@@ -82,17 +82,17 @@ namespace AquariumCiv.View.PlayTests
                 yield return OpenSlice(w, h, skipFirstRun: false);
                 Assert.AreEqual(eco, Sim.EcologyOn);
                 var care = CareView.Instance;
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f, "Run.Step == FirstRunStep.Wipe");
                 Assert.AreEqual(FirstRunStep.Wipe, Run.Step);
                 if (!float.IsNaN(yaw))
                 {
                     var rig = Camera.main.GetComponent<BoxCamera>();
-                    yield return Until(() => Run.GlassMadeReachable, 4f);
+                    yield return Until(() => Run.GlassMadeReachable, 4f, "Run.GlassMadeReachable");
                     rig.yaw = yaw;
                     rig.Apply();
                     yield return new WaitForSecondsRealtime(1f); // it rests: what's out of reach from here goes too
                 }
-                yield return Until(() => Run.GlassMadeReachable, 4f); // the camera rests, the glass out of reach goes
+                yield return Until(() => Run.GlassMadeReachable, 4f, "Run.GlassMadeReachable"); // the camera rests, the glass out of reach goes
                 Assert.IsTrue(Run.GlassMadeReachable, "the wipe step checked what a finger can reach");
                 var unreachable = care.UnreachableShare();
                 string tag = $"{(eco ? "eco" : "old")}_{w}x{h}" + (float.IsNaN(yaw) ? "" : $"_yaw{yaw:0}");
@@ -140,7 +140,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(light);
                 Assume.That(light.Drives, "the day's light drives the box");
                 PeopleView.DebugSetHour(21.5f); // dusk going on night: the case in #261
-                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f);
+                yield return Until(() => Run.Step == FirstRunStep.Wipe, 8f, "Run.Step == FirstRunStep.Wipe");
                 yield return new WaitForSecondsRealtime(1f);
                 string tag = eco ? "eco" : "old";
                 Assert.IsTrue(light.HeldForFirstRun, "held for the first run");
@@ -199,7 +199,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.Greater(moved, 0.2f, "it's on its way to the clock's hour");
                 Assert.LessOrEqual(moved, AquariumCiv.Lighting.DayLight.MaxHourRate * (dt + 0.1f) + 0.05f, "never faster than the usual chase");
                 yield return Shot("fr_daylight_blend_" + tag);
-                yield return Until(() => Mathf.Abs(Mathf.DeltaAngle(light.Logic.ShownHour * 15f, PeopleView.Find().ViewHour * 15f)) < 0.3f * 15f, 15f);
+                yield return Until(() => Mathf.Abs(Mathf.DeltaAngle(light.Logic.ShownHour * 15f, PeopleView.Find().ViewHour * 15f)) < 0.3f * 15f, 15f, "Mathf.Abs(Mathf.DeltaAngle(light.Logic.ShownHour * 15f, PeopleView....");
                 Assert.AreEqual(0f, Mathf.DeltaAngle(light.Logic.ShownHour * 15f, PeopleView.Find().ViewHour * 15f) / 15f, 0.3f, "then the real light");
                 yield return Shot("fr_daylight_after_" + tag);
                 AssertNoErrors("daylight " + tag);

@@ -290,5 +290,74 @@ namespace AquariumCiv.Life.Tests
             }
             Assert.AreEqual(Once(), Once());
         }
+
+        /// <summary>polish-p9 Pass 4 (#441, the white wolf's crowd walked straight through the fire, 0.27 u from its middle): a walk that
+        /// follows <see cref="CrowdAvoid.RoundFire"/> each step goes round the fire's ring, never inside it, and still reaches its spot;
+        /// one that starts inside the ring (a bystander's slot) leaves it first.</summary>
+        [Test]
+        public void RoundFire_AWalkAcrossTheFireGoesRoundTheRing_AndArrives()
+        {
+            const float r = 0.42f, speed = 0.3f, dt = 0.02f;
+            foreach (var (px, pz, tx, tz) in new[] { (-0.7f, 0.02f, 0.65f, 0f), (0.1f, -0.8f, -0.05f, 0.7f), (0.2f, 0.05f, -0.6f, 0f), (0.6f, 0.6f, -0.5f, -0.55f), (-0.9f, 0.5f, -0.5f, 0.9f) })
+            {
+                float x = px, z = pz, min = float.MaxValue; bool startedInside = MathF.Sqrt(x * x + z * z) < r, outside = !startedInside;
+                int steps = 0;
+                for (; steps < 2000; steps++)
+                {
+                    float gx = tx, gz = tz;
+                    if (CrowdAvoid.RoundFire(x, z, tx, tz, 0f, 0f, r, out float wx, out float wz)) { gx = wx; gz = wz; }
+                    float dx = gx - x, dz = gz - z, d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (MathF.Sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z)) < 0.005f) break;
+                    float s = MathF.Min(d, speed * dt);
+                    if (d > 1e-6f) { x += dx / d * s; z += dz / d * s; }
+                    float fd = MathF.Sqrt(x * x + z * z);
+                    if (fd >= r) outside = true;
+                    if (outside) min = MathF.Min(min, fd);
+                }
+                Assert.Less(steps, 2000, $"from ({px}, {pz}) it reaches ({tx}, {tz})");
+                Assert.GreaterOrEqual(min, r - 0.01f, $"from ({px}, {pz}): never back inside the fire's ring once out of it (nearest {min:0.000})");
+            }
+            Assert.IsFalse(CrowdAvoid.RoundFire(-0.7f, 0.6f, 0.7f, 0.6f, 0f, 0f, r, out _, out _), "a way clear of the ring is walked straight");
+        }
+
+        /// <summary>Tester 2026-12-07: a point inside a building's body box is pushed out to its rim along the ray from the middle, turned
+        /// boxes too; outside it nothing moves, and the push is continuous (a doll easing across never jumps more than its step, but near the middle).</summary>
+        [Test]
+        public void KeepOutBox_PushesOutToTheRim_AlongTheRay()
+        {
+            foreach (float yaw in new[] { 0f, 37f, -120f })
+            {
+                float r = yaw * (float)Math.PI / 180f, c = (float)Math.Cos(r), s = (float)Math.Sin(r);
+                (float x, float z) W(float u, float v) => (0.5f + u * c + v * s, -0.2f - u * s + v * c); // box-local to the box's frame
+                var (ox, oz) = W(0.15f, 0.05f);
+                float x = ox, z = oz;
+                Assert.IsTrue(CrowdAvoid.KeepOutBox(ref x, ref z, 0.5f, -0.2f, 0.2f, 0.12f, yaw), "inside: pushed");
+                var (ex, ez) = W(0.2f, 0.2f / 3f); // the ray (3, 1) meets the right side
+                Assert.AreEqual(ex, x, 1e-4f, $"yaw {yaw}"); Assert.AreEqual(ez, z, 1e-4f, $"yaw {yaw}");
+                var (fx, fz) = W(0.05f, 0.1f); // the ray (1, 2) meets the back
+                x = fx; z = fz;
+                CrowdAvoid.KeepOutBox(ref x, ref z, 0.5f, -0.2f, 0.2f, 0.12f, yaw);
+                var (gx, gz) = W(0.06f, 0.12f);
+                Assert.AreEqual(gx, x, 1e-4f); Assert.AreEqual(gz, z, 1e-4f);
+                var (hx, hz) = W(0.21f, 0f);
+                x = hx; z = hz;
+                Assert.IsFalse(CrowdAvoid.KeepOutBox(ref x, ref z, 0.5f, -0.2f, 0.2f, 0.12f, yaw), "outside: left alone");
+                Assert.AreEqual(hx, x); Assert.AreEqual(hz, z);
+                x = 0.5f; z = -0.2f;
+                CrowdAvoid.KeepOutBox(ref x, ref z, 0.5f, -0.2f, 0.2f, 0.12f, yaw);
+                var (mx, mz) = W(0f, -0.12f);
+                Assert.AreEqual(mx, x, 1e-4f, "the very middle: out of the front"); Assert.AreEqual(mz, z, 1e-4f);
+            }
+            // continuous: a point eased across the box off its middle line moves along the rim in small steps
+            float px = float.NaN, pz = 0f, worst = 0f;
+            for (int i = 0; i <= 200; i++)
+            {
+                float x = -0.25f + i * 0.0025f, z = 0.04f;
+                CrowdAvoid.KeepOutBox(ref x, ref z, 0f, 0f, 0.2f, 0.12f, 0f);
+                if (!float.IsNaN(px)) worst = Math.Max(worst, Hyp(x - px, z - pz));
+                px = x; pz = z;
+            }
+            Assert.Less(worst, 0.06f, "no jump across the body while crossing off its middle");
+        }
     }
 }

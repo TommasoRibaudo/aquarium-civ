@@ -227,5 +227,40 @@ namespace AquariumCiv.Sim.Settle
             // The pond's rim is where the height drops below the water: ~0.6 u round its centre on every preset.
             pondDist = MathF.Max(0f, t.PondDist(x, z) - 0.6f);
         }
+
+        /// <summary>Tester 2026-12-07 (owner "ok"): how far round a <see cref="GroundPad"/> the levelled ground eases back into the land.</summary>
+        public const float PadSkirt = 0.08f;
+
+        /// <summary>Tester 2026-12-07: the ground <paramref name="h"/> at (<paramref name="x"/>, <paramref name="z"/>) with the
+        /// <paramref name="pads"/> levelled into it: flat at each pad's level inside its rectangle, easing back to the land over
+        /// <see cref="PadSkirt"/>. Where two skirts meet the levels blend by weight. The view's land (Land.Height) draws this; the sim's
+        /// own map (placement, slopes) never reads it.</summary>
+        public static float OnPads(GroundPad[] pads, float x, float z, float h)
+        {
+            if (pads == null || pads.Length == 0) return h;
+            float most = 0f, sumW = 0f, sumY = 0f;
+            for (int i = 0; i < pads.Length; i++)
+            {
+                var p = pads[i];
+                float dx = x - p.x, dz = z - p.z;
+                float reach = MathF.Max(p.hw, p.hd) + PadSkirt;
+                if (dx * dx + dz * dz > reach * reach * 2f) continue;
+                float r = p.yaw * (MathF.PI / 180f), cs = MathF.Cos(r), sn = MathF.Sin(r);
+                float lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; // the pad's own frame (as Settlement.OnAStall's plaza frame)
+                float ex = MathF.Max(0f, MathF.Abs(lx) - p.hw), ez = MathF.Max(0f, MathF.Abs(lz) - p.hd);
+                float w = 1f - Smooth(0f, PadSkirt, MathF.Sqrt(ex * ex + ez * ez));
+                if (w <= 0f) continue;
+                sumW += w; sumY += w * p.y;
+                if (w > most) most = w;
+            }
+            return most <= 0f ? h : h + (sumY / sumW - h) * most;
+        }
+    }
+
+    /// <summary>Tester 2026-12-07 (owner "ok"): a levelled rectangle of ground (a plaza stall's footing): centre, yaw (a lot's), half
+    /// sizes along its own x and z, and the height it is levelled to. <see cref="Terrain.OnPads"/>.</summary>
+    public struct GroundPad
+    {
+        public float x, z, yaw, hw, hd, y;
     }
 }

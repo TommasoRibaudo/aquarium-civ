@@ -79,6 +79,7 @@ doll-level fields as defaults and can override any of them.
 | `endBeat` | mark this segment as the end beat of the loop before it |
 | `hidden` | not drawn |
 | `pose` | #789: a camp scene's pose by name (`LastEveningScenes.PoseOf`: `HandOnShoulderL`, `HelpUpR`, `PairWalkL`, ...), laid over the move on the segment's own clock, walking too |
+| `glide` | #917: a camp part's glide (`CampPart.glide`, the weir's side step between stakes): `from` → `to` at a steady pace over the first `glide` seconds, then still; never walking legs, the face kept, the pose on its own clock throughout |
 | `t` / `dur` / `hours` / `until` | timing. Without `t` a segment starts where the last ended. Without an end it runs to the next `t` or forever |
 | `label` | shown on the curves |
 
@@ -86,6 +87,7 @@ doll-level fields as defaults and can override any of them.
 and `state` (free numbers). These kinds are drawn: `rabbit`, `bush`, `tree`, `fire`, `water`/`pond`/`puddle`, `spear`,
 `ball`, `berry`, `fish`, `basket`, `tent`, `stash`. Any other kind is drawn as a grey dot.
 
+- Any object takes `"showAt": t` and `"hideAt": t` (#432): drawn only from `showAt` until `hideAt` (the weir's trap at rest, then lifted).
 - `rabbit` runs the real `Sim.Eco.RabbitHerd.Scare` against every visible doll. Its schedule is a fixed grazing spot,
   all green. `"hunted": {"by": "hunter", "until": t}` is RabbitView's rule: it ignores everyone until the hunt's resolve
   time, and only sits up with the hunter within 0.8 u. `"scared": false` makes a prop rabbit.
@@ -124,6 +126,21 @@ each splash's aimed droplets: every splash is an arc event (`arcs`: they leave t
 jump in is a hit on the water (it answers "ripple"), a slap on the trunk a hit on the tree ("sway"); wading sinks the doll. The
 snowball is the `"ball"` object. The games' puffs and shakes are logged in the simulator (`PlayFxLog`).
 
+**The ducks (#428).** A clip-level `"duckScene"` block builds the dolls and the ducks from the game's B15 timelines (`View/Beats/DuckBeats.cs`,
+`src/DuckClip.cs`): `{"use": "EggRun" | "FeatherPick" | "DucklingLine", "bank", "toWater", ...}` (EggRun: `gatherer`, `kids`, `duckStart`;
+FeatherPick: `fletcher`; DucklingLine: `start`, `count`, `kid`, `laugher`). The CampScene's parts become segments cut at every part's start, the
+way PeopleView walks a doll to a part's spot. It adds the objects `mother` (kind `duck`) and `duckling1..n` (kind `duckling`), posed by the
+plan's `DuckFrame`s (act, wing, neck, tail channels). The egg lift is a hit aimed at the mother.
+
+**The mills (#930, B89.11).** A clip-level `"millScene"` block builds the dolls and the mill from the game's B89 builders
+(`View/Beats/MillScenes.cs`, `src/MillClip.cs`): `{"use": "IntoTheWind" | "CapRound" | "Cloths" | "Ladder", "post", "lotYaw", "turn0", ...}`
+(IntoTheWind / CapRound: `by`, `slip`, `miller`, `kids`; Cloths: `set`, `town`; Ladder: `kids`, `sitFor`, `climb`; the sails: `wind` (deg/s),
+`spin0`, `base`). It adds one `mill` object (kind `mill`), posed by the scene's `MillPlan` exactly as WindView plays it: channels `bodyYaw`,
+`lotYaw`, `spin`, `base`, `cloth0..3` (0 furled, 1 set), `squash`, `town`, `held`. render.py draws the post mill (trestle, the body at its
+yaw, ladder, tail pole and bar) or the smock (tower, stage, winch, the cap at its yaw), the four sails at their spin and each cloth. A Hidden
+part (inside the smock, up its stair) puts the doll on its spot at once and hides it, as PeopleView does. `MillClipTests` holds the checks:
+the yaw changes only in the push, the hands on the bar, no foot slide, the cloths one by one with the sail down, the kids on the bottom rung.
+
 ## The principles (research 17 §4, without pixels)
 
 | id | passes when |
@@ -133,6 +150,7 @@ snowball is the `"ball"` object. The games' puffs and shakes are logged in the s
 | `endBeat` | every work or play loop (Chop, Pick, Hop, Talk, Crouch…) is followed by an end beat (Strike/Bolt, HoldUp, Cheer, Bow, Flinch…, or `endBeat: true`), not by the clip's end |
 | `neighbours` | at no moment do 3+ dolls within `neighbourRadius` (linked: a ring counts) share one move. Rest and walking don't count |
 | `arcs` | every expected arc exists, starts within a doll-width of the thrower's hand and lands within one of its target |
+| `headFirst` | owner 2026-12-04: on every hit with a hammer, axe or hoe in the hand, the tool's head is farther from the shoulder than the fist, and nearer the target than the fist (the head strikes, never the handle) |
 
 A clip lists what it fails today in `knownGaps`. Then `dotnet test` reports those as **Skipped, "KNOWN GAP"** and keeps the
 suite green. When a gap closes, the test fails and asks you to remove the gap from the list, so the list stays true.
@@ -156,6 +174,17 @@ Not modelled: crowd easing and catch-up glides (the doll stands on the clip's po
   (`render.py`).
 - A new principle goes in `src/Principles.cs` (add it to `All`). Test it in `Tools/AnimBench.Tests/PrincipleTests.cs`
   with one clip that passes and one that fails.
+
+- B86 (the house pieces, `HousePieceClipTests` writes the `b86-*` clips from `View/Beats/HousePieceScenes.cs`):
+  - drawn kinds `house` (a flat front: door, windows, `gdoorX` the gallery door; state numbers), `gallery`, `roof` (the porch, an
+    outline), `hut` (the set A wattle hut, v1_wattle at k 0.85: per-face drawing with backface culling, hipped thatch with smoke holes), `smoke` (rising puffs; state `thick` 1 for the fed fire), `patch` (a veg patch: dark soil, plant rows; state `rows`), `bench`, `barrel`, `post`, `rail` (the hurdle), `pile`, `alestake`, `bushball` (state `brown` 0..1), `mug`, `log`,
+    `cloth`, `panel`, `table`, `spigot`, `puff` (an effect shown from `showAt` to `hideAt`, a hit target);
+  - an object's `"carry": [{"t", "at", "move", "arc", "tilt"}]`: where a carried thing is from `t` on (`"id.hand"`, `"id.handL"`,
+    `"id.hands"`, `"a.hand|b.handL"` between two people, `"id.front"` rolled before them, `"id.back"`, `[x, y, z]`, `"gone"`), eased
+    there over `move` s; it is hidden while its holder is hidden (indoors);
+  - those kinds (and any object with `"state": {"jolt": 1}`) answer a hit aimed at them with act `jolt n`;
+  - a segment's `"beatStep": true` (`CampPart.step`): a beat's own little move (a knee shuffle back, the back-step onto a seat), no
+    walking legs and no turn to the way it goes, as PeopleView.
 
 ## Gotchas
 

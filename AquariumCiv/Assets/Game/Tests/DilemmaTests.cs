@@ -89,6 +89,7 @@ namespace AquariumCiv.Tests
 
         // ---------- pacing ----------
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NormalPlayRaisesTheFirstWithinTheWindowOver20Seeds()
         {
@@ -104,6 +105,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NormalPlayIsAboutOnePerSixToTenYears()
         {
@@ -207,6 +209,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(DilemmaPath.Card, d.path);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheUnchosenGetsAGrudgeOrGraceByTrait()
         {
@@ -697,6 +700,7 @@ namespace AquariumCiv.Tests
             Assert.Greater(checkedCount, 2);
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void WithoutAHolderTheLapseIsASeededHashTheSameEveryTime()
         {

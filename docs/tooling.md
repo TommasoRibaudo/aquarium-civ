@@ -97,6 +97,27 @@ A native dialog in the Editor blocks the main thread, so every `unity command` t
 - Never run two test runs or poll loops at once: back-to-back runs can wedge the runner. Fix: `test cancel`,
   `console clear`, rerun; if it wedges again, restart the Editor. [inherited]
 
+### How to write a PlayMode test (2026-11-30, #821)
+PlayMode classes failed in batches but passed alone, and were slow. The rules (`PlayTestRulesTests` guards the numbers):
+- **Derive from `PlayTestBase`** (Assets/Game/View/PlayTests). It opens Slice the real way (`OpenSlice`), saves in a
+  sandbox, checks for leaks, and puts things back after every test.
+- **Start grown with `OpenBox(BoxStage.Village / Town / Camp, seed)`**, not with long skips (`DebugSkipYears(30)`,
+  `SkipSeasons(20)`, `DebugGrowVillage` + `ForceNextEra`). The box is grown once a run, then loaded from its save. A load
+  restores the sim (people, era, year, buildings, land), not the view's hour, live plans or anything playing: set the
+  hour you need. New long skips fail the ratchet.
+- **Wait for a condition, never a fixed time over 1 s.** `Until(cond, seconds, "what")` fails the test when it times
+  out. `WaitAtMost(cond, seconds)` carries on: use it only when "maybe" is the point (a calmer camera, toasts gone).
+  A new file with a `WaitForSeconds(Realtime)` over 1 s fails `PlayTestRulesTests`; the old total may only go down.
+- **Statics are put back for you**: after each test, `TestStatics` restores every static switch a test changed
+  (logged `[statics] restored X a -> b`) and empties the shared queues (toasts, bubbles). Still set what you need in
+  your own test, and never rely on the order classes run in. A game reset marked
+  `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` must be safe to call again: TestStatics calls them between tests.
+- **Assert what the player sees**, with the tolerance the view promises (a pixel band, a second of easing), not exact
+  frames. A check of logic only (numbers, plans, the sim) goes to EditMode or SimTests: it runs in milliseconds.
+- **Shots are not tests**: mark them `[Explicit]` and run one with `bash Tools/shot.sh Class.Method`.
+- **One `[Category]` per feature** ("Stalls", "FirstRun"), not per ticket, so `tests-for-change` finds them.
+- The eleven older classes that derive from `InputTestFixture` directly call `TestStatics.Restore()` in their TearDown.
+
 ## 6. Editor memory and hangs
 
 - The Editor grows with every PlayMode run (several GB after a few dozen). If RAM gets low or background commands get
@@ -1096,3 +1117,467 @@ Batch-3 clips (`Tools/animlab/clips/69x-*`, `714-*`, `721-*`) carry a `"live"` s
 - **2026-11-27 · Polish batch 1127 (#799-#803): three notes.** [verified] (1) A UI Toolkit element built this frame (a card tab's rows after `ShowTab`) reports `resolvedStyle` defaults (`whiteSpace` Normal) for a frame or two even with a laid-out `worldBound`: wait 3 frames before asserting a USS-set style. (2) The HUD toast, the scene captions and `PersonCardView`'s overlay share one panel (`GameUiPanel.Settings`), so `panel.visualTree.Query(className: "kg-toast" / "kg-caption")` from the overlay finds them in the same coordinates (`PersonCardView.PlatesOn`). (3) `CampLife.LastEveningNow` can't be ended by `HeldMomentStage.DebugEndPlaying` or `CutForCheat` (it is story-held): a test that plays several held-scene cheats in one box puts the last-evening ones last (`StatuePlayTests.TwoHeldCheatsBackToBack`). Long `run-tests.sh` batches go through a Monitor (Bash background jobs die at 600 s).
 - **2026-11-27 · Bisecting a PlayMode failure in a borrowed worktree.** [verified] (1) An untracked test file in the Editor's worktree (pt1b's `TesterPolishNight1.cs`) calls newer APIs, so any older commit checked out there fails to compile: the bisect floor is the commit that added them, or test an old change by reverting it on top of the tip. (2) After a `test cancel` (or a run killed mid-way, or a run sent right after `recompile`) the next run can wedge in `running` with "Too many instant steps in test execution mode: ExitPlayModeTask" and no log growth: `test cancel`, `console clear`, wait ~15 s after `recompile`, then start the run. (3) `console get` keeps compile errors from an earlier checkout until `console clear`: clear before reading it as the verdict on a new commit.
 - **2026-11-27 · A frozen Editor and the scene-backup dialog.** [verified] A PlayMode test hung the main thread (a full core busy, no log, every Pipeline call timing out with 504); `restart-editor.sh` can't quit it, so with the user's OK the process was ended (`Stop-Process -Id <Editor pid>`; its untitled worker processes went with it). On reopen Unity asks "Recovering Scene Backups" (Yes / No). Yes is the safe answer: it only copies the backups into the untracked `Assets/_Recovery/` (never commit it). The buttons don't support UIA Invoke: post BM_CLICK (0x00F5) to the button's NativeWindowHandle.
+- **2026-11-25 · Tester #722 story-events pass (pt1b) notes.** [verified] (1) A sequence of all 16 "Stories (#722)" cheats in one lived-in box fits one `[UnityTest]` (~12 min at 750x1334, ~15 min at 1179x2556); log each cheat's return line: "queued: ... (<why>)" means it did not start, and `StoryMoment.LastWhy` names what holds the queue. (2) The story asks answer by touch exactly like other dilemmas: `CardStackView.Root.Q("cards-dil-answer-0/1")` after `DebugAskNow` (it opens the card itself, mode Open). (3) A per-frame "feet closer than 0.03 u for over 1 s" watch over every standing doll (not only the cast) catches watchers crowding into the scene's people; confirm with a full-size crop, the sheet tiles are too small. (4) Copy `Temp/agent/<run>` to the scratchpad before deleting the throwaway folder; the `_AgentPlaytest` save sandbox needs its own `[SetUpFixture]` (`GameClock.SaveFolderOverride`).
+- **2026-11-30 · Test workflow reshape (#817): five tooling facts learned on the way.** [verified]
+  1. **A Monitor tool script reaches PreToolUse hooks as a plain `Bash` call** (tool_name "Bash", tool_input only command + description; no timeout field, and the transcript doesn't have the call yet when the hook runs). The no-poll hook can't tell it from a foreground loop, so a Monitor script starts with `# monitor`.
+  2. **EditMode assemblies write nothing to Editor.log until they end** (Life.Tests: ~13 min of silence). The stall guard gives EditMode runs `STALL_EDIT_S` (1800 s); a 420 s window stopped a healthy run.
+  3. **Two Editors at once (pt1b + the baseline's, 3.7 GB) left 3.8 GB of 32 GB free** and Claude Code killed the background baseline for low memory. `test-baseline.py` needs 8 GB free to open its Editor and yields below 3 GB.
+  4. **A fresh `OpenSlice` could load the previous test's box:** the old scene lives until the new one has loaded, and its first run saves at every step after OpenSlice deleted the save (Bundle5 seed 7531 "loaded ... year 0"). Each fresh OpenSlice now gets its own save folder.
+  5. **Seeding a new worktree's `Library` with a copy of another worktree's (same Unity version, near commit) skips the first full import:** 2.7 GB copied in a few minutes; the Editor opened in ~2 min.
+- **2026-11-30 · Test runs stalling one after another in a long Editor session.** [seen, cause not proven] In one Editor session (opened 22:21, 22 domain reloads, a second Editor open on a worktree, 7.6 GB RAM free) three PlayMode classes stalled in a row: `ChoiceScenePlayTests` twice (play mode on, frames advancing at ~120 fps, timeScale 1, but the test coroutine no longer stepped, so its unscaled-time `Until` never timed out; #841), and `StatuePlayTests` after a TearDown with play mode already off. After `Tools/restart-editor.sh`, Statue (7/7, 511 s), Travellers and the smoke test passed. When a second class stalls in one session, restart the Editor before blaming the code. After the stall guard stops a run, play mode can stay on and `test status` stays "running": `editor.playmode stop`, `test cancel` and `console clear` before the next run, or it fails with "This cannot be used during play mode". `NewStartPlayTests` has silent waits of up to 150 s, so run it with `STALL_S=400`.
+- **2026-12-01 · #655 frame cost: where it went and the fix.** [verified, Editor numbers] `FrameCostProbe.WhereTheFrameGoes` (Explicit, run with `bash Tools/shot.sh FrameCostProbe.WhereTheFrameGoes`; rows go to `Temp/agent/frame-cost.tsv`) loads the living-land camp and village (seed 7), turns vsync and the frame cap off, and measures 300 frames with each layer off in turn. The glass, shadows and post-processing barely move the CPU cost (shadows halve the draws and triangles, but that is GPU work). The people were the cost: in the village (34 planned) `PeopleView` took 8-10 ms of a 17-20 ms frame, and it grew over a minute. The profiler markers in `PeopleView` (`People.Replan/Animate/Scenes/Dolls/Look/Place/Hooks/PositionAt/Slot`) narrowed it to `LifePlanner.PositionAt`. Offline (`Tools/SimTests/PositionAtBench.cs`, Explicit), each call cost 148 us, and 2 x 25 us of that, several times a call, was `SimCore.EcoPondCells` / `EcoGrownTrees`: `EcoModel.Live()` counted all 3,600 cells on every read (`Sync`, `IsValidPlace` and `SettlePlacePositions.Ready` each ask). **Fix:** `Live()` keeps a copy of the cover and recounts only when the bytes differ, compared 8 at a time (a `ReadOnlySpan<byte>.SequenceEqual` is vectorized on .NET 8 but byte by byte on the Editor's Mono, which kept 90 us a call). Village before → after: frame 16.8-20.2 → 11.9 ms, scripts 12-15 → 7 ms, `PositionAt` 2.9-6.2 → 0.24-0.36 ms, with no growth; camp 11.0 → 9.5 ms. The rest of the village frame: dolls' posing ~1.5 ms, look 0.3, the scene systems 0.25-0.7. The phone numbers before/after still need a device build (the issue's "done when").
+- **2026-12-01 · Making sounds without ears (#447).** [verified] Freesound's search page lists CC0 hits without login
+  (`/search/?q=...&f=license:"Creative Commons 0"`; each result has `data-sound-id`, `data-duration`); the sound page (`/s/<id>/`) states
+  the license and holds the `-hq.mp3` preview URL. To cut without listening: a 50 ms RMS envelope plus an autocorrelation f0 track (numpy)
+  finds the events and tells a howl's steady pitch from noise; an `ffmpeg showspectrumpic` grid of the results (no `drawtext`: it segfaults
+  here without a fontconfig) shows clicks and steps (the child's "scale" was stepped notes, not a glide). Loudness: match the loud part's
+  RMS (frames within 20 dB of the loudest) to the existing cue's, then cap the peak; `ebur128` reads -70 LUFS for clips under 0.4 s.
+  ffmpeg's `rubberband` stretch drops the tail unless the input is padded (`apad`), and then flushes a full-scale burst at the end of the
+  padding: cut the stretched output to the first few seconds before using it. A pitch contour (a howl from one sung note) is a
+  time-varying resample in numpy (cumulative read rate), fitted to the stretched source's length.
+
+### 2026-12-01: offline-csc passes a test file that Unity rejects (missing asmdef reference)
+`Tools/offline-csc.py` compiled `Tests/PensTests.cs` (#431) with no errors, but Unity failed with CS0234 ("Life does not
+exist") and the restart then sat at the **Enter Safe Mode?** dialog until restart-editor.sh gave up after 10 min. Cause:
+`AquariumCiv.Sim.Tests.asmdef` didn't reference `AquariumCiv.Life`, and offline-csc doesn't check asmdef references
+for test assemblies. Fix: add the reference. After you edit an asmdef, `unity recompile` alone isn't enough: run
+`AssetDatabase.ImportAsset(<asmdef>, ForceUpdate)` through `unity command script eval`, wait for `ready`, then recompile.
+In Git Bash give `--project-path F:/GameDev/AquariumCiv` (forward slashes): `F:\GameDev\...` arrives with the
+backslashes stripped.
+
+### 2026-12-02: an `Until(cond, "..." + x.Status())` message is stale
+The message string is built when `Until` is called, i.e. when the wait **starts**, not when it times out. #441's
+WolfNight test showed "no wolf watching yet" for hours of debugging while the wolves were watching the whole time; the
+real gate was elsewhere (no thrower within reach). Pass a `Func<string>` or read the status after the wait fails
+(`yield return Until(...)` then `Assert.Fail(x.Status())` in the timeout path) when the message must say what's true at the timeout.
+
+### 2026-12-02: media to keep lives in F:/GameDev-media/, never under AquariumCiv/Temp
+Sign-off media under `Temp/agent/signoff-p9` was lost around 16:54. Unity empties `<project>/Temp` whenever the Editor quits
+(`restart-editor.sh`, the 120-reload auto-restart in `run-tests.sh`/`shot.sh`, a crash), and several tools clear their own
+folders there: `SaveSandbox` (`playtest-save`, at the start of every PlayMode batch), `AnimLabLive.Load` (`animlab/save`),
+`animlab.sh` (`out/<clip>/frames`), `QuadReel`, `StoryEventShots`, `PolishNight1MediaShots`, `HeroWishProof`. This time the
+Editor had been up since 15:08 (no restart) and the 15:14-15:24 paving shots in `Temp/agent/paving` survived; no repo code
+deletes `signoff-p9`, and `Temp/agent` itself changed at 16:54:38, 20 s after a GlassPlayTests rerun and 40 s after
+`SaveSandbox` reset `playtest-save`: consistent with a shell `rm -rf`/`mkdir` of the folder by an agent. Either way Temp is
+scratch. Shots, sheets and recordings that the user or a sign-off page needs go to `F:/GameDev-media/<topic>/`: in a play
+test use `PlayTestBase.Media` (the repo's sibling `GameDev-media/`, `AC_MEDIA` overrides) and pass a rooted name to
+`Shot(Media + "paving/x")` (`PavingShots861` does); copy AnimLab/AnimBench output there before you link it.
+
+### 2026-12-03: p9 sign-off live clips, AnimLab follows and cheats you press twice
+- `AnimLabLive` follows now also take `"fire"` (the camp's fire point), `"spear"` (dolls `SpearFishingView.Wading`) and `"go:<A>|<B>"`
+  (the middle of active objects whose name starts with a part: `go:Hunting wolf|Raven`). Requests: `Tools/animlab/clips/p9/*.json`
+  (made by a script; one `animlab.sh live` per request, restart every 3). A setup step can arm a per-frame probe: an
+  `EditorApplication.update` lambda from `script eval` that writes a file under `F:/GameDev-media/` (see p9-429-spear's).
+- **Many camp cheats place first and only play on the second press** ("ducks called: press again in a moment", "a thicket placed by
+  the camp: press again"): call the cheat once as a setup step, wait, then `CampCheats.Later(3f, ...)` it. Ducks need longer than
+  3 x 2 s. The duck pen, fish pond and weir uses need a village (`StageVillage`) with water (`EcoDebug.Table(0.3f)`). `SetSnare` must
+  finish before `CheckSnare`. The pen guard needs 'Wolves at the pen now' + 'Ask: pen' first. See the `[CampLife] later:` line in Editor.log.
+- `ShowMeDirector.BubblesOn = false` did not stop the big sun bubble over the church bench clip. Village clips at pitch 58 still lost the
+  square behind roofs: use `CampCheats.FrontYaw`/`AnimLabLive.YawOverride`.
+- `run-tests.sh` filter_type is empty (name), `assembly` or `category`. "test" matches nothing, and the summary then repeats the last run's result.
+
+### 2026-12-03: p9 reshoot: why live clips missed their scenes, and the new AnimLab live options
+[verified] Four causes, each fixed in the tool or the request (`Tools/animlab/clips/p9/make_reshoot.py` writes the requests):
+1. **The duck cheats had no pond.** `StageCamp` makes no water, so `Ducklings`/`EggRun` said "ducks called: press again" for ever
+   (`EcoPondCells` 0, ducks shown 0). Call `EcoDebug.Table(0.3f)` first (it skips a season: set the hour again after). `EggRun` then said
+   "no eggs: the flock is at its floor" with the 2 ducks the cheat places: set `sim.State.eco.ducks` to 8 first.
+2. **`go:` follows found nothing:** `Object.FindObjectsByType` skips `HideFlags.DontSave` objects, and the wolves' holders (Wolves, Pack
+   hunt, Wolf trail, Wolf night) are DontSave. The follow now walks `Resources.FindObjectsOfTypeAll<Transform>()` (scene objects only).
+3. **The wolves run on `Time.unscaledTime`, which `Time.captureDeltaTime` does not slow** (measured: capture 1/600 s, `Time.time` +0.86 s
+   while `unscaledTime` +5 s). WolfView, PackHuntView, WolfTrailView and WolfNightView therefore played sped up while frames rendered
+   slower than real time. Live option `"realtime": true` waits each frame until 1/fps of real time has passed (use fps 20).
+4. **The pen guard needs the 'Ask: pen' answer:** with a grown dog the circling leaves `DuckPenGuard` None. A request sets
+   `sim.State.eco.penGuard = 2` (Dogs, what the answer does) before `PenGuardNow`.
+New live options (`prep.py` passes them): `"waitFollow"` keeps warming (at most 30 s more) until the follow finds its thing; `"cutaway"` hides
+every renderer between the camera and the focus (roofs, walls, trees; not dolls, not things wider than 2.5 u); `"hide": "RitualBubbles|..."`
+hides objects by name prefix (the sun/note/heart symbol bubbles are `RitualBubbles`, which `BubblesOn = false` leaves on). A setup step may
+be `{"until": "<C# expression>", "match": "<regex>", "tries": N}`: `animlab.sh` polls it every 2 s instead of fixed "waiting" steps (the
+expression may press the cheat itself, e.g. `SetSnare()` until "a snare set at"). Windows Python prints CRLF: strip `
+` before `seq`.
+Start `animlab.sh live` with the Bash tool's `run_in_background`, never a trailing `&`: the `&` job outlived its call half-way, and when
+play mode was stopped under it, its next steps ran in edit mode (`Begin` made `AnimLabLiveCamera` in the scene: delete it).
+More learned on the takes: the game clock runs ~0.5 h per real second between setup steps (set the hour again right before the
+cheat, or a 10 h hunt starts at night); a new pond's Arrival watch holds a cheat's fisher at Watch@Arrival (wait for no Arrival activity);
+`go:Wolf ` also matched "Wolf things" (PeopleView's holder at the origin, which halved the focus): name the dolls (`go:Wolf 0|Wolf 1|...`);
+the pack hunt clip found its wolves only as the first clip of a session; `lead` waits 30 s for scenes that are not CampScenes (the pen guard).
+Still missed after the retries (signoff-p9/index.md): #429 the spearer stands dry at the bank stand in the hand-driven recording, #441 knock
+(the wolves stand inside the den's trees), #443 no trailing wolf drawn.
+- `OpenBox` defaults to 1179x2556; pass w/h for 1080x1920. `Shot` at other sizes changes the Game view size, which IMGUI and UITK follow.
+
+### 2026-12-03: tester playthroughs from a fresh box (long loops by touch)
+- A tester loop that skips seasons (`EcoDebug.SkipSeasons(1)`) lands in the evening close (`EveningTalkView`), which **hides the HUD**:
+  the next Kit tap fails ("Kit opens the kit"). Tap the land once (e.g. 0.5 W, 0.12 H) to leave the close before any HUD tap.
+- The era moment's Watch tap opens "Wipe for a clear view?" when the glass is grimy: tap `moment-wipe-no` (Watch anyway) or wipe first.
+- The knock only lands where the tap ray hits a **glass pane**; a tap on a wolf seen through the open top is a ground ring, not a knock.
+  Aim knock taps below the front rim.
+- A per-frame probe MonoBehaviour (doll drawn position vs building rects, `SquareFurniture.Covers`, stall footprints, fire ring, frames
+  over 250 ms) added by the test is a cheap way to catch people inside things during a long watch. Farm rects include their fields: ignore them.
+
+### 2026-12-03: clipfix5 verify: live follows of wolves, and a knock test that passes when wolves vanish
+- `go:` follows match by name prefix: `"Pup "` also matched the camp dogs' pups ("Pup <name>") by the fire. Wolves are `Wolf <id>` / `Pup <id>`:
+  list the digits (`Wolf 0|...|Wolf 9`) instead.
+- `"cutaway"` hid the followed wolves themselves (it spares only `PegDollView`; a QuadDoll has no component). `AnimLabLive.CutAway` now spares
+  anything under an object the `go:` follow names. [verified: compiles; the knock clip still missed for another reason]
+- p9-441-knock: the game side works (a per-frame `EditorApplication.update` probe writing `WolfView.LocalPositions` + `Status()` to
+  `F:/GameDev-media/signoff-p9/441/knock-probe.txt` showed both wolves step out ~0.7 u, look, bolt, gone ~5.5 s later), but the recording
+  camera swings from the den to the fire at the knock. Unsolved: debug the `go:` focus at that moment next.
+- `WolfNightPlayTests.TheKnock_*` would pass even if knocked wolves vanished at once (it only waits for `Shown <= far`); it now waits for
+  `WolfView.KnockStepMax` (the step out of the trees) before the alert shot.
+
+### 2026-12-03: polish-p9 resume: a restart mid-batch, plaza walk tests, choice shots, the knock camera
+- **A machine restart killed the Editor mid-batch.** `run-tests.sh` reported the stall, but `AquariumCiv/Temp/agent/test-runs/summary.txt`
+  went with it (Unity wipes `Temp/` on the next open). Copy a summary you still need out of `Temp/` before restarting; after a restart,
+  reopen the Editor, re-take the health gate and rerun only the classes whose results were lost.
+- The sim walk grid marks a cell blocked when its **centre** is on a stall. On a yawed plaza the counters' cell-centre mask sealed the lanes
+  and the front (seed 7: one plaza cell crossed). `Settlement.OnAStall` now tests with `-TownStalls.WalkInset` (0.02): five route cells.
+- `PeopleView` keep-off (`footKeep`) for **walking** dolls made walkers brake around each other (9 brakes per walker-minute in
+  `CrowdsEaseAroundEachOtherInTheTown`). Walkers stay on the path net; keep-off is for standers only.
+- Small plazas (under ~0.65 wide): the old `0.6 * hw` test called side counters "back" ones and a side counter stood past the plaza's front,
+  on the green. `TownStalls.IsSide(w, x)` is the one test now (sim, view facing, tests), and the side row's z is clamped inside the plaza.
+- Two market scenes could pick the same counter front (StallBuy + StallBrowse on one spot: "no two dolls on the same spot" in `ADay`).
+  `CampLife.StallFree` checks `ThingBusy` and the browsing list.
+- Seed 4242 has no plaza ("no room beside the market hall"): plaza shots use seed 7 and `PlazaNow` after `StageVillage(town)`.
+- **Choice shots: `Config.dilemmas` is off in the Editor**, so `DebugRaiseLifeChoice` returns null. Set
+  `GameClock.Instance.config.dilemmas = true` in the shot, then poll with `Until`.
+- **#441 knock camera, solved:** the `go:` follow lost its wolves as they slipped behind the den trunk, and `AnimLabLive.Focus` then eased
+  to (0,0), the camp, which looked like "the camera swings to the fire". A lost follow now holds its last spot. `go:` also logs
+  `[AnimLab] go: follow frame N: count: names` whenever the matches change: grep Editor.log for it when a follow drifts.
+- **2026-12-02 · Blender headless `--factory-startup` keeps the default cube** (and camera/light): a scene script must delete
+  `bpy.data.objects` first or the cube fills the render. **ffmpeg `drawtext` segfaults here without a font** (no fontconfig
+  file): pass `fontfile='C\:/Windows/Fonts/arial.ttf'`. Owner renders of code-built pieces: port the few `Pieces` functions
+  to Python boxes (F:/GameDev-media/889-winter/winter.py: Box/Prism/Tri in Unity space, mapped (x, y, z) -> (x, z, y)). [verified]
+
+### 2026-12-03: a live AnimLab clip with no subject (#443 trail, #441 eyes) came from a shared box
+[verified] The p9-443-trail re-shoot showed 20 s of village and no wolf; p9-441-eyes showed only the fire by a house. The game was
+fine (the request alone, on a fresh box, drew and followed the wolf from frame 0). Cause: `animlab.sh live` ran all queued requests in
+**one box**, and the p9-431 pen/pond requests before them had grown it into a village (`StageVillage`). In a village the trailing wolf
+never comes out (no lawful wait spot: homes' ring, villagers; #891), so `"waitFollow"` gave up after 30 s and recorded anyway.
+Fixes: (1) `animlab.sh live` loads a **fresh box (the request's own seed) for every request** after the first (`AnimLabLive.Load`,
+same play session). (2) A `waitFollow` that never finds its thing now ends the clip as `ERROR: the follow ... never found its thing`
+(logged `[AnimLab] follow NOT found`), so no subject-less clip is posted as done. (3) New follow `"eyes"`: the wolves watching at the
+firelight's edge (`WolfView.WatchersNow`, aimed 0.9 of the way from the fire to them: at 0.5 the close camera held only empty ground);
+found once a wolf watches. The eyes request uses it (realtime, 20 fps) and presses "Eyes now", waits for `watchers [1-9]`, and only
+then pauses the clock: paused first (HandDriven, timeScale 0), no wolf ever came to watch.
+(4) "Trail the hunters now" said "...; a wolf trails them" even when no hunt started ("no deer to stalk"): it now says "no hunt, so no
+wolf trails". Press it again a second later: right after placing, the deer may all be at the water. `WolfTrailPlayTests` (category
+WolfTrail) is the in-game check; before it only the planner (WolfScrapsTests) was tested.
+
+### 2026-12-03 · AnimLab live clip of a grown town's move-out (#861 step 2b)
+- **A live request that grows a town needs `"ecology": 0`.** With the living land (ecology 1) `SimLayoutSource.DebugSkipYears`
+  grew seed 7 to year 180 and it stayed a camp of 5 (the box's chunks say `why: eco`). The town shots (`PavingShots861`) build with
+  `livingLand: false` too. Grow in an `{"until": ...}` step: a ternary that returns "ready" or else skips a year and says "growing".
+- **The move-out cheat needs room on the square.** Grown past the church square with the rule on, the natural moves had already
+  filled the square ("nobody moved: no room for a full-size house on the squares away from the old door"), and the follow then
+  tracked an old household. Use TownhouseTests' recipe: `Settlement.TownhousesEnabled = false` while growing until
+  `ChurchSquare() != null` (seed 7: year 52), then on, then `StoryDirectorView.MoveOutNow()` through `CampCheats.Later`.
+  Request: `Tools/animlab/clips/p9/p9-861-move-out.json`.
+- **New follow `"moveout"`** (`AnimLabLive.MoveKeys`): the household of the newest move (`LifePlanner.MoveOutCast`), found once per
+  clip, logged `[AnimLab] moveout follow: N movers`. Works with `waitFollow`.
+- In Git Bash `pgrep -f "animlab.sh live"` does not see the running script: an `until ! pgrep ...` wait ends at once. Wait for the
+  background run's own notification instead.
+- **Sim tests that pin a 130-year town per seed differ between SimTests (CoreCLR) and the Editor (Mono)**: float results differ, so the
+  grown towns differ (seed 17: offline the church square is fronted 5 times, in the Editor 0, with the baseline also 1 vs 0).
+  `SquareFrontageTests.AGrownTownLinesTheChurchSquareAndThePlaza` passes offline and fails in the Editor. It now prints every seed's
+  counts in its messages and allows one seed with no gain (`NoGainSeeds`); in the Editor 2 seeds (11, 17) leave the church square
+  unfronted against `ChurchMisses = 1`. Still open: judge such rules across seeds per runtime, not by offline numbers alone.
+- **2026-12-03 · Fixed: assert what a rule guarantees on both runtimes, not per-seed counts.** [verified] `AGrownTownLinesTheChurchSquareAndThePlaza` now checks (a) no seed has fewer fronts on any square than today, (b) the five seeds together gain at least `MinGain` (5) fronts, (c) at least `ChurchFrontedSeeds` (3) seeds front the church square. Offline (CoreCLR) 11 -> 23 fronts, church fronted on 4 seeds; Editor (Mono) 10 -> 18, on 3. Any Sim test that grows a box for decades and pins a per-seed number will differ the same way: write the bound from both runtimes' runs.
+- **2026-12-03 · AnimLab live: cut roofs and tree crowns with the near clip plane (`nearCut`), not the cutaway.** [verified] The cutaway hides whole renderers, and the box draws its houses and trees in shared chunk meshes, so the move-out clip's close camera stayed behind roofs. A request's `"nearCut": k` puts the near plane k spans in front of the focus (0.5 on the move-out: roofs and crowns in front of the movers are clipped, the ground round them stays). `"closePitch"` gives the close camera its own pitch (30 there: it looks under the crowns), and the `moveout` follow's close camera follows the first mover (the middle of four spread-out movers is empty ground) with its yaw from the church square toward the new house. Look first at fps 4 (a 161-frame render, ~5 min) before the 24 fps clip.
+- **2026-12-07 · Tester building-looks pass (main checkout) notes.** [verified] (1) `git checkout -B <x> origin/dev` in the main checkout silently adopts untracked folders that dev tracks (here `Tools/HouseBench/`); switching back to the old branch then DELETES them. Copy such a folder aside before the switch back and restore it after (`cp -an`). (2) A `run-tests.sh` wrapper you stopped with `test cancel` keeps polling and later prints the NEXT run's result under its own tag in `summary.txt`: trust only the tag you started last. (3) A `yield` inside `foreach (var a in pv.Activities)` throws "Collection was modified": collect first, shoot after the loop. (4) "Did people walk into building X?": draw the piece with `Pieces.Draw(mb, p, q => q)` (lot-local verts), take an OBB of the verts above a height (y > 0.30 = the house without its yard props), and test `TryGetDollFeet` box-local points against its inner 80 %; dolls parked at exactly the same local offset mean a keep-out smaller than the drawn body. (5) A living-land box where the Keeper never acts stays at 5 people for 450+ years; Kit placements by touch need the jar's glowing cells on screen, and the ducks' cells were never on the home view of seed 1207 (pan or zoom out first).
+- **2026-12-07 · Who stands inside a building, and why: `DebugSpotOf`'s "plan" is stale for staged people.** [verified] The tester's in-house dolls (town workshop, guildhall) were not on their plan's slot at all: `PeopleView.DebugSpotOf` only refreshes plan/slot/stand on the slot path, so for a staged moment (`StagedSpot`), a life scene or the teller the printed plan is an old one. Ask the hooks directly (`PeopleView.StagedSpot(a, pv.Now, out x, out z, out _)`, `LifeSpot`, `TellerSpot`, `StagedMoments.PlayingMoment(sim)?.kind`) and keep a short per-person history (every 3rd frame) to print when a doll first enters the box. Here: the festival's walkers left the workshop (their home) from the lot's middle line, which is the narrow house's right wall, and a wedding watcher's spot sat inside the guildhall; neither had any keep-out (`footKeep` is off for staged people, and only homes, wells and stalls had foot solids). The fix keeps every drawn doll but a camp use's out of `Pieces.TradeBody` boxes (`CrowdAvoid.KeepOutBox`); probe: `TradeKeepOutProbe` (Explicit), counts doll-frames inside a body box (before: 6 people / 277 frames living, 8 / 2000 old; after: 0 living, 16-17 frames of a CrustWait camp kid cutting the bakery's corner (camp uses place their own cast: left alone)). A probe metric of "inner 80 % of the AABB above 0.30" flags the open ground beside the guildhall's tower: test against the body boxes instead.
+
+### 2026-12-04 · Code-built houses in Blender (#686): roofs must clear the wall plates [verified]
+`F:/GameDev-media/686-houses/houses.py` builds whole house ladders from Box/Prism/slab calls (Blender space: x right, y back,
+front = -y, z up; `blender --background --factory-startup --python houses.py -- <out.png> lineup|village|town|solo <family>`;
+`dbg` mode lists faces that rise above the roof). Two traps cost an hour:
+- **A thick roof slab whose top surface starts at the wall top lets the frame poke through.** Plates, lintels and posts stand
+  ~1.3 cm proud of the wall, and past the wall line the roof surface drops by `h / (d/2)` per unit, so on a steep roof the plate
+  clears it as a thin brown line across the roof (it looked like a texture seam). Lift every roof by `t + h * 0.02 / (d/2)`
+  (its thickness plus its slope over 2 cm). The same rule applies when these builders are ported to `Pieces` (MeshBuilder).
+- **Tilted ("wonky") walls lift one top corner** by `(w/2)·sin(tilt)`: drop the wall top by that much; the eave hides the gap.
+- Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
+  artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
+
+- **2026-12-04 · Nightly baseline ran fake test classes from comments.** `playmode_classes()` in `Tools/test-baseline.py`
+  matched `class <word>` anywhere in the source, so prose like "the class doesn't ..." became classes `doesn`, `in`, `is`;
+  each ran as a name filter (`pm-in` took 40 min and returned nothing). Fix: blank comments, strings and chars before the
+  scan (`strip_comments`); on dev it drops exactly those 3 of 146. The baseline also now keeps each failure's message
+  (`latest.json` `message`, a "Failures" section in `report.md`, and in the "Fails on dev" issue bodies); the messages were
+  already in `runs/<date>/<tag>.status.json` (`Message`), just never copied.
+
+### 2026-12-04 · Porting houses.py builders to `Pieces` (#894, set A) [verified offline]
+`View/PiecesHouseLooks.cs` ports houses.py's set A line for line through a small kit (`HouseKit`) that keeps the script's own
+space and numbers, so a builder reads like the Python and the renders stay the reference:
+- **Space:** the script is x right, y back, z up; the lot is x right, y up, z back. The kit maps (x, y, z) to (x, z, y) per point.
+- **Winding: never trust the script's.** Cycles shades back faces, so houses.py mixes windings: `fbox`'s frame (ud, nn, up) is a
+  mirror on every face, `thick`/`slab` sides face in, one `gable_ends` triangle faces in. Every kit face is wound away from a
+  point inside its part (a box's centre, a prism's axis, a slab cell's middle minus half its thickness), as `TriOut` does.
+- **Jitter per face, not per triangle:** the script jitters each polygon once; `MeshBuilder.Tri` jitters each triangle, which
+  splits a quad's shade along its diagonal. The kit jitters once and writes both triangles with `TriC` (no jitter of its own).
+- **Fitting:** set A uses set C's rule (#895): one scale k = min(0.85, the lot over the drawing's bounds), a long body squeezed
+  along x first (to 75 %, 85 % for the stone house). A's squeeze is a matrix (x only); any axis stretch keeps the roof lift
+  rule true, since it maps "above the plate" to "above the plate". No `Matrix4x4.TRS` (an engine call): build the matrix by hand
+  so the harness below runs.
+- **Hidden parts:** after the roof lift, houses.py's ridge caps and the thatch ridge roll sit inside the roof slab: leave them out.
+- **BoxView no longer sinks homes** (it sank a village or town Home 0.04 u for the old 0.1 u footing; the looks stand on the
+  ground with a footing under it that shows only on slopes).
+- **Offline check, no Editor:** a net8 console against `UnityEngine.CoreModule.dll` (Vector3, Color, Matrix4x4 work outside the
+  engine; `ColorUtility`, `Matrix4x4.TRS`, `Quaternion.Euler` do not, so stub `Palette`'s hex parse) compiles `MeshBuilder.cs` and
+  the builder file with tiny stubs (Era, HouseSet, PieceData, `Pieces.Phase`), prints triangles and bounds per house and writes a PLY
+  (Blender space: (x, z, y), each triangle reversed). Blender 4.5 Workbench with backface culling renders it: a face wound inward
+  shows as a hole. #895's harness was the start; set A's copy: `Tools/HouseBench` (README).
+### 2026-12-04 · Porting a Blender builder (houses.py) to MeshBuilder without the Editor (#895) [verified offline]
+- **Keep the script's space and orient every face by its part's centre.** `PiecesHouseSetC.cs` builds in the script's own space (x right, y back, z up) and maps each point to the lot at emit (`(x, z, y)` scaled). The swap is a mirror, and the script's windings are mixed anyway (`fbox`'s `(ud, nn, up)` frame has det -1 on every face; `thick` sides point in), because Cycles draws both sides. So each face goes through one `Face(points, colour, insidePoint)` that flips it away from the part's centre (box/prism/ball centre; a slab's middle for its rims; half a thickness below or above for its top and bottom). That way the primitives can be ported line by line with no winding bugs.
+- **Check it offline:** a net8 console project can compile `MeshBuilder.cs` + the new file against the real `UnityEngine.CoreModule.dll` (Vector3, Matrix4x4, Color, Mathf run fine outside Unity) with a copy of `Palette.cs` whose `H()` parses the hex itself (`ColorUtility` is an engine call) and its `RoleAccent` cut. Print `TriangleCount` and the bounds per building, write a PLY in Blender space (`x, z, y`, each triangle reversed), and render it in Blender Workbench with `shading.show_backface_culling = True`: an inward face shows as a hole. ~10 s a round, no Editor.
+- **Parts the lift buried:** after the roof lift, several of the script's ridge caps, t2's chimneys and the turf hut's smoke hole sat under the roof and never showed in the approved renders. Look for them before porting (compare a part's top with `z0 + t + h·0.02/(d/2) + h`); leave them out or lift them on purpose.
+- **The designs are bigger than the lots** (a home lot is ~0.41 × 0.46 u; the longhouses are 0.6+ long): fitting evenly made them ~0.6 scale. The port caps the scale (0.85) and shortens the long body instead, down to 75 % of its length, then scales down only if still too wide.
+
+### 2026-12-04 · Shooting a house's front in PlayMode (#894 Editor pass) [verified]
+- The player's camera turns only from yaw -30 to 55 (`BoxCamera.minYaw/maxYaw`), and many homes face away from it, so a "close
+  shot" at the default yaw shows backs. To see a door, set `rig.minYaw/maxYaw` wide, `rig.yaw = DeltaAngle(0, box yaw + piece
+  yaw + 20)` (the camera sits at `target + Euler(pitch, yaw) * back`, and a lot's front is its local -z), shoot, restore.
+  `HouseLookShots.Front` does it.
+- `EcoDebug.SkipToNextSeason()` needs about a second of frames before the next call takes: call it in a loop with a 1 s wait,
+  not every frame (the first call after a load repeated the season).
+- House look cost (Editor, PC): "All homes" rebuild of 6-7 homes ~130-150 ms in the call; one house upgrade 80-180 ms.
+
+### 2026-12-04 · Screenshots in `Temp/agent/` are lost on an Editor restart
+Unity clears `AquariumCiv/Temp/` when the Editor quits. `restart-editor.sh` (and run-tests.sh's automatic restart after 120 reloads)
+deletes every shot saved there. This cost the #894/#895 pass its 92 shots on 2026-12-04. **Before any restart, copy the shots out**
+(e.g. to `F:/GameDev-media/<ticket>/`), or save them there to begin with.
+### 2026-12-04 · AnimBench: the hammer grip, and what a reversed tool was hiding
+
+- A scene pose (`CampPoseFn`) with a hand tool never set `DollPose.extend`, so the tool kept its carried grip (upright in the fist) while the
+  arm swung forward, and the head turned back at the body. The grip now follows the arm (`DollMotion.StrikeGrip`), in the game and the bench alike.
+- With the head out, a held hammer reaches about 0.2 u from the doll's root, 20° to the right-arm side (StakeReach / KneelTapReach in
+  `CampPose`). Beats staged 0.035 to 0.1 u from their target had "passed" `hitNear` only because the reversed head hugged the body.
+  Place a striker with `CampPose.StrikeStand(target, away, reach, side, out face)`; check with a `grip-*` clip (target mark at [x, y, z]).
+- A clip target given as `[x, z]` sits on the ground: give struck things their height (`[x, y, z]`), or `hitNear` measures to the ground.
+- The side strip is framed at y 0.06 and crops a doll up a ladder: use `"camera": {"view": "side", "sideYaw": 0, "span": 0.8}` for the main view.
+- Several clip JSONs (`431-pen-build`, `432-weir-build`) are CRLF in the index: write them back with CRLF (Python `newline=''`, `\r\n` joins)
+  or the whole file shows as changed. The `.cs` files are LF in the index; Python's default `open()` turning CRLF into LF there is harmless.
+- Check a blob's line endings with `git ls-files --eol <file>`; Git Bash's `grep -c $'\r'` miscounts (CRs in LF files, none in CRLF ones).
+
+### 2026-12-04 · #919: a look's "bug" is often not the look (house shots)
+- Two owner findings on the #894/#895 shots were not house looks at all. The "house too small for its roof" was the **town workshop**
+  (`PiecesTown.TradeWorkshop` → `Pieces.House` at 0.48 of the lot, ~0.2 u, two storeys: 0.065 u gable eaves and a 0.025 u jetty sized for a
+  home). The "lean-to running into the well" was the **well's own thatch roof**: the first well stands at a fixed spot off the green (`open`,
+  no cells claimed), often after the first homes, and home placement skipped `open` lots, so 17 of 30 seeds had a home lot within 0.22 u of
+  its middle (seed 7, the shots' box, 0.08). Before porting a fix, match the piece: Fronts shots set every home to one set and look, so a
+  building that matches neither is another kind (render its builder in a scratch harness next to the looks).
+- `Tools/HouseBench` had gone stale (`Palette.WindowGlass`, `Pieces.DoorLineH`, set C's `SetCFace`): it now compiles set C too, and
+  `HouseBench fit` sweeps every look over every home and tavern lot size (EditMode twin: `HouseLookFitTests`).
+- Engine-only calls in an offline copy of a `Pieces` builder: `Quaternion.Euler(a, 0, 0)` → `new Quaternion(sin(a/2), 0, 0, cos(a/2))`
+  (the constructor and `Quaternion * Vector3` are plain C#).
+- A placement probe runs in `Tools/SimTests` (an `[Explicit]` test that grows seeds and prints distances, ~4 s for 30 seeds); a
+  layout-changing fix there is checked with `bash Tools/sim-tests.sh --all`. The real fix reserves the first well's spot in every placer
+  (`Settlement.OnFirstWellSpot`: homes, square homes, outbuildings, `Placer`; squares may still take it in, they are paving). It moved
+  enough lots to break 5 seed-bound tests. **Before changing a seed-bound test, run the same check over 30 seeds on both commits**:
+  the festival's "two tables" already failed on 4 of 60 village/town boxes at the old commit (the search along 12 rays was too sparse; a
+  grid fallback now finds two on all 60), and the town square's outline step came from a lot corner one angle short (eased in, never
+  out). The planner's square-to-square walk fails on seed 2 at the old commit and seed 7 at the new one (a church square meeting the
+  centre only through a neck a lot pinches): a SquareCentres limit, so the test's seed 7 became 9. `SimLayout.WellUnroofed` stays as
+  the fallback for old saves only (lots never move); `HouseLookFitTests.NoNewGameDrawsAWellWithoutItsRoof` checks 30 new games.
+- For a sim run's failing test names use `TRX=<file> bash Tools/sim-tests.sh ...` and read the `.trx` (the script's own output is
+  filtered and shows only the totals).
+
+### 2026-12-04: tester house-looks pass (#893/#919/#896/#916): traps
+- **A first run left active holds the light at day** (`DayLightDriver.FirstRunHolds`, 11 h): `PeopleView.DebugSetHour(22)` then changes nothing, so
+  every "night" shot is a day shot. My name taps (`firstrun-plate` then `firstrun-name-keep`, as NewStartPhonePlaythrough does at 1179x2556)
+  left "Tap to name your box" up at 1080x1920. For lighting checks open with `OpenBox(...)` (first run skipped) and log `Run.Active`.
+- **Open:** a 1080x1920 tester run left "Tap to name your box" up after the name taps; not yet confirmed as a layout bug.
+- A probe GameObject made before `OpenSlice` dies with the scene load (MissingReferenceException later): make it after each open.
+- `BoxCamera` close shots with `rig.target` + small `zoom` do not centre the target at 1080x1920 (the pan is clamped); log
+  `Camera.main.WorldToScreenPoint` of the subject next to each shot and crop there.
+- Mesh-bounds overlap check for houses: build each piece with `Pieces.Draw(mb, p, q => q)`, take the local AABB of verts above y 0.02, turn it by
+  `p.yaw`, SAT against every other piece; also past-the-lot (`w/2`, `d/2`) and `ClearingData.Edge` for squares. Cheap, run per seed and per lean.
+- Doll-held tools: a `PegDollView` scan for `prop`/`propSlot == Hand`/`propKind Hammer` found no hammer in 20 s after HomeMend/FenceFix/PenMend
+  cheats (the hammer shows only ~2 s of a 12-16 s scene, after the walk). Use AnimBench (`grip-*` clips) for the grip; for in-game, wait for the scene's own phase.
+
+### 2026-12-06: tester house-looks fixes offline (stall, tavern sign, C plank, back windows, gable glints) [verified offline]
+- **A clash between two pieces: measure each piece's drawn extent against the footprint the sim plans with, over 30 seeds, before
+  touching placement.** The stall in a home (seed 6567) was not a placement gap: the plaza keeps every lot 0.014+ away and its counters
+  inside it, but `Pieces.MarketStall`'s crate pile reached 0.245 u behind a 0.11 u footprint. `Tools/SimTests/StallHomeProbe.cs`
+  ([Explicit]; `STALL_EXTENT=x0,x1,z0,z1`, `STALL_FULLRECT=1`) grows 30 seeds through 25 town years and RectGaps each stall's drawn
+  rectangle against every lot: 15 clashes with the old extent, 0 with the pile inside the footprint, so no sim change (no reseeding).
+  The green-rim stalls (town years with no plaza, 156 of 763) tested only their middle's cell: 2 clashes, 0 with the full rectangle.
+- **A tester's "lot ids" can be piece seeds** (a stall's `22000 + n * 13 + (seed & 0xFF)`); offline CoreCLR layouts of the same seed
+  differ from the Editor's anyway, so prove a fix over seeds, not on the shot's box.
+- **HouseBench before/after:** `dotnet build -p:ViewSrc=<dir with the old MeshBuilder/PiecesHouseLooks/PiecesHouseSetC> -o <dir>` builds
+  the bench against `git show origin/dev:...` copies; `HB_SET=C` writes set C's PLYs; `render.py` views `b<i>` (one house from behind)
+  and `g<i>` (its right gable); `HouseBench windows` is the offline twin of the back-window, gable-glint and dark-by-day tests.
+- Offline the engine's `Color.linear` and `Color.grayscale` throw (ECall): use the sRGB formula and 0.299/0.587/0.114.
+- A window under a deep thatch eave (set A's village looks, v 0.15) is hidden from above: back windows sit low (v ~0.1-0.11).
+- A box on a wall face (`FBox`) has side faces whose normals point along the wall: a "front window" filter by normal alone also catches a
+  side vent's edge; filter by position too (z < -d/4).
+- **2026-12-08 (#935) `HouseBench headroom`:** the rooms `Pieces.HouseSpotsOf` declares for the fit-under rule (door top / eave over
+  the step, the mead hall porch, the inn gallery door) against the built mesh (lowest surface over a head's disc), every home and tavern
+  look on every lot size; fails (exit 1) if a declared room would draw a doll more than 2 % bigger than the mesh allows. HouseBench now
+  compiles `PiecesHouseSpots.cs` too. Before/after renders with dolls at the spots: F:/GameDev-media/scale-935/build/tools (Build935.cs).
+- **2026-12-06 (#923) `HouseBench church [outDir]`:** the church looks' offline sweep (fit on every new and old church lot, windows dark
+  by day, the visible bell, the anchors per look) and, with an outDir, `church.ply` / `church-night.ply` (the four looks in a row);
+  `render.py` views `churchA` / `churchC` frame a pair at church.py's solo camera. The bench compiles `Sim/Settle/ChurchLooks.cs` with a
+  `Lot` stub in `Stubs.cs`. Lessons: HouseKit's roof lift (`z0 += t + ...`) buries anything church.py set on the old ridge (the stave
+  turret, ridge rolls): lift it to the real ridge or leave it out; static colours in a new `Pieces` partial must be built from `Palette`
+  only (the partial files' static initialiser order is unspecified); `offline-csc.py` needs `AquariumCiv.Sim` (and Life) in the list,
+  or View reports every Sim type missing.
+
+### 2026-12-06 · #924 mill looks offline: HouseBench `mills`, Cycles renders against the approved ones
+- `dotnet run --project Tools/HouseBench -- mills [outDir]` checks the ported mills (`View/PiecesMills.cs`) without the Editor:
+  triangles with and without sails, past-the-lot (sails excluded), windows dark by day, the hub error (the drawn-in sails against
+  `Pieces.MillSails` turned by WindView's base angle `seed*37*0.13` about z plus the hub: must be 0), the lowest sail tip against the
+  smock's stage, the 4500-vertex budget, the watermill on its four Encyclopedia corners. With an outDir it writes `mills-A/C.ply`
+  (seed 0, at research 37's lineup x positions) and `water.ply`, plus `-night` twins.
+- `blender --background --factory-startup --python Tools/HouseBench/render-mills.py -- <ply> <png> <view> [cycles]`: views `lineup`,
+  `lineup-back`, `water`, `close<x>`, `back<x>`; `cycles` uses mills.py's sun, sky and ground, so a seed-0 port renders next to the
+  approved render for a like-for-like compare (`F:/GameDev-media/building-looks/mills/port/compare-*.png`). Give Blender absolute paths:
+  relative ones resolve against `C:\` and fail to save.
+- Trap: an ortho render misread as a wrong roof orientation; compare against the approved render at the same seed and camera before
+  "fixing" a port. A poll end (or any part on the sails' axis) must turn with the sails (`R3.RY(turn)*R3.RX(90)`), or the hub check fails.
+
+### 2026-12-06 · #924 mill looks in the Editor: the shadow race needs a lived-in village [verified]
+- `CampCheats.SailShadow()` (B57.h) in the cached `OpenBox(BoxStage.Village)` box answers "two kids needed" even after
+  `Sim.DebugAddKids(2)` and 2 s: the new kids aren't in the village's pick yet. Use VillageUses' path instead (`UseLivingLand(true)`,
+  `OpenSlice(.., seed: 4242)`, `CampCheats.StageVillage(10f, false, 6)`, 3 s): the race starts at once. `MillLookShots.ShadowRace` does it.
+- Mill framing: zoom 0.15 (post mill) / 0.17 (smock mill, taller with its sails) with the target 0.35 up fills a portrait frame; 0.3 is
+  the player's view. A `turn` of 180 shows the back (the post mill's ladder and tail pole).
+- No living-land box can hold a watermill (SliceDebugPanel's B59 row), so the watermill is checked offline only (HouseBench `mills`).
+- **2026-12-06 · `HouseBench market` + `render_market.py` (#922): the market looks offline.** [verified] `dotnet build` in
+  `Tools/HouseBench` (it now compiles `View/PiecesMarket.cs` too), then `dotnet bin/Debug/net8.0/HouseBench.dll market <outDir>` prints
+  each market look's triangles, vertices and bounds on the four lot corners, the stalls' counter top, the stallholder / shopper / crawl
+  checks (sampled points of every face in a doll's cylinder) and dark-by-day windows, and writes `market-{village,town,stalls}(-night).ply`.
+  Render beside market.py's lineups: `blender --background --factory-startup --python Tools/HouseBench/render_market.py -- <ply> <png>
+  <n> <spacing 0.72|0.42> <noon|night>` (Cycles, the lineup camera; run the six in parallel, ~1 min). `PiecesMarket.cs` keeps the
+  geometry Sim-free so the bench compiles it; the picks (`MarketLooks.cs`) use `Sim.Settle.Terrain.Hash3` and stay out of the bench.
+  In View, write `AquariumCiv.Sim.Settle.Terrain` in full: plain `Terrain` is ambiguous with `UnityEngine.Terrain` (CS0104).
+
+### 2026-12-06: #922 editor phase: a branch held by an offline worktree, look shots that show the counter
+- The main checkout can't `git checkout` a branch an offline agent's worktree holds ("already checked out at ..."). If that
+  worktree is clean and its agent is done, `git -C F:/GameDev-wt/<dir> checkout --detach` frees the branch without touching
+  any file; the local changes in the main checkout carry over the checkout as usual.
+- `MarketLookShots.Close` at zoom 0.3-0.42 frames half the box: a building look needs 0.14 (village) to 0.2 (town). Lots face
+  their square, so from the player's camera a market shows its side; `Front` (yaw = lot yaw + 20, as `HouseLookShots.Front`)
+  shows the counter. Staff the stalls first (`CampCheats.StallsSetOut()` + `ShoppersNow()`) and wait with `WaitAtMost` on a doll
+  near each stall: a fixed wait over 1 s fails `PlayTestRulesTests` even in an `[Explicit]` shot class.
+- A mesh test that looks for a vertex strictly inside a face's band misses a face drawn as one quad (only its corners exist):
+  check that the face's vertices span the band (`MarketLookTests.TheCrateIsFetchedFromTheHallsDoor`).
+
+### 2026-12-07 · #925 trades: an offline port bench and port renders (no Editor)
+- `Tools/HouseBench trades fit | windows | measure | faces | where NAME W D | tri DIR` compiles `View/PiecesTrades.cs` with the house kits
+  (its stubs gained the trade kinds and `Pieces.Trade`). `fit` sweeps every trade look over its kind's lot corners (EditMode twin:
+  `TradeLookTests`); `where` lists what sticks out past a lot **by colour**, which finds the culprit part fast (a sill, a door step, a
+  sign, a frame's side timbers); `measure` prints each fitted design's bounds back in houses.py's space (paste them into
+  `PiecesTrades.SizeOf`: a design's bounds measured, not guessed, are what keep it inside); `faces` prints each look's door, counter and
+  bench for a spec; `tri` writes the civic bench's `.tri` format.
+- The code avoids `Quaternion`/`Matrix4x4.TRS` (they throw offline): the fit matrix is built by hand (`m00..m23`), rotations are the
+  kit's `R3`. `PiecesTown.cs` (the workshop yards) still uses them, so the bench draws a town workshop's house only; the port renders add
+  the unchanged yard from the civic bench's `cur/yard-*.tri` (`port/merge-yards.sh`).
+- Port renders: `F:/GameDev-media/building-looks/trades/port/run.sh [scenes]` execs trades.py minus its last two lines, swaps its
+  `load_tri`/`counts_csv` for the port dir and its SCENES for port rows, so the camera, light, lots and homes are the approved renders'
+  own; compare `port/out/<scene>-noon-lab.png` with `out/<scene>-noon-lab.png`. The rows differ in length, so the ortho scale differs:
+  compare shapes and parts, not sizes.
+- Read the approved renders' quirks before "fixing" toward them: houses.py lit fanlights by day (the game's are dark by day, #896), and
+  a plank wall drawn before its door's gap runs across the opening (the approved village smithy's "bars").
+
+### 2026-12-07: look shots drift off lots near the glass (BoxCamera pan limits) (#925)
+- **Trap:** `BoxCamera` pulls its target back inside the pan limits every frame. A shot that only sets `rig.target`/`yaw` (the HouseLookShots/MarketLookShots pattern) drifts off a lot that sits near the glass.
+- **Fix:**
+  1. `rig.enabled = false`
+  2. set the pose, then `Apply()`
+  3. wait one frame
+  4. take the shot
+  5. re-enable the rig
+- **Zoom:** 0.2 is the player's closest zoom and shows about six houses, so close look shots need about 0.1.
+- **Seed 7's cached town** has no shop and no smithy; `TradesLookShots` debug-builds both.
+- **Float compares:** `Assert.AreEqual` on `Vector2` fails under the Editor's Mono for values that print the same, so compare x and y with a tolerance.
+## 2026-12-04: a beat's back-step turned the doll round (AnimBench and PeopleView)
+- A camp part that moves (a knee shuffle back a mallet's length, the step back onto a bench) is a walk to both PeopleView and
+  AnimBench: the doll turns to the way it moves (faces the velocity), so a 0.1 u shuffle back spun the hammerer round and the first
+  strike missed. Fix (B86): `CampPart.step = true` (HousePieceScenes' `Who.Move` sets it, and on the hold right after): no walking legs,
+  the doll keeps the part's `face`. AnimBench reads it as the segment's `"beatStep": true`.
+- Also: a step's pose has to run over the whole part in a clip (ToClip used to cut a 0.007 s rest off the end of a 1.02x-speed move,
+  and the pose's clock restarted there: a one-frame drop from the seat to the ground).
+### 2026-12-04 · run-tests.sh: a bad spec reports the LAST run's result
+`bash Tools/run-tests.sh "editmode|HouseLookFitTests|class|fit"` (a made-up 3rd field) started nothing, and the tag's status read back the
+previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `platform|Filter|kind|tag`: a class is `editmode|ClassName||tag`
+(empty 3rd field); `assembly` is the only 3rd-field word. **Always check the test names in `<tag>.status.json` match what you meant to run.**
+
+
+### 2026-12-07 · AnimBench: a hit that lands a held thing fails `react`; the shop wall's end face; hands vs a hinged edge
+- **`react` and things put down:** a hit whose target is the thing being put down (a good set on a counter, the bar dropped in its seat, a
+  coin laid down) fails "was already answering before the hit": the thing moves in the hand before the hit frame. Aim those hits at a
+  static invisible `spot` object with `"jolt": 1` in its state (the counter's top, CV1's rack: render.py's `spot` kind is not drawn), and
+  keep hits only on things that start to move at the hit (a hanging shutter's edge, the bar on its seat). A hand-over (the apple, a sold
+  fish) gets no hit at all; the clip test asserts it changed hands instead (`Tools/AnimBench.Tests/ShopCounterClipTests.cs`).
+- **The end face of a building faced the wrong way** in `_trade_prims` (`box`, `shop`): it always drew the +x end, so with the camera
+  on the other side (yaw −30, or a piece turned 180) the hidden end was drawn over the people. `end_x` picks the end nearer the camera.
+- **Hands at a hinged edge:** a standing grown-up's hands reach ~0.19 u with the arms at 153 (no lean: a lean back moves them 0.03
+  behind); a propped stall shutter's edge (0.251) needs a hop of 0.07 from just out in front, or the head passes through the board.
+  Measure each hand against the edge point level with it (`EdgeGap` in MarketPartClipTests), not the hands' midpoint against the edge's
+  middle.
+- **AnimBench sorts whole prims by depth:** a keeper standing inside a shop's opening shows through the wall under the counter (a hem
+  and the shadow). Biasing that wall band nearer hides kids standing in front, so it stays a known gap in the b90 clips.
+### 2026-12-07: AnimLab live clips at a village tavern: the staging crowd and the camera side (B86)
+- **Trap:** right after `CampCheats.StageVillage`, seed 4242's whole village stands round the fire beside the tavern for ~25 s (any hour), so
+  a cheat at `Later(4f)` plays inside the crowd. **Fix:** `"warm": 25` in the live section and the cheats' `Later` delays +25 s, or seed 7
+  (its tavern and wattle huts stand away from the fire).
+- **Camera side:** set `CampLife.LabCamYaw` from where the piece really is (e.g. the woodpile's spot minus the front's middle), not from
+  `HouseFront.Right`: the look's side props move with the lot fit.
+- `animlab.sh live` right after `unity recompile` can stop with "the Editor is not ready" (still reloading): run it again.
+- To see a house look's prop that the game camera hides (a woodpile under the eaves, the inn's gallery door), render it offline:
+  `Tools/HouseBench` + `render.py ... b0` / `5` (README there).
+### 2026-12-07: AnimLab for the trade pieces: stalls, the market hall and the shops (B87, B90)
+- **Trap:** queue mode (AnimBench objects in edit mode) draws the unknown kinds (stall, hall, shop, board) as grey blobs. **Fix:** live
+  requests for any clip on a trade piece (`Tools/animlab/clips/b87b90/*.json` are the template).
+- **Trap:** the seed 4242 town has no plaza ("follow NOT found" for the stall and bell clips). **Fix:** seed 7, plus
+  `{"until": "CampCheats.PlazaShutterStall()", "match": "^ready"}` to reroll the stalls until one has a shutter (AS2 / CS1).
+- **Trap:** the view hour races while a live clip records: a noon clip ends at dusk and the hour-following parts change under the beat.
+  **Fix:** `PeopleView.DebugSpeed(0.02f)` and `DebugSetHour(h)` in a `Later` 1 s before the cheat (the light still drifts a little).
+- `"nearCut": 0.5` hides a shop roof but clips the dolls in front; 0.3 is the most that keeps them. `CampLife.LabFace(outward, turn)` sets
+  `LabCamYaw` from the piece's real front when `LabYaw` is set (the bell rope needs turn -145: it hangs at the hall's back corner).
+
+### 2026-12-07: AnimLab live clips: the session close ended the scene mid-clip (b87-shutter-up snap-back)
+- **Symptom:** in b87-shutter-up the propped stall shutter snapped shut at 9.7 s (another render: 14.1 s) and the stall's goods
+  vanished, though `TradePartsNow` and the PlayMode ShutterCheat shot were right. **Not** a day reset (view day 324 and sim month 324
+  held to the end: probe of `PeopleView.Now.day`, `ViewHour`, `TradePartsNow()` every frame) nor a stall-index mismatch.
+- **Cause:** nobody touches a live clip, so ~20 s of wall-clock idle in the first sitting started the session close
+  (`EveningTalkView`, Editor.log `[Close] the evening talk starts`): `SetHourGently(EveningHour)`, `Planner.ClearLive()`, everyone to
+  the fire. The evening hour draws the shutter down. PlayTestBase.OpenSlice already turns `EveningTalkView.AutoStart` off, which is
+  why the PlayMode shot held. **Fix:** `AnimLabLive.Load` sets `EveningTalkView.AutoStart = false` for every live clip; `ExitPlay`
+  puts it back. Requests no longer need their own `EveningTalkView.AutoStart = false` (the 714 / 717 ones had it).
+- A per-frame probe from a setup step: build the line with `+ System.Environment.NewLine`, not `\n` inside the C# string (the eval
+  turned it into a real newline: "Newline in constant").
+
+### 2026-12-07: AnimLab live: keep bystanders out of a shop clip (b90 fix 2)
+- `CampLife.OnlyCheats` stops CampLife's own beats, not the town's work: a lumber yard's choppers and passers-by still stood between the
+  camera and the shop. The b90 requests' last setup step arms an `EditorApplication.update` lambda that hides the renderers of every doll
+  that has not been in a camp scene since the cheat (`PeopleView.Activities`, `Camp.Busy`, `TryGetDollTransform`); it removes itself when
+  play mode ends or after 300 s, and a newer request replaces it (`AppDomain` data "b90hide"). A hidden chopper's flying chips still show.
+- A setup step can turn the camera after the cheat: `AnimLabLive.YawOverride = CampLife.LabCamYaw + 25f + turn` (LabFace already turned
+  it 25 deg). Close to a shop the camera sits inside the neighbours' chunk meshes (blank or wall frames) unless `nearCut` is about 0.5;
+  at 0.3 it slices the customers at the counter.
+
+### 2026-12-06 · #930 mill beats offline: AnimBench `millScene`, hand-on-bar tuning, offline-csc order
+- **AnimBench has a `millScene` block** (`src/MillClip.cs`, README "The mills"): the game's B89 builders make the dolls and a `mill` object
+  (body yaw, sails' spin, each cloth). To tune a hand target, measure from `out/<clip>/track.json`: the doll's `handL`/`handR` midpoint
+  against the target turned by the mill's `bodyYaw` channel (MillClipTests does this). Lessons: a doll walking faces along its velocity
+  (PeopleView and Bench), so a pusher who must face its hands while walking round a circle needs a pose yaw (`MillGeo.Grip.yaw`), and its
+  standing face must be the walk's tangent plus that yaw, or the body snaps as walking starts. DollMotion's walk start adds a forward
+  lean kick (~+20 for 3 frames): a pose that must keep the hands on something sets `p.lean` (=) rather than adding to it.
+- **The bench lags a part's spot** (PeopleView's catch-up `min(0.75, pace*1.1 + dist*1.5)`): an object driven on the scene's clock leads
+  the dolls by a beat; start it ~0.12 s later (`MillGeo.Gives`).
+- **`offline-csc.py` compiles in the order given against the Editor's last ScriptAssemblies:** after changing Life (here `WindDrift`), list
+  `AquariumCiv.Life` before `AquariumCiv.View`, or View fails on the new members ("does not contain a definition").
+- **HouseBench has no Unity runtime:** `Quaternion.Euler` throws `SecurityException: ECall methods must be packaged into a system module`;
+  rotate by hand (cos/sin) in bench code.
+
+### 2026-12-07 · #923: a "NEW" EditMode failure that only fails in the assembly run; ritual clearance and the plaza
+- **Same seed, different town:** `RunInViewTests.ATownsRunInsPlayClean` failed twice in the whole View EditMode assembly run, with other people in its run-ins than when the class runs alone, and passed twice alone. Before hunting, grep the Editor log (`Editor-prev.log` too) for the test's own `[runin]` lines and compare the run alone with the run in the batch. Different worlds from one seed mean state left over from earlier tests, so it goes to #888. Enter Play Mode Options are on with no domain reload, so statics outlive PlayMode runs (e.g. `ChurchLooks.DebugOverride`; ruled out here with a `script eval` set before the run).
+- **Find which lot a procession clips:** `RitualViewPlayTests` now logs `[RitualView] inside <kind> <id> at (x,z)` for each sample inside a lot. The 34 inside samples were on the market **Plaza** (open paving, #862). `RitualClearance.NearestGap` now skips the Plaza as it already skipped the ChurchSquare. The stalls are lots of their own, so they still count.
+### 2026-12-07: AnimLab live for the mills (B89)
+- **Trap:** `CampCheats.MillLookEra(Era.Town)` sets the static `SimLayout.DebugMillEra`, and it outlives the request's box: every later
+  request in the batch got the smock mill (the post-mill ladder refused: "the ladder is the village's post mill's"). **Fix:** start the
+  post-mill requests with `CampCheats.MillLookEra(null)`.
+- **Trap:** `"lead"` ≥ 0 keeps warming until a playing use is that close to a *hit*; the mill beats have no hit, so it warms the full 30 s
+  more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
+- `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
+- An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.

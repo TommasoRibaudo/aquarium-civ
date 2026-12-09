@@ -28,7 +28,7 @@ namespace AquariumCiv.View
         Transform baby, babyStraps;
         bool babyOnBack;
         float babyLift; // #370: 0 in the arms, 1 held up over the head
-        bool extended;
+        float grip; // 0 carried .. 1 struck (SetGrip)
         /// <summary>#361: the basket rides in the left hand (the right hand picks): see <see cref="HoldInLeft"/>.</summary>
         bool inLeft;
         /// <summary>#361: the basket is in the left hand now (upright whatever the arm does).</summary>
@@ -118,7 +118,7 @@ namespace AquariumCiv.View
                 prop.localRotation = Quaternion.Inverse(armR.localRotation) * Quaternion.Euler(0, 0, tool ? -ToolTilt : 0f) * rot;
             }
             propRest = prop.localRotation;
-            extended = false;
+            grip = 0f;
             if (kind == PropKind.Bundle && slot == PropSlot.Back) propExtra = Part(transform, "ChestStrap", StrapMesh(scale < 1f), material, Vector3.zero, Quaternion.identity);
             // Something on the head or shoulder is held there by a hand (a mask is worn, not held).
             if (slot == PropSlot.Head && kind != PropKind.Mask) armR.localRotation = Quaternion.Euler(0, 0, 160f);
@@ -163,11 +163,12 @@ namespace AquariumCiv.View
 
         /// <summary>Turns a hand tool out along the arm (a strike: the axe head ends up in front, the rod out over the water)
         /// or back upright in the fist (carried).</summary>
-        public void SetGrip(bool extend)
+        /// <param name="k">0 carried, 1 struck (<see cref="DollMotion.StrikeGrip"/>): owner 2026-12-04, the head strikes, never the handle.</param>
+        public void SetGrip(float k)
         {
-            if (extend == extended || prop == null || propSlot != PropSlot.Hand) return;
-            extended = extend;
-            prop.localRotation = extend ? DollMotion.ToolGrip(propKind) : propRest; // #401
+            if (prop == null || propSlot != PropSlot.Hand || Mathf.Abs(k - grip) < 1e-3f) return;
+            grip = k;
+            prop.localRotation = DollMotion.GripRotation(propRest, propKind, k); // #401
         }
 
         /// <summary>#361: a hand basket in the left hand while the right hand picks or digs (it stays upright whatever the arm does), else back in the right.
@@ -188,7 +189,7 @@ namespace AquariumCiv.View
         {
             armL.localRotation = Quaternion.Euler(pose.armL);
             armR.localRotation = Quaternion.Euler(pose.armR);
-            SetGrip(pose.extend && propKind != PropKind.Pot); // batch 5: a pot is never swung out along the arm
+            SetGrip(propKind == PropKind.Pot ? 0f : DollMotion.StrikeGrip(pose, propKind)); // batch 5: a pot is never swung out along the arm; owner 2026-12-04: a hammer, axe or hoe swung forward strikes head first in every beat
             if (prop != null && propKind == PropKind.Pot && propSlot == PropSlot.Hand && !inLeft) prop.localRotation = Quaternion.Inverse(armR.localRotation); // batch 5: the potter's pot stays upright in the hand
             if (inLeft && prop != null) prop.localRotation = Quaternion.Inverse(armL.localRotation); // #361: the basket stays upright
             if (prop != null && propKind == PropKind.Rabbit && propSlot == PropSlot.Hand) HangRabbit();
@@ -204,6 +205,17 @@ namespace AquariumCiv.View
             return Quaternion.Euler(e - 90f, 0f, 0f) /* +y (the point) to forward (-z), tipped up e */;
         }
         public const float SpearCarryUp = 30f, SpearAimUp = 12f;
+
+        /// <summary>#429 (B16.b): the spear's point <paramref name="up"/> degrees above level in the doll's frame (down at the water to spear a fish,
+        /// straight up with the catch), in place of <see cref="SpearAim"/>; call after <see cref="ApplyArms"/>. The doll's lean is taken out, as there.</summary>
+        public void AimSpear(float up, float lean)
+        {
+            if (prop != null && propKind == PropKind.Spear && propSlot == PropSlot.Hand && !inLeft)
+                prop.localRotation = Quaternion.Inverse(armR.localRotation) * SpearAt(up, lean);
+        }
+
+        /// <summary>The spear's grip rotation for a point <paramref name="up"/> degrees above level (AnimBench copies it).</summary>
+        public static Quaternion SpearAt(float up, float lean) => Quaternion.Euler(up + lean - 90f, 0f, 0f);
         /// <summary>t4-fixes (tester run 3: the held rabbit read ~10 px): a rabbit held in the hand is drawn this much bigger.</summary>
         public const float HeldRabbitScale = 1.2f;
 

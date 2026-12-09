@@ -1,0 +1,32 @@
+{
+  "name": "862-kids-give",
+  "notes": "#862 B84.e the kids at the fruit stall, the give ending: two kids sit on the plaza's edge (legs dangling, heads turning after the buying), one sneaks to the produce stall and reaches, slowly (arm x 100); the stallholder holds out one piece, the kid takes it, runs back and shares it with the other. Counter: the grey dot at the origin. Every number [est] until the owner signs off the clip.",
+  "duration": 9.5, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0, -0.15], "span": 1.0, "yaw": 28, "pitch": 30 },
+  "sheet": { "from": 0.2, "to": 9.3, "frames": 24, "columns": 6 },
+  "objects": [ { "id": "counter", "kind": "stall", "pos": [0, 0], "radius": 0.06 }, { "id": "apple", "kind": "berry", "pos": [0.02, 0.1, -0.01] } ],
+  "dolls": [
+    { "id": "kid1", "kid": true, "seed": 8628,
+      "timeline": [
+        { "t": 0, "dur": 2.5, "pos": [-0.05, -0.36], "face": [0, 0], "style": "Stand", "pose": "SitWatch", "label": "watching" },
+        { "t": 2.5, "dur": 1.1, "from": [-0.05, -0.36], "to": [0.0, -0.11], "style": "Stand", "face": [0, 0], "label": "sneaks up" },
+        { "t": 3.6, "dur": 1.4, "pos": [0.0, -0.11], "face": [0, 0], "style": "Stand", "pose": "Reach", "label": "reach" },
+        { "t": 5.0, "dur": 1.0, "pos": [0.0, -0.11], "face": [0, 0.09], "style": "Stand", "pose": "HandAcross", "label": "takes it" },
+        { "t": 6.0, "dur": 0.4, "pos": [0.0, -0.11], "face": [0, 0.09], "style": "Stand", "pose": "NodOnce" },
+        { "t": 6.4, "dur": 0.8, "from": [0.0, -0.11], "to": [-0.05, -0.36], "style": "Stand", "face": [0.02, -0.4] },
+        { "t": 7.2, "dur": 0.8, "pos": [-0.05, -0.36], "face": [0.02, -0.4], "style": "Stand", "pose": "HandAcross", "label": "shares it" },
+        { "t": 8.0, "pos": [-0.05, -0.36], "face": [0, 0], "style": "Laugh", "endBeat": true }
+      ] },
+    { "id": "kid2", "kid": true, "seed": 8629,
+      "timeline": [
+        { "t": 0, "dur": 7.2, "pos": [0.04, -0.37], "face": [0, 0], "style": "Stand", "pose": "SitWatch" },
+        { "t": 7.2, "pos": [0.04, -0.37], "face": [-0.05, -0.36], "style": "Laugh", "endBeat": true }
+      ] },
+    { "id": "holder", "seed": 8630, "pos": [0, 0.09], "face": [0, -0.12],
+      "timeline": [
+        { "t": 0, "dur": 4.6, "style": "Stand", "pose": "HandsOnCounter" },
+        { "t": 4.7, "dur": 1.3, "style": "Stand", "pose": "HoldOut", "label": "here, one" },
+        { "t": 6.0, "style": "Stand", "pose": "HandsOnCounter" }
+      ] }
+  ]
+}

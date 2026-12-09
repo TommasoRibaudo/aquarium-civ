@@ -72,6 +72,9 @@ namespace AquariumCiv.Life
         Bow, Pole,
         /// <summary>#543: the fish basket (a fisher's catch, carried to the rack). Appended last.</summary>
         FishBasket,
+        /// <summary>#442 (B22.b's staging, appended): a burning stick from the fire, an armful of thorny branches (#446's pen choice too), the
+        /// bowl of scraps. #442 was cut 2026-12-03: Torch and ScrapBowl are no longer handed out (kept so the saved ints stay).</summary>
+        Torch, Thorns, ScrapBowl,
     }
 
     /// <summary>#283: which beat of a hunt a <see cref="PersonActivity"/> is (None = not a hunt). The hunter's beats come in this order:
@@ -133,6 +136,19 @@ namespace AquariumCiv.Life
         /// <summary>Sign-off 2026-11-14: the camp's hide rack (index -1 = where someone stands to scrape, 1 = the rack's middle;
         /// LifePlanner.HideFrame). Appended last.</summary>
         HideRack,
+        /// <summary>#862 (B84.0): the town's market plaza (land; the point where the way meets its open side; the market's centre
+        /// while no plaza stands). Appended last.</summary>
+        Plaza,
+        /// <summary>#861 (B83.0): the church square in front of the church's door (land; its middle). Rituals and weddings at the church in a
+        /// town with one; the town square (<see cref="Green"/>) while no church square stands. Appended last.</summary>
+        ChurchSquare,
+        /// <summary>#431 (B18.a): the duck pen (land; index -1 = outside its gate, where the keeper feeds and reaches over for the egg;
+        /// 1 = the pen's middle). Appended after the plaza (#861's square, merged first, goes before it).</summary>
+        DuckPen,
+        /// <summary>#431 (B18.b): the fish pond (land; index -1 = at its cut, where the keeper feeds and scoops; 1 = the pool's middle). Appended last.</summary>
+        FishPond,
+        /// <summary>#432 (B19): the weir (index -1 = its bank, where the catch is tipped out; 1 = the trap in the water). Appended after #431's.</summary>
+        Weir,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the
@@ -380,7 +396,7 @@ namespace AquariumCiv.Life
                 Prop.Log or Prop.Sack or Prop.Hide or Prop.Rabbit or Prop.Buckets or Prop.EmptyBucket or Prop.Table or Prop.Tripod => PropSlot.Shoulder,
                 Prop.Mask => PropSlot.Head,
                 Prop.Wool or Prop.Cloth or Prop.Goods => carrying ? PropSlot.Back : PropSlot.Hand,
-                Prop.Lamb or Prop.Basket or Prop.FishBasket or Prop.Honey or Prop.Crumb or Prop.Doll => PropSlot.Arms,
+                Prop.Lamb or Prop.Basket or Prop.FishBasket or Prop.Honey or Prop.Crumb or Prop.Doll or Prop.Thorns => PropSlot.Arms,
                 Prop.Handcart => PropSlot.Pulled,
                 Prop.Barrel => PropSlot.Rolled,
                 Prop.Bow => k == ActivityKind.Walk ? PropSlot.Back : PropSlot.Hand, // #426: bows on their backs on the way out

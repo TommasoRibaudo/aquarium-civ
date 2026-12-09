@@ -36,7 +36,7 @@ namespace AquariumCiv.View.PlayTests
             GameClock.Instance.ActiveSim.CleanAll();
             PeopleView.DebugSetHour(hour);
             yield return Wait(0.3f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
             ShowMeDirector.BubblesOn = false;
         }
 
@@ -218,7 +218,7 @@ namespace AquariumCiv.View.PlayTests
             // The glide: a fly-in at the closest zoom, timed.
             var home = Cam.target; float zoomHome = Cam.zoom;
             Cam.DebugFlyIn(fire, 0.2f);
-            yield return Until(() => !Cam.IsFlying, 3f);
+            yield return WaitAtMost(() => !Cam.IsFlying, 3f);
             float t0 = Time.realtimeSinceStartup, started = -1f;
             while (Cam.GlideArmed && Time.realtimeSinceStartup - t0 < 6f) { if (started < 0f && Cam.Gliding) started = Time.realtimeSinceStartup - t0; yield return null; }
             Debug.Log($"[light] glide: began {started:0.00} s after landing, home {Time.realtimeSinceStartup - t0:0.00} s; off by {(Cam.target - home).magnitude:0.000}, zoom {Cam.zoom:0.00} (was {zoomHome:0.00})");
@@ -242,7 +242,7 @@ namespace AquariumCiv.View.PlayTests
             var day = DayLightDriver.Instance;
             PeopleView.SetHourGently(19.5f);
             float t0 = Time.realtimeSinceStartup;
-            yield return Until(() => Mathf.Abs(day.Logic.ShownHour - 19.5f) < 0.05f, 15f);
+            yield return WaitAtMost(() => Mathf.Abs(day.Logic.ShownHour - 19.5f) < 0.05f, 15f);
             float arrived = Time.realtimeSinceStartup - t0;
             yield return Wait(1.2f);
             Debug.Log($"[light] the dusk moment's light arrived in {arrived:0.0} s, sun {day.Current.SunIntensity:0.00}, lamp {day.Current.Lamp:0.00}, ambient {RenderSettings.ambientSkyColor}");

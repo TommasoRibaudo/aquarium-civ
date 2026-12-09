@@ -162,7 +162,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         /// <summary>A living land with a pond and the fish placed, two grown-ups fishing.</summary>
-        static SimCore FishingCamp(int seed = 5)
+        internal static SimCore FishingCamp(int seed = 5) // #429: FishSpearTests too
         {
             var sim = Eco(seed);
             Block(sim, 6, 6, 1.2f, EcoCover.Water);
@@ -173,7 +173,7 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
-        static List<PersonActivity> Day(LifePlanner planner, PersonRef who, long day)
+        internal static List<PersonActivity> Day(LifePlanner planner, PersonRef who, long day)
         {
             var l = new List<PersonActivity>();
             planner.DaySchedule(who, day, l);
@@ -209,7 +209,7 @@ namespace AquariumCiv.Life.Tests
                         Assert.IsFalse(hang.moving, "standing at the rack");
                         Assert.AreEqual(a.end, hang.start, 1e-3f, "right after the carry");
                         float secs = LifeClock.RealSecondsBetween(hang.start, hang.end);
-                        Assert.That(secs, Is.InRange(2.5f, 4f), "a beat, not a pause");
+                        Assert.That(secs, Is.InRange(4.5f, 6f), "a beat (#429: the hanging, then the fan), not a pause");
                         hangs++;
                     }
                 }

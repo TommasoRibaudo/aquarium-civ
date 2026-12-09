@@ -54,10 +54,23 @@ namespace AquariumCiv.View
         {
             float rate = target > level ? 10f : 3f; // in over ~0.1 s, out over ~0.33 s
             level = Mathf.MoveTowards(level, target, dt * rate);
-            src.volume = level * (usingRecording ? RecordedPeak : Peak) * Sfx.Gain(SoundBus.Care);
-            if (level > 0.001f && !src.isPlaying) src.Play();
+            // #857 (feedback: the spray sounds repetitive): the loop drifts a little in pitch and swells in level, slowly and never twice the
+            // same, so the 2.4 s loop isn't heard as one; each new spray starts somewhere else in the loop
+            clock += dt;
+            float drift = Mathf.PerlinNoise(clock * DriftRate, 17.3f) * 2f - 1f, swell = Mathf.PerlinNoise(clock * SwellRate, 41.9f) * 2f - 1f;
+            src.pitch = 1f + drift * PitchDrift;
+            src.volume = level * (1f + swell * LevelSwell) * (usingRecording ? RecordedPeak : Peak) * Sfx.Gain(SoundBus.Care);
+            if (level > 0.001f && !src.isPlaying)
+            {
+                if (src.clip != null && src.clip.length > 0.1f) src.time = Random.value * src.clip.length * 0.95f;
+                src.Play();
+            }
             else if (level <= 0.001f && src.isPlaying) src.Pause();
         }
+
+        /// <summary>#857: how far the spray drifts: the pitch (+-5 %), the level (+-12 %), and how slowly (cycles a second, roughly).</summary>
+        public const float PitchDrift = 0.05f, LevelSwell = 0.12f, DriftRate = 0.23f, SwellRate = 0.41f;
+        float clock;
 
         /// <summary>The spray as samples: white noise through a high-pass at about 2.2 kHz and a low-pass at about 7 kHz (a band
         /// of air, no tone), a slow swell (two sines that make whole cycles over the loop) and a few soft breaths, then the end

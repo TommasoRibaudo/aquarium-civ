@@ -328,6 +328,138 @@ namespace AquariumCiv.View
         // #789 the last evening (View/Beats/LastEveningScenes.cs, View/CampLife.LastEvening.cs). Appended: keep these last.
         /// <summary>B82.a: on the dusk before an elder's death, their people sit close round them at the fire, look up at the stars and walk them home.</summary>
         LastEvening,
+        // #862 the market plaza (View/Beats/MarketScenes.cs, View/CampLife.Market.cs). Appended: keep these last.
+        /// <summary>B84.a: a stallholder carries the crate out and sets out the goods (morning).</summary>
+        StallSetOut,
+        /// <summary>B84.a: the same backwards at 16 h: the goods into the crate, the crate to the hall.</summary>
+        StallPackUp,
+        /// <summary>B84.b: a shopper looks over the goods at a stall or two.</summary>
+        StallBrowse,
+        /// <summary>B84.c: a buy (point, hand over, pay, into the basket, a nod each; 1 in 4 haggled first).</summary>
+        StallBuy,
+        /// <summary>B84.d: the shopping carried home (1 trip in 3 shown to someone met on the way).</summary>
+        ShopCarry,
+        /// <summary>B84.e: kids hang about the fruit stall; one reaches and is shooed off, or given one to share.</summary>
+        StallKids,
+        /// <summary>B84.e: the kids' tag round the stalls (B2.a kept on the plaza).</summary>
+        StallTag,
+        /// <summary>B84.e: two kids crawl under a stall's counter and giggle (B54.s's under-the-table).</summary>
+        StallUnder,
+        // #861 the church (View/Beats/ChurchScenes.cs). Appended: keep these last.
+        /// <summary>B83.a: the church dressed for a big day (the garland over the door, the bunting to two poles), and taken down next morning.</summary>
+        ChurchDress, ChurchUndress,
+        /// <summary>B83.b: the service seen from outside: in, the kid who slips out, the stream out and the chat.</summary>
+        ChurchService,
+        /// <summary>B83.c: the long table carried out in two halves, the benches, the bowls; the ones who wait outside.</summary>
+        ChurchTableOut, ChurchWait,
+        /// <summary>B83.d: the wedding at the church: two rows, in, out, petals, the dance.</summary>
+        ChurchWedding,
+        // #431 the duck pen and the fish pond (View/Beats/PenScenes.cs, View/CampLife.Pens.cs). Appended: keep these last.
+        /// <summary>B18.a: 2-3 villagers drive the pen's stakes and weave branches between them; the gate.</summary>
+        PenBuild,
+        /// <summary>B18.b: the fish pond dug with the stick, its cut closed with stones, the fish carried over in a basket.</summary>
+        PondDig,
+        // #432 the weir (View/Beats/WeirScenes.cs, View/CampLife.Weir.cs). Appended after #431's: keep these last.
+        /// <summary>B19 build: two villagers wade in and drive the weir's stakes across the canal's mouth (Rings), weave the wattle, set the trap.</summary>
+        WeirBuild,
+        /// <summary>B19: the morning lift: two villagers wade knee-deep and lift the basket trap together; fish flapping inside, or empty.</summary>
+        WeirLift,
+        // #442 / #443 (P9 batch 2) the wolves at the rack, the bone spot and the ravens' kill (View/Beats/WolfScenes.cs, View/CampLife.Wolves.cs). Appended after batch 3's (#862, #861, #431, #432): keep these last.
+        /// <summary>#442's four uses (B22: the meat thief, the thorn ring at the rack, the bone pile, the grey wolf at the scraps) were cut
+        /// 2026-12-03 (owner): nothing plays them; the names stay so every later use keeps its number (Roll's dice, never inserted).</summary>
+        CutMeatThief,
+        CutThornRing,
+        CutBonePile,
+        CutGreyWolf,
+        /// <summary>B23.b, take it: the hunters shout the wolves off their kill and carry the meat home on the pole.</summary>
+        KillTake,
+        /// <summary>B23.b, leave it: the hunters stand at the wood's edge a moment and walk home; the wolves eat.</summary>
+        KillLeave,
+        // #446 the wolves at the duck pen (View/Beats/PenWolfScenes.cs, View/CampLife.PenWolves.cs). Appended after #442 / #443's: keep these last.
+        /// <summary>B26 night: two wolves trot once round the duck pen (no people; the ducks huddle).</summary>
+        PenNight,
+        /// <summary>B26 morning: villagers find the paw prints round the pen, crouch to look and point along them.</summary>
+        PenTracks,
+        /// <summary>B26, a thorn fence: villagers lay and weave thorny branches round the pen and drive a torch stake by the gate.</summary>
+        PenThorns,
+        /// <summary>B26, the dogs keep watch (seen once): the dog asleep at the gate wakes, trots out and barks; the wolves turn back.</summary>
+        PenGuard,
+        // #430 small scenes for berries and rabbits (View/Beats/BerryRabbitScenes.cs, View/CampLife.Berries.cs). Appended: keep these last.
+        /// <summary>B17.b: a songbird on the bush being picked is shooed, circles once and lands back; the gatherer slumps.</summary>
+        SongbirdShoo,
+        /// <summary>B17.c: the berries tipped and spread on the drying mat by a tent (late summer), or sacked to the stash (autumn).</summary>
+        DryingMat,
+        /// <summary>B17.d: a snare set at dusk at a rabbit run at the meadow's edge.</summary>
+        SnareSet,
+        /// <summary>B17.d: the snare checked the next morning (mostly empty: a shrug, the loop reset; sometimes a rabbit, home as B6).</summary>
+        SnareCheck,
+        // #428 the ducks (View/Beats/DuckBeats.cs, View/CampLife.Ducks.cs). Appended: keep these last.
+        /// <summary>B15.a: a gatherer wades to the nest, lifts an egg, the mother duck charges, the run out with the egg held high.</summary>
+        EggRun,
+        /// <summary>B15.b: after the moult the fletcher picks up feathers on the bank and holds each up to the light.</summary>
+        FeatherPick,
+        /// <summary>B15.c: the mother with her ducklings in a line, a kid waddling behind them.</summary>
+        DucklingLine,
+        // polish-p9 Pass 2. Appended: keep these last.
+        /// <summary>B21.b (#441): eyes at the firelight: the nearest grown-up still up walks to the fire and throws a stick on it (WolfNightView lays the throw).</summary>
+        StickThrow,
+        // #861 the church square's benches (owner 2026-12-02; View/Beats/ChurchScenes.cs, View/CampLife.Church.Bench.cs). Appended: keep these last.
+        /// <summary>Old ones sit on a church square bench after the rest-day service, dozing, a word now and then.</summary>
+        ChurchBenchSit,
+        /// <summary>A pair chats on a church square bench in the evening, a laugh halfway.</summary>
+        ChurchBenchChat,
+        /// <summary>A kid climbs onto a church square bench, walks it arms out, waves from the end and jumps off.</summary>
+        ChurchBenchKid,
+        // B86 the house pieces (View/Beats/HousePieceScenes.cs; the director is the Editor phase's). Appended: keep these last.
+        /// <summary>B86.a.1-a.2: drinkers fill a tavern bench (sips, the clink; a kid on the end).</summary>
+        TavernBench,
+        /// <summary>B86.a.3-a.4: the server sets the mugs out on the bench, and clears them at closing.</summary>
+        TavernMugs,
+        /// <summary>B86.a.5: the trestle carried out on a summer evening (and in again).</summary>
+        TavernTrestle,
+        /// <summary>B86.b.1-b.4: the mead hall porch: the sweep, the post lean, the rain shelter, the kids on the step.</summary>
+        PorchSweep, PorchLean, PorchShelter, PorchKids,
+        /// <summary>B86.c.1-c.2 + d.3: brew day (the fresh bush, people turn in, the barrel tapped).</summary>
+        BrewDay,
+        /// <summary>B86.c.3: kids jump to touch the ale bush.</summary>
+        BushJump,
+        /// <summary>B86.d.1, d.2, d.4, d.5: a barrel rolled in and stood up, one rolled to the door, perching on one, kids hiding behind them.</summary>
+        BarrelIn, BarrelOut, BarrelPerch, BarrelHide,
+        /// <summary>B86.e.1-e.2: the home woodpile: an armful fetched, logs stacked. WoodSit (e.3, a grown-up sitting on it) and WoodClimb (e.4,
+        /// kids climbing it) were dropped by the owner 2026-12-08 (the hut's eave is too low over the pile): nothing starts them, kept for the
+        /// numbers (appended, never inserted).</summary>
+        WoodFetch, WoodStackHome, WoodSit, WoodClimb,
+        /// <summary>B86.f.1-f.4: the hurdle: mended, a new panel, a chat over it, kids climbing over.</summary>
+        HurdleMend, HurdlePanel, HurdleChat, HurdleClimb,
+        /// <summary>B86.g.0-g.4: the inn's gallery: leaning on the rail (and the wave down), the blankets aired, kids waving down.</summary>
+        GalleryLean, GalleryAir, GalleryKids,
+        // B87 the market's parts (View/Beats/MarketPartScenes.cs, View/CampLife.MarketParts.cs). Appended: keep these last.
+        /// <summary>B87.a: a shutter stall's board pushed up and propped at setting-out (AS1/CS2: the canvas tugged straight instead).</summary>
+        MarketShutterUp,
+        /// <summary>B87.a: the props taken out and the board let down at packing-up.</summary>
+        MarketShutterDown,
+        /// <summary>B87.a: CT2's keeper props the three booths' shutters, left to right.</summary>
+        MarketBooths,
+        /// <summary>B87.c: the first stallholder rings the hall's bell at 8 h (AT2: claps twice).</summary>
+        MarketBell,
+        /// <summary>B87.b: CV1's fish rack: the morning catch hung, one sold, a kid pokes one, the rest taken in.</summary>
+        FishRackHang, FishRackSell, FishRackPoke, FishRackIn,
+        // B90 the shop counter (View/Beats/ShopCounterScenes.cs, View/CampLife.ShopCounter.cs). Appended: keep these last.
+        /// <summary>B90.a: the counter let down at 8 (the bakery's hatch at 7) and the goods set out; shut up at 16 (14).</summary>
+        ShopOpen, ShopShut,
+        /// <summary>B90.b: a customer served over the counter (a coin across, the parcel back; a second waits; the bakery's first bread).</summary>
+        ShopServe,
+        /// <summary>B90.c: a neighbour leans on the counter's end to chat with the keeper.</summary>
+        ShopLean,
+        /// <summary>B90.d: kids hang on the counter and are shooed off.</summary>
+        ShopKids,
+        // #930 the mills' uses (B89; View/Beats/MillScenes.cs, View/CampLife.Mill.cs). Appended: keep these last.
+        /// <summary>B89.a: the miller turns the mill into the wind (the post mill's tail pole, kids pushing beside; the smock's cap by the winch).</summary>
+        MillTurn,
+        /// <summary>B89.b: the miller sets the sail cloths at dawn and furls them at dusk.</summary>
+        MillCloths,
+        /// <summary>B89.c: kids sit on the post mill's bottom rung and watch the sails (one now and then climbs to the 3rd).</summary>
+        MillLadder,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -335,7 +467,10 @@ namespace AquariumCiv.View
     public enum QuadAct { Stand, Sit, Lie, Sleep, PlayBow, Sniff, Bark, Alert, Chew, Growl, Wag, HeadDown, LieThump }
 
     /// <summary>#694: what a dog carries in its mouth for a part.</summary>
-    public enum QuadHeld { None, Stick, Fish, Hide }
+    public enum QuadHeld { None, Stick, Fish, Hide,
+        /// <summary>#442 / #443 (appended): the thief's strip of meat, the grey wolf's bone (both unused since #442 was cut, 2026-12-03),
+        /// the hunters' leftovers bundle.</summary>
+        Strip, Bone, Bundle }
 
     /// <summary>#694: one stretch of a scene's dog (<see cref="actor"/> 0) or visiting wolf (1): it goes to <see cref="pos"/> at
     /// <see cref="speed"/> (the gait from the speed), then does <see cref="act"/> facing <see cref="face"/>.</summary>
@@ -375,10 +510,78 @@ namespace AquariumCiv.View
         public bool poseWalking;
         /// <summary>#694 (B56.d): they are carried along (a kid on a dog's back): moving keeps <see cref="style"/>, no walking legs.</summary>
         public bool carried;
+        /// <summary>B86: a beat's own little move (a knee shuffle back, the back-step onto a seat, a hop): no walking legs and no turn to the
+        /// way it moves: the doll keeps facing <see cref="face"/> (as #705's side step along the cord).</summary>
+        public bool step;
+        /// <summary>#917 (the weir's stakes, knee-deep): a side step with the feet out of sight: to <see cref="pos"/> at exactly
+        /// <see cref="speed"/>, never walking legs, still facing <see cref="face"/>, the pose laid throughout.</summary>
+        public bool glide;
         /// <summary>B30.b (the user's review): this part is a dip at the pot; seconds into the dip at the part's start (−1: not a dip).
         /// CampLife puts the pot's ladle in the right hand while the dip says so.</summary>
         public float dipFrom = -1f;
+        /// <summary>B90 fix (owner 2026-12-07): inside a building, the doll is drawn no taller than this (box units from its feet to its hat's
+        /// crown: a lintel less its headroom; PegDoll.SizeToFit), easing to that size while seen. 0: drawn at its own size.</summary>
+        public float fit;
+        /// <summary>B90: <see cref="fit"/> is a keeper's inside a shop's opening (signed off at 0.52-0.70): no <see cref="PegDoll.MinFitSize"/> floor.</summary>
+        public bool fitDeep;
+        /// <summary>#935: the roofs and doors of the scene's place (<see cref="CampScene.roofs"/>, shared): a doll under one is fitted to it
+        /// where it stands (<see cref="Headroom.FitAt"/>), easing as it steps under and out.</summary>
+        public List<CampRoof> roofs;
         public float Len => to - from;
+    }
+
+    /// <summary>
+    /// #935 (owner 2026-12-08, the mix: "a bit bigger places, a bit smaller people"): a door or a roof people step under, as a strip in front of
+    /// a wall: its middle on the wall's face (ground), the way out of it, <see cref="half"/> along the wall either side, from <see cref="inside"/>
+    /// behind the face (a doorway, hidden there) to <see cref="depth"/> out. The room over the feet runs from <see cref="roomWall"/> at the face
+    /// to <see cref="roomEdge"/> at <see cref="depth"/>, and <see cref="lead"/> farther out at <see cref="roomEdge"/> (the size has eased down by
+    /// the time they are under it). <see cref="floor"/>: a raised floor (the inn's gallery): only a doll lifted at least half of it is under
+    /// this roof, and the room is over that floor; 0: the ground (only a doll lifted under <see cref="Headroom.GroundLift"/>: a hop or tiptoe).
+    /// </summary>
+    public struct CampRoof
+    {
+        public Vector2 mid, outward;
+        public float half, inside, depth, lead, roomWall, roomEdge, floor;
+        public Vector2 Right => new Vector2(-outward.y, outward.x);
+        /// <summary>A doorway: its middle on the face, the way out, its half width; the room over the step (the door's top or the eave over it).</summary>
+        public static CampRoof Door(Vector2 mid, Vector2 outward, float half, float room, float floor = 0f) =>
+            new CampRoof { mid = mid, outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : Vector2.down, half = half, inside = Headroom.DoorInside, depth = Headroom.DoorStep, lead = Headroom.Lead, roomWall = room, roomEdge = room, floor = floor };
+        /// <summary>The room over the feet of a doll at <paramref name="p"/> lifted <paramref name="lift"/> (0: not under this roof).</summary>
+        public float RoomAt(Vector2 p, float lift)
+        {
+            if (roomWall <= 0f && roomEdge <= 0f) return 0f;
+            if (floor > 0f ? lift < floor * 0.5f : lift >= Headroom.GroundLift) return 0f;
+            var d = p - mid;
+            float x = Vector2.Dot(d, Right), o = Vector2.Dot(d, outward);
+            if (Mathf.Abs(x) > half || o < -inside || o > depth + lead) return 0f;
+            float room = depth > 1e-4f ? Mathf.Lerp(roomWall, roomEdge, Mathf.Clamp01(o / depth)) : Mathf.Min(roomWall, roomEdge);
+            return Mathf.Max(1e-3f, room - (lift - floor));
+        }
+    }
+
+    /// <summary>#935: the shared fit-under rule (built on B90's shopkeeper fit): every door and roofed spot knows its room, and a doll under it
+    /// is drawn no taller than the room less <see cref="PegDoll.HeadRoom"/>, never under <see cref="PegDoll.MinFitSize"/> (PegDoll.SizeToFit),
+    /// easing in and out at <see cref="PegDoll.SizePerSecond"/>.</summary>
+    public static class Headroom
+    {
+        /// <summary>A doorway's strip: hidden this far inside, the step out this far, the lead before it.</summary>
+        public const float DoorInside = 0.07f, DoorStep = 0.04f, Lead = 0.04f;
+        /// <summary>A doll on the ground is lifted less than this (a hop, tiptoe, a step up); more is a seat, a ladder or a floor.</summary>
+        public const float GroundLift = 0.06f;
+        /// <summary>The fit (box units over the feet) a room allows; 0: no room known (no fit).</summary>
+        public static float Fit(float room) => room > 0f ? Mathf.Max(1e-3f, room - PegDoll.HeadRoom) : 0f;
+        /// <summary>The tighter of two rooms or fits (0: none).</summary>
+        public static float Min(float a, float b) => a <= 0f ? b : b <= 0f ? a : Mathf.Min(a, b);
+        /// <summary>The fit at a doll's spot under any of <paramref name="roofs"/> (0: under none).</summary>
+        public static float FitAt(List<CampRoof> roofs, Vector2 p, float lift)
+        {
+            if (roofs == null) return 0f;
+            float room = 0f;
+            foreach (var r in roofs) room = Min(room, r.RoomAt(p, lift));
+            return Fit(room);
+        }
+        /// <summary>A part's fit where the doll stands now: the part's own (a shop's keeper, a spot the builder fits) and the roofs over it.</summary>
+        public static float FitNow(CampPart p, Vector2 at, float lift) => p == null ? 0f : p.fitDeep ? p.fit : Min(p.fit, FitAt(p.roofs, at, lift));
     }
 
     /// <summary>What an effect is.</summary>
@@ -415,7 +618,14 @@ namespace AquariumCiv.View
         /// <see cref="CampFx.scale"/>). CampLife.Props handles it.</summary>
         Prop,
         /// <summary>#695: something happens to a village thing (what: <see cref="CampFx.count"/>, a <see cref="VillageFx"/>). CampLife.Village handles it.</summary>
-        Village }
+        Village,
+        /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
+        /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
+        Sound }
+
+    /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
+    /// the cues). New ones go at the end.</summary>
+    public enum WildSound { Bark, GuardBark, PupWhine, PupYips, SoloHowl, Chorus, ChildHowl, Ravens }
 
     /// <summary>#693: what a <see cref="CampFxKind.Prop"/> does to the scene's prop (or draws beside it).</summary>
     public enum PropFx { None,
@@ -529,6 +739,10 @@ namespace AquariumCiv.View
         /// <summary>How far the camera may be pulled from <see cref="focus"/> toward the lead actor (B32.d follows the mourner back to the fire).</summary>
         public float followReach = 0.6f;
 
+        /// <summary>#935: the doors and roofs of the scene's place (the director adds them: CampLife's house sites, shop doors, the church
+        /// door; AnimBench's clips list them as "roofs"). Every part shares this list.</summary>
+        public readonly List<CampRoof> roofs = new();
+
         public CampScene(CampUse use, float t0, Vector2 focus, int thing = 0) { this.use = use; this.t0 = t0; this.focus = focus; this.thing = thing; }
 
         public int Count => keys.Count;
@@ -552,7 +766,7 @@ namespace AquariumCiv.View
 
         public CampPart Part(int member, float from, float to, Vector2 pos, Vector2 face, DollStyle style, CampPoseFn pose = null, PropKind prop = PropKind.None, float speed = 0.3f)
         {
-            var p = new CampPart { from = from, to = to, pos = pos, face = face, style = style, pose = pose, prop = prop, speed = speed };
+            var p = new CampPart { from = from, to = to, pos = pos, face = face, style = style, pose = pose, prop = prop, speed = speed, roofs = roofs };
             parts[member].Add(p);
             return p;
         }
@@ -560,10 +774,13 @@ namespace AquariumCiv.View
         /// <summary>A part that leaves them where the plan has them (a sitter's overlay).</summary>
         public CampPart Stay(int member, float from, float to, DollStyle style, CampPoseFn pose = null, PropKind prop = PropKind.None)
         {
-            var p = new CampPart { from = from, to = to, keepSpot = true, style = style, pose = pose, prop = prop };
+            var p = new CampPart { from = from, to = to, keepSpot = true, style = style, pose = pose, prop = prop, roofs = roofs };
             parts[member].Add(p);
             return p;
         }
+
+        /// <summary>#447: a wild voice at the ground spot <paramref name="at"/> (the dog's, the pup's) at <paramref name="time"/>.</summary>
+        public void Sound(float time, WildSound what, Vector2 at, float volume = 1f) => Fx(time, CampFxKind.Sound, new Vector3(at.x, 0.04f, at.y), volume, (int)what);
 
         public void Fx(float time, CampFxKind kind, Vector3 at, float scale = 1f, int count = 0, CampAnchor anchor = CampAnchor.Ground, int member = -1) =>
             fx.Add(new CampFx { time = time, kind = kind, at = at, scale = scale, count = count, anchor = anchor, member = member });
@@ -613,5 +830,91 @@ namespace AquariumCiv.View
         public static Vector3 Lerp(Vector3 x, Vector3 y, float k) => Vector3.LerpUnclamped(x, y, k);
         /// <summary>A seated pose (low, squashed), as the Sit loop and the meal draw it.</summary>
         public static void Seated(ref DollPose p) { p.offset.y = -0.03f; p.squash = 0.78f; }
+
+        /// <summary>Owner 2026-12-04 (the head strikes, never the handle): a hammer's tap every <paramref name="every"/> s, the contact at
+        /// <paramref name="hitAt"/> of each cycle (where the scene's chips land): the arm comes down fast from <paramref name="high"/> onto
+        /// the work at <paramref name="low"/>, rests there a moment (<paramref name="contact"/>), then rises slowly back. The contact is the
+        /// low end of the swing, where the tool (turned head first by DollMotion.StrikeGrip) meets the work.</summary>
+        public static float TapArm(float t, float every, float low, float high, float hitAt, out bool contact)
+        {
+            float x = Mathf.Repeat(t / every - hitAt, 1f); // 0 on the contact
+            contact = x < 0.12f;
+            if (contact) return low;
+            if (x < 0.72f) return Mathf.Lerp(low, high, Smooth((x - 0.12f) / 0.6f));
+            float d = (x - 0.72f) / 0.28f;
+            return Mathf.Lerp(high, low, d * d); // down fast, quickest on the contact
+        }
+
+        /// <summary>Owner 2026-12-04: a hammer held head first reaches about 0.2 u from the doll's root, to the right-arm side (AnimBench
+        /// grip-* clips, measured at the contact): standing on a stake (PenScenes.StakeDrivePose, arm x 95, lean 16) and kneeling at a tap
+        /// (x 125 to 130, KneelPose's lean 30). A beat that strikes stands this far off its target (<see cref="StrikeStand"/>): nearer, the
+        /// head goes past the work and the handle crosses it.</summary>
+        public const float StakeReach = 0.21f, StakeSide = 20f, KneelTapReach = 0.19f, KneelTapSide = 22f;
+
+        /// <summary>Owner 2026-12-04: where to stand (box-local x, z) to strike <paramref name="target"/> from its <paramref name="away"/> side with a
+        /// tool held head first, and the point to face: <paramref name="reach"/> u off, turned so the head, <paramref name="side"/> degrees to the
+        /// right-arm side of straight ahead, lands on it (as DollMotion.ChopStand does for the axe).</summary>
+        public static Vector2 StrikeStand(Vector2 target, Vector2 away, float reach, float side, out Vector2 face)
+        {
+            away = away.sqrMagnitude > 1e-8f ? away.normalized : Vector2.down;
+            var stand = target + away * reach;
+            float front = Mathf.Atan2(-away.y, -away.x) - side * Mathf.Deg2Rad;
+            face = stand + new Vector2(Mathf.Cos(front), Mathf.Sin(front));
+            return stand;
+        }
+
+        /// <summary>#917: how square (degrees) a striker faces its aim before the swing starts (<see cref="TurnBeat"/>).</summary>
+        public const float FacedWithin = 6f;
+
+        /// <summary>#917: the angle (degrees) a doll standing still has left to turn after <paramref name="seconds"/>, turning
+        /// <paramref name="deg"/> on the spot the way PeopleView turns it: <see cref="PeopleView.TurnRate"/> of the rest a second, at most
+        /// <see cref="PeopleView.MostTurn"/> degrees a second.</summary>
+        public static float TurnLeft(float deg, float seconds)
+        {
+            deg = Mathf.Abs(deg);
+            float knee = PeopleView.MostTurn / PeopleView.TurnRate; // past this the cap holds the turn to MostTurn
+            if (deg > knee)
+            {
+                float capped = (deg - knee) / PeopleView.MostTurn;
+                if (seconds <= capped) return deg - PeopleView.MostTurn * seconds;
+                seconds -= capped; deg = knee;
+            }
+            return deg * Mathf.Exp(-PeopleView.TurnRate * seconds);
+        }
+
+        /// <summary>#917: the seconds that turn takes to come within <paramref name="within"/> degrees.</summary>
+        public static float TurnSeconds(float deg, float within)
+        {
+            deg = Mathf.Abs(deg);
+            if (deg <= within) return 0f;
+            float knee = PeopleView.MostTurn / PeopleView.TurnRate, s = 0f;
+            if (deg > knee) { s = (deg - knee) / PeopleView.MostTurn; deg = knee; }
+            return deg <= within ? s : s + Mathf.Log(deg / within) / PeopleView.TurnRate;
+        }
+
+        /// <summary>#917 (turn first): a doll that walked from <paramref name="from"/> to <paramref name="stand"/> in
+        /// <paramref name="walkSeconds"/> arrives facing the way it came, and turns on the spot to face <paramref name="aim"/>. A strike
+        /// whose first contact comes <paramref name="firstHit"/> s into it would land mid-turn (the head swinging past the stake) when the
+        /// turn isn't done by then: the seconds of a turn beat to put before the strike, so the doll is square to its work
+        /// (<see cref="FacedWithin"/>) before the hammer goes up. 0 when the turn is done by the first contact anyway, or the doll
+        /// barely moved (under PeopleView's walk threshold, 0.05 u/s, it never faced the way it went).</summary>
+        public static float TurnBeat(Vector2 from, Vector2 stand, float walkSeconds, Vector2 aim, float firstHit)
+        {
+            var way = stand - from; var face = aim - stand;
+            if (walkSeconds <= 0f || way.magnitude / walkSeconds < 0.05f || face.sqrMagnitude < 1e-8f) return 0f;
+            float deg = Vector2.Angle(way, face);
+            if (TurnLeft(deg, firstHit - TurnSettle) <= FacedWithin) return 0f;
+            return Mathf.Ceil((TurnSeconds(deg, FacedWithin) + TurnSettle) * 20f) / 20f; // on a 0.05 s grid, so the scene's times stay readable
+        }
+        /// <summary>#917: the walk's own easing out before the turn on the spot begins (PeopleView's smoothed speed lags the stop, and a doll
+        /// still walking turns at SlowTurn at most): measured in AnimBench, a builder arriving 79 deg off was still 12 deg off at 0.41 s.</summary>
+        public const float TurnSettle = 0.15f;
+
+        /// <summary><see cref="TapArm"/> on the right arm (x, the given roll), the contact a <see cref="DollPose.hit"/>.</summary>
+        public static void Tap(ref DollPose p, float t, float every, float low, float high, float hitAt = 0.5f, float roll = 8f)
+        {
+            p.armR = new Vector3(TapArm(t, every, low, high, hitAt, out bool contact), 0f, roll);
+            if (contact) p.hit = 1f;
+        }
     }
 }

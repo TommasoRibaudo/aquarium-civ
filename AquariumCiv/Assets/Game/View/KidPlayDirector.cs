@@ -101,7 +101,15 @@ namespace AquariumCiv.View
         {
             // #744: the ball game reads the real land: the drawn pond, and where a ball rolls on to in a dry hollow
             // (the newest director sets them each step; a hook left by a destroyed one answers "flat dry land")
-            BallGame.PondAt = pondAt ??= p => { if (pv == null) return false; var b = BoxNow; return b != null && b.layout.eco.on && b.layout.eco.pondCells > 0 && b.WaterDrawnAt(p.x, p.y); };
+            // off the living land the pond is the land's own (always there, never a dry hollow): its water is water to the game too, so a
+            // tag or a chase never sends a kid wading in as if into a dried hollow (PeopleView's #744 wade)
+            BallGame.PondAt = pondAt ??= p =>
+            {
+                if (pv == null) return false; var b = BoxNow;
+                if (b == null) return false;
+                if (!b.layout.eco.on) return b.land != null && b.land.IsWater(p.x, p.y);
+                return b.layout.eco.pondCells > 0 && b.WaterDrawnAt(p.x, p.y);
+            };
             BallGame.RollsTo = rollsTo ??= p => pv == null ? p : Downhill(p);
             now = time;
             candidates.Clear();
@@ -370,6 +378,8 @@ namespace AquariumCiv.View
 
         /// <summary>The ball's radius (root-local units) that makes it <see cref="BallMinPixels"/> across on the main camera at <paramref name="local"/>.</summary>
         public const float HandsReach = 0.07f, HandsWait = 1.5f;
+        /// <summary>#852: how fast a held ball goes to hands still away from it (box units a second): a quick scoop, never a jump.</summary>
+        public const float BallToHands = 0.6f;
 
         static float MinBallRadius(Transform root, Vector3 local)
         {
@@ -411,7 +421,9 @@ namespace AquariumCiv.View
                     if (g.waitedHands >= 0f)
                     {
                         float off = new Vector2(pos.x - g.lastBall.x, pos.z - g.lastBall.z).magnitude;
-                        if (off > HandsReach && g.waitedHands < HandsWait) { g.waitedHands += Time.deltaTime; pos = g.lastBall; }
+                        // #852 (feedback: the ball sat beside the kid's hand): it no longer waits still where it was, it goes to the hands fast
+                        // (never a jump), so a grab ends with the ball in them
+                        if (off > HandsReach && g.waitedHands < HandsWait) { g.waitedHands += Time.deltaTime; pos = Vector3.MoveTowards(g.lastBall, pos, BallToHands * Time.deltaTime); }
                         else g.waitedHands = -1f;
                     }
                 }

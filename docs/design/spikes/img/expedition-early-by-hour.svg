@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="440" viewBox="0 0 780 440" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="780" height="440" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Early returns by the hour the airship leaves</text>
+<text x="20" y="45" font-size="12" fill="#666666">All players pooled. The cat's day (research 30 §4.2) shows; most players heed the paw mark, so few trips meet it.</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="88" y="66" font-size="12" fill="#191919">Desk</text>
+<line x1="120.4" y1="62" x2="138.4" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round"/><text x="144.4" y="66" font-size="12" fill="#191919">Rug</text>
+<line x1="170.2" y1="62" x2="188.2" y2="62" stroke="#00b894" stroke-width="3" stroke-linecap="round"/><text x="194.2" y="66" font-size="12" fill="#191919">Sill</text>
+<line x1="226.6" y1="62" x2="244.6" y2="62" stroke="#f2a600" stroke-width="3" stroke-linecap="round"/><text x="250.6" y="66" font-size="12" fill="#191919">Hallway</text>
+<line x1="302.8" y1="62" x2="320.8" y2="62" stroke="#ee7fac" stroke-width="3" stroke-linecap="round"/><text x="326.8" y="66" font-size="12" fill="#191919">Kitchen</text>
+<line x1="379" y1="62" x2="397" y2="62" stroke="#008a17" stroke-width="3" stroke-linecap="round"/><text x="403" y="66" font-size="12" fill="#191919">Sofa</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#ececec" stroke-width="1"/><text x="56" y="392" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="337.33" x2="630" y2="337.33" stroke="#ececec" stroke-width="1"/><text x="56" y="341.33" font-size="11" text-anchor="end" fill="#666666">5</text>
+<line x1="64" y1="286.67" x2="630" y2="286.67" stroke="#ececec" stroke-width="1"/><text x="56" y="290.67" font-size="11" text-anchor="end" fill="#666666">10</text>
+<line x1="64" y1="236" x2="630" y2="236" stroke="#ececec" stroke-width="1"/><text x="56" y="240" font-size="11" text-anchor="end" fill="#666666">15</text>
+<line x1="64" y1="185.33" x2="630" y2="185.33" stroke="#ececec" stroke-width="1"/><text x="56" y="189.33" font-size="11" text-anchor="end" fill="#666666">20</text>
+<line x1="64" y1="134.67" x2="630" y2="134.67" stroke="#ececec" stroke-width="1"/><text x="56" y="138.67" font-size="11" text-anchor="end" fill="#666666">25</text>
+<line x1="64" y1="84" x2="630" y2="84" stroke="#ececec" stroke-width="1"/><text x="56" y="88" font-size="11" text-anchor="end" fill="#666666">30</text>
+<text x="64" y="406" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="126.89" y="406" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="189.78" y="406" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<text x="252.67" y="406" font-size="11" text-anchor="middle" fill="#666666">12</text>
+<text x="315.56" y="406" font-size="11" text-anchor="middle" fill="#666666">14</text>
+<text x="378.44" y="406" font-size="11" text-anchor="middle" fill="#666666">16</text>
+<text x="441.33" y="406" font-size="11" text-anchor="middle" fill="#666666">18</text>
+<text x="504.22" y="406" font-size="11" text-anchor="middle" fill="#666666">20</text>
+<text x="567.11" y="406" font-size="11" text-anchor="middle" fill="#666666">22</text>
+<text x="630" y="406" font-size="11" text-anchor="middle" fill="#666666">24</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
+<text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">hour the trip leaves (phone clock)</text>
+<text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">trips home early (%)</text>
+<path d="M95.44,343.65 L158.33,343.69 L221.22,371.06 L284.11,362.12 L347,354.22 L409.89,357.95 L472.78,367.7 L535.67,360.21 L598.56,310.45" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,191.07 L158.33,205.27 L221.22,306.93 L284.11,355.93 L347,354.44 L409.89,365.23 L472.78,351.06 L535.67,349.61 L598.56,299.3" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,300.63 L158.33,317.55 L221.22,276.11 L284.11,248.73 L347,298.78 L409.89,358.5 L472.78,372.97 L535.67,345.32 L598.56,335.55" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,357.34 L158.33,354.05 L221.22,366.82 L284.11,359.89 L347,332.27 L409.89,290.39 L472.78,261.81 L535.67,364.06 L598.56,313.25" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,328 L158.33,364.77 L221.22,371.11 L284.11,369.14 L347,353.28 L409.89,321.69 L472.78,305.39 L535.67,316.1 L598.56,264.9" fill="none" stroke="#ee7fac" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.44,313.51 L158.33,335.14 L221.22,359.03 L284.11,377.15 L347,356.43 L409.89,350.8 L472.78,364.97 L535.67,306.54 L598.56,214.69" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="636" y="210.69" width="8" height="3" rx="1" fill="#008a17"/><text x="648" y="218.69" font-size="11" fill="#191919">Sofa</text>
+<rect x="636" y="260.9" width="8" height="3" rx="1" fill="#ee7fac"/><text x="648" y="268.9" font-size="11" fill="#191919">Kitchen</text>
+<rect x="636" y="295.3" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="303.3" font-size="11" fill="#191919">Rug</text>
+<rect x="636" y="309.3" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="317.3" font-size="11" fill="#191919">Desk</text>
+<rect x="636" y="323.3" width="8" height="3" rx="1" fill="#f2a600"/><text x="648" y="331.3" font-size="11" fill="#191919">Hallway</text>
+<rect x="636" y="337.3" width="8" height="3" rx="1" fill="#00b894"/><text x="648" y="345.3" font-size="11" fill="#191919">Sill</text>
+</svg>

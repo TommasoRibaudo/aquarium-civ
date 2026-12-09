@@ -19,13 +19,10 @@ namespace AquariumCiv.Tests
 
         static SimCore Pack(SimConfig cfg = null, int seed = 7) => WolfPackTests.Pack(seed, cfg);
 
-        /// <summary>Choice 6.1 answered now (0 chase, 1 scraps).</summary>
-        static void Thief(SimCore sim, int option)
+        /// <summary>An old save's answer to choice 6.1 (the meat thief's, cut 2026-12-03, #442), given now.</summary>
+        static void OldSaveWay(SimCore sim, WolfWay way)
         {
-            sim.DebugMeatThiefNow();
-            var d = sim.DebugRaiseLifeChoice(LifeChoices.Thief);
-            Assert.IsNotNull(d);
-            Assert.IsTrue(sim.AnswerDilemma(d.id, option, DilemmaPath.Card));
+            sim.State.eco.wolfWay = (int)way; sim.State.eco.wolfWayMonth = sim.State.month;
         }
 
         /// <summary>The lost pup's choice: already open when the Keeper watched the spring it was found (user 2026-11-08: raised as it
@@ -48,9 +45,8 @@ namespace AquariumCiv.Tests
 
             var sim = Pack(Choices());
             WolfPackTests.OnlyLifeChoices(sim);
-            Thief(sim, 1);
             ToMonth(sim, m => sim.LostPupWaiting);
-            Assert.IsTrue(sim.LostPupWaiting, "a spring on the scraps path");
+            Assert.IsTrue(sim.LostPupWaiting, "a spring after the wolves came");
             Assert.AreEqual(0, EcoModel.SeasonOf(sim.State.eco.pupFoundMonth), "found in spring");
             Assert.Greater(sim.EcoWolfPups, 0, "with this spring's pups at the den");
             int finder = sim.LostPupFinder;
@@ -80,30 +76,31 @@ namespace AquariumCiv.Tests
         }
 
         [Test]
-        public void ThePaths_Scraps_ChaseTwoSpringsOn_NoChoiceStillOpens_LeaveItAsksAgainNextSpring()
+        public void ThePaths_SecondSpringAfterTheWolves_OldSavesScrapsAndChase_LeaveItAsksAgainNextSpring()
         {
-            // the scraps path: the next spring with pups
+            // an old save on the scraps path: the next spring with pups
             var scraps = Pack(Choices()); WolfPackTests.OnlyLifeChoices(scraps);
-            Thief(scraps, 1);
+            OldSaveWay(scraps, WolfWay.Scraps);
             long chose = scraps.State.month;
             ToMonth(scraps, m => scraps.LostPupWaiting);
             Assert.Less(scraps.State.eco.pupFoundMonth - chose, 15, "the first spring");
 
-            // the chase path: never before the second spring after the choice, but then it comes
+            // an old save on the chase path: never before the second spring after the choice, but then it comes
             var chase = Pack(Choices()); WolfPackTests.OnlyLifeChoices(chase);
-            Thief(chase, 0);
+            OldSaveWay(chase, WolfWay.Chase);
             long chased = chase.State.month;
             long secondSpring = chased - chased % 12 + 3 + (chased % 12 >= 3 ? 12 : 0) + 12;
             ToMonth(chase, m => chase.LostPupWaiting, 12 * 12);
             Assert.IsTrue(chase.LostPupWaiting, "dogs are never closed off");
             Assert.GreaterOrEqual(chase.State.eco.pupFoundMonth, secondSpring);
 
-            // the thief never came (no choice): the third spring after the wolves came
+            // every new box (the thief's choice was cut, #442): the second spring after the wolves came
             var quiet = Pack();
             long placed = quiet.LifePlacedMonth(LifeSpecies.Wolves);
+            Assert.That(quiet.PupPathFrom - placed, Is.InRange(12, 24), "the second spring after the wolves came (was the third)");
             ToMonth(quiet, m => quiet.LostPupWaiting, 12 * 12);
             Assert.IsTrue(quiet.LostPupWaiting);
-            Assert.GreaterOrEqual(quiet.State.eco.pupFoundMonth - placed, 24);
+            Assert.GreaterOrEqual(quiet.State.eco.pupFoundMonth - placed, 12); // found in the first spring from then with pups at the den
 
             // leave it with its mother: asked again next spring
             var d = RaisedPup(scraps);
@@ -231,9 +228,9 @@ namespace AquariumCiv.Tests
         }
 
         /// <summary>#694's cheats ("Pup now", "Grown dog now", "Big dog now", "Old dog now"): each stage and generation on demand, under the
-        /// cap; and a grown dog's first guard stops the meat thief (the view's guard scene then plays instead of a theft).</summary>
+        /// cap.</summary>
         [Test]
-        public void DebugDogNow_EachStage_UnderTheCap_AndTheGuardStopsTheThief()
+        public void DebugDogNow_EachStage_UnderTheCap()
         {
             var sim = Pack();
             sim.DebugWolvesBold();
@@ -241,7 +238,6 @@ namespace AquariumCiv.Tests
             Assert.IsNotNull(pup);
             Assert.AreEqual(DogStage.Pup, sim.DogStageOf(pup));
             Assert.AreEqual(pup.id, sim.FirstDogId, "the first comes home as the first dog");
-            Assert.IsTrue(sim.DebugMeatThiefNow(), "no guard yet: the thief can come");
             var big = sim.DebugDogNow(3, DogStage.Grown);
             Assert.AreEqual(DogStage.Grown, sim.DogStageOf(big));
             Assert.AreEqual(3, big.gen);
@@ -252,32 +248,22 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(SimCore.DogCap, sim.DogCount);
             sim.DebugDogNow(1, DogStage.Grown);
             Assert.AreEqual(SimCore.DogCap, sim.DogCount, "never past the cap");
-            Assert.IsFalse(sim.MeatThiefStopped);
-            sim.Step();
-            Assert.IsTrue(sim.MeatThiefStopped, "a grown dog guards: the thief stops");
-            Assert.IsFalse(sim.DebugMeatThiefNow());
         }
 
         [Test]
-        public void Grown_TheCollar_TheGuard_StopsTheThief_AndHelpsTheHunt()
+        public void Grown_TheCollar_TheGuard_AndHelpsTheHunt()
         {
             var sim = Pack();
             sim.DebugWolvesBold();
             var dog = sim.DebugAdoptPup();
             Assert.AreEqual(0f, sim.DogFlushBonus, "a pup doesn't hunt");
             Assert.IsFalse(sim.DogFindsMiss(1, 0));
-            Assert.IsFalse(sim.MeatThiefStopped);
             var guards = new List<Dog>(); sim.DogFirstGuard += guards.Add;
             Step(sim, SimCore.DogGrownMonths);
             Assert.AreEqual(DogStage.Grown, sim.DogStageOf(dog));
             Assert.IsTrue(sim.DogCollar(dog), "a hide collar");
             Assert.AreEqual(1, guards.Count, "the first guard bark");
-            Assert.IsTrue(sim.MeatThiefStopped, "the meat thief stops");
             Assert.Less(sim.WolfBoldness, 1f);
-            int thefts = sim.WolfThefts;
-            for (int m = 0; m < 5 * 12; m++) { sim.State.food = sim.FoodCap; sim.Step(); }
-            Assert.AreEqual(thefts, sim.WolfThefts);
-            Assert.IsFalse(sim.DebugMeatThiefNow());
             Assert.Greater(sim.DogFlushBonus, 0f, "flushes rabbits");
             int found = 0;
             for (int day = 0; day < 300; day++) if (sim.DogFindsMiss(day, 0)) found++;
@@ -291,12 +277,11 @@ namespace AquariumCiv.Tests
         }
 
         // ================================================================ the arc, played
-        /// <summary>A Keeper who comes every hour and answers every choice as it comes (6.1 by <paramref name="thiefOption"/>, the pup:
-        /// bring it home; every other: let them decide).</summary>
-        static SimCore Played(int thiefOption, int seed)
+        /// <summary>A Keeper who comes every hour and answers every choice as it comes (the pup: bring it home; every other: let them decide).</summary>
+        static SimCore Played(int seed)
         {
             var sim = Pack(Choices(), seed);
-            sim.DebugWolvesBold(); // the thief comes sooner
+            sim.DebugWolvesBold();
             for (int m = 0; m < 30 * 12 && sim.FirstDogId < 0; m++)
             {
                 foreach (var w in sim.State.wishes) if (w.state == WishState.Open) { w.state = WishState.Lapsed; w.endMonth = sim.State.month - 100; }
@@ -304,24 +289,20 @@ namespace AquariumCiv.Tests
                 sim.Advance(1.0 / 12);
                 var d = sim.OpenDilemma;
                 if (d == null) continue;
-                if (d.defId == LifeChoices.ThiefDef.id) sim.AnswerDilemma(d.id, thiefOption, DilemmaPath.Card);
-                else if (d.defId == LifeChoices.PupDef.id) sim.AnswerDilemma(d.id, 0, DilemmaPath.Card);
+                if (d.defId == LifeChoices.PupDef.id) sim.AnswerDilemma(d.id, 0, DilemmaPath.Card);
                 else sim.LetThemDecide(d.id);
             }
             return sim;
         }
 
         [Test]
-        public void TheDogArc_IsReachedOnBothAnswersOfTheThiefChoice()
+        public void TheDogArc_IsReached_WithoutTheThief() // #442's choice cut 2026-12-03: the pup comes from the second spring
         {
-            foreach (int option in new[] { 1, 0 })
-            {
-                var sim = Played(option, 7);
-                Assert.AreEqual(option == 0 ? WolfWay.Chase : WolfWay.Scraps, sim.WolfWayTaken, "the thief was asked and answered");
-                Assert.GreaterOrEqual(sim.FirstDogId, 0, (option == 0 ? "chase" : "scraps") + ": a dog came home");
-                TestContext.Out.WriteLine($"{(option == 0 ? "chase" : "scraps")}: thief answered month {sim.State.eco.wolfWayMonth}, first dog month {sim.FirstDogMonth}");
-                if (option == 0) Assert.GreaterOrEqual(sim.FirstDogMonth - sim.State.eco.wolfWayMonth, 12, "the chase path waits two springs");
-            }
+            var sim = Played(7);
+            long placed = sim.LifePlacedMonth(LifeSpecies.Wolves);
+            Assert.GreaterOrEqual(sim.FirstDogId, 0, "a dog came home");
+            TestContext.Out.WriteLine($"wolves placed month {placed}, first dog month {sim.FirstDogMonth}");
+            Assert.GreaterOrEqual(sim.FirstDogMonth - placed, 12, "not before the second spring");
         }
 
         // ================================================================ save and debug

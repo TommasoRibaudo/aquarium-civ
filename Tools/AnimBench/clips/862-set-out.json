@@ -1,0 +1,20 @@
+{
+  "name": "862-set-out",
+  "notes": "#862 B84.a setting out (8 h): the stallholder carries the crate from the hall's door to behind the counter, sets it on the counter, lifts the goods out one by one (3 lifts, arm x 90 -> 60), then stands behind the counter, hands on it. Packing up at 16 h is the same backwards. The counter is the grey dot at the origin (its customer side toward -z, the camera). Every number [est] until the owner signs off the clip.",
+  "duration": 9.5, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0, 0.25], "span": 1.0, "yaw": 28, "pitch": 30 },
+  "sheet": { "from": 0.2, "to": 9.3, "frames": 24, "columns": 6 },
+  "knownGaps": ["react"],
+  "objects": [ { "id": "counter", "kind": "stall", "pos": [0, 0], "radius": 0.06 } ],
+  "dolls": [
+    { "id": "holder", "seed": 8621,
+      "timeline": [
+        { "t": 0, "dur": 2.0, "from": [0.1, 0.75], "to": [0.0, 0.09], "style": "Stand", "prop": "Block", "slot": "Arms", "face": [0, 0], "label": "the crate" },
+        { "t": 2.0, "dur": 0.6, "pos": [0.0, 0.09], "face": [0, 0], "style": "Stand", "prop": "Block", "slot": "Arms", "pose": "SetDown", "target": "counter", "label": "on the counter" },
+        { "t": 2.6, "dur": 0.8, "pos": [0.0, 0.09], "face": [0, 0], "style": "Stand", "pose": "MarketLift", "label": "lift 1" },
+        { "t": 3.4, "dur": 0.8, "pos": [0.0, 0.09], "face": [0, 0], "style": "Stand", "pose": "MarketLift", "label": "lift 2" },
+        { "t": 4.2, "dur": 0.8, "pos": [0.0, 0.09], "face": [0, 0], "style": "Stand", "pose": "MarketLift", "label": "lift 3" },
+        { "t": 5.0, "pos": [0.0, 0.09], "face": [0, 0], "style": "Stand", "pose": "HandsOnCounter", "endBeat": true, "label": "ready" }
+      ] }
+  ]
+}

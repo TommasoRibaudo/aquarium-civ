@@ -143,11 +143,11 @@ namespace AquariumCiv.Sim.Eco
         public bool wolfChaseCaught;
         /// <summary>#437: the latest kills (at most <see cref="EcoModel.WolfKillsKept"/>), oldest first: the ravens' spots.</summary>
         public List<WolfKill> wolfKillLog = new List<WolfKill>();
-        /// <summary>#437 the meat thief (spec §5.6, choice 6.1): thefts so far, the month of the last one, whether the view has played
-        /// it, the people's answer (a <see cref="WolfWay"/>) and when; no eyes at the firelight until <see cref="wolfQuietUntil"/>.</summary>
-        public int thefts, wolfWay;
-        public long theftMonth = -1, wolfWayMonth = -1, wolfQuietUntil = -1;
-        public bool theftSeen = true, theftHide;
+        /// <summary>#437 choice 6.1's answer (a <see cref="WolfWay"/>) and when. The meat thief and its choice were cut 2026-12-03 (owner,
+        /// #442): no new box sets these; an old save's answer still sets when the lost pup can come (SimCore.PupPathFrom). The thefts' own
+        /// fields went with it (JsonUtility skips an old save's values). No eyes at the firelight until <see cref="wolfQuietUntil"/>.</summary>
+        public int wolfWay;
+        public long wolfWayMonth = -1, wolfQuietUntil = -1;
         /// <summary>#424 / B12.f: the first howl after the wolves were placed has played (it comes at the first dusk; kept in the save so a
         /// box closed before dusk still hears it next time, and never twice).</summary>
         public bool firstHowlHeard;
@@ -158,6 +158,18 @@ namespace AquariumCiv.Sim.Eco
         public bool duckPen;
         public int penDucks, penGuard;
         public long penCircledMonth = -1;
+        /// <summary>#431 (B18) the village's tame places, at most two (SimCore.Pens.cs): the month the duck pen and the fish pond were built (-1
+        /// not yet; the pen's flag is <see cref="duckPen"/> above), the fish in the fish pond, the notable who keeps them (-1: anyone), the
+        /// pen's eggs and the pond's fish the people took, the last view day of each (one a day), the build scenes the view has played (bit 1
+        /// the pen's, bit 2 the pond's: each once), and the month a pen that found no ground tries again. An old save has none: no pens.</summary>
+        public bool fishPond;
+        public long duckPenMonth = -1, fishPondMonth = -1, penEggDay = -1, pondScoopDay = -1, penRetryMonth = -1;
+        public int pondFish, penKeeper = -1, penEggsTaken, pondFishScooped, pensBuiltSeen;
+        /// <summary>#432 (B19) the weir (SimCore.Weir.cs): the month it was built (-1 not yet; once per box), the view day of the last morning
+        /// lift (one a day), the lifts and the fish they took, and whether the view played its build scene. An old save has none.</summary>
+        public long weirMonth = -1, weirLiftDay = -1;
+        public int weirLifts, weirFishCaught;
+        public bool weirBuiltSeen;
 
         /// <summary>#438 the dogs (spec §5.7): the lost pup (the spring it was found and by which child; -1 none waiting; the next spring it
         /// can be found again after "leave it"; how many times it was asked), every dog that ever lived (gone ones keep their
@@ -220,7 +232,8 @@ namespace AquariumCiv.Sim.Eco
         public KillEaten EatenBy => (KillEaten)eatenBy;
     }
 
-    /// <summary>#437 choice 6.1's answer: not asked yet, chase them off (thorns round the rack, a torch), or leave them the scraps.</summary>
+    /// <summary>#437 choice 6.1's answer: not asked yet, chase them off, or leave them the scraps. The choice was cut 2026-12-03 (#442):
+    /// only an old save holds Chase or Scraps (it still times the lost pup).</summary>
     public enum WolfWay { None = 0, Chase = 1, Scraps = 2 }
 
     /// <summary>#446 the duck pen's guard after the wolves circled it (spec §7): none yet, a thorn fence, or the dogs keep watch.</summary>

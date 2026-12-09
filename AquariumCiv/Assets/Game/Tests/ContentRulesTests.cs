@@ -55,6 +55,7 @@ namespace AquariumCiv.Tests
         }
 
         /// <summary>#652: a box with no water never says "stream"; the slice (always a pond) and a land with water may.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ADryBoxNeverSaysStreamAndAWetOneMay()
         {
@@ -107,6 +108,23 @@ namespace AquariumCiv.Tests
             Assert.IsEmpty(ContentRules.MissingThings("The pond family's goat has chewed the pen's corner again.", sim));
         }
 
+        /// <summary>#706/#834: a touch option's tag in the box says what touching it does in 1-3 words (and a name): the
+        /// touch words, else the label. ChoiceScenePlayTests.EveryTouchChoiceIsMarked checks the same on screen.</summary>
+        [Test]
+        public void EveryTouchTagIsOneToThreeWordsAndAName()
+        {
+            var bad = new List<string>();
+            foreach (var d in DilemmaDefs.All.Concat(SmallChoices.All))
+                foreach (var o in d.options)
+                {
+                    var tag = string.IsNullOrEmpty(o.touch) ? o.label : o.touch;
+                    var words = System.Text.RegularExpressions.Regex.Split(tag ?? "", @"\s+").Where(w => w.Length > 0).ToList();
+                    int names = words.Count(w => w.StartsWith("{"));
+                    if (words.Count == 0 || words.Count - names > 3 || names > 1) bad.Add(d.id + ": " + tag);
+                }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
         [Test]
         public void EveryChoiceCallbackOfficeAndBankLineFollowsTheRules()
         {
@@ -139,6 +157,7 @@ namespace AquariumCiv.Tests
 
         /// <summary>Every chronicle line written over 40 years on both lands (two seeds each, every ritual kept, the eras advanced), checked
         /// as it is written: the rules, and the gated things the box must have right then. The quotes the people say with them too.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryChronicleLineOnBothLandsIsTrueToTheBoxAsItIsWritten()
         {

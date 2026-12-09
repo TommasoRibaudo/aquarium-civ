@@ -1,0 +1,22 @@
+{
+  "name": "430-snare-catch",
+  "notes": "#430 B17.d the next morning, a catch (1 in 3, never below the rabbits' floor): the loop lifted, the rabbit held up 1.2 s (B6's HoldUp), home on the shoulder (B6). BerryRabbitScenes.SnareCheck's times.",
+  "duration": 8.5, "fps": 30, "warmup": 0.5,
+  "camera": { "view": "default", "focus": [0.25, -0.2], "span": 1.0 },
+  "sheet": { "from": 2.6, "to": 8.4, "frames": 24, "columns": 6 },
+  "objects": [
+    { "id": "thicket", "kind": "bush", "pos": [-0.15, 0.22], "berries": 0, "radius": 0.13 },
+    { "id": "snare", "kind": "snare", "pos": [0, 0], "radius": 0.012 },
+    { "id": "fire", "kind": "fire", "pos": [0.8, -0.6] }
+  ],
+  "dolls": [
+    { "id": "hunter", "seed": 4304, "face": "snare",
+      "timeline": [
+        { "t": 0, "dur": 3.0, "from": [0.6, -0.3], "to": [0.047, -0.052], "style": "Stand", "label": "walk in" },
+        { "t": 3.0, "dur": 0.8, "pos": [0.047, -0.052], "style": "Stand", "pose": "LiftLoop", "label": "lift the loop" },
+        { "t": 3.8, "dur": 1.2, "pos": [0.047, -0.052], "facing": 208, "style": "Stand", "pose": "HoldUpCatch", "prop": "Rabbit", "label": "a rabbit!", "endBeat": true },
+        { "t": 5.0, "dur": 3.12, "from": [0.047, -0.052], "to": [0.557, -0.423], "face": "fire", "style": "Stand", "prop": "Rabbit", "slot": "Shoulder", "label": "home" },
+        { "t": 8.12, "pos": [0.557, -0.423], "face": "fire", "style": "Stand", "prop": "Rabbit", "slot": "Shoulder" }
+      ] }
+  ]
+}

@@ -21,6 +21,9 @@ namespace AquariumCiv.View.PlayTests
     /// </summary>
     public class FirstRunPlayTests : InputTestFixture
     {
+        /// <summary>#821: the static switches a test set come back after it (this class doesn't derive from PlayTestBase).</summary>
+        public override void TearDown() { try { base.TearDown(); } finally { TestStatics.Restore(); } }
+
         const string ScenePath = "Assets/Game/Scenes/Slice.unity";
         static readonly string Shots = UnityEngine.Application.dataPath + "/../Temp/agent/";
         Touchscreen touch;
@@ -349,7 +352,10 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsFalse(hud.CleanMode);
                 yield return new WaitForSecondsRealtime(1f);
                 yield return new WaitForSecondsRealtime(1f);
-                Assert.IsFalse(Cam.GetComponent<BoxCamera>().OffHome, "Done: the camera went home");
+                // a story the run left waiting may play now and lean the camera in (HeldMomentLean): it comes home when that story ends
+                for (float t = 0f; t < 40f && StagedMoments.Playing > 0; t += Time.unscaledDeltaTime) yield return null;
+                for (float t = 0f; t < 5f && Cam.GetComponent<BoxCamera>().OffHome; t += Time.unscaledDeltaTime) yield return null;
+                Assert.IsFalse(Cam.GetComponent<BoxCamera>().OffHome, "Done: the camera went home (leans " + HeldMomentLean.Leans + ", staged playing " + StagedMoments.Playing + ")");
                 yield return Shot("10_normal_play");
                 Assert.AreEqual(FirstRunStep.Done, (FirstRunStep)sim.State.firstRun.step);
                 Debug.Log($"[firstrun] whole run by touch, {run:0} s of play here (hints and waits included)");

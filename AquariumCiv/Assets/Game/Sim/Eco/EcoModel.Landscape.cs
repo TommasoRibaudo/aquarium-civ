@@ -26,7 +26,18 @@ namespace AquariumCiv.Sim.Eco
         {
             int step = Math.Max(1, t.landscapePeopleStep), per = Math.Max(1, t.landscapeTreesPerStep);
             return Math.Max(0, era) + (campGate ? 1 : 0) + Math.Max(0, (peakPeople - t.landscapeStartPeople) / step)
-                + Math.Max(0, peakKinds - t.landscapeStartKinds) + Math.Max(0, peakTrees) / per;
+                + Math.Max(0, peakKinds - t.landscapeStartKinds) + TreeSteps(peakTrees, per);
+        }
+
+        /// <summary>#846 (feedback: "Too many seeds!"): the forest pays a step at each doubling of the grown trees (8, 16, 32, 64, 128), not
+        /// every 8: planted seeds grow trees, and one step a tree's worth paid the next seed, so a misted box earned 60-70 seeds in its
+        /// camp years. At most <see cref="MaxTreeSteps"/>.</summary>
+        public const int MaxTreeSteps = 5;
+        static int TreeSteps(int peakTrees, int per)
+        {
+            int n = 0;
+            for (long at = per; at <= peakTrees && n < MaxTreeSteps; at *= 2) n++;
+            return n;
         }
 
         /// <summary>Called every month: notes the peaks and pays the steps now owed, each counter up to its cap. Returns how many

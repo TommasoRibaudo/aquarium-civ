@@ -169,8 +169,70 @@ namespace AquariumCiv.Life
             x += dx; z += dz;
         }
 
+        /// <summary>polish-p9 Pass 4 (#441): the round-the-fire point. Someone walking straight from (px, pz) to (tx, tz) whose way passes
+        /// within <paramref name="r"/> of the fire (fx, fz) heads for this point instead: inside the ring, out of it (turned up to 40° toward
+        /// the goal); outside it, the tangent point on the goal's side, a little on round, so that asked again each step the walk is an arc round
+        /// the ring and then straight to the goal. False when the straight way is clear (or the goal itself is inside the ring).</summary>
+        public static bool RoundFire(float px, float pz, float tx, float tz, float fx, float fz, float r, out float wx, out float wz)
+        {
+            wx = tx; wz = tz;
+            float ox = px - fx, oz = pz - fz, od = MathF.Sqrt(ox * ox + oz * oz);
+            float gx = tx - fx, gz = tz - fz, gd = MathF.Sqrt(gx * gx + gz * gz);
+            if (gd < r - 1e-4f) return false;
+            float rr = r + RoundMargin;
+            float a = MathF.Atan2(oz, ox), b = MathF.Atan2(gz, gx), delta = b - a;
+            while (delta > MathF.PI) delta -= 2f * MathF.PI;
+            while (delta < -MathF.PI) delta += 2f * MathF.PI;
+            if (od < r)
+            {
+                if (od < 1e-4f) a = b;
+                float turn = Math.Clamp(delta, -0.7f, 0.7f);
+                wx = fx + MathF.Cos(a + turn) * rr; wz = fz + MathF.Sin(a + turn) * rr;
+                return true;
+            }
+            // does the straight way pass inside the ring?
+            float dx = tx - px, dz = tz - pz, l2 = dx * dx + dz * dz;
+            float k = l2 < 1e-8f ? 0f : Math.Clamp(-(ox * dx + oz * dz) / l2, 0f, 1f);
+            float cx = ox + dx * k, cz = oz + dz * k;
+            if (cx * cx + cz * cz >= r * r) return false;
+            float side = delta >= 0f ? 1f : -1f;
+            float t = od > rr ? MathF.Acos(rr / od) : 0f; // the tangent point's angle off the walker's own
+            float ang = a + side * (t + RoundAhead);
+            wx = fx + MathF.Cos(ang) * rr; wz = fz + MathF.Sin(ang) * rr;
+            return true;
+        }
+
+        /// <summary>The round-the-fire walk keeps this far outside the ring, and its point runs this far (radians) round ahead of the tangent.</summary>
+        public const float RoundMargin = 0.03f, RoundAhead = 0.25f;
+
         /// <summary>Move a point outside every solid: one inside is pushed straight out to the rim (continuous along any
         /// walk, so nobody jumps). The heading picks the side at the very middle.</summary>
+        /// <summary>
+        /// Tester 2026-12-07: a point inside a building's body (a box: middle (<paramref name="cx"/>, <paramref name="cz"/>), half sizes
+        /// <paramref name="hx"/>, <paramref name="hz"/> along its own axes, turned by <paramref name="yawDeg"/> as the lots are: local x =
+        /// (cos, -sin)) is pushed out to its rim along the ray from the middle, as <see cref="KeepOut"/> pushes out of a circle: continuous
+        /// in the point (only the very middle has no way out; it takes the heading's side, else local -z, the front).
+        /// </summary>
+        public static bool KeepOutBox(ref float x, ref float z, float cx, float cz, float hx, float hz, float yawDeg, float headX = 0f, float headZ = 0f)
+        {
+            float r = yawDeg * (float)Math.PI / 180f, c = (float)Math.Cos(r), s = (float)Math.Sin(r);
+            float dx = x - cx, dz = z - cz;
+            float u = dx * c - dz * s, v = dx * s + dz * c; // into the box's own frame
+            if (Math.Abs(u) >= hx || Math.Abs(v) >= hz) return false;
+            if (Math.Abs(u) < 1e-5f && Math.Abs(v) < 1e-5f)
+            {
+                float hl = (float)Math.Sqrt(headX * headX + headZ * headZ);
+                if (hl < 1e-5f) { u = 0f; v = -1f; }
+                else { u = (headX * c - headZ * s) / hl; v = (headX * s + headZ * c) / hl; }
+            }
+            // out along the ray: the scale that brings the farther of the two to its side
+            float k = Math.Min(Math.Abs(u) > 1e-6f ? hx / Math.Abs(u) : float.MaxValue, Math.Abs(v) > 1e-6f ? hz / Math.Abs(v) : float.MaxValue);
+            u *= k; v *= k;
+            x = cx + u * c + v * s;
+            z = cz - u * s + v * c;
+            return true;
+        }
+
         public static void KeepOut(ref float x, ref float z, IReadOnlyList<Solid> solids, float headX = 0f, float headZ = 0f)
         {
             for (int s = 0; s < solids.Count; s++)

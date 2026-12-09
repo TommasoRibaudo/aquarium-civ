@@ -134,6 +134,7 @@ namespace AquariumCiv.Life.Tests
         // Before (fcaf61a, this harness, 12 days from seed 7): see the report in the branch's commit; the camp of 8 had all 8 at the
         // fire eating or chatting on its rest day. Thresholds [est]: a camp of 6-8 is calm (almost never 3 in step), 12 a little
         // busier, 20 (a camp about to be a village, the crowd's helpers at a few tents) busier still.
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(6, 5, 70, 4)]
         [TestCase(8, 6, 70, 4)]
         [TestCase(12, 20, 70, 5)]

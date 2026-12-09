@@ -69,6 +69,7 @@ namespace AquariumCiv.Tests
         static readonly int[] Seeds = { 7, 21, 42 };
 
         /// <summary>#710: no kind is ever drawn above its budget cap, and the sim's own caps hold, through 30 years of three seeds.</summary>
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryKind_StaysAtOrUnderItsCap_Through30Years()
         {

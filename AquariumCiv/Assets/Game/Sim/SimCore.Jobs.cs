@@ -213,16 +213,29 @@ namespace AquariumCiv.Sim
         /// <summary>A job that is open (its building or land is there) but no one holds: one suitable notable takes it,
         /// at most one a month. Trait-weighted, preferring someone from a crowded job; never an elder, a child, someone
         /// who switched lately, or the only holder of their job. No dice, no effect on the economy.</summary>
-        void FillOpenJobs()
+        void FillOpenJobs() => FillOpenJobs(false);
+
+        /// <summary>Tester 2026-12-07: the debug builds and the staged boxes ("Jump: a town box", "+Bakery") fill every open job at once instead
+        /// of one a month (a raised bakery stood empty for minutes): the month's pass repeated, with the three-year wait off (nobody is taken
+        /// from a job they hold alone, and never an elder or a child). Debug only: the monthly step never calls this. Returns the fills.</summary>
+        public int DebugFillOpenJobs()
+        {
+            int fills = 0;
+            while (fills < 32 && FillOpenJobs(true)) fills++;
+            return fills;
+        }
+
+        /// <summary>The month's pass (<paramref name="debug"/>: no wait since the last change). True when someone took an open job.</summary>
+        bool FillOpenJobs(bool debug)
         {
             var workers = State.notables.Where(n => n.alive && n.age >= 16f && n.age < Config.retireAge).ToList();
-            if (workers.Count < 2) return;
+            if (workers.Count < 2) return false;
             foreach (var job in OpenJobs())
             {
                 if (workers.Any(n => n.job == job)) continue;
                 var cands = workers.Where(n => !string.IsNullOrEmpty(n.job) && n.job != JobType.Elder &&
                     workers.Count(o => o.job == n.job) >= 2 &&
-                    State.month - n.jobChangedMonth >= JobChangeCooldownMonths).ToList();
+                    (debug || State.month - n.jobChangedMonth >= JobChangeCooldownMonths)).ToList();
                 // #574: a camp with rabbits to spare always has a hunter. With about five workers on five jobs nobody holds a crowded one,
                 // so the rule above never freed anybody (6 of 60 camps at year 29 had no hunter, 30-45 rabbits in the meadow). The hunter's
                 // job may then take a worker off any other job except the toolmaker (who hands the hunters their spears), not someone who changed
@@ -248,8 +261,9 @@ namespace AquariumCiv.Sim
                 who.job = job;
                 who.jobChangedMonth = State.month;
                 Chronicle("job_fill", $"{(EcologyOn && job == JobType.Woodcutter && State.era == Era.Camp ? "When the wild trees began to give wood" : OpenedLabel(job))}, {who.FullName} left {LeftLabel(from)} to {Verb(job)}.", 0.5f, who.id);
-                return; // one a month: the next open job waits its turn
+                return true; // one a month: the next open job waits its turn
             }
+            return false;
         }
 
         static string OpenedLabel(string job) => job switch

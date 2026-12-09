@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="440" viewBox="0 0 780 440" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="780" height="440" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Finds per trip over the box</text>
+<text x="20" y="45" font-size="12" fill="#666666">Mean finds brought home per trip, by the day it was sent (half-day bins). Dashed: new (unique) finds only, regular player.</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="88" y="66" font-size="12" fill="#191919">2 a day</text>
+<line x1="140.2" y1="62" x2="158.2" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round"/><text x="164.2" y="66" font-size="12" fill="#191919">3-4 a day</text>
+<line x1="229.6" y1="62" x2="247.6" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/><text x="253.6" y="66" font-size="12" fill="#191919">new finds (3-4 a day)</text>
+<line x1="398.2" y1="62" x2="416.2" y2="62" stroke="#00b894" stroke-width="3" stroke-linecap="round"/><text x="422.2" y="66" font-size="12" fill="#191919">5 a day</text>
+<line x1="474.4" y1="62" x2="492.4" y2="62" stroke="#6a4ce2" stroke-width="3" stroke-linecap="round"/><text x="498.4" y="66" font-size="12" fill="#191919">every waking hour</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#ececec" stroke-width="1"/><text x="56" y="392" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="337.33" x2="630" y2="337.33" stroke="#ececec" stroke-width="1"/><text x="56" y="341.33" font-size="11" text-anchor="end" fill="#666666">0.5</text>
+<line x1="64" y1="286.67" x2="630" y2="286.67" stroke="#ececec" stroke-width="1"/><text x="56" y="290.67" font-size="11" text-anchor="end" fill="#666666">1</text>
+<line x1="64" y1="236" x2="630" y2="236" stroke="#ececec" stroke-width="1"/><text x="56" y="240" font-size="11" text-anchor="end" fill="#666666">1.5</text>
+<line x1="64" y1="185.33" x2="630" y2="185.33" stroke="#ececec" stroke-width="1"/><text x="56" y="189.33" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="64" y1="134.67" x2="630" y2="134.67" stroke="#ececec" stroke-width="1"/><text x="56" y="138.67" font-size="11" text-anchor="end" fill="#666666">2.5</text>
+<line x1="64" y1="84" x2="630" y2="84" stroke="#ececec" stroke-width="1"/><text x="56" y="88" font-size="11" text-anchor="end" fill="#666666">3</text>
+<text x="97.29" y="406" font-size="11" text-anchor="middle" fill="#666666">2</text>
+<text x="163.88" y="406" font-size="11" text-anchor="middle" fill="#666666">3</text>
+<text x="230.47" y="406" font-size="11" text-anchor="middle" fill="#666666">4</text>
+<text x="297.06" y="406" font-size="11" text-anchor="middle" fill="#666666">5</text>
+<text x="363.65" y="406" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="430.24" y="406" font-size="11" text-anchor="middle" fill="#666666">7</text>
+<text x="496.82" y="406" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="563.41" y="406" font-size="11" text-anchor="middle" fill="#666666">9</text>
+<text x="630" y="406" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
+<text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">real day of the box</text>
+<text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">finds per trip</text>
+<line x1="230.47" y1="84" x2="230.47" y2="388" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="2 4"/><text x="234.47" y="96" font-size="11" fill="#666666">town</text>
+<path d="M80.65,221.64 L113.94,248.46 L147.24,173.48 L180.53,171.56 L213.82,149.91 L247.12,126.49 L280.41,127.71 L313.71,115.7 L347,139.5 L380.29,139.13 L413.59,136.05 L446.88,139.88 L480.18,84 L513.47,130.18 L546.76,134.67 L580.06,147.71" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.65,237.18 L113.94,202.94 L147.24,194.63 L180.53,205.37 L213.82,200.02 L247.12,219.91 L280.41,192.11 L313.71,232.3 L347,203.01 L380.29,253.51 L413.59,181.95 L446.88,241.95 L480.18,226.35 L513.47,265.26 L546.76,243.56 L580.06,278.63" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.65,237.18 L113.94,207.27 L147.24,209.37 L180.53,206.82 L213.82,215.54 L247.12,225.19 L280.41,208.94 L313.71,248.99 L347,232.52 L380.29,257.95 L413.59,190.46 L446.88,252.41 L480.18,255.74 L513.47,278.1 L546.76,288.94 L580.06,302.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M80.65,256.85 L113.94,256.6 L147.24,241.47 L180.53,270.69 L213.82,244.03 L247.12,281.83 L280.41,241.85 L313.71,281.49 L347,251.26 L380.29,294.85 L413.59,227.68 L446.88,299.99 L480.18,269.67 L513.47,308.95 L546.76,290.16 L580.06,320.97" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.65,292.76 L113.94,321.83 L147.24,301.99 L180.53,315.89 L213.82,307.77 L247.12,326.73 L280.41,312.85 L313.71,330.47 L347,318.28 L380.29,337.39 L413.59,311.33 L446.88,340.4 L480.18,346.47 L513.47,354.92 L546.76,356.58 L580.06,359.99" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="636" y="143.71" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="151.71" font-size="11" fill="#191919">2 a day</text>
+<rect x="636" y="274.63" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="282.63" font-size="11" fill="#191919">3-4 a day</text>
+<rect x="636" y="298.5" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="306.5" font-size="11" fill="#191919">new finds (3-4 a day)</text>
+<rect x="636" y="316.97" width="8" height="3" rx="1" fill="#00b894"/><text x="648" y="324.97" font-size="11" fill="#191919">5 a day</text>
+<rect x="636" y="355.99" width="8" height="3" rx="1" fill="#6a4ce2"/><text x="648" y="363.99" font-size="11" fill="#191919">every waking hour</text>
+</svg>

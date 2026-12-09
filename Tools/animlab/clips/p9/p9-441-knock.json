@@ -1,0 +1,34 @@
+{
+ "name": "p9-441-knock",
+ "notes": "B21.c: a knock on the glass by the wolves: every wolf within 2 u looks, then bolts. clipfix5: the natural knock (DebugKnockNow, 2 s in): wolves under the den's trees first trot out to a clear spot at the firelight's edge, facing the camp, then look and bolt.",
+ "animlab": {
+  "issue": 441
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(10.0f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
+   {
+    "until": "((System.Func<string>)(() => { var at = new System.Collections.Generic.List<UnityEngine.Vector3>(); AquariumCiv.View.WolfView.Instance.LocalPositions(at); return \"wolves drawn \" + at.Count; }))()",
+    "match": "wolves drawn [1-9]",
+    "tries": 30
+   },
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.WolfView.Instance.DebugKnockNow());"
+  ],
+  "warm": 0.5,
+  "seconds": 10,
+  "fps": 20,
+  "waitFollow": true,
+  "yaw": 28,
+  "pitch": 30,
+  "follow": "go:Wolf 0|Wolf 1|Wolf 2|Wolf 3|Wolf 4|Wolf 5|Wolf 6|Wolf 7|Wolf 8|Wolf 9|Grey wolf ",
+  "cutaway": true,
+  "span": 1.8,
+  "closeSpan": 1.1,
+  "realtime": true,
+  "hide": "RitualBubbles"
+ }
+}

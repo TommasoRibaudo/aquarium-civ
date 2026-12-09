@@ -43,27 +43,22 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Village(float years = 14f, int seed = Seed)
         {
-            yield return OpenSlice(1080, 1920, seed);
+            yield return OpenBox(BoxStage.Village, seed, w: 1080, h: 1920, villageYears: years); // #821: grown once a run, then loaded
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(years);
-            yield return Frames(3);
             Sim.CleanAll();
             PeopleView.DebugSetHour(10f);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         IEnumerator Town(int seed)
         {
-            yield return Village(14f, seed);
-            MomentPlayer.DebugGrowVillage(30f);
-            yield return Frames(3);
-            Sim.ForceNextEra();
-            yield return Frames(3);
-            SimLayoutSource.DebugSkipYears(10f);
-            yield return Frames(6);
+            yield return OpenBox(BoxStage.Town, seed, w: 1080, h: 1920); // #821: the town recipe, grown once a run, then loaded
+            ShowMeDirector.BubblesOn = false;
             Sim.CleanAll();
-            yield return Until(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
+            PeopleView.DebugSetHour(10f); // the recipe's village step set it; a load starts the view's day afresh
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return WaitAtMost(() => GameUiPanel.Toasts.Current == null && GameUiPanel.Toasts.Waiting == 0, 6f);
         }
 
         /// <summary>#327: the ring sits at the speaker's feet (box units off), false with no doll.</summary>
@@ -172,7 +167,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreSame(line, Director.ShownBubble, "the line isn't cut");
             Assert.IsFalse(Director.SpeakerRingUp, "no ring under nobody");
             Assert.IsFalse(Director.Chatter.SpeechDrawn, "and no mark over nobody");
-            yield return Until(() => Director.ShownBubble == null, line.seconds + 2f);
+            yield return Until(() => Director.ShownBubble == null, line.seconds + 2f, "Director.ShownBubble == null");
             Assert.GreaterOrEqual(Time.realtimeSinceStartup - start, line.seconds - 1.2f, "it finishes at its own time");
             Assert.IsTrue(GameUiPanel.Bubbles.Free(BubbleHost.Rank.World), "the word is free again");
             AssertNoErrors("indoors");
@@ -351,7 +346,7 @@ namespace AquariumCiv.View.PlayTests
                 Debug.Log($"[#202] half a second: gentle {gentle:0.0} deg, brisk {brisk:0.0} deg, {WindView.Status()}");
                 Assert.Greater(gentle, 2f, "a breeze: they drift round");
                 Assert.Greater(brisk, gentle * 2f, "a wind: they go");
-                var sails = wind.transform.Find("Sails").GetComponentsInChildren<MeshRenderer>().ToList(); // DontSave: FindObjectsByType skips them
+                var sails = wind.transform.Find("Sails").GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Mill sails").ToList(); // DontSave: FindObjectsByType skips them; #930: each mill also carries its turning body and 4 cloths
                 Assert.AreEqual(wind.Mills, sails.Count, "a set a mill");
                 var tip = sails[0].transform.position;
                 Vector2 on = Camera.main.WorldToViewportPoint(tip);
@@ -469,7 +464,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 foreach (var era in new[] { Era.Village, Era.Town })
                 {
-                    for (int i = 0; i < 12 && clock.Sim.State.era < era; i++) { clock.Sim.ForceNextEra(); yield return Frames(3); yield return Until(() => { var src = SimLayoutSource.Find(); return (MomentPlayer.Instance == null || !MomentPlayer.Instance.Playing) && (src == null || (!src.MomentLook && !src.WaveRunning)); }, 90f); // the era moment shows the old look until it ends: a mill built meanwhile is in the old era
+                    for (int i = 0; i < 12 && clock.Sim.State.era < era; i++) { clock.Sim.ForceNextEra(); yield return Frames(3); yield return WaitAtMost(() => { var src = SimLayoutSource.Find(); return (MomentPlayer.Instance == null || !MomentPlayer.Instance.Playing) && (src == null || (!src.MomentLook && !src.WaveRunning)); }, 90f); // the era moment shows the old look until it ends: a mill built meanwhile is in the old era
                          SimLayoutSource.DebugSkipYears(10f); yield return Frames(3); }
                     for (int i = 0; i < 20 && !box.layout.pieces.Any(p => p.kind == PieceKind.Windmill && p.era == era); i++) { if (i % 5 == 0) SimLayoutSource.DebugSkipYears(15f); yield return Frames(12); }
                     yield return Frames(3);
@@ -511,7 +506,7 @@ namespace AquariumCiv.View.PlayTests
                 chatter.DebugMark(pv, ChatterMark.Bang);
             }
             string said = "";
-            yield return Until(() => { said = GlassVoice.DebugKnock(1); return true; }, 0.1f);
+            yield return Until(() => { said = GlassVoice.DebugKnock(1); return true; }, 0.1f, "{ said = GlassVoice.DebugKnock(1); return true; }");
             yield return new WaitForSecondsRealtime(0.3f);
             Debug.Log($"[tester8] knock: {said}, marks {chatter.MarksDrawn}, {chatter.Status()}");
             Assert.IsNotNull(chatter.Renderer, "marks drawn");

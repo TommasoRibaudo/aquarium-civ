@@ -1,0 +1,24 @@
+{
+  "name": "429-spear",
+  "notes": "B16.b #429 spearing (camp). One spearer (seed 400 = the person's key; SpearBeats' schedule is hashed per fisher) stands knee-deep in the shallows (PeopleView: 0.14 u out from the bank stand, sunk 0.04 u; flat here), facing the pond's middle. Still wait, spear raised (arm x 150), head down, spear point aimed at the water (SpearBeats.WaitUp -48), 5.72 s. Strike 0 at 5.72 s is a HIT: antic (arm 162, 0.25 s), the strike (arm 150 -> 40 in 0.12 s, Snap, lean 30, the spear point down to -72), Contact at +0.43 s on the water 0.13 u out (HitFx: droplets 8 + 2 rings; the fish within 0.3 u dart), the spear comes up high with the fish on it (spear +72, arm 168, Back), held up 1.2 s (the fish wriggles: Wobble 25 deg 6 Hz tau 0.5, SpearFishingView), back to the wait. Strike 1 at 13.93 s is a MISS: the spear up empty, droplets aimed up into the face (SpearFishingView), the head shaken yaw +-20 at 4 Hz for 0.5 s. The block ends at 20 s: B8's end beat, the catch held up on the fish stick. The shadow drawn under the spear before each strike (FishView.ToHook, 1.4 s ahead) is the game's (not drawn here).",
+  "duration": 20.5,
+  "fps": 30,
+  "warmup": 0,
+  "camera": { "view": "default", "focus": [0.36, 0.0], "span": 0.9 },
+  "sheet": { "from": 5.5, "to": 8.6, "frames": 24, "columns": 6 },
+  "expect": { "reactSeconds": 0.2, "hitReach": 0.5 },
+  "objects": [
+    { "id": "pond", "kind": "pond", "pos": [0.75, 0.0, 0.0], "radius": 0.6, "size": [1.2, 1.2] },
+    { "id": "fishHit", "kind": "fish", "pos": [0.43, 0.0, 0.0], "arc": { "from": "spearer.tip", "to": "spearer.tip", "showAt": 6.15, "t0": 7.85, "t1": 7.9, "height": 0.0, "hideAt": 7.85 } }
+  ],
+  "dolls": [
+    {
+      "id": "spearer", "seed": 400, "role": "fisher", "prop": "Spear", "slot": "Hand", "phase": 0,
+      "timeline": [
+        { "label": "spearing", "activity": "Fish", "pos": [0.3, 0.0], "face": "pond", "target": "pond", "dur": 18.4 },
+        { "label": "the catch held up on the stick", "activity": "Fish", "pos": [0.3, 0.0], "face": "pond", "dur": 1.6, "endBeat": true },
+        { "label": "wade out", "activity": "Walk", "from": [0.3, 0.0], "to": [0.05, 0.0], "dur": 0.5 }
+      ]
+    }
+  ]
+}

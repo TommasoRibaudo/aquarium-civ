@@ -43,7 +43,7 @@ namespace AquariumCiv.View.PlayTests
             var sim = Sim; var pv = Pv;
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789] " + r);
-            yield return Until(() => pv.Camp.LastEveningScene != null, 20f);
+            yield return Until(() => pv.Camp.LastEveningScene != null, 20f, "pv.Camp.LastEveningScene != null");
             var sc = pv.Camp.LastEveningScene;
             Assert.IsNotNull(sc, $"it plays ({r}; why: {pv.Camp.LastEveningWhy})");
             int elder = sc.keys[0];
@@ -85,7 +85,7 @@ namespace AquariumCiv.View.PlayTests
             string r = CampCheats.LastEveningTwo();
             Debug.Log("[789] " + r);
             Assert.AreEqual(2, sim.LastEveningElders().Count, r);
-            yield return Until(() => pv.Camp.LastEveningScene != null, 20f);
+            yield return Until(() => pv.Camp.LastEveningScene != null, 20f, "pv.Camp.LastEveningScene != null");
             Assert.IsNotNull(pv.Camp.LastEveningScene, pv.Camp.LastEveningWhy);
             var sc = pv.Camp.LastEveningScene;
             float t0 = Time.time;

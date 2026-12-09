@@ -752,10 +752,10 @@ namespace AquariumCiv.Life
                 return;
             }
             if (R(k, day, 56) < 0.45f) { At(ActivityKind.Play, home, p.home, Prop.Ball, default, TripType.Home); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #197: some play at their own door
-            At(ActivityKind.Play, 18.3f, gather, Prop.Ball, default, TripType.HomeToGreen);
+            At(ActivityKind.Play, 18.3f, SmallGroups(d), Prop.Ball, default, TripType.HomeToGreen); // #861: the kids' games take the grass edge some warm evenings
             if (d.tellerPicked && d.teller != p) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f)); // #717: the whole telling, the kids at the front
             else if (d.teller != null && d.teller != p) At(ActivityKind.ListenStory, Math.Min(home, 19.1f), gather, Prop.None, Ref(d.teller));
-            At(ActivityKind.Play, home, gather);
+            At(ActivityKind.Play, home, SmallGroups(d));
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
 
@@ -840,7 +840,7 @@ namespace AquariumCiv.Life
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
             else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), gather);
-            At(ActivityKind.SitOut, home, gather);
+            At(ActivityKind.SitOut, home, d.tellerPicked ? gather : SmallGroups(d)); // #861: the old on the grass edge some warm evenings
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
 
@@ -902,7 +902,8 @@ namespace AquariumCiv.Life
                 if (bcur != work.site || !work.fetchFirst) Move(ActivityKind.Walk, work.site, Math.Max(sh.start, bt + WalkHours(bcur, work.site)), Prop.None, TripType.HomeToWork);
 
                 if (p.mentor != null) CopyMaster(p, 7f, 9f); // a young apprentice still learns from the master first
-                WorkBlocks(p, d, work, sh.start, sh.lunch, 10, false);
+                if (!(MorningShopper(p, d, work) && MorningWithShopping(p, d, work, sh))) // #862 (B84.1): the home's morning shopper
+                    WorkBlocks(p, d, work, sh.start, sh.lunch, 10, false);
                 bool nap = p.hints.napChance > 0f && R(k, day, 4) < p.hints.napChance; // the lazy, after lunch
                 // After lunch they walk to the afternoon's work: a role holder's morning duty (the master builder at the
                 // mill) may differ from the job they go back to (sweeping the streets, #109).
@@ -929,7 +930,7 @@ namespace AquariumCiv.Life
             if (HomeChoreTurn(p, d, 6.7f, 8.5f, 5) < 8.5f - 0.01f) At(ActivityKind.Indoors, 8.5f, p.home); // #208: housemates take turns
             if (churchB != null) At(ActivityKind.Listen, 10.5f, PlaceOf(churchB), Prop.None, default, TripType.Errand); // the service
             else At(ActivityKind.Chat, 10.5f, gather, Prop.None, Ref(p.friend), TripType.HomeToGreen);
-            if (marketB != null && R(k, day, 6) < 0.5f) { At(ActivityKind.Shop, 11.5f, PlaceOf(marketB), Prop.Basket, default, TripType.HomeToMarket); }
+            if (marketB != null) RestDayShopping(p, d); // #862: to the plaza once it stands, and the goods home after
             At(ActivityKind.SitOut, 12f, gather);
             At(ActivityKind.Eat, 12.9f, MealPlace(p, d), Prop.None, Ref(p.partner));
             if (p.hints.napChance > 0f && R(k, day, 7) < p.hints.napChance) At(ActivityKind.Nap, 14.5f, gather);
@@ -1005,7 +1006,8 @@ namespace AquariumCiv.Life
 
         /// <summary>#705 (B28.e): no washing on a wet day, in winter, or so late the line would stand past 17:00: the day's chore is the step swept
         /// (in winter, a sit at the door). Same swap as <see cref="WithWood"/>.</summary>
-        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || Laundry.ChoreFits(d.season, d.weather, bt) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
+        /// #847 (feedback: washing hung during the opening): none while the first run plays either.
+        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
 
         /// <summary>#651 (playtest): no kindling to chop before the land has wood (a grown wild wood, the woodcutter's own rule, #285/#573):
         /// that chore turns into sitting out, so nobody swings an axe at nothing.</summary>
@@ -1227,7 +1229,7 @@ namespace AquariumCiv.Life
             if (f != null && f.Grown && !EveningBusy(f) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(f, d) == EveningStyle.Gather))
             {
                 bool court = p.Adult && f.Adult && p.n.partnerId < 0 && f.n.partnerId < 0 && p.age <= 50f && f.age <= 50f;
-                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, gather, court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d);
+                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
             }
             var rv = p.rival;
             if (rv != null && rv.Grown && !EveningBusy(rv) && R(PairKey(p, rv), d.day, 60) < 0.35f && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
@@ -1240,7 +1242,7 @@ namespace AquariumCiv.Life
             // Only while they're still on the green: one who heads home before 19:10 doesn't walk back for a moment's sit
             // (home, back to the green and home again in 0.05 h rushed at 7x, #109).
             float sitUntil = EndOfEvening(p, d) - 0.05f;
-            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, gather, Prop.None, ActivitySource.Schedule, sit.who), d);
+            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
         }
 
         // ---------------------------------------------------------------- #717: tonight's story, told by the Keeper's pick
@@ -1318,7 +1320,8 @@ namespace AquariumCiv.Life
             if (!p.Grown || EveningBusy(p) || p == leader || p == dayFireKeeper || p.hints.singChance > 0f || d.feast) return EveningStyle.Gather; // #607: the fire keeper spends the evening at the fire, not in bed first
             float r = R(p.partner != null ? PairKey(p, p.partner) : p.key, d.day, 54);
             if (r < 0.42f) return EveningStyle.Gather;
-            float tav = tavernB != null ? 0.22f : 0f;
+            // B86.c.2: on brew day (the fresh bush on a village tavern's stake) more turn in at the door
+            float tav = tavernB == null ? 0f : era == Era.Village && BrewDays.IsBrewDay(d.day) ? BrewDays.BrewDayTavernShare : BrewDays.TavernShare;
             if (r < 0.42f + tav) return EveningStyle.Tavern;
             bool friendDoor = p.friend != null && p.friend.Grown && p.friend.home != p.home && !p.friend.home.IsNone;
             if (friendDoor && r < 0.42f + tav + 0.12f) return EveningStyle.Visit;

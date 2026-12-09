@@ -85,7 +85,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
 
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-settings"));
-            yield return Until(() => hud.OpenSheet == GameHud.Settings, 4f);
+            yield return Until(() => hud.OpenSheet == GameHud.Settings, 4f, "hud.OpenSheet == GameHud.Settings");
             Assert.AreEqual(GameHud.Settings, hud.OpenSheet, "tapping the gear opens Settings");
             yield return new WaitForSecondsRealtime(0.8f);
             AssertOneLook(hud, "settings sheet");
@@ -93,7 +93,7 @@ namespace AquariumCiv.View.PlayTests
             hud.CloseSheet();
             yield return Frames(8);
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "hud-title"));
-            yield return Until(() => hud.OpenSheet == GameHud.Offices, 4f);
+            yield return Until(() => hud.OpenSheet == GameHud.Offices, 4f, "hud.OpenSheet == GameHud.Offices");
             Assert.AreEqual(GameHud.Offices, hud.OpenSheet, "the name still opens the offices");
             hud.CloseSheet();
             CloseSlice();

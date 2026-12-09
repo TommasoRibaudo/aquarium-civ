@@ -57,6 +57,7 @@ namespace AquariumCiv.Tests
 
         static readonly int[] BushSeeds = { 7, 5, 11 }; // #658: 3 swapped for 5 (the 6 x 6 land re-rolls every world; seed 3 loses 3 thicket cells to a wild tree, seeds 5, 7, 11, 13, 17 hold the cap as on 6 x 4.4)
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void Bushes_FillTheThicketToItsCap_AndStop([ValueSource(nameof(BushSeeds))] int seed)
         {
@@ -83,6 +84,7 @@ namespace AquariumCiv.Tests
             for (int y = 1; y <= 40; y++) Assert.AreEqual(0, r.outside[y - 1], $"year {y}: a bush outside the thicket's area");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void NoBush_BeforeTheThicketIsPlaced([ValueSource(nameof(BushSeeds))] int seed)
         {

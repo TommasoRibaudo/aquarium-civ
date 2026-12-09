@@ -51,6 +51,7 @@ namespace AquariumCiv.Tests
                 Assert.IsTrue(sim.FindNotable(r.holderId).alive, $"{when}: {r.role} is held by the dead");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(1234)]
@@ -83,6 +84,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(sim.State.roles.Count, 5, "the town has most of its offices");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(1234)]
@@ -114,6 +116,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TraitsWantTheirRoles()
         {
@@ -181,6 +184,7 @@ namespace AquariumCiv.Tests
             AssertOneRoleEach(sim, "after");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(7)]
         [TestCase(1234)]
@@ -268,6 +272,7 @@ namespace AquariumCiv.Tests
             AssertOneRoleEach(sim, "after");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ThePriestNamesTheNext()
         {
@@ -297,6 +302,7 @@ namespace AquariumCiv.Tests
         /// economy's rules are untouched and roles still draw no dice (MeddlingWithRolesLeavesTheEconomyAlone).</summary>
         const uint PreRoles1 = 2794214161u, PreRoles1234 = 3133169219u, PreRoles77 = 2452084780u; // re-measured for #715 (the story stream lost its weather, with its mood and food, and the trait stories), earlier for the trash removal (#313: its dice left the stream), earlier for for the bakery (#112); first measured on 5d0fcf3 (before roles) with the float-bits hash; re-measured for #61 (see above), for the era-change well (its building id shifts the hashed rolls) and for the town economy (#114: workshop, guildhall, shops)
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheEconomyIsWhatItWasBeforeRoles()
         {

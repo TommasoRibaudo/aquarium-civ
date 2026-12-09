@@ -240,7 +240,7 @@ namespace AquariumCiv.Tests
                 Assert.IsFalse(sim.HasGoatPen);
                 Assert.AreEqual(0, sim.PenGoats, "no pen, no goat");
                 Assert.IsTrue(sim.AnswerDilemma(d.id, option, DilemmaPath.Card));
-                Assert.AreEqual("The Keeper gave the pond family a home here. They pulled their boat up by the fire and penned their goat beside it.",
+                Assert.AreEqual("The Keeper gave the new family a home here. They pulled their boat up by the fire and penned their goat beside it.",
                     sim.State.chronicle.Single(e => e.id == d.answerEntryId).text);
                 var boat = sim.ConsequenceProps.Single(p => p.kind == ConsequenceKind.ShoreBoat);
                 var pen = sim.GoatPenProp;
@@ -311,7 +311,7 @@ namespace AquariumCiv.Tests
                     if (keepPen)
                     {
                         Assert.AreEqual(1, goat.Count, string.Join("\n", told));
-                        Assert.AreEqual("Because the Keeper chose a home here, the pond family's goat has chewed the pen's corner again.", goat[0]);
+                        Assert.AreEqual("Because the Keeper chose a home here, the new family's goat has chewed the pen's corner again.", goat[0]);
                         var line = sim.State.chronicle.Single(x => x.text == goat[0]);
                         Assert.AreSame(sim.GoatPenProp, sim.ConsequencePropOfEntry(line), "the goat's line is about the pen, not the boat");
                     }

@@ -256,9 +256,12 @@ namespace AquariumCiv.View
     {
         static SimCore LeSim => AquariumCiv.Game.GameClock.Instance != null ? AquariumCiv.Game.GameClock.Instance.Sim : null;
 
-        /// <summary>The common ground: what plays is ended, the camp's uses cut, the spacing forgotten, and it is dusk.</summary>
-        static string LeReady(SimCore sim, PeopleView pv)
+        /// <summary>The common ground: what plays is ended, the camp's uses cut, the spacing forgotten, and it is dusk. The cheat for
+        /// <paramref name="elderId"/> is armed first (#869: the skip to dusk steps the camp at once, and the ordinary rule played a forced cheat's
+        /// scene there: its lean was not the cheat's, waited out the cooldown after the ended scene's, and was refused 2 runs in 3).</summary>
+        static string LeReady(SimCore sim, PeopleView pv, int elderId, bool force)
         {
+            pv.Camp.DebugLastEvening(elderId, force);
             string notes = "";
             int ended = HeldMomentStage.DebugEndPlaying();
             if (ended > 0) notes += $" (ended {ended} moment{(ended == 1 ? "" : "s")})";
@@ -285,8 +288,7 @@ namespace AquariumCiv.View
             if (sim == null || pv == null || pv.Camp == null) return "no living box";
             var n = sim.DebugLastEveningElder(true, out string why);
             if (n == null) return "not now: " + why;
-            string notes = LeReady(sim, pv);
-            pv.Camp.DebugLastEvening(n.id, true);
+            string notes = LeReady(sim, pv, n.id, true);
             return $"last evening: {Who(sim, n)} at the fire at dusk; dies in the night{notes}";
         }
 
@@ -298,8 +300,7 @@ namespace AquariumCiv.View
             if (sim == null || pv == null || pv.Camp == null) return "no living box";
             var n = sim.DebugLastEveningElder(false, out string why);
             if (n == null) return "not now: " + why;
-            string notes = LeReady(sim, pv);
-            pv.Camp.DebugLastEvening(n.id, false);
+            string notes = LeReady(sim, pv, n.id, false);
             return $"{Who(sim, n)} dies in the night: no scene (nobody to sit with them){notes}";
         }
 
@@ -314,8 +315,7 @@ namespace AquariumCiv.View
             var d = sim.DebugDogNow(1, DogStage.Grown);
             if (d == null) return "no dog could come";
             d.keeperId = n.id;
-            string notes = LeReady(sim, pv);
-            pv.Camp.DebugLastEvening(n.id, true);
+            string notes = LeReady(sim, pv, n.id, true);
             return $"last evening: {Who(sim, n)}, {d.name} at their feet; dies in the night{notes}";
         }
 
@@ -327,8 +327,7 @@ namespace AquariumCiv.View
             if (sim == null || pv == null || pv.Camp == null) return "no living box";
             var (a, b) = sim.DebugTwoLastEvenings(out string why);
             if (a == null || b == null) return "not now: " + why;
-            string notes = LeReady(sim, pv);
-            pv.Camp.DebugLastEvening(a.id, false); // the rule chooses (not forced)
+            string notes = LeReady(sim, pv, a.id, false); // the rule chooses (not forced)
             return $"two last evenings tonight: {Who(sim, a)} and {Who(sim, b)}; one scene plays{notes}";
         }
     }

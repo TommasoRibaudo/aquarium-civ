@@ -35,7 +35,11 @@ namespace AquariumCiv.View
         /// <summary>This land's natural colours (#115).</summary>
         public LandColors Colors => colors ??= LandColors.ForPreset(preset);
 
-        public float Height(float x, float z) => Sim.Settle.Terrain.Height(Spec, x, z);
+        /// <summary>Tester 2026-12-07 (owner "ok"): ground levelled under the plaza's stalls (BoxLayout.groundPads, set by SimLayoutSource);
+        /// null: the land as the terrain function has it.</summary>
+        [NonSerialized] public GroundPad[] pads;
+
+        public float Height(float x, float z) => pads == null ? Sim.Settle.Terrain.Height(Spec, x, z) : Sim.Settle.Terrain.OnPads(pads, x, z, Sim.Settle.Terrain.Height(Spec, x, z));
 
         public Vector3 OnGround(float x, float z) => new(x, Height(x, z), z);
         public Vector3 OnGround(Vector2 p) => OnGround(p.x, p.y);

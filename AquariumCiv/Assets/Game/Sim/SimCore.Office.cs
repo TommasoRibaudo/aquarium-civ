@@ -265,7 +265,7 @@ namespace AquariumCiv.Sim
                     new TermStory("term_nap", 2f, "{0}, the {5}'s {1}, declared a long lunch. It became a long nap on the green.",
                         "{0} the {1} has not called a meeting in two years. Nobody has complained."),
                 },
-                teaser = "{0} has found a very comfortable spot by the {2}.",
+                teaser = "{0} has found a very comfortable spot at the {2}.", // #848: "at", so it reads for the camp before its fire too
             },
         };
 
@@ -534,6 +534,7 @@ namespace AquariumCiv.Sim
         string SeatLabel(string role)
         {
             var b = SeatBuilding(role);
+            if ((b == null || b.type == BuildingType.Camp) && State.era == Era.Camp && FireStage == CampFireStage.None) return "camp"; // #848: no fire yet
             return b?.type switch
             {
                 BuildingType.Camp => "camp fire",

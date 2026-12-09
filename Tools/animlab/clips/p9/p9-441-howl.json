@@ -1,0 +1,39 @@
+{
+ "name": "p9-441-howl",
+ "notes": "B21.a: the dusk howl, the fire goes quiet, a kid howls back and is hushed, the pack answers.",
+ "animlab": {
+  "issue": 441
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; AquariumCiv.View.ShowMeDirector.BubblesOn = false; return AquariumCiv.View.CampCheats.StageCamp(17.6f, 3);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "var sim = AquariumCiv.Game.GameClock.Instance.ActiveSim; sim.DebugGrowFarWood(); sim.DebugJarsReady(); sim.DebugReadyWolves(); return \"wolves at den \" + sim.DebugPlaceWolves();",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return \"waiting for the wolves' arrival\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(17.6f);",
+   "return AquariumCiv.View.DayLightDriver.DebugPauseClock(true);",
+   "return AquariumCiv.View.WolfNightView.Instance.DebugHowlNow();"
+  ],
+  "warm": 1.0,
+  "seconds": 14,
+  "fps": 30,
+  "follow": "fire",
+  "span": 1.6,
+  "closeSpan": 0.8,
+  "yaw": 28,
+  "pitch": 36
+ }
+}

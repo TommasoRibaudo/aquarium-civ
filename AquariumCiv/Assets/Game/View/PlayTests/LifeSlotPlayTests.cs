@@ -70,7 +70,7 @@ namespace AquariumCiv.View.PlayTests
             for (int i = 0; i < 16 && !Sim.JarReady(LifeSpecies.Thicket); i++) EcoDebug.SkipSeasons(1);
             Assert.IsTrue(Sim.JarReady(LifeSpecies.Thicket), "the thicket's jar opened on a meadow");
             Assert.IsFalse(Sim.JarReady(LifeSpecies.Rabbits), "the rabbits wait for the thicket (the ladder)");
-            yield return Until(() => hud.LifeWiggles > wiggles0, 3f);
+            yield return Until(() => hud.LifeWiggles > wiggles0, 3f, "hud.LifeWiggles > wiggles0");
             Assert.AreEqual(wiggles0 + 1, hud.LifeWiggles, "the Kit wiggles once when the jar opens");
             Assert.IsFalse(Sim.JarWiggleDue(LifeSpecies.Thicket), "and the wiggle is acknowledged");
             yield return new WaitForSecondsRealtime(0.15f);
@@ -135,12 +135,12 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(cell, lpv.GhostCell);
             Assert.IsTrue(Sim.JarReady(LifeSpecies.Thicket), "a ghost places nothing");
             // tester 2026-11-08: the "tap again" hint shows while the ghost waits
-            yield return Until(() => GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(LifeSpecies.Thicket), 3f);
+            yield return Until(() => GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(LifeSpecies.Thicket), 3f, "GameUiPanel.Toasts.Current == LifePlaceView.TapAgainHintFor(LifeSpe...");
             Assert.AreEqual(LifePlaceView.TapAgainHintFor(LifeSpecies.Thicket), GameUiPanel.Toasts.Current, $"the tap-again hint is up (held by: {GameUiPanel.Toasts.Holders})");
             Assert.IsTrue(Shown(hud.Root.Q("hud-toast")), "and on screen");
             yield return new WaitForSecondsRealtime(0.6f);
             var bc = Camera.main.GetComponent<BoxCamera>();
-            yield return Until(() => !bc.IsFlying, 8f); // the camera leans in on the ghost (user 2026-11-08): screen spots move
+            yield return WaitAtMost(() => !bc.IsFlying, 8f); // the camera leans in on the ghost (user 2026-11-08): screen spots move
             yield return new WaitForSecondsRealtime(3.5f); // past the old 3 s toast
             Assert.AreEqual(LifePlaceView.TapAgainHintFor(LifeSpecies.Thicket), GameUiPanel.Toasts.Current, "the hint stays while the ghost waits, after the lean");
             yield return Shot("p9-slot-5-ghost");
@@ -187,7 +187,7 @@ namespace AquariumCiv.View.PlayTests
             yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "kit-life-thicket"));
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.AreEqual(LifeSpecies.Thicket, hud.HeldLife, "the bushes in hand");
-            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.LifeHintFor(LifeSpecies.Thicket), 8f); // after the jar's own toast
+            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.LifeHintFor(LifeSpecies.Thicket), 8f, "GameUiPanel.Toasts.Current == GameHud.LifeHintFor(LifeSpecies.Thicket)"); // after the jar's own toast
             Assert.AreEqual(GameHud.LifeHintFor(LifeSpecies.Thicket), GameUiPanel.Toasts.Current, "#664: the first hint says where bushes go");
             StringAssert.Contains("open grass away from the fire", GameUiPanel.Toasts.Current);
             yield return Shot("664-0-hint");
@@ -352,13 +352,13 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(10);
             int toasts0 = hud.ReadyToasts, wiggles0 = hud.LifeWiggles;
             Assert.IsTrue(Sim.DebugJarReady(LifeSpecies.Thicket), "the thicket's jar opens");
-            yield return Until(() => hud.ReadyToasts > toasts0, 3f);
+            yield return Until(() => hud.ReadyToasts > toasts0, 3f, "hud.ReadyToasts > toasts0");
             Assert.AreEqual(toasts0 + 1, hud.ReadyToasts, "one toast");
-            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.ReadyToast(LifeSpecies.Thicket), 6f);
+            yield return Until(() => GameUiPanel.Toasts.Current == GameHud.ReadyToast(LifeSpecies.Thicket), 6f, "GameUiPanel.Toasts.Current == GameHud.ReadyToast(LifeSpecies.Thicket)");
             Assert.AreEqual("The bushes are ready in your kit.", GameUiPanel.Toasts.Current, "it says what is ready, and where");
             Assert.AreEqual(wiggles0 + 1, hud.LifeWiggles, "the Kit wiggles");
             Assert.IsTrue(hud.LifeDotShown, "a dot on the Kit");
-            Assert.AreEqual("Kit ·", hud.KitWord, "a dot that reads");
+            Assert.AreEqual("Kit", hud.KitWord, "p9-ui-polish: the dot alone, no stray '·' in the word");
             Assert.IsTrue(hud.KitDotPulsing, "and it pulses");
             yield return Shot("660-kit-waits");
             yield return Frames(60);

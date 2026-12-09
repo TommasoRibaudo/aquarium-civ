@@ -83,7 +83,7 @@ namespace AquariumCiv.View.PlayTests
             int leans0 = HeldMomentLean.Leans;
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789 lean] " + r);
-            yield return Until(() => pv.Camp.LastEveningScene != null, 20f);
+            yield return Until(() => pv.Camp.LastEveningScene != null, 20f, "pv.Camp.LastEveningScene != null");
             var sc = pv.Camp.LastEveningScene;
             Assert.IsNotNull(sc, $"it plays ({r}; why: {pv.Camp.LastEveningWhy})");
             int elder = sc.keys[0];
@@ -178,22 +178,30 @@ namespace AquariumCiv.View.PlayTests
             {
                 int l0 = HeldMomentLean.Leans;
                 first = s();
-                yield return Until(() => HeldMomentLean.Leans > l0, 10f);
+                yield return WaitAtMost(() => HeldMomentLean.Leans > l0, 10f);
                 if (HeldMomentLean.Leans > l0) break;
                 HeldMomentStage.DebugEndPlaying();
                 yield return new WaitForSeconds(1f);
             }
             if (!HeldMomentLean.Holding) Assert.Inconclusive("no held scene leaned in this box: " + first + "; " + HeldMomentLean.LastWhy);
-            yield return Until(() => !rig.IsFlying, 6f);
+            yield return WaitAtMost(() => !rig.IsFlying, 6f);
             float leaned = rig.zoom;
             Debug.Log($"[789 lean] a held scene leaned: {first}; zoom {home:0.00} -> {leaned:0.00}");
             int leans = HeldMomentLean.Leans;
             string r = CampCheats.LastEveningPlayNow();
             Debug.Log("[789 lean] cheat during a held scene: " + r);
             float most = rig.zoom;
-            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 10f; ) { most = Mathf.Max(most, rig.zoom); yield return null; }
+            string seen = ""; var whys = new StringBuilder(); // #869: what the lean did, for the failure message
+            for (float t0 = Time.realtimeSinceStartup; HeldMomentLean.Leans == leans && Time.realtimeSinceStartup - t0 < 10f; )
+            {
+                most = Mathf.Max(most, rig.zoom);
+                if (HeldMomentLean.LastWhy != seen) { seen = HeldMomentLean.LastWhy; whys.Append($" | {Time.realtimeSinceStartup - t0:0.0}s {seen}"); }
+                yield return null;
+            }
+            yield return WaitAtMost(() => !rig.IsFlying, 3f);
+            most = Mathf.Max(most, rig.zoom);
             Assert.IsNotNull(pv.Camp.LastEveningScene, "the last evening plays: " + pv.Camp.LastEveningWhy);
-            Assert.Greater(HeldMomentLean.Leans, leans, "its lean took the camera: " + HeldMomentLean.LastWhy);
+            Assert.Greater(HeldMomentLean.Leans, leans, "its lean took the camera: " + HeldMomentLean.LastWhy + " (" + whys + ")");
             Assert.IsTrue(HeldMomentLean.Holding, "and holds it");
             Assert.Less(most, home - 0.2f, $"the camera never eased back out to the whole box (zoom {home:0.00}, leaned {leaned:0.00}, at most {most:0.00} after the cheat)");
             AssertNoErrors("the cheat during a held scene");

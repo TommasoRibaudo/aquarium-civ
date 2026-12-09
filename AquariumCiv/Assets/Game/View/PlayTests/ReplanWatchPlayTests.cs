@@ -95,7 +95,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             var why = new HashSet<string>(); PeopleView.SleeperShown = m => { if (why.Count < 6) why.Add($"{pv.Now}: {m}"); };
             var asleepSince = new HashSet<int>(); var hiddenOnce = new HashSet<int>(); var shown = new Dictionary<int, List<string>>(); // a doll still walking the last steps into the tent is shown while the plan already says asleep; once it was hidden it must stay so
-            var trig = LifePlanner.ReplanTriggers.Where(t => t != "month").ToArray(); // a month forced every 2 s runs the sim days ahead of the view, and a view day taken at once is a new plan on purpose (a catch-up): the month has its own cases in ReplanKeepsPlansPlayTests
+            var trig = LifePlanner.ReplanTriggers.Where(t => t != "month").ToArray(); // a month forced every 2 s runs the sim days ahead of the view, and a view day taken at once is a new plan on purpose (a catch-up): the month has its own cases in ReplanKeepsPlansViewTests (EditMode, #823)
             int next = 0, shots = 0, frames = 0, visibleFrames = 0;
             float t0 = Time.realtimeSinceStartup, nextForce = t0 + 4f;
             while (pv.Now.hour >= 19.9f && pv.Now.hour < 23.3f && Time.realtimeSinceStartup - t0 < 240f)

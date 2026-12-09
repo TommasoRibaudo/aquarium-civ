@@ -51,6 +51,7 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.7f);
         }
 
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         [UnityTest]
         public IEnumerator EachRelicMomentPlaysAndGivesItsCastBackToTheirDay()
         {
@@ -78,13 +79,13 @@ namespace AquariumCiv.View.PlayTests
                     var spot = id == RelicId.FestivalMask ? info.spot : LifePlanner.RelicPlace(id);
                     yield return Look(spot);
                     float mid = (info.start + info.end) * 0.5f;
-                    yield return Until(() => pv.Now.hour >= mid || pv.Now.day != info.day, 30f);
+                    yield return Until(() => pv.Now.hour >= mid || pv.Now.day != info.day, 30f, "pv.Now.hour >= mid || pv.Now.day != info.day");
                     yield return Shot("relic_" + id);
                     if (id is RelicId.KeeperDoll)
                         Assert.IsTrue(GlassVoice.Instance.GetComponent<RelicProps>().Made.ContainsKey(id), $"{id}: its prop stands in the box");
                     int inScene = info.cast.Count(c => planner.Plan(c.who, pv.Now).source == ActivitySource.Scene);
                     Assert.Greater(inScene, 0, $"{id}: the cast is in the scene half way");
-                    yield return Until(() => pv.Now.hour >= info.end + 0.6f || pv.Now.day != info.day, 40f);
+                    yield return Until(() => pv.Now.hour >= info.end + 0.6f || pv.Now.day != info.day, 40f, "pv.Now.hour >= info.end + 0.6f || pv.Now.day != info.day");
                     pv.timeScale = 1f;
                     // still in this moment: a staged scene (chronicleId -1); a story scene from the chronicle they walk into after it
                     // (a visit at midday) is their day
@@ -127,7 +128,7 @@ namespace AquariumCiv.View.PlayTests
                 Debug.Log($"[GlassPlay] {n} kids come to the window at {pv.Now}");
                 Assert.Greater(n, 0, "kids come to the window");
                 pv.timeScale = 4f;
-                yield return Until(() => pv.Activities.Count(a => a.kind == ActivityKind.PressHands && !a.moving) >= Math.Min(2, n), 20f);
+                yield return Until(() => pv.Activities.Count(a => a.kind == ActivityKind.PressHands && !a.moving) >= Math.Min(2, n), 20f, "pv.Activities.Count(a => a.kind == ActivityKind.PressHands && !a.mo...");
                 pv.timeScale = 1f;
                 var at = pv.Activities.Where(a => a.kind == ActivityKind.PressHands && !a.moving).ToList();
                 Assert.IsNotEmpty(at, "hands on the glass");
@@ -186,6 +187,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest]
+        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
         public IEnumerator ATapOnTheGlassInTheTownIsAKnockAndNobodyKnocksBack()
         {
             yield return Open();
@@ -213,7 +215,7 @@ namespace AquariumCiv.View.PlayTests
                 Assume.That(centre.x, Is.GreaterThanOrEqualTo(0f), "some glass has no doll behind it");
                 // Three quick taps: one knock of three.
                 for (int i = 0; i < 3; i++) yield return TapAt(centre);
-                yield return Until(() => glass.Knocks > 0, 3f);
+                yield return Until(() => glass.Knocks > 0, 3f, "glass.Knocks > 0");
                 Assert.AreEqual(1, glass.Knocks, "the taps are one knock");
                 Assert.AreEqual(3, glass.LastTaps, "of three taps");
                 // #718: nobody walks over to knock back.

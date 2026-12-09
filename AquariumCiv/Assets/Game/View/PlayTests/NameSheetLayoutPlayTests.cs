@@ -21,7 +21,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return OpenSlice(w, h, seed: 6370, skipFirstRun: false);
                 var fr = FirstRunView.Instance;
                 Assert.IsTrue(fr.Active, "the first run");
-                yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f);
+                yield return Until(() => fr.Step == FirstRunStep.Wipe, 6f, "fr.Step == FirstRunStep.Wipe");
                 fr.Run.DebugSkipTo(FirstRunStep.Name);
                 yield return Frames(6);
                 yield return TapAt(GameUiPanel.ScreenCenter(fr.Root, "firstrun-plate"));

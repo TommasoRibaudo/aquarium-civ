@@ -51,7 +51,9 @@ namespace AquariumCiv.View.Tests
                 if (l.kind == LotKind.Camp) continue;
                 var before = Fill(sim, x => Era.Camp).pieces.Where(p => p.seed == SimLayout.SeedOf(l)).ToList();
                 var after = all.pieces.Where(p => p.seed == SimLayout.SeedOf(l)).ToList();
-                foreach (var p in after) { Assert.AreEqual(l.x, p.x, 1e-4f, "lots never move"); Assert.AreEqual(Era.Village, p.era); }
+                // #894 (#893): a home keeps its own look era (the wave never moves it; its look changes when its turn comes)
+                var want = l.lookMonth >= 0 && l.lookEra < Era.Village ? l.lookEra : Era.Village;
+                foreach (var p in after) { Assert.AreEqual(l.x, p.x, 1e-4f, "lots never move"); Assert.AreEqual(p.kind == PieceKind.Home ? want : Era.Village, p.era, $"lot {l.id} ({l.kind})"); }
                 foreach (var p in before) Assert.AreEqual(Era.Camp, p.era);
             }
         }
@@ -73,10 +75,30 @@ namespace AquariumCiv.View.Tests
                     Assert.IsTrue(L.fields.Any(f => f.seed == seed && f.crop != CropKind.Gathering && f.fence), $"farm lot {l.id} is a fenced field in the village");
                     continue;
                 }
+                if (l.kind == LotKind.Plaza || l.kind == LotKind.ChurchSquare)
+                {
+                    // #862 / #861: open lots are paving, not a piece (the plaza is paved only in a town: SimLayout's Plaza case)
+                    if (l.kind == LotKind.ChurchSquare || era == Era.Town)
+                        Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Cobble && (c.centre - new Vector2(l.x, l.z)).magnitude < Mathf.Max(l.w, l.d)),
+                            $"open lot {l.id} ({l.kind}) is paved on the lot");
+                    if (l.kind == LotKind.ChurchSquare) // #861: one paved rounded rectangle square to the church, not a grid of round patches
+                    {
+                        var sq = L.clearings.Where(c => c.Rect && (c.centre - new Vector2(l.x, l.z)).magnitude < 1e-4f).ToList();
+                        Assert.AreEqual(1, sq.Count, $"church square {l.id} is one paved shape");
+                        Assert.AreEqual(ClearingKind.Cobble, sq[0].kind);
+                        Assert.AreEqual(l.w * 0.5f, sq[0].halfW, 1e-5f); Assert.AreEqual(l.d * 0.5f, sq[0].halfD, 1e-5f); Assert.AreEqual(l.yaw, sq[0].yaw, 1e-5f);
+                        Assert.Less(sq[0].Edge(new Vector2(l.x, l.z)), 0f, "its middle is paved");
+                        Assert.IsTrue(L.pavings.Contains(sq[0]), "drawn as its own paving slab");
+                    }
+                    continue;
+                }
                 var p = L.pieces.FirstOrDefault(q => q.seed == seed);
                 Assert.IsNotNull(p, $"lot {l.id} ({l.kind}) has a piece");
                 Assert.AreEqual(l.x, p.x, 1e-5f); Assert.AreEqual(l.z, p.z, 1e-5f); Assert.AreEqual(l.yaw, p.yaw, 1e-5f);
-                Assert.AreEqual(era, p.era);
+                // #894 (#893): a home is drawn in its own look era, which can be behind the box's after an era change
+                var want = p.kind == PieceKind.Home && l.lookMonth >= 0 && l.lookEra < era ? l.lookEra : era;
+                Assert.AreEqual(want, p.era, $"lot {l.id} ({l.kind})");
+                if (p.kind == PieceKind.Home && l.lookMonth >= 0) { Assert.AreEqual(l.houseSet, p.houseSet); if (l.lookEra == p.era) Assert.AreEqual(l.look, p.houseLook); }
             }
             Assert.AreEqual(era == Era.Village ? 1 : 0, L.pieces.Count(p => p.kind == PieceKind.Fire), "#588: the village keeps the fire as a stone pit, a town does not");
             Assert.IsTrue(L.clearings.Any(c => c.kind == ClearingKind.Green || (era == Era.Town && c.kind == ClearingKind.Cobble)), "a green (a square in a town with a market)");

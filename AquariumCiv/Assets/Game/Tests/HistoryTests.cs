@@ -36,7 +36,8 @@ namespace AquariumCiv.Tests
             {
                 var lot = b.lotId > 0 ? s.settle.lots.Find(l => l.id == b.lotId) : null;
                 if (lot == null || lot.retired) continue;
-                r.buildings.Add(new BuildingAt { id = b.id, type = b.type, lotId = b.lotId, x = b.x, z = b.z, yaw = b.yaw, w = b.w, d = b.d, look = s.era, foundedMonth = lot.foundedMonth });
+                r.buildings.Add(new BuildingAt { id = b.id, type = b.type, lotId = b.lotId, x = b.x, z = b.z, yaw = b.yaw, w = b.w, d = b.d, look = s.era, foundedMonth = lot.foundedMonth,
+                    hasHouseLook = lot.lookMonth >= 0, houseSet = lot.houseSet, houseEra = lot.lookMonth >= 0 ? lot.lookEra : default, houseLook = lot.look }); // #893
             }
             for (int i = 0; i < s.settle.tier.Length; i++)
             {
@@ -134,6 +135,7 @@ namespace AquariumCiv.Tests
             $"{s.month}|{s.population}|{s.food:0.####}|{s.wood:0.####}|{s.mood:0.####}|{s.rng.state}|{s.econRng.state}|{s.storyRng.state}|" +
             string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" + string.Join(",", s.notables.Select(n => n.FullName + n.alive));
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void TheEconomyIsTheSameWithTheRecordsOnOrOff()
         {

@@ -37,6 +37,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(t.Length, 150, "a full box of 80, and the ones who rise");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void EveryoneInTheCrowdHasADifferentName()
         {
@@ -125,6 +126,7 @@ namespace AquariumCiv.Tests
             CollectionAssert.AreEqual(Names(b), Names(a), "asking early changes nothing");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void SomeoneWhoRisesCarriesTheirName()
         {

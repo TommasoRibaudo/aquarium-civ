@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="440" viewBox="0 0 780 440" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="780" height="440" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="600" fill="#191919">Gear points vs finds per trip</text>
+<text x="20" y="45" font-size="12" fill="#666666">A 4.5 h trip, tier-2 room, one notable, all points on Finds; bag cap 2 (dashed: bag cap lifted). Diminishing points keep the top in reach.</text>
+<line x1="64" y1="62" x2="82" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><text x="88" y="66" font-size="12" fill="#191919">diminishing (recommended)</text>
+<line x1="259" y1="62" x2="277" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round"/><text x="283" y="66" font-size="12" fill="#191919">linear +10 %/point</text>
+<line x1="407.8" y1="62" x2="425.8" y2="62" stroke="#257de0" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/><text x="431.8" y="66" font-size="12" fill="#191919">diminishing, no bag cap</text>
+<line x1="589.6" y1="62" x2="607.6" y2="62" stroke="#f47230" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/><text x="613.6" y="66" font-size="12" fill="#191919">linear, no bag cap</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#ececec" stroke-width="1"/><text x="56" y="392" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" y1="350" x2="630" y2="350" stroke="#ececec" stroke-width="1"/><text x="56" y="354" font-size="11" text-anchor="end" fill="#666666">0.5</text>
+<line x1="64" y1="312" x2="630" y2="312" stroke="#ececec" stroke-width="1"/><text x="56" y="316" font-size="11" text-anchor="end" fill="#666666">1</text>
+<line x1="64" y1="274" x2="630" y2="274" stroke="#ececec" stroke-width="1"/><text x="56" y="278" font-size="11" text-anchor="end" fill="#666666">1.5</text>
+<line x1="64" y1="236" x2="630" y2="236" stroke="#ececec" stroke-width="1"/><text x="56" y="240" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="64" y1="198" x2="630" y2="198" stroke="#ececec" stroke-width="1"/><text x="56" y="202" font-size="11" text-anchor="end" fill="#666666">2.5</text>
+<line x1="64" y1="160" x2="630" y2="160" stroke="#ececec" stroke-width="1"/><text x="56" y="164" font-size="11" text-anchor="end" fill="#666666">3</text>
+<line x1="64" y1="122" x2="630" y2="122" stroke="#ececec" stroke-width="1"/><text x="56" y="126" font-size="11" text-anchor="end" fill="#666666">3.5</text>
+<line x1="64" y1="84" x2="630" y2="84" stroke="#ececec" stroke-width="1"/><text x="56" y="88" font-size="11" text-anchor="end" fill="#666666">4</text>
+<text x="64" y="406" font-size="11" text-anchor="middle" fill="#666666">0</text>
+<text x="111.17" y="406" font-size="11" text-anchor="middle" fill="#666666">1</text>
+<text x="158.33" y="406" font-size="11" text-anchor="middle" fill="#666666">2</text>
+<text x="205.5" y="406" font-size="11" text-anchor="middle" fill="#666666">3</text>
+<text x="252.67" y="406" font-size="11" text-anchor="middle" fill="#666666">4</text>
+<text x="299.83" y="406" font-size="11" text-anchor="middle" fill="#666666">5</text>
+<text x="347" y="406" font-size="11" text-anchor="middle" fill="#666666">6</text>
+<text x="394.17" y="406" font-size="11" text-anchor="middle" fill="#666666">7</text>
+<text x="441.33" y="406" font-size="11" text-anchor="middle" fill="#666666">8</text>
+<text x="488.5" y="406" font-size="11" text-anchor="middle" fill="#666666">9</text>
+<text x="535.67" y="406" font-size="11" text-anchor="middle" fill="#666666">10</text>
+<text x="582.83" y="406" font-size="11" text-anchor="middle" fill="#666666">11</text>
+<text x="630" y="406" font-size="11" text-anchor="middle" fill="#666666">12</text>
+<line x1="64" y1="388" x2="630" y2="388" stroke="#bdbdbd"/>
+<text x="347" y="428" font-size="12" text-anchor="middle" fill="#666666">points on Finds</text>
+<text transform="translate(16 236) rotate(-90)" font-size="12" text-anchor="middle" fill="#666666">finds per trip</text>
+<path d="M64,301.44 L111.17,285.51 L158.33,275.82 L205.5,268.05 L252.67,264.46 L299.83,264.23 L347,260.24 L394.17,259.69 L441.33,259.62 L488.5,257.57 L535.67,257.7 L582.83,257.81 L630,256.27" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,301.44 L111.17,285.31 L158.33,272.02 L205.5,260.47 L252.67,253.31 L299.83,250.02 L347,247.06 L394.17,246.68 L441.33,246.7 L488.5,245.79 L535.67,246.24 L582.83,246.83 L630,245.86" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,293.55 L111.17,271.13 L158.33,256.01 L205.5,242.78 L252.67,233.8 L299.83,232.73 L347,223.67 L394.17,222.34 L441.33,219.57 L488.5,216.89 L535.67,215.97 L582.83,215.88 L630,214.07" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M64,293.55 L111.17,270.85 L158.33,249.51 L205.5,225.55 L252.67,202.6 L299.83,187.19 L347,174.92 L394.17,174.52 L441.33,172.5 L488.5,170.79 L535.67,171.91 L582.83,172.24 L630,171.74" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<rect x="636" y="167.74" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="175.74" font-size="11" fill="#191919">linear, no bag cap</text>
+<rect x="636" y="210.07" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="218.07" font-size="11" fill="#191919">diminishing, no bag cap</text>
+<rect x="636" y="241.86" width="8" height="3" rx="1" fill="#f47230"/><text x="648" y="249.86" font-size="11" fill="#191919">linear +10 %/point</text>
+<rect x="636" y="255.86" width="8" height="3" rx="1" fill="#257de0"/><text x="648" y="263.86" font-size="11" fill="#191919">diminishing (recommended)</text>
+</svg>

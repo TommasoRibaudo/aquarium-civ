@@ -14,11 +14,8 @@ namespace AquariumCiv.View
         /// <summary>#267: the brown, murky water of a bucket scooped while the pond is dry.</summary>
         static readonly Color MuddyWater = new Color(0.42f, 0.30f, 0.17f);
 
-        /// <summary>The proportions every part hangs from (adult; multiply by the doll's scale).</summary>
-        public const float BodyH = 0.13f, ShoulderX = 0.046f, ArmLen = 0.075f, HeadR = 0.043f;
         /// <summary>#358: the ball prop's radius as built (a held ball is drawn at the prop scale; the play group's flying ball scales to r 0.035).</summary>
         public const float BallMeshR = 0.04f;
-        public static float HeadY => BodyH + 0.04f;
 
         public struct Look
         {
@@ -249,6 +246,11 @@ namespace AquariumCiv.View
                     mb.Ico(new Vector3(-0.009f, 0.019f, -0.006f), 0.006f, new Vector3(1f, 0.6f, 1f), new Color(0.45f, 0.62f, 0.22f), 0.1f);
                     mb.Ico(new Vector3(-0.002f, 0.020f, 0.011f), 0.006f, new Vector3(1f, 0.6f, 1f), new Color(0.72f, 0.40f, 0.26f), 0.1f);
                     break;
+                case PropKind.Mug: // B86: an ale mug held by its handle (the grip): a wooden tankard 0.026 across, 0.034 tall, an iron band, a cream head
+                    mb.Prism(new Vector3(0f, -0.016f, -0.016f), 0.0125f, 0.0135f, 0.034f, 8, Palette.WoodLight, topCol: new Color(0.95f, 0.9f, 0.74f));
+                    mb.Prism(new Vector3(0f, -0.006f, -0.016f), 0.0143f, 0.0143f, 0.005f, 8, Palette.Iron);
+                    mb.Box(new Vector3(0f, 0.001f, -0.002f), new Vector3(0.005f, 0.022f, 0.006f), Palette.Timber); // the handle in the hand
+                    break;
                 case PropKind.BowlEmpty: // the user's review of #692 part 1: the same bowl, empty (the dark clay inside)
                     mb.Prism(new Vector3(0, -0.012f, 0), 0.018f, 0.036f, 0.03f, 8, Palette.Terracotta, topCol: new Color(0.33f, 0.19f, 0.11f));
                     break;
@@ -328,6 +330,18 @@ namespace AquariumCiv.View
                     mb.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.015f, 0.025f, 0.015f), Palette.WoodLight); // the grip
                     break;
                 }
+                case PropKind.BowFletched: // #428 (B15.b): the bow, and three arrows held at its grip, their fletch white (the feathers' upgrade)
+                    BuildProp(mb, PropKind.Bow);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float off = (k - 1) * 0.006f;
+                        mb.Box(new Vector3(0.012f, 0.06f + off, 0.004f * k), new Vector3(0.004f, 0.15f, 0.004f), Palette.WoodLight);
+                        mb.Box(new Vector3(0.012f, 0.0f + off, 0.004f * k), new Vector3(0.016f, 0.03f, 0.003f), new Color(0.98f, 0.97f, 0.93f)); // the white tips
+                    }
+                    break;
+                case PropKind.Egg: // #428 (B15.a): a duck's egg, 0.025 u, white, held up by the fingers (drawn x 1.4 to read)
+                    mb.Ico(new Vector3(0f, 0.012f, 0f), 0.0125f * 1.4f, new Vector3(0.85f, 1.1f, 0.85f), new Color(0.97f, 0.96f, 0.90f), 0.05f);
+                    break;
                 case PropKind.Pole:
                     // #426 (B13.b): the carrying pole, 0.35 u, held near its end
                     mb.Box(new Vector3(0f, 0.1f, 0f), new Vector3(0.012f, 0.35f, 0.012f), Palette.WoodLight);
@@ -541,6 +555,29 @@ namespace AquariumCiv.View
             mb.Prism(new Vector3(-0.05f, 0.018f, -0.09f), 0.018f, 0.018f, 0.1f, 9, blanket, lie, capTop: true, capBottom: true, topCol: fur);
             mb.Prism(new Vector3(-0.025f, 0.018f, -0.09f), 0.0195f, 0.0195f, 0.006f, 9, Palette.Timber, lie, capTop: true, capBottom: true);
             mb.Prism(new Vector3(0.019f, 0.018f, -0.09f), 0.0195f, 0.0195f, 0.006f, 9, Palette.Timber, lie, capTop: true, capBottom: true);
+        }
+
+        /// <summary>#854 (the owner, 2026-12-01: "pelts by the fire during camp, gone once there are homes"): a pelt laid flat by the fire to
+        /// sit or lie on: the hide outline, darker rim, fur up, a little bigger than the mending pelt. No roll, seam or awl.</summary>
+        public static void LaidPelt(MeshBuilder mb)
+        {
+            var skin = Color.Lerp(Palette.Hide, Palette.Canvas, 0.45f);
+            var rim = Color.Lerp(skin, Palette.Bark, 0.5f);
+            var fur = Color.Lerp(skin, Palette.Plaster, 0.35f);
+            const float W = 0.075f, D = 0.11f, Y = 0.003f;
+            Vector3 P(Vector2 q, float sc, float y) => new Vector3(q.x * W * sc, y, (0.5f - q.y) * D * sc);
+            void Fan(float sc, float y, Color col)
+            {
+                var c = P(new Vector2(0f, 0.5f), sc, y);
+                var o = Pieces.HideOutline;
+                for (int i = 0; i < o.Length; i++)
+                {
+                    var a = P(o[i], sc, y); var b = P(o[(i + 1) % o.Length], sc, y);
+                    mb.Tri(c, a, b, col); mb.Tri(c, b, a, col);
+                }
+            }
+            Fan(1f, Y, rim);
+            Fan(0.84f, Y + 0.0015f, fur);
         }
 
         /// <summary>A bedroll unrolled on the ground to be mended (Front slot, before someone seated): the pelt-shaped hide spread flat

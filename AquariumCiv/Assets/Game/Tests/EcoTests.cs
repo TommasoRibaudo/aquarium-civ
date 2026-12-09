@@ -673,5 +673,27 @@ namespace AquariumCiv.Tests
                 Assert.IsTrue(ClearOfGlass(sim.State.eco.treeCell), "the tree stands clear of the glass");
             }
         }
+    
+        [Test]
+        public void TheLiveCountsFollowAnyWriteToTheCover()
+        {
+            // #655: the counts are cached against a copy of the cover; a write from anywhere (a cheat, a load) is counted at the next read
+            var sim = EcoWorld();
+            int pond = sim.EcoPondCells, trees = sim.EcoGrownTrees;
+            Assert.AreEqual(pond, sim.EcoPondCells, "the same answer twice");
+            var cover = sim.State.eco.cover;
+            int cell = -1;
+            for (int k = 0; k < cover.Length; k++) if ((EcoCover)cover[k] == EcoCover.Bare || (EcoCover)cover[k] == EcoCover.Grass) { cell = k; break; }
+            Assert.GreaterOrEqual(cell, 0);
+            byte was = cover[cell];
+            cover[cell] = (byte)EcoCover.Water;
+            Assert.AreEqual(pond + 1, sim.EcoPondCells, "a cell turned to water counts");
+            cover[cell] = (byte)EcoCover.Tree;
+            Assert.AreEqual(pond, sim.EcoPondCells);
+            Assert.AreEqual(trees + 1, sim.EcoGrownTrees, "and a cell turned to a tree");
+            sim.State.eco.cover = (byte[])cover.Clone();
+            sim.State.eco.cover[cell] = was;
+            Assert.AreEqual(trees, sim.EcoGrownTrees, "a new array (a load) is counted too");
+        }
     }
 }

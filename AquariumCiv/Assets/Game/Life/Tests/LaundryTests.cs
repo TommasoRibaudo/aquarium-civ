@@ -153,6 +153,20 @@ namespace AquariumCiv.Life.Tests
             for (long d = sim.State.month; d < sim.State.month + 8; d++) Assert.AreEqual(0, planner.LaundryOn(d).Count, $"a line up in winter, day {d}");
         }
 
+        /// <summary>#847 (feedback: washing hung during the opening): while the first run plays, nobody hangs washing on a dry summer day.</summary>
+        [Test]
+        public void NothingHangsWhileTheFirstRunPlays()
+        {
+            var sim = VillageSim(7);
+            sim.State.firstRun.active = true;
+            var planner = new LifePlanner(sim) { ForcedSeason = Season.Summer, ForcedWeather = Weather.Clear };
+            int seen = 0;
+            foreach (var (day, h, a) in Sweep(planner, sim.State.month, 8))
+                if (a.kind == ActivityKind.HangWashing || a.kind == ActivityKind.TakeInWashing) seen++;
+            Assert.AreEqual(0, seen, "washing during the first run");
+            for (long d = sim.State.month; d < sim.State.month + 8; d++) Assert.AreEqual(0, planner.LaundryOn(d).Count, $"a line up during the first run, day {d}");
+        }
+
         /// <summary>On dry summer days over a month: the chore happens, stays in the dawn window, has no line at 17:00, and its take-in is the doer's or a housemate's.</summary>
         [Test]
         public void ADryDayHangsWashingInsideTheDawnWindowAndTheTakerIsAHousemate()

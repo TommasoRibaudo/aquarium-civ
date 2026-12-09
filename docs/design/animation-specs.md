@@ -957,6 +957,18 @@ herd bolts and the stag lies down; on a miss the arrow thunks into a tree.*
 
 ---
 
+### P9 status, 2026-12-01 (audit before the build)
+The sim and planner side of P9 is built; most scenes are not. **Built:** the quadruped doll and gaits (signed off 2026-11-12),
+`PondLife` reads the sim's flock (so "hard in code" items 1–2 below are done), the fish shadows (B70.b = B16.a), the shadow
+darting to the hook (B16.e), the egg gathering (no charge), the kids feeding the ducks, the berry kid (B17.a), the dusk howl
+(silent but once a visit), the wolf at the firelight's edge, the dog's guard and drive-off (#694), the pup scenes, and the sims of
+the thief, the grey wolf's bone spot, the pack's kill and ravens, the trailing, the white wolf and the pen circling, with their
+choices' words (W1–W16, approved 2026-11-08). **Missing (the build):** B15.a's charge, B15.b's fletcher and fletched arrows,
+B15.c's ducklings; B16.b spearing, B16.c's smoke, `FishBiteRate` in the line's bites; B17.b–d; B18–B19 entirely; B20's chase,
+kill and ravens; B21.a's silence and the kid's howl, B21.b's stick on the fire, B21.c's knock on wolves, B21.d's white wolf;
+B22's thief, thorn ring, bone pile and grey wolf; B23's trailing wolf and the drive-off; B26's night and both outcomes; #447's
+sounds (only the howl exists). **B15–B26 signed off by the owner 2026-12-01** (all Good; the town's racks go, see B17.c).
+
 ## B15. Ducks: eggs, feathers, ducklings, feeding (#428)
 
 ### B15.a Eggs and the mother duck's charge
@@ -1071,6 +1083,7 @@ herd bolts and the stag lies down; on a miss the arrow thunks into a tree.*
 |---|---|
 | Beat | late summer: a hide mat by a tent; a gatherer tips the basket onto it (B5.a's tip), kneels and spreads the berries with both hands (arms x 50 ↔ 70, side to side, 2 s); the berries are a purple patch that darkens over the days |
 | End beat | in autumn the dried berries go into a `Sack` carried to the stash: the winter food |
+| Town | **no mat in the town** (owner, 2026-12-01): the berries dry in the smokehouse's loft; the mat, the fish rack and the hide rack are taken down when the box becomes a town (#878) |
 | 3-s read | "berries spread out to dry on a mat" |
 
 ### B17.d Rabbit snares
@@ -1090,7 +1103,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.a The duck pen
 | | |
 |---|---|
-| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes |
+| Build | 2–3 villagers drive stakes in a ring 0.4 u across at the pond's edge (`Hammer` strikes, `Chips`) and weave branches between them (both arms x 60 ↔ 80, 2 s per span); a gate of two stakes. Sign-off 2026-12-03: each span shows woven as its weave ends (the finished pen has its rails); a builder who waits watches (arms at rest), the stand-back is hands low at the hips |
 | Life | evening: a kid with a `Stick` walks the ducks into the pen (the ducks waddle ahead in a line, the kid behind with the stick out); morning: the gate opens and they waddle to the water |
 | Eggs | from now on from the pen: a villager reaches over the fence; no charge, the tame duck only quacks (two head jabs) |
 | 3-s read | "ducks herded into a little fence" |
@@ -1098,7 +1111,7 @@ At most two pens (decisions.md 2026-11-07: tame only what's needed); a small vil
 ### B18.b The fish pond
 | | |
 |---|---|
-| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s) |
+| Build | a small pool dug beside the pond with the stick (`Dust`), joined by a short cut that is then closed with stones (`Jolt`); a villager moves 3–4 fish in with a basket (wade, scoop, carry, tip in: `Ring`s). Sign-off 2026-12-03: the digger watches the carrier (no long hands-on-hips: it read as a T-pose); the water shows once the cut is closed, level over a dug hollow with banks of turned earth, no reeds on it, the fish on the water |
 | Life | a villager feeds it (B15.d's throw) and scoops one out now and then with a basket (a fish `Pop`s up, `Droplets`) |
 | 3-s read | "someone scooping a fish from a small pool" |
 
@@ -1184,7 +1197,12 @@ old doe goes down behind a bush, and the ravens come.*
 
 ---
 
-## B22. The meat thief, the scraps choice and the grey wolf (#442)
+## B22. The meat thief, the scraps choice and the grey wolf (#442): cut 2026-12-03 (owner)
+
+*Cut 2026-12-03 (owner, the P9 sign-off: "do not see anything, just remove"; nothing reads at night). Nothing in the game plays
+B22 now: the theft, the choice (6.1), the thorn ring at the rack, the bone pile and the grey wolf at the scraps, their cheats, tests
+and clips were removed. The thorn weave and the torch stake live on in B26's thorn fence; the grey wolf's pale face stays as one
+wolf's look in the pack. The rows below are kept as design history.*
 
 ### B22.a The meat thief
 *A wolf slinks to the drying rack; a hunter shouts, everyone waves their arms and a torch; the wolf grabs a strip and
@@ -1282,8 +1300,8 @@ trots off, tail up.*
 ### B25.b On guard
 | | |
 |---|---|
-| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes, B22.a's thief): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
-| Then | from the first guard on, the meat thief scenes stop |
+| Beat | at night, when a wolf comes within 1.2 u of the camp (B21.b's eyes; B22.a's thief was cut 2026-12-03): the dog stands, faces it and **barks** (three head jabs, a 0.03 u hop forward each); the wild wolves `Alert` and turn back into the dark |
+| Then | from the first guard on, the meat thief scenes stop (B22 cut 2026-12-03: nothing left to stop) |
 | 3-s read | "a dog barking at the dark; the eyes go away" |
 | Cheat | **"Wolves come near (guard)"** |
 
@@ -2121,7 +2139,7 @@ the tents** (decisions.md 2026-11-07).
 ##### B55.a Driving the wolves off: shouts and torches
 | | |
 |---|---|
-| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes, B22.a's thief, a bold wolf on the scraps path). Every time it happens; at most once a night |
+| Who · where · when | the 2–3 grown-ups nearest the fire, when a wolf comes within 1.2 u of the camp's edge at dusk or night (B21.b's eyes; B22.a's thief and the scraps path were cut 2026-12-03). Every time it happens; at most once a night |
 | Beats | one stands and points (arm x 90) with two head jabs (a shout); another takes a burning stick from the fire (a torch: B29.b's ember tip, bigger, with a small flame; `Sparks` float off it every 0.3 s); together they walk 0.3 u toward the wolf, **never closer than 0.6 u**, waving both arms and the torch (arm x 150 ↔ 170 at 3 Hz), shouting (head jabs); the wolf `Alert`s, backs off 0.2 u, turns and trots into the dark. End beat: they stand 2 s looking after it; the torch goes back in the fire (`Log` arc) |
 | Props | torch: a `Stick` with a flame tip 0.03 u (N) |
 | On a phone | at night, the torch's sparks and the waving arms against the dark; the wolf's eye dots leaving |
@@ -2878,3 +2896,1152 @@ Pure: the rule (`LastEveningRules.Ready`: stamped only on a death already set, n
 1. **Which elders get it?** Every elder death with kin or a friend nearby (★, it is rare and natural), or only the pinned one (fewer scenes, but unpinned deaths feel flatter)?
 2. **The dog:** include the elder's own dog at their feet (★, the strongest cheap image and it reuses the dog code), or leave dogs out of this beat?
 3. **Caption:** the one line at the stars (★, so the scene is felt even on a muted glance), or none (the scene alone, seen not read)?
+
+---
+
+## B83. Where the town gathers: the green, the square, the church (#861, 2026-12-01)
+
+**Status: signed off by the owner 2026-12-01** (with the bigger church square); next AnimBench, then the AnimLab clips signed off, then merge. Every number is
+[est]. The owner's call (decisions.md 2026-12-01, #861): *"the green sometimes, a bigger square as the town grows (the centre
+upgrading, #686; the founder's statue stands there), then the church; the church changes with its rituals (decorations put up,
+people inside and outside, doing things: setting up tables as for the other rituals, dancing outside, waiting outside)."*
+
+### The one thing, in a sentence
+As the box grows, the people's meeting place grows with it: the camp sits at its fire, the village on its green, the town on a
+paved square round the founder's stone; and once a church stands, the big days happen there: the church is dressed, the tables
+come out in front of it, the people go in, wait at its door and dance outside.
+
+### What is there today (code, `dev` at 4b994d0)
+- `gather` (`Life/LifePlanner.cs:411`): the fire in a camp; the green's fire pit or the well in a village; **the market's door** in
+  a town. Evenings, the teller, kids' play, rest-day chats, supper and the festival all go to `gather`.
+- The green turns to cobbles in a town with a market (`View/SimLayout.cs:280`); the 3 stalls stand on its rim and the shops are
+  built into the rim (#114). That is why the square "fills up" (#861's report): the gathering is at the market, among the stalls.
+- The church (village era, pop 24) has the rest-day service (`Listen` at 10.5 h, the dolls hidden at the door), weddings
+  (`Scenes.cs:36`; but the *staged* wedding still centres on the fire, `HeldMoments.cs:168`), the priest's shrine work and the
+  churchyard. No ritual is staged at the church; nothing about it changes on a ritual day; nobody waits or dances outside it.
+
+### B83.0 Which gathering goes where (rules, not a beat)
+| Occasion | Camp | Village | Town | Town with a church |
+|---|---|---|---|---|
+| Evening sit and chat, the teller, supper, kids' play | the fire | **the green** (the fire pit, as now) | **the square** (the green's centre, paved; no longer the market door) | the square |
+| Small everyday groups ("the green sometimes") | the fire | the green | **the green's grass edge** round the square: 1 evening in 3 in spring and summer the chatting pairs, the old and the kids' games take the grass ring, the teller stays on the square | same |
+| Festival, the year's moments, the ruling, a crowd scene | the fire | the green | the square | the square |
+| The rituals (feast, offering, berrying, woodpile) | as built (B72–B75) | as built | as built | **at the church** (B83.c): it is dressed, the long table stands in front of its door, the dance is in front of it |
+| Weddings | the fire | the green | the square | **the church**: wait outside, in, out, petals, dance (B83.d); the staged wedding moves there too (fixes `HeldMoments.cs:168`) |
+| The rest-day service | none | none | none | the church (exists), now seen: B83.b |
+| Funerals | the cairn (exists) | the cairn | the cairn | the churchyard (exists) |
+
+- **The square** is the green's centre once the box is a town (the stalls leave for their own plaza, B84, so the square is clear).
+  The founder's statue (B81) stands on it. **"A bigger square as the town grows":** the paving widens in two steps: a town, the
+  green's 0.42 u (as now); a grown town (pop 34+ [est]), 0.55 u, **only over free cells** (never under a lot, a yard, a path's
+  edge or the statue's clear ring), so no building ever moves. Between the paving and the first lots stays a ring of grass: the
+  green's edge of the table above. This is the first step of the centre upgrading first (#686); the rest of #686 stays its own issue.
+- A gathering point is never inside a lot or a footprint (as `DanceClearTests` today). **The church square (owner, 2026-12-01:
+  "the church needs a bigger plaza"):** the church gets its own paved square in front of its door, **about 1.1 × 0.9 u** [est],
+  room for the long table (0.92 u at 12 boards), the dance ring (r 0.4) and the two waiting rows at once. It is an open lot
+  (`LotKind.ChurchSquare`, appended), placed with the church (`Placer`: the church only goes where its square fits too; homes
+  and fields go round it). Old saves with a church get it once on load (the settle migration of B84.0) where the ground in front
+  of the door is free; where it isn't, the church day falls back to the town square (the tables and dance there; the going in
+  still at the door).
+- Nothing new for the camp or the village: they keep their fire and green.
+
+### B83.a Dressing the church (the morning of a church day)
+*Two grown-ups hang a garland over the church door and string bunting from the tower to two poles; a kid hands up the flowers.*
+| | |
+|---|---|
+| When · who | the morning of a ritual or a wedding at the church (view hour 8), 2 grown-ups + 1 kid; the priest watches from the door |
+| Beats | **1** the two carry a garland between them (a green rope with flower dots, 0.5 u, slung between their hands, B27's pair carry) to the door; **2** each reaches up at one side of the door (arm x 165, 0.6 s) and the garland `Pop`s onto the door frame (`hit`); **3** the kid runs a bunch of flowers to one of them, who tucks it in the middle (`Squash`); **4** two bunting poles go up 0.4 u out from the door on each side (B83's own, reusing `FestivalLayout`'s pole and bunting mesh), the bunting strung from the tower to each (one doll walks the line out, the bunting unrolls behind it, 2 s each) |
+| What stays | the garland, the bunting and two lanterns at the door, **until the next morning**; then one grown-up takes them down into a basket (the beats backwards, 6 s) |
+| Look (new pieces) | garland: a sagging tube of 8 boxes in leaf green with 5 flower dots in the season's colours (`Palette`); in winter, evergreen with red berries. Lanterns: the tent-door lantern (B40) at the door |
+| 3-s read | "they are dressing the church for a big day" |
+| Cheat | **"Church: dress it now"**, **"Church: undress"** |
+
+### B83.b Inside and outside: the service
+*People walk in through the open door, the windows light up; latecomers hurry; a fidgety kid slips out and plays by the door.*
+| | |
+|---|---|
+| When | the rest-day service (exists, 10.5 h), and the first part of every church day (B83.c, B83.d) |
+| Going in | the door **opens** (the door box swings 80°, 0.5 s); people arrive in twos and threes and go in one at a time (a step through the door, the doll hidden as today's `Indoors`); the windows' light goes up (the church's lamp phase to full) while anyone is inside |
+| Late | the last one hurries (walk 1.6 ×, a small hop at the step) |
+| Inside | not drawn (no interior): a song is shown by Notes rising from the door and the windows, and the door stays open |
+| Outside (the kid) | 1 service in 2: a kid comes out alone after 6 s, sits on the step, then plays by the door (a hop game, B2); a parent comes out, takes the kid's hand and both go back in |
+| End beat | the door: people come out in a stream (0.3 s apart), stand about at the forecourt in small groups and chat (B7) for 10–20 s, then go |
+| 3-s read | "people going into the church; a kid slipping out" |
+| Cheat | **"Church: service now"** |
+
+### B83.c A ritual at the church (the feast, the offering, the berrying and the woodpile, in a town with a church)
+The rituals keep their beats (B72–B75, built); what changes is **where they start and end**:
+| Ritual | At the church |
+|---|---|
+| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
+| The offering (B75) | starts at the church: B83.b's going in (short: 6 s), then the priest comes out first with the basket and the town walks behind to the Keeper's tree (as built) |
+| The berrying, the woodpile | as built; their end at the long table (when the town keeps the feast) is at the church's table |
+| Waiting outside | while the first ones are inside, those who came late or have small kids **wait outside**: they stand in a loose row by the door (0.1 u apart), shift their weight (P6 out of step), a baby on a hip, a kid swinging on a parent's hand; they go in at the next stream, or the ones inside come out to them |
+| 3-s read | "a big day at the church: the door dressed, tables out front, people dancing in front of it" |
+| Cheats | **"Ritual at the church now"** (the box's own ritual), plus the existing "Play {ritual} now", which use the church when one stands |
+
+### B83.d A wedding at the church
+*The guests wait in two lines at the door; the pair go in; they come out together, petals fly, everyone dances outside.*
+| Beat | What | Time |
+|---|---|---|
+| 1 Waiting | the guests stand in two rows from the door, a path between them (0.15 u wide); the kids at the front | 6 s |
+| 2 In | the pair walk the path together and go in, the priest before them; the guests follow (B83.b's going in) | 6 s |
+| 3 Inside | Notes from the door; two kids outside peek round the door frame | 4 s |
+| 4 Out | the pair come out first, hand in hand (B7's hold); the guests are back in their rows and throw petals (the wedding's existing petal throw) | 4 s |
+| 5 Dance | the ring dance on the forecourt with the pair in the middle (`RingBeat`, the wedding plan's own) | 8 s |
+| | Uses the wedding's existing plan and beats; only the place and beats 1–3 are new. Cheat: **"Wedding at the church now"** |
+
+### B83.e The square in use
+- The everyday evening (sit, chat, the teller's ring, supper) moves from the market's door to the square, round the statue's
+  clear ring; the kids' games use the paving; on warm evenings the grass edge (B83.0).
+- The statue's own uses (B81.3) stand; nothing new is added to it.
+- Cheat: **"Square: next size"** (the town's paving to the grown size and back), **"Gather: show the spot"** (draws the spot each
+  gathering kind picks today, for the tester).
+
+### B83.f Tests (when built)
+- Plan: the gather spot by era and buildings (camp fire, village green, town square, the church's forecourt for rituals and
+  weddings when a church stands, the square as the fallback); never the market's door in a town; never inside a lot; the grass
+  edge only in spring and summer and about 1 evening in 3.
+- Layout: the grown square's paving never covers a lot, yard, path edge or the statue's clear ring; no building moves.
+- The church day: the garland and bunting stand outside every footprint; the long table and the dance ring on the forecourt are
+  clear of lots (as `DanceClearTests`); the dressing comes down the next morning.
+- Beats: P1 (hands at the door frame at the garland's `hit`), P2, P5, P8. Clips (AnimLab): the dressing, the service with the
+  kid, the feast at the church (set up, eat, dance), the wedding at the church, an evening on the square.
+
+---
+
+## B84. The market plaza: the stalls get their own square, and the people shop (#862, 2026-12-01)
+
+**Status: signed off by the owner 2026-12-01.** Every number is [est]. The owner's call (decisions.md 2026-12-01, #862): *"the
+stalls get their own plaza, and the people shop there (browse, buy, carry the goods home, kids hang about)."*
+
+### The one thing, in a sentence
+In a town the stalls leave the green for a small plaza of their own beside the market hall; in the mornings people come with
+baskets, look along the stalls, buy something, and carry it home, while kids hang about the fruit stall.
+
+### What is there today (code, `dev` at 4b994d0)
+- The **market hall** is a lot (village era, pop 15), placed off the green's rim (`Encyclopedia.cs:113`).
+- The **stalls** are 3 view-only pieces (`View/SimLayout.cs:594`, `TownStalls = 3`) on an arc of the green's rim, in a town; their
+  goods follow the stock (`View/StallProps.cs`, `Sim/TownStalls.cs`). They are recomputed on every layout build, not saved.
+- The **shops** (town, up to 3) are lots built into the green's rim, facing the centre (`Placer.cs:91-100`, #114).
+- **Shopping:** rest days only, half the homes, 11.5 h, a basket, a ring round the market's door (`Day.cs:932`,
+  `PeopleView.cs:1433`). No buying, no carrying home, no kids. Two stallholders per market mind the stalls (`MindStall`).
+
+### B84.0 The plaza (rules, not a beat)
+| | |
+|---|---|
+| What | **an open lot of its own**, `LotKind.Plaza` (added at the end of the enum, as the saves need), about **0.7 × 0.6 u**, packed earth with a cobbled middle (the square's `Cobble` clearing, smaller). *Look changed 2026-12-02 (owner, decisions.md, #861 step 3): earth while it's a village market; paved once it's a town — the plaza is drawn only in a town, so it is paved all over like the squares (no earth floor, no dirt fringe), the stalls on the paving* |
+| When | in a town, the first time the market hall stands and the box is a town (the stalls appear then today); one per box |
+| Where | **beside the market hall's door**, the hall on one side of it; **off the green** (green distance 0.6–1.2 u, never on green cells), on a path, on flat ground (slope ≤ 0.3), kept off the wood (as #865); placed through `Placer` like any lot, so homes and fields go round it |
+| The stalls | **3 to 5** stalls (3 as now, +1 at pop 34 and +1 at pop 46 [est]) on three sides of the plaza, counters facing in; the fourth side open to the path. They stay view pieces built from the plaza lot (so nothing new is saved for them); their goods follow the stock as now. **Capped at what fits the plaza (owner, 2026-12-03; no bigger plaza):** the population's count only while every counter stands inside the plaza with a person's width (0.1 u) between any two, at least 1 (`TownStalls.PlazaStalls(pop, w, d)`): a full 0.72 x 0.62 plaza holds 4 (the back row flush with the back edge), a shrunk 0.61 x 0.53 one (every town in seeds 1, 7, 11, 23) 2, one on each side wall. Keepers past the last counter mind the market hall's own stall |
+| The green | from the plaza's day on, **no stalls on the green**: the square is the town's gathering place (B83) |
+| The shops | new shops prefer to face the plaza (`nearKinds` Plaza) instead of the green's rim; the green's rim is no longer offered to shops. Shops already built stay where they are |
+| Old saves | lots are saved and never re-placed, so: a town that loads with a market hall and no plaza **gets its plaza once on load** (a settle migration, `SettleState.Version` 1 → 2), placed by the same rule on free ground; its stalls move there at once (they are view pieces). If no ground fits, the stalls stay on the green's rim as today and the planner shops there. Nothing already built moves |
+
+### B84.1 Who shops, and when (rules)
+- **Mornings, any day:** one grown-up of about one home in three goes each morning (9–12 h) [est], so a town of 30 shows 2–4
+  shoppers at a time. The rest day keeps its bigger trip (half the homes, 11.5 h) and adds the kids (B84.e).
+- A shopper leaves with an empty basket and **comes home with goods** (B84.d); what they buy matches a stall's stock (produce,
+  pots, bread when a bakery stands). An empty stall: they look, shrug, go to the next.
+- The work still gets done (D rule): shopping is free time.
+- The stallholders (2 per market, as now; 1 more per extra stall) set out the goods at 8 h and pack up at 16 h.
+
+### B84.a Setting out (morning, the stallholder)
+| | |
+|---|---|
+| Beats | the stallholder carries a crate (`Goods`) from the hall to the stall (walk), sets it on the counter (`Squash`), lifts the goods out one by one onto the counter (3 lifts, arm x 90 → 60, each a goods dot `Pop`s onto the counter), stands behind the counter, hands on it |
+| End of day | the same backwards at 16 h: the goods back into the crate, the crate to the hall; the counter left bare |
+| 3-s read | "a stallholder setting out their stall" |
+
+### B84.b Browsing
+*A shopper walks along the stalls, stops, picks something up, looks at it, puts it back.*
+| | |
+|---|---|
+| Beats | the shopper walks the stalls slowly (walk 0.7 ×), stops at a counter (0.12 u in front), leans in (lean 20, 0.4 s), picks one item up (a goods dot into the hand, `Pop`) and holds it up to look (arm x 120, 1 s; head tilt), then puts it back (`Squash`) and moves on; 1 or 2 stalls of this |
+| The stallholder | leans toward the shopper as they stop (lean 15), and spreads a hand over the goods (arm z ∓60, 0.6 s) |
+| 3-s read | "someone looking over the goods at a stall" |
+
+### B84.c Buying
+| Beat | What | Time |
+|---|---|---|
+| 1 Point | at the chosen stall the shopper points at the goods (arm x 90) | 0.6 s |
+| 2 Hand over | the stallholder lifts it and hands it across the counter (B7.b's hand-over, the goods dot moves hand to hand) | 1 s |
+| 3 Pay | the shopper puts a small coin on the counter (a tiny gold dot `Pop`s onto it, `hit`); the stallholder sweeps it in (arm z, 0.4 s) | 1 s |
+| 4 Into the basket | the goods go into the basket (`Squash`; the basket gets a dot, B5's basket dots) | 0.5 s |
+| 5 A nod each | both nod (B30.d's nod), the shopper turns away | 0.6 s |
+| | **Haggling** (exists, the merchant's `Haggle`): 1 buy in 4 has a short back-and-forth first: two head jabs each, the shopper's hand up flat, the stallholder's arms out, then the nod. Cheat: **"A buy at the stalls now"** |
+
+### B84.d Carrying it home
+| | |
+|---|---|
+| Beats | the shopper walks home with the **full basket** on the arm (the basket held lower, a heavier walk: bob × 0.8); bread sticks out of the basket when bought; flour (from the bakery's stall) as a `Sack` on the shoulder; at the home door they go in and the goods are gone from the basket |
+| 1 trip in 3 | they meet someone on the way and stop to show what they bought (lift the basket, x 100, 1 s; the other leans in and nods) |
+| 3-s read | "someone carrying their shopping home" |
+
+### B84.e The kids hang about
+*Kids loiter by the fruit stall; one reaches for an apple and is shooed off, or given one.*
+| | |
+|---|---|
+| Who · when | 2–3 kids, mornings when they are free and on the rest day; at the plaza at most one group |
+| Beats | they wander in, sit on the plaza's edge or a crate (sit, legs dangling), watch the buying (heads turning with the hand-overs); one sneaks to the produce stall and reaches (arm x 100, slow); **1 in 2** the stallholder **shoos** them (B17.b's shoo, the kid runs back laughing); **1 in 2** the stallholder holds out one piece and the kid takes it and runs back to the others to share it (B7.b) |
+| Also | they chase each other round the stalls (B2's tag, kept on the plaza) or play under the counters (B54.s's under-the-table) |
+| 3-s read | "kids hanging round the market stalls" |
+| Cheat | **"Kids at the stalls now"** |
+
+### B84.f Cheats, tests, the people-and-things row
+- Cheats (one block "Market plaza (#862)" in `View/SliceDebugPanel.cs`, tagged `// #862`): **"Plaza now"** (place it on this
+  town), **"Shoppers now"** (3 shoppers browse, buy and carry home), **"A buy at the stalls now"**, **"Kids at the stalls now"**,
+  **"Stalls: set out / pack up"**; the existing "Stalls" stock cycle stays.
+- Tests: the plaza is never on the green, never on a lot or yard, on a path, flat; one per box; it comes with the town's market;
+  an old town save gets one plaza once and nothing else moves; the stalls stand round the plaza with the counters facing in and
+  no stall on the green afterwards; no new shop takes the green's rim; shoppers only in the morning or on the rest day; every
+  buy ends at the shopper's home with the basket emptied; the kids' reach never takes from an empty stall. Clips (AnimLab): a
+  morning at the plaza (set out, browse, buy, carry home), the kids at the fruit stall (both endings).
+- people-and-things.md: a **Market plaza** row (W set out, mind the stall, haggle, pack up · L browse, buy, carry home, show the
+  shopping, kids loiter, beg a fruit, tag round the stalls).
+
+---
+
+## B85. House upgrades: the material pile, the roofing beat, the first new roof of each era (#897, 2026-12-04)
+
+**Status (2026-12-06, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built offline, AnimBench clips wait for the owner's
+review** (`Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: decisions.md 2026-12-04 ("The upgrade is watched: materials pile by the door first, then a short
+roofing beat ...; the first upgrade of each era is a staged moment"; and "catch-ups (tent → hut) are ordinary beats with no card; each
+era's staged first is the first house to get the era's second look"), research 24 §4.5 (A for every upgrade, C for the first of each
+era), #853 (rare first), research 16 §4 (moments wait for the Keeper). The looks themselves are #894 (set A) and #895 (set C), drawn
+from `F:/GameDev-media/686-houses/houses.py`.
+
+### The one thing, in a sentence
+When a house's turn comes, a pile of its new roof stands by its door; then one person hands the material up a ladder, another puts
+the new roof on in three strips from the eave up, a brush pass gives the walls their new colour, and the household comes out to look.
+The first new roof of each era is done by the neighbours, passing the bundles hand to hand.
+
+### B85.0 The sim it reads (merged in #893, `Sim/Settle/Settlement.HouseLooks.cs`; rules, not a beat)
+| | |
+|---|---|
+| **Who is next** | `Settlement.LookPending` (a `Lot`, or null): one home at a time, the one nearest the green. `LookPendingSince` is the month it became pending. `NextLookOf(lot, out era, out look)` says what it becomes; `IsCatchUp(lot)` says it is behind the box's era (its next look is the era's **first** look: tent → hut, hut → town house); `LookPendingIsEraFirst` says it will be the **first second look of the era** (the staged first; never a catch-up) |
+| **When the view finishes it** | the beat's done beat calls `CompletePendingLook()`: the lot takes its look, and the era's first writes its chronicle line (`SimCore.HouseLookLine`). Until then the house is drawn in its **old** look with the beat's strips and wall panels laid over it as view overlays, so the swap at the end has no pop |
+| **When nobody watched** | the month step completes it off-camera: a catch-up after **2 game months** (`CatchUpPendingMaxMonths`; about **10 real minutes**, one game year being one real hour), a second look after **9 game months** (`PendingMaxMonths`; about **45 real minutes**). Catch-ups come one every 3 game months (15 real minutes) after an era change, centre first; second looks at most one a game year (one an hour) |
+| **Which beat** | by the step the lot takes (table B85.1): a second look in the village or town → **R.a**; a camp tent's second look → **R.c**; a catch-up camp → village → **R.b**; a catch-up village → town → **R.d**. If `LookPendingIsEraFirst`: the staged first, **S.a** (village, town) or **S.b** (camp) |
+| **When it may play** | daylight (view hours 8 to 16), no rain or snow, not during a meal, sleep, a held moment, a ritual or a choice (D, "The work still gets done"), and **only while the house is on screen** with its door side toward the camera (the HomeMend rule, `dot(front, toCam) ≥ −0.2`). The ordinary beats never move the camera: they are life, seen if the Keeper is looking there. The staged firsts are held moments and take the camera (B85.3) |
+| **Who** | the household's grown-ups first (`settle.homes` head and partner); else the nearest free grown-ups (`VGrown`, as HomeMend). Needs two (R.c needs one). If they are not free, it waits for the next free block; the sim's own wait is the backstop |
+
+### B85.1 The material pile (by the door while the house is pending)
+**Where:** on the ground beside the door, on the side the ladder will go (the camera-facing long side), 0.06 u off the wall and 0.08 u
+to the side of the door frame, never across the door or on a path cell (the `Life/RackSites.cs` rule). If that spot is a path, the
+other side of the door. **Size:** about 0.1 × 0.08 u, 0.05–0.07 u high (25–30 px on the phone), built in code from flat-colour boxes
+and prisms. The ladder lies along its top from the start (it is the ladder of the beat).
+
+**How it appears:** it is state, not an event, so it shows the same whether the player watched or not (offline-safe; research 24 §4.5).
+The view draws it whenever `LookPending` is the lot, sized by how long it has waited: **two items** at first, **a third** once a third
+of the wait has passed, **full** (four items) at two thirds. The middle step is where a neighbour brings a bundle if anyone is watching
+(B85.6 L.b); unwatched, the item just stands there. If the lot becomes pending while on screen, the first two items `Pop` on one after
+the other (0.3 s apart), no carry (a carry per house would be too much for a thing that comes every 15 minutes in a catch-up wave).
+It shrinks by one item per roof strip during the beat and is gone at `CompletePendingLook`. View only: nothing saved beyond `LookPending`.
+
+| Step (era · set) | Kind | Pile | Strip colours (old → new) | Wall pass | Ladder |
+|---|---|---|---|---|---|
+| Camp, tent a → b (A and C) | second look; the camp's first is S.b | a pot of ochre (R `Pot`, tinted), a rolled pelt (R `Pelt`), a short hurdle (N, 0.1 × 0.06 u) | no roof (the band) | R.c's band round the tent, ochre | none |
+| Camp → village, A (tent → wattle hut) | catch-up, R.b | woven hurdle panels (N, 2 leaning) + straw bundles (R `Bundle`, `ThatchOld`) | none → old thatch | daub slapped on, ochre-brown | short 0.18 (2 rungs) |
+| Camp → village, C (tent → turf hut) | catch-up, R.b | turf squares stacked (R+ `Block`, green top, loam sides) + 2 poles (R `Pole`) | none → turf (`GrassB`) | turf laid in three courses | short (1 rung) |
+| Village a → b, A (wattle hut → timber frame) | second look; S.a if the era's first | **straw bundles**, fresh gold (`Thatch`), tied with a dark band | `ThatchOld` → `Thatch` | limewash brush, daub → pale plaster | the B54.p ladder drawn to the eave (0.3 u, 4 rungs) |
+| Village a → b, C (turf hut → plank longhouse) | second look; S.a if the era's first | **shingles in tied stacks** (R+ `Block`, thin, `Shingle`) + 2 planks | turf → `Shingle` | tar brush, turf-brown → `Tar` planks | the same (0.24 u, 3 rungs) |
+| Village → town, A (hut or frame → jettied house) | catch-up, R.d | **tiles in stacks** (`Terracotta`) + 2 squared timbers (R `Log`) | thatch → `Terracotta` | limewash | **tall** 0.52 u (N, 7 rungs) |
+| Village → town, C (→ red board house) | catch-up, R.d | **tiles in stacks** + a pot of red (`FaluRed`) | turf or shingle → `Terracotta` | red paint, white trims | tall |
+| Town a → b, A (jettied → stone and slate) | second look; S.a if the era's first | **slates in stacks** (`Slate`) + 2 dressed stones (R+ `Block`, `RockLight`) | `Terracotta` → `Slate` | the ground floor tapped into stone (`Hammer`, grey `Chips`), three panels | tall |
+| Town a → b, C (red boards → ochre boards on stone) | second look; S.a if the era's first | **slates in stacks** + a pot of ochre | `Terracotta` → `Slate` | ochre brush on the upper floor | tall |
+
+Value contrast old → new is what reads on the phone: dark old thatch to fresh gold, green turf to grey shingle, orange tile to grey
+slate, brown daub to pale limewash. Each pair is checked on the AnimLab shot at 750 × 1334.
+
+### B85.2 The ordinary beats (life; no camera move, no caption, no card)
+
+#### R.a The roofing beat (a second look in the village or town; also the base of R.b and R.d) · ~33 s
+Cast: the **roofer** (the household head, else the first free grown-up) and the **hander** (the second). Where: the camera-facing
+long side; the ladder at the eave 0.12 u to the side of the door, the pile at its foot.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 The ladder | 0–3.5 s (town 0–5 s) | the hander walks to the pile, lifts the ladder off it (`FiddleHandsPose` 0.7 s, lean 20) and swings it up against the eave (the ladder rotates 70° → 0° over 0.5 s, `Back` 0.3 s, a `Dust` at its foot). The roofer climbs, 0.25 s a rung (`VillageGeo.RungUp` per rung, HomeMend's climb with both arms x 120), and at the top steps sideways onto the slope (0.4 s, a small `Bounce`) | R HomeMend's set-up and climb; R+ the B54.p ladder drawn at the eave's height + 0.04 (village 0.16–0.34 u) |
+| 2 Strip 1, the eave | 3.5–9.5 s | **hander:** at the pile, lean 30 and lift an item (0.8 s, it `Pop`s from the pile to the shoulder, `PropSlot.Shoulder`), climb two rungs (0.7 s), **hand it up** (arms x 160, 0.4 s → the item jumps to the roofer's hands, `Pop`; B7.b's hand-off, upward). **roofer** (N `RoofStand`, below): takes it (arms x 150 → 60, 0.4 s), lays it (lean +20, arms push out 0.04 u, 0.5 s, `Jolt`), **three taps** (`Hammer`, arm x 110 → 145, 0.6 s each, `Chips` in the new material's colour) → `hit` on the third: **the strip swaps**: the old band goes in a puff of `Chips` in the old colour and the new band `Pop`s (scale 0.9 → 1.06 → 1, `Back` 0.35 s). The hander climbs down during the taps | R HomeMend's taps, B7.b, `Bundle`, `Pop`, `Chips`. N `RoofStand`, the hand-up, the strip swap |
+| 3 Strip 2, the middle | 9.5–15.5 s | the roofer shuffles up the slope to the next band (two small steps, 0.5 s, up by a third of the slope's rise); the same hand-up, lay, taps, swap | as 2 |
+| 4 Strip 3, the ridge | 15.5–21.5 s | the same; the ridge roll or ridge tiles come with the third strip. The roofer never stands on the ridge: the last band is worked from just under it, arms up (x 150) | as 2 |
+| 5 Down | 21.5–24 s | the roofer shuffles down to the eave and climbs down (0.2 s a rung); **the ladder stays leaning** (taken away at dusk, unseen: the same as the offline trace) | R the climb, reversed |
+| 6 The walls | 24–29 s | the hander takes the bucket (R `Bucket`) and the brush (R+ `Broom` at 0.6 length: a limewash brush) from the pile, dips (arm x 40, 0.4 s, `Droplets`), and brushes the camera-facing wall in **three vertical panels**, left to right: up and down twice per panel (arm x 90 → 150 → 90, 1.2 s), a side step of 0.06 u between panels; each panel's colour wipes top to bottom behind the brush (0.6 s, two `Droplets` in the new colour). The far walls change with the third panel. Town A (stone): the roofer taps the ground floor instead (three panels, `Hammer` 2 taps each, grey `Chips`, the stones `Pop` in) while the hander brushes the upper floor. Otherwise the roofer stands back 0.15 u and watches (`HipsPose`) | R `Bucket`, `Droplets`, `HipsPose`, `Hammer`, `Chips`. N the brush loop, the panel wipe |
+| 7 Done | 29–33 s | **`CompletePendingLook()`**: the rest of the new look comes in at once under a low `Dust` puff at the base (0.4 s): footing, frame posts, chimney, windows, door, yard bits (bench, barrel). The household members at home (up to 3, kids too) come out of the door one by one (0.5 s apart), step 0.15 u out, **look up** at the roof (`LookUp` 1.2 s); one nods (`NodPose`) at the roofer, who nods back. All go back to their day | R `LookUp`, `NodPose`, the door walk |
+
+**N `RoofStand`** (the one new pose; AnimBench first): feet at the roof's height under the doll (`offset.y` = the roof surface there,
+from the look's eave and ridge heights: village 0.2–0.45 u, town 0.48–0.7 u); lean **+12 into the slope**, squash 0.9 (bent knees read
+as a crouch), the near arm down on the roof (x 40) when not working, the body square to the slope's fall line. It stands on the
+camera-facing slope, 0.08 u in from the gable on the ladder's side, so the roofer is never hidden behind the ridge. **New look work
+(with #894/#895):** `Pieces` draws each roof in **three height bands** (eave, middle, ridge), so the view can show the old roof above the
+line and the new one below it (the strips are the new roof's own bands, not a separate mesh); the walls likewise in three vertical
+panels for the wipe. Both roof slopes swap together (the far one is not seen).
+
+**How it reads on a phone:** a doll up a ladder handing something up, a doll crouched on the roof tapping, and the roof's colour
+climbing in three steps from the eave. The colour steps are the read (each band 40–60 px wide); the taps and the hand-up are the motion.
+Then the wall turns pale behind a brush.
+
+#### R.b Tent to hut (catch-up camp → village) · ~31 s
+The same pair. The tent has no roof to swap, so the hut goes up where it stood.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 Tent down | 0–5 s | one pulls two pegs (crouch, squash 0.8, arm x 40 tug, `Jolt`, 0.6 s each); the hide slumps (the tent squashes to 0.15 of its height over 0.8 s, `Dust`); both crouch and roll it (arms x 50, 1 s), carry it to the pile and drop it (`Squash`): it is a rolled `Pelt` now | R+ the tent's raise (B40) reversed; R `Pelt`. N the slump |
+| 2 Walls | 5–15 s | **A:** each carries a woven hurdle panel from the pile and stands it on the hut's line (lean 20, `Pop`), three panels round the camera side (the back walls come with the third); then both slap daub on (arm x 60 → 30, three slaps each, brown `Mud` flecks; the wall turns from wattle to daub in two halves). **C:** each carries a turf square and lays it (lean 30, `Squash`): the wall rises a third per course, three courses, `Grass` bits | R `Squash`, `Mud`, `Grass`. N the hurdle panel, the course rise |
+| 3 The roof | 15–27 s | R.a's strips 1–3, 4 s each (the short ladder has one or two rungs, so the hand-up is quick); A: old-thatch bundles, C: turf squares (green `Grass` bits as the chips) | R R.a |
+| 4 In | 27–31 s | **`CompletePendingLook()`** (the hut's door, smoke hole and woodpile come in under the `Dust` puff); the household's kids run in first through the new door (`Run`, gone), the grown-ups follow; the last turns at the door and looks at where the tent stood (`Look` 1 s) | R `Run`, `Look` |
+
+No brush pass here (the daub and the turf are the walls).
+
+#### R.c The painted band (a camp tent's second look) · ~14 s
+One grown-up of the household. Dips the brush in the ochre pot (arm x 40, 0.4 s), walks round the camera side of the tent painting the
+band in **three arcs** (arm x 90, a sideways sweep z ±40, 1.2 s each, a side step round the tent between them; each arc appears behind
+the brush with ochre `Droplets`), hangs the rolled pelt over the door (arms x 150, `Pop`), stands the hurdle on the weather side (lift,
+`Squash`, `Pop`), steps back and nods. `CompletePendingLook()` at the nod. A kid of the household, if near, dips a finger and adds a
+dot to the band (arm x 70, 0.6 s, a dot `Pop`s; it stays, a view-only mark on that tent) [est]. Reuse: R+ R.a's brush loop, `NodPose`.
+Note: the camp's second look needs the era to be 8 game years old (`EraYearsBeforeSecondLook`), so many boxes never see it.
+
+#### R.d Up a storey (catch-up village → town) · ~44 s
+The hut or longhouse becomes a two-storey town house, so the roof cannot just be swapped. The same pair, the **tall ladder** (N, 0.52 u).
+
+| # | Time | Beats |
+|---|---|---|
+| 1 The ladder | 0–5 s | as R.a 1, the tall ladder (7 rungs) |
+| 2 Old roof off | 5–10 s | the roofer pulls the old roof off **ridge to eave** in three bands (1.5 s each: arms x 150 → 60, a pull; the band goes in a puff of the old colour, an old bundle `Arc`s down onto the pile) |
+| 3 The upper storey | 10–18 s | the hander hands up two squared timbers (R.a's hand-up with a `Log`); for each the roofer, standing on the top rungs, sets it (arms x 120, `Jolt`) and taps three times: first the corner posts `Pop` up, then the upper walls (plain wood) |
+| 4 New roof | 18–36 s | R.a 2–4 at the new height (tiles) |
+| 5 Walls, done | 36–44 s | R.a 6 (limewash for A; red with white trims for C), then R.a 7 |
+
+Open question 2 asks whether this variant is worth its length.
+
+### B85.3 The staged first: the first new roof of each era (rare first, #853)
+`LookPendingIsEraFirst`: the first home of the era to take its **second** look (the first new roof; it stands by the green, since the
+nearest home goes first). Once per era per box, so at most three times in a box's life (camp, village, town). **A held moment**, staged
+by CampLife as a `CampScene` like B81 and B82: the director plays it ahead of common moments (#853: a first beats a wedding), and it
+takes the #783 lean (`HeldMomentLean.BeginScene`) toward the house's camera side, so the line, the ladder and the door all show. If the
+Keeper is away it waits like any held moment, up to the sim's 9-month wait (open question 4); on return it is the **welcome moment**.
+
+#### S.a The first new roof (village and town) · ~52 s
+Cast: the **roofer** and the **hander**, two neighbours, the best-fit free grown-ups (a woodcutter or builder first) [est]; up to **6
+neighbours** in the line; up to **3 kids** with small bundles; **the eldest** free grown-up beside the line; **the household**, who do
+not work: if at home they are inside, if out at work they walk home for the end (open question 1). Where: the first's pile is
+**bigger** (6–8 items) and stands 0.6–0.8 u out from the door toward the green, on open ground, so the line has room; the ladder as R.a.
+
+| # | Time | Beats | Reuse |
+|---|---|---|---|
+| 1 Gather | 0–7 s | the neighbours come from where they are, 1–2 s apart; the hander sets the ladder and the roofer climbs (R.a 1); the neighbours stand in **a zigzag line** from the pile to the ladder's foot, 0.15 u apart, every other one 0.03 u to the side (B73 2); the kids stand at the pile; the eldest at the line's head | R B73's line (`MomentStagePlan.Woodpile` spacing) |
+| 2 Pass it along | 7–31 s | **B73's `PassLog` with the pile's items instead of logs**: each passer turns to the giver (yaw −70°, arms x 80, 0.25 s), takes it (`Pop`), swings to the next (yaw +70°, 0.3 s) → `hit`; 0.65 s a hop, a new item every 1.2 s, so the arms go in a wave. The hander, two rungs up, takes each from the last in line and hands it up (R.a 2). The roofer lays and taps; **a strip swaps every 8 s** (eave, middle, ridge). **The kids** run the small ones (the item at 0.6 scale) from the pile to the ladder's foot one at a time (`Run`, set down with `Squash`, run back); 1 time in 2 by hash, one drops it and it bursts in a puff of straw (a clatter of `Chips` for slates), the kid jumps back with arms up and the next passer laughs (B73 7, `Laugh` 0.6 s). **The eldest** points up at each new strip as it pops (`PointPose` raised to x 150, 0.8 s) and nods | R `PassLog`, B73 6–7, `Run`, `Laugh`, `PointPose`, `NodPose`; R.a's hand-up and strips |
+| 3 The walls | 31–38 s | the roofer comes down (R.a 5); **two** brush the wall now (the hander and the first in line), from the middle outward, one panel each, then the last together (R.a 6, 2.3 s a panel). The line breaks into **a half ring on the camera side**, 0.3–0.5 u from the wall | R R.a 6 |
+| 4 Done | 38–42 s | **`CompletePendingLook()`** (the rest of the look in under the `Dust` puff; the chronicle line is written now). Everyone steps back 0.05 u and **looks up** (`LookUp` 1.5 s, one after another 0.2 s apart, not all at once) | R `LookUp` |
+| 5 The household comes out | 42–52 s | the household come out of the door one by one (0.6 s apart: the head, the partner, the old one, the kids; if they were out, they walk in from the street and stop at the door), step out 0.2 u, turn and look up at the roof (`LookUp` 1.5 s). The head turns to the neighbours and **claps once**; everyone claps (B2.e's end clap, `Clap` 1 s). A kid of the house runs once round the house (`Run`, 3 s) while the neighbours drift back to their day, one patting the roofer on the back (arm x 90, 0.4 s). **Caption** here (B85.4) | R `Clap`, `Run`, B2.e |
+
+**How it reads on a phone:** a zigzag row of six dolls with things moving down it in a wave to a ladder, kids running beside it, the
+roof's colour climbing in three steps, then a family coming out of a door and everyone clapping. The line is the read (it is the B73
+log line); the roof steps are the payoff.
+
+#### S.b The first painted band (camp) · ~24 s
+R.c played as a held moment, with everyone free (at most 8) in a half ring on the camera side. The household paints the three arcs;
+**every kid of the camp** comes up in turn and dabs a dot on the band (arm x 70, 0.6 s, a dot `Pop`s; at most 4); the eldest hangs the
+pelt over the door; everyone claps (B2.e's end clap). `CompletePendingLook()` at the clap, then the caption. This matches the merged
+camp line ("painted a band round their tent, and everyone came to look").
+
+### B85.4 Words (the chronicle line; writing-events.md)
+Told once, on one surface: **watched**, it is the held moment's caption at S.a 5 or S.b's clap, and the History line; **away**
+(completed off-camera after the wait), the return card. Catch-ups and ordinary second looks have **no** line, card or bubble.
+
+The merged line (`SimCore.HouseLookText`) is: *"{who}'s family put a new roof on their hut, and the neighbours came out to watch. It
+was the first new roof in the village."* It says the neighbours watched; in S.a they do the work. Proposed instead [est]:
+
+- Village, set A: *"The neighbours passed straw up to {who}'s roof, hand to hand. It was the first new roof in the village."* (19 words)
+- Village, set C: the same with *"shingles"*; town: *"slates"* and *"in the town"*.
+- No head alive: *"... up to the {family} family's roof ..."*, else *"... up to a family's roof ..."* (never "someone").
+- Camp (S.b, unchanged): *"{who}'s family painted a band round their tent, and everyone came to look. It was the first in the camp."*
+
+Checklist: names a person and a thing in this box (the roof, the straw); one picture (the hand-to-hand line); closed world; it says
+"roof", so the era's word for a home (hut, house) never clashes; under 30 words; no dashes; British spelling. Gated on the state: a roof
+that exists, in the material its set uses.
+
+### B85.5 Offline, traces, and how many beats a visit
+- **The pile is the promise.** A house pending while the Keeper is away shows its pile on return (B85.1).
+- **On return:** the pending house (at most one: the sim keeps one at a time) plays its beat the next time it is on screen in daylight,
+  dry, with free people. That is the **one roofing beat per visit** from the backlog. A staged first pending on return is the welcome
+  moment instead.
+- **Finished while away** (the sim's wait ran out): the house shows its new look, plus **a trace until the first dusk after the
+  return**: **loose material on the ground** (3–5 flecks, 0.02 u, in the old roof's colour: straw, turf crumbs, tile chips) in a 0.2 u
+  fan under the camera-facing eave, and **the ladder left leaning** at the eave. At dusk both go (unseen). Traces on at most **3
+  houses**, the most recent changes [est]. Next morning a household grown-up **sweeps** the flecks at the door (the homes' existing
+  sweep; no new clip).
+- **Finished off-camera while the Keeper watches** (the house was off screen when its wait ran out): the same trace, no beat. If the
+  house *is* on screen at that moment (say it rained all along), the view plays the trace only: the ladder `Pop`s in, leaning, the
+  flecks fall in a `Dust` puff and the look swaps under the puff (0.4 s). Never a silent pop.
+- **During a long watch:** a house that becomes pending while the Keeper watches plays its beat when it can (open question 3).
+
+### B85.6 People use everything (the pile, the ladder, the beat)
+| # | When · who · how often | Beats | Reuse | Cheat |
+|---|---|---|---|---|
+| L.a Kids watch from the fence | during any roofing beat (R.a–d; S.a has its own kids' line): 1–2 free kids within 1.5 u; **often** | they sit on the top rail of the nearest fence or hurdle within 0.6 u of the house (B58.k's sit), else on the ground 0.3 u off, never nearer the ladder than 0.25 u; they look up at the roofer (`LookUp`), and at each strip's pop **cheer** (arms up x 170, a bounce 0.03 u, 0.5 s); at the done beat they hop down and run off | R B58.k, `LookUp`, `Cheer` | **"Roofing: kids watch from the fence"** |
+| L.b A neighbour brings a bundle | while a house is pending, at the pile's third-of-the-wait step, if the house is on screen; a free grown-up from the nearest other home; **sometimes** (else the item just appears) | walks over with one item on the shoulder (C3.d's bring), drops it on the pile (lean 30, `Squash`: the pile grows), and if someone of the household is at the door they stop and talk (B50.b's meet, 4 s, the laugh at the end) | R C3.d, B50.b | **"Roofing: a neighbour brings a bundle"** |
+| L.c Kids on the pile | while a house is pending; a kid (3+), daylight, a grown-up within 0.6 u; **sometimes** | climbs onto the pile (+0.04 u, a wiggle roll ±8°, 0.5 s) and sits on it swinging the legs (`Sit`, 4–8 s); or two kids play king of the pile (one pushes the other off: a stumble back and a laugh, B2.c's tumble) | R `Sit`, B2.c | **"Roofing: kids on the pile"** |
+| W The sweep | the morning after a beat or a trace | the household sweeps the flecks at the door (the homes' existing sweep) | R | with "Roofing: off-camera trace" |
+
+Kids stay safe: never on the ladder or the roof, never under the eave being worked (chips fall there), 0.25 u from the ladder's foot.
+
+### B85.7 Debug cheats (one block "House upgrades (#897)" in `View/SliceDebugPanel.cs`, tagged `// #897`, beside #893's cheats)
+- **"Play the roofing beat"**: makes the home next in line pending (`Settlement.DebugPendingNow`, whatever its age and the pace), sets
+  daylight and dry weather, ends busy moments (`HeldMomentStage.DebugEndPlaying`), moves the camera to the house (a Show-me fly-to) and
+  plays its variant (R.a, R.b, R.c or R.d by B85.0). The result line names the house, its set and the step ("A: wattle hut → timber
+  frame"). If it is the era's first, it plays S.a or S.b and says so.
+- **"Stage the first upgrade"**: clears the era's first flag and makes the nearest home whose next look is the era's **second** look
+  pending (finishing any waiting catch-ups first), then plays S.a (S.b in a camp). Needs a small sim debug, `Settlement.DebugStageEraFirst()`
+  (clear the era's bit in `lookFirstEras`; pick the nearest home in the era's first look). Press again: it replays on the next house.
+- **"Roofing: material pile now"**: `DebugPendingNow` only, the pile at its full size (to judge it).
+- **"Roofing: tent to hut"**, **"Roofing: up a storey"**: jump to a box where that catch-up is next (a fresh village with tents left; a
+  fresh town with huts left: the era moves on, the homes keep their look) and play R.b or R.d.
+- **"Roofing: off-camera trace"**: completes the pending house as if the Keeper were away (`CompletePendingLook` with no beat) and
+  leaves the trace (B85.5).
+- **"Roofing: kids watch from the fence"**, **"Roofing: a neighbour brings a bundle"**, **"Roofing: kids on the pile"**: B85.6.
+
+### B85.8 Reuse, new, AnimBench, tests
+- **Reused:** HomeMend's (B57.d) set-up, climb and taps; the B54.p ladder; `Hammer`, `Chips`, `Pop`, `Dust`, `Jolt`, `Squash`,
+  `Droplets`, `Mud`, `Grass`; B7.b's hand-off; B73's line (`PassLog`), kids' line, fumble and laugh; C3.d's bring; B50.b; B58.k; B2.e's
+  clap; `LookUp`, `NodPose`, `PointPose`, `HipsPose`, `Run`, `Sit`; the props `Bundle`, `Bucket`, `Broom`, `Pot`, `Pelt`, `Log`, `Pole`,
+  `Block`; `HeldMomentLean` and the CampScene staging.
+- **New:** the pose `RoofStand` and its shuffle; the hand-up (B7.b upward, arms x 160); the brush loop and the panel wipe; the tent
+  slump; the hurdle panel and the turf course; the tall ladder (0.52 u) and the ladder drawn at any length; the pile (built in code per
+  row of B85.1); `Pieces` roofs in three height bands and walls in three panels (with #894/#895); the trace flecks.
+- **AnimBench can show:** every doll's motion and timing (the climb as `offset.y`, `RoofStand` on a raised `offset.y`, the hand-up, the
+  taps, the brush strokes, the line's wave, the kids' run, the household's look-up), the hand-offs as `arc` objects between hands, and
+  the strips and items as plain objects with `showAt`/`hideAt`. **It lacks:** houses and roofs (no drawn kind: any other kind is a grey
+  dot), the ladder, the roof slope (the ground is flat, so the roofer floats at its height), the wall wipe, the pile's look, the door.
+  Proposed small extension (no game change): two drawn kinds in `render.py`, `house` (a box with a prism roof, state `strips` 0–3 and
+  `wall` 0–3, in the old and new colours) and `ladder` (a lean and a length). Then the clips below read without the Editor; the real
+  look is AnimLab's.
+- **Clips (AnimBench, then one AnimLab render each):** `897-roofing-thatch` (R.a, set A village), `897-roofing-town` (R.a, tall ladder,
+  the stone taps), `897-tent-to-hut` (R.b, A and C), `897-up-a-storey` (R.d), `897-camp-band` (R.c), `897-first-roof` (S.a: 6 neighbours,
+  3 kids, the eldest, the household), `897-kids-fence` (L.a). Each asserts motion (the roofer's taps hit the roof band; the hand-up arcs
+  land in the roofer's hands).
+- **Tests (when built):** pure: the variant picker (era, set, `IsCatchUp`, `LookPendingIsEraFirst` → R.a/b/c/d or S.a/b, and the pile's
+  items), the pile's size by `LookPendingSince`, the beat's order (strips eave to ridge, `CompletePendingLook` called once, at the done
+  beat), R.a within 25–35 s. PlayMode: the cheat plays the beat and the house ends in its next look; the staged first writes one chronicle
+  line, and a second staged first in the same era never plays; a house finished off-camera shows the trace until dusk; work minutes stay
+  within 5 % (D).
+- **Screenshot check:** at 750 × 1334: the pile by a hut's door; R.a mid strip 2 (two colours on one roof); S.a's line; the trace.
+
+### B85.9 Open questions for the owner (answered by the owner 2026-12-04, all five as the starred option)
+
+**Status: spec approved by the owner 2026-12-04 (★ for all five). The clips still need the owner's sign-off in the AnimLab review before merge.**
+
+1. **Who roofs the first new roof?** ★ The neighbours (two on the ladder and roof, the rest in the line), and the household comes out
+   (or comes home) at the end to see it: the surprise is the read. Or: the household roofs it and the neighbours pass the bundles.
+2. **Into the town (a hut becomes a two-storey house):** ★ its own variant R.d (old roof off, the upper storey goes up, the new roof on;
+   ~44 s, the change reads). Or: the ordinary R.a with the upper storey appearing under a dust puff at the start (~33 s, cheaper, but
+   the house jumps).
+3. **During a long watch:** ★ every house whose turn comes while the Keeper watches plays its beat, no closer than 10 real minutes
+   apart [est] (a catch-up wave brings one every 15 minutes; second looks one an hour). Or: strictly one roofing beat per visit, the rest
+   finish with the trace even while watched.
+4. **The staged first while the Keeper is away:** ★ keep the merged wait (9 game months, about 45 real minutes), then it finishes
+   off-camera and the return card tells it. Or: hold it longer for the Keeper (the era's other new roofs wait behind it, since one house
+   waits at a time).
+5. **The chronicle line:** ★ the new wording in B85.4 ("The neighbours passed straw up to {who}'s roof, hand to hand. It was the first
+   new roof in the village."), which matches S.a. Or: keep the merged line ("... and the neighbours came out to watch ...").
+
+**Not in this spec (to stay small):** the meal outside the house after the first (research 24 C; a later row), the time-lapse showing a
+beat, new roofs for the taverns and shared buildings, sound (none: every beat reads with the sound off).
+
+## B86. People use the house pieces: tavern seats, the ale stake, barrels, the home woodpile, the hurdle, the mead hall porch, the inn gallery (#894, #895 follow-up, 2026-12-04)
+
+**Status:** clips approved by the owner 2026-12-04 (all 8). Next: Editor build, then AnimLab.
+
+**Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's ask (2026-12-04: specs for how people use the new house pieces); CLAUDE.md "People use
+everything"; the people-and-things rows marked **needs animation** / **gap** for #894 and #895 (on `vs/894-895-houses`); the pieces as
+drawn on that branch (`View/PiecesHouseLooks.cs`, `View/PiecesHouseSetC.cs`, head `9c8809f1`); decisions 2026-12-04 (hammer strikes
+land head first); "seen, not read" (2026-11-06: literal, cute, watched live).
+
+### The one thing, in a sentence
+In the evening the drinkers fill the tavern's bench with a cup each and a kid swings their legs on its end; when a brew is ready the
+keeper hangs a fresh green bush on the ale stake and people turn in at the door; by day the homes fetch wood from their pile and mend
+their hurdle; in the town people lean on the inn's gallery rail and wave down to a friend.
+
+### B86.0 Where the pieces stand (as drawn; box units at the fit cap k = 0.85, a smaller lot draws them smaller)
+The front is the door side (the lot's −z). Distances are from the lot's middle along the front (− left, + right) and out from the wall.
+
+| Piece | Set · era | Where | Size, height | Spots it gives |
+|---|---|---|---|---|
+| **Tavern bench** | A village hall and A town inn | along the front wall **under the left window**, 0.03 u out (village x −0.17, town x −0.145); the door is just right of the middle | 0.17 u long, seat 0.038 u high | 2 seats, 0.07 u apart (B74's spacing) |
+| **Mead hall benches** | C village | one each side of the porch along the front wall, 0.03 u out, x ±0.26 | 0.11 u long each | 1 grown-up each, or 2 kids |
+| **Mead hall porch** | C village | over the open double door: two posts at x ±0.085, 0.07 u out; a shingled lean-to from 0.19 u high at its edge (0.11 u out) to 0.25 u at the wall | 0.24 u wide | 2 post-lean spots (outside each post), 2–3 shelter spots (between the posts, either side of the door), 2 kid step spots on the footing's lip (0.034 u high) beside the door |
+| **Inn bench** | C town | under the gallery, before the big window (x −0.15), 0.04 u out | 0.12 u long | 1–2 seats |
+| **Inn gallery** | C town | across the front at the upper floor, on posts (none before the door at x +0.07) | floor 0.23 u up, **0.085 u deep**, 0.49 u wide; rail 0.06 u above the floor | 3 rail spots (x −0.15, 0, +0.15), 0.12 u apart; 1 street spot below each, 0.15 u out |
+| **Ale stake** | A village hall (over the door), C mead hall (x +0.17, right of the porch) | a pole out from the wall at the eave, the bush at its tip ~0.1 u out | A: the bush's underside ~0.25 u up; C: ~0.2 u | 1 keeper spot under it; 1–2 kid jump spots |
+| **Barrels** | A village (front right corner: two standing, one on top), A town (front right: one standing, one on top), C mead hall (one, by the right bench, 0.085 u out) | inside the lot (the Editor pass, 2026-12-04) | 0.06 u a barrel, a stack 0.12 u | 1 tap spot, 1 perch (a standing barrel's top), 1 hide spot at the stack's gable side |
+| **Home woodpile** | A wattle hut (beside the right gable, mid depth, open); A timber frame (beside the left gable, **under a lean-to roof** 0.115 u high); C turf hut (in front, right of the door, along the wall) | 0.04–0.08 u off the wall | 2 rows of logs, 0.055 u high, ~0.09 × 0.1 u | 1 fetch/stack spot at its open end; 1–2 sit spots on top (not under the A frame's lean-to); 1 kid climb |
+| **Hurdle fence + veg patch** (owner 2026-12-04) | A wattle hut only (C's turf hut lost its hurdle to the lot) | **closes a small kitchen garden beside the hut's left side**: #894's run (0.1 u off the wall, front to back) is its hut side; the street, far and back sides close it (the patch ~0.2 × 0.25 u, x −0.29 … −0.51, 0.03 … 0.31 u behind the front; cabbage and bean rows on dark soil). **The patch is not in #894's `v1_wattle` piece yet: it is added in the Editor phase** | each side 0.22–0.27 u long, top 0.06–0.077 u | 1 mend spot (the street side's middle stake, outside); 2 lean spots (one each side of the street side's middle: the weeder inside, the passer outside); 1 kid hop point on the street side; 1–2 weed spots in the rows |
+
+**Scale note (checked against every reach below):** a grown-up doll is 0.213 u (0.256 at full-box zoom), a kid 0.145 u; a tavern door
+is ~0.15 u. The dolls are bigger than the houses, so hands hang at ~0.055 u: a hurdle or the gallery rail is at **hand height**, not
+elbow height ("hands on the rail", lean 10–15, never forearms); a grown-up on tiptoe touches ~0.25 u (the A ale stake's bush is just in
+reach, the C bush easily). **Two AnimLab checks before build:** heads under the mead hall porch (stand close to the wall, where it is
+0.25 u; if heads poke through, raise the porch 0.04 u in #895), and a doll on the inn gallery (0.085 u deep, a doll is 0.11 u wide: if
+it hangs over or clips the eave, deepen the gallery to 0.12 u in #895).
+
+**What changed since the people-and-things rows were written:** the Editor pass (2026-12-04) replaced set A's trestle table with a bench
+under the window (the table stood 0.1–0.16 u in the street) and dropped the lying barrel (the barrels are now a corner stack). This spec
+works with the pieces as they are; open questions 2 and 3 ask whether to bring the table and a lying barrel back.
+
+### B86.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** None of these takes the camera, a caption or a card. Each plays only for people the plan already put there
+  (the tavern evening, a home's chore, a walk past), seen if the Keeper is looking. **No text anywhere** (no bubble, no chronicle line),
+  so writing-events.md has nothing to check.
+- **Not staged-looking:** at most **one** life beat per piece at a time, and the same beat never twice in a row at one piece; each beat
+  starts 0–6 s (random) after its people arrive, so two taverns or two homes never move in step.
+- **Hours and weather:** evening uses run view hours 17–20 (50 real s); day uses 8–16. Rain: the benches empty, the mead hall's people
+  shelter (b.3), the gallery empties, kids leave the woodpile and the hurdle. Winter: the benches still fill (people sit huddled, squash
+  0.95, as B54.d); nobody perches on a snowy barrel.
+- **Kids stay safe:** never on the gallery's rail, never on a barrel stack, never on the A frame's lean-to, never in a rolling barrel's
+  path (0.2 u clear).
+- **Fit under (#935, owner 2026-12-08):** every door and roofed spot of these pieces declares its room (`HouseFront.AddRoofs` from
+  `Pieces.HouseSpotsOf`: the door's top or the eave over its step, the mead hall porch's underside, the inn gallery's door; the ale bush
+  on brew day): a doll there eases (1/s) down to the room less 0.008 u, **never under 85 %** (`PegDoll.MinFitSize`); small roof touches
+  past that are accepted. Kids barely change. A shop keeper inside the opening keeps B90's deeper fit. No beat changes for it.
+- **The door stays clear:** no seat, lean or hide spot within 0.06 u of a door's edge; the people at the door (`SlotSpots.Door`) fill
+  the fan in front as today.
+- **Offline:** nothing here is state except the ale stake's bush (B86.c): its colour comes from the days since the last brew day, so a
+  returning Keeper sees a green or a brown bush whether or not the hanging was watched.
+
+### B86.a Seats at the taverns (set A bench; the mead hall's benches and the inn's bench use the same beats)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 L **Sit and drink** | evening drinkers (`ActivityKind.Drink`: today 22 % of free grown-ups, plus the night owls); the first to arrive take the seats, the rest stand in the door fan as today; **often** (every tavern evening with drinkers) | walks up, turns its back to the wall (0.3 s), sits (`Sit`: offset.y +0.038, squash 0.85, 0.3 s `Back`); a mug in the right hand (`Prop.Mug`); every 4–7 s, out of step with the neighbour, a sip: arm x 30 → 110, head back 10°, 0.6 s hold, down (B9.a's hand to the mouth); between sips chats with the one beside (B7.a, yaw ±25° toward them). Once an evening a pair **clinks**: both raise mugs (arm x 120, 0.3 s) toward each other → `hit` (2 `Droplets` spill), then sip together. The last to leave stands and stretches (`Stretch` 1 s) | R `Sit`, B9.a, B7.a, `Stretch`, `Droplets`, `Prop.Mug`. N the seat spots (B86.8), the clink (two arms to one point) | **"Tavern: fill the bench"** (2 drinkers sit now; sets evening) |
+| a.2 L **A kid on the bench end** | a kid 3+ whose parent drinks on that bench, early evening (17–18.5) only; **sometimes** (about 1 tavern evening in 3) | climbs onto the free end (two hops: +0.02, +0.038, 0.4 s), sits, **swings the legs** (B54.k's swing: roll ±5° at 1.5 Hz plus a 0.01 u bob), looks up at the parent; once the parent hands down the mug for one sip (B7.b's hand-off, kid arms x 100, a sip, then a big shudder: squash 0.9 ↔ 1 twice in 0.4 s; the parent laughs, `Laugh` 0.6 s); hops down and runs off after 8–12 s. No free end: the kid leans on the parent's knee instead (B82's `LeanOnKnee`) | R `Sit`, B54.k, B7.b, `Laugh`, `LeanOnKnee`. N the shudder (a tiny squash beat) | **"Tavern: kid on the bench"** |
+| a.3 W **The keeper sets out the mugs** | the tavern's server (`CrowdServer`) or the innkeeper, at the start of the evening `Serve` (18.0–18.3); **often** (every tavern evening) | comes out of the door with three mugs in the arms (`PropSlot.Arms`), walks to the bench, sets them on it one by one (lean 25, arm x 60, each `Pop`s onto the seat, 0.4 s apart), wipes the seat with a cloth (arm x 60, side to side ±0.04 u, 2 passes, 1 s), goes in. Each drinker who sits takes one (arm x 40, it jumps to the hand) | R `Serve`'s walk, `Pop`, `Prop.Cloth`. N the 3 mugs on the seat (view-only objects), the wipe | **"Tavern: set out the mugs"** (plays set, then clear) |
+| a.4 W **…and clears them** | the same server at closing (21.5–22, the night owls gone); **often**, but at night (dim): the beat most likely to go unseen | walks the bench, picks up each mug left (arm x 50, it jumps to the arms), tips a forgotten drop out of the last (roll 60°, 1 `Droplets`), in at the door | R as a.3 | with a.3 |
+| a.5 W+L **The trestle out** (open question 2) | the server and one drinker, warm dry summer evenings only; **sometimes** (about 1 summer evening in 3) | at 17.5 the pair carry the trestle table out (B27's pair carry, `CarryTables`) and set it 0.12 u in front of the bench, along the wall, with a second bench on its far side; the drinkers sit **two to a side** (B74's sit and budge-up); mugs on the table; at closing the pair carry it in. Never on a path cell (`Life/RackSites.cs` rule): if the front is a path, no table that evening | R B27, `CarryTables`, B74, a.1–a.4. N the evening table spot | **"Tavern: table out tonight"** |
+
+**The mead hall and the inn:** a.1–a.4 as above; one grown-up per mead hall bench (or two kids side by side), two on the inn's bench. The
+inn's bench sits in the gallery's shade: drinkers below and leaners above (B86.g) are the town's evening picture.
+
+### B86.b The mead hall porch (set C village tavern)
+There is no porch floor: "the porch's edge" is the stone footing's lip at the open door, under the porch roof.
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Sweep under the porch** | the innkeeper's morning sweep (`SweepStep`, exists) moves under the porch; **often** (most mornings) | sweeps the step in two passes, left of the door then right (the existing sweep), then knocks the broom on a post twice (arm x 90 → 60, the post `Jolt`s, a small `Dust`) | R `SweepStep`, `Dust`. N the broom knock | **"Mead hall: sweep the porch"** |
+| b.2 L **Lean on a porch post to chat** | an evening drinker with a mug, beside someone on the nearer bench (or two standing drinkers); **often** | stands at the post's outer side and **leans a shoulder on it** (roll 12° toward the post, lean −5, the near arm hanging x 20, the mug hand at x 70), chats with the one on the bench (B7.a, turned toward them), sips as a.1; after 10–15 s pushes off the post (roll back, `Back` 0.3 s) | R B7.a, B9.a. N **`PostLean`** (one small pose: a shoulder against a vertical; AnimBench first) | **"Mead hall: lean on the porch"** |
+| b.3 L **Shelter under the porch** | anyone outside within 0.8 u when rain starts, day or evening; **sometimes** (when rain starts) | hurries in (`Run`); two stand either side of the door between the posts, pressed close (0.06 u apart), shoulders up (squash 0.95), looking out at the rain (B54.d as it is); a third squeezes in last and the others budge (B74's 0.04 u hop). When the rain stops one holds a hand out past the eave (arm x 90, 0.8 s), and they go | R B54.d, B74's budge, `Run` | **"Mead hall: rain under the porch"** (sets rain) |
+| b.4 L **Kids on the porch's edge** | 1–2 kids while their parents drink, early evening; **sometimes** | sit on the footing's lip beside the door (`Sit`, +0.034 u), legs swinging (as a.2), chins in hands (B54.u's pose, arms x 120 to the face), watching the street; when a grown-up comes to the door they lean aside to let them pass (lean 15 away, 0.3 s) and back | R `Sit`, a.2's swing, B54.u | **"Mead hall: kids on the step"** |
+
+The mead hall's benches play a.1–a.4.
+
+### B86.c The ale stake (set A village hall, set C mead hall)
+The bush says "ale here": fresh green on brew day, browning through the season. **State (view only):** the bush's colour lerps `LeafB`
+→ a dry brown (`Thatch` and `Bark` mixed) over the days since the tavern's last brew day. Brew day comes once a season (open question 4),
+on the first dry evening of the season's second month [est], read from the box's day (no new save field).
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 W **Hang a fresh bush** (brew day) · ~12 s | the innkeeper (else the brewer, else the server), brew day at 17.2, before opening; **rare** (once a season: about every 15 real minutes) | comes out with a green bush in the arms (`PropSlot.Arms`, two leaf blobs, 0.05 u) and sets it down; **A: steps up onto the bench's right end** (+0.038, 0.4 s), the bush is then in reach; **C: on tiptoe** from the ground. Reaches up (offset.y +0.02, both arms x 170), **unhooks the old brown bush** (it drops: `Arc` h 0.03 to the ground, a few brown `Grass` bits), lifts the fresh one and **ties it on** (`FiddleHandsPose` at x 170, 1.2 s) → `hit`: the bush `Pop`s green (scale 0.9 → 1.1 → 1, `Back` 0.35 s) and shakes (yaw ±8°, 0.6 s); steps down, looks up at it with **hands on hips** (`HipsPose` 1 s), picks up the old bush and tosses it onto the nearest woodpile or in at the door | R `FiddleHandsPose`, `HipsPose`, `Pop`, `Arc`, `Grass`. N the bush as its own piece (drawn by the view at the stake's tip, not baked into the tavern mesh), its colour by days | **"Ale stake: brew day now"** (c.1, then c.2 and d.3) |
+| c.2 L **People look up and turn in** | grown-ups walking within 1 u of the tavern in the 30 s after c.1, and that evening anyone passing; **often on brew day**, never otherwise | stops (0.2 s), **looks up** at the bush (`LookUp` 1 s), nods (`NodPose`) and **turns in at the door** (walks to the door fan: a `Drink` that evening). Sim: on brew day the tavern's evening share goes 0.22 → 0.35 [est] (`tav` in `LifePlanner.StyleOf`), so the bench fills and the door fan is busy. The first one in gets the first mug (d.3) | R `LookUp`, `NodPose`, the walk. N the brew-day bump in `StyleOf` (a small sim change) | with c.1 |
+| c.3 L **Kids jump to touch the bush** | 1–2 kids passing or playing in front, by day or early evening; **sometimes** (at most once a view day per tavern) | stands under it, looks up (`LookUp` 0.6 s), **jumps** (crouch: squash 0.8, 0.2 s; hop 0.06 u, one arm x 175, 0.35 s up): the first try misses by a hair (the hand stops 0.01 u under the leaves); the second → `hit`: the bush **bobs** (pitch 10° → 0, `Back` 0.5 s, 2 leaf bits fall); the kid lands (`Squash`) and runs off laughing. A second kid misses twice and is lifted by a grown-up within 0.4 u (B82's `HelpUp`) to touch it. Set C's bush is lower: one try is enough | R `LookUp`, `Squash`, `Laugh`, `HelpUp`. N the bush bob | **"Ale stake: kids jump for the bush"** |
+
+**Town:** the town taverns hang a sign, not a stake (0.3 u up, out of reach): no c.* there.
+
+### B86.d Barrels (set A village and town, set C mead hall)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| d.1 W **Roll a full one in** | the brewer's existing `RollBarrel` from home to the tavern; **often** (the brewer's work days) | the roll now ends at the stack, not the door: the brewer stops the barrel with a hand (arm x 40, `Jolt`), **tips it upright** (both arms x 90 → 40, lean 30; the barrel turns 90° over 0.5 s, `Back` 0.3 s, `Dust`) and pats its top twice (arm x 60, 0.25 s each). The stack shows one extra barrel standing beside it for the day (view only; gone at night: it went in) | R `RollBarrel` (`PropSlot.Front`), `Jolt`, `Dust`. N the tip upright, the day's extra barrel | **"Barrels: roll a full one in"** |
+| d.2 W **Roll one to the door** | the innkeeper's existing morning `RollBarrel`, now from the stack to the door; **often** (most mornings) | tips the day's extra barrel onto its side (d.1 reversed; else lifts the top one off the stack: arms x 120 → 60, 0.5 s, `Squash` as it lands), rolls it along the front to the door (lean 25, arms x 70, `PropSlot.Front`, at walk speed) and **in at the door** (both `Hidden`) | R `RollBarrel`, d.1 reversed | **"Barrels: roll one to the door"** |
+| d.3 W **Tap one** (brew day) | the innkeeper right after c.1; **rare** (once a season) | rolls the new barrel out to the door and stands it on end beside the door frame; sets a spigot to it (fiddle 0.8 s) and **knocks it in with a mallet** (`Hammer` with a short mallet: the head leads down and lands first, `hit` on the head's contact; 2 strikes, 0.6 s each; the barrel `Jolt`s 1°, a spurt of 3 `Droplets`); draws the first mug (bends, arm x 30, 4 `Droplets` into it, 1 s) and holds it out to the first drinker in (c.2), who takes it (B7.b), sips (B9.a) and **nods** (`NodPose`); those watching clap once (`Clap` 0.6 s). The keeper rolls it in at dusk | R `Hammer` (head first), `Droplets`, B7.b, B9.a, `NodPose`, `Clap`. N the spigot (a 0.012 u peg) | with c.1 |
+| d.4 L **Perch on a barrel** | a drinker when the bench is full (instead of the door fan), evening, dry, not winter; **sometimes** (1 evening in 3) | sets the mug on the stack, hops up onto a standing barrel (+0.06 u, both hands on its rim, 0.4 s, `Squash` 0.9), sits, takes the mug back and sips as a.1; now and then the heels drum the barrel (a 0.01 u bob twice at 4 Hz, the barrel `Jolt`s 1°). Never the stacked one. The mead hall's one barrel by the right bench is a seat the same way | R `Sit`, a.1. N the barrel perch spot | **"Barrels: perch on one"** |
+| d.5 L **Kids hide behind them** | 2–3 kids playing hide and seek near the tavern (the existing game); **sometimes** | the stack is a **cover**: the hider crouches at its gable side (squash 0.6), **peeks round** (`Peek`, lean 20 sideways, 0.5 s) and ducks back as the seeker looks; found, pops up (hop 0.04 u, arms up x 160, `Laugh`) | R the hide-and-seek game (`PlayHide`, `PlayPeek`, `PlayFound`), `Peek`. N the stack as a `covers` spot | **"Barrels: kids hide"** |
+
+### B86.e The home woodpile (set A wattle hut and timber frame, set C turf hut)
+The homes' wood chores exist (`StackWood`, `ChopKindling` at `SlotSpots.HomeSpot.Block`, 0.3 u along the wall from the door). When the
+house look draws a pile, **the Block spot moves to the pile's open end** (0.06 u off it, facing it), so the chores happen at the pile.
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| e.1 W **Fetch an armful for the fire** | a household grown-up (or a kid 8+) at the evening chore (17.5–18.2), cold or wet days and every winter evening; **often** in winter, **sometimes** otherwise | walks to the pile's end, bends (lean 35, squash 0.9), lifts **three logs one by one** into the arms (arm x 60 → 80, each `Log` `Pop`s into `PropSlot.Arms`, 0.35 s apart), straightens with a small stagger back (0.02 u, 0.3 s), walks in at the door (`Hidden`); soon after, the smoke at the smoke hole or chimney thickens for 10 s (the existing smoke × 1.5). The pile's top row shows one log fewer per two fetches; e.2 and each dawn refill it | R B54.c's fetch, `Log`, `PropSlot.Arms`. N the pile's top-log count (view only, 3–5) | **"Woodpile: fetch an armful"** |
+| e.2 W **Stack the split logs** | the household's chopper after `ChopKindling` (exists); **often** | gathers the split halves from the block (2 trips, arms as e.1), **lays them on the pile one at a time** (arm x 60, a push 0.04 u, the pile `Jolt`s, 0.5 s each), squares the end with two pats (arms x 50, 0.25 s each); the top row refills | R B54.c (`StackWood`), `Jolt` | **"Woodpile: stack the logs"** |
+| e.3 L ~~Sit on it~~ **dropped** | (none) | **Dropped by the owner 2026-12-08:** the hut's roof edge is too low over the pile (it stands against the wall under the eave and can't move, the huts fill their lots), so a grown-up sitting on its top has no headroom. Only e.1 (fetch) and e.2 (stack) stay | (none) | (no cheat) |
+| e.4 L ~~Kids climb it~~ **dropped** | (none) | **Dropped by the owner 2026-12-08:** the hut's eave leaves no headroom over the pile (it stands against the wall under the eave and can't move, the huts fill their lots). On the top the kid's head went into the thatch (round 2); sitting upright on the low outer log the head still reaches the eave (round 3 needed a 32° forward hunch, rejected as "45°, looking down"). No kid play at the woodpile; only e.1–e.3 stay | (none) | (no cheat) |
+
+No rain shelter here: the home piles have no roof a doll fits under (B54.d stays the camp woodpile's).
+
+### B86.f The hurdle fence round the veg patch (set A wattle hut)
+**Owner 2026-12-04:** the hurdle closes the household's small veg patch beside the hut (cabbage and bean rows); every use is about the patch:
+it is mended so animals stay out, chatted over by the one weeding inside, and hopped into by kids who get waved off the cabbages.
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| f.1 W **Mend a hurdle** | a household grown-up, by day; **sometimes** (once a season per hut, and after a storm) | the patch's street-side middle stake leans (animals would get in): B58.j as it is, from outside the patch: kneels at the stake (squash 0.75), pushes the leaning stake straight (lean 20; the stake 12° → 0°, `Back` 0.4 s), **taps it in** (`Hammer` with a stone or mallet: the head lands first, `hit` on its contact; 3 strikes, 0.5 s each; bark-coloured `Chips`). Before it is mended the view draws the middle stake leaning 12° and the band sagging [est] | R B58.j, `Hammer`, `Chips`. N the leaning-stake state (view only) | **"Hurdle: mend it"** (leans it first) |
+| f.2 W **Lean a new one in** | a household grown-up, spring, once a year per hut; **rare** | carries a fresh woven panel on the back (B85's hurdle panel, pale wattle), pulls the faded middle panel out (lean 30, arms x 60, a pull 0.6 s; it lies on the ground), **leans the new one in** (arms x 90, set down, `Squash`, `Pop`) and taps its two stakes (f.1's strikes, 2 each): the run's middle third turns from old dark to fresh pale; the old panel goes onto the woodpile (`Arc`) | R B85's panel, f.1's taps, `Arc`, `Pop`. N the panel swap (one third of the run) | **"Hurdle: a new panel"** |
+| f.3 L **Chat over it from the patch** | two grown-ups: the household one **weeding inside the patch** (the Weed activity's move, `Pick`) and a neighbour or passer-by in the street, by day or early evening; **often** | the passer comes up to the fence; the weeder straightens from the row (lean 25 → 0, a hand to the back, 0.8 s: the weeding's end beat) and comes over; each stands at the middle, one either side, **hands on the top** (arms x 30, lean 15 over it: the top is at hand height), chats 6–10 s (B7.a), a shared laugh to end (both lean back 10, `Laugh`), then the passer goes on and the weeder goes back to the row (`Pick` 2.5 s, straightens) | R B58.k's lean, B7.a, `Laugh`, the Weed move (`Pick`). N the up-from-the-row straighten | **"Hurdle: chat over it"** |
+| f.4 L **Kids hop into the patch** | 1–2 kids at play near the hut; **sometimes** | runs at the street side, **hands on the top** (arms x 40), hops over (hop 0.08 u, lean 30, roll 15°, 0.4 s), lands among the cabbages (`Squash`); the grown-up weeding there (if any) straightens, **looks and waves them off** (right hand up, flapping out, x 100, z 20 ↔ 60 at 3 Hz, a head shake, 1.4 s) while the kid looks up; the kid hops back out and runs home, the grown-up goes back to the row. The second kid sits on the top instead and swings (B58.k's sit), then slides off the street side. 1 time in 4 the first clips the top: the hurdle **wobbles** (roll 6° → 0, `Back` 0.6 s) and the kid looks back guiltily (yaw 150°, 0.4 s) | R B58.k, B54.w, `Squash`, `Pick`. N the hop over, the hurdle wobble, the wave-off | **"Hurdle: kids climb over"** |
+
+B58.j/k fit as they are once they can pick a hurdle: the work is giving them the hurdle's spots (B86.8). The weeding in the patch is the
+existing `ActivityKind.Weed` at a home spot in the patch (its move is `Pick`); the Editor phase adds the patch to `v1_wattle` and the spot.
+
+### B86.g The inn gallery (set C town inn)
+
+#### g.0 The way up (**the main open question**, Q1)
+The gallery has no stair. Options:
+- **★ A gallery door, the stair inside implied.** The middle upper window (x 0) becomes a glazed door (a #895 piece change: the window's
+  frame runs down to the gallery floor; its pane lights at night like the windows). People go **in at the street door**, are `Hidden`
+  ~4 s (the stair inside), and **step out of the gallery door** (the pane darkens as it opens, the doll steps 0.05 u out, `Back` 0.3 s).
+  Down is the reverse. Reads: in downstairs, out upstairs. No climbing pose, no lot room needed.
+- An outside stair at a gable end: reads best (a doll climbing in view), but the inn's lot has no room beside the hall (the Editor pass
+  moved the barrels for the same reason), and a stair along the front would block the bench or the door.
+- A ladder at the gallery's end (B54.p's): cheap, but reads as a building site, not an inn.
+- No door: a doll pops onto the gallery. A teleport, against "seen, not read".
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| g.1 W **Air the blankets** | the innkeeper, mornings (9–11), dry days; **sometimes** (1 morning in 2) | steps out of the gallery door with two folded cloths over the arm, **shakes each out over the rail** (both arms x 100 ↔ 60, 3 shakes at 3 Hz, a small `Dust` puff below), **drapes it over the rail** (arms x 90; the cloth `Pop`s hanging 0.06 u down the front, each a different `Tunics` colour); at noon takes them in (the reverse). Two coloured squares on the gallery all morning are the read | R `Prop.Cloth`, the washing cloths' look (B28), `Dust`. N a cloth over a rail | **"Inn gallery: air the blankets"** |
+| g.2 L **Lean on the rail with a cup** | evening drinkers at the inn (`Drink`): the first two of the evening go up (the rest take the bench and the door fan); dry, not winter; **often** (most dry evenings, 1–2 people) | out at the gallery door, to a rail spot, **hands on the rail** (arms x 25, lean 10), mug in hand, looking down at the street (head pitched 15° down), sips as a.1 every 5–8 s; two side by side chat (B7.a). They go in at 19.5 by the gallery door | R B58.h's rail lean, B9.a, B7.a. N the gallery spots (offset.y 0.23) | **"Inn gallery: lean on the rail"** |
+| g.3 L **Wave down to a friend** | a gallery leaner whose friend or kin walks within 1 u below; **sometimes** (at most once an evening) | the one below stops, **looks up** (`LookUp` 0.8 s) and **waves** (`Wave`); the leaner waves back down (arm x 150, head pitched down, 1 s) and **raises the mug** (arm x 120); the friend raises an empty hand as if holding one (arm x 120): both hold 0.4 s (a toast across the height) and laugh (`Laugh`); the friend sits on the bench below, or goes in at the door and 4 s later steps out on the gallery (g.0) | R `LookUp`, `Wave`, `Laugh`. N the toast at a distance (two arms raised together) | **"Inn gallery: wave to a friend"** |
+| g.4 L **Kids at the gallery** | 1–2 kids of a drinker up there, early evening; **sometimes** | sit on the gallery floor behind the rail (`Sit`, offset.y 0.23), faces between the balusters (`Peek`, head forward 0.02 u), **wave at people below** (`WaveSmall`); someone below waves back. Never on or over the rail. After 8–12 s the parent beckons (arm x 70, a curl 0.3 s) and they go in | R `Sit`, `Peek`, `WaveSmall` | **"Inn gallery: kids wave down"** |
+
+Below the gallery, the inn's bench plays a.1–a.4 in its shade.
+
+### B86.8 Sim slots and spots (what the plan and the view need)
+All spots are **pure numbers from the pieces' own builders** (the mesh's constants, as `HomeLookFace` / `SetCFace` already give a home's
+door and window): a new `Pieces.TavernFace(PieceData, out TavernFace)` and new fields on `HomeFace`. No new save data.
+
+| Spot | Count | From | Used by |
+|---|---|---|---|
+| Tavern seats (benches) | A: 2; mead hall: 1 + 1 (kids 2 + 2); inn: 2 | the bench's centre and length; facing out | a.1, a.2; the plan's `Drink` slots fill **seats first**, then `SlotSpots.Door` as today |
+| Barrel perch | A village 1, mead hall 1 | a standing barrel's top | d.4 |
+| Barrel tap / hide | 1 each | the stack's door side / gable side | d.3, d.5 (a `covers` spot for hide and seek) |
+| Ale stake keeper / jump | 1 / 2 | under the bush (A: the bench's right end is the step) | c.1, c.3 |
+| Porch post-lean / shelter / step | 2 / 3 / 2 | the posts; between them either side of the door; the footing's lip | b.2–b.4 |
+| Gallery rail / street below / gallery door | 3 / 3 / 1 | the rail line; 0.15 u out below each; the middle upper window | g.1–g.4; the plan sends the evening's first two `Drink` people up |
+| Woodpile end / top | 1 / 1–2 | the pile's open end; its top (not under a lean-to) | e.1–e.2 (e.3 and e.4 dropped 2026-12-08); **`HomeSpot.Block` moves here** when the look has a pile |
+| Hurdle middle (hut side, far side) / climb point | 2 / 1 | the run's middle, 0.05 u either side; its back third | f.1–f.4 |
+
+**Sim changes (small):** the brew-day bump in `LifePlanner.StyleOf` (c.2). `Drink`, `Serve`, `SweepStep`, `RollBarrel`, `StackWood`,
+`ChopKindling`, `SitOut` keep their kinds; only where they stand changes. Nothing else in `Sim/`. The life beats are view-side scenes in
+`View/CampLife.Village.cs` + `View/Beats/VillageScenes.cs` (B57/B58's home), started for people already planned there.
+
+### B86.9 How often, rare firsts, held moments
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| a.1 sit and drink, a.3–a.4 mugs, b.1 sweep, d.2 roll to the door, e.2 stack | every evening or day it applies | always, if the Keeper looks there |
+| b.2 post lean, f.3 chat over the hurdle, g.2 gallery lean, e.1 fetch (winter) | most evenings or days | usually |
+| a.2 kid on the bench, a.5 table out, b.3 rain shelter, b.4 kids on the step, c.3 jump for the bush, d.4 perch, d.5 hide, f.1 mend, f.4 climb over, g.1 blankets, g.3 wave, g.4 kids at the gallery | 1 day in 2 to 1 in 3, at most one a view day per piece | one or two of them |
+| c.1 brew day (+ c.2, d.3) | once a season per village tavern (~15 real min) | about one a visit |
+| f.2 a new hurdle panel | once a year per hut (~1 real hour) | rarely |
+
+**No held moments** and no camera move here. **One rare first** (#853): the first brew day after a village tavern stands plays the full
+set (c.1, d.3, up to 4 people turning in, c.3's jump), calling a passer-by over with a wave (`Wave`) if nobody is near; still no camera
+move. Later brew days play c.1 always and c.2, c.3, d.3 only with the people who happen to be there.
+
+### B86.10 Debug cheats (one block "House pieces (B86)" in `View/SliceDebugPanel.cs`, tagged `// B86`, beside #897's)
+Every cheat flies the camera to the nearest matching piece (a Show-me fly-to), sets the hour and weather it needs, and names the piece in
+its result line; with no such piece in the box it says so and points to the set cheats (`SimCore.DebugSetHouseSet`, exists).
+- Taverns: **"Tavern: fill the bench"**, **"Tavern: kid on the bench"**, **"Tavern: set out the mugs"** (set, then clear), **"Tavern: table out tonight"** (if Q2 ★).
+- Mead hall: **"Mead hall: sweep the porch"**, **"Mead hall: lean on the porch"**, **"Mead hall: rain under the porch"**, **"Mead hall: kids on the step"**.
+- Ale stake: **"Ale stake: brew day now"** (c.1 + c.2 + d.3), **"Ale stake: kids jump for the bush"**, **"Ale stake: brown bush"** (the season's end, to judge the faded colour).
+- Barrels: **"Barrels: roll a full one in"**, **"Barrels: roll one to the door"**, **"Barrels: perch on one"**, **"Barrels: kids hide"**.
+- Woodpile: **"Woodpile: fetch an armful"**, **"Woodpile: stack the logs"** (e.3's "Woodpile: sit on it" and e.4's "Woodpile: kids climb it" dropped 2026-12-08).
+- Hurdle: **"Hurdle: mend it"**, **"Hurdle: a new panel"**, **"Hurdle: chat over it"**, **"Hurdle: kids climb over"**.
+- Inn gallery: **"Inn gallery: air the blankets"**, **"Inn gallery: lean on the rail"**, **"Inn gallery: wave to a friend"**, **"Inn gallery: kids wave down"**.
+
+### B86.11 Reuse, new, AnimBench, tests
+- **Reused:** `Sit`, B9.a (the sip), B7.a, B7.b, B27 / `CarryTables`, B74's sit and budge, B54.c (stack, fetch), B54.d (shelter), B54.k
+  (the kid's swing), B54.u (chin in hands), B57.i (sit on logs), B58.h (the rail lean), B58.j (fix a fence), B58.k / B54.w (lean on and
+  sit on a fence), B50.b, B85's hurdle panel, `RollBarrel`, `SweepStep`, `Serve`, the hide-and-seek game (`PlayHide`, `PlayPeek`,
+  `PlayFound`), `LookUp`, `NodPose`, `HipsPose`, `FiddleHandsPose`, `Wave`, `WaveSmall`, `Peek`, `Laugh`, `Cheer`, `Clap`, `Stretch`,
+  `Hammer` (head first), `LeanOnKnee` and `HelpUp` (B82); puffs `Droplets`, `Chips`, `Dust`, `Grass`; props `Mug`, `Cloth`, `Log`,
+  `Twig`, `Barrel`.
+- **New, motion (all small, AnimBench first):** `PostLean`; the clink and the toast at a distance (two arms to one point); the kid's
+  shudder after a sip; the balance pose on the woodpile; the barrel tipped upright; the hop over a hurdle.
+- **New, look (view only):** the ale stake's bush as its own piece, coloured by days since the brew; 3 mugs on a bench; the woodpile's
+  top-log count; the hurdle's leaning stake and fresh middle third; the day's extra barrel; the spigot; cloths over the gallery rail.
+- **New, pieces (#895):** the inn's gallery door (Q1 ★); a higher porch and a deeper gallery only if the B86.0 checks fail.
+- **New, sim:** the brew-day bump in `StyleOf`.
+- **AnimBench can show:** every doll's motion and timing (sitting as `offset.y`, the gallery as a raised `offset.y`, the sips, the jump
+  at the bush, the climb, the hop over), hand-offs as `arc` objects, and mugs, logs, the bush and the cloths as plain objects with
+  `showAt` / `hideAt`. **It lacks:** benches, barrels, a stake, a hurdle, a woodpile, a porch, a house front (grey dots today). Proposed
+  small extension (no game change), alongside B85's `house` and `ladder`: drawn kinds `bench` (a plank at a height), `barrel` (standing
+  or lying), `post` (a vertical), `rail` (a horizontal at a height: the hurdle, the gallery rail), `pile` (stacked logs).
+- **Clips (AnimBench, then one AnimLab render each):** `b86-tavern-evening` (a.1 + a.2 + a.3), `b86-brew-day` (c.1 + c.2 + d.3),
+  `b86-bush-jump` (c.3), `b86-barrels` (d.1 + d.2 + d.4), `b86-porch` (b.2 + b.3 + b.4), `b86-woodpile` (e.1; e.4 dropped 2026-12-08), `b86-hurdle`
+  (f.1 + f.3 + f.4), `b86-gallery` (g.0 in and out, g.2, g.3). Each asserts motion: the mallet's head lands on the spigot and on the
+  stake; the kid's hand reaches the bush on the second jump; each sip brings the mug to the head.
+- **Tests (when built):** pure: the spots from `TavernFace` / `HomeFace` stay inside the lot, off path cells and 0.06 u clear of the
+  door; `Drink` fills seats before the fan; the bush's colour by days; one brew day a season. PlayMode (one class, the cached village
+  box): each cheat plays its beat and its people end free; the gallery door hides and shows the doll; no doll stands inside a wall.
+- **Screenshot check (750 × 1334):** a full A bench with a kid on its end; the mead hall porch in rain; the A village stake green and
+  brown; the inn gallery with two leaners and a waver below; a kid on top of a woodpile.
+
+### B86.12 Open questions for the owner (answered by the owner 2026-12-04, all four as the starred option)
+
+**Status: spec approved by the owner 2026-12-04 (★ for all four). The clips still need the owner's sign-off before the build.**
+
+1. **How do people get up to the inn's gallery?** ★ A gallery door: the middle upper window becomes a glazed door; people go in at the
+   street door and step out upstairs ~4 s later (the stair is inside, implied). Or: an outside stair at a gable (reads best, but the
+   lot has no room); or a ladder at the gallery's end (reads as a building site).
+2. **The trestle table (the Editor pass swapped it for a bench under the window):** ★ the bench every evening, and on warm summer
+   evenings (about 1 in 3) the server carries the trestle out in front and in again at closing, so "two to a side" is there without a
+   table standing in the street. Or: the bench only (the long table stays the feast's, B74).
+3. **The lying barrel (the Editor pass made the barrels a corner stack):** ★ no lying barrel; people perch on a standing barrel (d.4),
+   and a barrel lies only while it is rolled (d.1–d.3). Or: put one lying barrel back beside the stack as a seat.
+4. **How often is brew day (the fresh bush)?** ★ once a season per village tavern (about every 15 real minutes), the bush browning in
+   between. Or: once a game month (every 5 minutes: no longer an event), or once a year (an hour: most visits never see it).
+
+**Not in this spec (to stay small):** the town taverns' signs (out of reach; no use beyond the look), the homes' own front benches (a
+later row), sound (none: every beat reads with the sound off).
+
+## B88. People use the church looks: the graves and the visible bell (#923, 2026-12-06)
+
+**Status: spec only, waits for the owner's sign-off.** Nothing here is animated yet and no clip exists; every number is [est] until
+AnimBench and AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab
+render per approved clip → merge. Sources: decisions.md 2026-12-07 (the church follows the lean: A log church → Norman church, C small
+stave church → tiered stave church; a bigger lot; **2-4 graves on every church lot and a visible bell**, no lychgate); research 36; the
+meshes as built on `vs/923-church` (`View/PiecesChurch.cs`, spots in `Sim/Settle/ChurchLooks.cs`); B83 (the church day, the service,
+the funerals at "the churchyard"); "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+After a death the family stand at the graves beside the church at dusk and lay a flower; on quiet days someone straightens a
+cross or pulls the grass off a mound, and the old come to stand a while; the bell people see in the tower is the bell the
+shrine-keeper rings at dawn.
+
+### B88.0 Where the graves and the bell are (as drawn on a 0.52 × 0.76 lot, k 1.04, x stretch 1.12)
+Front = the door side (the lot's −z); x from the lot's middle (− left, the camera's side in the design view).
+
+| Look | Graves | Mourners' spot (built, #923) | The bell |
+|---|---|---|---|
+| **A village** (log church) | 3 wooden crosses on mounds: front-left pair (x −0.18, z −0.32 and −0.22), front-right one (x +0.19, z −0.29) | just off the left side edge beside the left pair (0.05 u out), the mourners fanned facing the graves | 2 small bells in the tower's side openings, 0.31 u up |
+| **A town** (Norman church) | 4 headstones down the left side (x −0.23, z −0.11 / −0.01 / +0.09) and one right (x +0.23, z −0.06), a yew at the back right | off the left side edge by the middle stone | the belfry pairs, 0.6 u up, bells in the front and left pairs |
+| **C village** (small stave church) | 3 crosses: both front corners (x ±0.2, z −0.31) and one behind the left (z −0.23) | off the left side edge by the front-left pair | in the open ridge turret, 0.7 u up, seen from every side |
+| **C town** (tiered stave church) | 3 crosses: both front corners and one at the back left (x −0.23, z +0.29) | off the left side edge by the front-left cross | in the ridge tower's front opening, 0.75 u up |
+
+**Scale note:** a grown-up doll is 0.213 u, a kid 0.145 u; a cross is 0.055 u, a headstone 0.05 u: knee height. Nobody reaches the
+bell (it is 3× a doll's height); it is a look, rung by the life that already exists (b.1).
+
+### B88.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** No camera, caption, card or text. The graves are a quiet place: never a kid's game spot, never a gathering
+  spot (the church square is that), no dance or table within 0.15 u.
+- **The graves are not people's graves.** No name, no count of the dead, no sim state: the 2-4 graves are part of the look (owner:
+  2-4 on every church lot). A death does not add one. ★ (Q2)
+- **Not staged-looking:** at most one grave beat at a time per church; the same beat never twice in a row; starts 0-6 s after the
+  doll arrives.
+- **Weather:** rain, no tending (b.2) and the visit (b.3) is short (one beat, then home); snow, the mourners still come (a.1), and
+  the tending is brushing snow off a cross (b.2's variant).
+- **Offline:** nothing here is state. A returning Keeper never sees "missed" grave beats.
+
+### B88.a The funeral at the graves (built in #923: the place; the beats here)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 L **Mourning at the graves** | the existing `SceneKind.Mourning` (17.2-18.6 h, the day after a death) in a box with a church: the family and friends; **rare** (each death) | they walk to the mourners' spot and stand fanned facing the graves (built: `PeopleView` fans them round the spot, faces on the graves); heads down (pitch 12°), a hand to a neighbour's shoulder (B7.b's reach), the eldest steps forward, kneels at the nearest grave (`Kneel` 0.5 s), lays a flower (`Prop.Flower`, `Pop` onto the mound) and stands; one by one they turn away in pairs | R `Mourn`'s stand, `Kneel`, B7.b, `Prop.Flower`, the echo flower (`EchoScenes`). N the kneel-and-lay at a grave spot | **"Church: mourn at the graves"** (a death's mourning now) |
+| a.2 L **The flower stays** | after a.1 | the flower lies on the mound until the next morning, then is gone (as the echo flower at the cairn) | R the echo flower | with a.1 |
+
+### B88.b Tending and visiting the graves (new)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **The bell at dawn** (open question 1) | the existing `RingBell` (5.6-5.9 h, the shrine-keeper, a hand bell `Prop.Bell`) in a box with a church: **often** (every day) | ★ today's hand-bell beat unchanged, at the church door (the shrine place): the keeper swings the hand bell (`DollStyle.Bell`) under the tower; the tower's bell is a look only. Later (B88.c): a bell rope | R `RingBell`, `DollStyle.Bell` | the existing ring-bell cheat |
+| b.2 W **Tending a grave** | the shrine-keeper or the oldest grown-up, a free daytime slot (9-16 h), dry weather; **sometimes** (about 1 day in 3 in a box with a church) | walks to a grave, kneels (`Kneel`), pulls grass off the mound (arm x 40, 3 tugs, a `Grass` puff each), straightens a leaning cross (both hands on it, roll −8° → 0, `Squash` 0.95 on the hit), sits back on the heels, brushes the hands (B57's dust-off), stands; winter: brushes snow off the cross arm (2 sweeps, `Snow` puff) | R `Kneel`, `Grass`, `Snow`, B57 dust-off. N the straighten (two hands to one point, a tiny roll on the cross) | **"Church: tend a grave"** |
+| b.3 L **Visiting** | an old one (`LifeStage.Old`), the rest-day afternoon (13-16 h) after the bench sit (#861); **sometimes** (about 1 rest day in 2) | walks slowly to the mourners' spot, stands facing the graves with the hands folded (arms x 20 crossed in front, 6-10 s), a slow nod, sometimes (1 in 3) a younger family member comes and takes the arm, and they walk back together (B7's hold) | R B7's hold, the old walk (0.7 ×). N the folded-hands stand | **"Church: visit the graves"** |
+| b.4 L **A kid is shushed** | during b.3 or a.1, a kid of the family hops on a mound; **rare** (1 visit in 5 with a kid) | the kid hops (B2's hop), the nearest grown-up turns (yaw 40°), a finger to the lips (arm x 150, 0.6 s), the kid stops, takes their hand | R B2, the shush is new (a pose: hand to the face) | with b.3 |
+
+### B88.c Later: the bell rope (proposed, not for this build)
+A **bell rope** beat for the town churches (the Norman tower and the tiered stave church): at dawn the keeper goes in at the door, and
+the tower's bell **swings** (roll ±25°, 1 Hz, 4 swings, the view moves the bell's own mesh) while the door stands open; a kid waits at
+the door, hands over the ears. Needs the bell as its own small mesh (today it is part of the church mesh) and a door-open state outside
+a church day; it would replace b.1's hand bell in a town with a church. The village looks keep the hand bell (their bells are too small
+to read swinging). ★ (Q1: later, its own issue)
+
+### B88.8 Sim slots and spots
+- **Built (#923):** `ChurchLooks.MournLocal` (the mourners' spot: the graves' spot pushed 0.05 u past the nearer lot edge) →
+  `SettlePlacePositions` `Remembering` index 1; index 2 is the church's middle, so `PeopleView` fans the mourners away from the church
+  and faces them on the graves (`MournFan` 2.6 rad, `MournR` 0.12 u).
+- **New (b.2):** one grave spot per grave (`ChurchLooks.Spec.graves`, lot frame) → a `Place.Land(PlaceKind.Remembering, 3 + i)` stand
+  spot 0.06 u off the grave on the walkable side; the tend activity picks one at random. Every spot off path cells, off the door's
+  0.06 u, and inside the box.
+
+### B88.9 Debug cheats (one block "Church graves (B88)" in `View/SliceDebugPanel.cs`, beside #923's "Church look" row)
+**"Church: mourn at the graves"**, **"Church: tend a grave"**, **"Church: visit the graves"**; the existing ring-bell cheat for b.1.
+
+### B88.10 Reuse, new, AnimBench, tests
+- **Reuse:** `Mourn`, `Kneel`, `Prop.Flower`, the echo flower, `RingBell` / `DollStyle.Bell`, B7's hold and reach, B2's hop, the
+  `Grass` and `Snow` puffs, B57's dust-off.
+- **New, motion (AnimBench first):** the kneel-and-lay at a grave; the cross straightened (two hands to one point); the folded-hands
+  stand; the shush.
+- **AnimBench can show** every doll's motion; it lacks a grave (proposed drawn kind `grave`: a mound with a cross or a stone).
+- **Clips:** `b88-mourn` (a.1), `b88-tend` (b.2, summer and winter), `b88-visit` (b.3 + b.4). Each asserts motion: the flower leaves the
+  hand at the mound; the cross's roll goes −8° → 0 at the hands' hit.
+- **Tests (when built):** pure: every grave stand spot inside the box, off path cells, 0.06 u clear of the door; the tend picks only
+  graves of the look drawn. PlayMode (the cached village box with a church): each cheat plays its beat and its people end free; no doll
+  stands inside the church's walls.
+
+### B88.11 Open questions for the owner
+1. **The bell:** ★ keep today's hand-bell beat (b.1) now and make the bell rope (B88.c) its own later issue for the town churches. Or:
+   the bell rope now (a bell mesh of its own and a door-open state, bigger); or the hand bell only, the tower's bell never moves.
+2. **Graves and deaths:** ★ the 2-4 graves are the look, a death adds none (no state, no clutter as the town ages). Or: a new cross per
+   death up to a cap (the yard fills: state and a save change).
+3. **Where the mourners stand:** ★ just outside the church's lot by the camera-side graves (built: always reachable, never inside the
+   church's walls). Or: in among the graves on the lot (closer, but the plan's walking would need the lot opened as walkable).
+4. **The C looks' bunting:** ★ tied to the nave's front gable (built: the stave churches' turret sits mid-roof, too far back for a
+   string from the square's poles). Or: to the turret (long strings across the roof).
+5. **The tending:** ★ the shrine-keeper or the oldest grown-up, about 1 day in 3. Or: only on the remembering day after a death.
+
+**Not in this spec:** the lychgate (owner: none), the yew's own use (a shade spot later), sound.
+
+## B89. People use the new mills: turning the post mill into the wind, setting the cloths from the stage, kids on the ladder (#924, 2026-12-06)
+
+**Status (2026-12-07, #930, branch `vs/930-mill-anims`): signed off 2026-12-07, built in game, AnimLab renders wait for the owner's
+sign-off** (`F:/GameDev-media/anims-1207/b89/animlab/`; live requests `Tools/animlab/clips/930-b89*.json`; offline: `Tools/AnimBench/clips/b89-*`; the beats in `View/Beats/MillScenes.cs`, the uses in `View/CampLife.Mill.cs`, the mill's turn and
+cloths in `View/WindView.cs`, the wind's swing in `Life/WindDrift.SwingAt`). Built differently from this spec: the dusk furl runs
+17.4-17.9 h from CampLife (not a planner slot at 19.0-19.5 h: the first bedtimes are 19.2 h and no use starts after 18.2 h); the miller
+pushes with his hands on the bar, facing along the way round (not his back to it); a second helping kid pushes on the miller's back; b.3
+(the wave from the stage) and c.2's miller calling up are not built. Every number is [est] until the AnimLab render.
+Original status: spec only, waits for the owner's sign-off; every number [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's mill picks (decisions.md 2026-12-07: "the turn-into-the-wind beat comes later", specced after
+the port); research 37 §7 (the new uses the options offer); the pieces as ported on `vs/924-mills` (`View/PiecesMills.cs`);
+B57.g/B57.h (the kids' sail uses, built in #695); `OpenSails` (dawn, `LifePlanner.Work.cs`); "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+When the wind swings round, the miller puts a shoulder to the post mill's tail pole and walks the whole mill round to face it, a kid or
+two pushing beside him; in the town the miller climbs to the smock's stage at dawn and sets the cloths sail by sail; and village kids sit on
+the mill's ladder to watch the sails go round.
+
+### B89.0 Where the parts stand (as drawn; lot units, the lot's middle is the mill's post, −z is the front where the sails are)
+
+| Part | Mill | Where | Height | Spots it gives |
+|---|---|---|---|---|
+| **Tail pole** | post mill (village) | from under the body's back (0, 0.32, 0.085) down to the right-hand back corner (`Pieces.PostTailEnd` (0.1, 0.1, 0.15)), a push bar across its end | its end at 0.1 (a grown-up's hip) | the push spot just outside the end (0.12, 0, 0.19), facing along the bar; a helper's spot 0.05 to its side |
+| **Ladder** | post mill | the back, from the door sill (y 0.34, z 0.125) to the ground at `Pieces.PostLadderFoot` z 0.166; 6 rungs 0.05 apart up the slope, 0.1 wide | rungs 0.05–0.29 | the bottom rung (a seat for 1–2 kids, 0.05 up), the 2nd and 3rd rungs (a climber's feet) |
+| **Back door** | post mill | over the ladder's top, 0.07 × 0.14 | sill 0.34 | the miller goes in and out of the body here (the climb is at the back) |
+| **Sack spot** | post mill | the front-left corner (−0.13, −0.14), (−0.085, −0.15) | ground | `MillWork`'s place stays the lot's door point at the front (unchanged) |
+| **Stage** | smock mill (town) | a ring round the smock at y 0.16 (`Pieces.SmockStageY`), corners 0.19 out (`SmockStageR`), rails 0.05 high | floor 0.174 | 8 standing spots on it (one per side); the sails' tips pass 0.19 above the ground in front, so the front spot reaches each sail's lower end |
+| **Winch** | smock mill | on the stage at the back (−0.01, 0.19, 0.152), the cap's tail pole ends on the back rail | 0.19 | the cap-turning spot (B89.a.3) |
+| **Sail tips** | both | the post mill's lowest tip 0.22 above the ground, the smock's 0.19 (`MillLookTests`) | — | a sail's lower end is reachable from the ground only at the smock's stage and the post mill's ladder top |
+
+### B89.1 Rules for every use here (rules, not beats)
+- **The mill turns only in a beat, and stays turned.** Today the mill is fixed to its lot's yaw. B89.a needs the post mill's body and
+  sails (and the smock's cap and sails) to leave the chunk mesh and turn as one, like the sails do now (`WindView`): a "mill body" mesh
+  posed with a slow yaw about the post (the smock: about its axis, the cap only). The yaw is view state (`WindView`), saved nowhere: a
+  reload faces the lot's front again. No sim data.
+- **The wind's direction is new** (`WindDrift` has only a strength). Proposed: a slow direction drift by the box seed, a change every
+  1–3 game days [est]; when it has drifted more than 35° from the mill's facing, the next free miller turns it.
+- Nobody stands under the turning body or in the sails' sweep while the mill turns: the walk of the pole's end (a circle of r 0.19 about
+  the post) is kept clear first, as B57.h keeps its circle.
+- Kids join a work beat only as helpers who copy the grown-up (B85's rule), and never climb above the 3rd rung.
+
+### B89.a Turning the mill into the wind (the tail pole; later, specced now)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Into the wind (post mill)** | the miller (`RoleType.Miller`), by day, when the wind has swung (B89.1); **sometimes** (1–2 a game week; about one a visit) | walks to the pole's end, looks up at the sails (`LookUp` 0.6 s), lifts the push bar off its rest (arm x 70, 0.3 s), turns his back to it, leans in (lean 25, `Push`'s set), and **walks the pole round**: the pole's end follows a circle of r 0.19 about the post, 20–40° in 3–5 s (short steps, a little bob each); the body and sails turn with it (the yaw eases in and out, `Easing.InOutSine`); a creak is a 1-frame squash of the body (0.98, the house beat's settle). Sets the bar down, wipes the brow (a new 0.6 s pose: the forearm across the forehead), looks up once more | R `Push`, `LookUp`, `Easing`. N the mill body mesh and its yaw (B89.1), the pole's end as a hand target, the brow wipe | **"Mill: turn into the wind"** (sets a wind 40° off and plays it now) |
+| a.2 W+L **Kids help push** | 1–2 kids near the mill when a.1 starts; **sometimes** (1 turn in 2 when kids are near) | run up, put both hands on the pole beside the miller (`HelpUp`'s two-hand reach, a kid's arm height 0.07), push with him in step (lean 30, the same circle, 0.05 inside him); one slips and sits down at the end (`Sit` 0.4 s, then up) and laughs (`Laugh` 0.6 s) | R a.1, `HelpUp`, `Laugh`. N — | with a.1 ("… with kids" if two are free) |
+| a.3 W **The cap round (smock mill)** | the town's miller, the same trigger; **sometimes** | climbs to the stage (the door, then appears on the stage after ~3 s: the stair is inside, implied), walks round the stage to the winch, cranks it (a new crank: arm circles, r 0.02, 1.2 Hz, 4–6 s); the cap and sails turn 20–40° about the smock's axis, the tail pole's end sliding along the back rail; down and out of the door | R the stage walk (B89.b). N the cap mesh and its yaw, the crank | **"Mill: turn the cap"** |
+
+### B89.b Setting the sail cloths from the stage (smock mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Set the cloths at dawn** | the town's miller, `OpenSails` (5.7–6.3 h) moves from the door onto the stage; **often** (every working dawn) | climbs to the stage (as a.3); the sails stand still (WindView holds them, `Held` for this mill only) with one sail's lower end at the front; reaches up (arm x 150, `LookUp`), **unrolls the cloth** down the lattice (the sail's canvas grows from a furled strip to full over 1.2 s, top to bottom), ties it at the tip (arm x 90, two little tugs 0.2 s); steps back; the sails creep a quarter turn (2 s) to bring the next sail down; four times; then the sails are let go and start turning with the wind | R `OpenSails`'s time slot, `LookUp`, the reach. N the furled and set cloth (per sail, view-only: the canvas box scaled along its length), holding one mill's sails | **"Mill: set the cloths"** (dawn, plays it now) |
+| b.2 W **…and furl them at dusk** | the same miller, a new `CloseSails` slot (19.0–19.5 h) [est]; **often** | the reverse: the sails slowed and held, each cloth rolled up the lattice (1 s), tied; the mill stands bare at night (a bare lattice reads as "closed" at 30 px) | R b.1. N the dusk slot | **"Mill: furl the cloths"** |
+| b.3 L **A wave from the stage** | the miller on the stage, when a kid or a friend passes below; **sometimes** | stops, leans on the rail (B58.h's rail lean, arms on the rail 0.05 up), waves (`Wave` 0.8 s); the one below waves back | R B58.h, `Wave` | with b.1 |
+
+The post mill has no stage: its miller keeps `OpenSails` at the front under the sails (as today), reaching the lowest sail's end from the
+ground only when it hangs lowest (0.22 up: a grown-up's reach is ~0.26); B89.b is the smock's.
+
+### B89.c Kids on the ladder (post mill)
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Sit on the bottom rung and watch** | 1–2 kids 4+, by day, the mill idle (no a.1, the miller not climbing); **sometimes** (B57.g's rate, and B57.g picks the ladder 1 time in 3 when the ladder is on the camera's side) | climb onto the bottom rung (one hop +0.05, 0.3 s), sit facing out (the ladder's back), the head follows the sails over the body as in B57.g (±30° nods in step with the turn); swing the legs (B54.k); after 8–12 s hop down | R B57.g's nods, `Sit`, B54.k. N the rung seat (offset.y 0.05) | **"Kids on the mill's ladder"** |
+| c.2 L **Climb to the 3rd rung and back** | one kid 6+, when c.1 is playing; **rarely** (1 in 4 of c.1) | climbs two rungs (B85's ladder climb, hands and feet alternate, 0.4 s a rung), looks out over the box (`LookUp` then a slow head turn ±40°), the miller (if near) calls up with a raised arm (`HipsPose` then `Point` down), the kid climbs down backwards and jumps the last rung (`Hop`) | R B85's ladder climb, `Point`, `HipsPose`, `Hop` | with c.1 ("… climb up") |
+
+### B89.8 Sim slots and spots
+All spots are **pure numbers from the builder** (`Pieces.PostTailEnd`, `PostLadderFoot`, `SmockStageY`, `SmockStageR`, the hubs), so a
+new `Pieces.MillFace(PieceData, out MillFace)` (push spot, ladder rungs, stage spots, winch) reads them; no new save data.
+**Sim changes (small):** the wind's direction (B89.1; `Life/WindDrift.cs`, pure and seeded), `OpenSails` on the stage for a town mill,
+a dusk `CloseSails` slot (b.2), a "turn the mill" activity for the miller when the wind has swung (a.1, a.3). Nothing in the placement:
+the mill's lot stays 0.36 square.
+
+### B89.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| b.1 set the cloths, b.2 furl them | every working dawn and dusk (town) | if the Keeper looks at dawn or dusk |
+| a.1 / a.3 turn into the wind | 1–2 a game week | about one |
+| a.2 kids help, b.3 the wave, c.1 the ladder | 1 in 2 to 1 in 3 of their trigger | one or two |
+| c.2 the climb | 1 in 4 of c.1 | rarely |
+
+**No held moments, no camera move.** **One rare first** (#853): the first turn into the wind after a box's mill stands plays with a kid
+helping if any kid is in the village (a.2), and the chronicle has no line (the mill's building line already exists).
+
+### B89.10 Debug cheats (one block "Mill uses (B89)" in `View/SliceDebugPanel.cs`, beside #924's "Mill looks" row)
+Each flies to the box's windmill, sets the hour it needs and says so when the box has no mill ("Jump: a village box" first):
+**"Mill: turn into the wind"** (a.1, a.2 if kids are free), **"Mill: turn the cap"** (a.3; a town box or "Mill: smock mill"),
+**"Mill: set the cloths"** (b.1), **"Mill: furl the cloths"** (b.2), **"Kids on the mill's ladder"** (c.1, c.2 with a second press).
+
+### B89.11 Reuse, new, AnimBench, tests
+- **Reused:** `Push`, `LookUp`, `HelpUp`, `Laugh`, `Sit`, `Wave`, `Point`, `HipsPose`, `Hop`, B57.g's nods, B54.k's swing,
+  B58.h's rail lean, B85's ladder climb, `OpenSails`.
+- **New, motion (AnimBench first):** walking a pole round a circle while leaning on it (a.1), the brow wipe (a.1), the crank (a.3), the
+  reach and unroll (b.1).
+- **New, look (view only):** the mill body / cap as its own mesh with a yaw (B89.1); the furled cloth per sail (b.1).
+- **AnimBench can show** the dolls' motion and the pole's end as an `arc` object; **it lacks** the mill: a small `mill` drawn kind (a box
+  on a post, a pole, four sail lines) would do, as B86 proposed `bench`/`post`/`rail`.
+- **Clips:** `b89-into-the-wind` (a.1 + a.2), `b89-cap` (a.3), `b89-cloths` (b.1), `b89-ladder` (c.1 + c.2). Each asserts motion: the
+  pole's end stays on its circle and the body's yaw follows it; the cloth grows on the sail the miller reaches.
+- **Tests (when built):** pure: the push spot and the rung seats stay inside the lot's ring (`VillageGeo.ShadowMinR`); a.1 fires only
+  after a swing of 35°+; b.1's held sails turn again. PlayMode (the cached village and town boxes): each cheat plays and its people end
+  free; the mill's yaw is back to the lot's front after a reload.
+
+### B89.12 Open questions for the owner (★ = recommended)
+1. **What turns when the miller pushes the tail pole?** ★ The whole post mill (body, sails, pole) swings 20–40° about its post and stays
+   there until the next turn (the body leaves the chunk mesh like the sails: one more draw call per mill). Or: only a nod (the pole
+   moves a little, nothing turns; cheaper, but it reads as pushing a stuck pole).
+2. **Does the wind get a direction?** ★ Yes: a slow seeded drift (a change every 1–3 game days), the mill turned when it is 35°+ off; the
+   kids' shadow race and the smoke could use it later. Or: no direction; the miller turns the mill once a game week at random.
+3. **Setting the cloths:** ★ the town miller sets them from the stage at dawn and furls them at dusk (b.1 + b.2: the sails stand bare at
+   night). Or: dawn only (today's `OpenSails`), the cloths always set.
+4. **Kids on the ladder:** ★ the bottom rung as a seat (c.1) and, rarely, a climb to the 3rd rung that the miller calls them down from
+   (c.2). Or: the seat only, no climbing on a work ladder.
+
+**Not in this spec:** the watermill (no box contains one: its uses wait until the channel shaping returns), sacks hoisted by the lucam,
+sound (none: every beat reads with the sound off).
+## B87. People use the new market: the propped shutter, the fish rack, the market bell (#922, 2026-12-06)
+
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (MarketPartScenes, CampLife.Trades, cheats "Market parts (B87)"); the stall shutters and CV1's fish follow the hours (8-16 h; the catch 7-16 h). AnimLab renders (F:/GameDev-media/anims-1207/b87/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: research 35 §5 (the new parts and their uses); decisions 2026-12-06 (market looks wave 1: AV1/CV1 in
+the village, AT1/AT2 or CT1/CT2 in the town, stalls AS1/AS2/CS1/CS2 mixed 70/30); the pieces as ported on `vs/922-market`
+(`View/PiecesMarket.cs`); B84 (the plaza's day: setting out at 8 h, packing up at 16 h, buying, the kids); B86's style.
+**Not used:** the market cross (AV2 was not chosen), so no steps to sit on and no speaker on market day.
+
+### The one thing, in a sentence
+At 8 h a stallholder rings the hall's bell and the town's stalls open: each one props its shutter up over the counter and sets out the
+goods; at 16 h the shutters come down again; in a C village the market store's keeper hangs the morning's fish on the rack by its gable.
+
+### B87.0 Where the parts stand (as drawn; box units at scale 1 on a 0.54 × 0.40 lot, a bigger lot draws the same size)
+The front is the counter or door side (−z). Heights from the ground.
+
+| Part | Where | Size, height | Spots it gives |
+|---|---|---|---|
+| **Propped shutter, stalls** | AS2 and CS1: hinged at the stall's roof edge over the counter, propped out at about 104° on two thin props from the counter's front corners | 0.27 u wide, 0.085 u out; its edge ~0.235 u up (a grown-up's head is 0.213: it passes 0.02 over) | 1 prop spot (the stallholder, behind the counter, reaching up and out) |
+| **Propped shutter, CV1** | the store's counter hatch (front, middle), the lower shutter folded down as the counter (top 0.1), the upper propped up at 62° | 0.21 u wide; hinge ~0.145 u up, the edge ~0.2 u | 1 spot behind the hatch (inside, seen through it) or before it |
+| **Propped shutters, CT2** | three booth fronts under one roof, each a shutter counter with its upper board propped | 3 × ~0.15 u wide, edges ~0.2 u up | 1 prop spot per booth; the keeper walks out of the end door (right gable, B84.a's crate) |
+| **Fish rack** | CV1: beside the right gable, outside the store (x +0.24 lot-local, turned 90°: its bar runs front to back), on the lot | a bar on two posts ~0.18 u up, 0.16 u long; 5 fish hang from it as drawn | 1 hang spot at its front end; 1 kid look spot in front |
+| **Market bell, AT1** | a timber louvre on the ridge, the bell inside (seen through the louvre holes); a rope down the hall's back corner [new, view] | louvre top ~0.72 u | 1 ring spot at the rope's foot (the hall's left back corner, inside the lot) |
+| **Market bell, CT1** | a white turret on the ridge with a shingle spire, the bell in its open belfry | belfry ~0.68 u, spire top 0.8 u | the same: 1 ring spot at the rope's foot |
+| **Bell lantern, AT2** | an open lantern on the hipped slate roof (no bell drawn, ★ Q2) | top ~0.78 u | none unless Q2 changes |
+
+**Scale note:** a grown-up doll is 0.213 u, a kid 0.145; hands hang at ~0.055 u, a grown-up on tiptoe touches ~0.25 u. The shutters'
+edges are all inside that reach (the props are pushed up from behind the counter, never climbed to). The bells are far out of reach:
+the ring is a rope pull.
+
+### B87.1 Rules for every use here
+- **Life, not staging.** No camera, caption, card or text. Each beat plays for people the plan already put there (B84's stallholders at
+  8 h and 16 h, the C village's fish carrier), seen if the Keeper is looking.
+- **The stalls never move in step:** each stall's shutter goes up 0–8 s (random) after its keeper arrives; the bell rings once, first.
+- **Rain:** the shutters stay up (they are the stall's roof edge); the fish come in off the rack (taken down early, B87.b).
+- **Night and rest:** outside 8–16 h a stall's shutter is drawn **down** (★ Q1), closing the counter's front; the CT2 booths too.
+- **Kids stay safe:** never under a shutter while it is moving, never on the fish rack, never on a hall's roof.
+- **Offline:** nothing is state. The shutters' up or down is the hour; the fish on the rack follow the day's catch (B42's rack count).
+
+### B87.a The propped shutter (stalls AS2, CS1; CV1's hatch; CT2's three booths)
+| | |
+|---|---|
+| Setting out (8 h, before B84.a's crate) | the stallholder stands behind the counter, reaches up with both arms (x 150, 0.4 s), pushes the shutter up from its hanging-down place (it turns from 0° to 104° in 0.8 s, ease-out, a small `Squash` at the top), then sets the two props one after the other (arm z ∓40, 0.3 s each; each prop `Pop`s in); dusts the hands (B54.c's clap-off, 0.4 s). Then B84.a as signed off |
+| Packing up (16 h, after B84.a's crate goes back) | the same backwards: takes the props out (0.3 s each), holds the shutter's edge (arms x 150) and lets it down slowly (104° → 0°, 1 s, ease-in), a small `Dust` puff as it closes |
+| CV1 | the same at the hatch, from inside: the keeper's head and arms seen through the hatch; the shutter goes up to 62° |
+| CT2 | the keeper comes out of the end door with the crate (B84.a), props the three booths' shutters one after the other (left to right), then sets out the goods |
+| AS1, CS2 (canvas) | no shutter: the stallholder **tugs the canvas straight** (arm x 140, a 3° `Jolt` of the canvas, 0.4 s) instead |
+| 3-s read | "the stall opening (or closing) for the day" |
+
+### B87.b The fish rack (CV1)
+| | |
+|---|---|
+| Morning (after the boats, B42's rack keeper) | the keeper carries the `FishBasket` from the shore to the rack, hangs fish one by one on the bar (B54.x's `HangFish`, arm x 150, each fish `Pop`s and sways 5°); 2–4 fish, the day's catch above what is eaten |
+| Selling | a shopper at the store's counter points at the rack (arm x 90 toward it); the keeper takes one fish down (arm x 150 → 60, the fish moves hand to hand, B84.c's hand-over) |
+| Evening or rain | the keeper takes what is left down into the basket and carries it inside (the store's hatch) |
+| Kids | a kid stops in front of the rack, pokes a fish (arm x 100; it swings 10°), runs off giggling (`Laugh`); 1 day in 3 |
+| 3-s read | "fish drying at the market store" |
+
+### B87.c The market bell (AT1, CT1)
+| | |
+|---|---|
+| Who · when | the first stallholder to arrive, at 8 h, every market day (every day the plaza opens) |
+| Beats | walks to the rope at the hall's back corner, takes it in both hands (arms x 150), pulls three times (each pull: arms down to x 60 with a knee bend, `Squash` 0.95, 0.35 s; 0.25 s back up); the bell in the louvre / belfry swings ±25° with each pull (a view-only rotation of the bell piece); a small `Notes` puff over the belfry each ring [N: a ring mark, the music note puff recoloured bronze] |
+| Who looks | people within 1 u turn their heads to the hall (`LookUp`, 0.5 s) and the stallholders walk to their stalls (B87.a starts) |
+| 3-s read | "someone ringing the bell to open the market" |
+| AT2 | ★ Q2: no bell, the lantern stays a lantern; the first stallholder **claps twice** at the plaza's edge (`Clap`) instead |
+
+### B87.8 Spots and pieces (what the view needs)
+All spots are pure numbers from the builders' constants (as `Pieces.MarketDoorLocal` gives CT2's end door now): a new
+`Pieces.MarketParts(MarketLook, w, d, out MarketParts)` (bell rope foot, fish rack hang spot, hatch spot) and the stall's shutter hinge
+from `StallDesign`. The shutter and the bell become their own small pieces (a hinged mesh each, rotated by the view) so their motion
+does not rebuild the chunk. **No new save data, no Sim change:** the bell is rung by whoever plays B84.a's 8 h beat first.
+
+### B87.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| a. shutters up / down | twice a market day per stall | yes, if the Keeper is there at 8 h or 16 h |
+| b. fish on the rack | every morning in a C village with a catch | usually (the rack stays full till evening) |
+| b. kid pokes a fish | 1 day in 3 | sometimes |
+| c. the bell | once a market day | about one a visit |
+
+### B87.10 Debug cheats (one block "Market parts (B87)" in `View/SliceDebugPanel.cs`, beside "#922 Market looks")
+Every cheat flies the camera to the part, sets the hour it needs and names the look; with the wrong look it says which one to force
+(the "#922 Market looks" row exists).
+- **"Market: ring the bell now"** (AT1, CT1), **"Stalls: shutters up"**, **"Stalls: shutters down"**, **"CT2: prop the booths"**,
+  **"Fish rack: hang the catch"**, **"Fish rack: kid pokes a fish"**.
+
+### B87.11 Reuse, new, AnimBench, tests
+- **Reused:** B84.a–c, B42 / B54.x (`HangFish`, `FishBasket`), `LookUp`, `Clap`, `Laugh`, B54.c's clap-off, the hand-over (B7.b),
+  puffs `Dust`, `Notes`.
+- **New, motion (AnimBench first):** the two-handed push up and the slow let-down of a shutter; the rope pull with the knee bend.
+- **New, look (view only):** the shutter as a hinged piece with a down pose (the counter's front closed); the bell as a swinging piece;
+  the bell rope; the fish on the rack as a count.
+- **AnimBench can show:** the doll's reach and timing, the shutter as an `arc` object turning about its hinge, the bell as a swinging
+  object, the fish with `showAt` / `hideAt`. **It lacks:** a stall and a hall (grey dots today); a small `board` kind (a plank hinged at
+  one edge) would do.
+- **Clips:** `b87-shutter-up` (a + B84.a's start), `b87-shutter-down`, `b87-bell` (c, then the stallholders walk to the stalls),
+  `b87-fish-rack` (b: hang, sell one, the kid). Each asserts motion: the hands reach the shutter's edge before it turns; the bell
+  swings with each pull; each fish `Pop`s on the bar.
+- **Tests (when built):** pure: the rope foot and the rack spot inside the lot and off the door; the shutter's swing stays inside the
+  stall's footprint and StallFrontReach and clears a grown-up's head when up; down outside 8–16 h. PlayMode (the cached town box):
+  each cheat plays its beat and its people end free.
+
+### B87.12 Open questions for the owner (★ = recommended)
+1. **The shutters at night:** ★ drawn down outside 8–16 h (the counter closed: the market visibly shut at night, the shutter's use read
+   twice a day); or always up (as the approved renders show; no motion, the use is only the set-out tug).
+2. **AT2's lantern:** ★ no bell (it stays a lantern, lit at night as drawn; AT2's market opens with a clap); or draw a bell in it and
+   ring it like AT1 (one more swinging piece, the same beat).
+3. **Who rings the bell:** ★ the first stallholder at 8 h (no new person, no Sim change); or the town's elder / reeve (a notable's daily
+   job: reads as "the market is opened by the town", needs a Sim slot).
+4. **The fish rack's catch:** ★ the C village's own fish (B42's rack keeper also serves the market store); or only on the rest day
+   (a market-day sign, rarer).
+
+**Not in this spec:** the hall's upper room (AT1, CT1: lit on evenings, nobody seen; a later gathering may use it), sound (none).
+
+## B90. People use the shop counter: shutters down at 8 and up at 16, serving over it, a neighbour leans on it, kids shooed off (#925, 2026-12-07)
+
+**Status (2026-12-07): spec signed off; built in game on `vs/928-932-anims` (ShopCounterScenes, CampLife.Trades, cheats "B90 Shop counter"); the counters follow the hours (8-16 h, the bakery hatch 7-14 h). AnimLab renders (F:/GameDev-media/anims-1207/b90/animlab/) wait for the owner's sign-off.** Was: **Status: spec only, waits for the owner's sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and
+AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab render per
+approved clip → merge. Sources: the owner's trades call (decisions.md 2026-12-07 "Trades looks": every design used, the shop opening a
+lit window at night); research 38 (the trades: the medieval shop's two shutters, the lower one folded down as the counter, the upper one
+propped out as a canopy); CLAUDE.md "People use everything"; the counters as drawn on `vs/925-trades` (`View/PiecesTrades.cs`:
+`Counter`, `ShutterCanopy`, `TradeLookFace`); B86's style and rules; "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+At eight the shopkeeper unbolts the shutters and the lower one swings down onto its brackets as the counter, goods are set out on it;
+people stop and are served over it (a coin across, a parcel back); a neighbour leans on its end to talk; kids who hang on it are shooed
+off; at four the goods go in and the shutter swings up and is barred, and at night the opening is a warm lit window.
+
+### B90.0 Where the counters stand (as drawn; lot units at the trades' render lots, shop 0.38 × 0.36, bakery 0.46 × 0.42)
+The front is the door side (the lot's −z). x from the lot's middle (− left, + right); z from the lot's middle (the front wall's z is
+given). A doll's chest is ~0.12 u up (a grown-up is 0.213 u), its hands hang at ~0.055 u.
+
+| Counter | Design | Middle (x, z) · top · length | The door | Spots it gives |
+|---|---|---|---|---|
+| **Shop A1** (jettied, awning) | town, set A option 1 | (−0.059, −0.114) · **0.070** up · 0.152 long, 0.05 deep | x +0.104 (the wall at −0.092) | 1 keeper spot behind (inside, unseen: the keeper stands in the opening), 2 customer spots before it (x −0.10, −0.02, 0.07 u out), 1 lean spot at its left end |
+| **Shop A2** (stone, shutters) | town, set A option 2 | (−0.067, −0.117) · **0.042** · 0.148 | x +0.094 | as A1; the upper shutter is propped out over it (a canopy 0.1 u up) |
+| **Shop C1** (red boards, awning) | town, set C option 1 | (−0.062, −0.114) · **0.067** · 0.138 | x +0.090 | as A1 |
+| **Shop C2** (store, porch) | town, set C option 2 | (−0.074, −0.122) · **0.043** · 0.134 | x +0.101, under the porch | as A1; plus the porch bench (0.154, −0.134), a seat for the leaner's partner |
+| **Bakery hatch** (A1, A2, C1, C2) | town bakeries | x −0.116 … −0.125, z −0.103 … −0.112 · 0.044–0.074 · 0.10 long | x +0.011 … +0.026, **right of the hatch** (#925 moved it) | 1 customer spot; the bench of loaves before the hatch (x −0.095 … −0.116, z −0.17 … −0.18) |
+| **Village shop** (A, C) | the set's village home with a counter under its front window | (−0.072, −0.110) A · (−0.091, −0.102) C · 0.08–0.09 · 0.07 long | x +0.061 A · +0.036 C | 1 customer spot, no lean spot (too short) |
+
+**Scale note:** the dolls are bigger than the shops. A counter at 0.04–0.07 u is a doll's **hip to waist**, not elbow height: a grown-up
+leaning on it bends (lean 15–20) with forearms flat, a kid's chin is just over the town counters (a kid is 0.145 u). The stone shops'
+(A2, C2) counters are low (0.042): there a customer bends more to take a parcel. **One AnimLab check before build:** the keeper in the
+opening is seen from the box camera (the opening is 0.12–0.13 u high; a doll is taller: the keeper stands **in** the opening, the head
+under the lintel or the awning; if the head clips the awning in A1/C1, the keeper stays a step back and only the arms come out).
+
+### B90.1 Rules for every use here (rules, not beats)
+- **Life, not staging.** No camera, caption or card; each plays only for people the plan already sent to the shop (`ActivityKind.Shop`
+  or a visit), seen if the Keeper is looking. **No text** (no bubble, no chronicle line).
+- **Hours:** the counter is down **8:00–16:00 view time** and up otherwise (★ Q1). Up = the shutter closed over the opening, by day
+  plain wood; at night the opening's window light shows round its edges (#896: the opening is a lamp). Down = the counter with its goods.
+- **One beat per counter at a time;** the same beat never twice in a row; each starts 0–6 s (random) after its people arrive.
+- **Rain:** serving goes on under the awning or the canopy (A1, C1, A2); C2's customers stand under the porch; leaners go home.
+- **Kids stay safe:** never behind the counter, never on the awning or canopy; a shooed kid runs **away from the street**.
+- **State:** none new. Down or up is the hour; the goods on the counter are drawn with it. Offline nothing changes.
+
+### B90.a The shutters: counter down at 8, up at 16
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Open up** · ~6 s | the shopkeeper (the lot's household grown-up, else any grown-up of the shop's family), 8:00 ± 0.3 h; **every day** the shop's keeper is home | comes out of the door, walks to the opening, **lifts the bar** (both arms x 100, a 0.02 u lift, 0.4 s), **swings the lower shutter down** (one hand on its top edge, arm x 60 → 20 as it falls 90° onto the brackets, `Back` 0.3 s, a small `Dust` and the counter `Jolt`s 1°); A2: then pushes the upper shutter up and out and sets its prop (arms x 160, 0.6 s, the canopy `Pop`s into place); goes in by the door and **appears in the opening** (step to the keeper spot, `Hidden` off) and sets out the goods one by one (arm x 50 forward, each good `Pop`s onto the counter, 0.35 s apart) | R `Jolt`, `Dust`, `Pop`, the door walk, `Hidden`. N **the shutter swing** (the counter mesh in two states and a 0.5 s hinge: a view-only part, like B86's bush) | **"Shop: open up now"** |
+| a.2 W **Shut up** · ~6 s | the same keeper, 16:00 ± 0.3 h; **every day** | in the opening, takes the goods in one by one (each `Pop`s away into the arms); comes out, lifts the counter (both hands under its edge, arms x 20 → 100, lean 10, 0.5 s) and **swings it up** shut (`Back` 0.3 s, a knock: the wall `Jolt`s); A2: unprops and lowers the canopy first; drops the bar in (arms x 100 → 80, `hit` on the bar's seat); tugs it once to check (lean −5, 0.2 s); goes in | R a.1 reversed. N as a.1 | **"Shop: shut up now"** |
+| a.3 W **The bakery's hatch** | the baker, 7:00 (before the shop: bread is early, ★ Q2) and 14:00 when the bread is sold; **every day** | a.1 and a.2 at the hatch, the goods being loaves from the oven side; at opening the baker also sets the bench of loaves (B58's loaves: three, `Pop` one by one) | R a.1, a.2, B58 | **"Bakery: open the hatch"** |
+
+### B90.b Serving over the counter
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 W **Serve a customer** · ~5 s | a grown-up on a `Shop` errand (today they walk in at the door); with the counter down they stop at a customer spot instead; **often** (most shop visits 8–16) | the customer walks up, faces the counter; the keeper leans out (lean 15, `Hidden` off if not already); the customer **points** at a good (arm x 80 toward it, 0.5 s), the keeper **picks it up** (arm x 60, it jumps to the hand) and **holds it out**; the customer **puts a coin down** (arm x 50, a tiny gold `Coin` `Pop`s on the counter, 0.3 s) and **takes the good** (B7.b's hand-off over the counter: the arc 0.04 u high); the keeper sweeps the coin in (arm x 40 → 20, the coin away); a **nod** each (`NodPose`), the customer walks off with it (`PropSlot.Hand`) | R B7.b, `NodPose`, `PropSlot.Hand`. N the point at a good; the `Coin` (a 0.012 u disc, view only) | **"Shop: serve someone"** |
+| b.2 W **A queue of two** | two customers within 0.3 u at once; **sometimes** | the second waits a step behind (0.07 u), shifts weight (B74's idle sway), looks at the goods; when b.1 ends steps up. Never more than two: a third walks on and comes back later | R B74's idle sway, b.1 | with b.1 (**"Shop: two customers"**) |
+| b.3 W **The bakery's first bread** | the morning's first two customers at the bakery hatch (7:00–8:00); **often** | as b.1 with a loaf; the customer sniffs it (head down to it, 0.4 s, a happy squash 0.95 ↔ 1) before walking off; B58.c's kids wait by the door for the crust (it stays as it is, at the new door) | R b.1, B58.c | **"Bakery: first bread"** |
+
+### B90.c A neighbour leans on the counter to chat
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 L **Lean and talk** · 10–20 s | a grown-up walking past (`Walk`, `Visit`) who knows the keeper (same street or kin), counter down, no customer; **sometimes** (about once a view day per shop) | stops, turns to the counter's left end, **leans on it** (lean 18, both forearms flat on it: arms x 70, the hands meeting, the hips back 0.02 u), the keeper leans out on the other side (lean 10); they chat (B7.a turned to each other, a `Laugh` once from either); a customer coming: the leaner **straightens and steps aside** (0.05 u, 0.3 s) to let them be served and leans back after; leaves with a small wave (`WaveSmall`). C2: the partner sits on the porch bench meanwhile | R B7.a, `Laugh`, `WaveSmall`, the step aside (B86.1's door rule). N **`CounterLean`** (forearms flat on a low top; AnimBench first, it differs from B58.h's rail lean: lower and forward) | **"Shop: a neighbour leans to chat"** |
+
+### B90.d Kids shooed off
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| d.1 L **Hang on the counter** · ~8 s | 1–2 kids playing in the street near a shop with the counter down, no customer; **sometimes** (at most once a view day per shop) | a kid runs up, **hangs on the counter's edge** (both arms x 120 over it, the chin on the hands, the feet off the ground: offset.y +0.01, a slow swing ±4° at 1 Hz), looks along the goods; a second kid reaches for one (arm x 90 toward it, 0.5 s) | R B54.u's chin on hands, B54.k's swing. N the hang (a kid's arms over a low top, feet up) | **"Shop: kids on the counter"** |
+| d.2 L **…and shooed off** | the keeper, 2–3 s after d.1 starts | the keeper leans out and **shoos**: both hands flap at them (arms x 60 ↔ 90 at 3 Hz, 0.8 s, a head shake ±10°); the kids drop off (`Squash` on landing), run off a few steps (`Run` 0.3 u, away from the street), **turn and look back**, one **giggles** (`Laugh` 0.5 s); 1 time in 3 the keeper then holds out something small (an apple, a crust: arm x 60) and the bolder kid runs back for it (B7.b at kid height) and away again | R `Squash`, `Run`, `Laugh`, B7.b. N **the shoo** (two hands flapping outward; AnimBench first) | with d.1 |
+
+### B90.9 How often, at a glance
+a.1 / a.2 every day per shop (twice a day: the town's clock in the shops); b.1 most visits in hours; c.1 about once a view day per shop;
+d.1 + d.2 at most once a view day per shop. On a busy street (3+ shops in view) the beats stagger (B90.1), so the street never opens in
+step.
+
+### B90.10 Cheats (the debug panel, a "#925 Trade looks" row already exists for the looks; these go in a new "B90 Shop counter" row)
+**"Shop: open up now"**, **"Shop: shut up now"**, **"Bakery: open the hatch"**, **"Shop: serve someone"**, **"Shop: two customers"**,
+**"Bakery: first bread"**, **"Shop: a neighbour leans to chat"**, **"Shop: kids on the counter"** (each on the shop or bakery nearest
+the middle of the screen, sets the hour if needed). The looks: **"This trade: next look"** (A1 → A2 → C1 → C2), **"All trades: A1 … C2"**
+already exist (#925), so every design can be judged with every beat.
+
+### B90.11 Reuse, new, AnimBench, tests
+- **Reused:** B7.a, B7.b, B54.k, B54.u, B58 (the loaves), B58.c (the crust-wait at the new door), B74's idle sway, `NodPose`, `Laugh`,
+  `WaveSmall`, `Run`, `Squash`, `Jolt`, `Dust`, `Pop`, `Hidden`, `PropSlot.Hand`.
+- **New, motion (small, AnimBench first):** `CounterLean`; the shoo; a kid hanging on a low top; the point at a good.
+- **New, look (view only):** the counter in two states (down with goods / up as a closed shutter) and the hinge swing between them; the
+  `Coin`. Today the counter is drawn down at all hours (#925): a.* make it follow the hour.
+- **Spots:** `Pieces.TradeLookFace` already gives the counter's middle, top and length and the door per design (#925); the customer,
+  keeper and lean spots derive from it (0.07 u out, the ends ± length/2).
+- **AnimBench can show:** the motions and timings, the hand-offs (`arc`), goods and the coin as plain objects. **It lacks:** a counter
+  (a plank at a height: B86's proposed `bench` kind covers it) and a shutter (a `rail` that turns). Clips: `b90-open-shut` (a.1 + a.2),
+  `b90-serve` (b.1 + b.2), `b90-lean` (c.1), `b90-shoo` (d.1 + d.2). Each asserts motion: the coin lands before the hand-off; the shutter
+  ends flat at the counter's height.
+- **Tests (when built):** pure: the counter is down exactly 8–16; the spots stay inside the lot and 0.06 u clear of the door; a `Shop`
+  visit in hours ends at a customer spot. PlayMode (the cached town box): each cheat plays its beat and its people end free.
+
+### B90.12 Open questions for the owner
+
+1. **The shop hours:** ★ counter down 8–16 every day (the brief's hours), the opening a lit window at night. Or: closed on the day of
+   rest (B83's church day) too; or open until dusk in summer.
+2. **The bakery's hours:** ★ the hatch opens earlier (7–14: bread is early and sold out by afternoon). Or: the shops' 8–16.
+3. **Who keeps the shop:** ★ the lot's household (a grown-up of the family that lives above it; the town homes over a shop are its
+   family's). Or: the shop's worker the sim already has (a `BuildingType.Shop` job; today `LifePlanner` sends them to work at the market,
+   `PlaceKind.Market`), who would then keep the counter instead, walking in each morning.
+4. **The coin:** ★ a tiny gold coin on the counter (seen, cute; there is no money in the sim: it is a look only). Or: no coin (a nod and
+   the parcel), to keep the box free of money.
+
+**Not in this spec:** the village shop's counter beyond b.1 (it is short and rare: villages seldom build a shop), the guildhall (a
+separate row: its tower door and banners), sound.

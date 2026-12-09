@@ -37,5 +37,16 @@ namespace AquariumCiv.View.Tests
             Assert.AreEqual(W - 30f - half - g, ChoiceSceneView.ClampTagX(W, half, W, g, 0f, 30f), 1e-3f);
             Assert.AreEqual(W * 0.5f, ChoiceSceneView.ClampTagX(10f, W, W, g), 1e-3f, "wider than the room: centred");
         }
+
+        /// <summary>p9-ui-polish (tester p9, 446_pen_wolves): a waiting choice lets go when the box's clock jumps (a skip to the night), so
+        /// its answers never hang over another scene; ordinary frames never count.</summary>
+        [Test]
+        public void AWaitingChoiceLetsGoWhenTheClockJumps()
+        {
+            Assert.IsFalse(ChoiceSceneView.ClockJumped(double.NaN, 100.0), "the first frame");
+            Assert.IsFalse(ChoiceSceneView.ClockJumped(100.0, 100.02), "a frame at play speed");
+            Assert.IsTrue(ChoiceSceneView.ClockJumped(10.8, 22.6), "a skip from the morning to the night");
+            Assert.IsTrue(ChoiceSceneView.ClockJumped(24.0 * 5 + 23.5, 24.0 * 6 + 1.0), "over midnight");
+        }
     }
 }

@@ -194,7 +194,7 @@ namespace AnimBench
                 Series(w, "squash", i => F[i].Pose.squash);
                 SeriesV(w, "armL", i => F[i].Pose.armL);
                 SeriesV(w, "armR", i => F[i].Pose.armR);
-                Series(w, "extend", i => F[i].Pose.extend ? 1f : 0f);
+                Series(w, "extend", i => DollMotion.StrikeGrip(F[i].Pose, F[i].Prop) /* owner 2026-12-04: the grip the tool is turned by, 0 carried .. 1 struck */);
                 Series(w, "hit", i => F[i].Pose.hit);
                 Series(w, "walking", i => F[i].Walking ? 1f : 0f);
                 Series(w, "speed", i => F[i].Speed);
@@ -203,6 +203,7 @@ namespace AnimBench
                 Series(w, "step", i => F[i].Step);
                 SeriesS(w, "hunt", i => F[i].Hunt.ToString());
                 SeriesS(w, "prop", i => F[i].Prop.ToString());
+                Series(w, "spearUp", i => F[i].SpearUp ?? -999f); // #429 polish-p9 Pass 2: AnimLab aims the real spear with it (PegDollView.AimSpear); -999 none
                 SeriesV(w, "handR", i => F[i].HandR);
                 SeriesV(w, "handL", i => F[i].HandL);
                 SeriesV(w, "tip", i => F[i].Tip);
@@ -288,6 +289,7 @@ namespace AnimBench
                 w.WriteEndArray();
                 w.WritePropertyName("hidden"); w.WriteStartArray(); foreach (var f in d.Frames) w.WriteBooleanValue(f.Pose.hidden); w.WriteEndArray();
                 w.WritePropertyName("ground"); w.WriteStartArray(); foreach (var f in d.Frames) { w.WriteStartArray(); Num(w, f.Pos.x); Num(w, f.Pos.y); w.WriteEndArray(); } w.WriteEndArray();
+                w.WritePropertyName("size"); w.WriteStartArray(); foreach (var f in d.Frames) Num(w, f.Size > 0f ? f.Size : 1f); w.WriteEndArray(); // B90 fix
                 w.WriteEndObject();
             }
             w.WriteEndArray();

@@ -29,6 +29,7 @@ namespace AquariumCiv.Tests
             return log;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]
@@ -52,6 +53,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]
@@ -66,6 +68,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]
@@ -88,6 +91,7 @@ namespace AquariumCiv.Tests
             TestContext.WriteLine($"seed {seed}: {checkedPairs} matches and rumours");
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]
@@ -113,6 +117,7 @@ namespace AquariumCiv.Tests
             return n.age - turns;
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]
@@ -134,6 +139,7 @@ namespace AquariumCiv.Tests
             }
         }
 
+        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [TestCase(1)]
         [TestCase(77)]
         [TestCase(1234)]

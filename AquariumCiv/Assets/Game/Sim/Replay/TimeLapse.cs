@@ -195,7 +195,8 @@ namespace AquariumCiv.Sim.Replay
         }
 
         static bool SameLook(BuildingAt p, BuildingAt q) =>
-            p.look == q.look && p.lotId == q.lotId && p.type == q.type && p.x == q.x && p.z == q.z && p.yaw == q.yaw && p.w == q.w && p.d == q.d;
+            p.look == q.look && p.hasHouseLook == q.hasHouseLook && p.houseSet == q.houseSet && p.houseEra == q.houseEra && p.houseLook == q.houseLook // #893
+            && p.lotId == q.lotId && p.type == q.type && p.x == q.x && p.z == q.z && p.yaw == q.yaw && p.w == q.w && p.d == q.d;
 
         /// <summary>The diff of two frames. Paths come sorted by cell, so they merge in one pass.</summary>
         public static ReplayDiff Compute(BoxAtYear a, BoxAtYear b)

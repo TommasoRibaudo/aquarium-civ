@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Expedition Lab spike (#451): a headless balance lab for P10's house expeditions. Simulates many boxes of airship
+    trips under scripted check-in schedules and writes CSV + SVG curves. Outside Assets/, so Unity never imports it.
+    Run:  dotnet run -c Release (from Tools/ExpeditionLab)
+    Test: dotnet test Tools/ExpeditionLab/Tests
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ExpeditionLab</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests/**" />
+    <Compile Remove="out/**" />
+  </ItemGroup>
+</Project>

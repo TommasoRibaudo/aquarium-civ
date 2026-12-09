@@ -95,6 +95,14 @@ namespace AquariumCiv.View
         /// them is within <see cref="SettleDistance"/> of their spot, or the scene has waited <see cref="SettleMaxSeconds"/>.</summary>
         public static bool SideSettled(float farthest, float seconds) => farthest <= SettleDistance || seconds >= SettleMaxSeconds;
 
+        /// <summary>p9-ui-polish (tester p9, sheets 446_pen_wolves: the ravens' kill's answers floated over the camp through a skip to the
+        /// night and the pen's wolves): a waiting choice lets go (its rings and tags go, the peek keeps it) when the box's clock jumps more than
+        /// this many hours in one frame (a skip, a cheat, coming back after a while).</summary>
+        public const float SkipHours = 1f;
+
+        /// <summary>Did the box's clock jump between two frames (hours since day 0; NaN: no last frame)?</summary>
+        public static bool ClockJumped(double before, double now) => !double.IsNaN(before) && System.Math.Abs(now - before) > SkipHours;
+
         /// <summary>#706: the words on an option's tag: what touching it does (1-3 words), else its label.</summary>
         public static string TagWord(DilemmaOptionView o) => o == null ? "" : !string.IsNullOrEmpty(o.touch) ? o.touch : o.label ?? "";
 
@@ -166,6 +174,7 @@ namespace AquariumCiv.View
         readonly GlassTag[] tags = new GlassTag[2];
         float phaseT, clock;
         bool watchedSeen, said;
+        double lastHours = double.NaN; // the box's clock last frame (hours since day 0), for ClockJumped
         string question = "";
         // The camera: where it was before the first look, where the flight landed, and whether the player has taken it since.
         (Vector3 target, float yaw, float pitch, float zoom) saved;
@@ -239,20 +248,27 @@ namespace AquariumCiv.View
 
         // ================================================================== the hook: Show me on a dilemma card
 
+        /// <summary>#838: what the last <see cref="Offer"/> did: "staged", or why it fell back to the normal Show me.</summary>
+        public static string LastOfferWhy { get; private set; } = "";
+
+        static bool OfferNo(string why) { LastOfferWhy = why; Debug.Log("[Choice] Show me not staged: " + why); return false; }
+
         /// <summary>Show me on an open dilemma card: stage its choice scene and fly to it. False (the card falls back to the normal
         /// Show me) when it can't be staged here.</summary>
         public bool Offer(DilemmaView v)
         {
-            if (v?.dilemma == null || v.dilemma.state != DilemmaState.Open || box == null) return false;
+            if (v?.dilemma == null || v.dilemma.state != DilemmaState.Open || box == null)
+                return OfferNo(v?.dilemma == null ? "no dilemma" : box == null ? "no box" : "not open");
             var pv = PeopleView.Find();
             var planner = pv != null ? pv.Planner : null;
             var cam = Cam;
             var c = cam != null ? cam.GetComponent<Camera>() : null;
-            if (planner == null || c == null) return false;
+            if (planner == null || c == null) return OfferNo(planner == null ? "no planner" : "no camera");
             var fwd = box.transform.InverseTransformDirection(c.transform.forward);
             var right = box.transform.InverseTransformDirection(c.transform.right);
             var st = planner.StageChoice(v, pv.Now, right.x, right.z, -fwd.x, -fwd.z, ChoiceScenes.WaitSeconds, Land.HX, Land.HZ, Land.CZ);
-            if (st == null) return false;
+            if (st == null) return OfferNo("not staged: " + planner.ChoiceWhyNot);
+            LastOfferWhy = "staged";
             ClearWorld();
             pv.ClearPins();
             Stage = st;
@@ -270,6 +286,7 @@ namespace AquariumCiv.View
             State = Phase.Waiting;
             phaseT = 0f;
             watchedSeen = false;
+            lastHours = double.NaN;
             Sfx.Play(CueLibrary.ShowMe);
             GameClock.DilemmaShown(v.dilemma); // #225: the box scene counts as shown (once per dilemma; the card usually came first)
             Debug.Log($"[Choice] {st.defId} ({st.kind}) staged: {Describe(st)}");
@@ -312,12 +329,17 @@ namespace AquariumCiv.View
             switch (State)
             {
                 case Phase.Waiting:
+                {
                     if (!open) { End(); return; } // answered on the card, or the people decided
+                    double nowH = pv.Now.day * 24.0 + pv.Now.hour, beforeH = lastHours;
+                    lastHours = nowH;
+                    if (ClockJumped(beforeH, nowH)) { Relax(); break; } // the scene it was asked in is gone: no answers left hanging over another
                     if (inBox) boxT += dt;
                     if (watched) { watchedSeen = true; if (!said && phaseT > 0.6f) SayAsk(); }
                     else if (inBox || watchedSeen || phaseT > 1.5f) { Relax(); break; } // left without a touch
                     if (!planner.ChoiceRunning(pv.Now) || LifeClock.RealSecondsBetween(pv.Now.hour, Stage.end) < ExtendBefore) Restage(pv, planner, d);
                     break;
+                }
                 case Phase.Drifting:
                     if (!open || phaseT >= ChoiceScenes.DriftSeconds || !planner.ChoiceRunning(pv.Now)) { End(); return; } // back to work
                     break;
@@ -814,6 +836,13 @@ namespace AquariumCiv.View
                     var g = World(t.home.x, t.home.y);
                     yield return (g, g + Vector3.up * FigureHeight);
                 }
+            // p9-ui-polish (tester p9, C_446_pen_choice): a side with nobody, no prop and no travellers still has its point, so its ring
+            // and its tag show (the pen's fence side stood empty at night: one answer on screen).
+            if (s.people.Count == 0 && props[side] == null && s.travellers.Count == 0)
+            {
+                var g = World(s.x, s.z);
+                yield return (g, g + Vector3.up * FigureHeight);
+            }
         }
 
         /// <summary>t4-fixes: what a touch on a side hits: its spots always; its walking people only once they have arrived (a touch on a

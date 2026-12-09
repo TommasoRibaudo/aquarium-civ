@@ -1,0 +1,29 @@
+{
+ "name": "930-b89a3-cap",
+ "notes": "B89.a.3: the town's miller goes in, cranks the smock's cap round from the stage, comes out. Live: warm 35 s past the staging crowd, the view hour slowed (DebugSpeed 0.02) and set 1 s before the cheat (4 s into the clip). \"lead\": -1: the mill beats have no hit, so a lead ≥ 0 warmed 30 s more and missed their start.",
+ "animlab": {
+  "issue": 930
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(11.0f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the village\";",
+   "return \"waiting for the village\";",
+   "return AquariumCiv.View.CampCheats.MillLookEra(AquariumCiv.Sim.Era.Town);",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f) + \" | \" + AquariumCiv.View.CampCheats.VillageStatus();",
+   "AquariumCiv.View.CampCheats.Later(38f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(11.0f); }); AquariumCiv.View.CampCheats.Later(39f, () => AquariumCiv.View.CampCheats.MillTurn()); return \"queued\";"
+  ],
+  "warm": 35,
+  "seconds": 16,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.8,
+  "closeSpan": 0.9,
+  "yaw": 28,
+  "pitch": 24,
+  "lead": -1
+ }
+}

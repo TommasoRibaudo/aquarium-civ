@@ -38,6 +38,28 @@ namespace AquariumCiv.View.PlayTests
             if (!seen) failed.Add($"{use}: no {what} during it ({pv.Camp.DogStatus()})");
         }
 
+        /// <summary>#864 (feedback: "I've never seen the dogs", a town with a tamed pup and a second dog): the dogs are drawn past the camp,
+        /// in the village and the town, and keep near their people by day.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheDogsAreDrawnInAVillage()
+        {
+            UseLivingLand(true);
+            GameUiPanel.AcceptInputUnfocused(true);
+            yield return OpenSlice(750, 1334, seed: 4242);
+            Debug.Log("[864] " + CampCheats.StageVillage(10.5f, false, 6, onlyCheats: false));
+            yield return Frames(10);
+            var sim = AquariumCiv.Game.GameClock.Instance.Sim;
+            Assert.AreNotEqual(AquariumCiv.Sim.Era.Camp, sim.State.era, "a village");
+            Debug.Log("[864] " + CampCheats.BigDogNow());
+            Debug.Log("[864] " + CampCheats.PupNow());
+            var camp = PeopleView.Find().Camp;
+            yield return Until(() => sim.DogCount > 0 && camp.DogsDrawn == sim.DogCount, 10f, "every dog drawn in the village"); // the rules: a condition, not a fixed wait
+            Assert.Greater(sim.DogCount, 0, "dogs in the village");
+            Assert.AreEqual(sim.DogCount, camp.DogsDrawn, "every dog drawn in the village: " + camp.DogStatus());
+            AssertNoErrors("dogs in a village");
+            CloseSlice();
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator EachDogAndWolfUseStartsAndKeepsTheRules()
         {

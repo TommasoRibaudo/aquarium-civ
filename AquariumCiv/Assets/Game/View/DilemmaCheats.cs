@@ -49,6 +49,9 @@ namespace AquariumCiv.View
         {
             var sim = Sim;
             if (sim == null) return "no box";
+            // #842: the people asked it themselves a moment ago (the lab's x60 does): it's the open one, so the cheat opens its card
+            var open = sim.OpenDilemma;
+            if (open != null && open.defId == id) return Saved($"{id} is open already (#{open.id}); {CardStackView.DebugOpenEntry(open.entryId)}");
             string why = sim.DilemmaWhyNot(id);
             if (why == SimCore.NobodyDiedWhy) { sim.DebugKillOldest(); why = sim.DilemmaWhyNot(id); } // #346: the cheat brings the death it waits for
             if (why != null) return id + " can't be raised here: " + why;

@@ -171,7 +171,7 @@ the camp and village so it still has two lines there:
 | the clever | "{0} invented a mirror for signalling the Keeper." | "{0} made a stick that throws a shadow, and now everyone knows when lunch is." |
 | the clever | "{0} worked out how to tell the time from the glass's shadow." | "{0} invented a better basket. It holds slightly more berries and everyone is very impressed." |
 | the gossip | "{0} spread a rumour that the Keeper has a cat. It caused quite a stir." | "{0} swears the Bright One sneezed last spring. Half the camp believes it." |
-| the dreamer | "{0} dreamt of a city beyond the glass and drew a map of it." | "{0} dreamt they climbed to the edge of the sky and knocked. Something knocked back." |
+| the dreamer | "{0} dreamt of the Keeper's room and drew a map of it." | "{0} dreamt they climbed to the edge of the sky and knocked. Something knocked back." |
 
 Also: the `strange_light` event ("Some say it was the Keeper's lamp") should say "Some say the Bright One was looking
 for something." until the Lamp tool has been used.
@@ -213,13 +213,13 @@ may say "glass"; the {0} is the speaker). Half: E = early, L = after the stage's
 | 28 | any (2 typical) | — | owner | Q | the Sandal found | "Lost something? Ask the window." |
 | 29 | 3 · town | E | scholar | Q | at the glass | "The wall is not sky. It is a thing. Things can be measured." |
 | 30 | 3 · town | E | priest | Q | evening teaser | "The scholars want to measure the Keeper. The priest wants them to ask first." |
-| 31 | 3 · town | E | merchant | Q | any time | "If there's a room out there, there's a market out there." |
+| 31 | 3 · town | E | merchant | Q | any time | "If the Keeper ever comes down, the first stall is mine." |
 | 32 | 3 · town | E | captain of the watch | Q | dusk, the Lamp | "Lanterns lit from the Keeper's light. The night round can start." |
 | 33 | 3 · town | L | scholar (Lens maker) | Q | the Lens | "It's glass. Very thick, very clean, very old. I'd like a word with whoever cleans it." |
 | 34 | 3 · town | L | scholar | Q | through the Lens | "A lamp out there, and a chair, and something with whiskers." |
 | 35 | 3 · town | L | the clever | C | any time | "{0} invented a mirror for signalling the Keeper." (moved) |
 | 36 | 3 · town | L | the clever | C | any time | "{0} worked out how to tell the time from the glass's shadow." (moved) |
-| 37 | 3 · town | L | the dreamer | C | any time | "{0} dreamt of a city beyond the glass and drew a map of it." (moved) |
+| 37 | 3 · town | L | the dreamer | C | any time | "{0} dreamt of the Keeper's room and drew a map of it." (moved) |
 | 38 | 3 · town | L | the gossip | C | any time | "{0} spread a rumour that the Keeper has a cat. It caused quite a stir." (moved) |
 | 39 | 3 · town | L | scholar | C | tap-back | "The Keeper knocked three times. {0} knocked three times back and wrote it down." |
 | 40 | 3 · town | L | priest | Q | any time | "The scholars say the Keeper is just very large. I've been saying that for years." |

@@ -48,7 +48,13 @@ namespace AquariumCiv.View
             public float flee;
             /// <summary>#618: seconds into the fly-off (winter) or the fly-in (spring); -100 = neither, below 0 = waiting its turn.</summary>
             public float fly = -100f; public bool flyIn; public Vector2 flyFrom, flyTo;
+            /// <summary>#428: the wings (folded unless a scene spreads them).</summary>
+            public Transform wingL, wingR;
+            /// <summary>#428: a scene has it (the egg run's mother, the ducklings' mother): posed by <see cref="PoseDuck"/> until <see cref="heldUntil"/>.</summary>
+            public bool claimed; public float heldUntil = -1f;
         }
+        /// <summary>#428 (B15.c): a duckling, 0.025 u, yellow-brown.</summary>
+        sealed class Duckling { public Transform root; public GameObject go; public Vector2 at; public float yaw; }
 
         /// <summary>#618: the wild ducks are away for the winter (PondIce.DucksAway): the flock flies off at the freeze and back in spring.</summary>
         public bool DucksAway { get; private set; }
@@ -66,7 +72,10 @@ namespace AquariumCiv.View
         int poolKey = int.MinValue, poolCells = -1;
         float forceFrogsUntil = -1f, forceDucksUntil = -1f;
         readonly List<PersonRef> whoBuf = new(); readonly List<float> px = new(), pz = new();
-        static Mesh frogBody, frogThroat, padMesh, duckBody, duckHead, duckTail;
+        static Mesh frogBody, frogThroat, padMesh, duckBody, duckHead, duckTail, duckWing, ducklingBody;
+        readonly List<Duckling> ducklings = new();
+        /// <summary>#428: the mother's recent spots (newest first) the ambient line follows.</summary>
+        readonly List<Vector2> trail = new();
         int tick;
 
         /// <summary>For tests and the panel.</summary>
@@ -103,7 +112,7 @@ namespace AquariumCiv.View
         {
             if (Instance == this) Instance = null;
             if (holder != null) Destroy(holder.gameObject);
-            holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); poolKey = int.MinValue;
+            holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); ducklings.Clear(); trail.Clear(); poolKey = int.MinValue;
         }
 
         // ---------------------------------------------------------------- cheats
@@ -152,8 +161,10 @@ namespace AquariumCiv.View
         void Update()
         {
             var sim = Sim;
+            var pvNow = PeopleView.Find();
+            ArrowsWhite = sim != null && pvNow != null && DuckBeats.ArrowsWhite(sim.ArrowsFletchedMonth, pvNow.Now.day); // #428 (B15.b)
             if (sim == null || !sim.EcologyOn || box == null || box.Root == null || box.layout.eco.pondCells <= 0) { HideAll(); return; }
-            if (rootSeen != box.Root) { holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); rootSeen = box.Root; poolKey = int.MinValue; }
+            DropStalePool();
             var eco = box.layout.eco;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             EnsurePool();
@@ -186,6 +197,20 @@ namespace AquariumCiv.View
             if (iced) { foreach (var p in pads) if (p != null) p.gameObject.SetActive(false); PadsShown = 0; } else UpdatePads(eco);
             UpdateFrogs(eco, wantF, night, dt);
             UpdateDucks(eco, wantD, dt);
+            UpdateDucklings(eco, away || !ReplayGate.Shows(-1) ? 0 : sim.EcoDucklings, dt); // #428 (B15.c)
+        }
+
+        /// <summary>
+        /// The pools hang under the box's root: a rebuilt box (a staged camp, a jump) destroys them before this Update sees the new root, and
+        /// a splash from FishingView in that frame must not touch a destroyed frog (MissingReferenceException in Startle). Drops them at once.
+        /// </summary>
+        void DropStalePool()
+        {
+            bool gone = box == null || rootSeen != box.Root || (frogs.Count + ducks.Count > 0 && holder == null)
+                        || frogs.Exists(f => f.go == null) || ducks.Exists(d => d.go == null); // polish-p9 Pass 2: any pooled animal destroyed: rebuild
+            if (!gone) return;
+            holder = null; frogs.Clear(); ducks.Clear(); pads.Clear(); ducklings.Clear(); trail.Clear(); poolKey = int.MinValue;
+            rootSeen = box != null ? box.Root : null;
         }
 
         void HideAll()
@@ -206,6 +231,7 @@ namespace AquariumCiv.View
             if (frogs.Count == 0) { BuildMeshes(); for (int i = 0; i < MaxFrogs; i++) frogs.Add(MakeFrog(i)); }
             if (ducks.Count == 0) for (int i = 0; i < MaxDucks; i++) ducks.Add(MakeDuck(i));
             if (pads.Count == 0) for (int i = 0; i < MaxPads; i++) pads.Add(MakePad(i));
+            if (ducklings.Count == 0) for (int i = 0; i < MaxDucklings; i++) ducklings.Add(MakeDuckling());
         }
 
         static GameObject Part(Transform parent, string name, Mesh m, Material mat, Vector3 at)
@@ -269,6 +295,15 @@ namespace AquariumCiv.View
             var ab = new MeshBuilder(66) { jitter = 0.01f };
             ab.Ico(Vector3.zero, 0.012f, new Vector3(0.7f, 0.9f, 1.1f), cream, 0.03f);
             duckTail = ab.ToMesh("DuckTail");
+            var wb = new MeshBuilder(67) { jitter = 0.01f }; // #428: a wing, pivoting at the shoulder (x 0), reaching out along +x
+            wb.Ico(new Vector3(0.016f, 0f, -0.004f), 0.017f, new Vector3(1f, 0.25f, 0.75f), new Color(0.42f, 0.31f, 0.19f), 0.04f, cream);
+            duckWing = wb.ToMesh("DuckWing");
+            var kb = new MeshBuilder(68) { jitter = 0.02f }; // #428 (B15.c): a duckling, 0.025 u long, yellow-brown, its little head
+            var fluff = new Color(0.86f, 0.72f, 0.32f);
+            kb.Ico(new Vector3(0f, 0.008f, 0f), 0.0105f, new Vector3(0.9f, 0.8f, 1.2f), fluff, 0.05f, new Color(0.62f, 0.48f, 0.24f));
+            kb.Ico(new Vector3(0f, 0.017f, 0.009f), 0.0065f, Vector3.one, fluff, 0.04f);
+            kb.Ico(new Vector3(0f, 0.016f, 0.0155f), 0.003f, new Vector3(1.1f, 0.5f, 1.4f), new Color(0.95f, 0.6f, 0.15f), 0.02f);
+            ducklingBody = kb.ToMesh("Duckling");
         }
 
         Frog MakeFrog(int i)
@@ -293,6 +328,10 @@ namespace AquariumCiv.View
             Part(d.root, "Body", duckBody, box.SolidMaterial, Vector3.zero);
             d.head = Part(d.root, "Head", duckHead, box.SolidMaterial, DuckHeadAt).transform;
             d.tail = Part(d.root, "Tail", duckTail, box.SolidMaterial, DuckTailAt).transform;
+            d.wingR = Part(d.root, "WingR", duckWing, box.SolidMaterial, new Vector3(0.017f, 0.026f, 0.002f)).transform;
+            d.wingL = Part(d.root, "WingL", duckWing, box.SolidMaterial, new Vector3(-0.017f, 0.026f, 0.002f)).transform;
+            d.wingL.localScale = new Vector3(-1f, 1f, 1f);
+            Wings(d, 0f);
             d.go.SetActive(false);
             d.timer = 1f + i;
             return d;
@@ -386,17 +425,19 @@ namespace AquariumCiv.View
         public int Startle(Vector3 world, float radius = StartleRadius)
         {
             if (box == null || box.Root == null || !isActiveAndEnabled) return 0;
+            DropStalePool();
             var eco = box.layout.eco;
             if (eco.pondCells <= 0) return 0;
             var l = box.Root.InverseTransformPoint(world);
             var from = new Vector2(l.x, l.z);
             float r2 = radius * radius;
             int n = 0;
+            // polish-p9 Pass 2: a frog's object can go without its holder (or before this frame's root check): never touch a destroyed one
             foreach (var f in frogs)
-                if (f.state == 1 && !f.claimed && f.go.activeSelf && (new Vector2(f.at.x, f.at.z) - from).sqrMagnitude < r2) { Hop(f, eco); n++; }
+                if (f.go != null && f.root != null && f.state == 1 && !f.claimed && f.go.activeSelf && (new Vector2(f.at.x, f.at.z) - from).sqrMagnitude < r2) { Hop(f, eco); n++; }
             foreach (var d in ducks)
             {
-                if (d.state == 0 || d.state == 3 || d.state == 4 || water.Count == 0 || (d.at - from).sqrMagnitude >= r2) continue;
+                if (d.state == 0 || d.state == 3 || d.state == 4 || d.claimed || water.Count == 0 || (d.at - from).sqrMagnitude >= r2) continue;
                 // the farthest water from the splash among a few cells
                 Vector2 best = d.at; float bestD = -1f;
                 for (int k = 0; k < 8; k++)
@@ -587,7 +628,7 @@ namespace AquariumCiv.View
         /// <summary>B15.d: one duck's step while the crumbs draw them; true when it took the duck.</summary>
         bool LureStep(Duck d, int i, EcoLayer eco, float dt)
         {
-            if (!Luring || d.state == 0 || d.fly > -10f) return false;
+            if (!Luring || d.state == 0 || d.fly > -10f || d.claimed) return false;
             var spot = lureWater + new Vector2(Mathf.Cos(i * 2.4f), Mathf.Sin(i * 2.4f)) * 0.05f;
             if (!climbed && climbNow && (d.state == 1 || d.state == 2 || d.state == 5))
             {   // the nearest duck climbs out
@@ -673,6 +714,11 @@ namespace AquariumCiv.View
             {
                 var d = ducks[i];
                 if (d.fly > -10f && Fly(d, eco, dt)) { flying++; continue; }
+                if (d.claimed)
+                {   // #428: a scene poses it (PoseDuck); let go a second after the last pose
+                    if (Time.unscaledTime <= d.heldUntil) { shown++; continue; }
+                    d.claimed = false; d.heldUntil = -1f; d.state = d.state == 0 ? 1 : 5; d.timer = 0f; Wings(d, 0f);
+                }
                 if (i >= want) { if (d.state != 0) { d.go.SetActive(false); d.state = 0; } continue; }
                 if (d.state != 0 && LureStep(d, i, eco, dt)) { shown++; continue; } // #692 part 4 (B15.d)
                 if (d.state == 0)
@@ -758,6 +804,148 @@ namespace AquariumCiv.View
             d.at = next;
             float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
             d.yaw = Mathf.LerpAngle(d.yaw, yaw, 1f - Mathf.Exp(-6f * dt));
+        }
+
+        // ---------------------------------------------------------------- #428 the ducks' scenes (B15) and the ducklings
+        /// <summary>#428 (B15.b): the hunters' arrows and quivers show white fletching (from the day after the feathers came).</summary>
+        public static bool ArrowsWhite { get; private set; }
+        /// <summary>The most ducklings drawn (the spec's line is 3-5).</summary>
+        public const int MaxDucklings = 5;
+        /// <summary>Tests: frames a scene posed a duck; ducklings drawn now; frames the charge drew the wings spread.</summary>
+        public int PosedDuckFrames { get; private set; }
+        public int DucklingsShown { get; private set; }
+        public int FlapFrames { get; private set; }
+        float linePosedUntil = -1f;
+
+        /// <summary>#428: a scene takes the shown duck on the water nearest <paramref name="near"/> (not flying): it does only what
+        /// <see cref="PoseDuck"/> says until <see cref="FreeDuck"/> (or a second without a pose). Its index, or −1.</summary>
+        public int ClaimDuck(Vector2 near)
+        {
+            int best = -1; float bd = float.MaxValue;
+            for (int i = 0; i < ducks.Count; i++)
+            {
+                var d = ducks[i];
+                if (d.state == 0 || d.claimed || d.fly > -10f || !d.go.activeSelf) continue;
+                float q = (d.at - near).sqrMagnitude;
+                if (q < bd) { bd = q; best = i; }
+            }
+            if (best >= 0) { ducks[best].claimed = true; ducks[best].heldUntil = Time.unscaledTime + 1f; }
+            return best;
+        }
+
+        /// <summary>Where duck <paramref name="i"/> is now (box-local x, z).</summary>
+        public bool DuckAt(int i, out Vector2 at) { at = default; if (i < 0 || i >= ducks.Count || ducks[i].state == 0) return false; at = ducks[i].at; return true; }
+
+        /// <summary>#428: the claimed duck this frame: on the water or the bank at <see cref="DuckFrame.pos"/>, the hop, the wings, the neck, the tail.</summary>
+        public void PoseDuck(int i, DuckFrame f)
+        {
+            if (i < 0 || i >= ducks.Count || !ducks[i].claimed || box == null) return;
+            var d = ducks[i];
+            var eco = box.layout.eco;
+            d.heldUntil = Time.unscaledTime + 1f;
+            d.at = f.pos; d.yaw = f.yaw; d.to = f.pos;
+            d.state = f.onLand ? 4 : 1;
+            bool water = IsWaterAt(eco, f.pos.x, f.pos.y) && !f.onLand;
+            float y = water ? eco.waterY + 0.004f : Mathf.Max(box.land.Height(f.pos.x, f.pos.y), eco.waterY);
+            d.root.localPosition = new Vector3(f.pos.x, y + f.hop, f.pos.y);
+            float pitch = f.act == DuckAct.Charge ? -12f : f.act == DuckAct.Stand ? -18f : 0f; // up on the feet, breast out
+            d.root.localRotation = Quaternion.Euler(pitch, f.yaw, 0f);
+            d.head.localPosition = DuckHeadAt + new Vector3(0f, -0.008f * f.neck, 0.018f * f.neck); // the neck stretched out low
+            d.head.localRotation = Quaternion.Euler(25f * f.neck, 0f, 0f);
+            d.tail.localRotation = Quaternion.Euler(0f, f.tail, 0f);
+            if (f.act == DuckAct.Sit) d.root.localPosition += Vector3.down * 0.006f; // down on the nest
+            Wings(d, f.wing);
+            d.go.SetActive(true);
+            PosedDuckFrames++;
+            if (f.wing > 30f) FlapFrames++;
+        }
+
+        public void FreeDuck(int i)
+        {
+            if (i < 0 || i >= ducks.Count) return;
+            var d = ducks[i];
+            if (!d.claimed) return;
+            d.claimed = false; d.heldUntil = -1f; d.state = 5; d.timer = 0f;
+            d.head.localPosition = DuckHeadAt; d.tail.localRotation = Quaternion.identity; Wings(d, 0f);
+        }
+
+        /// <summary>The wings: folded on the back at 0, spread up and out to <paramref name="deg"/>.</summary>
+        static void Wings(Duck d, float deg)
+        {
+            if (d.wingR == null) return;
+            bool open = deg > 1f;
+            d.wingR.localRotation = Quaternion.Euler(0f, 0f, open ? deg : 0f);
+            d.wingL.localRotation = Quaternion.Euler(0f, 0f, open ? -deg : 0f);
+            d.wingR.localScale = new Vector3(open ? 1f : 0.55f, 1f, 1f); // folded: tucked against the body
+            d.wingL.localScale = new Vector3(open ? -1f : -0.55f, 1f, 1f);
+        }
+
+        Duckling MakeDuckling()
+        {
+            var k = new Duckling();
+            k.go = Part(holder, "Duckling", ducklingBody, box.SolidMaterial, Vector3.zero);
+            k.root = k.go.transform;
+            k.root.localScale = Vector3.one * 1.3f; // small animals must still read at the default zoom (the frogs' rule)
+            k.go.SetActive(false);
+            return k;
+        }
+
+        /// <summary>#428 (B15.c): a scene's line this frame: the ducklings at <paramref name="frames"/> (the mother is posed apart).</summary>
+        public void PoseDucklings(IList<DuckFrame> frames)
+        {
+            if (box == null || holder == null) return;
+            var eco = box.layout.eco;
+            linePosedUntil = Time.unscaledTime + 0.5f;
+            for (int i = 0; i < ducklings.Count; i++)
+            {
+                var k = ducklings[i];
+                bool on = i < frames.Count;
+                k.go.SetActive(on);
+                if (!on) continue;
+                var f = frames[i];
+                k.at = f.pos; k.yaw = f.yaw;
+                PlaceDuckling(k, eco, f.onLand, f.hop);
+            }
+            DucklingsShown = Mathf.Min(frames.Count, ducklings.Count);
+        }
+
+        void PlaceDuckling(Duckling k, EcoLayer eco, bool onLand, float hop)
+        {
+            bool water = !onLand && IsWaterAt(eco, k.at.x, k.at.y);
+            float y = water ? eco.waterY + 0.003f + Mathf.Sin(Time.time * 2.4f + k.at.x * 30f) * 0.001f : Mathf.Max(box.land.Height(k.at.x, k.at.y), eco.waterY);
+            k.root.localPosition = new Vector3(k.at.x, y + hop, k.at.y);
+            k.root.localRotation = Quaternion.Euler(0f, k.yaw, 0f);
+        }
+
+        /// <summary>#428 (B15.c) the ambient line: after the hatch the first shown duck is the mother and <paramref name="count"/> ducklings
+        /// (3-5) follow her trail, each 0.04 u behind the one before, catching up with a 0.25 s lag.</summary>
+        void UpdateDucklings(EcoLayer eco, int count, float dt)
+        {
+            if (Time.unscaledTime < linePosedUntil) return; // a scene draws the line
+            int n = count <= 0 ? 0 : Mathf.Clamp(count, 3, MaxDucklings);
+            Duck mother = null;
+            if (n > 0) foreach (var d in ducks) if (d.state != 0 && d.fly <= -10f && d.go.activeSelf) { mother = d; break; }
+            if (mother == null) n = 0;
+            if (n == 0) { foreach (var k in ducklings) k.go.SetActive(false); DucklingsShown = 0; trail.Clear(); return; }
+            var m = mother.at;
+            if (trail.Count == 0 || (trail[0] - m).sqrMagnitude > 0.003f * 0.003f) trail.Insert(0, m);
+            if (trail.Count > 120) trail.RemoveAt(trail.Count - 1);
+            bool landM = !IsWaterAt(eco, m.x, m.y);
+            for (int i = 0; i < ducklings.Count; i++)
+            {
+                var k = ducklings[i];
+                bool on = i < n;
+                if (!on) { k.go.SetActive(false); continue; }
+                var target = DuckBeats.TrailPoint(trail, 0.045f + DuckBeats.DucklingGap * (i + 1));
+                if (!k.go.activeSelf) k.at = target;
+                var before = k.at;
+                k.at = Vector2.Lerp(k.at, target, 1f - Mathf.Exp(-dt / DuckBeats.DucklingLag));
+                var dir = k.at - before;
+                if (dir.sqrMagnitude > 1e-9f) k.yaw = Mathf.LerpAngle(k.yaw, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 1f - Mathf.Exp(-8f * dt));
+                k.go.SetActive(true);
+                PlaceDuckling(k, eco, landM && !IsWaterAt(eco, k.at.x, k.at.y), 0f);
+            }
+            DucklingsShown = n;
         }
 
         void Pose(Duck d, EcoLayer eco)

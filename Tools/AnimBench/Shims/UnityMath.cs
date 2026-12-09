@@ -25,6 +25,7 @@ namespace UnityEngine
         public static int Abs(int v) => Math.Abs(v);
         public static float Pow(float f, float p) => MathF.Pow(f, p);
         public static float Exp(float p) => MathF.Exp(p);
+        public static float Log(float f) => MathF.Log(f);
         public static float Sign(float f) => f >= 0f ? 1f : -1f;
         public static float Min(float a, float b) => a < b ? a : b;
         public static float Max(float a, float b) => a > b ? a : b;
@@ -100,6 +101,13 @@ namespace UnityEngine
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = Mathf.Clamp01(t); return new Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
         public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
         public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
+        /// <summary>The unsigned angle in degrees between the two (0 if either is near zero), as Unity's.</summary>
+        public static float Angle(Vector2 from, Vector2 to)
+        {
+            float d = MathF.Sqrt(from.sqrMagnitude * to.sqrMagnitude);
+            if (d < 1e-15f) return 0f;
+            return MathF.Acos(Math.Clamp(Dot(from, to) / d, -1f, 1f)) * 57.29578f;
+        }
         public static Vector2 MoveTowards(Vector2 current, Vector2 target, float maxDelta)
         {
             var d = target - current; float m = d.magnitude;
@@ -176,6 +184,22 @@ namespace UnityEngine
         public static Quaternion Euler(Vector3 e) => Euler(e.x, e.y, e.z);
 
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+
+        public static float Dot(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+
+        /// <summary>Unity's Slerp: t clamped to 0..1, the shorter way round, unit length.</summary>
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float d = Dot(a, b);
+            if (d < 0f) { b = new Quaternion(-b.x, -b.y, -b.z, -b.w); d = -d; }
+            float wa, wb;
+            if (d > 0.9995f) { wa = 1f - t; wb = t; }
+            else { float th = MathF.Acos(d), s = MathF.Sin(th); wa = MathF.Sin((1f - t) * th) / s; wb = MathF.Sin(t * th) / s; }
+            var q = new Quaternion(a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb);
+            float n = MathF.Sqrt(Dot(q, q));
+            return new Quaternion(q.x / n, q.y / n, q.z / n, q.w / n);
+        }
 
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
             a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
