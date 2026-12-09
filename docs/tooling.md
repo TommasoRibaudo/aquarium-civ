@@ -1678,3 +1678,16 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   that rebuilds its content, check `fingers` (reflection) first. [verified in the Editor]
 - **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
   live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]
+
+### 2026-12-09 · #888 last sitting: the quarantine list to empty (Editor)
+- **A line "of this month" is invisible to the cards and the teasers.** `SimCore.Annotate` pays a teaser off only with `t.month < e.month`,
+  and a return card needs `e.month > cards.since`. A test that opens a thread (or calls `CardsSeenToNow`) and records the payoff in the
+  same month gets neither. Live a little first (`GameClock.DebugAway(0.2)`: ~2 months, under the stack's 0.25 h so no return stack),
+  then record. Record a two-person line with `DebugChronicle(kind, text, a, b)`: setting `otherNotableId` after `Chronicle()` is too
+  late (the `Chronicled` listener annotates at once). A 24 h away lives 144 months and buries one card in "Also…": use 1 h. [verified]
+- **Debug cheats with a short block:** the bush pickers' 0.8 view hours are 12.8 s of a morning; the walk plus a fly and two shots used
+  them up. In a test call the planner (`DebugPickersNow(now, 3, 3f)`) and wait for the effect before any shot. [verified]
+- **"Fish bite now" can be lost:** when the planner starts the fisher on a new block before the hurried catch, the hurry goes with the
+  old block. The test presses again (up to 3). Both runs needed the 2nd press (log: "nibbles 4 catches 0 misses 2"). [verified]
+- **Screen-luminance asserts:** one grab is one random set of drops; average several grabs. At noon the "changed pixels" of a spray are
+  mostly wet ground, which reads 1.08-1.16x lighter than the dry land there (a lead for #379, not fixed). [verified]

@@ -51,7 +51,6 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(300000)]
-        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: still times out (40 s) waiting for the cheat-sent picker to finish a pick (fails on dev as #900). Not hunted: rewrite or delete in the #888 sitting")]
         public IEnumerator Seasons_FirstBushSign_Picking()
         {
             bool prefWas = GameClock.EcologyPref;
@@ -126,10 +125,12 @@ PeopleView.DebugSetHour(7.5f);
                 yield return Frames(15);
                 yield return Shot("bush_04_summer_berries_default");
 
-                // the pickers: the cheat sends three grown-ups and a kid to the bush nearest the camp for 0.8 view hours
-                string sent = BerryPickView.DebugPickersToBush();
-                Debug.Log("[bush] " + sent);
-                StringAssert.StartsWith("pickers to bush", sent);
+                // the pickers: the cheat's planner call sends three grown-ups and a kid to the bush nearest the camp. #888: the panel's
+                // cheat gives them 0.8 view hours (12.8 s of a morning), and the walk out plus the shots below used it up before a pick
+                // landed (the test then waited 40 s at 6x for nobody). Here they get 3 hours, and the pick is awaited before any shot.
+                int sentTo = pv.Planner.DebugPickersNow(pv.Now, 3, 3f);
+                Debug.Log("[bush] pickers to bush " + sentTo);
+                Assert.GreaterOrEqual(sentTo, 0, "pickers sent to a bush");
                 int picks0 = bv.PicksDone, pickCell = -1;
                 yield return Until(() =>
                 {
@@ -138,14 +139,14 @@ PeopleView.DebugSetHour(7.5f);
                     return false;
                 }, 30f, "a picker stands at a bush cell and reaches");
                 Assert.IsTrue(cells.Contains(pickCell), "it is a bush the land grew");
+                yield return WaitAtMost(() => bv.PicksDone > picks0, 15f); // a visible pick every 2.5 s, the basket's every 5 s
+                if (bv.PicksDone == picks0) Debug.Log($"[bush] no pick yet: pickers {bv.PickersNow}, hour {pv.Now.hour:0.00}, berries at {pickCell} {Sim.BerriesAt(pickCell, pv.Now.day, (int)LifeClock.SeasonOf(pv.Now.day)):0.00}, hits {(BerryPickView.Instance != null ? BerryPickView.Instance.HitsSeen : -1)}");
+                yield return Until(() => bv.PicksDone > picks0, 0.5f, "the picker picked the bush");
                 yield return Fly(box, SiteMap.CXc(pickCell), SiteMap.CZc(pickCell), 1.2f);
                 yield return Shot("bush_05_picker_close");
                 Camera.main.GetComponent<BoxCamera>().zoom = 1f;
                 yield return Frames(10);
                 yield return Shot("bush_06_picker_default");
-                pv.timeScale = 6f;
-                yield return Until(() => bv.PicksDone > picks0, 40f, "the pick ended and the bush was picked");
-                pv.timeScale = 1f;
                 Debug.Log($"[bush] pick: cell {pickCell}, last pick {bv.LastPickCell}, picks {bv.PicksDone - picks0}");
                 Assert.IsTrue(cells.Contains(bv.LastPickCell), "the picked bush is one the land grew");
                 Assert.Less(Sim.BerriesAt(bv.LastPickCell, pv.Now.day, (int)LifeClock.SeasonOf(pv.Now.day)), 1f, "berries dropped on that bush");

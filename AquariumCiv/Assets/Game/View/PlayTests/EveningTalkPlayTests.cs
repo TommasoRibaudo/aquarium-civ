@@ -118,7 +118,6 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(120000)]
-        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: the pair now comes from the thread, but paging still runs past the last card without the payoff card (fails on dev as #906). Rewrite or delete in the #888 sitting")]
         public IEnumerator TheNextReturnsPayoffCardShowsTheTeaser()
         {
             yield return Quiet();
@@ -135,16 +134,27 @@ namespace AquariumCiv.View.PlayTests
             Talk.Leave();
             yield return Frames(6);
 
+            // #888: the reconcile comes in a later month than the talk. A line of the talk's own month pays nothing off (SimCore.Annotate
+            // skips t.month >= e.month) and is no card on the return either (CardUnread wants e.month > cards.since, the month Quiet saw).
+            long talkMonth = Sim.State.month;
+            GameClock.DebugAway(0.2); // ~2 months lived; under the stack's 0.25 h, so no return stack yet
+            Assert.Greater(Sim.State.month, talkMonth, "a month went by after the talk");
             a.rivalId = -1; b.rivalId = -1;
-            var made = Sim.Chronicle("reconcile", $"{a.FullName} and {b.FullName} made up.", 0.8f, a.id);
-            made.otherNotableId = b.id;
-            GameClock.DebugAway(24);
+            // #888: both people go in through the record. Setting otherNotableId after Chronicle() came too late: the record's Chronicled
+            // listener (the cards' history dot) annotates the line at once, with one person, so it paid nothing off.
+            var made = Sim.DebugChronicle("reconcile", $"{a.FullName} and {b.FullName} made up.", a.id, b.id);
+            made.salience = 0.8f;
+            // #888: a short return. 24 h away lived 144 months, and its three cards (the era waiting, a growth, a lost sandal) left the
+            // payoff in "Also…"; which card makes the cut is the ranking's job (CardsTests), the face showing the teaser is this test's.
+            GameClock.DebugAway(1);
             yield return Frames(6);
             var stack = CardStackView.Instance;
             Assert.AreEqual(Cards.CardStackMode.Peek, stack.Model.Mode);
             stack.Model.TapPeek();
             yield return Frames(6);
-            for (int i = 0; i < 8 && stack.Model.Face != null && string.IsNullOrEmpty(stack.Model.Face.teaserLine); i++) { stack.Model.Next(); yield return Frames(2); }
+            var paged = new System.Text.StringBuilder();
+            for (int i = 0; i < 8 && stack.Model.Face != null && string.IsNullOrEmpty(stack.Model.Face.teaserLine); i++) { paged.Append(" | " + stack.Model.Face.kind + ": " + stack.Model.Face.headline); stack.Model.Next(); yield return Frames(2); }
+            Debug.Log($"[talk payoff] thread {thread.id} {thread.state} month {thread.month} payoff {thread.payoffEntryId}; reconcile {made.id} month {made.month} thread {made.threadId}; now month {Sim.State.month}; paged{paged}");
             Assert.IsNotNull(stack.Model.Face, "the payoff card is in the stack (paging ran past the last card without it)");
             StringAssert.Contains(line, stack.Model.Face.teaserLine, "the payoff card links back");
             var seen = stack.Root.Q<Label>("cards-teaser");

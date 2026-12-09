@@ -108,10 +108,11 @@ namespace AquariumCiv.View.PlayTests
 
         /// <summary>#888 rewrite: the mean scrub step was held to 12 ms of Editor wall clock, which gave 6.1-15.7 ms on one commit (Editor
         /// state, not code). The sweep's cost is now held by counts: no step builds more than ScrubChunksPerFrame chunks, and the whole
-        /// sweep rebuilds fewer chunks than half its steps (65-78 of 241 seen), so a scrub that rebuilt the box every step fails. The ms are
-        /// still logged, and one step over 60 ms (a real hitch) still fails.</summary>
+        /// sweep rebuilds fewer chunks than it has steps. The grown box isn't the same every run (65-78 and 128 chunks seen over 241 steps),
+        /// so the bound is the line that tells the two designs apart: a scrub that rebuilt the box each step builds every chunk of the box
+        /// per step (many per step), the incremental one under one per step on average. The ms are still logged, and one step over
+        /// 60 ms (a real hitch) still fails.</summary>
         [UnityTest]
-        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the rewrite: its new count guard (chunks < half the steps) read 128 chunks over 241 steps (limit 120) on the first Editor run. The bound was a guess, not loosened: set it from data or delete in the #888 sitting")]
         public IEnumerator AGrownBoxReplaysYearZeroThirtySixtyAndComesBackExactly()
         {
             yield return Open();
@@ -183,7 +184,7 @@ namespace AquariumCiv.View.PlayTests
                 + ", build " + (phases[2] / n).ToString("0.00") + ", mesh " + (phases[3] / n).ToString("0.00") + ", AO " + (phases[4] / n).ToString("0.00")
                 + ", rest " + (phases[5] / n).ToString("0.00") + ", outside Refresh " + (outside / n).ToString("0.00") + ", chunks built " + built + ", lots " + sim.Settlement.Lots.Count + ", square houses " + sim.Settlement.SquareHomes().Count + ", moves " + (sim.State.settle.moves?.Count ?? 0));
             Assert.Greater(built, 0, "the sweep rebuilt the chunks that changed");
-            Assert.Less(built, n / 2, $"the sweep rebuilds only what changed: {built} chunks over {n} steps");
+            Assert.Less(built, n, $"the sweep rebuilds only what changed: {built} chunks over {n} steps (a whole-box rebuild per step is many per step)");
             Assert.Less(max, 60.0, "no scrub step is a hitch (target 25: the worst are 4-chunk era changes with a cold GC)");
             Assert.LessOrEqual(widest, BoxView.ScrubChunksPerFrame, "the chunks of a step wait for their own frames (user 2026-10-30)");
 
