@@ -3663,8 +3663,13 @@ bell (it is 3× a doll's height); it is a look, rung by the life that already ex
 **Status: spec and AnimBench clips signed off by the owner 2026-12-08 (all six ★ answers in B88.c.4; decisions.md). Next: the build below, then the AnimLab render.** Branch `vs/926-bell-rope` (no PR):
 the beat is game code in `View/Beats/ChurchBellScenes.cs` (pure builder, the #897/B87 pattern), the clips `Tools/AnimBench/clips/b88c-norman`
 and `b88c-stave` are written from it by `Tools/AnimBench.Tests/ChurchBellClipTests` (review media: `F:/GameDev-media/anims-1209/926/`).
-**Not built yet:** the bell as its own mesh piece, the rope and hook pieces in `PiecesChurch`, the `CampLife` hook that plays it in place of
-the hand bell, the cheat. Every number [est] until the AnimLab render. Order (CLAUDE.md animation rule): this spec → owner sign-off →
+**Built offline 2026-12-08 (no Editor yet):** the swinging bell (1.4×, pivot at the hanger), the rope at rest and the hook in `PiecesChurch`
+(`BellRope`: the bell and the rope are hour parts, `CampLife` leaves them out while the beat's things swing and carry them);
+`CampLife.ChurchBell.cs` plays the beat in the keeper's `RingBell` slot in the town looks (PeopleView drops the hand bell there), the kid
+1 dawn in 3 on dry spring/summer days from the keeper's house (back home after); cheats "Church: ring the bell rope now / (kid along) /
+status"; AnimLab requests `Tools/animlab/clips/926-b88c-*.json`; `ChurchBellRopePlayTests`. The build moved two points to match the meshes
+(the clips were rewritten, the motion unchanged): the Norman bell is the hanger of the front-left belfry bell (0.613 up), and the stave
+rope's rest bends over the aisle roof's eave to a hook on the door frame's left post. Every number [est] until the AnimLab render. Order (CLAUDE.md animation rule): this spec → owner sign-off →
 AnimBench until the motion is liked → one AnimLab render per approved clip → merge. Sources: decisions.md 2026-12-07 (B88: keep the hand
 bell now, a bell-rope beat for the town churches as its own issue); the meshes as built in #923/#935 (`View/PiecesChurch.cs`,
 `Sim/Settle/ChurchLooks.cs`); B87.c (the market bell: the same rope-and-pull kit); "seen, not read" (2026-11-06).

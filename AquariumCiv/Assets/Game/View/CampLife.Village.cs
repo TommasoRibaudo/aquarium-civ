@@ -433,7 +433,7 @@ namespace AquariumCiv.View
             }
             // bedtime and mealtime end a use: whoever's plan has gone to sleep or to eat leaves the scene (the work share: under 2 %)
             foreach (var a in acts)
-                if ((a.kind == ActivityKind.Sleep || a.kind == ActivityKind.Eat && !OnlyCheats) && byKey.TryGetValue(a.who.Key, out var sc) && IsVillageUse(sc.use)) { int m = sc.IndexOf(a.who.Key); if (m >= 0) { sc.parts[m].Clear(); SleepCut++; } }
+                if ((a.kind == ActivityKind.Sleep || a.kind == ActivityKind.Eat && !OnlyCheats) && byKey.TryGetValue(a.who.Key, out var sc) && IsVillageUse(sc.use) && sc.use != CampUse.ChurchBellRope /* #926: the kid is woken to come along */) { int m = sc.IndexOf(a.who.Key); if (m >= 0) { sc.parts[m].Clear(); SleepCut++; } }
             foreach (var a in acts)
                 if (byKey.TryGetValue(a.who.Key, out var sc3) && IsVillageUse(sc3.use) && sc3 != forced && HeldElsewhere(a)) { int m = sc3.IndexOf(a.who.Key); if (m >= 0) sc3.parts[m].Clear(); }
             Index();
@@ -442,6 +442,7 @@ namespace AquariumCiv.View
             KeepChurch(acts, time); // #861: the church's day (dressed, the door, the lit windows, the table on its square)
             StepPens(acts, time); // #431: the duck pen's and the fish pond's build scenes (B18), once each
             StepWeir(acts, time); // #432: the weir's build scene (once) and the morning lift (B19)
+            StepChurchBell(acts, time); // #926: the town church's bell rope in the keeper's RingBell slot (B88.c)
             StepMill(acts, time); // #930: the miller sets the cloths at dawn (his OpenSails slot) and furls them at dusk (B89.b)
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)

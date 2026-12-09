@@ -1013,6 +1013,7 @@ namespace AquariumCiv.View
 
             // Props.
             var (kind, slot) = PropOf(a.prop, a.PropSlot, a.kind, a.water);
+            if (a.kind == ActivityKind.RingBell && CampLife.BellByRope && !camping) { kind = PropKind.None; if (style == DollStyle.Bell) style = DollStyle.Stand; } // #926 (B88.c): a town church rings by its rope (the beat), never the hand bell
             style = DollMotion.ToolStyle(style, a.kind, kind); // #401: weeding with a hoe is the hoe's swing
             // #360: the bucket comes up full at the start of the lift (the plan's block keeps the empty one until it walks home).
             if (kind == PropKind.BucketEmpty && a.kind == ActivityKind.FetchWater && !a.moving && a.end > a.start &&

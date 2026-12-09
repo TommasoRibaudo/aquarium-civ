@@ -26,11 +26,25 @@ namespace AquariumCiv.View
         /// <summary>The Norman church (PiecesChurch.NormanChurch): the tower's front face (the door's), the round window over the door (its sill),
         /// the hook beside the door (left of it, the camera's side), the swinging bell (the front belfry pair's left one, ChurchLooks' bell).</summary>
         public const float NormanFace = -0.345f, NormanWindowZ = 0.375f, NormanHookU = -0.058f;
-        /// <summary>The tiered stave church (PiecesChurch.TieredStaveChurch): the nave's front gable (its slit 0.35 up), the walkway's eave the
-        /// rope hangs off at rest, beside the door; the bell in the ridge tower's front opening (ChurchLooks' bell).</summary>
-        public const float StaveSlitY = -0.176f, StaveSlitZ = 0.35f, StaveEaveY = -0.278f, StaveHookU = -0.055f;
-        /// <summary>The rope's end at rest (the hook / the eave), how far out of the face it hangs, the bell's hanging point over ChurchLooks' bellZ.</summary>
-        public const float HookH = 0.13f, RopeOut = 0.008f, BellHang = 0.02f;
+        /// <summary>The tiered stave church (PiecesChurch.TieredStaveChurch): the nave's front gable (its slit 0.35 up); at rest the rope lies over
+        /// the aisle roof's eave and hangs to its hook on the door frame's left post (y: just out of the walkway's face).</summary>
+        public const float StaveSlitY = -0.176f, StaveSlitZ = 0.35f, StaveHookY = -0.27f, StaveHookU = -0.055f;
+        /// <summary>The rope's end at rest (on its hook), how far out of the tower's face it hangs.</summary>
+        public const float HookH = 0.13f, RopeOut = 0.008f;
+        /// <summary>The swinging bell's hanger (PiecesChurch's Bell centre): Norman the front belfry's left bell 0.613 up; the tiered church's is
+        /// ChurchLooks' bell. #926 (★ Q3): it is drawn 1.4× its #923 size (Norman r 0.0095, tiered 0.011) so the swing reads.</summary>
+        public const float NormanBellZ = 0.613f, BellScale = 1.4f, NormanBellR = 0.0095f * BellScale, StaveBellR = 0.011f * BellScale;
+
+        /// <summary>The rope at rest in the design's space (x right, y back, z up): from where it hangs to its end on the hook (the stave church's
+        /// bends over the aisle roof's eave).</summary>
+        public static Vector3[] RestPath(ChurchLook look) => look == ChurchLook.CTown
+            ? new[] { new Vector3(0f, StaveSlitY, StaveSlitZ), new Vector3(-0.03f, -0.228f, 0.25f), new Vector3(StaveHookU, StaveHookY, HookH) }
+            : new[] { new Vector3(0f, NormanFace - RopeOut, NormanWindowZ), new Vector3(NormanHookU, NormanFace - RopeOut, HookH) };
+        /// <summary>The hook (design space): Norman on the tower's face, the stave church on the door frame's left post.</summary>
+        public static Vector3 Hook(ChurchLook look) => look == ChurchLook.CTown ? new Vector3(StaveHookU - 0.003f, StaveHookY + 0.008f, HookH + 0.004f) : new Vector3(NormanHookU, NormanFace - 0.004f, HookH + 0.004f);
+        /// <summary>The swinging bell's hanger (design space) and its radius.</summary>
+        public static Vector3 BellAt(ChurchLook look) { var s = ChurchLooks.SpecOf(look); return look == ChurchLook.CTown ? new Vector3(s.bellX, s.bellY, s.bellZ) : new Vector3(s.bellX, NormanFace, NormanBellZ); }
+        public static float BellR(ChurchLook look) => look == ChurchLook.CTown ? StaveBellR : NormanBellR;
         /// <summary>Where the keeper stands to pull: left of the door (the hook's side), a little out from its face, side-on to the wall and
         /// facing along it toward the rope (the pull is seen in profile, the rope never behind the body); the kid's spot right of the door.</summary>
         public const float StandOut = 0.05f, StandU = -0.1f, KidOut = 0.1f, KidU = 0.14f;
@@ -54,6 +68,8 @@ namespace AquariumCiv.View
         public Vector3 top, rest, bell;
         public Vector2 door, outward, right, stand, pullFace, kidSpot;
         public float k;
+        /// <summary>The swinging bell's radius in the box (its mesh is PiecesChurch's bell at this size).</summary>
+        public float bellR;
 
         /// <summary>Is there a rope at all? Only the town looks (★ Q1: the village churches keep the hand bell).</summary>
         public static bool Has(ChurchLook look) => ChurchLooks.IsTown(look);
@@ -70,19 +86,12 @@ namespace AquariumCiv.View
             Vector3 G3(float x, float y, float z) { var g = G(x, y); return new Vector3(g.x, z * k, g.y); }
             var s = ChurchLooks.SpecOf(look);
             var r = new ChurchBellRope { look = look, outward = outward, right = right, k = k };
-            float face = s.doorY;
-            if (look == ChurchLook.CTown)
-            {
-                r.top = G3(0f, ChurchBellGeo.StaveSlitY, ChurchBellGeo.StaveSlitZ);
-                r.rest = G3(ChurchBellGeo.StaveHookU, ChurchBellGeo.StaveEaveY, ChurchBellGeo.HookH);
-            }
-            else
-            {
-                face = ChurchBellGeo.NormanFace;
-                r.top = G3(0f, face - ChurchBellGeo.RopeOut, ChurchBellGeo.NormanWindowZ);
-                r.rest = G3(ChurchBellGeo.NormanHookU, face - ChurchBellGeo.RopeOut, ChurchBellGeo.HookH);
-            }
-            r.bell = G3(s.bellX, s.bellY, s.bellZ + ChurchBellGeo.BellHang);
+            var path = ChurchBellGeo.RestPath(look);
+            r.top = G3(path[0].x, path[0].y, path[0].z);
+            r.rest = G3(path[path.Length - 1].x, path[path.Length - 1].y, path[path.Length - 1].z);
+            var bell = ChurchBellGeo.BellAt(look);
+            r.bell = G3(bell.x, bell.y, bell.z);
+            r.bellR = ChurchBellGeo.BellR(look) * k;
             r.door = G(0f, s.doorY);
             r.stand = G(ChurchBellGeo.StandU, s.doorY) + outward * (look == ChurchLook.CTown ? ChurchBellGeo.StaveStandOut : ChurchBellGeo.StandOut);
             r.pullFace = r.stand + right;
@@ -202,9 +211,9 @@ namespace AquariumCiv.View
         /// <see cref="ChurchBellGeo.Pulls"/> times (the bell swings out ±<see cref="ChurchBellGeo.Swing"/> deg and a bronze note puffs each
         /// ring; the rope rises and takes the arms up; the last rise lifts the keeper off the ground), hooks it back, looks up and goes to
         /// <paramref name="after"/>. A <paramref name="kid"/> (else <see cref="VillageScenes.Nobody"/>) walks along to the spot right of the door,
-        /// covers the ears from the first ring, hops when it stops and follows the keeper. <see cref="CampScene.a"/>: the first ring;
+        /// covers the ears from the first ring, hops when it stops and follows the keeper (or goes to <paramref name="kidAfter"/>: back home). <see cref="CampScene.a"/>: the first ring;
         /// <see cref="CampScene.b"/>: the last.</summary>
-        public static HouseUse BellRope(int keeper, Vector2 at, ChurchBellRope r, Vector2 after, int kid, Vector2 kidAt, float t0)
+        public static HouseUse BellRope(int keeper, Vector2 at, ChurchBellRope r, Vector2 after, int kid, Vector2 kidAt, float t0, Vector2? kidAfter = null)
         {
             var u = new HouseUse(new CampScene(CampUse.ChurchBellRope, t0, r.door) { holdFocus = true, p0 = r.stand, p1 = r.door });
             var s = u.scene;
@@ -213,7 +222,7 @@ namespace AquariumCiv.View
             var rope = u.Thing(HouseThingKind.Rope); rope.length = r.Length; rope.hangFrom = r.top; rope.halfWidth = 0.006f; // halfWidth: the sally's
             rope.Ground(0f, rest2, r.rest.y);
             var bell2 = new Vector2(r.bell.x, r.bell.z);
-            var b = u.Thing(HouseThingKind.Bell); b.Ground(0f, bell2, r.bell.y); b.outward = r.outward;
+            var b = u.Thing(HouseThingKind.Bell); b.Ground(0f, bell2, r.bell.y); b.outward = r.outward; b.halfWidth = r.bellR; // halfWidth: the church bell's radius (CampLife draws PiecesChurch's bell, rolled across the opening)
             // to the left of the door, side-on to the wall, facing along it toward the rope
             w.Go(r.stand, r.pullFace);
             var take = w.Do(0.8f, UnhookPose, DollStyle.Stand, r.pullFace);
@@ -248,7 +257,7 @@ namespace AquariumCiv.View
                 kw.Until(s.a - 0.1f);
                 kw.Do(settle + 1.2f - kw.t, KidEarsPose, DollStyle.Stand, r.door);
                 kw.Until(leave + 0.3f);
-                kw.Go(after + r.right * 0.08f);
+                kw.Go(kidAfter ?? after + r.right * 0.08f);
             }
             HousePieceScenes.Done(s);
             return u;

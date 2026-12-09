@@ -710,6 +710,11 @@ namespace AquariumCiv.View
             if (Btn("Church look: C town")) last = CampCheats.SetChurchLook(3); // #923 the tiered stave church
             if (Btn("Church look: the box's")) last = CampCheats.SetChurchLook(-1); // #923 the lean and era decide again
             EndRow();
+            Row(); // #926 B88.c the town church's bell rope (a town look: "Church look: A town / C town"; the village churches keep the hand bell)
+            if (Btn("Church: ring the bell rope now")) last = CampCheats.ChurchBellRopeNow(); // #926 B88.c.1
+            if (Btn("Church: ring the bell rope (kid along)")) last = CampCheats.ChurchBellRopeKid(); // #926 B88.c.2
+            if (Btn("Church: bell rope status")) last = CampCheats.ChurchBellRopeStatus();
+            EndRow();
             // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
             Row(); // #925 the trades
             if (Btn("This trade: next look")) last = CampCheats.TradeLookHere(); // #925: shop/bakery A1 → A2 → C1 → C2; others flip the set
