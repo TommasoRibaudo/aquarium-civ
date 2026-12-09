@@ -82,7 +82,10 @@ namespace AquariumCiv.View.PlayTests
             var d = Director;
             Assert.IsNotNull(d.CurrentEcho, "#688: the echo is staged before the flight");
             Assert.IsNotNull(d.Shot, "the flight goes where the echo plays");
-            Assert.GreaterOrEqual(d.CurrentEcho.cast.Count, 2, "the couple are its cast");
+            // The lead always plays it; the spouse joins only if they can walk to the bench in half a beat (LifePlanner.StageEcho:
+            // "too far away: they don't join"), which depends on where the seed's day has them. Everyone cast is checked below.
+            Assert.GreaterOrEqual(d.CurrentEcho.cast.Count, 1, "the lead is its cast");
+            TestContext.WriteLine($"wedding echo cast: {d.CurrentEcho.cast.Count}");
             yield return Until(() => d.State == ShowMeDirector.Phase.Echo, 4f, "the flight lands on the echo");
 
             int samples = 0, inBand = 0;

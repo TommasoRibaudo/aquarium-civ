@@ -211,7 +211,9 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.IsFalse(Shown(bar), "and the bar goes");
             yield return Tap("cards-next");
-            yield return Tap("cards-skip");
+            // #688: paging to the first card with Show me can leave the next one the "Also…" page, which has no Skip all
+            if (Shown(View.Root.Q("cards-skip"))) yield return Tap("cards-skip");
+            else { Model.SkipAll(); yield return Frames(4); }
             yield return new WaitForSecondsRealtime(1.2f);
             Assert.Less(Vector3.Distance(before, cam.target), 0.05f, "closing the stack takes the camera back");
             AssertNoErrors("show me");

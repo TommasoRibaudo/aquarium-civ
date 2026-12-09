@@ -112,7 +112,7 @@ The mist no longer greens its whole core at once, and green no longer waits for 
 | **Cloth** | Drag on the glass | Wipes grime **and droplets** (condensation) off the glass | Start (today's wipe) |
 | **Mister** | Hold over a spot; the mist drifts down where you hold. Longer = wetter | Raises the spot's moisture (green follows) and **the box's humidity**; over many mistings, **the water table** | Beat 1 |
 | **Seed** | Tap a spot | Plants the one seed. The slot empties after (one per box; later seeds: §3.3) | Beat 4 |
-| **Tweezers** (the snips; the name is the user's, 2026-11-04) | Tap, or drag across, what overgrows | Plucks the **weeds round the young tree**, the **forest's edge** (wild seedlings and saplings creeping over paths, yards and the meadow) and the **creeping vine** (§5.5); later **weeds in the fields**. The pluck lifts it out with a small pop. Never the Keeper's tree, a grown tree or the heart of a wood (§8). The cloth keeps the glass only (#311) | Beat 4 (the tree's weeds) |
+| **Tweezers** (the snips; the name is the user's, 2026-11-04) | Tap, or drag across, what overgrows | Plucks the **weeds round the young tree** and the **weed patches** (§5.5); later **weeds in the fields**. The **forest's edge** (wild seedlings and saplings creeping over paths, yards and the meadow) is the spade's since #730. #685: the creeping vine is folded into the edge; there is no separate vine. The pluck lifts it out with a small pop. Never the Keeper's tree, a grown tree or the heart of a wood (§8). The cloth keeps the glass only (#311) | Beat 4 (the tree's weeds) |
 | **Stick** | Drag a line from water | Digs a **canal**; water fills it and follows the slope. Push/pull to make a hollow or a bank (today's hill & hollow) | Village |
 
 ### 3.2 What happens to today's tools
@@ -207,8 +207,9 @@ slower without you, and grime and droplets cap as mess does today (48 h).
 | **Weeds round the young tree** | The meadow | Tall grass at its foot | Its growth slows | Camp |
 | **The forest's edge** | Birds keep spreading seeds | Saplings creeping into paths, yards and the meadow | It takes the meadow and pinches paths; the people work round it (never a building lost) | Camp → |
 | **Weeds in the fields** | Fertile, watered farmland | Weeds among the crops | The harvest pace drops a little (today's −25 % max, capped) | Village → |
-| **Vines on roofs** | The forest nearby | As today's overgrowth | As today | Village → |
-| **The creeping vine** (#314) | Damp shade at the forest's edge: it starts only beside young trees on wet ground, from the camp on | A dark, bluish strand of small leaves along the ground, in a line; slower than the weeds | It grows to a cap and counts as overgrowth (the mess and the sunlight), never blocks a building | Camp → |
+
+#685 (research 33, option A): the creeping vine (#314) and the never-built "vines on roofs" are gone; what creeps in is the
+forest's edge above. Overgrowth has no sound of its own: on a living land the fly buzz follows the glass only.
 
 **Care moves up** (game-definition §5 rule 5): in later eras the people weed their own fields and keep their own
 forest edge (gardeners, woodcutters), and you see them doing it. The glass and the water stay yours.
@@ -242,7 +243,7 @@ it. Each caps at a mild value after a few game years, and shoots stop growing wh
 
 | | A. Keep the pluck as is | B. Pluck only in the people's space | C. Bonsai pruning (shoots) |
 |---|---|---|---|
-| **What the tweezers tend** | Weeds, the vine and edge saplings, anywhere outside a heart | Weeds, the vine, and saplings **on paths and in yards** only; a sapling in the meadow or the wood is left to grow | Weeds and the vine as now, plus **reach shoots** on trees. C1: the Keeper's tree only, 1-3 shoots. C2: later, forest trees too. The sapling pluck is dropped (C alone) or limited as in B (C with B) |
+| **What the tweezers tend** | Weeds and edge saplings, anywhere outside a heart | Weeds, and saplings **on paths and in yards** only; a sapling in the meadow or the wood is left to grow | Weeds as now, plus **reach shoots** on trees. C1: the Keeper's tree only, 1-3 shoots. C2: later, forest trees too. The sapling pluck is dropped (C alone) or limited as in B (C with B) |
 | **Reads as** | Weeding the meadow's edge | Keeping the paths open: the people's space is yours to clear, the wood's is not | Shaping a bonsai: the tree stays and keeps its shape; nothing leaves |
 | **Pros** | Built and tested, no new art. Already answers "the forest eats the meadow" | Small edit. Answers your doubt for the wood and keeps the pluck where the people need it. Removes the "Keeper fells trees" reading in the forest | Matches your picture. Nothing is removed. The first real use of the tweezers on the tree you care for; a visible, charming act, and a reason to look up |
 | **Cons** | Still a removal. No answer to "trees reaching for the glass" | The rule needs a hint (pluck on a path, not beside it). Nothing holds the forest back from the meadow, so the meadow slowly loses ground (a land story, not a loss card, but a change) | New sim state, a new mesh part and a pick target. C2 is the expensive half. Dropping the pluck (C alone) has the same meadow cost as B |

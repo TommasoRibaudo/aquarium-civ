@@ -406,6 +406,28 @@ namespace AquariumCiv.Audio.Tests
         }
 
         [Test]
+        public void LivingLand_FliesFollowTheGlassOnly_WeedsNeverBuzz()
+        {
+            // #685: the playtester's "odd sound" was the fly buzz kept on by weeds (and the vine) on a green, clean-glassed land.
+            var weedy = Eco(10f, 0.1f, green: true, birds: true); weedy.mess01 = 1f / 3f; weedy.grime01 = 0f; // weeds at the most, glass clean
+            Assert.That(Ambience.Targets(weedy).flies, Is.EqualTo(0f), "a living land with weeds and clean glass: no flies");
+            Assert.That(Ambience.Targets(weedy).birds, Is.LessThan(Ambience.Targets(Eco(10f, 0.1f, green: true, birds: true)).birds), "the weeds still thin the birds a little");
+            var grimy = weedy; grimy.grime01 = 1f; grimy.mess01 = 1f;
+            float full = Ambience.Targets(grimy).flies;
+            Assert.That(full, Is.GreaterThan(0f), "dirty glass still brings the flies");
+            var glassOnly = weedy; glassOnly.grime01 = 1f; glassOnly.mess01 = Ambience.GlassShare;
+            Assert.That(Ambience.Targets(glassOnly).flies, Is.EqualTo(full).Within(1e-5f), "the weeds add nothing to the flies");
+            var plain = At(10f, mess: Ambience.GlassShare);
+            Assert.That(full, Is.EqualTo(Ambience.Targets(plain).flies).Within(1e-5f), "dirty glass buzzes as loud as on a plain box");
+            for (float g = 0f; g < 1f; g += 0.05f)
+            {
+                var lo = weedy; lo.grime01 = g; var hi = weedy; hi.grime01 = g + 0.05f;
+                Assert.That(Ambience.Targets(hi).flies, Is.GreaterThanOrEqualTo(Ambience.Targets(lo).flies), "never falls as grime grows");
+            }
+            Assert.That(Ambience.Targets(At(10f, mess: 0.5f)).flies, Is.GreaterThan(0f), "a plain box (no living land) keeps the slice's rule: mess brings flies");
+        }
+
+        [Test]
         public void BarrenBedFadesAsTheLandGreens()
         {
             Assert.That(Ambience.Targets(At(10f)).barren, Is.EqualTo(0f), "the slice (no living land): no barren bed");

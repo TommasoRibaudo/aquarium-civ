@@ -97,10 +97,10 @@ Card bodies are the narrator (may say "glass"); labels, hints and quotes are the
 - **Trigger, part 1:** a "lost" story for a notable in the camp or village: "{0} lost a sandal crossing the stream.
   {0} has walked a little lopsided, with great dignity, ever since." The sim stores the owner and a spot.
 - **Trigger, part 2:** **≥ 20 game years later** (Choice 7), the next time you **prune** overgrowth, the find pops out
-  of the vines nearest the spot. It is seeded once, waits as long as needed, and needs only *some* overgrowth to prune,
+  of the weeds nearest the spot. It is seeded once, waits as long as needed, and needs only *some* overgrowth to prune,
   so letting weeds grow never makes more finds (research 09). Sim note: overgrowth is one number today, so the sim
-  keeps the spot and the view places the find under the nearest vine patch.
-- **The moment:** a sandal flips out of the cut vines. Someone picks it up, holds it up to the glass, and runs it to the
+  keeps the spot and the view places the find under the nearest weed patch.
+- **The moment:** a sandal flips out of the pulled weeds (#685: no vine). Someone picks it up, holds it up to the glass, and runs it to the
   owner, who puts it on and does a lopsided little dance. If the owner is dead, it goes to their eldest child or
   grandchild, who puts it on the remembering stone.
 - **Card** (0.8): "Under the weeds by the old gathering ground, the Keeper found the left sandal of {0}, lost

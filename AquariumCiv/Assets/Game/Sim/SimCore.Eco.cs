@@ -133,7 +133,6 @@ namespace AquariumCiv.Sim
                 EcoTell();
             }
             NestMonthStep(cal); // #709: the nest's month (the parent, the eggs, the chicks; its own hash dice)
-            PullTroddenVine(); // #523: vine on trodden ground is pulled the same step it grows there (SimCore.Trodden.cs)
             WolvesMonth(season); // #437/#438: the pack's month (a chase, the pen) and the dogs' (hash dice only)
         }
 
@@ -262,13 +261,7 @@ namespace AquariumCiv.Sim
         void EcoWipe(float amount) { if (EcologyOn) EcoM.Wipe(amount); }
         void EcoSnip(float amount) { if (EcologyOn) EcoM.Snip(amount); }
 
-        // ---------- the tweezers: what overgrows (#311, #314; EcoModel.Overgrowth.cs) ----------
-        /// <summary>Each cell of vine counts this much as overgrowth in <see cref="MessLevel"/> (at most <see cref="VineLoadMax"/> together).</summary>
-        public const float VineLoadPerCell = 0.02f, VineLoadMax = 0.5f;
-        /// <summary>The creeping vine's share of the overgrowth (0 with no vine).</summary>
-        public float VineLoad => EcologyOn && State.eco.vine != null ? Math.Min(VineLoadMax, State.eco.vine.Count * VineLoadPerCell) : 0f;
-        /// <summary>The cells the vine covers (empty with the ecology off).</summary>
-        public IReadOnlyList<int> EcoVine => EcologyOn && State.eco.vine != null ? State.eco.vine : (IReadOnlyList<int>)Array.Empty<int>();
+        // ---------- the tweezers: what overgrows (#311; EcoModel.Overgrowth.cs). #685: the creeping vine (#314) is folded into the edge ----------
         /// <summary>Tufts of weed round the Keeper's tree, 0..3.</summary>
         public int EcoTreeWeedPieces => EcologyOn ? EcoM.TreeWeedPieces : 0;
 
@@ -332,20 +325,10 @@ namespace AquariumCiv.Sim
             return r;
         }
 
-        /// <summary>Plucks the vine on a cell.</summary>
-        public bool EcoPluckVine(int cell)
-        {
-            if (!EcologyOn || !EcoM.PluckVine(cell)) return false;
-            CountKeeperAction(KeeperAction.Prune, true);
-            return true;
-        }
-
         /// <summary>Debug: thick weeds round the tree. False when no tree stands.</summary>
         public bool DebugGrowTreeWeeds() => EcologyOn && EcoM.GrowTreeWeeds();
         /// <summary>Debug: seedlings creep in near the trees and the yard. How many came.</summary>
         public int DebugCreepForestEdge(int count = 5) => EcologyOn ? EcoM.CreepEdge(count) : 0;
-        /// <summary>Debug: a strand of vine from a point. Cells added.</summary>
-        public int DebugGrowVine(float x, float z, int len = 6) => EcologyOn ? EcoM.GrowVineAt(x, z, len) : 0;
 
         // ---------- what the view and the sound read ----------
         public EcoCell EcoAt(float x, float z)

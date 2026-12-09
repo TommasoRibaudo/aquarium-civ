@@ -22,6 +22,7 @@ namespace AquariumCiv.Audio
         public float bare01;      // the share of the land still bare, 0..1 (the view keeps its lowest: it never comes back)
         public bool ecoGreen, ecoBirds, ecoWater;
         public float water01;     // the water table, 0 (below the lowest ground, the start) .. 1 (at the pond's spill); the soil's trickle follows it (#280)
+        public float grime01;     // #685: the glass's grime, 0..1. On a living land the flies follow this only (weeds are nature, not filth)
     }
 
     /// <summary>The six ambience layers' levels, 0..1 of each layer's cue volume.</summary>
@@ -53,7 +54,8 @@ namespace AquariumCiv.Audio
     /// The ambience mix (#96): a calm loop always (the room the box sits in), birds by day, crickets by night, rain and
     /// wind with the weather. Smooth in the hour, so dawn fades the crickets out as the birds come in. Mess thins the
     /// birds and brings a subtle fly buzz that rises with it and is gone when the box is clean (the user's call,
-    /// 2026-10-30; kept quiet so it reads as "the box needs you", not a nag). All numbers [est], to tune by ear.
+    /// 2026-10-30; kept quiet so it reads as "the box needs you", not a nag). #685: on a living land the flies follow the glass's
+    /// grime only; the weeds and the forest's edge thin the birds a little and never buzz. All numbers [est], to tune by ear.
     /// </summary>
     public static class Ambience
     {
@@ -75,7 +77,9 @@ namespace AquariumCiv.Audio
             float calm = 0.7f + 0.3f * night; // the room tone carries the quiet night
             if (rain > 0f) calm *= 0.6f;
 
-            float flies = Flies(a.mess01);
+            // #685 (playtest: "an odd sound"): on a living land the flies follow the glass only, at the glass's share of the mess
+            // (SimCore.MessLevel), so dirty glass buzzes as before and weeds or the forest's edge never do. Off (eco false) the slice's rule.
+            float flies = Flies(a.eco ? Clamp01(a.grime01) * GlassShare : a.mess01);
             if (a.weather == Weather.Storm || a.weather == Weather.Snow) flies *= 0.3f;
             if (a.season == Season.Winter) flies *= 0.5f;
             flies *= 0.6f + 0.4f * day; // a little quieter at night
@@ -120,6 +124,9 @@ namespace AquariumCiv.Audio
 
         /// <summary>#331: below this share of bare land the sand's gusts are silent, and the gust level on a dead box [est].</summary>
         public const float SandHissGoneBelow = 0.4f, SandHissMax = 0.55f;
+
+        /// <summary>#685: the glass's share of the mess (SimCore.MessLevel: grime·2/3 + weeds·1/3): on a living land the flies hear only this.</summary>
+        public const float GlassShare = 2f / 3f;
 
         /// <summary>Below this much mess there are no flies at all [est].</summary>
         public const float FliesFrom = 0.15f;

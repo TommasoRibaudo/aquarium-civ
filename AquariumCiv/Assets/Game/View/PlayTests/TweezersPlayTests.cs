@@ -14,8 +14,8 @@ using UnityEngine.TestTools;
 namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
-    /// #311 / #314 in the real Slice scene at a phone size, by touch: the tweezers on the kit sheet, a tap that plucks a weed patch, a tuft round
-    /// the Keeper's tree, a cell of vine and a wild sapling; the cloth that no longer takes weeds on a living land; the camera still moving with
+    /// #311 in the real Slice scene at a phone size, by touch: the tweezers on the kit sheet, a tap that plucks a weed patch and a tuft round
+    /// the Keeper's tree, and leaves a wild sapling (#730: the spade's; #685: no vine); the cloth that no longer takes weeds on a living land; the camera still moving with
     /// two fingers. Run alone (one InputTestFixture class per run); it backs up and restores the slice's save file.
     /// </summary>
     [Category("Tweezers")]
@@ -132,7 +132,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator Tweezers_PluckWeedsTreeWeedsVineAndSaplings_TheClothDoesNot()
+        public IEnumerator Tweezers_PluckWeedsAndTreeWeeds_NotSaplings_TheClothDoesNot()
         {
             yield return Open();
             try
@@ -146,12 +146,9 @@ namespace AquariumCiv.View.PlayTests
                 sim.DebugTreeStage(1);
                 sim.AddMess(0f, 0.4f);
                 sim.DebugGrowTreeWeeds();
-                var tree = sim.EcoTree;
-                sim.DebugGrowVine(tree.x + 0.5f, tree.z + 0.5f, 8);
                 for (int i = 0; i < 40; i++) yield return null;
                 Assert.Greater(care.Props.WeedCount, 0, "weed patches are drawn");
                 Assert.AreEqual(3, care.Props.AllPieces.Count(p => !p.leaving && p.kind == MessProps.Kind.TreeWeed), "three tufts round the tree");
-                Assert.Greater(care.Props.VineCount, 0, "the vine is drawn");
                 yield return Shot("tweezers-1-overgrown");
 
                 // The cloth in hand: a tap on a weed takes nothing (the glass is all it does here).
@@ -187,12 +184,6 @@ namespace AquariumCiv.View.PlayTests
                     Assert.AreEqual("treeweed", care.LastPluck);
                 }
 
-                // a strand of vine, then a drag along it takes more than one cell
-                int vines0 = sim.EcoVine.Count;
-                var vine = care.Props.AllPieces.First(p => !p.leaving && p.kind == MessProps.Kind.Vine && OnScreen(ScreenOf(p)));
-                yield return TapAt(ScreenOf(vine));
-                Assert.AreEqual(vines0 - 1, sim.EcoVine.Count, "a cell of vine came away");
-                Assert.AreEqual("vine", care.LastPluck);
                 yield return Shot("tweezers-2-after");
 
                 // a wild sapling at the forest's edge: #730 the tweezers leave it (the landscaping tool takes it, SimCore.EcoLandscapePluck)

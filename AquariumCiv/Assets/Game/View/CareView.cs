@@ -271,7 +271,7 @@ namespace AquariumCiv.View
             if (!CleanMode || masks.Length == 0 || UiInput.Over(pos)) return Stroke.Ignored;
             var c = Cam;
             if (c == null) return Stroke.Ignored;
-            // #311: on a living land the cloth keeps to the glass; weeds, vines and saplings are the tweezers' (a flick still clears a box without the ecology)
+            // #311: on a living land the cloth keeps to the glass; weeds are the tweezers' and saplings the spade's (a flick still clears a box without the ecology)
             var sim = Sim;
             if (sim == null || !sim.EcologyOn) piece = props.Pick(c, pos, pickRadius * Screen.height);
             if (piece != null && !BehindDirtyGlass(c, piece)) return Stroke.Grab;
@@ -640,7 +640,7 @@ namespace AquariumCiv.View
         public const float SaplingReach = 0.16f;
         /// <summary>Plucks that happened this session (tests and the debug panel).</summary>
         public int Plucks { get; private set; }
-        /// <summary>What the last pluck took: "weed", "treeweed", "vine" or "" (tests). ("sapling" was the tweezers' until #730.)</summary>
+        /// <summary>What the last pluck took: "weed", "treeweed" or "" (tests). ("sapling" was the tweezers' until #730.)</summary>
         public string LastPluck { get; private set; } = "";
         bool tweezing, tweezeTried;
         float lastPluckAt = -9f, tweezeT;
@@ -663,7 +663,7 @@ namespace AquariumCiv.View
             if (PluckAt(sim, pos)) lastPluckAt = Time.unscaledTime;
         }
 
-        /// <summary>Plucks whatever overgrows under a screen point: a weed patch, a tuft round the tree or a cell of vine (what is drawn there). #730: the
+        /// <summary>Plucks whatever overgrows under a screen point: a weed patch or a tuft round the tree (what is drawn there; #685: no vine). #730: the
         /// tweezers no longer take seedlings and young trees; the landscaping tool does (SimCore.EcoLandscapePluck; its kit wiring is the Editor pass:
         /// the hover ghost, the pop through <c>props.PopSapling</c>, <see cref="SaplingReach"/>). True if something came out.</summary>
         public bool PluckAt(SimCore sim, Vector2 screenPos)
@@ -672,7 +672,7 @@ namespace AquariumCiv.View
             if (c == null || sim == null || !sim.EcologyOn) return false;
             var piece = props.PickUnder(c, screenPos, TapReachPixels * 1.2f);
             // #375 (playtest #347): the tweezers reach through the glass, grimy or not. BehindDirtyGlass is the cloth's rule (Classify); here it dropped
-            // every weed, tuft and vine seen through a fogged patch, so a pluck only worked on clean glass.
+            // every weed and tuft seen through a fogged patch, so a pluck only worked on clean glass.
             return piece != null && PluckPiece(sim, piece);
         }
 
@@ -687,10 +687,6 @@ namespace AquariumCiv.View
             string what;
             switch (piece.kind)
             {
-                case MessProps.Kind.Vine:
-                    if (!sim.EcoPluckVine(piece.key)) return false;
-                    what = "vine";
-                    break;
                 case MessProps.Kind.TreeWeed:
                     if (!sim.EcoPluckTreeWeed()) return false;
                     what = "treeweed";
@@ -704,7 +700,7 @@ namespace AquariumCiv.View
                 }
             }
             props.Pluck(piece);
-            Plucked(what, at, what == "vine" ? 0.6f : 1f);
+            Plucked(what, at, 1f);
             return true;
         }
 
@@ -714,7 +710,7 @@ namespace AquariumCiv.View
             LastPluck = what;
             GameClock.Tel.Cleaned("prune", true);
             TouchHint.Cleaned();
-            Sfx.Play(CueLibrary.Pluck, 0f, 1f + (what == "vine" ? -0.15f : 0f));
+            Sfx.Play(CueLibrary.Pluck, 0f, 1f);
             Burst(transform.TransformPoint(local) + Vector3.up * 0.06f, 3, 0.08f, 0.1f);
             people?.Planner?.ReactAt(KeeperGesture.Prune, people.Now, local.x, local.z, 1.4f);
         }
