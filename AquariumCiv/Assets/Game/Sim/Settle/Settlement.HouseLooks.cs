@@ -225,6 +225,28 @@ namespace AquariumCiv.Sim.Settle
             return l;
         }
 
+        /// <summary>#897 "Stage the first upgrade" (B85.7): the era's first new roof plays again. Clears the era's bit in the staged-first flags;
+        /// a pending catch-up and every home still behind the era take their era's first look at once (no line: catch-ups are ordinary); then the
+        /// home nearest the green in the era's first look becomes pending (a second look already pending stays: it is the era's first now).
+        /// The pending home, or null when no home is left in the era's first look. Press again after the beat: the next house.</summary>
+        public Lot DebugStageEraFirst()
+        {
+            St.lookFirstEras &= ~(1 << (int)S.era);
+            var p = LookPending;
+            if (p != null)
+            {
+                if (!IsCatchUp(p) && NextLookOf(p, out _, out int lk) && lk == HouseLooks.LastLook) return p;
+                ClearPending();
+                ApplyNextLook(p, false);
+            }
+            foreach (var l in Lots)
+                if (!l.retired && l.lookMonth >= 0 && Encyclopedia.IsHome(l.kind) && l.lookEra < S.era) ApplyNextLook(l, false);
+            var next = Nearest(false, true);
+            if (next == null) return null;
+            MakePending(next);
+            return next;
+        }
+
         /// <summary>"All homes to the first / second look": every standing home shows the box's era's <paramref name="look"/> (0 or 1) from now;
         /// nothing stays pending. Homes changed.</summary>
         public int DebugAllHomesToLook(int look)

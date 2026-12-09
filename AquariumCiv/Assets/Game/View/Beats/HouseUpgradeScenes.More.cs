@@ -286,7 +286,7 @@ namespace AquariumCiv.View
         /// footprint, door and ladder are the beat's); the old house is <paramref name="before"/>'s height on that footprint.</summary>
         public static CampScene UpAStorey(RoofCast c, RoofHouse before, RoofHouse after, float t0, out RoofPlan plan)
         {
-            var old = after; old.eave = before.eave; old.rise = before.rise; old.over = before.over; old.thick = before.thick;
+            var old = after; old.eave = before.eave; old.rise = before.rise; old.over = before.over; old.thick = before.thick; old.lift = before.lift;
             var s = new CampScene(CampUse.HouseUpAStorey, t0, after.Ground(after.LadderU * 0.5f, 0.1f)) { holdFocus = true };
             plan = new RoofPlan(RoofStep.UpAStorey, old) { after = after, pileAt = after.PileAt + after.front * 0.04f };
             plan.ladderLies = plan.pileAt;

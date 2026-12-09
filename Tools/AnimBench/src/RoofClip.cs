@@ -46,7 +46,14 @@ namespace AnimBench
             var front = o["front"] != null ? Clip.XZ(o["front"], "roofScene.front") : Vector2.down;
             int side = Clip.Int(o, "side", 1);
             bool setC = (Clip.Str(o, "set") ?? "A") == "C";
-            var house = RoofHouse.Of(shape, centre, front, side);
+            // #897 Editor prep: "lot": {"era": "Village" | "Town", "look": 0 | 1, "w", "d"} draws the house as the game's looks do on dev (set A/C,
+            // the lot's fit, #935's walls, the roof lift: HouseLookFrames); without it, the approved houses.py shapes (RoofHouse.Of).
+            var lot = o["lot"] as JsonObject;
+            var hset = setC ? AquariumCiv.Sim.Settle.HouseSet.C : AquariumCiv.Sim.Settle.HouseSet.A;
+            var lotEra = lot != null ? Clip.Enum<AquariumCiv.Sim.Era>(Clip.Str(lot, "era") ?? "Village", "roofScene.lot.era") : AquariumCiv.Sim.Era.Village;
+            int lotLook = lot != null ? Clip.Int(lot, "look", 0) : 0;
+            float lotW = lot != null ? Clip.Num(lot, "w", 0.41f) : 0f, lotD = lot != null ? Clip.Num(lot, "d", 0.46f) : 0f;
+            var house = lot != null ? HouseLookFrames.House(hset, lotEra, lotLook, lotW, lotD, centre, front, side) : RoofHouse.Of(shape, centre, front, side);
             var cast = new RoofCast { roofer = Roofer, hander = Hander, seed = Clip.Int(o, "seed", 897) };
             var starts = new Dictionary<int, Vector2>();
             var kids = new HashSet<int>();
@@ -83,7 +90,7 @@ namespace AnimBench
                 case RoofStep.CampBand: s = HouseUpgradeScenes.CampBand(cast, house.centre, house.front, 0f, out plan); break;
                 case RoofStep.UpAStorey:
                     var to = Clip.Enum<RoofShape>(Clip.Str(o, "to") ?? "Jetty", "roofScene.to");
-                    s = HouseUpgradeScenes.UpAStorey(cast, house, RoofHouse.Of(to, centre, front, side), 0f, out plan); break;
+                    s = HouseUpgradeScenes.UpAStorey(cast, house, lot != null ? HouseLookFrames.House(hset, AquariumCiv.Sim.Era.Town, 0, lotW, lotD, centre, front, side) : RoofHouse.Of(to, centre, front, side), 0f, out plan); break;
                 default: s = HouseUpgradeScenes.FirstRoof(cast, house, 0f, out plan); break;
             }
             if (setDuration) c.Duration = s.Length + 0.5f;
@@ -145,8 +152,8 @@ namespace AnimBench
             spec.Yaw = Mathf.Atan2(h.front.x, h.front.y) * Mathf.Rad2Deg;
             foreach (var kv in look) spec.Look[kv.Key] = kv.Value;
             var st = spec.State;
-            st["w"] = h.w; st["d"] = h.d; st["eave"] = h.eave; st["rise"] = h.rise; st["over"] = h.over; st["thick"] = h.thick; st["doorU"] = h.doorU;
-            st["e1"] = a.eave; st["rise1"] = a.rise; st["thick1"] = a.thick; st["over1"] = a.over;
+            st["w"] = h.w; st["d"] = h.d; st["eave"] = h.eave; st["rise"] = h.rise; st["over"] = h.over; st["thick"] = h.thick + h.lift; st["doorU"] = h.doorU;
+            st["e1"] = a.eave; st["rise1"] = a.rise; st["thick1"] = a.thick + a.lift; st["over1"] = a.over;
             st["mode"] = step switch { RoofStep.TentToHut => 1f, RoofStep.UpAStorey => 2f, _ => 0f };
             spec.Drive = (t, state) =>
             {

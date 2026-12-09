@@ -88,6 +88,10 @@ namespace AquariumCiv.View
     {
         public Vector2 centre, front;
         public float w, d, eave, rise, over, thick, doorU;
+        /// <summary>The roof's lift off the wall plate past its thickness (docs/tooling.md 2026-12-04: the builders lift every roof by
+        /// <c>t + h * 0.02 / (d/2)</c> so the plates never poke through): <c>rise * 0.02 / Half</c> for a house drawn by the game's looks
+        /// (<see cref="HouseLookFrames"/>); 0 for the AnimBench shapes of <see cref="Of"/> (the approved clips).</summary>
+        public float lift;
         /// <summary>The ladder's side along the front (+1 or −1).</summary>
         public int side;
         /// <summary>Along the front, left to right as the camera sees it.</summary>
@@ -97,11 +101,11 @@ namespace AquariumCiv.View
         public float Run => Half + over;
         public Vector2 Ground(float u, float outFromWall) => centre + front * (Half + outFromWall) + Along * u;
         /// <summary>The roof's top surface at fraction <paramref name="f"/> up the worked slope.</summary>
-        public float TopY(float f) => eave + thick + rise * (1f - (1f - f) * Run / Half);
+        public float TopY(float f) => eave + thick + lift + rise * (1f - (1f - f) * Run / Half);
         public Vector2 RoofXZ(float u, float f) => centre + front * (Run * (1f - f)) + Along * u;
         public Vector3 Roof(float u, float f) { var p = RoofXZ(u, f); return new Vector3(p.x, TopY(f), p.y); }
         public float EdgeY => TopY(0f);
-        public float RidgeY => eave + thick + rise;
+        public float RidgeY => eave + thick + lift + rise;
         public float LadderU => Mathf.Clamp(doorU + side * RoofGeo.LadderFromDoor, -w * 0.5f + 0.03f, w * 0.5f - 0.03f);
         public float LadderTopY => EdgeY + RoofGeo.LadderOver;
         public int Rungs => Mathf.Max(1, Mathf.CeilToInt(EdgeY / RoofGeo.RungUp - 0.15f));
