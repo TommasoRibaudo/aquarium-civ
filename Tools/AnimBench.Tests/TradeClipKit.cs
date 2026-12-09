@@ -52,7 +52,7 @@ namespace AnimBenchTests
             public HouseUse Add(HouseUse u, float at = 0f) { Uses.Add((u, at)); return u; }
         }
 
-        public static string NameOf(CampPoseFn fn) => MarketPartScenes.NameOf(fn) ?? ShopCounterScenes.NameOf(fn) ?? HousePieceScenes.NameOf(fn);
+        public static string NameOf(CampPoseFn fn) => MarketPartScenes.NameOf(fn) ?? ShopCounterScenes.NameOf(fn) ?? ChurchBellScenes.NameOf(fn) ?? HousePieceScenes.NameOf(fn);
 
         static string KindOf(HouseThingKind k) => k switch
         {
@@ -113,7 +113,11 @@ namespace AnimBenchTests
                         if (th.length > 0f) state["len"] = R(th.length);
                         if (th.halfWidth > 0f) state["half"] = R(th.halfWidth);
                         if (th.kind == HouseThingKind.Goods) state["hue"] = hue++ % 3;
-                        if (th.kind == HouseThingKind.Rope && steps.Count > 0) { state["tx"] = R(steps[0].at.x); state["ty"] = R(steps[0].at.y + th.length); state["tz"] = R(steps[0].at.z); }
+                        if (th.kind == HouseThingKind.Rope && steps.Count > 0)
+                        {   // #926: a rope may hang from a window off to the side of its rest (th.hangFrom), else straight above it
+                            var top = th.hangFrom ?? steps[0].at + Vector3.up * th.length;
+                            state["tx"] = R(top.x); state["ty"] = R(top.y); state["tz"] = R(top.z);
+                        }
                         if (state.Count > 0) obj["state"] = state;
                         list.Add(obj);
                     }

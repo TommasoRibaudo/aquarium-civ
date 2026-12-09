@@ -1581,3 +1581,11 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+### 2026-12-08: AnimBench with a tall building (#926, the church bell rope)
+- **Trap:** render.py sorts every primitive by the depth of its own centre, and a tall face's centre is high up, so it sorts *nearer* than a
+  doll standing in front of it: the keeper vanished behind the Norman tower, and the door patch drew under the tower's face. **Fix**
+  (`townchurch` in `_trade_prims`): draw the building's prims back to front, then give them all the depth of the door face's ground point
+  plus a tiny step each (later = nearer). People in front of the face draw over it; the rope and the bell, being higher and in front, too.
+- **Trap:** the clip's `focus` is a ground point at the frame's middle and `span` the width; a 0.9 u tower cut off at the top with the focus at
+  the door. Put the focus *behind* the building (Norman: z +0.07, span 1.3; the stave church: z +0.26, span 1.4) and check one video frame
+  (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1`), not only the sheet: the two crop differently.

@@ -1194,7 +1194,7 @@ Scene.b86_prims = _b86_prims
 
 
 # ----------------------------------------------------------------------------------------------- B87 / B90: the market's parts, the shop counter
-TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple"}
+TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple", "townchurch"}
 TIMBER, SLATE, LOG, SHINGLE = PAL.get("Timber", (120, 86, 60)), PAL.get("Slate", (96, 104, 116)), (140, 104, 72), (150, 112, 80)
 DARK = (40, 32, 28)
 
@@ -1337,6 +1337,53 @@ def _trade_prims(self, o, f, cam, prims, kind, p, rad):
     if kind == "rope":  # the bell rope: from where it hangs (state tx, ty, tz) down to its end at p (the hands while pulled)
         top = (sv("tx", p[0]), sv("ty", 0.36), sv("tz", p[2]))
         line(top, p, (140, 110, 70), 0.008, -0.005)
+        if sv("half", 0) > 0:  # #926: the church rope's sally (red and cream bands) just above its end
+            L = math.dist(top, p) or 1.0
+            u = [(top[i] - p[i]) / L for i in range(3)]
+            for j, col in enumerate(((190, 60, 50), (236, 224, 196), (190, 60, 50))):
+                a0 = tuple(p[i] + u[i] * (0.012 + 0.014 * j) for i in range(3)); b0 = tuple(p[i] + u[i] * (0.026 + 0.014 * j) for i in range(3))
+                line(a0, b0, col, sv("half") * 2.2, -0.006)
+        return
+    if kind == "townchurch":  # #926 (B88.c): the town church as PiecesChurch draws it (look 1 the Norman church, 3 the tiered stave church), the
+        # design's x right, y back (front at -y), z up, scaled by k (x by k*sx); its front faces the yaw's facing
+        k, sx, look = sv("k", 1.04), sv("sx", 1.12), int(sv("look", 1))
+        P = lambda x, y, z: pt(x * k * sx, z * k, -y * k)
+        def bx(x0, x1, y0, y1, z0, z1, col, bias=0.0):
+            box(x0 * k * sx, x1 * k * sx, -y1 * k, -y0 * k, z0 * k, z1 * k, col, bias)
+        def face(x0, x1, y, z0, z1, col, bias=-0.004):  # a flat patch on a front face at design y
+            quad([P(x0, y - 0.002, z0), P(x1, y - 0.002, z0), P(x1, y - 0.002, z1), P(x0, y - 0.002, z1)], col, bias)
+        def gable(hw, y0, y1, eave, ridge, col, bias=0.0, oh=0.02):  # a roof with its ridge along y and its front gable end
+            quad([P(-hw - oh, y0 - oh, eave), P(0, y0 - oh, ridge), P(0, y1 + oh, ridge), P(-hw - oh, y1 + oh, eave)], col, bias)
+            quad([P(hw + oh, y0 - oh, eave), P(0, y0 - oh, ridge), P(0, y1 + oh, ridge), P(hw + oh, y1 + oh, eave)], darker(col, 0.85), bias)
+        stone, slate, door, hole = PAL.get("Stone", PAL["Rock"]), SLATE, PAL["Door"], (50, 44, 44)
+        n0 = len(prims)  # drawn back to front in this order, all at the door face's ground depth (people in front of it draw over it)
+        if look == 1:
+            bx(-0.135, 0.135, -0.185, 0.175, 0, 0.25, stone, 0.05)
+            quad([P(-0.135, -0.185, 0.25), P(0.135, -0.185, 0.25), P(0, -0.185, 0.43)], stone, 0.05)
+            gable(0.135, -0.185, 0.175, 0.25, 0.43, slate, 0.04)
+            bx(-0.085, 0.085, -0.345, -0.175, 0, 0.68, stone, 0.0)
+            quad([P(-0.095, -0.355, 0.69), P(0.095, -0.355, 0.69), P(0, -0.26, 0.83)], (70, 76, 88), -0.002)
+            for u in (-0.032, 0.032):
+                face(u - 0.013, u + 0.013, -0.345, 0.57, 0.635, hole)
+            face(-0.015, 0.015, -0.345, 0.37, 0.425, hole)
+            face(-0.0425, 0.0425, -0.345, 0.0, 0.19, door)
+            face(-0.058 - 0.004, -0.058 + 0.004, -0.345, 0.125, 0.14, PAL["Iron"], -0.006)  # the hook
+        else:
+            bx(-0.16, 0.16, -0.25, 0.21, 0, 0.1, (70, 52, 40), 0.06)
+            gable(0.16, -0.25, 0.21, 0.1, 0.16, (88, 70, 56), 0.055, 0.025)
+            bx(-0.12, 0.12, -0.2, 0.16, 0, 0.24, (70, 52, 40), 0.04)
+            gable(0.12, -0.2, 0.16, 0.24, 0.29, (88, 70, 56), 0.035, 0.025)
+            bx(-0.075, 0.075, -0.17, 0.13, 0, 0.38, (64, 48, 38), 0.02)
+            quad([P(-0.075, -0.17, 0.38), P(0.075, -0.17, 0.38), P(0, -0.17, 0.6)], (64, 48, 38), 0.02)
+            gable(0.075, -0.17, 0.13, 0.38, 0.6, (98, 78, 60), 0.01, 0.03)
+            bx(-0.03, 0.03, -0.05, 0.01, 0.57, 0.73, (64, 48, 38), -0.01)
+            quad([P(-0.035, -0.055, 0.73), P(0.035, -0.055, 0.73), P(0, -0.02, 0.93)], (98, 78, 60), -0.012)
+            face(-0.015, 0.015, -0.05, 0.68, 0.73, hole, -0.012)
+            face(-0.011, 0.011, -0.17, 0.339, 0.361, hole, 0.0)
+            face(-0.0375, 0.0375, -0.25, 0.0, 0.15, door, -0.004)
+        d0 = cam.depth(P(0, -0.345 if look == 1 else -0.25, 0))
+        new_ = prims[n0:]
+        prims[n0:] = [(d0 + 0.001 * (len(new_) - i), fn) for i, (_, fn) in enumerate(new_)]
         return
     if kind == "bell":  # the bell in its louvre, swinging by its tilt
         a = math.radians(sv("tilt", 0.0))
