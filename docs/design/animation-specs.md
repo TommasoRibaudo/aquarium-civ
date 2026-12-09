@@ -4166,3 +4166,160 @@ already exist (#925), so every design can be judged with every beat.
 
 **Not in this spec:** the village shop's counter beyond b.1 (it is short and rare: villages seldom build a shop), the guildhall (a
 separate row: its tower door and banners), sound.
+
+## B91. The smokehouse and the tannery: the town takes over the racks' work (#878, 2026-12-09)
+
+**Status: DRAFT — awaiting owner sign-off.** Nothing is built and no clip exists; every number is [est] until AnimBench and AnimLab.
+The look is not picked yet either: the spots below are for **option A of each building** (the recommended look: the smoke hut, the
+tanners' yard), with what moves if the owner picks B in B91.11. Order (CLAUDE.md animation rule): the owner picks the looks and
+signs off this spec → the port to `Pieces` → AnimBench until the motion is liked → one AnimLab render per approved clip → merge.
+Sources: the owner's call (decisions.md 2026-12-01: in the town the fish rack, the hide rack and the drying mat go; a smokehouse and a
+tannery take their work); research 25 (references, §3–§6 the uses, §8 the questions); the proposal renders and their script
+(`F:/GameDev-media/building-looks/smokehouse-tannery/`, `smoketan.py`, `renders.md`); the rack beats this moves (B16.c, B17.c, B27,
+B42.a–d); B86/B90's style and rules; "seen, not read" (2026-11-06).
+
+### The one thing, in a sentence
+In the town the catch no longer goes to a rack by the tents: the fisher carries the basket to the smokehouse, where the smoker splits
+and salts the fish at a table, hangs the rods inside the smoking hut and keeps its fire going, and the berries dry on a tray in its
+loft; the hides go to the tanners' yard by the water, where they soak in a row of pits, are scraped over a sloping beam and dry
+laced on square frames; and the kids find both places too interesting (the smoke to run through, the smell to make faces at).
+
+### B91.0 Where things stand (option A of each, lot units on a 0.46 × 0.40 lot)
+The front is the lot's −z (the camera side); x from the lot's middle (− left, + right), z from the lot's middle. A grown-up is 0.213 u,
+a kid 0.145 u; a doll's hands hang at ~0.055 u. Doors are drawn ≥ 0.18 u high, so #935's shared headroom rule never takes a doll under
+85 % here.
+
+| Building | Part | Where (x, z) · height | Spots it gives |
+|---|---|---|---|
+| **Smokehouse A** (the smoke hut) | the hut | x −0.175 … 0.045, z −0.055 … 0.165; walls 0.21, the ridge ~0.45; **the door** in the front gable at x −0.065 (0.09 wide, 0.185 high), open | 1 door spot (just inside: the hang and the check), 1 fire spot (inside the door, crouched at the embers, z −0.02) |
+| | the loft hatch | in the front gable over the door, ~0.3 up; the ladder's foot at (0.01, −0.14) | 1 ladder spot (a grown-up climbs 3 rungs to the tray) |
+| | splitting table | (0.125, −0.125) · top 0.074 · 0.125 long | 1 smoker spot behind it (facing the camera), the fish basket at its foot |
+| | brine tub · salt sack | (−0.15, −0.135) · rim 0.04 · sack (−0.195, −0.08) | 1 spot at the tub |
+| | the draining rod | two forked sticks at (−0.12 … −0.03, −0.15), 0.1 up | 1 spot (the rod is lifted off and carried in) |
+| | the warm-wall bench | along the left wall, x −0.205, z −0.08 … 0.09, seat 0.045 | 3 seats, facing left (the camera's side) |
+| | alder logs · chip basket | along the right wall (0.085, −0.02 … 0.07) · basket (0.085, −0.085) | the fire's fuel: pick up one log, one handful |
+| **Tannery A** (the tanners' yard) | the three pits | lime (−0.172, −0.075), bark (−0.07, −0.075), liquor (0.032, −0.075); 0.086 square, the rim 0.026 up | 1 spot at each pit's front rim; the bark pit's rim is the tread spot |
+| | the scraping beam | low end (0.075, −0.175) on the ground, high end (0.2, −0.135) at 0.095 on two legs | 1 scraper spot at the high end, facing +x and down the slope (Jost Amman's pose) |
+| | two stretching frames | (0.05, 0.13) and (0.158, 0.11), upright, leaning back 6–8°; the hide's middle ~0.12 up | 1 lacing spot before each |
+| | the lean-to | x −0.205 … −0.025, z 0.075 … 0.185, the eave 0.215; two hides hang from its pole; the bench inside (−0.115, 0.15), seat 0.045 | 2 seats; the hides are the hide-and-seek cover |
+| | bark heap · block and mallet | (0.11, 0.0), ~0.04 high · block (0.19, −0.03) | 2 seats on the heap (L6); 1 spot at the block |
+| | folded leather · the long pole | pile (0.0, 0.03) · the pole leans on the lean-to's right post | the take-down spot |
+| | the water | behind the lot (+z), the pond's edge | the wash spot (L5) at the bank behind the frames |
+
+### B91.1 Rules for both buildings (rules, not beats)
+- **Town only.** Both stand from the town era (★ Q4: one of each per town). In the town there is **no fish rack, no hide rack and no
+  drying mat** (★ Q3: the hide rack goes too); their work beats play here instead (B91.a, B91.c), and the racks leave on the day the town
+  comes (B91.e, ★ Q7).
+- **Who:** no new job card (★ Q5). The **smoker** is the fish chain's rack keeper (`RackKeeper`) carried on; the **tanner** is the hide
+  scraper of B42.a carried on; helpers are any grown-up of the tanner's or smoker's household.
+- **Life, not staging.** No camera, caption or card, no bubble or chronicle line; each plays only for people the plan already sent
+  there, seen if the Keeper is looking.
+- **The smoke shows while fish hang** (as #429): slow grey puffs from both gable gaps and two along the ridge, thicker for 10 s after the
+  fire is fed (a.5). No fish hanging: one thin puff now and then (the embers kept in).
+- **One beat per building at a time;** the same beat never twice in a row; each starts 0–6 s (random) after its people arrive.
+- **Kids stay safe:** never inside the hut, never up the ladder, never on a pit's rim (except the dare's peek from the front rim,
+  d.2), never on a frame; a shooed kid runs **away from the water**.
+- **Rain:** the smoking goes on (the fire is inside); the yard work under the sky waits; the tannery's people sit under the lean-to.
+- **The meat thief** (#442, B22) was cut on 2026-12-03 (owner); nothing of it moves here.
+- **The C village market's fish rack** (B87) is a village thing and is not touched.
+- **State:** the counts are the racks' today (`FishDry`, `HidesDrying`, the mat's months); a beat never moves a count except a.7, a.8,
+  c.8 and b.1 (one fish, as B42.d).
+
+### B91.a The smokehouse: work
+3-s read: **"they hang fish in a smoking hut and keep its fire going"**.
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| a.1 W **Catch in** · ~4 s + the walk | the fisher, after each fishing block; **every catch** | walks the `FishBasket` from the pond to the splitting table (the FishChain carry, its destination moved from the rack to the table), sets it down at the table's foot (arms x 40 → 10, the basket `Jolt`s) | R the FishChain carry (`FishDest` = the smokehouse) | **"Catch to the smokehouse"** |
+| a.2 W **Split** · 1 s a fish, 3–5 fish | the smoker, at the table after a.1 | takes a fish from the basket (arm x 40 → 80, it jumps to the hand), lays it on the table, **three quick strokes** with the knife (arm x 100 ↔ 70 at 3 Hz, 1 s), the fish `Pop`s flat and open (the split shape: two halves) | N **the split** (small: an arm beat and a prop swap) | **"Split and salt now"** |
+| a.3 W **Salt** · ~2 s | the smoker, after a.2 | carries the split fish to the tub, drops them in (a `Ring` on the water); or a hand into the sack and a sprinkle over the table (B17.c's spread at half the swing) | R `Pop`, `Ring`, B17.c's spread | with a.2 |
+| a.4 W **Hang** · 0.6 s a fish | the smoker, after the salt (and the morning after a.1 if late) | lifts the draining rod off its forked sticks, carries it in (`Hidden` at the door's middle), **inside the door hangs** it (arm x 150, 0.6 s a fish, the fish `Pop`s onto the front row), out again | **R HangFish (B16.c)** | **"Hang the rods now"** |
+| a.5 W **Feed the smoke** · ~6 s | the smoker, morning and evening while fish hang | crouches at the fire spot inside the door, puts in an alder log from the stack (carried from the right wall), then a handful of chips from the basket; the smoke thickens 10 s (the puff rate ×2); stands and **fans** (B16.c's fan, 2 s) | **R `FeedFire` (ChoreBeats.Feed) + B16.c's fan** | **"Feed the smoke now"** |
+| a.6 W **Check** · ~3 s | the smoker, once a day | lifts one fish off a rod, presses it with a thumb (arm x 90, the fish squashes 0.9), sniffs it (head down, three quick nods), nods and hangs it back; 1 time in 3 it goes into the basket instead (done) | R the dog's `Sniff` on a doll [est], `NodPose` | **"Check a fish"** |
+| a.7 W **Take down** · 0.4 s a fish | the smoker, when `FishDryOn` > 0 | **TakeDownFish** into the basket at the door, carries it to the stash / the town's store | **R TakeDownFish (B16.c, B42.a)** | **"Take down the smoked fish"** |
+| a.8 W **Meat** · ~5 s | a hunter, after a deer hunt's carry home (B13.b) | brings meat strips over the shoulder to the hut, hangs them on the middle rod beside the fish (arm x 150, 0.5 s a strip; brown strips 0.06 × 0.015 u, as B42.a) | R B42.a's meat on the rack, moved | **"Meat to the smokehouse"** |
+| a.9 W **Berries to the loft** · ~8 s; **sack** · ~6 s | a gatherer, the mat's months (`SpreadMonth` late summer; `SackMonth` early autumn) | climbs the ladder 3 rungs with the basket (+0.09 u, 0.4 s a rung), **tips** it onto the tray in the hatch (B5.a's tip) and **spreads** (B17.c, 2 s, from the ladder: arms only); the tray's purple darkens over the days. Autumn: fills the `Sack` at the hatch, comes down the ladder with it on the shoulder, carries it to the stash | **R B17.c**, B5.a's tip; the ladder climb from B54.p | **"Berries to the loft now"** (press again: **"Sack the loft"**) |
+
+### B91.b The smokehouse: life
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| b.1 L **A kid sneaks a fish** | a kid near the take-down basket by the door; **rare** (1 day in 4), at most one fish a day | B42.d as built: on tiptoe takes one from the basket, runs; the smoker turns, chases 0.4 u, gives up hands on hips and laughs; the kid shares it with another kid behind the hut (both `Taste`) | **R B42.d**, moved | **"Kid sneaks a fish (smokehouse)"** |
+| b.2 L **Kids run through the smoke** | two kids playing near, a still day, the smoke thick (after a.5); **sometimes** | they chase each other through the plume at the front gable, **flap their arms in it** (arms z 70 ↔ 20 at 3 Hz, 1 s), one stops and coughs (three small bows, 0.6 s), both `Laugh` and run on | R `Run`, `Laugh`. N **the flap and the cough** (small) | **"Kids run through the smoke"** |
+| b.3 L **The warm wall** | grown-ups, cold months (late autumn to early spring), evenings; **often** in winter | sit on the bench along the hut's side, hands out to the wall (arms x 60, palms on it, 1 s, then in the lap); an old one dozes (B44.b's nap against the wall) | R `Sit`, B44.b | **"Warm wall now"** |
+| b.4 L **A smoked fish shared** | the smoker at a.7, someone sitting on the bench; **sometimes** | the smoker holds one fish out (B7.b's hand-over), the sitter tears it in two (both hands apart, 0.3 s, the fish splits), gives half back; both eat (`Taste`) | R B7.b, `Taste`. N the tear (a prop split) | **"Share a smoked fish"** |
+| b.5 L **The smell** | anyone walking past within 0.3 u while the smoke is thick; **sometimes** | stops at the yard's edge, lifts the head, sniffs (three quick nods up), smiles (`NodPose`), walks on | R `Sniff` + `NodPose` | **"Sniff the smoke"** |
+| b.6 L **The pup** | the town's dog, if one lives there, fish on the table; **rare** | creeps to the table, front paws up; the smoker shoos (B90.d's shoo), the dog drops and trots off (B56's "shooed off the meat") | **R B56**, B90.d's shoo | **"Pup at the fish table"** |
+
+### B91.c The tannery: work
+3-s read: **"they soak hides in pits, scrape them on a beam and stretch them on frames"**.
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| c.1 W **Hide in** · ~3 s + the walk | a hunter, after a hunt that brings a hide (`HidesDrying` +1) | carries the rolled hide on the shoulder (`Hide` prop) to the lime pit, **drops it in** (arms x 120 → 40, a `Ring`, the white top ripples) | R `Ring`. N the shoulder roll (the `Hide` prop rolled) [est] | **"Hide to the pit"** |
+| c.2 W **Stir the lime** · ~3 s | the tanner, mornings | takes the long pole from the lean-to, pushes and turns the hides (two-handed, lean forward 20 and back, 1 Hz, 3 s; a `Ring` each push) | R the cook's stir (B30), scaled to the pole | **"Stir the lime"** |
+| c.3 W **Lift and drape** · ~2 s | the tanner, when a hide is due | the pole hooks a hide out (`Back` ease, 0.5 s), it drips (a `Ring` under it), the tanner hauls it over the beam's high end (arms x 130 → 60) | N the lift (a pole-and-hide prop beat) | with c.4 |
+| c.4 W **Scrape at the beam** · 6 s | the tanner, after c.3; **every work morning** while a hide is in | leans over the beam, the two-handed knife in both hands, **long strokes down the slope** (arms x 120 → 60, 1 Hz, 6 s); tufts of hair fall (a `Chips` puff in `Hide` brown each stroke) | **R ScrapeHide (B42.a)**, the `Hammerstone` swapped for the two-handed knife | **"Scrape at the beam now"** |
+| c.5 W **Bark** · ~5 s | a helper, a few times a day | breaks a bark slab on the block with the mallet (`Hammer`, `Chips`), gathers the pieces in an armful and tips them into the bark pit (B5.a's tip) | R `Hammer`, `Chips`, B5.a's tip | **"Bark into the pit"** |
+| c.6 W **Tread the pit** · ~3 s | the helper, sometimes after c.5 | steps onto the bark pit's front rim and treads in place (knees up, slow, 4 steps, 0.7 s each), the brown top dents (a small `Squash` on the patch) | N the tread (from the walk cycle) [est] | **"Tread the pit"** |
+| c.7 W **Stretch** · ~4 s | the tanner, when a hide comes out of the liquor | lifts it with the pole (as c.3), carries it to a frame, **laces the four corners** (a hand to each corner, 0.5 s each), the hide snaps flat (`Jolt`) | R `Jolt`; built from B16.c's hang | **"Stretch a hide"** |
+| c.8 W **Take down** · ~3 s | the tanner, when dry | unlaces it, folds it twice (arms in, 0.4 s each, the hide `Pop`s smaller), lays it on the folded pile; the pile is carried to the stash / the weaver's and cooper's workshop row when there are three | R the hide rack's folded pile and take-down | **"Take down the leather"** |
+
+### B91.d The tannery: life
+
+| # | When · who · how often | Beats | Reuse · new | Cheat |
+|---|---|---|---|---|
+| d.1 L **Noses pinched** | kids walking past within 0.3 u; **often** · grown-ups **sometimes** | kids put both hands to the face (arms x 150, elbows in), run past the yard, stop beyond it and `Laugh`; a grown-up only walks a little faster, head turned away (yaw 25 for 1 s). Fond, never at the tanner (★ Q6) | R `Run`, `Laugh`. N hands to the face | **"Kids hold their noses"** |
+| d.2 L **The dare** | 2–3 kids; **sometimes** | one creeps to the lime pit's front rim (B31.b's creep), peers in (lean 25, 1 s), jumps back when the tanner turns; the others cheer (arms up, hop) | **R B31.b** (and #404's dare) | **"Kids' dare at the pits"** |
+| d.3 L **Drum on a hide** | a kid, a dry hide on a frame; **sometimes** | taps the stretched hide with both hands (B54.i's drum at 4 Hz, the hide `Jolt`s each tap), another kid hops in place; the tanner shoos them (B90.d's shoo) | **R B54.i**, B90.d | **"Kid drums on a hide"** |
+| d.4 L **Hide and seek** | kids in a hide-and-seek game; **sometimes** | the hider ducks behind the hanging hides in the lean-to (B42.b's duck-under, then still); the hides sway when found | **R B42.b**, the game's cover | **"Hide behind the hides"** |
+| d.5 L **The tanner washes** · ~5 s | the tanner, end of the work day | kneels at the bank behind the frames, scrubs the arms (arms x 60 ↔ 40, 2 Hz, 2 s, `Droplets`), sniffs one arm, pulls a face (a head shake ±10°), scrubs again | R `Droplets`, B4's kneel at the water. N the arm sniff [est] | **"Tanner washes up"** |
+| d.6 L **Break on the bark heap** | the tanner and a helper, midday; **often** | sit on the bark heap with a cup, chat (B57.i at the mill's log pile) | **R B57.i** | **"Break on the bark heap"** |
+| d.7 L **Show the leather** | a neighbour passing; **sometimes** | the tanner holds up a finished piece from the pile (arms x 110, 1 s), the neighbour feels it (arm x 60, a rub) and nods | R `NodPose`, B58's show-off [est] | **"Show the leather"** |
+| d.8 L **Sit on the bench** | anyone tired from the yard, or the tanner's household in the evening; **sometimes** | sit on the bench under the lean-to, under the hanging hides, chat (B7.a) | R `Sit`, B7.a | **"Sit at the tannery"** |
+| d.9 L **The dog** | a dog, if any, scraps under the beam; **rare** | sniffs under the beam, is shooed (B90.d), trots off | R B56, B90.d | with b.6 (**"Pup at the fish table"** picks the nearest) |
+
+### B91.e The day the racks go (★ Q7: build it)
+At the first quiet hour after the town's smokehouse stands, two grown-ups take the rack down as in **B27** (the rack is taken down and set
+up again, `RackMoveBeats`): they lift the last fish off into the basket, pull the poles and **carry them to the smokehouse**, where the
+bar becomes a rod in the hut (it is drawn there from then on). The same for the hide rack to the tannery (the pelts over the shoulder,
+laced onto the frames: c.7) and the mat rolled up and carried up the ladder to the loft (a.9's climb). Never all three at once: one a day,
+the fish rack first. Offline (the town came while away): the racks are simply gone. Reads: "the rack is being carried to the new
+building". Cheat: **"Town comes: the racks move"**.
+
+### B91.9 How often, at a glance
+a.1–a.4 with every catch; a.5 twice a day while fish hang; a.6 once a day; a.7 when dry; a.9 twice a year. c.2 and c.4 every work morning
+with a hide in; c.5–c.7 a few times a day; c.8 when dry. Life: b.3 and d.6 often (in their season or at midday), d.1 often for kids, the
+rest sometimes or rare, at most once a view day each per building.
+
+### B91.10 Cheats (a new "B91 Smokehouse and tannery" row in the debug panel, `// #878`)
+**"Smokehouse now (jump to a town)"**, **"Tannery now (jump to a town)"**, then a.1–a.9, b.1–b.6, c.1–c.8, d.1–d.8 as named above, and
+**"Town comes: the racks move"**. Each acts on the building nearest the middle of the screen and sets the hour or the season if the beat
+needs it. The camp's **"Smoke the rack now"**, **"Drying mat now"**, **"Tend the racks now"** and **"Path over the hide rack"** answer in
+a town with a pointer to these (as `CampLife.Berries.cs` already does for the mat). The looks: **"This building: next look"** (A in set A
+colours → A in set C colours → B …) so every option can be judged with every beat until the port picks one.
+
+### B91.11 If the owner picks B
+- **Smokehouse B** (the chimney smokehouse): the hang, the check and the take-down happen **at the hearth hatch** on the chimney's front
+  (x 0.125, z −0.01, the rods 0.11–0.17 up) instead of inside a door; a.5 feeds the hearth from the front, and the smoke rises only from
+  the chimney's top (~0.62 up); a.9 is done **in the slatted lean-to** on the left (no ladder: the trays at 0.04–0.12 up, the spread at
+  arm's height); b.2 (run through the smoke) has no low smoke to run through: it becomes **kids watch the plume** (necks back, point up);
+  b.3's warm wall is the chimney's foot (no bench drawn yet: one would be added).
+- **Tannery B** (the tanner's house): c.1–c.2 at two **round vats** (x 0.15, z −0.13 and 0.165, −0.035) instead of three pits; c.4 at the
+  beam under its little roof (x 0.1 … 0.2, z 0.07 … 0.13); c.5–c.6 have no bark pit (bark goes into a vat; no tread); **c.7 and c.8 move
+  indoors**: the hides are carried in at the door and reappear on the loft's rail (0.4 up), a step the camera does not see; d.2's peek is
+  at a vat's rim, d.3 has no frame (cut), d.4 has no lean-to (cut); d.8's bench is by the door.
+
+### Open questions (research 25 §8; the defaults ★ are mine)
+1. **The village gap** (the fish rack already stops at the village): ★ **the rack smokes in the village too** until the smokehouse comes
+   (a one-word change to `FishRackOn`), so the camp's rack grows into the village's and then moves into the smokehouse on B91.e's day.
+   Or: the village eats fresh fish and the smokehouse is the first smoking since the camp.
+2. **The tanner workshop** (the town already draws one): ★ **the tannery replaces it**; the workshops are weaver and cooper.
+3. **The hide rack in the town:** ★ **it goes with the town**, like the fish rack and the mat.
+4. **One of each, or more?** ★ **one of each per town.**
+5. **Who works there:** ★ **no new job card**: the rack keeper becomes the smoker and the hide scraper the tanner.
+6. **The smell** (d.1): ★ **in tone**: kids pinch their noses and laugh, grown-ups only walk a little faster; never aimed at the tanner.
+7. **The move day** (B91.e): ★ **build it** (B27 exists; it tells the player where the work went).
+
+**Not in this spec:** the port to `Pieces`, the placement rules in `Sim/Settle` (research 25 §5: the smokehouse by the fishers' shore and a
+little apart from the homes; the tannery at the town's edge by the water, far from the well and the square), the save migration, sound.
