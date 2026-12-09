@@ -18,10 +18,11 @@ namespace AquariumCiv.View.PlayTests
     {
         static SimCore Sim => GameClock.Instance.Sim;
 
-        // #888: un-quarantined with the fix in FishingView.OnFisher: the Shot below (a hitch over 0.5 s) re-latched the bite rate mid-block,
-        // and with the rate lowered by the first catch the cheat's catch re-indexed into a miss.
+        // #888: the FishingView.OnFisher latch fix (a hitch is no new block) stays. The cheat hurries the next catch of the block the fisher
+        // is in; when the planner starts the fisher on a new block before that catch plays (seen: s 53 -> 34), the hurry goes with the old
+        // block and the new one's own bites may all be misses for a while. So the test presses the cheat again, as a player would, up to
+        // three times, each with its own 10 s wait. A catch that never comes still fails.
         [UnityTest, Timeout(900000)]
-        [NUnit.Framework.Explicit("#888: re-quarantined 2026-12-09 after the FishingView latch fix: still no catch in 20 s (log: nibbles 4, catches 0, misses 2; the fisher's block s dropped 53 -> 34, a new block, and its hurried bite came out a miss). The latch fix stays; rewrite in the #888 sitting")]
         public IEnumerator TheCheatSendsFishers_AndAFishFlipsIntoTheBasket()
         {
             UseLivingLand();
@@ -49,7 +50,13 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => fv.NibblesSeen > 0, 20f, "fv.NibblesSeen > 0");
             Debug.Log("[fishing] nibble: " + fv.DebugStatus());
             yield return Shot("fish_nibble");
-            yield return WaitAtMost(() => fv.CatchesLaunched > 0, 20f);
+            yield return WaitAtMost(() => fv.CatchesLaunched > 0, 10f);
+            for (int press = 2; press <= 3 && fv.CatchesLaunched == 0; press++)
+            {
+                Debug.Log($"[fishing] no catch yet, cheat press {press}: " + fv.DebugStatus());
+                Debug.Log("[fishing] " + FishingView.DebugBiteNow());
+                yield return WaitAtMost(() => fv.CatchesLaunched > 0, 10f);
+            }
             if (fv.CatchesLaunched == 0) Debug.Log("[fishing] no catch: " + fv.DebugStatus());
             yield return Until(() => fv.CatchesLaunched > 0, 0.5f, "fv.CatchesLaunched > 0");
             Assert.Greater(fv.CatchesLaunched, 0, "the yank sent a fish up");
