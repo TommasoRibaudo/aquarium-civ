@@ -661,6 +661,10 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
+            // #897 House upgrades (B85.7): the beats' cheats join this row with the CampLife director (EDITOR-PHASE-897)
+            Row(); // #897
+            if (Btn("Stage the first upgrade")) last = CampCheats.StageFirstUpgrade(); // #897: the era's first new roof again, the nearest home pending
+            EndRow();
             // B86 House pieces (docs/design/animation-specs.md B86.10): a village or town box first, then the house sets (A: the wattle hut, the
             // village hall, the town inn; C: the turf hut, the mead hall, the board inn); each cheat flies to the nearest piece and names it
             Row(); // B86 taverns
