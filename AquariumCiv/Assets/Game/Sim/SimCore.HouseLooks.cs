@@ -26,20 +26,26 @@ namespace AquariumCiv.Sim
             if (head == null && l.yard != 0 && st?.familyYards != null)
                 foreach (var f in st.familyYards)
                     if (f.yard == l.yard && !string.IsNullOrEmpty(f.family)) { family = f.family; break; }
-            RecordAs(HouseLookLineIdBase + (int)State.era, HouseLookKind, HouseLookText(head?.name, State.era, family), 0.6f, head?.id ?? -1, -1);
+            int id = HouseLookLineIdBase + (int)State.era;
+            State.chronicle.RemoveAll(e => e.id == id); // #897: only the "Stage the first upgrade" cheat tells an era's first twice: one line, the latest
+            RecordAs(id, HouseLookKind, HouseLookText(head?.name, State.era, family, l.houseSet), 0.6f, head?.id ?? -1, -1);
         }
 
-        /// <summary>The line's words (tests read them). [est] writing-events.md: who did what, one picture (the new roof and the neighbours
-        /// watching, as the staged beat shows it), the era's word for a home (tents in the camp, huts in the village, houses in the town).
-        /// In the camp the second look is a painted band on the tent.</summary>
-        public static string HouseLookText(string who, Era era, string family = null)
+        /// <summary>The line's words (tests read them). writing-events.md: who did what, one picture. #897 (B85.4, owner 2026-12-04, open
+        /// question 5 ★): the staged first shows the neighbours passing the new roof hand to hand, so the line says that; the material is the
+        /// set's and the era's (village A straw, village C shingles, the town slates). It says "roof", so the era's word for a home never clashes.
+        /// No head alive: the family whose yard it is, else "a family". In the camp the second look is a painted band on the tent (unchanged).</summary>
+        public static string HouseLookText(string who, Era era, string family = null, HouseSet set = HouseSet.A)
         {
-            string fam = who != null ? $"{who}'s family" : family != null ? $"The {family} family" : "A family";
-            if (era == Era.Camp) return $"{fam} painted a band round their tent, and everyone came to look. It was the first in the camp.";
-            return $"{fam} put a new roof on their {HomeWord(era)}, and the neighbours came out to watch. It was the first new roof in the {(era == Era.Town ? "town" : "village")}.";
+            if (era == Era.Camp)
+            {
+                string fam = who != null ? $"{who}'s family" : family != null ? $"The {family} family" : "A family";
+                return $"{fam} painted a band round their tent, and everyone came to look. It was the first in the camp.";
+            }
+            string whose = who != null ? $"{who}'s" : family != null ? $"the {family} family's" : "a family's";
+            string stuff = era == Era.Town ? "slates" : set == HouseSet.C ? "shingles" : "straw";
+            return $"The neighbours passed {stuff} up to {whose} roof, hand to hand. It was the first new roof in the {(era == Era.Town ? "town" : "village")}.";
         }
-
-        static string HomeWord(Era e) => e == Era.Camp ? "tent" : e == Era.Village ? "hut" : "house";
 
         // ---------------- debug (#893): what happened, for the panel's toast ----------------
         /// <summary>"Next house upgrades now".</summary>
@@ -58,6 +64,16 @@ namespace AquariumCiv.Sim
             if (st == null) return "no settlement";
             var l = st.DebugPendingNow();
             return l == null ? "no house has a next look" : $"lot {l.id} is next in line";
+        }
+
+        /// <summary>#897 "Stage the first upgrade": the era's first new roof again (its flag cleared, waiting catch-ups finished, the nearest home
+        /// in the era's first look next in line). The beat plays it as the staged first (S.a, or S.b in a camp).</summary>
+        public string DebugStageEraFirst()
+        {
+            var st = Settlement;
+            if (st == null) return "no settlement";
+            var l = st.DebugStageEraFirst();
+            return l == null ? "no home left in the era's first look" : $"lot {l.id} is next in line as the {State.era}'s first new roof";
         }
 
         /// <summary>"All homes to the first look" (0) / "to the second look" (1).</summary>

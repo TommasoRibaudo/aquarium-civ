@@ -332,8 +332,11 @@ namespace AquariumCiv.Tests
                     Assert.LessOrEqual(e.text.Split(' ').Length, 30, "a card line is 30 words or fewer");
                 }
             }
-            Assert.AreEqual("Ada's family put a new roof on their hut, and the neighbours came out to watch. It was the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village));
-            Assert.AreEqual("The Miller family put a new roof on their house, and the neighbours came out to watch. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, "Miller"));
+            // #897 (B85.4, owner 2026-12-04): the line tells the staged first as it plays: the neighbours pass the new roof up, hand to hand
+            Assert.AreEqual("The neighbours passed straw up to Ada's roof, hand to hand. It was the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village));
+            Assert.AreEqual("The neighbours passed shingles up to Ada's roof, hand to hand. It was the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village, null, HouseSet.C));
+            Assert.AreEqual("The neighbours passed slates up to the Miller family's roof, hand to hand. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, "Miller"));
+            Assert.AreEqual("The neighbours passed slates up to a family's roof, hand to hand. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, null, HouseSet.C));
             Assert.AreEqual("Ada's family painted a band round their tent, and everyone came to look. It was the first in the camp.", SimCore.HouseLookText("Ada", Era.Camp));
         }
 
@@ -516,6 +519,45 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(HouseSet.A, home.houseSet);
             var notHome = st.Lots.First(l => !Encyclopedia.IsHome(l.kind));
             StringAssert.Contains("not a home", sim.DebugSetHouseSet(notHome.id, HouseSet.C));
+        }
+
+        /// <summary>#897 (B85.7) "Stage the first upgrade": the era's first new roof plays again on the nearest home in the era's first look, with
+        /// the catch-ups finished first; completing it writes the era's line once; pressing again picks the next house.</summary>
+        [Test]
+        public void TheStageTheFirstCheatMakesTheEraFirstAgain()
+        {
+            var sim = Clone(Grow(7).sim);
+            var st = sim.Settlement;
+            var era = sim.State.era;
+            Assert.AreNotEqual(Era.Camp, era, "seed 7 grows past the camp in the test's years");
+            sim.DebugAllHomesToLook(0);
+            // one home behind the era (a catch-up waiting) must be finished first, without a line
+            var behind = HomesOf(st).First();
+            behind.lookEra = era - 1; behind.look = 0;
+            st.State.lookFirstEras |= 1 << (int)era; // the era's first already happened
+            int lines = sim.State.chronicle.Count(e => e.kind == SimCore.HouseLookKind);
+            StringAssert.Contains("first new roof", sim.DebugStageEraFirst());
+            Assert.AreEqual(era, behind.lookEra, "the catch-up took the era's first look");
+            Assert.AreEqual(0, behind.look);
+            var p = st.LookPending;
+            Assert.NotNull(p);
+            Assert.IsTrue(st.LookPendingIsEraFirst, "the pending home is the era's staged first again");
+            Assert.IsFalse(st.IsCatchUp(p));
+            var nearest = HomesOf(st).Where(l => l.lookEra == era && l.look == 0).OrderBy(l => Terrain.Dist(l.x, l.z, st.GreenX, st.GreenZ)).ThenBy(l => l.foundedMonth).ThenBy(l => l.id).First();
+            Assert.AreEqual(nearest.id, p.id, "the home nearest the green");
+            Assert.AreEqual(lines, sim.State.chronicle.Count(e => e.kind == SimCore.HouseLookKind), "no line before the beat is done");
+            Assert.IsTrue(st.CompletePendingLook());
+            Assert.AreEqual(1, p.look);
+            var told = sim.State.chronicle.Where(e => e.id == SimCore.HouseLookLineIdBase + (int)era).ToList();
+            Assert.AreEqual(1, told.Count, "one line for the era's first (the cheat's replay replaces the earlier one)");
+            Assert.AreEqual(sim.State.month, told[0].month, "written now, at the done beat");
+            StringAssert.Contains("hand to hand", told[0].text);
+            Assert.IsFalse(st.LookPendingIsEraFirst);
+            // again: the next house is the era's first once more (its line will replace this one: one id per era)
+            sim.DebugStageEraFirst();
+            Assert.NotNull(st.LookPending);
+            Assert.AreNotEqual(p.id, st.LookPending.id, "press again: the next house");
+            Assert.IsTrue(st.LookPendingIsEraFirst);
         }
     }
 }

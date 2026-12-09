@@ -1,0 +1,36 @@
+{
+ "name": "897-tent-to-hut-turf",
+ "notes": "B85.2 R.b, set C (a tent -> turf hut): three turf courses, the short ladder, turf strips. Live: the real game (AnimLab live), seed 7, the cheat 4 s into the clip (warm 25).",
+ "animlab": {
+  "issue": "#897"
+ },
+ "live": {
+  "seed": 7,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.PeopleView.DebugSpeed(1f); AquariumCiv.View.CampLife.LabYaw = 28f; AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageVillage(11.0f, false, 6);",
+   "return AquariumCiv.View.FirstRunView.DebugSkipAll() + \" | \" + AquariumCiv.View.FirstRunView.DebugStatus();",
+   "return \"waiting for the box\";",
+   "return \"waiting for the box\";",
+   "return AquariumCiv.View.CampCheats.HouseSetAll(1, 2) + \" | \" + AquariumCiv.View.CampCheats.AllHomesToLook(0);",
+   "AquariumCiv.View.CampLife.OnlyCheats = true; return AquariumCiv.View.PeopleView.DebugSetHour(11.0f);",
+   "AquariumCiv.View.CampCheats.Later(28f, () => { AquariumCiv.View.PeopleView.DebugSpeed(0.02f); return AquariumCiv.View.PeopleView.DebugSetHour(11.05f); }); AquariumCiv.View.CampCheats.Later(29f, () => AquariumCiv.View.CampCheats.RoofingCatchUp()); return \"queued\";"
+  ],
+  "warm": 25,
+  "seconds": 45,
+  "fps": 30,
+  "follow": "house",
+  "span": 1.6,
+  "closeSpan": 0.75,
+  "yaw": 28,
+  "pitch": 46,
+  "lead": -1,
+  "cutaway": true,
+  "waitFollow": true,
+  "closePitch": 52,
+  "nearCut": 0.3,
+  "closeNearCut": 0.6,
+  "closeLift": 0.15,
+  "keep": "House upgrade"
+ }
+}
