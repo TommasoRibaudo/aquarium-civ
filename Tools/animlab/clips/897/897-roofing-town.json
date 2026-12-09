@@ -30,6 +30,7 @@
   "closePitch": 52,
   "nearCut": 0.3,
   "closeNearCut": 0.6,
+  "closeLift": 0.15,
   "keep": "House upgrade"
  }
 }

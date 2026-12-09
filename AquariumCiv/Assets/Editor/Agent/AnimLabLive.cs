@@ -59,6 +59,9 @@ namespace AquariumCiv.EditorTools
         /// <summary>#897 retakes (2026-12-09): the close camera's own near cut (spans; −1 = <see cref="nearCut"/>). The wide shot needs the
         /// cut to drop the roofs in front of it; at the close shot's short span the same 0.3 sliced the dolls standing a step in front of the door.</summary>
         public float closeNearCut = -1f;
+        /// <summary>#897 retakes: the close camera aims this far (box units) above the focus, so a beat on a roof is in frame (the "camp"
+        /// focus is on the ground in front of the house; the roofer's head was cut by the frame's top).</summary>
+        public float closeLift = 0f;
         public int dw = 480, dh = 360, cw = 360, ch = 360;
     }
 
@@ -404,7 +407,7 @@ namespace AquariumCiv.EditorTools
         static Vector2 closeAt;
         static bool closeSet;
 
-        static void Aim(Vector2 focus, float span, float aspect, float pitch = -1f, float nearCut = -1f)
+        static void Aim(Vector2 focus, float span, float aspect, float pitch = -1f, float nearCut = -1f, float lift = 0f)
         {
             if (pitch < 0f) pitch = spec.pitch;
             if (nearCut < 0f) nearCut = spec.nearCut;
@@ -412,6 +415,7 @@ namespace AquariumCiv.EditorTools
             var box = Object.FindAnyObjectByType<BoxView>();
             if (box != null) y = box.SurfaceHeight(focus.x, focus.y);
             var target = float.IsNaN(followY) ? new Vector3(focus.x, y + 0.07f, focus.y) : new Vector3(focus.x, followY, focus.y); // #708/#709: the glass fish, the nest
+            target.y += lift;
             float hfov = 2f * Mathf.Atan(Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * aspect);
             float dist = span * 0.5f / Mathf.Tan(hfov * 0.5f);
             cam.transform.position = target + Quaternion.Euler(pitch, YawOverride ?? AquariumCiv.View.CampLife.LabCamYaw ?? spec.yaw, 0) * Vector3.back * dist;
@@ -540,7 +544,7 @@ namespace AquariumCiv.EditorTools
                 string dir = Path.Combine(spec.outDir, "frames");
                 Aim(focus, spec.span, spec.dw / (float)spec.dh);
                 Shoot(spec.dw, spec.dh, Path.Combine(dir, $"d_{f:00000}.jpg"));
-                Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch, spec.closeNearCut);
+                Aim(CloseFocus(pv, focus), spec.closeSpan, spec.cw / (float)spec.ch, spec.closePitch, spec.closeNearCut, spec.closeLift);
                 Shoot(spec.cw, spec.ch, Path.Combine(dir, $"c_{f:00000}.jpg"));
             }
             else Focus(pv);

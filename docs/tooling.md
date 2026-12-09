@@ -1600,3 +1600,18 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   the first folder that holds `GameDev-media` instead.
 - `offline-csc.py` compiles against the MAIN project's ScriptAssemblies: after a Sim change, always name `AquariumCiv.Sim` in the same
   run, or View reports the new Sim members as missing.
+
+### 2026-12-09 · #897 AnimLab retakes: bystanders in front of the house, and three live-request options
+- **Find who crowds a live clip with a probe, not by eye:** `Tools/animlab/probe.sh <request> <lines>` (it now loads the request's own
+  seed, not 4242) with a line that lists every doll within 1 u of the subject and whether it is in the scene's cast
+  (`pv.Camp.UpgradePlanNow(out into, out sc)`, `sc.keys`, `pv.TryGetDollFeet`: world, so `pv.transform.InverseTransformPoint` for box
+  units). Here: villagers on `Hammer@Home` slots stood 0.14-0.7 u in front of the door the whole beat. Fix in the game (players saw it
+  too): `CampLife.KeepUpgradeClear` adds a `PeopleView.KeepClear` circle (the CrustWait mechanism) on the front wall line while a beat
+  plays, cast excepted, growing over 1.5 s. Put such a circle's middle on the wall line, not in front of it: `KeepOut` pushes along the
+  ray from the middle, and a middle 0.24 u out pushed a hammerer at the door INTO the house.
+- **`nearCut` is one number for both cameras:** 0.3 drops the roofs in front of the wide shot, but at the close shot's short span it
+  slices dolls a step in front of the focus (half dolls at the bottom). New `closeNearCut` (spans, -1 = `nearCut`) for the close camera.
+- **A higher close pitch makes the cutaway hide the subject:** at closePitch 52 the cutaway's rays crossed the beat's own house walls
+  ("House upgrade" pool renderers) and up-a-storey showed the house's floor. New `keep` (name prefixes the cutaway never hides).
+- Run `animlab.sh live` against a worktree Editor with `UNITY_PROJECT_PATH=<wt>/AquariumCiv` exported, or every call fails with
+  AMBIGUOUS_EDITOR when the main Editor is open too.
