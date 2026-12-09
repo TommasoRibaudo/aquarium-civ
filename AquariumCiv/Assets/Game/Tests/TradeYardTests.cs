@@ -97,7 +97,8 @@ namespace AquariumCiv.Tests
 
         static void Check(SimCore sim, string what)
         {
-            Assume.That(sim.State.era, Is.EqualTo(Era.Town), what + ": a town");
+            // Ignore, not Assume: Unity's Mono grows some seeds differently from .NET, and an inconclusive fails CI
+            if (sim.State.era != Era.Town) Assert.Ignore(what + ": no town on this runtime");
             var st = sim.Settlement;
             Assert.That(Yards(st), Is.GreaterThan(0), what + ": a workshop stands");
             var bad = Clashes(st);

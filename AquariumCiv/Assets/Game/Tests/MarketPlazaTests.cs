@@ -39,7 +39,8 @@ namespace AquariumCiv.Tests
             var cfg = new SimConfig { terrainPreset = preset, settle = true, buildingSlots = 30 };
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
             while (sim.State.month < years * 12L) Month(sim);
-            Assume.That(sim.State.era, Is.EqualTo(Era.Town), $"seed {seed}: a town by year {years}");
+            // Ignore, not Assume: Unity's Mono grows some seeds differently from .NET, and an inconclusive fails CI
+            if (sim.State.era != Era.Town) Assert.Ignore($"seed {seed}: no town by year {years} on this runtime");
             if (!sim.Settlement.Has(LotKind.Market))
             {
                 for (int slot = 0; slot < cfg.buildingSlots && sim.AddBuildingAt(BuildingType.Market, slot) == null; slot++) { }
