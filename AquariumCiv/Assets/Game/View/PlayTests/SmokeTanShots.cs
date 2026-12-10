@@ -1,0 +1,79 @@
+// #878 look-first shots: the chimney smokehouse and the tanner's house in a town, by day, a use playing, and at night.
+//   bash Tools/shot.sh SmokeTanShots.Town      Files: Temp/agent/878-*.png.
+using System.Collections;
+using AquariumCiv.Game;
+using AquariumCiv.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace AquariumCiv.View.PlayTests
+{
+    [Explicit("shots: bash Tools/shot.sh SmokeTanShots.Town")]
+    public class SmokeTanShots : PlayTestBase
+    {
+        public override void Setup() { base.Setup(); System.IO.Directory.CreateDirectory(Shots); }
+
+        [TearDown]
+        public void Restore() { DayLightDriver.DebugPauseClock(false); }
+
+        /// <summary>The camera close on a lot (box space) from a ground direction, the rig off while the shot is taken (HousePieceShots.Look).</summary>
+        IEnumerator Look(string name, bool smoke, float yawTurn = 30f, float zoom = 0.1f)
+        {
+            var sim = GameClock.Instance.Sim;
+            var l = smoke ? sim.Settlement.Smokehouse() : sim.Settlement.Tannery();
+            Assert.IsNotNull(l, smoke ? "a smokehouse lot" : "a tannery lot");
+            var box = Object.FindAnyObjectByType<BoxView>();
+            var rig = Camera.main.GetComponent<BoxCamera>();
+            CampFrameView.Auto = false;
+            var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch);
+            rig.enabled = false;
+            rig.minZoom = 0.03f;
+            rig.target = box.transform.TransformPoint(new Vector3(l.x, box.land.Height(l.x, l.z) + 0.1f, l.z));
+            var from = new Vector2(-l.x, -l.z).normalized; // from the middle of the box out to the lot: its front faces the town
+            float r = yawTurn * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r);
+            rig.zoom = zoom; rig.yaw = CampLife.YawFor(new Vector2(from.x * c - from.y * sn, from.x * sn + from.y * c)); rig.pitch = 22f;
+            rig.Apply();
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot(name);
+            rig.target = keep.target; rig.zoom = keep.zoom; rig.minZoom = keep.minZoom; rig.yaw = keep.yaw; rig.pitch = keep.pitch;
+            rig.enabled = true; rig.Apply();
+            CampFrameView.Auto = true;
+        }
+
+        IEnumerator Do(string what, string r, float wait)
+        {
+            Debug.Log($"[878 shot] {what}: {r}");
+            yield return new WaitForSecondsRealtime(wait);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Town()
+        {
+            yield return OpenBox(BoxStage.Town, 7, livingLand: true);
+            ShowMeDirector.BubblesOn = false;
+            PeopleView.DebugSetHour(10.5f);
+            yield return Do("smokehouse", CampCheats.SmokehouseNow(), 2.5f);
+            yield return Look("878-smokehouse-day", true); yield return Look("878-smokehouse-day-side", true, -60f);
+            yield return Do("hang", CampCheats.SmokeTanUse("Hang the rods now"), 4f);
+            yield return Look("878-smokehouse-hang", true, 0f, 0.08f);
+            yield return Do("feed", CampCheats.SmokeTanUse("Feed the smoke now"), 4f);
+            var fr = FishRackView.Instance;
+            Debug.Log($"[878 shot] chimney: view {(fr != null)} smoking {fr?.ChimneySmoking} puffs {fr?.SmokePuffs} hide '{fr?.HideWhy}' eco {GameClock.Instance.Sim.EcologyOn} fishOnRack {GameClock.Instance.Sim.FishOnRack}");
+            yield return Look("878-smokehouse-feed", true, 0f, 0.08f);
+            yield return Do("tannery", CampCheats.TanneryNow(), 2.5f);
+            yield return Look("878-tannery-day", false); yield return Look("878-tannery-day-side", false, -60f);
+            yield return Do("beam", CampCheats.SmokeTanUse("Scrape at the beam now"), 5f);
+            yield return Look("878-tannery-beam", false, 0f, 0.08f);
+            PeopleView.DebugSetHour(21.5f);
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Look("878-tannery-night", false);
+            yield return Do("smokehouse", CampCheats.SmokehouseNow(), 2.5f);
+            yield return Look("878-smokehouse-night", true);
+            Debug.Log("[878 shot] " + CampCheats.SmokeTanStatus());
+            AssertNoErrors("878 shots");
+            CloseSlice();
+        }
+    }
+}
