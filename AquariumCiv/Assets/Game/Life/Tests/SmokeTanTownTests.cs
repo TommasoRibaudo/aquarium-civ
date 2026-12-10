@@ -125,8 +125,10 @@ namespace AquariumCiv.Life.Tests
             Assert.IsTrue(sim.ForceNextEra());
             Assert.AreEqual(Era.Town, sim.State.era);
             sim.State.festivalUntilMonth = sim.State.month; // an ordinary year (the era's festival days are all dancing)
+            Assert.IsNull(sim.Settlement.Smokehouse(), "laid out at the town's first year's turn, after its first buildings found their lots");
+            Assert.AreEqual(2, sim.Settlement.EnsureTownWork(), "the year's turn lays both out (Settlement.Yearly)");
             planner.Invalidate();
-            Assert.IsNotNull(sim.Settlement.Smokehouse(), "the town lays out its smokehouse the day it comes");
+            Assert.IsNotNull(sim.Settlement.Smokehouse(), "the town lays out its smokehouse");
             Assert.IsNotNull(sim.Settlement.Tannery(), "and its tannery");
             Assert.IsTrue(planner.SmokehouseInUse && planner.TanneryInUse);
             Assert.IsFalse(planner.TryGetFishRack(t, out _), "no fish rack in the town");

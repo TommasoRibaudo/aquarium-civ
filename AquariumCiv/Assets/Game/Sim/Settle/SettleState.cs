@@ -37,7 +37,7 @@ namespace AquariumCiv.Sim.Settle
         /// full-size home of the town (the view dresses it as the era's home); no economy building (the economy's 20 slots are untouched).
         /// Appended last so the saved ints stay.</summary>
         SquareHome,
-        /// <summary>#878 (B91; decisions.md 2026-12-09): the town's smokehouse and tannery, one of each per town, laid out the day the box becomes
+        /// <summary>#878 (B91; decisions.md 2026-12-09): the town's smokehouse and tannery, one of each per town, laid out at the first year's turn after the box becomes
         /// a town (and, for an older town, by the settle migration to 5). No economy building (the economy's slots are untouched): an added lot
         /// (Settlement.EnsureTownWork) that claims its cells. They take the work of the camp's fish rack, hide rack and drying mat. Appended last
         /// so the saved ints stay.</summary>

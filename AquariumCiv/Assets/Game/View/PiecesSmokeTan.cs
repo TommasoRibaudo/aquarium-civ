@@ -189,7 +189,7 @@ namespace AquariumCiv.View
                 STRod(k, new Vector3(-0.105f + i * 0.012f, cy - d / 2f - 0.035f, 0f), new Vector3(-0.1f + i * 0.012f, cy - d / 2f - 0.004f, 0.16f), 0.0035f, i % 2 == 1 ? Palette.Iron : Palette.Timber, 5);
             STBasket(k, 0.07f, -0.17f, 0.024f, 0.03f, STFresh);
             // B91.11: the warm wall's bench at the chimney's foot (its right side, facing out), and the lamp by the door (lit at night)
-            k.Bench(0.209f, hy, 0.1f, 90f);
+            k.Bench(0.209f, hy, 0.13f, 90f); // 0.13 long: two seats 0.07 apart
             var lamp = new Vector3(cx + 0.04f, cy - d / 2f - 0.015f, 0.17f);
             k.Box(lamp + new Vector3(0, 0, 0.022f), new Vector3(0.03f, 0.03f, 0.008f), Palette.Iron);
             k.LampBox(lamp, new Vector3(0.024f, 0.024f, 0.032f), Palette.Lamp);

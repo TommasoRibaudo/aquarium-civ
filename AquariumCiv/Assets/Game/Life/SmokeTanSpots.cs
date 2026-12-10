@@ -83,8 +83,8 @@ namespace AquariumCiv.Life
             Smoke.SaltBarrel => new Spot(-0.075f, -0.12f, -0.12f, -0.12f, 0.074f),
             Smoke.Logs => new Spot(0.13f, -0.175f, 0.175f, -0.13f, 0.05f),
             Smoke.Loft => new Spot(-0.175f, -0.045f, -0.175f, 0.04f, 0.08f),
-            Smoke.WarmBench => new Spot(0.209f, 0.04f, 0.3f, 0.04f, 0.045f),
-            Smoke.WarmBench2 => new Spot(0.209f, 0.09f, 0.3f, 0.09f, 0.045f),
+            Smoke.WarmBench => new Spot(0.209f, 0.03f, 0.3f, 0.03f, 0.045f), // #878 tier: the seats 0.07 apart (0.05 put two sitters in one spot)
+            Smoke.WarmBench2 => new Spot(0.209f, 0.10f, 0.3f, 0.10f, 0.045f),
             Smoke.Rods => new Spot(-0.09f, -0.07f, -0.09f, -0.03f, 0.16f),
             _ => new Spot(0.125f, 0.065f, 0.125f, 0.065f, 0.62f), // ChimneyTop
         };

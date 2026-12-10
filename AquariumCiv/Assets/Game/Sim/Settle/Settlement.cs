@@ -154,7 +154,7 @@ namespace AquariumCiv.Sim.Settle
         public bool WantsTownWork(LotKind kind) => S.era == Era.Town && (kind == LotKind.Smokehouse || kind == LotKind.Tannery) && !Has(kind);
 
         /// <summary>#878 (B91): lay out the town's smokehouse, then its tannery, each once (an added lot, <see cref="AddOpenLot"/>: its own id,
-        /// one per box), where the land has room: on the day the box becomes a town, for an older town by the settle migration (only adds,
+        /// one per box), where the land has room: at the town's first year's turn (Yearly), for an older town by the settle migration (only adds,
         /// never re-places), and once a year while one still found no ground. Returns how many it laid out now.</summary>
         public int EnsureTownWork()
         {
@@ -591,7 +591,9 @@ namespace AquariumCiv.Sim.Settle
             if (S.era >= Era.Village)
                 foreach (var l in Lots) if (l.kind == LotKind.Camp) l.retired = true;
             EnsurePlaza(); // #862 (B84.0): the town's market moves its stalls to a plaza of their own
-            EnsureTownWork(); // #878 (B91): the town's smokehouse and tannery take the racks' and the drying mat's work
+            // #878 (B91): the smokehouse and the tannery are laid out at the town's first year's turn (Yearly), after the town's first
+            // buildings found their lots (laid out today they pushed the first workshop and bakery off, and those later took a church's
+            // ground: preset 101 seed 5); the camp's racks keep working until then
             Outbuildings();
         }
 
@@ -679,7 +681,33 @@ namespace AquariumCiv.Sim.Settle
             }
         }
 
-        bool TryPlace(Building b, Nudge answer)
+        bool TryPlace(Building b, Nudge answer) => TryPlaceOwn(b, answer) || GiveWayToBuilding(b, answer);
+
+        /// <summary>#878: a building that finds no lot gets the ground of the town's tannery, then its smokehouse (added lots, no economy
+        /// building): the lot is lifted, the building placed, and the town work laid out again where the land still has room (now, or once a
+        /// year: <see cref="Yearly"/>).</summary>
+        bool GiveWayToBuilding(Building b, Nudge answer)
+        {
+            bool lifted = false, placed = false;
+            foreach (var k in new[] { LotKind.Tannery, LotKind.Smokehouse })
+            {
+                var l = Standing(k);
+                if (l == null) continue;
+                LiftLot(l); lifted = true;
+                if (TryPlaceOwn(b, answer)) { placed = true; break; }
+            }
+            if (lifted) EnsureTownWork();
+            return placed;
+        }
+
+        /// <summary>#878: an added lot taken off the map (its cells free again; a path to its door stays as worn ground).</summary>
+        void LiftLot(Lot l)
+        {
+            for (int c = 0; c < SiteMap.N; c++) if (Map.lot[c] == l.id) Map.lot[c] = 0;
+            Lots.Remove(l);
+        }
+
+        bool TryPlaceOwn(Building b, Nudge answer)
         {
             var kind = KindFor(b, answer);
             var lot = PlaceNew(kind, b.id, answer);

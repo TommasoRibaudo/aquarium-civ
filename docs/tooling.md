@@ -1703,3 +1703,13 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   old block. The test presses again (up to 3). Both runs needed the 2nd press (log: "nibbles 4 catches 0 misses 2"). [verified]
 - **Screen-luminance asserts:** one grab is one random set of drops; average several grabs. At noon the "changed pixels" of a spray are
   mostly wet ground, which reads 1.08-1.16x lighter than the dry land there (a lead for #379, not fixed). [verified]
+
+### 2026-12-10 · #878 tier fixes (Editor)
+- **The full failure text is in `Temp/agent/test-runs/<tag>.status.json`** (`Message`, `Output`): the summary line cuts it at 300 chars,
+  which hid who overlapped whom (the warm-wall scene, the mead hall's step vs its bench). Read it before guessing. [verified]
+- **A settle failure can sit on another seed offline:** Mono (Editor) and CoreCLR (`Tools/SimTests`) grow different towns, so
+  "preset 101 seed 1" in Unity was seed 5 offline. Fix it offline, then probe the Editor's seed with `unity command eval` (a 70-year box
+  runs in ~10 s there: grow it, list `Settlement.Standing()` and the buildings with `lotId == 0`). [verified]
+- **An added lot laid out on an era's day pushes the next wave aside:** the smokehouse and tannery on the town's day took the first
+  workshop's and bakery's ground, and those later took the church's. Lifting them when a building fails is too late; lay added lots at
+  the first year's turn (`Settlement.Yearly`), after the era's first buildings. [verified]

@@ -66,7 +66,7 @@ namespace AquariumCiv.View
         public static readonly Vector2 WarmBench = (St(SmokeTanSpots.Smoke.WarmBench) + St(SmokeTanSpots.Smoke.WarmBench2)) * 0.5f;
         /// <summary>The two seats (SmokeTanSpots.WarmBench, WarmBench2).</summary>
         public static readonly Vector2[] WarmSeats = { St(SmokeTanSpots.Smoke.WarmBench), St(SmokeTanSpots.Smoke.WarmBench2) };
-        public const float WarmHalf = 0.055f, WarmSeat = 0.045f;
+        public const float WarmHalf = 0.065f, WarmSeat = 0.045f;
         /// <summary>b.1: where a kid shares a sneaked fish, behind the hut (its left back corner, out of the smoker's sight).</summary>
         public static readonly Vector2 Behind = new Vector2(-0.24f, 0.2f);
         /// <summary>b.2: where kids stop to watch the plume (before the yard, necks back).</summary>

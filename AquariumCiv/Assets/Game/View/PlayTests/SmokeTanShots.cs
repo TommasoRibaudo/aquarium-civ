@@ -42,10 +42,34 @@ namespace AquariumCiv.View.PlayTests
             CampFrameView.Auto = true;
         }
 
-        IEnumerator Do(string what, string r, float wait)
+        /// <summary>A building cheat ("Smokehouse now", "Tannery now"): the box rebuilt, the camera's flight to it over (no fixed wait).</summary>
+        IEnumerator Building(string what, string r)
         {
             Debug.Log($"[878 shot] {what}: {r}");
-            yield return new WaitForSecondsRealtime(wait);
+            yield return Frames(3);
+            var rig = Camera.main.GetComponent<BoxCamera>();
+            yield return WaitAtMost(() => rig == null || !rig.IsFlying, 6f);
+        }
+
+        static CampScene SceneOf(CampUse use)
+        {
+            var pv = PeopleView.Find();
+            CampScene r = null;
+            if (pv != null && pv.Camp != null) foreach (var s in pv.Camp.Scenes) if (s.use == use) r = s;
+            return r;
+        }
+
+        /// <summary>A B91 use cheat: its scene starts, then plays until its beat (the scene's mark a, else <paramref name="into"/> s of the
+        /// camp clock) so the shot catches the use itself, not the walk to it.</summary>
+        IEnumerator Use(string name, float into)
+        {
+            Debug.Log($"[878 shot] {name}: {CampCheats.SmokeTanUse(name)}");
+            var use = SmokeTanBeats.UseOf[name];
+            yield return Until(() => SceneOf(use) != null, 5f, name + "'s scene");
+            var s = SceneOf(use);
+            var camp = PeopleView.Find().Camp;
+            float at = s.a > 0f ? s.a : into;
+            yield return WaitAtMost(() => SceneOf(use) != s || camp.Clock - s.t0 >= at, 15f);
         }
 
         [UnityTest, Timeout(600000)]
@@ -54,22 +78,24 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox(BoxStage.Town, 7, livingLand: true);
             ShowMeDirector.BubblesOn = false;
             PeopleView.DebugSetHour(10.5f);
-            yield return Do("smokehouse", CampCheats.SmokehouseNow(), 2.5f);
+            yield return Building("smokehouse", CampCheats.SmokehouseNow());
             yield return Look("878-smokehouse-day", true); yield return Look("878-smokehouse-day-side", true, -60f);
-            yield return Do("hang", CampCheats.SmokeTanUse("Hang the rods now"), 4f);
+            yield return Use("Hang the rods now", 3f);
             yield return Look("878-smokehouse-hang", true, 0f, 0.08f);
-            yield return Do("feed", CampCheats.SmokeTanUse("Feed the smoke now"), 4f);
+            yield return Use("Feed the smoke now", 3f);
             var fr = FishRackView.Instance;
+            yield return WaitAtMost(() => fr == null || fr.ChimneySmoking, 3f);
             Debug.Log($"[878 shot] chimney: view {(fr != null)} smoking {fr?.ChimneySmoking} puffs {fr?.SmokePuffs} hide '{fr?.HideWhy}' eco {GameClock.Instance.Sim.EcologyOn} fishOnRack {GameClock.Instance.Sim.FishOnRack}");
             yield return Look("878-smokehouse-feed", true, 0f, 0.08f);
-            yield return Do("tannery", CampCheats.TanneryNow(), 2.5f);
+            yield return Building("tannery", CampCheats.TanneryNow());
             yield return Look("878-tannery-day", false); yield return Look("878-tannery-day-side", false, -60f);
-            yield return Do("beam", CampCheats.SmokeTanUse("Scrape at the beam now"), 5f);
+            yield return Use("Scrape at the beam now", 3f);
             yield return Look("878-tannery-beam", false, 0f, 0.08f);
             PeopleView.DebugSetHour(21.5f);
-            yield return new WaitForSecondsRealtime(2f);
+            yield return WaitAtMost(() => PeopleView.Find().ViewHour >= 21.4f, 3f);
+            yield return new WaitForSecondsRealtime(1f); // the lamps come up
             yield return Look("878-tannery-night", false);
-            yield return Do("smokehouse", CampCheats.SmokehouseNow(), 2.5f);
+            yield return Building("smokehouse", CampCheats.SmokehouseNow());
             yield return Look("878-smokehouse-night", true);
             Debug.Log("[878 shot] " + CampCheats.SmokeTanStatus());
             AssertNoErrors("878 shots");
