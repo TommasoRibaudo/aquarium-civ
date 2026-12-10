@@ -33,6 +33,8 @@ namespace AquariumCiv.View
             public bool init; public float lastS, seen, left; public int shown;
             /// <summary>#429: the bite rate this block started with (<see cref="FishBites.Rate"/>), latched so no bite comes or goes while it plays.</summary>
             public float rate = 1f;
+            /// <summary>The cheat's hurried catch (bite index <see cref="hurryK"/>) has not played yet: it belongs to the fisher, so a new block carries it over.</summary>
+            public bool hurry; public int hurryK;
             public Transform basket; public readonly Transform[] fish = new Transform[FishBeats.MaxShown]; public readonly float[] pop = { -1f, -1f };
             public Vector3 top;
         }
@@ -158,6 +160,9 @@ namespace AquariumCiv.View
             // under the fisher (BiteAt counts only the groups that bite at the rate, and Miss goes by that count), so the cheat's hurried catch
             // and the bites after it played as misses. The rate is latched only when a block begins.
             bool newBlock = !st.init || s < st.lastS - 0.25f || clock - st.seen > LatchGap;
+            // "Fish bite now" is for the fisher's next catch, not for the block: when the planner restarts the fisher on a new block (s drops, shift
+            // is dropped) before the hurried catch has played, ask for the hurry again on the new block
+            if (st.hurry && st.init && s < st.lastS - 0.25f && clock - st.seen <= LatchGap) wantBite.Add(key);
             bool fresh = newBlock || clock - st.seen > 0.5f; // a new block, or the first frame after a gap (no events replayed for the gap)
             if (fresh && s < st.lastS - 0.25f) shift.Remove(key); // the cheat's shift belonged to the block that ended
             if (newBlock) st.rate = CurrentRate(); // #429: the bites of this block come at the rate it started with
@@ -168,6 +173,7 @@ namespace AquariumCiv.View
                 float delta = FishBeats.BiteAt(key, k, st.rate) - 0.3f - s;
                 if (!float.IsInfinity(delta))
                 {
+                    st.hurry = true; st.hurryK = k;
                     shift[key] = (shift.TryGetValue(key, out var old) ? old : 0f) + delta;
                     s += delta;
                 }
@@ -200,7 +206,9 @@ namespace AquariumCiv.View
             if (from < b && b - FishSchool.HookSeconds <= to) FishView.Instance?.ToHook(line, FishBeats.ContactAt); // #708 (B16.e): a shadow darts to the hook before the bite
             foreach (float at in FishBeats.NibbleRingAt)
                 if (from < b + at && b + at <= to) { NibblesSeen++; Ring(line, away, 0.5f); }
-            if (!(from < b + FishBeats.ContactAt && b + FishBeats.ContactAt <= to) || FishBeats.Ending(left)) return;
+            bool yank = from < b + FishBeats.ContactAt && b + FishBeats.ContactAt <= to;
+            if (yank && st.hurry && k >= st.hurryK) st.hurry = false; // the hurried catch has played
+            if (!yank || FishBeats.Ending(left)) return;
             // the yank: the pond's droplets and ring are HitFx's (the pose's hit, at the line's end); the fish and the animals are ours
             var pl = PondLife.Instance;
             if (pl != null) Startled += pl.Startle(line);

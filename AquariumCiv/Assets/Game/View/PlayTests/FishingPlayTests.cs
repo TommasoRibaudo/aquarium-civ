@@ -18,10 +18,8 @@ namespace AquariumCiv.View.PlayTests
     {
         static SimCore Sim => GameClock.Instance.Sim;
 
-        // #888: the FishingView.OnFisher latch fix (a hitch is no new block) stays. The cheat hurries the next catch of the block the fisher
-        // is in; when the planner starts the fisher on a new block before that catch plays (seen: s 53 -> 34), the hurry goes with the old
-        // block and the new one's own bites may all be misses for a while. So the test presses the cheat again, as a player would, up to
-        // three times, each with its own 10 s wait. A catch that never comes still fails.
+        // The cheat hurries the fisher's next catch and the hurry belongs to the fisher (FishingView.Fisher.hurry), so a planner restart of the
+        // block cannot lose it: one press, and the catch comes.
         [UnityTest, Timeout(900000)]
         public IEnumerator TheCheatSendsFishers_AndAFishFlipsIntoTheBasket()
         {
@@ -50,15 +48,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => fv.NibblesSeen > 0, 20f, "fv.NibblesSeen > 0");
             Debug.Log("[fishing] nibble: " + fv.DebugStatus());
             yield return Shot("fish_nibble");
-            yield return WaitAtMost(() => fv.CatchesLaunched > 0, 10f);
-            for (int press = 2; press <= 3 && fv.CatchesLaunched == 0; press++)
-            {
-                Debug.Log($"[fishing] no catch yet, cheat press {press}: " + fv.DebugStatus());
-                Debug.Log("[fishing] " + FishingView.DebugBiteNow());
-                yield return WaitAtMost(() => fv.CatchesLaunched > 0, 10f);
-            }
-            if (fv.CatchesLaunched == 0) Debug.Log("[fishing] no catch: " + fv.DebugStatus());
-            yield return Until(() => fv.CatchesLaunched > 0, 0.5f, "fv.CatchesLaunched > 0");
+            yield return Until(() => fv.CatchesLaunched > 0, 10f, "fv.CatchesLaunched > 0 (" + fv.DebugStatus() + ")");
             Assert.Greater(fv.CatchesLaunched, 0, "the yank sent a fish up");
             yield return Frames(8);
             yield return Shot("fish_flip");
