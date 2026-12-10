@@ -1697,7 +1697,10 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   same month gets neither. Live a little first (`GameClock.DebugAway(0.2)`: ~2 months, under the stack's 0.25 h so no return stack),
   then record. Record a two-person line with `DebugChronicle(kind, text, a, b)`: setting `otherNotableId` after `Chronicle()` is too
   late (the `Chronicled` listener annotates at once). A 24 h away lives 144 months and buries one card in "Also…": use 1 h. [verified]
-- **(Fixed 2026-12-10, offline, needs an Editor run)** both cheat notes below: the bush pickers cheat now sends them for 3 view hours, and "Fish bite now" re-asks for the hurry when the planner restarts the fisher's block (the hurry is the fisher's, `FishingView.Fisher.hurry`).
+- **(Fixed 2026-12-10, verified in the Editor)** both cheat notes below: the bush pickers cheat now sends them for 3 view hours, and "Fish bite now"
+  keeps asking for its catch until one flies (`FishingView.Fisher.hurry`, dropped after 60 s). The real loss path was not only a block restart: the
+  fisher's block seconds jumped past the hurried bite in one frame (s 34.6 -> 53.0; a skip of over 5 s replays no events), and the next bite (a
+  miss) cleared the hurry. Now a skip past the hurried bite or a restart re-asks it, and only a launched catch clears it. Log: `[FishingView] hurry`.
 - **Debug cheats with a short block:** the bush pickers' 0.8 view hours are 12.8 s of a morning; the walk plus a fly and two shots used
   them up. In a test call the planner (`DebugPickersNow(now, 3, 3f)`) and wait for the effect before any shot. [verified]
 - **"Fish bite now" can be lost:** when the planner starts the fisher on a new block before the hurried catch, the hurry goes with the

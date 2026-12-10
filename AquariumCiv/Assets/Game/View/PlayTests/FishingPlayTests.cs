@@ -48,7 +48,9 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => fv.NibblesSeen > 0, 20f, "fv.NibblesSeen > 0");
             Debug.Log("[fishing] nibble: " + fv.DebugStatus());
             yield return Shot("fish_nibble");
-            yield return Until(() => fv.CatchesLaunched > 0, 10f, "fv.CatchesLaunched > 0 (" + fv.DebugStatus() + ")");
+            yield return WaitAtMost(() => fv.CatchesLaunched > 0, 10f);
+            Debug.Log("[fishing] after the wait: " + fv.DebugStatus());
+            yield return Until(() => fv.CatchesLaunched > 0, 0.5f, "fv.CatchesLaunched > 0 (see the [fishing] after-the-wait line)");
             Assert.Greater(fv.CatchesLaunched, 0, "the yank sent a fish up");
             yield return Frames(8);
             yield return Shot("fish_flip");
