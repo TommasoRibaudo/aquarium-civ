@@ -274,11 +274,11 @@ namespace AquariumCiv.View
             const float rx0 = 0.085f, rx1 = 0.215f, ry0 = 0.05f, ry1 = 0.17f;
             foreach (float x in new[] { rx0, rx1 })
             {
-                k.Prism(new Vector3(x, ry0, 0), 0.007f, 0.007f, 0.17f, 6, Palette.Timber);
-                k.Prism(new Vector3(x, ry1, 0), 0.007f, 0.007f, 0.14f, 6, Palette.Timber);
+                k.Prism(new Vector3(x, ry0, 0), 0.007f, 0.007f, 0.25f, 6, Palette.Timber); // #878 round 2: 0.08 higher, a tall tanner's head clears it at the beam
+                k.Prism(new Vector3(x, ry1, 0), 0.007f, 0.007f, 0.225f, 6, Palette.Timber);
             }
-            k.Thick(roof, 0.018f, rim, new Vector3(rx0 - 0.012f, ry0 - 0.02f, 0.18f), new Vector3(rx1 + 0.012f, ry0 - 0.02f, 0.18f),
-                new Vector3(rx1 + 0.012f, ry1 + 0.015f, 0.145f), new Vector3(rx0 - 0.012f, ry1 + 0.015f, 0.145f));
+            k.Thick(roof, 0.018f, rim, new Vector3(rx0 - 0.012f, ry0 - 0.02f, 0.26f), new Vector3(rx1 + 0.012f, ry0 - 0.02f, 0.26f),
+                new Vector3(rx1 + 0.012f, ry1 + 0.015f, 0.235f), new Vector3(rx0 - 0.012f, ry1 + 0.015f, 0.235f));
             Vector3 a = new(0.1f, 0.07f, 0.01f), bb = new(0.2f, 0.13f, 0.085f);
             STRod(k, a, bb, 0.012f, Mix(Palette.WoodLight, Palette.Bark, 0.3f), 8);
             for (int s = -1; s <= 1; s += 2) STRod(k, new Vector3(0.2f + s * 0.02f, 0.14f, 0f), new Vector3(0.195f, 0.128f, 0.08f), 0.005f, Palette.Timber, 5);

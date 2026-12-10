@@ -17,22 +17,29 @@ namespace AquariumCiv.View.PlayTests
         [TearDown]
         public void Restore() { DayLightDriver.DebugPauseClock(false); }
 
-        /// <summary>The camera close on a lot (box space) from a ground direction, the rig off while the shot is taken (HousePieceShots.Look).</summary>
-        IEnumerator Look(string name, bool smoke, float yawTurn = 30f, float zoom = 0.1f)
+        static SmokeTanLot LotNow(bool smoke, out AquariumCiv.Sim.Settle.Lot l)
         {
             var sim = GameClock.Instance.Sim;
-            var l = smoke ? sim.Settlement.Smokehouse() : sim.Settlement.Tannery();
+            l = smoke ? sim.Settlement.Smokehouse() : sim.Settlement.Tannery();
             Assert.IsNotNull(l, smoke ? "a smokehouse lot" : "a tannery lot");
+            return SmokeTanBeats.LotOf(l.x, l.z, l.yaw, l.w, l.d);
+        }
+
+        /// <summary>The camera close on a lot (box space), the rig off while the shot is taken (HousePieceShots.Look). Round 2: framed in the
+        /// lot's own frame: the camera stands on the lot's side <paramref name="toCam"/> (lot frame: x right, z back; (0, -1) = the front, the
+        /// door side) and looks at <paramref name="focus"/> (a lot-frame point; null: the lot's middle).</summary>
+        IEnumerator Look(string name, bool smoke, Vector2 toCam, float zoom = 0.1f, float pitch = 22f, Vector2? focus = null)
+        {
+            var lot = LotNow(smoke, out _);
             var box = Object.FindAnyObjectByType<BoxView>();
             var rig = Camera.main.GetComponent<BoxCamera>();
             CampFrameView.Auto = false;
             var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch);
             rig.enabled = false;
             rig.minZoom = 0.03f;
-            rig.target = box.transform.TransformPoint(new Vector3(l.x, box.land.Height(l.x, l.z) + 0.1f, l.z));
-            var from = new Vector2(-l.x, -l.z).normalized; // from the middle of the box out to the lot: its front faces the town
-            float r = yawTurn * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r);
-            rig.zoom = zoom; rig.yaw = CampLife.YawFor(new Vector2(from.x * c - from.y * sn, from.x * sn + from.y * c)); rig.pitch = 22f;
+            var at = focus is Vector2 f ? lot.At(f) : lot.mid;
+            rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.y) + 0.1f, at.y));
+            rig.zoom = zoom; rig.yaw = CampLife.YawFor(lot.Dir(toCam.x, toCam.y)); rig.pitch = pitch;
             rig.Apply();
             yield return null;
             yield return new WaitForSecondsRealtime(0.3f);
@@ -41,6 +48,8 @@ namespace AquariumCiv.View.PlayTests
             rig.enabled = true; rig.Apply();
             CampFrameView.Auto = true;
         }
+
+        static readonly Vector2 Front = new Vector2(0f, -1f), FrontLeft = new Vector2(-0.6f, -1f), FrontRight = new Vector2(0.7f, -1f);
 
         /// <summary>A building cheat ("Smokehouse now", "Tannery now"): the box rebuilt, the camera's flight to it over (no fixed wait).</summary>
         IEnumerator Building(string what, string r)
@@ -59,17 +68,30 @@ namespace AquariumCiv.View.PlayTests
             return r;
         }
 
-        /// <summary>A B91 use cheat: its scene starts, then plays until its beat (the scene's mark a, else <paramref name="into"/> s of the
-        /// camp clock) so the shot catches the use itself, not the walk to it.</summary>
-        IEnumerator Use(string name, float into)
+        /// <summary>A B91 use cheat: its scene starts, then plays until the doer stands at <paramref name="spot"/> (lot frame, within 0.03 u)
+        /// with the scene past its mark <paramref name="mark"/> (s.a, else s.b) so the shot catches the use itself, not the walk to it. Condition
+        /// waits only (PlayTestRulesTests).</summary>
+        IEnumerator Use(string name, bool smoke, Vector2 spot, bool markB = false)
         {
             Debug.Log($"[878 shot] {name}: {CampCheats.SmokeTanUse(name)}");
             var use = SmokeTanBeats.UseOf[name];
             yield return Until(() => SceneOf(use) != null, 5f, name + "'s scene");
             var s = SceneOf(use);
-            var camp = PeopleView.Find().Camp;
-            float at = s.a > 0f ? s.a : into;
-            yield return WaitAtMost(() => SceneOf(use) != s || camp.Clock - s.t0 >= at, 15f);
+            var pv = PeopleView.Find();
+            var camp = pv.Camp;
+            var lot = LotNow(smoke, out _);
+            var at = lot.At(spot);
+            int key = s.keys[0];
+            var who = key > 0 ? AquariumCiv.Life.PersonRef.Notable(key) : AquariumCiv.Life.PersonRef.Crowd(-key - 1);
+            float mark = markB ? s.b : s.a;
+            yield return Until(() => SceneOf(use) == s && camp.Clock - s.t0 >= mark && pv.TryGetDollPosition(who, out var p) && (p - at).magnitude < 0.03f
+                , 45f, $"{name}: the doer at the spot past the mark");
+            if (pv.TryGetDollTop(who, out var top))
+            {
+                var box = Object.FindAnyObjectByType<BoxView>();
+                var local = box.transform.InverseTransformPoint(top);
+                Debug.Log($"[878 shot] {name}: doer {who} head top {local.y - box.land.Height(at.x, at.y):0.000} u over the ground at the spot (lot scale {lot.k:0.00})");
+            }
         }
 
         [UnityTest, Timeout(600000)]
@@ -79,24 +101,26 @@ namespace AquariumCiv.View.PlayTests
             ShowMeDirector.BubblesOn = false;
             PeopleView.DebugSetHour(10.5f);
             yield return Building("smokehouse", CampCheats.SmokehouseNow());
-            yield return Look("878-smokehouse-day", true); yield return Look("878-smokehouse-day-side", true, -60f);
-            yield return Use("Hang the rods now", 3f);
-            yield return Look("878-smokehouse-hang", true, 0f, 0.08f);
-            yield return Use("Feed the smoke now", 3f);
+            yield return Look("878-smokehouse-day", true, FrontRight, 0.08f, 48f); yield return Look("878-smokehouse-day-side", true, FrontLeft, 0.08f, 48f);
+            yield return Use("Hang the rods now", true, SmokehouseB.HatchStand);
+            yield return Look("878-smokehouse-hang", true, Front, 0.06f, 46f, SmokehouseB.HatchStand);
+            yield return Use("Feed the smoke now", true, SmokehouseB.HatchStand);
             var fr = FishRackView.Instance;
-            yield return WaitAtMost(() => fr == null || fr.ChimneySmoking, 3f);
-            Debug.Log($"[878 shot] chimney: view {(fr != null)} smoking {fr?.ChimneySmoking} puffs {fr?.SmokePuffs} hide '{fr?.HideWhy}' eco {GameClock.Instance.Sim.EcologyOn} fishOnRack {GameClock.Instance.Sim.FishOnRack}");
-            yield return Look("878-smokehouse-feed", true, 0f, 0.08f);
+            yield return Until(() => fr != null && fr.ChimneySmoking, 3f, "the chimney smokes during the feed");
+            Debug.Log($"[878 shot] chimney: smoking {fr.ChimneySmoking} puffs {fr.SmokePuffs} hide '{fr.HideWhy}' eco {GameClock.Instance.Sim.EcologyOn} fishOnRack {GameClock.Instance.Sim.FishOnRack}");
+            yield return Look("878-smokehouse-feed", true, Front, 0.08f, 40f, SmokehouseB.HatchStand);
             yield return Building("tannery", CampCheats.TanneryNow());
-            yield return Look("878-tannery-day", false); yield return Look("878-tannery-day-side", false, -60f);
-            yield return Use("Scrape at the beam now", 3f);
-            yield return Look("878-tannery-beam", false, 0f, 0.08f);
+            yield return Look("878-tannery-day", false, FrontLeft, 0.08f, 48f); yield return Look("878-tannery-day-side", false, FrontRight, 0.08f, 48f);
+            yield return Use("Scrape at the beam now", false, TanneryB.BeamStand, markB: true);
+            // the beam stands in the yard at the back right, under its little roof: from the front right, steep over the street's houses
+            yield return Look("878-tannery-beam", false, new Vector2(0.45f, -1f), 0.055f, 42f, TanneryB.BeamStand);
             PeopleView.DebugSetHour(21.5f);
             yield return WaitAtMost(() => PeopleView.Find().ViewHour >= 21.4f, 3f);
             yield return new WaitForSecondsRealtime(1f); // the lamps come up
-            yield return Look("878-tannery-night", false);
+            // every shot from the lot's own front side and steep (40-50 deg), so the street's townhouses and the church don't stand in the way
+            yield return Look("878-tannery-night", false, FrontRight, 0.08f, 50f);
             yield return Building("smokehouse", CampCheats.SmokehouseNow());
-            yield return Look("878-smokehouse-night", true);
+            yield return Look("878-smokehouse-night", true, FrontRight, 0.08f, 50f);
             Debug.Log("[878 shot] " + CampCheats.SmokeTanStatus());
             AssertNoErrors("878 shots");
             CloseSlice();

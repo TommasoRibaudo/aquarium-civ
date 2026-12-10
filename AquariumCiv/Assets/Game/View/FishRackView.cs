@@ -130,7 +130,7 @@ namespace AquariumCiv.View
         {
             float was = smokeClock;
             smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            Smoking = sim.FishOnRack > 0 || smokeClock < smokeUntil || Time.unscaledTime < thickUntil;
+            Smoking = sim.FishOnRack > 0 || smokeClock < smokeUntil || Time.unscaledTime < thickUntil || Time.unscaledTime < litUntil;
             ChimneySmoking = Smoking;
             if (Time.unscaledTime < thickUntil) smokeClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f); // B91 a.5: twice the puffs after the hearth is fed
             if (!Smoking) return;
@@ -141,7 +141,11 @@ namespace AquariumCiv.View
             for (int i = 0; i < Mathf.Min(n, 2); i++) { SmokePuffs++; if (HitFx.Enabled) HitFx.Puff(PuffKind.Steam, at, Vector3.up, RackSmokeBeats.PuffScale, o); }
         }
 
-        static float thickUntil = -1f;
+        static float thickUntil = -1f, litUntil = -1f;
+        /// <summary>#878 round 2: the hearth is lit for <paramref name="seconds"/> more: a smokehouse beat about the smoke (the rods hung, the
+        /// hearth fed, the plume watched...) keeps the chimney smoking while it plays, even when the rack inside is empty (its cheat).</summary>
+        public static void KeepChimneyLit(float seconds) => litUntil = Mathf.Max(litUntil, Time.unscaledTime + seconds);
+
         /// <summary>#878 (B91 a.5): the chimney's smoke thickens (twice the puffs) for <paramref name="seconds"/> after the hearth is fed.</summary>
         public static void ThickenChimney(float seconds) => thickUntil = Mathf.Max(thickUntil, Time.unscaledTime + seconds);
 

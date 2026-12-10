@@ -285,10 +285,30 @@ namespace AquariumCiv.EditorTools
                 c.dolls.Add(new DollRig { data = d, view = v });
             }
             int rabbits = 0;
+            // #878 round 2: a B91 clip (the smokehouse's or the tannery's stand-in boxes at B91.11's spots) gets the real building, drawn by the
+            // game's Pieces.DrawSmokeTan on the design lot (k 1, origin = the lot's middle, -z = the front: the clips' own frame); the static
+            // stand-ins (boxes, rods, vats, the bench, spot marks, the chimney's smoke mark) are left undrawn, the things people move stay.
+            bool tannery = false, smokeTan = false;
+            foreach (var o in c.clip.objects ?? new LabObject[0])
+                if (o.kind == "box" && (o.id == "hut" || o.id == "hearth" || o.id == "loft")) { smokeTan = true; tannery |= o.id == "loft"; }
+            if (smokeTan)
+            {
+                var bmb = new MeshBuilder(878) { jitter = 0f };
+                Pieces.DrawSmokeTan(bmb, tannery ? Pieces.SmokeTanLook.Tannery : Pieces.SmokeTanLook.Smokehouse, AquariumCiv.Sim.Settle.HouseSet.A,
+                    AquariumCiv.Life.SmokeTanSpots.DesignW, AquariumCiv.Life.SmokeTanSpots.DesignD, 11);
+                MeshObject(s, root, tannery ? "LabTannery" : "LabSmokehouse", bmb.ToMesh("LabSmokeTan"), Solid, Vector3.zero);
+            }
             foreach (var o in c.clip.objects ?? new LabObject[0])
             {
                 var rig = new ObjectRig { data = o };
                 var p0 = new Vector3(o.f[0], o.f[1], o.f[2]);
+                if (smokeTan && o.kind is "box" or "rod" or "barrel" or "bench" or "spot" or "smoke")
+                {
+                    rig.go = new GameObject(o.id);
+                    rig.go.transform.SetParent(root, false);
+                    c.objects.Add(rig);
+                    continue;
+                }
                 switch (o.kind)
                 {
                     case "rabbit":

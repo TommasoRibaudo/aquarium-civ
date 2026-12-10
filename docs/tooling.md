@@ -1713,3 +1713,15 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
 - **An added lot laid out on an era's day pushes the next wave aside:** the smokehouse and tannery on the town's day took the first
   workshop's and bakery's ground, and those later took the church's. Lifting them when a building fails is too late; lay added lots at
   the first year's turn (`Settlement.Yearly`), after the era's first buildings. [verified]
+
+### 2026-12-10 · #878 round 2: AnimLab draws the real smokehouse and tannery; a request can turn AnimLab's camera
+- **B91 clips in AnimLab showed grey balls for the building** (AnimLab knows no `box`/`rod`/`barrel`/`bench`/`spot`/`smoke` kind: the
+  default case draws a small grey ball). `AnimLabBuilder.BuildCell` now spots a B91 clip (a `box` object with id `hut`/`hearth`/`loft`),
+  draws the game's `Pieces.DrawSmokeTan` (set A) on the design lot at the origin (k 1, -z = front: the clips' own frame) and leaves those
+  static stand-ins undrawn; the things people move are drawn as before. [verified: 22 clips 878-*]
+- **A real building can hide what a stand-in box did not** (878-smoke-warmwall sat behind the hearth block, 878-tan-wash knelt behind the
+  tannery). `Tools/animlab/prep.py` takes `"yaw"` / `"pitch"` from the request's `"animlab"` header (AnimBench ignores the header), so
+  re-queue the clip and set `animlab.yaw` in the request: AnimLab yaw = `atan2(-x, -z)` of the camera's side (0 front, -90 right). No
+  clip change, no re-sign-off. [verified]
+- **Run `animlab.sh render` from a worktree:** export `UNITY_PROJECT_PATH=F:/GameDev-wt/<dir>/AquariumCiv` (its `ueval` passes no
+  project path; with two Editors open it would pick one). AnimLab draws no dog (`dogx`) yet: 878-pup's pup is missing.

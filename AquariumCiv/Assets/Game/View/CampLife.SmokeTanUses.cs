@@ -171,12 +171,17 @@ namespace AquariumCiv.View
             }
             foreach (var s in scenes)
             {
+                if (KeepsChimneyLit(s.use)) FishRackView.KeepChimneyLit(0.5f); // round 2: a beat about the smoke shows smoke, fish on the rack or not
                 if (s.use != CampUse.SmokeFeed || smokeFxFired.Contains(s)) continue;
                 foreach (var f in s.fx)
                     if (SmokehouseScenes.FxOf(f) == SmokeTanFx.SmokeThick && clock - s.t0 >= f.time) { FishRackView.ThickenChimney(SmokehouseScenes.ThickFor); smokeFxFired.Add(s); break; }
             }
             if (smokeFxFired.Count > 8) smokeFxFired.RemoveWhere(s => !scenes.Contains(s));
         }
+
+        /// <summary>#878 round 2: the smokehouse beats that are about its smoke: the chimney smokes while they play.</summary>
+        static bool KeepsChimneyLit(CampUse u) => u is CampUse.SmokeHang or CampUse.SmokeFeed or CampUse.SmokeCheck or CampUse.SmokePlume
+            or CampUse.SmokeSniff or CampUse.SmokeWarmWall;
 
         bool DueSmokeTan(CampUse u, float h, float from, float to, float chance, int max = 1)
         {
