@@ -855,7 +855,7 @@ namespace AquariumCiv.View
                 var fp = new Vector2(ffx, ffz); var away = new Vector2(Pieces.GrassHeapAt.x, Pieces.GrassHeapAt.z);
                 target = fp + away.normalized * FeedReach; face = fp;
             }
-            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
+            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && a.place.kind == PlaceKind.HideRack && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
             {
                 var rk = new Vector2(rkx, rkz); var away = target - rk;
                 if (away.sqrMagnitude < 1e-6f) away = Vector2.right;

@@ -313,7 +313,11 @@ namespace AquariumCiv.Life
                 R = Math.Min(R, Math.Max(0.25f, geo.squareR));
                 if (geo.blocked != null && OpenGround.RingHits(x, z, R, geo.blocked) > 0)
                 {
-                    var sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
+                    // a square held between the church's front and a neighbour (#878, seed 11: the ring's margin touched the church): a
+                    // smaller ring a short step from the middle first, so the wedding stays on the square; else the nearest clear ground
+                    var near = OpenGround.RingFit(x, z, R, 0.25f, geo.blocked, RingOk, 0.2f, Gx, Gz);
+                    var sq = OpenGround.RingHits(near.x, near.z, near.r, geo.blocked) == 0 ? near
+                        : OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
                     x = sq.x; z = sq.z; R = sq.r;
                 }
                 if (geo.furniture != null)

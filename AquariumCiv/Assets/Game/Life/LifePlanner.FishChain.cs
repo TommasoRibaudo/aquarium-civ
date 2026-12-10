@@ -19,12 +19,22 @@ namespace AquariumCiv.Life
         /// <summary>The hang beat at the rack (real seconds, as the tip's), and the take-down's (view hours).</summary>
         public const float HangBlockSeconds = FishRackSpot.HangSeconds + FishRackSpot.FanSeconds, TakeDownHours = 0.3f; // #429: the hanging, then the fanning of the smoke
 
-        /// <summary>The camp's fish chain runs on a living land's camp: the rack stands by the fire there (no ecology, no rack: the old fish stick to the stash).</summary>
-        bool FishRackOn => era == Era.Camp && sim != null && sim.EcologyOn;
-        static readonly Place FishRackPlace = Place.Land(PlaceKind.FishRack);
-        /// <summary>What a camp fisher carries from the pond, and where.</summary>
-        Prop FishCarry => FishRackOn ? Prop.FishBasket : Prop.FishStick;
-        Place FishDest => FishRackOn ? FishRackPlace : stash;
+        /// <summary>The fish rack stands by the fire on a living land's camp and village, and in a town until its smokehouse stands (#878,
+        /// decisions.md 2026-12-09: "the fish rack smokes in the village too until the smokehouse comes"). No ecology, no rack: the old fish
+        /// stick to the stash.</summary>
+        bool FishRackOn => sim != null && sim.EcologyOn && (era == Era.Camp || era == Era.Village || (era == Era.Town && !SmokehouseStands));
+        /// <summary>#878 (B91): the town's smokehouse stands: the fish chain runs there (the catch is hung at its hatch, the dry fish taken down
+        /// there), and no rack is drawn.</summary>
+        bool SmokehouseStands => era == Era.Town && sim != null && sim.EcologyOn && sim.Settlement != null && sim.Settlement.Smokehouse() != null;
+        /// <summary>#878: the fish chain runs (the rack's, or the smokehouse's).</summary>
+        bool FishChainOn => FishRackOn || SmokehouseStands;
+        /// <summary>Where the fish hang: the rack, or (#878) the smokehouse's hatch, the smoker's spot (B91.11 a.2/a.3).</summary>
+        Place FishRackPlace => SmokehouseStands ? Place.Land(PlaceKind.Smokehouse, (int)SmokeTanSpots.Smoke.Hatch) : Place.Land(PlaceKind.FishRack);
+        /// <summary>What a fisher carries from the pond, and where.</summary>
+        Prop FishCarry => FishChainOn ? Prop.FishBasket : Prop.FishStick;
+        Place FishDest => FishChainOn ? FishRackPlace : stash;
+        /// <summary>#878: a duty's place is the fish rack or the smokehouse (TipHours: the hang beat).</summary>
+        static bool IsFishHangPlace(Place p) => p.kind == PlaceKind.FishRack || p.kind == PlaceKind.Smokehouse && p.index == (int)SmokeTanSpots.Smoke.Hatch;
 
         /// <summary>The camp fisher's work: the pond, the rod, the catch carried to the fish rack (the stash where there is no rack). #429 (B16.b):
         /// on a living land's camp some of the blocks are spearing in the shallows instead (<see cref="SpearShare"/>), never on a frozen pond.</summary>
@@ -39,7 +49,7 @@ namespace AquariumCiv.Life
 
         /// <summary>#429: the camp spears fish on the day being planned: the camp's rack chain (a living land's camp; a town has no racks, #878),
         /// not in winter nor on ice (the fish stock and the water are FishingOn's, as every fishing).</summary>
-        bool SpearsToday => FishRackOn && dayInfo.day != long.MinValue && dayInfo.season != Season.Winter && !AquariumCiv.Sim.Eco.PondIce.Frozen(sim, dayInfo.day)
+        bool SpearsToday => era == Era.Camp && FishRackOn && dayInfo.day != long.MinValue && dayInfo.season != Season.Winter && !AquariumCiv.Sim.Eco.PondIce.Frozen(sim, dayInfo.day)
             && SpearShoreOn(dayInfo.day);
 
         long spearShoreDay = long.MinValue; bool spearShoreOk;
@@ -81,7 +91,7 @@ namespace AquariumCiv.Life
 
         /// <summary>Does this person take the dry fish down first thing today?</summary>
         bool TakesDownFish(Person p, DayInfo d, Work work)
-            => FishRackOn && !work.fetchFirst && sim.FishDryOn(d.day) > 0 && RackKeeper(d) == p;
+            => FishChainOn && !work.fetchFirst && sim.FishDryOn(d.day) > 0 && RackKeeper(d) == p;
 
         /// <summary>The walk to the rack, the take-down, the dry fish carried to the pile; the next walk (to work) starts from the pile.</summary>
         void TakeDownFirst()
@@ -116,7 +126,7 @@ namespace AquariumCiv.Life
         public bool FishCaught(int personKey)
         {
             Sync();
-            if (!FishRackOn || !sim.FishToBasket()) return false;
+            if (!FishChainOn || !sim.FishToBasket()) return false;
             fishCarried.TryGetValue(personKey, out int c);
             fishCarried[personKey] = c + 1;
             return true;
@@ -150,7 +160,7 @@ namespace AquariumCiv.Life
         public int ResolveFishChain(ViewTime now)
         {
             Sync();
-            if (!FishRackOn) return 0;
+            if (!FishChainOn) return 0;
             EnsureDay(now.day);
             if (fishDutiesDay != now.day) BuildFishDuties(now.day);
             sim.FishDayTurn(now.day, people.Count);
@@ -240,7 +250,7 @@ namespace AquariumCiv.Life
         public int DebugFillBasketNow(ViewTime now, int fish = 6)
         {
             Sync();
-            if (!FishRackOn) return -1;
+            if (!FishChainOn) return -1;
             int n = sim.DebugFillFishBasket(fish);
             return SendToRack(now, true) ? n : -1;
         }
@@ -250,7 +260,7 @@ namespace AquariumCiv.Life
         public int DebugRackNow(ViewTime now, int fish = 6)
         {
             Sync();
-            if (!FishRackOn) return -1;
+            if (!FishChainOn) return -1;
             int n = sim.DebugFishOnRack(fish, now.day);
             return SendToRack(now, false) ? n : -1;
         }

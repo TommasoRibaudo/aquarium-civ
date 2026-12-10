@@ -672,6 +672,8 @@ namespace AquariumCiv.Life
             PlaceKind.FishRack => "the fish rack", // #543
             PlaceKind.Deadfall => "the wild tree by the Keeper's", // #656/#677
             PlaceKind.HideRack => "the hide rack",
+            PlaceKind.Smokehouse => "the smokehouse", // #878
+            PlaceKind.Tannery => "the tannery", // #878
             _ => "the " + p.kind.ToString().ToLowerInvariant(),
         };
     }

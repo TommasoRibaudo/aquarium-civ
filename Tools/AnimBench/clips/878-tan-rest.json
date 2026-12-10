@@ -1,0 +1,719 @@
+{
+  "name": "878-tan-rest",
+  "notes": "B91 d.6 (R B57.i) and d.8 (R B7.a): midday the tanner and a helper sit on the bark heap with a cup each and chat; in the evening two of the household sit on the bench by the door and chat (one laughs). (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
+  "duration": 18.283,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.12,
+      -0.12
+    ],
+    "span": 0.8,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 17.983,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "house",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.36,
+        "col": 0,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "loft",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.47,
+        "col": 2,
+        "h0": 0.36,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "roof",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.135,
+      "yaw": 180,
+      "state": {
+        "w": 0.27,
+        "d": 0.2,
+        "h": 0.6,
+        "col": 5,
+        "h0": 0.47,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "door",
+      "kind": "box",
+      "pos": [
+        -0.012,
+        0,
+        -0.051
+      ],
+      "radius": 0.043,
+      "yaw": 180,
+      "state": {
+        "w": 0.085,
+        "d": 0.004,
+        "h": 0.18,
+        "col": 3
+      }
+    },
+    {
+      "id": "rail",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0.425,
+        -0.072
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.055,
+        "ty": 0.425,
+        "tz": -0.072,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "limeVat",
+      "kind": "barrel",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.045
+    },
+    {
+      "id": "limeTop",
+      "kind": "box",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.034,
+      "yaw": 180,
+      "state": {
+        "w": 0.068,
+        "d": 0.068,
+        "h": 0.062,
+        "col": 7,
+        "h0": 0.056,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "barkVat",
+      "kind": "barrel",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.038
+    },
+    {
+      "id": "barkTop",
+      "kind": "box",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.028,
+      "yaw": 180,
+      "state": {
+        "w": 0.057,
+        "d": 0.057,
+        "h": 0.057,
+        "col": 8,
+        "h0": 0.051,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "beam",
+      "kind": "rod",
+      "pos": [
+        0.1,
+        0.01,
+        0.07
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 4,
+        "wd": 0.02
+      }
+    },
+    {
+      "id": "beamLeg",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.14
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "barkHeap",
+      "kind": "box",
+      "pos": [
+        -0.175,
+        0,
+        -0.12
+      ],
+      "radius": 0.035,
+      "yaw": 180,
+      "state": {
+        "w": 0.07,
+        "d": 0.05,
+        "h": 0.03,
+        "col": 6
+      }
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "pos": [
+        -0.112,
+        0.045,
+        -0.1
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "size": [
+        0.12,
+        0.04
+      ]
+    },
+    {
+      "id": "water",
+      "kind": "pond",
+      "pos": [
+        0.05,
+        0,
+        0.42
+      ],
+      "radius": 0.3,
+      "size": [
+        0.8,
+        0.3
+      ]
+    },
+    {
+      "id": "limeTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.15,
+        0.06,
+        -0.13
+      ],
+      "radius": 0.045,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "barkTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.165,
+        0.055,
+        -0.035
+      ],
+      "radius": 0.038,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "beamSpot",
+      "kind": "spot",
+      "pos": [
+        0.18,
+        0.08,
+        0.118
+      ],
+      "radius": 0.05,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "slab",
+      "kind": "spot",
+      "pos": [
+        -0.149,
+        0.025,
+        -0.135
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "leatherSpot",
+      "kind": "spot",
+      "pos": [
+        0.035,
+        0.01,
+        -0.085
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "tanner",
+      "seed": 8710,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.484,
+          "prop": "Mug",
+          "slot": "Hand",
+          "from": [
+            0.15,
+            -0.3
+          ],
+          "to": [
+            -0.14,
+            -0.15
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 1.484,
+          "dur": 0.25,
+          "prop": "Mug",
+          "slot": "Hand",
+          "pos": [
+            -0.14,
+            -0.15
+          ],
+          "style": "Stand",
+          "face": [
+            -0.14,
+            -1.1
+          ]
+        },
+        {
+          "t": 1.734,
+          "dur": 0.35,
+          "prop": "Mug",
+          "slot": "Hand",
+          "from": [
+            -0.14,
+            -0.15
+          ],
+          "to": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "pose": "TanSitBench",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "target": "slab"
+        },
+        {
+          "t": 2.084,
+          "dur": 0.712,
+          "prop": "Mug",
+          "slot": "Hand",
+          "pos": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "pose": "TanSitBench",
+          "label": "TanSitBench",
+          "target": "slab"
+        },
+        {
+          "t": 2.796,
+          "dur": 6,
+          "prop": "Mug",
+          "slot": "Hand",
+          "pos": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "pose": "TanHeapSip",
+          "label": "TanHeapSip",
+          "target": "slab"
+        },
+        {
+          "t": 9.196,
+          "dur": 9.087,
+          "pos": [
+            -0.14,
+            -0.1
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "helper",
+      "seed": 8711,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 0.5,
+          "pos": [
+            -0.4,
+            -0.35
+          ],
+          "style": "Stand",
+          "face": [
+            -0.4,
+            -1.35
+          ]
+        },
+        {
+          "t": 0.5,
+          "dur": 1.696,
+          "prop": "Mug",
+          "slot": "Hand",
+          "from": [
+            -0.4,
+            -0.35
+          ],
+          "to": [
+            -0.085,
+            -0.15
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.196,
+          "dur": 0.25,
+          "prop": "Mug",
+          "slot": "Hand",
+          "pos": [
+            -0.085,
+            -0.15
+          ],
+          "style": "Stand",
+          "face": [
+            -0.085,
+            -1.1
+          ]
+        },
+        {
+          "t": 2.446,
+          "dur": 0.35,
+          "prop": "Mug",
+          "slot": "Hand",
+          "from": [
+            -0.085,
+            -0.15
+          ],
+          "to": [
+            -0.085,
+            -0.1
+          ],
+          "style": "Stand",
+          "pose": "TanSitBench",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            -0.085,
+            -1.1
+          ],
+          "target": "slab"
+        },
+        {
+          "t": 2.796,
+          "dur": 6,
+          "prop": "Mug",
+          "slot": "Hand",
+          "pos": [
+            -0.085,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.085,
+            -1.1
+          ],
+          "pose": "TanHeapSipLate",
+          "label": "TanHeapSipLate",
+          "target": "slab"
+        },
+        {
+          "t": 9.196,
+          "dur": 9.087,
+          "pos": [
+            -0.085,
+            -0.1
+          ],
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "spouse",
+      "seed": 8713,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 9.296,
+          "pos": [
+            -0.45,
+            -0.3
+          ],
+          "hidden": true
+        },
+        {
+          "t": 9.296,
+          "dur": 1.565,
+          "from": [
+            -0.45,
+            -0.3
+          ],
+          "to": [
+            -0.14,
+            -0.15
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 10.861,
+          "dur": 0.25,
+          "pos": [
+            -0.14,
+            -0.15
+          ],
+          "style": "Stand",
+          "face": [
+            -0.14,
+            -1.1
+          ]
+        },
+        {
+          "t": 11.111,
+          "dur": 0.35,
+          "from": [
+            -0.14,
+            -0.15
+          ],
+          "to": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "pose": "TanSitBench",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "target": "slab"
+        },
+        {
+          "t": 11.461,
+          "dur": 1.021,
+          "pos": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "pose": "TanSitBench",
+          "label": "TanSitBench",
+          "target": "slab"
+        },
+        {
+          "t": 12.483,
+          "dur": 5,
+          "pos": [
+            -0.14,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.14,
+            -1.1
+          ],
+          "pose": "TanBenchChat",
+          "label": "TanBenchChat",
+          "target": "slab"
+        }
+      ]
+    },
+    {
+      "id": "cousin",
+      "seed": 8715,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 9.296,
+          "pos": [
+            0.3,
+            -0.4
+          ],
+          "hidden": true
+        },
+        {
+          "t": 9.296,
+          "dur": 0.5,
+          "pos": [
+            0.3,
+            -0.4
+          ],
+          "style": "Stand",
+          "face": [
+            0.3,
+            -1.4
+          ]
+        },
+        {
+          "t": 9.796,
+          "dur": 2.087,
+          "from": [
+            0.3,
+            -0.4
+          ],
+          "to": [
+            -0.085,
+            -0.15
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 11.883,
+          "dur": 0.25,
+          "pos": [
+            -0.085,
+            -0.15
+          ],
+          "style": "Stand",
+          "face": [
+            -0.085,
+            -1.1
+          ]
+        },
+        {
+          "t": 12.133,
+          "dur": 0.35,
+          "from": [
+            -0.085,
+            -0.15
+          ],
+          "to": [
+            -0.085,
+            -0.1
+          ],
+          "style": "Stand",
+          "pose": "TanSitBench",
+          "label": "step",
+          "beatStep": true,
+          "face": [
+            -0.085,
+            -1.1
+          ],
+          "target": "slab"
+        },
+        {
+          "t": 12.483,
+          "dur": 5,
+          "pos": [
+            -0.085,
+            -0.1
+          ],
+          "style": "Stand",
+          "beatStep": true,
+          "face": [
+            -0.085,
+            -1.1
+          ],
+          "pose": "TanBenchListen",
+          "label": "TanBenchListen",
+          "target": "slab"
+        }
+      ]
+    }
+  ]
+}

@@ -16,9 +16,10 @@ namespace AquariumCiv.View
         public enum Trade { Weaver, Tanner, Cooper }
         public const int TradeCount = 3;
 
-        /// <summary>A workshop's trade: <see cref="PieceData.variant"/> 1..3 picks one, 0 picks from the seed.</summary>
+        /// <summary>A workshop's trade: <see cref="PieceData.variant"/> 1..3 picks one (the tanner's yard is kept for that), 0 picks from the
+        /// seed: the weaver or the cooper only (#878, decisions.md 2026-12-09: the town's tannery took the tanner's trade).</summary>
         public static Trade TradeOf(PieceData p) =>
-            p.variant >= 1 && p.variant <= TradeCount ? (Trade)(p.variant - 1) : (Trade)(int)(Land.Hash3(p.seed, 8, 5) * TradeCount * 0.9999f);
+            p.variant >= 1 && p.variant <= TradeCount ? (Trade)(p.variant - 1) : Land.Hash3(p.seed, 8, 5) < 0.5f ? Trade.Weaver : Trade.Cooper;
 
         /// <summary>Vertices one town piece may use (a 0.5 × 0.45 lot): about 10 houses' worth at most, for #35's
         /// mobile budget (the whole town stays well under a 100k-vertex box).</summary>
@@ -44,6 +45,7 @@ namespace AquariumCiv.View
             PieceKind.Church => TownChurchVertexBudget,
             PieceKind.Guildhall => TownGuildhallVertexBudget,
             PieceKind.Shop or PieceKind.Bakery or PieceKind.Workshop or PieceKind.Smithy => TownTradeVertexBudget,
+            PieceKind.Smokehouse or PieceKind.Tannery => TownTradeVertexBudget, // #878: up to 5.3k vertices (HouseBench smoketan), one of each per town
             _ => TownPieceVertexBudget,
         };
 

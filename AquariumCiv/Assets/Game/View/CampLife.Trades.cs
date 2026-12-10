@@ -25,7 +25,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsTradeUse(CampUse u) => u >= CampUse.MarketShutterUp && u <= CampUse.ShopKids || u == CampUse.ChurchBellRope; // #926: the bell rope is a HouseUse too (CampLife.ChurchBell)
+        static bool IsTradeUse(CampUse u) => u >= CampUse.MarketShutterUp && u <= CampUse.ShopKids || u == CampUse.ChurchBellRope || IsSmokeTanUse(u); // #926: the bell rope is a HouseUse too (CampLife.ChurchBell)
         /// <summary>600: the market house's opening beat (the bell, the clap, the booths); 602: CV1's rack; 610+i: plaza stall i's shutter;
         /// 700+: a shop (its piece's index among the shops, mod 200).</summary>
         const int ThingMarketOpen = ThingVillageBase + 600, ThingRack = ThingVillageBase + 602, ThingShutterBase = ThingVillageBase + 610, ThingShopBase = ThingVillageBase + 700;
@@ -73,6 +73,7 @@ namespace AquariumCiv.View
         /// <summary>Each frame in a village or town (StepVillage): the day's reset and the finished uses let go.</summary>
         void KeepTrades()
         {
+            KeepSmokeTan(); // #878
             if (now.day != tradeDay) { tradeDay = now.day; tradeToday.Clear(); servedToday.Clear(); shutterUp.Clear(); rackFish = 0; rackKeeper = Nobody; shutterBeat.Clear(); counterBeat.Clear(); rackBeatH = -1f; }
             if (flapThing.Count > 0) { List<CampScene> done = null; foreach (var sc in flapThing.Keys) if (!scenes.Contains(sc)) (done ??= new List<CampScene>()).Add(sc); if (done != null) foreach (var sc in done) flapThing.Remove(sc); }
             if (tradeHouseUses.Count == 0) return;
@@ -142,6 +143,7 @@ namespace AquariumCiv.View
         bool TryTrades(IReadOnlyList<PersonActivity> acts, float time, float h, bool town)
         {
             if (town && TryMarketParts(acts, time, h)) return true;
+            if (town && TrySmokeTan(acts, time, h)) return true; // #878 (B91): the smokehouse and the tannery
             if (!town && TryRack(acts, time, h, false, -1) == null) return true;
             return TryShops(acts, time, h);
         }
@@ -387,6 +389,7 @@ namespace AquariumCiv.View
         string ForceTrade(CampUse use)
         {
             if (use == CampUse.ChurchBellRope) return ForceBellRope(); // #926
+            if (IsSmokeTanUse(use)) return ForceSmokeTan(use); // #878 (B91)
             var acts = pv.Activities; float time = clock;
             switch (use)
             {
@@ -582,6 +585,18 @@ namespace AquariumCiv.View
                 case HouseThingKind.Coin: mb.Prism(Vector3.zero, ShopGeo.CoinR, ShopGeo.CoinR, 0.002f, 8, gold); break;
                 case HouseThingKind.Loaf: mb.Ico(new Vector3(0f, 0.008f, 0f), 0.012f, new Vector3(1.4f, 0.8f, 1f), new Color(0.78f, 0.55f, 0.3f), 0.08f); break;
                 case HouseThingKind.Apple: mb.Ico(Vector3.zero, 0.009f, Vector3.one, new Color(0.85f, 0.3f, 0.25f), 0.1f); break;
+                // #878 (B91): a fish lying flat along z, split open (the pale belly up), a meat strip hanging, the fish basket, a hide (a unit
+                // square plate facing z, scaled by its half width), the long pole along z (scaled by its length), a sack, the dog's stand-in, the mat
+                // (a plate along z, scaled by its length and width)
+                case HouseThingKind.FishFlat: mb.Ico(new Vector3(0f, 0.005f, 0f), 0.009f, new Vector3(0.7f, 0.5f, 2.6f), new Color(0.7f, 0.75f, 0.8f), 0.08f); break;
+                case HouseThingKind.FishOpen: mb.Box(new Vector3(0f, 0.002f, 0f), new Vector3(0.016f, 0.004f, 0.042f), new Color(0.88f, 0.62f, 0.42f)); break;
+                case HouseThingKind.Strip: mb.Box(new Vector3(0f, -0.03f, 0f), new Vector3(0.015f, 0.06f, 0.004f), new Color(0.45f, 0.2f, 0.14f)); break;
+                case HouseThingKind.Basket: mb.Prism(new Vector3(0f, 0.014f, 0f), 0.024f, 0.02f, 0.028f, 8, new Color(0.62f, 0.5f, 0.32f)); break;
+                case HouseThingKind.Hide: mb.Box(Vector3.zero, new Vector3(2f, 2f, 0.06f), new Color(0.72f, 0.55f, 0.38f)); break;
+                case HouseThingKind.Pole: mb.Box(Vector3.zero, new Vector3(0.008f, 0.008f, 1f), Palette.Timber); break;
+                case HouseThingKind.Sack: mb.Ico(new Vector3(0f, 0.018f, 0f), 0.02f, new Vector3(1f, 1.2f, 0.8f), new Color(0.78f, 0.7f, 0.5f), 0.06f); break;
+                case HouseThingKind.Dog: mb.Ico(new Vector3(0f, 0.035f, 0f), 0.03f, new Vector3(0.6f, 0.55f, 1.3f), new Color(0.55f, 0.4f, 0.26f), 0.08f); break;
+                case HouseThingKind.Mat: mb.Box(Vector3.zero, new Vector3(2f, 0.08f, 1f), new Color(0.72f, 0.55f, 0.38f)); break;
                 default: mb.Ico(new Vector3(0f, 0.008f, 0f), 0.011f, Vector3.one, Palette.Accents[0], 0.1f); break; // a good (a pot, fruit)
             }
             m = mb.ToMesh("Trade_Thing_" + kind); m.hideFlags = HideFlags.DontSave;
@@ -708,6 +723,21 @@ namespace AquariumCiv.View
                         t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, -tilt);
                         t.localScale = Vector3.one * th.halfWidth;
                         BellTiltNow = tilt; bellBeatParts |= 2;
+                        break;
+                    case HouseThingKind.Pole: // #878: along its way, tilted up by its tilt
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(-tilt, 0f, 0f);
+                        t.localScale = new Vector3(1f, 1f, Mathf.Max(0.04f, th.length > 0f ? th.length : 0.2f));
+                        break;
+                    case HouseThingKind.Hide: // #878: a plate facing its way out, a unit square scaled to its half width (folded leather: a small one)
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(-tilt, 0f, 0f);
+                        t.localScale = Vector3.one * Mathf.Max(0.008f, th.halfWidth > 0f ? th.halfWidth : 0.03f);
+                        break;
+                    case HouseThingKind.Mat: // #878: lying along its way (rolled: short and narrow), tilted by its tilt
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(0f, 0f, tilt);
+                        t.localScale = new Vector3(Mathf.Max(0.01f, th.halfWidth), Mathf.Max(0.01f, th.halfWidth), Mathf.Max(0.02f, th.length));
+                        break;
+                    case HouseThingKind.FishFlat: case HouseThingKind.FishOpen: case HouseThingKind.Strip: case HouseThingKind.Dog: case HouseThingKind.Basket: case HouseThingKind.Sack:
+                        t.localRotation = Quaternion.LookRotation(out3) * Quaternion.Euler(-tilt, 0f, 0f);
                         break;
                     case HouseThingKind.Bell:
                     case HouseThingKind.Fish:

@@ -149,6 +149,12 @@ namespace AquariumCiv.Life
         FishPond,
         /// <summary>#432 (B19): the weir (index -1 = its bank, where the catch is tipped out; 1 = the trap in the water). Appended after #431's.</summary>
         Weir,
+        /// <summary>#878 (B91): the town's smokehouse (land; index = a <see cref="SmokeTanSpots.Smoke"/> spot, -1 = its door). Before it stands,
+        /// the fish rack's stand spot. Appended last so the saved ints stay.</summary>
+        Smokehouse,
+        /// <summary>#878 (B91): the town's tannery (land; index = a <see cref="SmokeTanSpots.Tan"/> spot, -1 = its door). Before it stands, the
+        /// hide rack's scrape spot. Appended last.</summary>
+        Tannery,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the

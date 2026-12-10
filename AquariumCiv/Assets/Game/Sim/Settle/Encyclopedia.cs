@@ -221,6 +221,16 @@ namespace AquariumCiv.Sim.Settle
             var squareHome = S(LotKind.SquareHome, hut.wMin, hut.wMax, hut.dMin, hut.dMax);
             squareHome.home = true;
 
+            // #878 (B91, research 25 §5): the town's smokehouse and tannery, added lots (Settlement.EnsureTownWork), one of each per town.
+            // The smokehouse by the fishers' shore and a little apart from the homes (a fire, an outbuilding); the tannery at the town's edge by
+            // the water, away from the green and the squares (the pits' smell). Sized as the workshops [est].
+            var smoke = S(LotKind.Smokehouse, 0.44f, 0.48f, 0.38f, 0.42f);
+            smoke.trips = TripGroup.Work; smoke.edgeCandidates = true; smoke.greenNear = 0.9f; smoke.greenFar = 2.2f;
+            smoke.W(Term.Water, 1.3f).W(Term.Quiet, 0.5f).W(Term.Access, 0.8f).W(Term.Slope, 0.5f).W(Term.Green, 0.4f).W(Term.Forest, 0.4f);
+            var tan = S(LotKind.Tannery, 0.44f, 0.48f, 0.38f, 0.42f);
+            tan.trips = TripGroup.Work; tan.edgeCandidates = true; tan.greenNear = 1.2f; tan.greenFar = 2.6f; tan.minGreenDist = 1.0f;
+            tan.W(Term.Water, 1.3f).W(Term.Edge, 0.8f).W(Term.Quiet, 0.8f).W(Term.Access, 0.6f).W(Term.Slope, 0.5f).W(Term.Green, 0.4f).W(Term.Forest, 0.4f);
+
             // A family's barn or shed: sited by the yard rules (ClusterPlacer.Outbuilding), not scored here.
             S(LotKind.Outbuilding, 0.3f, 0.36f, 0.26f, 0.32f);
             return a;
@@ -235,6 +245,8 @@ namespace AquariumCiv.Sim.Settle
                 case LotKind.Jetty:
                 case LotKind.Dyer:
                 case LotKind.Kiln:
+                case LotKind.Smokehouse: // #878: by the fishers' shore
+                case LotKind.Tannery: // #878: the pits by the water
                     return 1f - Terrain.Clamp01(dWater / 0.6f) * 2f;
                 case LotKind.DuckPen: // #431: as near the water as the flood line lets them
                 case LotKind.FishPond:

@@ -103,6 +103,8 @@ def make_lab(clip_path, bench_dir, lab_path):
     head = clip.get("animlab", {}) or {}
     cam = track.get("camera", {})
     yaw, pitch = cam.get("yaw", 28.0), cam.get("pitch", 34.0)
+    # #878 round 2: the request's header may turn AnimLab's cameras ("yaw", "pitch"): a real building can hide what a stand-in box did not
+    yaw, pitch = float(head.get("yaw", yaw)), float(head.get("pitch", pitch))
     if "focus" in cam and cam.get("span"):
         fx, fz, span = cam["focus"][0], cam["focus"][1], cam["span"]
     else:
