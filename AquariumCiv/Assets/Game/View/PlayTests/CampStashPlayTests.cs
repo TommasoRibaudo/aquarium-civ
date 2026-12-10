@@ -209,7 +209,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual("card text: two", CardStackView.DebugText("two"));
             yield return Frames(6);
             yield return Shot(Dir + "cards_two" + size);
-            Assert.That(CardStackView.DebugShowMe(), Does.Contain("the bar is up"));
+            string showMe = CardStackView.DebugShowMe();
+            if (!showMe.StartsWith("no Show me")) Assert.That(showMe, Does.Contain("the bar is up")); // #688: a card with no echo has no Show me
             yield return new WaitForSecondsRealtime(1.8f);
             yield return Shot(Dir + "showme_bar" + size);
             AssertNoErrors("later " + w);

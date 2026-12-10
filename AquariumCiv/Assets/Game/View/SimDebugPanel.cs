@@ -264,6 +264,15 @@ namespace AquariumCiv.View
                 foreach (var what in new[] { "payoff", "end", "long", "two" }) if (GUILayout.Button("Text: " + what)) last = CardStackView.DebugText(what);
                 GUILayout.EndHorizontal();
                 if (GUILayout.Button("Show me on this card (the bar)")) last = CardStackView.DebugShowMe();
+                // #688: a story card of a chosen kind, opened now; Show me shows on the echo kinds, hides on storm, death, era, job_change
+                GUILayout.Label("Story card + open (#688):");
+                for (int i = 0; i < CardStackView.DebugStoryKinds.Length; i += 5)
+                {
+                    GUILayout.BeginHorizontal();
+                    for (int j = i; j < i + 5 && j < CardStackView.DebugStoryKinds.Length; j++)
+                        if (GUILayout.Button(CardStackView.DebugStoryKinds[j])) last = CardStackView.DebugStory(CardStackView.DebugStoryKinds[j]); // #688
+                    GUILayout.EndHorizontal();
+                }
             }
             if (Section("Rename a notable (#575)"))
                 if (GUILayout.Button("Open a card with the rename field")) last = PersonCardView.DebugRenameField(); // #575

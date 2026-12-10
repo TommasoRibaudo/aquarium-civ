@@ -21,7 +21,7 @@ namespace AquariumCiv.View.ShowMe
         Remembering,
         /// <summary>Where it happened (the entry's stored spot).</summary>
         Spot,
-        /// <summary>The year's spot: where that year's best-placed story happened (the entry has no place of its own).</summary>
+        /// <summary>The year's spot: the gathering place (the entry has no place of its own; #688: never another story's spot).</summary>
         YearSpot,
         /// <summary>The whole box (an era, the weather, a naming): a wide view.</summary>
         Box,
@@ -65,8 +65,8 @@ namespace AquariumCiv.View.ShowMe
         public readonly List<int> people = new List<int>();
         /// <summary>The camera's end zoom (BoxCamera: &lt; 1 = closer; 1 = the whole box).</summary>
         public float zoom = ShowMeCore.PlaceZoom;
-        /// <summary>Where the point sits on screen, as a fraction of the height from the bottom (the card covers the bottom).</summary>
-        public float anchorY = ShowMeCore.AnchorAboveCard;
+        /// <summary>Where the point sits on screen, as a fraction of the height from the bottom (#688: the middle; the card slides off).</summary>
+        public float anchorY = ShowMeCore.Anchor;
 
         public override string ToString() =>
             $"{subject}{(fallback != ShowMeFallback.None ? " (" + fallback + ")" : "")} at ({x:0.00}, {z:0.00}) zoom {zoom:0.00}" +

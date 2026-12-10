@@ -407,7 +407,9 @@ namespace AquariumCiv.View.Cards
             dwell.Uncover(now());
         }
 
-        bool CanShowMe(ChronicleCard c) => showMe.Target(c.lead).hasPoint;
+        /// <summary>#688 (owner 2026-12-09): Show me only on a card whose story plays an echo where it lands (no weather, era, death,
+        /// job or age card): <see cref="ShowMeCore.Offers(ChronicleCard)"/>.</summary>
+        bool CanShowMe(ChronicleCard c) => showMe.Offers(c);
 
         /// <summary>A portrait was tapped: the view opens the person card over this card.</summary>
         public void OpenPerson(int notableId)
