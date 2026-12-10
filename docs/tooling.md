@@ -1725,3 +1725,20 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   clip change, no re-sign-off. [verified]
 - **Run `animlab.sh render` from a worktree:** export `UNITY_PROJECT_PATH=F:/GameDev-wt/<dir>/AquariumCiv` (its `ueval` passes no
   project path; with two Editors open it would pick one). AnimLab draws no dog (`dogx`) yet: 878-pup's pup is missing.
+
+### 2026-12-10 · Tester #878/#688/#685 pass (worktree 878) notes
+- **A worktree Editor logs to its own file** (`-logFile F:\GameDev-wt\Editor-878.log`, see the Editor's command line), not `%LOCALAPPDATA%\Unity\Editor\Editor.log`. `run-tests.sh` watches the default log for its stall guard unless you pass `EDITOR_LOG=<that file>`: without it, a long PlayMode run is stopped as STALLED. Find the path with `(Get-CimInstance Win32_Process -Filter "ProcessId=<pid>").CommandLine`. [verified]
+- **One finger pans; two fingers turn** (#587). A tester "rotate" drag with one finger pans the camera off the subject (my tannery use shots showed empty ground). Turn with a two-finger twist (`CameraModePlayTests.Twist`). [verified]
+- **Find missing materials** with `Resources.FindObjectsOfTypeAll<Renderer>()` and check each `sharedMaterials` entry for null or `!shader.isSupported`: it names the object behind a magenta blob. [verified]
+- **The Clean button isn't on the town HUD** (History/Kit/Stories): a tap on `hud-clean` there does nothing. Clean mode must be entered another way before wipe strokes. [verified]
+- Game view sizes via `PlayTestBase.OpenSlice/OpenBox(w, h)` (1080x1920, 1080x2400, 1640x2360) worked as before. [verified]
+
+### 2026-12-10 · #878 round 3 (tester fixes, Editor)
+- **A view that caches `BoxView.BuiltMaterial` (or any box material) must re-read it after a rebuild:** `BoxView.Clear` destroys `landMat`
+  and the next read makes a new one. WindView kept the village mill (same era, seed, set) over the town turn's `Box.Rebuild()` and drew it
+  with the dead material: the magenta mill. `WindView.Rematerial` now re-reads it on every sync; `SmokeTanRound3PlayTests` asserts no drawn
+  renderer has a null or unsupported material after the town turn. [verified]
+- **Raycast the box's buildings on layer 2:** the chunks' AO MeshColliders sit on Ignore Raycast (`BoxView.AoLayer`), so a plain
+  `Physics.Raycast` misses every building. Pass `1 << BoxView.AoLayer` (CampCheats' fly-in yaw picker does). [verified]
+- **An offline living-land town (`SimTests`) does no work until the camp gate is open:** `sim.ForceNextEra()` from a new ecology world
+  leaves `BeforeCamp` true, so everyone does the tribe's work (nothing). Set `sim.State.eco.campGateMonth = 0` first (StageCamp opens it). [verified]

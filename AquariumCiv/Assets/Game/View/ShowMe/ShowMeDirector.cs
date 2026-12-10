@@ -549,6 +549,7 @@ namespace AquariumCiv.View
             bool underHud = hud != null && hud.OutsideSheet == null;
             var i = GameUiPanel.SafeInsets(Screen.safeArea, Screen.width, Screen.height);
             captionEl.UnderHud = underHud;
+            captionUnderHud = underHud;
             captionEl.style.top = Mathf.Max(underHud ? CaptionUnderHud : CaptionTop, i.y + CaptionUnderNotch);
             captionEl.Set(text, LastWho);
             captionUntil = Time.unscaledTime + seconds;
@@ -595,6 +596,10 @@ namespace AquariumCiv.View
         public static event System.Action CaptionShown;
         /// <summary>A line in the caption lane now (tests, the debug panel).</summary>
         public bool CaptionUp => captionUntil > 0f;
+        bool captionUnderHud;
+        /// <summary>Tester 2026-12-10 (the Keeper's echo at 1080x1920: the feedback button over "we"): a Show me caption is up in the top row's
+        /// place (not under the HUD). The feedback button steps out of sight while it is, as for a moment's caption (MomentOverlay).</summary>
+        public static bool CaptionInTopRow() => Instance != null && Instance.CaptionUp && !Instance.captionUnderHud && Instance.captionEl != null && Instance.captionEl.panel != null;
         /// <summary>A caption's line up now (tests), or null.</summary>
         public string ShownCaption => captionUntil > 0f ? LastLine : null;
         /// <summary>The "who" line of the last line said (a name, a crowd label or null), and its kind (tests).</summary>
@@ -786,6 +791,7 @@ namespace AquariumCiv.View
             uiRoot.style.position = Position.Absolute;
             uiRoot.style.left = uiRoot.style.right = uiRoot.style.top = uiRoot.style.bottom = 0;
             captionEl = new GlassCaption("") { name = "showme-caption" };
+            FeedbackUI.UnderCaption = MomentOverlay.CaptionInTopRow; // the feedback button hides under this caption too (it asks ShowMeDirector)
             captionEl.style.display = DisplayStyle.None;
             uiRoot.Add(captionEl);
         }

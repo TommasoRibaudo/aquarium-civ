@@ -256,10 +256,21 @@ namespace AquariumCiv.View
             public float fit;
             /// <summary>B90: <see cref="fit"/> is a keeper's inside a shop's opening (no #935 floor: <see cref="CampPart.fitDeep"/>).</summary>
             public bool fitDeep;
-            public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; }
+            public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; keepOut = KeepOut; }
             float Pace => kid ? KidWalk : Walk;
+            /// <summary>Tester 2026-12-10: while a builder runs (SmokeTanDirector.Build), the corners a walk takes round a building's walls (none:
+            /// straight). Read when a member is made.</summary>
+            internal static System.Func<Vector2, Vector2, List<Vector2>> KeepOut;
+            readonly System.Func<Vector2, Vector2, List<Vector2>> keepOut;
             /// <summary>Walk to <paramref name="to"/> at the member's pace (or <paramref name="speed"/>), the pose laid over the walk if given.</summary>
             public CampPart Go(Vector2 to, Vector2? faceAfter = null, float speed = 0f, CampPoseFn pose = null, PropKind prop = PropKind.None, PropSlot slot = PropSlot.Hand, bool run = false)
+            {
+                if (keepOut != null && keepOut(at, to) is List<Vector2> round)
+                    foreach (var c in round) GoStraight(c, null, speed, pose, prop, slot, run);
+                return GoStraight(to, faceAfter, speed, pose, prop, slot, run);
+            }
+
+            CampPart GoStraight(Vector2 to, Vector2? faceAfter, float speed, CampPoseFn pose, PropKind prop, PropSlot slot, bool run)
             {
                 if (speed <= 0f) speed = run ? KidRun : Pace;
                 float len = WalkTime(at, to, speed);

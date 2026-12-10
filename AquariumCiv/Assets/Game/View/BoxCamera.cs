@@ -383,6 +383,21 @@ namespace AquariumCiv.View
             FlyTo(worldPoint, zoomTo);
         }
 
+        /// <summary>Debug: a fly-in that also turns to <paramref name="yawTo"/> (clamped to the yaw range), gliding back after (tester 2026-12-10:
+        /// "Smokehouse now" turns to a side that sees the work, CampCheats.TownWorkNow).</summary>
+        public void DebugFlyIn(Vector3 worldPoint, float zoomTo, float yawTo)
+        {
+            ReturnAfterFlight();
+            FlyTo(worldPoint, zoomTo);
+            targetYaw = Mathf.Clamp(yawTo, minYaw, maxYaw);
+            lastYaw = yaw; lastPitch = pitch;
+            synced = true;
+        }
+
+        /// <summary>Where the camera would stand looking at <paramref name="worldTarget"/> at this yaw, pitch and zoom (as <see cref="Apply"/> puts it).</summary>
+        public Vector3 PoseAt(Vector3 worldTarget, float yawAt, float pitchAt, float zoomAt)
+            => worldTarget + Quaternion.Euler(pitchAt, yawAt, 0) * Vector3.back * (FitDistance() * zoomAt);
+
         // ---------------- the depth around the box (#193) ----------------
         float shadowWas = -1f;
 

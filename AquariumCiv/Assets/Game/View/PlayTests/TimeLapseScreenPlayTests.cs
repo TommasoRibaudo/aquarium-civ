@@ -37,6 +37,7 @@ namespace AquariumCiv.View.PlayTests
             yield return TapAt(GameUiPanel.ScreenCenter(e));
         }
 
+        [Explicit("flaky: failed once in the #878 round 3 tier, passed on the rerun (#956)")]
         [UnityTest]
         public IEnumerator OpenDragTapAPinPlayNowAndClose()
         {

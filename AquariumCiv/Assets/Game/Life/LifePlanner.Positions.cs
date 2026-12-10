@@ -147,6 +147,7 @@ namespace AquariumCiv.Life
                 wpLine.Add(new Waypoint(ax, az));
                 if (a != b && positions.TryRoute(a, b, wpRoute)) wpLine.AddRange(wpRoute);
                 wpLine.Add(new Waypoint(bx, bz));
+                KeepOutOfSmokeTan(wpLine); // tester 2026-12-10: round the smokehouse's and the tannery's walls
                 poly = Poly.Of(wpLine);
             }
             polyCache[(a, b)] = poly ?? NoPoly;
@@ -162,6 +163,7 @@ namespace AquariumCiv.Life
             wpLine.Add(new Waypoint(x, z));
             if (positions is IPointRoutes pr && pr.TryRouteFrom(x, z, to, wpRoute)) wpLine.AddRange(wpRoute);
             wpLine.Add(new Waypoint(bx, bz));
+            KeepOutOfSmokeTan(wpLine);
             return Poly.Of(wpLine);
         }
 

@@ -1,6 +1,8 @@
 // #878 (B91): which beat a B91 use plays and whom it needs, pure (no scene state): CampLife.SmokeTanUses picks the people and the places,
 // this builds the HouseUse from the beats worker's builders (View/Beats/SmokehouseScenes.cs, TanneryScenes.cs, RackGoScenes.cs). The EditMode
 // test builds every use on the bench lot.
+using System.Collections.Generic;
+using AquariumCiv.Life;
 using UnityEngine;
 
 namespace AquariumCiv.View
@@ -45,6 +47,27 @@ namespace AquariumCiv.View
         /// <summary>The use built on <paramref name="lot"/> (the smokehouse's for B91.a/b and B91.e's fish rack and mat, the tannery's for B91.c/d
         /// and the hide rack). Null when the cast is short.</summary>
         public static HouseUse Build(CampUse u, SmokeTanLot lot, in SmokeTanCast c, float t0)
+        {
+            // tester 2026-12-10: the beats' walks go round the building's walls (straight lines took the tanner through the house to the wash)
+            var body = IsSmokehouse(u) || u == CampUse.RacksGo && c.which != 1 ? SmokeTanSpots.SmokeBody : SmokeTanSpots.TanBody;
+            HousePieceScenes.Who.KeepOut = (a, b) => Round(lot, body, a, b);
+            try { return BuildRaw(u, lot, c, t0); }
+            finally { HousePieceScenes.Who.KeepOut = null; }
+        }
+
+        /// <summary>The corners (box points) a walk from a to b takes round the walls <paramref name="body"/> of this lot; null: straight.</summary>
+        public static List<Vector2> Round(SmokeTanLot lot, float[] body, Vector2 a, Vector2 b)
+        {
+            Vector2 L(Vector2 p) { var r = p - lot.mid; return new Vector2(Vector2.Dot(r, lot.Right) / lot.k, -Vector2.Dot(r, lot.outward) / lot.k); }
+            Vector2 la = L(a), lb = L(b);
+            int n = SmokeTanSpots.Around(body, la.x, la.y, lb.x, lb.y, out float c1x, out float c1z, out float c2x, out float c2z);
+            if (n == 0) return null;
+            var list = new List<Vector2> { lot.At(c1x, c1z) };
+            if (n == 2) list.Add(lot.At(c2x, c2z));
+            return list;
+        }
+
+        static HouseUse BuildRaw(CampUse u, SmokeTanLot lot, in SmokeTanCast c, float t0)
         {
             int kid0 = c.kids != null && c.kids.Length > 0 ? c.kids[0] : Nobody, kid1 = c.kids != null && c.kids.Length > 1 ? c.kids[1] : Nobody;
             Vector2 k0At = c.kidsAt != null && c.kidsAt.Length > 0 ? c.kidsAt[0] : c.aAt, k1At = c.kidsAt != null && c.kidsAt.Length > 1 ? c.kidsAt[1] : k0At;
