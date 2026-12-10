@@ -100,7 +100,20 @@ namespace AquariumCiv.Life
         static Func<float, float, bool> RackBlock(SimCore sim)
         {
             var path = PathTest(sim);
-            return path == null ? null : (Func<float, float, bool>)((x, z) => path(x, z) || FieldAt(sim, x, z));
+            if (path == null) return null;
+            // #878 (the fish rack smokes in the village too): a village's choice things stand round the green's fire, where the camp's fixed
+            // spots don't reach; the racks keep off them (B3FireWatch: walkers to the rack crossed the stew pot)
+            var props = sim.State.era >= Era.Village ? sim.State.consequenceProps : null;
+            return (x, z) => path(x, z) || FieldAt(sim, x, z) || OnAThing(props, x, z);
+        }
+
+        /// <summary>#878: (x, z) is on (or within a walker's width of) a choice thing standing on the ground.</summary>
+        static bool OnAThing(System.Collections.Generic.List<ConsequenceProp> props, float x, float z)
+        {
+            if (props == null) return false;
+            foreach (var p in props)
+                if (p.placed && !(p.anchor == PropAnchor.Tree && p.treeCell >= 0) && ConsequenceFootprint.Covers(p, x, z, 0.06f)) return true;
+            return false;
         }
 
         /// <summary>The path test for <paramref name="sim"/>, or null when no path can exist (the first run, plain prototypes).</summary>

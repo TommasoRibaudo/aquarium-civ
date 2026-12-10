@@ -1575,7 +1575,12 @@ Scene.b86_prims = _b86_prims
 
 
 # ----------------------------------------------------------------------------------------------- B87 / B90: the market's parts, the shop counter
-TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple", "townchurch"}
+TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple", "townchurch",
+               # #878 (B91): stand-in boxes and rods for the smokehouse / tannery spots, and the things people move there
+               "box", "rod", "fishflat", "fishopen", "strip", "basketg", "hide", "pole", "sackg", "dogx", "mat"}
+# #878: the stand-in boxes' colours by index (state "col")
+B91_COLS = [PAL["Plaster"], PAL["Rock"], PAL.get("Timber", (120, 86, 60)), (40, 32, 28), PAL["WoodLight"], PAL["Thatch"], (122, 96, 70),
+            (226, 224, 214), (120, 66, 40), (110, 40, 80), (150, 70, 50)]
 TIMBER, SLATE, LOG, SHINGLE = PAL.get("Timber", (120, 86, 60)), PAL.get("Slate", (96, 104, 116)), (140, 104, 72), (150, 112, 80)
 DARK = (40, 32, 28)
 
@@ -1622,6 +1627,65 @@ def _trade_prims(self, o, f, cam, prims, kind, p, rad):
         quad([pt(x0, h0, o1), pt(x1, h0, o1), pt(x1, h1, o1), pt(x0, h1, o1)], darker(col, 0.88), bias)
         quad([pt(xe, h0, o0), pt(xe, h0, o1), pt(xe, h1, o1), pt(xe, h1, o0)], darker(col, 0.78), bias)
 
+    if kind == "box":  # #878: a stand-in block (yaw 180: x along the lot's right, o toward the camera), "w" wide, "d" deep, from "h0" up to "h"
+        w, d, h0, h = sv("w", 0.1), sv("d", 0.1), sv("h0", 0.0), sv("h", 0.1)
+        col = B91_COLS[int(sv("col", 0)) % len(B91_COLS)]
+        box(-w / 2, w / 2, -d / 2, d / 2, h0, h, col, sv("bias", 0.0))
+        return
+    if kind == "rod":  # #878: a pole or beam from p to (tx, ty, tz), "wd" thick
+        q = (sv("tx", p[0]), sv("ty", p[1]), sv("tz", p[2]))
+        line(p, q, B91_COLS[int(sv("col", 2)) % len(B91_COLS)], sv("wd", 0.01), -0.004)
+        return
+    if kind in ("fishflat", "fishopen", "strip", "basketg", "hide", "sackg", "dogx", "mat", "pole"):
+        held = act == "held"
+        if kind == "fishflat":  # a whole fish lying (or in a hand): a grey-blue lozenge
+            c = p
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = max(2, 0.016 * s)
+                dr.ellipse([x - r_, y - r_ * 0.45, x + r_, y + r_ * 0.45], fill=(110, 140, 158), outline=(60, 74, 84))
+            prims.append((cam.depth(c) - 0.008, draw)); return
+        if kind == "fishopen":  # split open: two pale halves side by side
+            c = p
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = max(2, 0.011 * s)
+                for dx in (-0.8, 0.8):
+                    dr.ellipse([x + dx * r_ - r_, y - r_ * 0.5, x + dx * r_ + r_, y + r_ * 0.5], fill=(226, 180, 150), outline=(150, 100, 80))
+            prims.append((cam.depth(c) - 0.008, draw)); return
+        if kind == "strip":  # a meat strip hanging from p (the rod, or a hand)
+            a_ = math.radians(sv("tilt", 0.0))
+            top = p; bot = (top[0] + fwd[0] * math.sin(a_) * 0.055, top[1] - math.cos(a_) * 0.055, top[2] + fwd[1] * math.sin(a_) * 0.055)
+            line(top, bot, (120, 52, 40), 0.013, -0.02); return
+        if kind == "basketg":  # the fish basket on the ground: a wicker tub
+            c = (p[0], p[1] + 0.015, p[2])
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = 0.024 * s
+                dr.rectangle([x - r_, y - r_ * 0.6, x + r_, y + r_ * 0.6], fill=PAL["Thatch"], outline=darker(PAL["Thatch"], 0.55))
+                dr.ellipse([x - r_, y - r_ * 0.95, x + r_, y - r_ * 0.25], fill=darker(PAL["Thatch"], 0.7))
+            prims.append((cam.depth(c), draw)); return
+        if kind in ("hide", "sackg"):  # a hide (rolled, hung, draped, folded small) or a sack: a hide-brown / sack-tan patch
+            half = sv("half", 0.028) if kind == "hide" else 0.02
+            col = PAL["Hide"] if kind == "hide" else PAL["Canvas"]
+            c = p
+            def draw(dr, c=c, half=half, col=col):
+                x, y = cam.px(c); r_ = max(2, half * s)
+                dr.rectangle([x - r_, y - r_ * 0.7, x + r_, y + r_ * 0.7], fill=col, outline=darker(col, 0.55))
+            prims.append((cam.depth(c) - (0.01 if held else 0.0), draw)); return
+        if kind == "dogx":  # the town dog's stand-in (B56: the game's dog plays it): a brown body and head on the ground at p
+            c = (p[0], p[1] + 0.03, p[2]); hd = (p[0] + fwd[0] * 0.035, p[1] + 0.045, p[2] + fwd[1] * 0.035)
+            line((p[0] - fwd[0] * 0.03, c[1], p[2] - fwd[1] * 0.03), (p[0] + fwd[0] * 0.025, c[1], p[2] + fwd[1] * 0.025), (150, 100, 60), 0.03, -0.002)
+            line(c, hd, (130, 86, 52), 0.022, -0.003); return
+        if kind == "mat":  # the drying mat: flat on the ground (len x half), or rolled (a short thick roll: tilt 90)
+            L = sv("len", 0.14); half = sv("half", 0.06)
+            if sv("tilt", 0.0) > 45:
+                line(pt(-L / 2, p[1] + 0.008, 0), pt(L / 2, p[1] + 0.008, 0), (150, 120, 80), 0.018, -0.002)
+            else:
+                quad([pt(-L / 2, p[1], -half), pt(L / 2, p[1], -half), pt(L / 2, p[1], half), pt(-L / 2, p[1], half)], (150, 120, 80), 0.02)
+            return
+        if kind == "pole":  # the long pole / a rack's bar: along the yaw's right, tipped "tilt" deg from upright (90 lying level)
+            L = sv("len", 0.2); a_ = math.radians(sv("tilt", 90.0))
+            dx, dy = math.sin(a_) * L / 2, math.cos(a_) * L / 2
+            q0 = (p[0] - right[0] * dx, p[1] - dy, p[2] - right[1] * dx); q1 = (p[0] + right[0] * dx, p[1] + dy, p[2] + right[1] * dx)
+            line(q0, q1, PAL.get("Timber", (120, 86, 60)), 0.009, -0.006); return
     if kind in ("stall", "canvasstall"):  # B87.0: AS2 / CS1 shutter booth, AS1 canvas booth (PiecesMarket.Booth / AS1Canvas), its middle at p
         top = 0.1 + 0.004 * jolt
         box(-0.13, 0.13, -0.06, 0.06, top - 0.015, top, PAL["WoodLight"])

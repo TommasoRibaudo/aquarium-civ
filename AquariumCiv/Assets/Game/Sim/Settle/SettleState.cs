@@ -37,6 +37,11 @@ namespace AquariumCiv.Sim.Settle
         /// full-size home of the town (the view dresses it as the era's home); no economy building (the economy's 20 slots are untouched).
         /// Appended last so the saved ints stay.</summary>
         SquareHome,
+        /// <summary>#878 (B91; decisions.md 2026-12-09): the town's smokehouse and tannery, one of each per town, laid out at the first year's turn after the box becomes
+        /// a town (and, for an older town, by the settle migration to 5). No economy building (the economy's slots are untouched): an added lot
+        /// (Settlement.EnsureTownWork) that claims its cells. They take the work of the camp's fish rack, hide rack and drying mat. Appended last
+        /// so the saved ints stay.</summary>
+        Smokehouse, Tannery,
     }
 
     /// <summary>#893 (#686, decisions 2026-12-04): the two house sets every box mixes. A: historic (wattle hut, timber frame, jettied
@@ -153,8 +158,9 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>1: placement (2026-10-29). 2 (#862): a town with a market hall gets its plaza once on load (<see cref="Settlement"/>'s
         /// migration steps, which only add). 3 (#861): a box with a church gets its church square once on load, where the ground in
         /// front of the door is free. 4 (#893): every home gets its house set and look (the set from the lot and the box's lean, the era's
-        /// first look, since it was founded), once on load.</summary>
-        public const int Version = 4;
+        /// first look, since it was founded), once on load. 5 (#878): a town gets its smokehouse and tannery once on load, where the land
+        /// has room (only adds).</summary>
+        public const int Version = 5;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset

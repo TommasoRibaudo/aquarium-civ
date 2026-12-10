@@ -142,8 +142,9 @@ namespace AquariumCiv.View.Tests
         {
             var counts = Enumerable.Range(1, Pieces.TradeCount).Select(v => Draw(PieceKind.Workshop, Era.Town, 3, v).VertexCount).ToArray();
             Assert.AreEqual(Pieces.TradeCount, counts.Distinct().Count(), "weaver, tanner and cooper differ");
-            var seen = Enumerable.Range(0, 60).Select(s => Pieces.TradeOf(new PieceData { seed = s * 101 + 7 })).Distinct().Count();
-            Assert.AreEqual(Pieces.TradeCount, seen, "seeds spread the trades");
+            var seen = Enumerable.Range(0, 60).Select(s => Pieces.TradeOf(new PieceData { seed = s * 101 + 7 })).Distinct().ToArray();
+            Assert.AreEqual(2, seen.Length, "seeds spread the trades: the weaver and the cooper");
+            Assert.IsFalse(seen.Contains(Pieces.Trade.Tanner), "#878: the town's tannery took the tanner's trade");
             Assert.AreEqual(Pieces.Trade.Cooper, Pieces.TradeOf(new PieceData { seed = 5, variant = 3 }));
         }
 

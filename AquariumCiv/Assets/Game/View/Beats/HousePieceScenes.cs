@@ -131,7 +131,11 @@ namespace AquariumCiv.View
         // B87 / B90 (MarketPartScenes, ShopCounterScenes): a hinged board (a stall's shutter, a shop's counter flap or canopy) kept at its hinge and
         // turned by its tilt (deg from hanging down, outward); the market bell (its swing); the bell rope's end; a shutter prop (a stick); the
         // fish on the rack; the coin; a good on a counter; a loaf; the shop's bar; an apple (B90.d's gift).
-        Board, Bell, Rope, Stick, Fish, Coin, Goods, Loaf, Bar, Apple }
+        Board, Bell, Rope, Stick, Fish, Coin, Goods, Loaf, Bar, Apple,
+        // #878 (B91, SmokehouseScenes / TanneryScenes / RackGoScenes): a fish lying flat (whole) and split open, a meat strip hanging, the fish
+        // basket on the ground, a hide (rolled, hung, draped; folded leather is a small one), the long pole (and a rack's bar), a sack, the town
+        // dog's stand-in (B56: the game's dog plays its part), the camp's drying mat.
+        FishFlat, FishOpen, Strip, Basket, Hide, Pole, Sack, Dog, Mat }
 
     /// <summary>B86: where a thing is from <see cref="HouseHold.t"/> on: on the ground at a point (y: its height), in a member's right or left
     /// hand, between both their hands, between two members' hands (<see cref="HouseHold.member2"/>'s left), rolled on the ground before a

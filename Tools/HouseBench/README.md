@@ -24,3 +24,10 @@ Tooling note: docs/tooling.md 2026-12-04 "Porting houses.py builders to Pieces".
 `dotnet run --project Tools/HouseBench -- mills [outDir]`: the post mill, smock mill and watermill looks (`View/PiecesMills.cs`) in sets
 A and C: triangles, lot fit, windows dark by day, the sails' hub against WindView, the stage under the sails' tips. Prints "all good" or
 the problems (exit 1). With an outDir, PLYs for `render-mills.py` (Blender 4.5; add `cycles` for the approved renders' lighting).
+
+## `smoketan` (#878)
+`dotnet run --project Tools/HouseBench -- smoketan [outDir]`: the town's smokehouse B and tannery B (`View/PiecesSmokeTan.cs`) in sets A and
+C: triangles, vertices against the town trade budget, the fit on every encyclopedia lot corner, windows dark by day and lit at night, the
+B91.11 spots (`Life/SmokeTanSpots.cs`) on the lot. Prints "all good" or the problems (exit 1). With an outDir, `smoke.ply` / `tan.ply`
+(+ `-night`) with set A left and set C right, for `render-smoketan.py` (smoketan.py's front camera; `cycles` for the approved renders'
+light): `blender --background --factory-startup --python render-smoketan.py -- <ply> <png> smoke|tan [cycles]`.

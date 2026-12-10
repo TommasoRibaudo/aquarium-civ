@@ -275,6 +275,17 @@ namespace AquariumCiv.Life
                     else { x = l.doorX; z = l.doorZ; }
                     return true;
                 }
+                case PlaceKind.Smokehouse: // #878 (B91.11): a spot on the smokehouse (index = SmokeTanSpots.Smoke) or its door; before it stands, the fish rack
+                case PlaceKind.Tannery: // #878: a spot on the tannery (index = SmokeTanSpots.Tan) or its door; before it stands, the hide rack
+                {
+                    bool smoke = p.kind == PlaceKind.Smokehouse;
+                    var l = smoke ? st.Smokehouse() : st.Tannery();
+                    if (l == null) return Position(Place.Land(smoke ? PlaceKind.FishRack : PlaceKind.HideRack), door, out x, out z);
+                    if (p.index < 0) { x = l.doorX; z = l.doorZ; return true; }
+                    var sp = smoke ? SmokeTanSpots.Of((SmokeTanSpots.Smoke)p.index) : SmokeTanSpots.Of((SmokeTanSpots.Tan)p.index);
+                    SmokeTanSpots.ToBox(l.x, l.z, l.yaw, l.w, l.d, sp.x, sp.z, out x, out z);
+                    return true;
+                }
                 case PlaceKind.Weir: // #432: the bank beside it (the lot's door) or the trap in the water; before it stands, the pond's shore
                 {
                     var l = st.Weir();

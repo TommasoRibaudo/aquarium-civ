@@ -1679,6 +1679,18 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
 - **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
   live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]
 
+### 2026-12-09 · #878 offline: porting smoketan.py, and two partial-class traps
+- **Bench + render for a new building:** `HouseBench smoketan <dir>` writes PLYs (set A at x −0.39, C at +0.39, each turned 30°);
+  `Tools/HouseBench/render-smoketan.py` renders them with the source script's front camera (ortho scale and target height copied from
+  `smoketan.py`'s `front` shot) and `ffmpeg -i original.png -i port.png -filter_complex vstack` stacks the pair for the comparison
+  (`F:/GameDev-media/building-looks/smokehouse-tannery/port/compare-*.png`). Copy the camera numbers, or the pair can't be compared.
+- **Static colours across partial files:** a `static readonly Color` in one `Pieces` file that reads another file's static (`HGold`) can
+  read it before it is set (C# runs each file's static initializers in an order you don't control). Use `Palette.*` directly.
+- **A new building over the 4.5k piece budget:** the trades' 5.5k (`TownTradeVertexBudget`) applies; set C's plank cladding is what
+  tips it over (drop the back planks, as the trades' set C does).
+- **offline-csc for View.Tests:** name `AquariumCiv.Game.UI` in the same run before `AquariumCiv.View`, or View.Tests compiles against the
+  Editor's stale View DLL and reports dozens of unrelated missing types.
+
 ### 2026-12-09 · #888 last sitting: the quarantine list to empty (Editor)
 - **A line "of this month" is invisible to the cards and the teasers.** `SimCore.Annotate` pays a teaser off only with `t.month < e.month`,
   and a return card needs `e.month > cards.since`. A test that opens a thread (or calls `CardsSeenToNow`) and records the payoff in the
@@ -1691,3 +1703,25 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   old block. The test presses again (up to 3). Both runs needed the 2nd press (log: "nibbles 4 catches 0 misses 2"). [verified]
 - **Screen-luminance asserts:** one grab is one random set of drops; average several grabs. At noon the "changed pixels" of a spray are
   mostly wet ground, which reads 1.08-1.16x lighter than the dry land there (a lead for #379, not fixed). [verified]
+
+### 2026-12-10 · #878 tier fixes (Editor)
+- **The full failure text is in `Temp/agent/test-runs/<tag>.status.json`** (`Message`, `Output`): the summary line cuts it at 300 chars,
+  which hid who overlapped whom (the warm-wall scene, the mead hall's step vs its bench). Read it before guessing. [verified]
+- **A settle failure can sit on another seed offline:** Mono (Editor) and CoreCLR (`Tools/SimTests`) grow different towns, so
+  "preset 101 seed 1" in Unity was seed 5 offline. Fix it offline, then probe the Editor's seed with `unity command eval` (a 70-year box
+  runs in ~10 s there: grow it, list `Settlement.Standing()` and the buildings with `lotId == 0`). [verified]
+- **An added lot laid out on an era's day pushes the next wave aside:** the smokehouse and tannery on the town's day took the first
+  workshop's and bakery's ground, and those later took the church's. Lifting them when a building fails is too late; lay added lots at
+  the first year's turn (`Settlement.Yearly`), after the era's first buildings. [verified]
+
+### 2026-12-10 · #878 round 2: AnimLab draws the real smokehouse and tannery; a request can turn AnimLab's camera
+- **B91 clips in AnimLab showed grey balls for the building** (AnimLab knows no `box`/`rod`/`barrel`/`bench`/`spot`/`smoke` kind: the
+  default case draws a small grey ball). `AnimLabBuilder.BuildCell` now spots a B91 clip (a `box` object with id `hut`/`hearth`/`loft`),
+  draws the game's `Pieces.DrawSmokeTan` (set A) on the design lot at the origin (k 1, -z = front: the clips' own frame) and leaves those
+  static stand-ins undrawn; the things people move are drawn as before. [verified: 22 clips 878-*]
+- **A real building can hide what a stand-in box did not** (878-smoke-warmwall sat behind the hearth block, 878-tan-wash knelt behind the
+  tannery). `Tools/animlab/prep.py` takes `"yaw"` / `"pitch"` from the request's `"animlab"` header (AnimBench ignores the header), so
+  re-queue the clip and set `animlab.yaw` in the request: AnimLab yaw = `atan2(-x, -z)` of the camera's side (0 front, -90 right). No
+  clip change, no re-sign-off. [verified]
+- **Run `animlab.sh render` from a worktree:** export `UNITY_PROJECT_PATH=F:/GameDev-wt/<dir>/AquariumCiv` (its `ueval` passes no
+  project path; with two Editors open it would pick one). AnimLab draws no dog (`dogx`) yet: 878-pup's pup is missing.

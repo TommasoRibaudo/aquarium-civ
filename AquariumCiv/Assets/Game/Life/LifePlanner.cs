@@ -185,6 +185,8 @@ namespace AquariumCiv.Life
         {
             // 1+2. Keeper reactions (≤ 4 s) and live story scenes (echoes from "Show me", the debug panel, the evening talk),
             // with the walk back into the day after them (#64).
+            // #878 tier: the cheat's washing holds its doer to the end (an evening talk at the green took her at the late-afternoon take-in)
+            if (DebugLaundryAt(p, t, out var laundering)) return laundering; // #705 debug: "Laundry now"
             var blocks = BlocksOf(p);
             for (int b = 0; b < blocks.Length; b++)
                 if (t.hour >= blocks[b].bs && t.hour < blocks[b].be) return BlockActivity(p, blocks[b], t);
@@ -199,7 +201,6 @@ namespace AquariumCiv.Life
             if (DebugPickerAt(p, t, out var picking)) return picking; // #361 debug: pickers to the nearest bush
             if (DebugFishAt(p, t, out var fishing)) return fishing; // #364 debug: "Fish bite now"
             if (RackMoveActivityAt(p, t, out var movingRack)) return movingRack; // #700 (B27): a path came over the rack
-            if (DebugLaundryAt(p, t, out var laundering)) return laundering; // #705 debug: "Laundry now"
             if (LaundryActivityAt(p, t, out var takingIn)) return takingIn; // #705: the washing taken in
             if (DebugRackAt(p, t, out var racking)) return racking; // #543 debug: "fill fish basket" / "fish on the rack"
             if (PrayerActivityAt(p, t, out var praying)) return praying; // fb4 #566: a visit to the feather pole

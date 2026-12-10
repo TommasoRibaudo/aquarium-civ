@@ -177,6 +177,7 @@ namespace AquariumCiv.Life
         Work CampHandWork(Person p, DayInfo d)
         {
             bool scrape = sim != null && sim.HidesDrying > 0 && HideFrame(out _, out _, out _, out _); // only with a hide on the rack to scrape
+            // (a camp's hand work: the town's tanner works at the tannery, TanneryWork)
             bool sort = sim != null && sim.LandGivesFood && sim.StockSetDown;
             bool mend = FireNow != CampFireStage.None; // by the fire, so only once there is one
             int n = (scrape ? 1 : 0) + (sort ? 1 : 0) + (mend ? 1 : 0);
@@ -291,6 +292,8 @@ namespace AquariumCiv.Life
             if (TinderRunner(p, d)) { var tinder = TinderWork(); tinder.keepsRestDay = true; return tinder; } // #656/#677 (tester): the grass fire is fed every day (rest days too), by one grown-up
             if (sim != null && sim.BeforeCamp && p.job != JobType.Toolmaker)
                 return TribeWork(p, d);
+            var tanning = TanneryWork(p, d); // #878 (B91): the day's tanner works at the tannery's beam (no job card: the hide scraper carried on)
+            if (tanning.HasValue) return tanning.Value;
             var season = d.season;
             bool camp = era == Era.Camp;
             var jb = p.jobBuilding != null ? PlaceOf(p.jobBuilding) : Place.None;
@@ -313,7 +316,7 @@ namespace AquariumCiv.Life
                 case JobType.Fisher:
                     if (sim != null && (!sim.FishingWater || PondIce.FishingStopped(sim, d.day))) // #618: a small frozen pond isn't fished; P8: no water yet (#421: or no fish placed)
                         return CampOtherWork(p, d); // #656: the camp's other work, not a root dig
-                    return camp ? FishWork() : W(Pond, ActivityKind.Fish, Prop.Rod, Prop.Basket, Store(Prop.Goods), 0.25f); // #543: a camp's catch goes to the fish rack
+                    return camp || FishChainOn ? FishWork() : W(Pond, ActivityKind.Fish, Prop.Rod, Prop.Basket, Store(Prop.Goods), 0.25f); // #543: a camp's catch goes to the fish rack
                 case JobType.Woodcutter:
                     if (sim != null && sim.EcologyOn && !WoodsStand) return DeadfallStands ? DeadfallWork(p, d) : TribeWork(p, d); // P8 (#285): no trees, no chopping (#573: a sapling or the Keeper's tree is not a wood); #656: the deadfall by the Keeper's tree is gathered
                     w = W(Woods, ActivityKind.Chop, Prop.Axe, camp ? Prop.Log : Prop.Handcart, Store(Prop.Log), 0.3f);

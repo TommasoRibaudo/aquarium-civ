@@ -589,6 +589,20 @@ namespace AquariumCiv.View
             if (Btn("Boat: kids play house")) last = CampCheats.BoatHouse(); // B77.b
             if (Btn("Boat: kids shelter in the rain")) last = CampCheats.BoatRain(); // B77.b in rain
             EndRow();
+            // #878 B91 Smokehouse and tannery: the buildings first ("... now" stages a town if needed), then the uses (B91.10's names;
+            // the beats are the beats worker's: CampCheats.BeatHook), then B91.e
+            GUILayout.Label("B91 Smokehouse and tannery"); // #878
+            Row(); // #878
+            if (Btn("Smokehouse now (jump to a town)")) last = CampCheats.SmokehouseNow(); // #878
+            if (Btn("Tannery now (jump to a town)")) last = CampCheats.TanneryNow(); // #878
+            if (Btn("Town comes: the racks move")) last = CampCheats.RacksMove(); // #878 B91.e
+            EndRow();
+            Row(); // #878 B91.a/b the smokehouse's uses
+            foreach (var use in CampCheats.SmokehouseUses) if (Btn(use)) last = CampCheats.SmokeTanUse(use); // #878
+            EndRow();
+            Row(); // #878 B91.c/d the tannery's uses
+            foreach (var use in CampCheats.TanneryUses) if (Btn(use)) last = CampCheats.SmokeTanUse(use); // #878
+            EndRow();
             // #862 Market plaza (B84): "Jump: a town box" first, then "Plaza now"; the "Stalls" stock cycle stays where it is
             Row(); // #862 Market plaza
             if (Btn("Plaza now")) last = CampCheats.PlazaNow(); // #862 B84.0

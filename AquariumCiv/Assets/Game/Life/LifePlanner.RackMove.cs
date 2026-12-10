@@ -109,6 +109,7 @@ namespace AquariumCiv.Life
             {
                 var kind = k == 0 ? RackKind.Fish : RackKind.Hide;
                 if (kind == RackKind.Fish && !FishRackOn) continue;
+                if (kind == RackKind.Hide && TanneryStands) continue; // #878: the town's tannery took the hides
                 if (!RackSites.Pending(sim, kind, out float from, out float to)) continue;
                 if (TryStartRackMove(kind, from, to, fx, fz, now)) return true;
             }

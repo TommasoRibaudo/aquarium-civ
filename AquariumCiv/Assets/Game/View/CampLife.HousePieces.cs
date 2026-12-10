@@ -402,6 +402,8 @@ namespace AquariumCiv.View
         // ================================================================== starting each use (null = started, else why not)
         string TryBench(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
         {
+            if (!force && site.s.porch) // #878 tier: see TryPorchKids
+                foreach (var sc in scenes) if (sc.use == CampUse.PorchKids && sc.thing == HThing(site, PartPorch)) return "kids on the step (the bench's seat is by it)";
             int bi = site.s.benches > 1 ? (int)(BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8701) * 2f) % 2 : 0;
             var bench = site.Bench(bi);
             int seats = site.s.kind == HouseSpotKind.MeadC ? 1 : 2; // B86.a: one grown-up per mead hall bench
@@ -502,6 +504,8 @@ namespace AquariumCiv.View
         string TryPorchKids(IReadOnlyList<PersonActivity> acts, float time, HouseSite site, bool force)
         {
             if (!site.s.porch) return "not the mead hall (set C village tavern)";
+            // #878 tier (NaturalUses village, seed 4242): the mead hall's step seat and its bench's seat are one spot: never both at once
+            if (!force && ThingBusy(HThing(site, PartBench))) return "the bench is in use (its seat is by the step)";
             var kids = VKids(acts, site.front.Door(), 2, force);
             if (kids.Count == 0) return "no kid free ('Two kids join the camp' first)";
             var d = DrinkersAt(acts, site, 1);
