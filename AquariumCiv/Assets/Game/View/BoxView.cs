@@ -83,7 +83,7 @@ namespace AquariumCiv.View
             BakedValid = true;
         }
         public static float PathWidth(PathTier t) => t switch { PathTier.Trail => 0.055f, PathTier.Road => 0.13f, _ => 0.085f };
-        const int AoLayer = 2; // Ignore Raycast: the AO colliders stay out of everyone else's raycasts
+        public const int AoLayer = 2; // Ignore Raycast: the AO colliders stay out of everyone else's raycasts
 
         Transform root, peopleRoot;
         MeshFilter waterFilter;

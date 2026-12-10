@@ -201,11 +201,23 @@ namespace AquariumCiv.View
                 m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.era = p.era; m.seed = p.seed; m.set = p.houseSet;
                 m.grow = Mathf.Max(0.02f, p.grow);
                 m.baseAngle = p.seed * 37f * 0.13f;
-                if (same) continue;
+                if (same) { Rematerial(m); continue; }
                 Unmake(m);
                 Make(m, p);
                 Pose(m);
             }
+        }
+
+        /// <summary>A box rebuild (BoxView.Clear) destroys its built material and makes a new one: a mill kept over the rebuild (same era,
+        /// seed and set) would draw with the dead one, a magenta body (tester 2026-12-10: the village mill after the town turn).</summary>
+        void Rematerial(Mill m)
+        {
+            if (m.body == null) return;
+            var built = box.BuiltMaterial; var solid = box.SolidMaterial;
+            if (m.body.GetComponent<MeshRenderer>() is MeshRenderer br && br.sharedMaterial != built) br.sharedMaterial = built;
+            if (m.go != null && m.go.GetComponent<MeshRenderer>() is MeshRenderer sr && sr.sharedMaterial != solid) sr.sharedMaterial = solid;
+            for (int i = 0; i < 4; i++)
+                if (m.cloth[i] != null && m.cloth[i].GetComponent<MeshRenderer>() is MeshRenderer cr && cr.sharedMaterial != solid) cr.sharedMaterial = solid;
         }
 
         void Unmake(Mill m)

@@ -169,6 +169,7 @@ namespace AquariumCiv.View
                 smokeTanDay = now.day; smokeTanToday.Clear(); caughtToday.Clear(); takenToday.Clear(); beamToday.Clear(); meatDue = false;
                 if (smokeNext.HasValue && smokeNext.Value.at < clock - 600f) smokeNext = null;
             }
+            if (planner != null && planner.SmokehouseFireKept(now)) FishRackView.KeepChimneyLit(0.5f); // tester 2026-12-10: the smoker's fire smokes
             foreach (var s in scenes)
             {
                 if (KeepsChimneyLit(s.use)) FishRackView.KeepChimneyLit(0.5f); // round 2: a beat about the smoke shows smoke, fish on the rack or not
@@ -242,19 +243,22 @@ namespace AquariumCiv.View
             int cal = SeasonCalendar.OfMonth(now.day);
             var season = LifeClock.SeasonOf(now.day);
             bool fishHang = sim.FishOnRack > 0;
+            // tester 2026-12-10: the day's smoker keeps the fire on a working day (LifePlanner.Smoker): the feeding, the check and the smoke's
+            // life uses play while it smokes, fish hanging or not (a town with no catch never lit it)
+            bool lit = fishHang || hasS && planner.SmokehouseFireKept(now);
             if (hasS && !ThingBusy(ThingSmokehouse))
             {
                 bool cold = season == Season.Winter || season == Season.Autumn && cal >= 11 || season == Season.Spring && cal <= 3;
-                if (fishHang && (DueSmokeTan(CampUse.SmokeFeed, h, 7f, 8.5f, 1f) || h >= 17f && DueSmokeTan(CampUse.SmokeFeed, h, 17f, 18.2f, 1f, 2)) && Go(CampUse.SmokeFeed)) return true;
-                if (fishHang && DueSmokeTan(CampUse.SmokeCheck, h, 10f, 15f, 1f) && Go(CampUse.SmokeCheck)) return true;
+                if (lit && (DueSmokeTan(CampUse.SmokeFeed, h, 7f, 8.5f, 1f) || h >= 17f && DueSmokeTan(CampUse.SmokeFeed, h, 17f, 18.2f, 1f, 2)) && Go(CampUse.SmokeFeed)) return true;
+                if (lit && DueSmokeTan(CampUse.SmokeCheck, h, 10f, 15f, 1f) && Go(CampUse.SmokeCheck)) return true;
                 if (meatDue && DueSmokeTan(CampUse.SmokeMeat, h, 9f, 17f, 1f) && Go(CampUse.SmokeMeat)) return true;
                 if (cal == BerryRabbitLife.SpreadMonth && DueSmokeTan(CampUse.SmokeBerries, h, 10f, 14f, 1f) && Go(CampUse.SmokeBerries)) return true;
                 if (cal == BerryRabbitLife.SackMonth && DueSmokeTan(CampUse.SmokeSack, h, 10f, 14f, 1f) && Go(CampUse.SmokeSack)) return true;
                 if (cold && DueSmokeTan(CampUse.SmokeWarmWall, h, 16f, 18.2f, season == Season.Winter ? Often : Sometimes) && Go(CampUse.SmokeWarmWall)) return true;
                 if ((fishHang || sim.FishInPile > 0) && DueSmokeTan(CampUse.SmokeSneak, h, 10f, 16f, Rare) && Go(CampUse.SmokeSneak)) return true;
-                if (fishHang && DueSmokeTan(CampUse.SmokePlume, h, 9f, 16.5f, Sometimes) && Go(CampUse.SmokePlume)) return true;
+                if (lit && DueSmokeTan(CampUse.SmokePlume, h, 9f, 16.5f, Sometimes) && Go(CampUse.SmokePlume)) return true;
                 if (smokeTanToday.ContainsKey(CampUse.SmokeTakeDown) && DueSmokeTan(CampUse.SmokeShare, h, 11f, 15f, Sometimes) && Go(CampUse.SmokeShare)) return true;
-                if (fishHang && DueSmokeTan(CampUse.SmokeSniff, h, 9f, 17f, Sometimes))
+                if (lit && DueSmokeTan(CampUse.SmokeSniff, h, 9f, 17f, Sometimes))
                 {
                     int w = Walker(acts, sLot.mid, false);
                     if (w != Nobody && StartSmokeTan(CampUse.SmokeSniff, acts, time, false, w) == null) return true;

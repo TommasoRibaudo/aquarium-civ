@@ -110,5 +110,67 @@ namespace AquariumCiv.Life
             bx = lotX + x * c + z * s;
             bz = lotZ - x * s + z * c;
         }
+    
+        /// <summary>The inverse of <see cref="ToBox"/>: a box point in the lot's design frame (x right, z back).</summary>
+        public static void FromBox(float lotX, float lotZ, float yawDeg, float w, float d, float bx, float bz, out float x, out float z)
+        {
+            float k = Scale(w, d), r = yawDeg * (float)(Math.PI / 180.0), c = (float)Math.Cos(r), s = (float)Math.Sin(r);
+            float dx = bx - lotX, dz = bz - lotZ;
+            x = (dx * c - dz * s) / k;
+            z = (dx * s + dz * c) / k;
+        }
+
+        // ---------------- tester 2026-12-10: nobody walks through the walls ----------------
+        /// <summary>The walls' footprint in the lot's design frame (x0, z0, x1, z1): the smokehouse's hut and hearth block together
+        /// (PiecesSmokeTan.SmokehouseB), the tanner's house (TanneryB). Walks between the spots go round it (<see cref="Around"/>).</summary>
+        public static readonly float[] SmokeBody = { -0.145f, -0.02f, 0.2f, 0.16f }, TanBody = { -0.197f, -0.05f, 0.053f, 0.14f };
+        /// <summary>How far off the walls a walk round them keeps (design units: a doll's shoulder and a little).</summary>
+        public const float BodyMargin = 0.022f;
+
+        /// <summary>The corners (lot frame) a walk from a to b takes round <paramref name="body"/>: none when the straight line keeps out
+        /// of it, else one or two of its corners pushed out by <see cref="BodyMargin"/>, the shorter way.</summary>
+        public static int Around(float[] body, float ax, float az, float bx, float bz, out float c1x, out float c1z, out float c2x, out float c2z)
+        {
+            c1x = c1z = c2x = c2z = 0f;
+            const float shrink = 0.004f; // a line grazing the wall's face is not through it
+            float x0 = body[0] + shrink, z0 = body[1] + shrink, x1 = body[2] - shrink, z1 = body[3] - shrink;
+            if (!Crosses(x0, z0, x1, z1, ax, az, bx, bz)) return 0;
+            float m = BodyMargin;
+            var cx = new[] { body[0] - m, body[2] + m, body[2] + m, body[0] - m };
+            var cz = new[] { body[1] - m, body[1] - m, body[3] + m, body[3] + m }; // round the rectangle: 0 front-left, 1 front-right, 2 back-right, 3 back-left
+            float best = float.MaxValue; int n = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                if (Crosses(x0, z0, x1, z1, ax, az, cx[i], cz[i]) || Crosses(x0, z0, x1, z1, cx[i], cz[i], bx, bz)) continue;
+                float len = Len(ax, az, cx[i], cz[i]) + Len(cx[i], cz[i], bx, bz);
+                if (len < best) { best = len; n = 1; c1x = cx[i]; c1z = cz[i]; }
+            }
+            for (int i = 0; i < 4; i++)
+                for (int dir = -1; dir <= 1; dir += 2)
+                {
+                    int j = (i + dir + 4) % 4;
+                    if (Crosses(x0, z0, x1, z1, ax, az, cx[i], cz[i]) || Crosses(x0, z0, x1, z1, cx[j], cz[j], bx, bz)) continue;
+                    float len = Len(ax, az, cx[i], cz[i]) + Len(cx[i], cz[i], cx[j], cz[j]) + Len(cx[j], cz[j], bx, bz);
+                    if (len < best - 1e-5f) { best = len; n = 2; c1x = cx[i]; c1z = cz[i]; c2x = cx[j]; c2z = cz[j]; }
+                }
+            return n;
+        }
+
+        static float Len(float ax, float az, float bx, float bz) => (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+
+        /// <summary>Does the segment a-b pass through the open rectangle (Liang-Barsky)?</summary>
+        public static bool Crosses(float x0, float z0, float x1, float z1, float ax, float az, float bx, float bz)
+        {
+            float t0 = 0f, t1 = 1f, dx = bx - ax, dz = bz - az;
+            bool Clip(float p, float q)
+            {
+                if (Math.Abs(p) < 1e-9f) return q > 0f;
+                float r = q / p;
+                if (p < 0f) { if (r > t1) return false; if (r > t0) t0 = r; }
+                else { if (r < t0) return false; if (r < t1) t1 = r; }
+                return true;
+            }
+            return Clip(-dx, ax - x0) && Clip(dx, x1 - ax) && Clip(-dz, az - z0) && Clip(dz, z1 - az) && t1 - t0 > 1e-4f;
+        }
     }
 }

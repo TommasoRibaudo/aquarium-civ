@@ -294,6 +294,8 @@ namespace AquariumCiv.Life
                 return TribeWork(p, d);
             var tanning = TanneryWork(p, d); // #878 (B91): the day's tanner works at the tannery's beam (no job card: the hide scraper carried on)
             if (tanning.HasValue) return tanning.Value;
+            var smoking = SmokehouseWork(p, d); // tester 2026-12-10: the day's smoker keeps the smokehouse's fire (no job card, as the tanner)
+            if (smoking.HasValue) return smoking.Value;
             var season = d.season;
             bool camp = era == Era.Camp;
             var jb = p.jobBuilding != null ? PlaceOf(p.jobBuilding) : Place.None;
