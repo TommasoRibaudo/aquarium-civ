@@ -437,12 +437,12 @@ namespace AquariumCiv.View
         }
 
         // ---------------------------------------------------------------- debug (SliceDebugPanel's #361 block)
-        /// <summary>"Pickers to the nearest bush now": three grown-ups and a kid go to the bush nearest the camp for 0.8 view hours.</summary>
+        /// <summary>"Pickers to the nearest bush now": three grown-ups and a kid go to the bush nearest the camp for 3 view hours (48 s of a morning: the walk out, then the picks; 0.8 h ran out during the walk).</summary>
         public static string DebugPickersToBush()
         {
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no PeopleView";
-            int cell = pv.Planner.DebugPickersNow(pv.Now);
+            int cell = pv.Planner.DebugPickersNow(pv.Now, 3, 3f);
             return cell < 0 ? "no bush (or nobody free)" : $"pickers to bush {cell}";
         }
 

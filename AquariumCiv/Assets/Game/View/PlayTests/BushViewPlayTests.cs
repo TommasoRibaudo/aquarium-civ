@@ -125,12 +125,11 @@ PeopleView.DebugSetHour(7.5f);
                 yield return Frames(15);
                 yield return Shot("bush_04_summer_berries_default");
 
-                // the pickers: the cheat's planner call sends three grown-ups and a kid to the bush nearest the camp. #888: the panel's
-                // cheat gives them 0.8 view hours (12.8 s of a morning), and the walk out plus the shots below used it up before a pick
-                // landed (the test then waited 40 s at 6x for nobody). Here they get 3 hours, and the pick is awaited before any shot.
-                int sentTo = pv.Planner.DebugPickersNow(pv.Now, 3, 3f);
-                Debug.Log("[bush] pickers to bush " + sentTo);
-                Assert.GreaterOrEqual(sentTo, 0, "pickers sent to a bush");
+                // the pickers: the panel's cheat sends three grown-ups and a kid to the bush nearest the camp for 3 view hours (#888 follow-up: it was
+                // 0.8 h, which the walk out used up before a pick landed). The pick is awaited before any shot.
+                string cheatSaid = BerryPickView.DebugPickersToBush();
+                Debug.Log("[bush] " + cheatSaid);
+                StringAssert.StartsWith("pickers to bush", cheatSaid, "pickers sent to a bush");
                 int picks0 = bv.PicksDone, pickCell = -1;
                 yield return Until(() =>
                 {

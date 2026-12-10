@@ -33,6 +33,8 @@ namespace AquariumCiv.View
             public bool init; public float lastS, seen, left; public int shown;
             /// <summary>#429: the bite rate this block started with (<see cref="FishBites.Rate"/>), latched so no bite comes or goes while it plays.</summary>
             public float rate = 1f;
+            /// <summary>"Fish bite now" asked for a catch (bite index <see cref="hurryK"/>) and none has flown yet: it belongs to the fisher, so a new block or a skip past that bite asks again.</summary>
+            public bool hurry; public int hurryK; public float hurryAt;
             public Transform basket; public readonly Transform[] fish = new Transform[FishBeats.MaxShown]; public readonly float[] pop = { -1f, -1f };
             public Vector3 top;
         }
@@ -46,6 +48,8 @@ namespace AquariumCiv.View
         readonly Dictionary<int, Fisher> fishers = new();
         readonly Dictionary<int, float> shift = new();
         readonly HashSet<int> wantBite = new();
+        /// <summary>Seconds a "Fish bite now" press keeps asking for its catch (block restarts, skips) before it is dropped.</summary>
+        const float HurryKeep = 60f;
         Mesh fishMesh;
 
         // for tests and the debug panel
@@ -158,6 +162,12 @@ namespace AquariumCiv.View
             // under the fisher (BiteAt counts only the groups that bite at the rate, and Miss goes by that count), so the cheat's hurried catch
             // and the bites after it played as misses. The rate is latched only when a block begins.
             bool newBlock = !st.init || s < st.lastS - 0.25f || clock - st.seen > LatchGap;
+            // "Fish bite now" is for the fisher's next catch, not for the block: the hurry stays with the fisher until a catch flies. Ask for it again
+            // when the planner restarts the fisher on a new block (s drops, the shift is dropped) or when the block's seconds jump past the hurried
+            // bite without playing it (a skip of over 5 s replays no events; seen: s 34.6 -> 53.0 between two frames, and the next bite was a miss)
+            if (st.hurry && st.init && clock - st.hurryAt <= HurryKeep && (s < st.lastS - 0.25f || s > FishBeats.BiteAt(key, st.hurryK, st.rate) + FishBeats.ContactAt + 0.5f))
+                wantBite.Add(key);
+            if (st.hurry && clock - st.hurryAt > HurryKeep) st.hurry = false; // a cheat press is for now, not for a block hours later
             bool fresh = newBlock || clock - st.seen > 0.5f; // a new block, or the first frame after a gap (no events replayed for the gap)
             if (fresh && s < st.lastS - 0.25f) shift.Remove(key); // the cheat's shift belonged to the block that ended
             if (newBlock) st.rate = CurrentRate(); // #429: the bites of this block come at the rate it started with
@@ -168,6 +178,9 @@ namespace AquariumCiv.View
                 float delta = FishBeats.BiteAt(key, k, st.rate) - 0.3f - s;
                 if (!float.IsInfinity(delta))
                 {
+                    if (!st.hurry) st.hurryAt = clock;
+                    st.hurry = true; st.hurryK = k;
+                    Debug.Log($"[FishingView] hurry {key}: s {s:0.0} -> bite {k} at {FishBeats.BiteAt(key, k, st.rate):0.0} (miss {FishBeats.Miss(key, k)}), left {left:0.0}, rate {st.rate:0.00}");
                     shift[key] = (shift.TryGetValue(key, out var old) ? old : 0f) + delta;
                     s += delta;
                 }
@@ -215,6 +228,7 @@ namespace AquariumCiv.View
             {
                 Launch(line, st.top, FishBeats.Apex * zoom, FishBeats.Flight, Landing.DropIn, false, away, key);
                 CatchesLaunched++;
+                st.hurry = false; // the cheat's catch has flown
             }
         }
 
