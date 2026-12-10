@@ -192,15 +192,60 @@ namespace AquariumCiv.Tests
         // ---------- #714: the woodpile it asks about exists ----------
 
         [Test]
-        public void CampWinterWaitsForTheFirstWildWoodOnALivingLand()
+        public void TheWinterRitualsWaitForTheFirstWildWoodOnALivingLand_AndTheCutChoiceIsNeverAsked()
         {
             var cfg = new SimConfig { ecology = true, dilemmas = true };
             var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
             Assume.That(sim.NewStartOn, "a living land");
+            Assert.IsFalse(DilemmaDefs.All.Any(d => d.id == "camp_winter"), "feedback#129: cut");
+            Assert.AreEqual("no such dilemma", sim.DilemmaWhyNot("camp_winter"));
             sim.DebugBuild(BuildingType.Lumbermill);
-            Assert.AreEqual("no wild wood yet", sim.DilemmaWhyNot("camp_winter"));
+            sim.Step();
+            Assert.IsEmpty(sim.Rituals.ToArray(), "no woodpile yet: no winter customs");
             sim.State.newStart.firstWildWoodMonth = sim.State.month;
-            Assert.AreNotEqual("no wild wood yet", sim.DilemmaWhyNot("camp_winter"));
+            sim.Step();
+            CollectionAssert.AreEqual(new[] { RitualKind.Berrying, RitualKind.Woodpile }, sim.Rituals.ToArray(), "both, on their own");
+            Assert.IsTrue(sim.ConsequenceProps.Any(p => p.kind == ConsequenceKind.WoodpileRoof), "the woodpile's roof is queued");
+            Assert.IsTrue(sim.ConsequenceProps.Any(p => p.kind == ConsequenceKind.Baskets), "the stack of baskets is queued");
+        }
+
+        [Test]
+        public void TheWinterRitualsNeedTheStoriesSwitch()
+        {
+            var cfg = new SimConfig { dilemmas = false };
+            var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
+            sim.DebugBuild(BuildingType.Lumbermill);
+            for (int m = 0; m < 24; m++) sim.Step();
+            Assert.IsEmpty(sim.Rituals.ToArray(), "stories off (Editor runs): as before");
+        }
+
+        [Test]
+        public void AnOldSavesCampWinter_OpenLapsesOnLoad_AnsweredGetsTheOtherRitualToo()
+        {
+            var cfg = new SimConfig { dilemmas = true };
+            var old = WinterCamp(false);
+            old.State.dilemmas.Add(new Dilemma { id = 900, defId = "camp_winter", state = DilemmaState.Open, month = old.State.month });
+            var loaded = new SimCore(cfg, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(old.State)));
+            Assert.AreEqual(DilemmaState.Lapsed, loaded.FindDilemma(900).state);
+            Assert.IsNull(loaded.OpenDilemma, "it no longer holds the open slot");
+
+            var answered = WinterCamp(false);
+            answered.State.dilemmas.Add(new Dilemma { id = 901, defId = "camp_winter", state = DilemmaState.Answered, end = DilemmaEnd.Answered, option = 0, month = answered.State.month, endMonth = answered.State.month });
+            answered.State.customs.Add(RitualKind.CustomOf(RitualKind.Berrying));
+            var back = new SimCore(cfg, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(answered.State)));
+            Assert.IsNotNull(back.DilemmaDefOf(back.FindDilemma(901)), "the old answer still reads in the book");
+            back.Step();
+            CollectionAssert.AreEqual(new[] { RitualKind.Berrying, RitualKind.Woodpile }, back.Rituals.ToArray());
+        }
+
+        /// <summary>A camp with its woodpile (ecology off: no wild wood to wait for); stepped once when <paramref name="step"/>.</summary>
+        static SimCore WinterCamp(bool step = true)
+        {
+            var cfg = new SimConfig { dilemmas = true };
+            var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
+            sim.DebugBuild(BuildingType.Lumbermill);
+            if (step) sim.Step();
+            return sim;
         }
 
         // ---------- #714: one white-stag rule ----------
@@ -319,16 +364,23 @@ namespace AquariumCiv.Tests
             return sim;
         }
 
-        [TestCase("camp_winter", 0, RitualKind.Berrying)]
-        [TestCase("camp_winter", 1, RitualKind.Woodpile)]
         [TestCase("village_harvest", 0, RitualKind.Feast)]
         [TestCase("village_harvest", 1, RitualKind.Offering)]
         public void EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(string defId, int option, string ritual)
         {
             var sim = WithChoice(defId, option);
-            CollectionAssert.AreEqual(new[] { ritual }, sim.Rituals.ToArray(), "only the chosen ritual");
+            CollectionAssert.AreEqual(new[] { ritual }, sim.Rituals.Where(k => k != RitualKind.Berrying && k != RitualKind.Woodpile).ToArray(), "only the chosen ritual");
+            Played(sim, ritual);
+        }
+
+        [TestCase(RitualKind.Berrying)]
+        [TestCase(RitualKind.Woodpile)]
+        public void EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(string ritual) => Played(WinterCamp(), ritual); // feedback#129: no choice
+
+        static void Played(SimCore sim, string ritual)
+        {
             var played = new List<(string kind, Notable lead, ChronicleEntry e, int cal)>();
-            sim.RitualPlayed += (k, lead, e) => played.Add((k, lead, e, sim.CalendarMonth));
+            sim.RitualPlayed += (k, lead, e) => { if (k == ritual) played.Add((k, lead, e, sim.CalendarMonth)); };
             for (int m = 0; m < 6 * SimConfig.MonthsPerYear; m++) { sim.Step(); if (sim.State.eraReady) sim.AdvanceEra(); }
             Assert.That(played.Count, Is.InRange(5, 6), "once a year");
             Assert.IsTrue(played.All(p => p.kind == ritual && p.cal == RitualKind.MonthOf(ritual)), "in its season");
@@ -343,7 +395,7 @@ namespace AquariumCiv.Tests
         [Test]
         public void ARitualSurvivesASaveAndAnEraChange_AndALapseStartsIt()
         {
-            var sim = WithChoice("camp_winter", 0);
+            var sim = WinterCamp();
             for (int m = 0; m < 2 * SimConfig.MonthsPerYear; m++) sim.Step();
             int before = sim.RitualTimes(RitualKind.Berrying);
             Assert.GreaterOrEqual(before, 1);
@@ -356,7 +408,7 @@ namespace AquariumCiv.Tests
             var def = DilemmaDefs.All.Single(d => d.id == "village_harvest");
             var lapsed = Raised(def);
             Assert.IsTrue(lapsed.DebugLapseDilemma());
-            Assert.AreEqual(1, lapsed.Rituals.Count(), "the people's pick starts a ritual too");
+            Assert.AreEqual(1, lapsed.Rituals.Count(k => k == RitualKind.Feast || k == RitualKind.Offering), "the people's pick starts a ritual too");
         }
 
         [Test]

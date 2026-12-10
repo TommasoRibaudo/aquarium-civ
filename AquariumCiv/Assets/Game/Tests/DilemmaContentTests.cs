@@ -7,7 +7,7 @@ using static AquariumCiv.Tests.SimCoreTests;
 
 namespace AquariumCiv.Tests
 {
-    /// <summary>The eight dilemmas' content (P7, #222): four camp and four village, two of each kind; every def is raised in some seed
+    /// <summary>The dilemmas' content (P7, #222; camp_winter cut 2026-12-10, feedback#129): three camp and four village; every def is raised in some seed
     /// within 40 game years; every option changes something and comes back (1-2 callbacks, 4-15 years); the words fit a phone, carry no
     /// numbers or the player's words for the box ("glass", "tank"...) in the people's mouths; no two questions are the same; every text resolves with no placeholder
     /// left. Pure C#, so it also runs in Tools/SimTests.</summary>
@@ -34,17 +34,21 @@ namespace AquariumCiv.Tests
         // ---------- the set ----------
 
         [Test]
-        public void FourCampAndFourVillageTwoOfEachKind()
+        public void ThreeCampAndFourVillage_TheCampsWhichWayIsCut()
         {
-            Assert.AreEqual(8, Defs.Count());
+            // feedback#129 (owner 2026-12-10): camp_winter, the camp's which-way, is cut; its rituals start on their own
+            Assert.AreEqual(7, Defs.Count());
             Assert.AreEqual(Defs.Count(), Defs.Select(d => d.id).Distinct().Count(), "ids are unique");
-            Assert.AreEqual(4, Defs.Count(d => d.minEra == Era.Camp && d.maxEra == Era.Camp));
+            Assert.AreEqual(3, Defs.Count(d => d.minEra == Era.Camp && d.maxEra == Era.Camp));
             Assert.AreEqual(4, Defs.Count(d => d.minEra == Era.Village && d.maxEra == Era.Village));
             foreach (DilemmaKind k in System.Enum.GetValues(typeof(DilemmaKind)))
             {
-                Assert.AreEqual(2, Defs.Count(d => d.kind == k), k.ToString());
-                Assert.AreEqual(1, Defs.Count(d => d.kind == k && d.minEra == Era.Camp), $"{k} in the camp");
+                bool cut = k == DilemmaKind.WhichWay;
+                Assert.AreEqual(cut ? 1 : 2, Defs.Count(d => d.kind == k), k.ToString());
+                Assert.AreEqual(cut ? 0 : 1, Defs.Count(d => d.kind == k && d.minEra == Era.Camp), $"{k} in the camp");
             }
+            CollectionAssert.AreEqual(new[] { "camp_winter" }, DilemmaDefs.Retired.Select(d => d.id).ToArray());
+            Assert.IsFalse(Defs.Any(d => DilemmaDefs.Retired.Contains(d)), "a cut choice is never raised");
             Assert.IsFalse(Defs.Any(d => d.id.StartsWith("ph_")), "the placeholders are gone");
         }
 

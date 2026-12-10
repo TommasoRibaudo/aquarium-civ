@@ -264,7 +264,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Watching(w, h);
             DilemmaCheats.Lab(false); // the clock at real time: nothing raised or lapsed in the way of this check
             int seen = 0;
-            foreach (var (def, option) in new[] { ("camp_winter", 0), ("camp_fire", 0), ("camp_remember", 1) } /* a def is raised once per box: one option each. camp_remember last: its cheat kills the oldest (the chief), and camp_fire needs a living elder chief */)
+            foreach (var (def, option) in new[] { ("camp_travellers", 0), ("camp_fire", 0), ("camp_remember", 1) } /* a def is raised once per box: one option each. camp_remember last: its cheat kills the oldest (the chief), and camp_fire needs a living elder chief */)
             {
                 if (Model.Mode == CardStackMode.Open) Model.Close();
                 var d = Sim.DebugRaiseDilemma(def);

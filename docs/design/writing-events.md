@@ -103,8 +103,8 @@ docs can be edited in parallel). Keys are chronicle kinds, dilemma ids and callb
 | The fire | `camp_fire` (who leads), `camp_travellers` opt 0 (stew pot), `village_hill_family` opt 0 (their boat), festival lines, `wedding`, elder story, supper choice |
 | The Keeper's tree | `camp_remember` opt 1 (charms), `remember_tree_*` callbacks, office pilgrim lines (gated on the tree), tree bubbles, offering ritual (#721) |
 | The name stone | `camp_remember` opt 0, `remember_stone_*` callbacks, the Left Sandal relic |
-| The woodpile | `camp_winter` opt 1 (woodpile roof), `winter_wood_*` callbacks, the travellers' log pile |
-| Berry bushes, baskets | `camp_winter` opt 0, `winter_baskets_*` callbacks, the berrying walk (#721) |
+| The woodpile | the woodpile ritual (woodpile roof; `camp_winter` cut 2026-12-10, both winter rituals start on their own), the travellers' log pile |
+| Berry bushes, baskets | the berrying walk (#721; on its own since `camp_winter` was cut 2026-12-10) |
 | The first dog and its line | `lost_pup`, dog lines (first dog, litter, grey muzzle, guard), `role_appointed` captain (with a dog) |
 | Wolves, the meat rack | ~~`wolf_thief`~~ (cut 2026-12-03, owner: #442's meat thief and its choice are gone), `wolf_kill`, white wolf moment |
 | Deer, the white stag, the chief's antlers | `white_stag` (antlers over the chief's tent), restraint rulings |

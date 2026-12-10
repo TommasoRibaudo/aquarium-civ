@@ -16,10 +16,10 @@ namespace AquariumCiv.View
     /// </summary>
     public static class DilemmaCheats
     {
-        /// <summary>The eight dilemmas, in the order the panel shows them.</summary>
+        /// <summary>The seven dilemmas, in the order the panel shows them (camp_winter cut, feedback#129).</summary>
         public static readonly string[] Ids =
         {
-            "camp_fire", "camp_winter", "camp_remember", "camp_travellers",
+            "camp_fire", "camp_remember", "camp_travellers",
             "village_headman", "village_spring", "village_harvest", "village_hill_family",
         };
 

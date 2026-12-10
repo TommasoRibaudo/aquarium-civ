@@ -567,6 +567,7 @@ namespace AquariumCiv.Sim
                     var d = new Dilemma { id = fake++, defId = def.id, month = State.month, endMonth = State.month, state = DilemmaState.Answered, end = DilemmaEnd.Answered, option = i, personA = Pick(0), personB = Pick(1), subjectId = Pick(0) };
                     LeaveConsequence(d, def, i);
                 }
+            QueueWinterThings(); // feedback#129: the cut camp_winter's two things
             foreach (var p in list) if (!p.placed) TryPlaceProp(p, true);
             Settlement?.MarkProps();
             return list.Count(p => p.placed);
