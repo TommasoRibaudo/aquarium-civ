@@ -41,7 +41,7 @@ namespace AquariumCiv.Tests
         public void EveryOptionOfEveryChoiceHasAProp()
         {
             var all = DilemmaDefs.All.Concat(SmallChoices.All).ToList();
-            Assert.AreEqual(11, all.Count); // t4-fixes: + the story and supper small choices
+            Assert.AreEqual(10, all.Count); // t4-fixes: + the story and supper small choices; feedback#129: camp_winter cut
             foreach (var def in all)
                 foreach (var o in def.options)
                 {
@@ -49,8 +49,8 @@ namespace AquariumCiv.Tests
                     if (!string.IsNullOrEmpty(o.prop2)) CollectionAssert.Contains(ConsequenceKind.All, o.prop2, $"{def.id}: option '{o.label}' leaves a second thing");
                 }
             var kinds = DilemmaDefs.All.SelectMany(d => d.options).Select(o => o.prop).Distinct().ToList();
-            Assert.GreaterOrEqual(kinds.Count, 14, "the big choices' options each leave their own thing");
-            Assert.AreEqual(16, DilemmaDefs.All.Sum(d => d.options.Length));
+            Assert.GreaterOrEqual(kinds.Count, 12, "the big choices' options each leave their own thing");
+            Assert.AreEqual(14, DilemmaDefs.All.Sum(d => d.options.Length));
         }
 
         [Test]
@@ -102,7 +102,7 @@ namespace AquariumCiv.Tests
             var sim = NewSim(9, Cfg());
             for (int m = 0; m < 24; m++) sim.Advance(1.0 / 12);
             int n = sim.DebugPlaceEveryProp();
-            Assert.AreEqual(23, n, "16 big options and 2 options each of naming, story and supper (t4-fixes), and the pond family's goat pen beside their boat (2026-11-16)");
+            Assert.AreEqual(22, n, "14 big options and 2 options each of naming, story and supper (t4-fixes), the pond family's goat pen beside their boat (2026-11-16), and the woodpile roof (feedback#129: on its own; the baskets are the supper choice's)");
             Assert.AreEqual(n, sim.ConsequenceProps.Count(p => p.placed));
             foreach (var p in sim.ConsequenceProps)
             {
