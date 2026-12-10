@@ -89,7 +89,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(600000)]
-        [Explicit("open (#955 round 3): routes and beat walks go round the walls now, but a TanStir beat walk (Tannery#4 to #3) still crosses the tannery body for ~2 frames a day at 20x")]
+        [Explicit("open (#955 round 3, round 4 looked): routes and beat walks go round the walls now; ~2 frames a day at 20x a doll starts a TanStir beat inside the tannery's back-left corner: the planner's walk Tannery#4 to #3 rounds that corner, the doll catching up at 20x cuts it, and the beat starts where the doll stands (not a route fault; 1x play does not cut it)")]
         public IEnumerator ALivingTownUsesItsSmokehouseWithNoCheats_AndNobodyWalksThroughTheWalls()
         {
             yield return OpenBox(BoxStage.Town, 7, livingLand: true);

@@ -55,26 +55,27 @@ namespace AquariumCiv.View.PlayTests
             }
         }
 
-        [UnityTest, Timeout(300000)]
+        [UnityTest, Timeout(600000)]
         public IEnumerator FlyIns()
         {
-            yield return OpenBox(BoxStage.Town, 7, livingLand: true, w: 1080, h: 1920);
-            ShowMeDirector.BubblesOn = false;
-            PeopleView.DebugSetHour(10.5f);
-            var rig = Camera.main.GetComponent<BoxCamera>();
-            Debug.Log("[878r3 shot] " + CampCheats.SmokehouseNow());
-            yield return Frames(3);
-            yield return WaitAtMost(() => !rig.IsFlying, 6f);
-            yield return Frames(10);
-            Debug.Log($"[878r3 shot] smokehouse landed at yaw {rig.yaw:0}");
-            yield return Shot(Dir + "smokehouse-now");
-            Debug.Log("[878r3 shot] " + CampCheats.TanneryNow());
-            yield return Frames(3);
-            yield return WaitAtMost(() => !rig.IsFlying, 6f);
-            yield return Frames(10);
-            Debug.Log($"[878r3 shot] tannery landed at yaw {rig.yaw:0}");
-            yield return Shot(Dir + "tannery-now");
-            CloseSlice();
+            foreach (int seed in new[] { 7, 3 }) // #878 round 4: seed 7 (the tester's) and one other town
+            {
+                yield return OpenBox(BoxStage.Town, seed, livingLand: true, w: 1080, h: 1920);
+                ShowMeDirector.BubblesOn = false;
+                PeopleView.DebugSetHour(10.5f);
+                var rig = Camera.main.GetComponent<BoxCamera>();
+                foreach (bool smoke in new[] { true, false })
+                {
+                    string what = smoke ? "smokehouse" : "tannery";
+                    Debug.Log($"[878r3 shot] seed {seed}: " + (smoke ? CampCheats.SmokehouseNow() : CampCheats.TanneryNow()));
+                    yield return Frames(3);
+                    yield return WaitAtMost(() => !rig.IsFlying, 6f);
+                    yield return Frames(10);
+                    Debug.Log($"[878r3 shot] seed {seed}: {what} landed at yaw {rig.yaw:0} pitch {rig.pitch:0}: " + CampCheats.FlyInReport(smoke) + " | search " + CampCheats.LastSearch);
+                    yield return Shot(Dir + $"{what}-now-seed{seed}");
+                }
+                CloseSlice();
+            }
         }
     }
 }

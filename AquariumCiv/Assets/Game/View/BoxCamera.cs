@@ -394,6 +394,14 @@ namespace AquariumCiv.View
             synced = true;
         }
 
+        /// <summary>Debug: a fly-in that turns to <paramref name="yawTo"/> and tilts to <paramref name="pitchTo"/>, gliding back after (#878 round 4:
+        /// "Tannery now" looks down over the houses in front of the yard). The caller aims the pivot (<see cref="BoxCameraMath.PivotOver"/>).</summary>
+        public void DebugFlyIn(Vector3 pivot, float zoomTo, float yawTo, float pitchTo)
+        {
+            ReturnAfterFlight();
+            EaseTo(pivot, yawTo, pitchTo, zoomTo);
+        }
+
         /// <summary>Where the camera would stand looking at <paramref name="worldTarget"/> at this yaw, pitch and zoom (as <see cref="Apply"/> puts it).</summary>
         public Vector3 PoseAt(Vector3 worldTarget, float yawAt, float pitchAt, float zoomAt)
             => worldTarget + Quaternion.Euler(pitchAt, yawAt, 0) * Vector3.back * (FitDistance() * zoomAt);
