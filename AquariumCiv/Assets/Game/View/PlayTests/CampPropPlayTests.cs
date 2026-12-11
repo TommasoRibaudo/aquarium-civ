@@ -232,9 +232,9 @@ namespace AquariumCiv.View.PlayTests
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenSlice(1179, 2556, seed: 4242);
             Debug.Log("[967 shots] " + CampCheats.StageCamp(11f, 4));
-            yield return new WaitForSeconds(2f);
+            yield return WaitAtMost(() => PeopleView.Find() != null, 2f); yield return Frames(20);
             Debug.Log("[967 shots] " + CampCheats.EveryThing());
-            yield return new WaitForSeconds(3f);
+            yield return WaitAtMost(() => PeopleView.Find().Camp.PropsStanding >= 13, 5f); yield return Frames(20);
             var sim = AquariumCiv.Game.GameClock.Instance.Sim;
             Assert.IsFalse(sim.State.consequenceProps.Exists(p => p.kind == ConsequenceKind.Baskets), "no basket stack stands");
             yield return Shot("967/every-thing_default");
