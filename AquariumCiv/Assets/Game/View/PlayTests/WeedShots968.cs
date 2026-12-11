@@ -34,10 +34,10 @@ namespace AquariumCiv.View.PlayTests
             at /= found;
             float yaw = rig.yaw, pitch = rig.pitch;
             rig.EaseTo(at, yaw, pitch, 0.5f, 0.01f);
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f); yield return Frames(20);
             yield return Grab($"{season}_mid");
             rig.EaseTo(one, yaw, pitch, 0.12f, 0.01f);
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return WaitAtMost(() => !rig.IsFlying, 4f); yield return Frames(20);
             yield return Grab($"{season}_patch");
             Debug.Log($"[968 shots] {season}: {SeasonLook.Word(GameClock.Instance.ActiveSim.State.month)}, snow {SeasonLook.Snow:0.00}");
         }
@@ -51,18 +51,18 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(1179, 2556, seed: 4242);
             var sim = GameClock.Instance.ActiveSim;
             Debug.Log("[968 shots] " + CampCheats.StageCamp(11f, 4)); // a lived-in camp: the grass is up round it
-            yield return new WaitForSecondsRealtime(2f);
+            yield return Frames(30);
             Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason()); // the green season
             PeopleView.DebugSetHour(12f);
             sim.State.overgrowth = 0.6f;
-            yield return new WaitForSecondsRealtime(3f);
+            yield return WaitAtMost(() => UnityEngine.Object.FindFirstObjectByType<MessProps>()?.WeedCount > 0, 5f); yield return Frames(30);
             var mp = Object.FindFirstObjectByType<MessProps>();
             Assert.IsNotNull(mp);
             yield return Look("spring", mp);
             for (int i = 0; i < 3; i++) Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason()); // deep winter
             PeopleView.DebugSetHour(12f);
             sim.State.overgrowth = 0.6f;
-            yield return new WaitForSecondsRealtime(3f);
+            yield return WaitAtMost(() => UnityEngine.Object.FindFirstObjectByType<MessProps>()?.WeedCount > 0, 5f); yield return Frames(30);
             yield return Look("winter", mp);
             ShowMeDirector.BubblesOn = true;
             CloseSlice();

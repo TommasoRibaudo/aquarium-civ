@@ -40,7 +40,7 @@ namespace AquariumCiv.View.Tests
                 foreach (var c in m.colors)
                 {
                     Color.RGBToHSV(c, out _, out float sat, out float val);
-                    Assert.Less(sat, 0.7f, "no bright flower colours: " + c);
+                    Assert.IsFalse(sat > 0.6f && val > 0.5f, "no bright flower colours (a dark, shaded vertex may be saturated): " + c);
                     Assert.Less(val, 0.7f, "nothing bright: " + c);
                     Assert.Less(c.b, c.r, "no purples or blues: " + c);
                 }
