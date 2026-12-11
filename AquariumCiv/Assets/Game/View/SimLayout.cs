@@ -283,10 +283,15 @@ namespace AquariumCiv.View
         /// <summary>#894: a home lot's house look (#893). <see cref="has"/> false: none logged (a save from before #893): drawn in the era it is shown in.</summary>
         struct HomeLookAt { public bool has; public HouseSet set; public Era era; public int look; }
 
+        /// <summary>#972: while an era moment plays, the home its wave has turned shows the new era's first look before the sim moves
+        /// (SimLayoutSource sets it; null, or null for a lot, = the lot's own look).</summary>
+        public static Func<Lot, Era?> MomentHomeEra;
+
         /// <summary>#894: live, the lot's own look; in a replay, the year's frame (<see cref="BuildingAt"/>'s house look), else the look log at
         /// the frame's month (#861 step 2b's square homes have no building record).</summary>
         static HomeLookAt HomeLookOf(Settlement st, Lot l, ReplayFrame replay)
         {
+            if (replay == null && MomentHomeEra != null && MomentHomeEra(l) is Era me) return new HomeLookAt { has = true, set = l.houseSet, era = me, look = 0 };
             if (replay != null)
             {
                 if (replay.HouseLookOf(l.id, out var set, out var era, out int look)) return new HomeLookAt { has = true, set = set, era = era, look = look };

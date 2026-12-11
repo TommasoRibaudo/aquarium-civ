@@ -198,18 +198,16 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(Shown(ask), "the first moment ends with the notification question");
                 Assert.IsFalse(hud.IsVisible, "the HUD stays down for the ask");
                 Assert.IsTrue(Shown(ui.Q("moment-caption")), "the caption leads");
-                Assert.IsFalse(hud.ShapeNew, "the new tool waits for the HUD");
                 yield return TapAt(GameUiPanel.ScreenCenter(ask.Q("moment-notify-no")));
                 Assert.IsFalse(Shown(ask));
                 Assert.IsTrue(sim.State.storyFlags.Contains(MomentContext.FlagNotifyAsked));
                 Assert.IsTrue(hud.IsVisible, "the HUD comes back");
                 Assert.IsFalse(Shown(ui.Q("moment-caption")));
                 yield return null; yield return null;
-                Assert.IsTrue(hud.ShapeNew, "Shape holds the new tool");
-                yield return new WaitForSecondsRealtime(2.2f);
-                Assert.IsTrue(Shown(ui.Q("moment-tool-hint")), "the glow, then the tool's hint");
-                Assert.AreEqual("Drag from the water", ui.Q<GlassHint>("moment-tool-hint").Word);
-                hud.SetShapeNew(false);
+                yield return new WaitForSecondsRealtime(1f);
+                // #973: the moment unlocks no tool the Kit lacks: no New mark, no "Drag from the water" hint.
+                Assert.IsFalse(hud.ShapeNew, "no new tool after the moment");
+                Assert.IsFalse(Shown(ui.Q("moment-tool-hint")), "no tool hint after the moment");
                 // Tester batch 3: the finished moment let go of a clock someone else held afterwards.
                 var lapse = TimeLapseView.Ensure();
                 Assert.IsTrue(lapse.Open());
@@ -250,7 +248,13 @@ namespace AquariumCiv.View.PlayTests
                 MomentPlayer.DebugGrow(14f);
                 if (!sim.State.eraReady) sim.ForceEraReady();
                 Assert.AreEqual(Era.Camp, sim.State.era);
-                var lots = sim.Settlement.Lots.FindAll(l => !l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp);
+                // #972: the wave rebuilds what changes (the lots that aren't homes) and turns one home, the centre's first catch-up;
+                // the other homes keep their tents until their turn (#893).
+                var home = sim.Settlement.EraMomentHome();
+                Assert.IsNotNull(home, "a grown camp has a home to turn");
+                var lots = sim.Settlement.Lots.FindAll(l => !l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp
+                                                            && (!AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) || l.id == home.id));
+                var others = sim.Settlement.Lots.FindAll(l => !l.retired && AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) && l.id != home.id && l.lookMonth >= 0);
                 Assert.Greater(lots.Count, 2, "a grown camp has lots to rebuild");
                 yield return new WaitForSecondsRealtime(0.7f);
                 var props = UnityEngine.Object.FindAnyObjectByType<WaitingProps>();
@@ -288,10 +292,15 @@ namespace AquariumCiv.View.PlayTests
                 yield return To(40f);
                 Assert.AreEqual(lots.Count, mp.KnocksPlayed, "every lot rebuilt by the end of the wave");
                 foreach (var l in lots) Assert.AreEqual(Era.Village, src.ShownEra(l), $"lot {l.id} ({l.kind}) shows the village look");
+                Assert.AreEqual(home.id, mp.WaveHome, "the wave turned the centre's first catch-up");
+                Assert.AreEqual(home.id, src.MomentHomeLot, "its tent shows the hut now");
                 Assert.AreEqual(Era.Camp, sim.State.era, "still before the cheer");
 
                 yield return To(48f);
                 Assert.AreEqual(Era.Village, sim.State.era, "the cheer moved the era");
+                Assert.AreEqual(Era.Village, home.lookEra, "the turned home kept its hut at the cheer");
+                Assert.AreEqual(0, home.look, "the village's first look");
+                foreach (var l in others) Assert.AreEqual(Era.Camp, l.lookEra, $"home {l.id} waits for its turn");
                 yield return Shot("m89_4_cheer");
 
                 MomentPlayer.DebugHoldHurry = true;
@@ -331,7 +340,10 @@ namespace AquariumCiv.View.PlayTests
                 yield return Until(() => !src.WaveRunning, 30f); // the debug crossing's own wave
                 LogAssert.ignoreFailingMessages = false;
                 var st = sim.Settlement;
-                var lots = st.Lots.FindAll(l => !l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp);
+                // #972: the wave rebuilds the lots that aren't homes and turns one home (the centre's first catch-up).
+                var home = st.EraMomentHome();
+                var lots = st.Lots.FindAll(l => !l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp
+                                                && (!AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) || l.id == home?.id));
                 Assert.Greater(lots.Count, 6, "a grown village");
                 var pathCells = new System.Collections.Generic.List<int>();
                 for (int c = 0; c < AquariumCiv.Sim.Settle.SiteMap.N; c++) if (st.Map.tier[c] >= AquariumCiv.Sim.Settle.PathNet.PathTier) pathCells.Add(c);

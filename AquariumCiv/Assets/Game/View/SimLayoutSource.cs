@@ -128,6 +128,8 @@ namespace AquariumCiv.View
         {
             if (WaveRunning) waveStep = -1;
             MomentLook = true; momentFrom = from; momentTo = to; momentGreen = false;
+            momentHome = 0;
+            SimLayout.MomentHomeEra = MomentHomeLook;
             CobbleReach = 0f;
             momentDone.Clear();
             // A replay on an older box: what was built after the era began never had the older look.
@@ -140,6 +142,20 @@ namespace AquariumCiv.View
         public void MomentGreen() { if (!MomentLook || momentGreen) return; momentGreen = true; Box.Refresh(); }
 
         public void MomentLot(int lotId) { if (MomentLook && momentDone.Add(lotId)) Box.Refresh(); }
+
+        /// <summary>#972: the wave reached the era moment's home (<see cref="Settlement.EraMomentHome"/>): it shows the new era's first
+        /// look from now (a tent becomes a hut in place). The sim gives it that look for real at the cheer (MomentPlayer).</summary>
+        public void MomentHome(int lotId)
+        {
+            if (!MomentLook || momentHome == lotId) return;
+            momentHome = lotId;
+            Box.Refresh();
+        }
+        int momentHome;
+        /// <summary>#972: the home the moment's wave turned (0 = none yet).</summary>
+        public int MomentHomeLot => momentHome;
+
+        Era? MomentHomeLook(Lot l) => MomentLook && momentHome != 0 && l != null && l.id == momentHome && l.lookEra < momentTo ? momentTo : null;
 
         /// <summary>Every lot and the green in the new look (the cheer: nothing is left behind).</summary>
         public void MomentAll()
@@ -157,6 +173,8 @@ namespace AquariumCiv.View
             if (!MomentLook) return;
             MomentLook = false;
             momentDone.Clear();
+            momentHome = 0;
+            if (SimLayout.MomentHomeEra == MomentHomeLook) SimLayout.MomentHomeEra = null;
             CobbleReach = -1f;
             Box.Refresh();
         }
