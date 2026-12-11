@@ -9,13 +9,13 @@ using UnityEngine.TestTools;
 
 namespace AquariumCiv.View.PlayTests
 {
-    /// <summary>#968 looks: each weed option (blades, A dandelion, B thistle, C dock) beside the grass, close and at the home view,
+    /// <summary>#968 looks: each weed option (blades, A dead tangle, B wilted dock, C creeping mat) beside the grass, close and at the home view,
     /// in summer and in winter. Shots (1179x2556) to Temp/agent/968/&lt;season&gt;_&lt;look&gt;_*.png.</summary>
     [Explicit("Screenshots for the eye: run by hand"), Category("WeedShots")]
     public class WeedShots968 : PlayTestBase
     {
         static readonly string Dir = UnityEngine.Application.dataPath + "/../Temp/agent/968/";
-        static readonly string[] Tags = { "0-blades", "A-dandelion", "B-thistle", "C-dock" };
+        static readonly string[] Tags = { "0-blades", "A-tangle", "B-wilt", "C-creeper" };
 
         static IEnumerator Grab(string name)
         {
@@ -29,8 +29,8 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator Looks(string season, MessProps mp)
         {
             var rig = Camera.main.GetComponent<BoxCamera>();
-            Vector3 at = default; int found = 0;
-            foreach (var r in mp.GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Weeds")) { at += r.transform.position; found++; }
+            Vector3 at = default, one = default; int found = 0;
+            foreach (var r in mp.GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Weeds")) { if (found == 0) one = r.transform.position; at += r.transform.position; found++; }
             if (found > 0) at /= found; // the middle of the patches
             Assert.Greater(found, 0, "a weed patch stands");
             float yaw = rig.yaw, pitch = rig.pitch;
@@ -41,6 +41,9 @@ namespace AquariumCiv.View.PlayTests
                 rig.EaseTo(at, yaw, pitch, 0.5f, 0.01f);
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return Grab($"{season}_{Tags[look]}_close");
+                rig.EaseTo(one, yaw, pitch, 0.12f, 0.01f);
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Grab($"{season}_{Tags[look]}_patch");
             }
             MessProps.WeedLook = 0;
             Debug.Log($"[968 shots] {season}: {SeasonLook.Word(GameClock.Instance.ActiveSim.State.month)}");
