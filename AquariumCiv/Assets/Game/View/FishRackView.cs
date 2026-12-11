@@ -87,7 +87,7 @@ namespace AquariumCiv.View
             if (!planner.TryGetFishRack(pv.Now, out var look)) { Hide("no rack"); return; }
             // #692 p5 retakes (the rack popped out of view while the last fish went to the pile, and back once they lay on it): a rack that has
             // stood stays standing, empty, for as long as the camp keeps it
-            bool wanted = sim.FishingWater || look.Fish > 0 || sim.FishInBasket > 0 || sim.FishInPile > 0 || sim.ThingSince("rack") >= 0;
+            bool wanted = look.Fish > 0 || planner.RackStands(RackKind.Fish, pv.Now); // #961: the rule the rack move shares
             if (!wanted) { Hide("not wanted"); return; }
             if (!ReplayGate.Shows(sim.ThingSince("rack"))) { Hide("replay"); return; } // #669: not built yet in the replayed month
             int k = 17;

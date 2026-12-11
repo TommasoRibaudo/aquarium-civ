@@ -306,7 +306,7 @@ namespace AquariumCiv.View
             if (planner.RackMoveCovers(RackKind.Hide, now)) { HideFrame(); return; } // #700 (B27): the take-down and set-up beat draws it (RackMoveView)
             if (FoundersWait(sim)) { HideFrame(); return; } // #656 (2026-11-14): no rack before the basket and the bundle are set down
             int n = planner.HideFramePoints(now, points);
-            bool wanted = n > 0 || sim.HidesTotal > 0 || active.Count > 0 || pending.Count > 0;
+            bool wanted = n > 0 || active.Count > 0 || pending.Count > 0 || planner.RackStands(RackKind.Hide, now); // #961: the rule the rack move shares
             if (!wanted || !planner.HideFrame(out float cx, out float cz, out float dx, out float dz)) { HideFrame(); return; }
             if (!ReplayGate.Shows(sim.ThingSince("frame"))) { HideFrame(); return; } // #669: not built yet in the replayed month
             int key = 17;

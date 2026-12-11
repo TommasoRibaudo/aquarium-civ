@@ -84,6 +84,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/BrewDaysTests.cs" /><!-- B86.c brew day once a season, the bush browns -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SmokeTanTownTests.cs" /><!-- #878 the town smokehouse and tannery: one each, the migration, the racks move -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/RackVanishTests.cs" /><!-- #961 a rack people set up stays; no beat for a rack the camp has not got -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/NewStartTests.cs" /><!-- #656/#677 the carried stock, wild wood, the fire, hunger -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapePouchTests.cs" /><!-- #726 seeds and bushes earned -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapeSeedTests.cs" /><!-- #727 more trees from earned seeds -->
