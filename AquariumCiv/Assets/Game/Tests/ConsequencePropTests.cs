@@ -45,6 +45,7 @@ namespace AquariumCiv.Tests
             foreach (var def in all)
                 foreach (var o in def.options)
                 {
+                    if (def.id == "small_supper" && string.IsNullOrEmpty(o.prop)) continue; // #967: "fresh each time" left the basket stack, now gone
                     CollectionAssert.Contains(ConsequenceKind.All, o.prop, $"{def.id}: option '{o.label}' leaves a thing");
                     if (!string.IsNullOrEmpty(o.prop2)) CollectionAssert.Contains(ConsequenceKind.All, o.prop2, $"{def.id}: option '{o.label}' leaves a second thing");
                 }
@@ -102,7 +103,7 @@ namespace AquariumCiv.Tests
             var sim = NewSim(9, Cfg());
             for (int m = 0; m < 24; m++) sim.Advance(1.0 / 12);
             int n = sim.DebugPlaceEveryProp();
-            Assert.AreEqual(23, n, "14 big options, the cut camp_winter's two things (the cheat still leaves them, feedback#129), 2 options each of naming, story and supper (t4-fixes), and the pond family's goat pen beside their boat (2026-11-16)");
+            Assert.AreEqual(21, n, "14 big options, the cut camp_winter's woodpile roof (the cheat still leaves it, feedback#129), 2 options each of naming and story and the supper's stew pot (t4-fixes; #967: no basket stack), and the pond family's goat pen beside their boat (2026-11-16)");
             Assert.AreEqual(n, sim.ConsequenceProps.Count(p => p.placed));
             foreach (var p in sim.ConsequenceProps)
             {
