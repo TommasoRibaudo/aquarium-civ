@@ -160,6 +160,7 @@ namespace AquariumCiv.View.PlayTests
             float a0 = RackSites.Hide(sim, fx, fz);
             var at0 = World(box, fx + Mathf.Cos(a0) * LifePlanner.HideFrameDistance, fz + Mathf.Sin(a0) * LifePlanner.HideFrameDistance);
             Look(at0 + Vector3.up * 0.05f, 0.3f, 45f);
+            var cleanTier = (byte[])sim.Settlement.Map.tier.Clone(); // the first patch goes again before the second (two cheat patches close the ring)
             StringAssert.Contains("path laid", SimDebugPanel.DoPathOverRack(true));
             string why = SimDebugPanel.DoRackMoveNow();
             Debug.Log("[961] " + why);
@@ -170,6 +171,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsFalse(RackSites.Pending(sim, RackKind.Hide, out _, out _), "its spot moved off the path unseen");
 
             // a hide comes in: the rack stands; a path over it, two people move it; when the beat ends it is drawn at its new spot and stays
+            System.Array.Copy(cleanTier, sim.Settlement.Map.tier, cleanTier.Length); // the first path grows back: room round the fire again
             sim.State.eco.hidesTotal = 1;
             yield return Until(() => cv.FrameShown, 5f, "the hide rack drawn once a hide came in");
             float a1 = RackSites.Hide(sim, fx, fz);
@@ -178,7 +180,9 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             yield return Shot("961_1_before");
             StringAssert.Contains("path laid", SimDebugPanel.DoPathOverRack(true));
-            StringAssert.Contains("take the rack down", SimDebugPanel.DoRackMoveNow());
+            // the rack's memo notices a path over a standing rack on a later look (RackSites.Hide)
+            yield return Until(() => planner.RackMoveRunning || RackSites.Pending(sim, RackKind.Hide, out _, out _), 5f, "the path over the standing rack is seen");
+            if (!planner.RackMoveRunning) StringAssert.Contains("take the rack down", SimDebugPanel.DoRackMoveNow());
             yield return Until(() => planner.RackMoveRunning, 10f, "planner.RackMoveRunning");
             yield return Until(() => rv.Drawing, 60f, "rv.Drawing");
             Assert.IsFalse(cv.FrameShown, "the beat draws the rack while it plays");

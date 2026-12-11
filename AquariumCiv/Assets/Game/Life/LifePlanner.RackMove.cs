@@ -273,9 +273,10 @@ namespace AquariumCiv.Life
         public bool DebugRackMoveNow(ViewTime now)
         {
             Sync();
-            if (!RackMoveReady || !FirePoint(out float fx, out float fz)) return false;
+            RackMoveWhy = ""; // #961: no stale reason from an earlier try
+            if (!RackMoveReady || !FirePoint(out float fx, out float fz)) { RackMoveWhy = "no camp"; return false; }
             RackSites.EnableBeats(sim);
-            RackSites.Hide(sim, fx, fz); RackSites.Fish(sim, fx, fz);
+            float hideA = RackSites.Hide(sim, fx, fz), fishA = RackSites.Fish(sim, fx, fz);
             bool any = false;
             for (int k = 0; k < 2; k++)
             {
@@ -285,6 +286,15 @@ namespace AquariumCiv.Life
                 any = true;
             }
             if (any) RackSites.ForceQuiet(sim, true);
+            else if (RackMoveWhy.Length == 0)
+            {   // #961: say why nothing moves: no rack on a path, or one on a path with no free spot round the fire (it stays)
+                var block = RackSites.PathTest(sim);
+                bool hideOn = CampSpots.RackOnPath(fx, fz, hideA, HideFrameDistance, CampSpots.RackHalfDepth, CampSpots.RackHalfLength + 0.035f, block);
+                bool fishOn = FishRackOn && CampSpots.RackOnPath(fx, fz, fishA, FishRackSpot.Distance, FishRackSpot.HalfDepth, FishRackSpot.HalfLength, block);
+                RackMoveWhy = hideOn || fishOn
+                    ? $"the {(hideOn ? "hide" : "fish")} rack stands on a path but no free spot round the fire is clear of paths: it stays"
+                    : "no rack stands on a path (use 'Path over the fish rack' first)";
+            }
             return any;
         }
     }

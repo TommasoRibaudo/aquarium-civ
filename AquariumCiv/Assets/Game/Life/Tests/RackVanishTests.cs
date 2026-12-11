@@ -127,5 +127,56 @@ namespace AquariumCiv.Life.Tests
             Assert.IsTrue(planner.RackStands(RackKind.Fish, now), "winter, no water, no fish: a fish rack that stood stays");
             Assert.IsTrue(planner.RackStands(RackKind.Hide, now), "no hides: a hide rack that stood stays");
         }
+        [Test]
+        public void AfterAnUnseenMove_APathOverTheRackAtItsNewSpot_IsSeen_AndPeopleMoveIt()
+        {
+            var sim = Eco();
+            sim.State.eco.hidesTotal = 0; sim.State.eco.hidesDrying = 0;
+            var planner = LifePlanner.Wired(sim);
+            var now = new ViewTime(3, 10f);
+            Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
+            planner.ResolveRackMove(now);
+            var clean = (byte[])sim.Settlement.Map.tier.Clone();
+            PathOver(sim, fx, fz, RackKind.Hide);
+            Assert.IsFalse(planner.DebugRackMoveNow(now));
+            StringAssert.Contains("#961", planner.RackMoveWhy);
+            planner.ResolveRackMove(now);
+            Assert.GreaterOrEqual(planner.RackMovesUnseen, 1, "moved unseen (the fish rack may follow it)");
+            float a1 = Angle(sim, fx, fz, RackKind.Hide);
+            Assert.IsFalse(OnPath(sim, fx, fz, RackKind.Hide, a1));
+
+            sim.State.eco.hidesTotal = 1; // a hide came in: the rack stands
+            Assert.IsTrue(planner.RackStands(RackKind.Hide, now));
+            PathOver(sim, fx, fz, RackKind.Hide);
+            Assert.IsTrue(OnPath(sim, fx, fz, RackKind.Hide, a1), "the new path covers the rack");
+            // the cheat's two path patches (0.6 x 0.44 each) close the ring round the fire: no free spot, the rack stays and the cheat says so
+            Assert.IsFalse(planner.DebugRackMoveNow(now));
+            StringAssert.Contains("no free spot", planner.RackMoveWhy, "a fresh reason, not the stale #961 one");
+            Assert.IsFalse(planner.RackMoveRunning);
+
+            // the first path grows back: a spot is free again, the memo sees it on a later look and two people move the rack
+            var tier = sim.Settlement.Map.tier;
+            PathOverAt(sim, fx, fz, a1, tier, clean); // only the second patch stays
+            bool pending = false;
+            for (int i = 0; i < 80 && !pending; i++) { Angle(sim, fx, fz, RackKind.Hide); pending = RackSites.Pending(sim, RackKind.Hide, out _, out _); }
+            Assert.IsTrue(pending, "the memo sees the path over the standing rack (it asks again after 60 looks)");
+            Assert.IsTrue(planner.DebugRackMoveNow(now), "the cheat sends two people: " + planner.RackMoveWhy);
+            planner.ResolveRackMove(now);
+            Assert.IsTrue(planner.RackMoveRunning, "the beat runs: " + planner.RackMoveWhy);
+        }
+
+        /// <summary>Puts the map back to <paramref name="clean"/> everywhere except the patch under a hide rack at angle <paramref name="a"/>.</summary>
+        static void PathOverAt(SimCore sim, float fx, float fz, float a, byte[] tier, byte[] clean)
+        {
+            var keep = new System.Collections.Generic.HashSet<int>();
+            float ux = (float)System.Math.Cos(a), uz = (float)System.Math.Sin(a), cx = fx + ux * LifePlanner.HideFrameDistance, cz = fz + uz * LifePlanner.HideFrameDistance;
+            for (float along = -0.3f; along <= 0.3f; along += 0.03f)
+                for (float across = -0.22f; across <= 0.22f; across += 0.03f)
+                {
+                    int c = SiteMap.CellAt(cx + ux * across - uz * along, cz + uz * across + ux * along);
+                    if (c >= 0) keep.Add(c);
+                }
+            for (int c = 0; c < tier.Length; c++) if (!keep.Contains(c)) tier[c] = clean[c];
+        }
     }
 }
