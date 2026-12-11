@@ -465,7 +465,6 @@ namespace AquariumCiv.View
             if (Btn("Dry spell now")) last = EcoDebug.DrySpell(); // #687 the thirst signs
             if (Btn("Look up for rain")) last = CampCheats.SkyLook(); // #687
             if (Btn("Pull a weed in the camp")) last = CampCheats.PullWeed(); // #692 B53.a
-            if (Btn("Weeds: next look (#968)")) last = MessProps.DebugNextWeedLook(); // #968 options A/B/C
             if (Btn("Kids make a crown")) last = CampCheats.Crown(); // #692 B53.c
             if (Btn("Hang the swing")) last = CampCheats.HangSwing(); // #692 B53.d
             if (Btn("Kids on the swing")) last = CampCheats.Swing(); // #692 B53.d (hangs it first if none)
