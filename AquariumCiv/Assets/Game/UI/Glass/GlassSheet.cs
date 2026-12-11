@@ -326,8 +326,31 @@ namespace AquariumCiv.GameUI
         int fingers;
         float movedAt = -99f;
         bool snapWaits;
-        /// <summary>#667: a finger is on the sheet or it is still gliding.</summary>
-        public bool Moving => fingers > 0 || Time.unscaledTime - movedAt < RestAfter;
+        /// <summary>#667: a finger is on the sheet or it is still gliding. #962: a count with no finger down anywhere is a lost pointer-up
+        /// (a tap on a row the tap rebuilds, such as a face that opens its own card: the up never reaches the view): it heals here, or the
+        /// view never re-fit again and a sheet pulled up kept its body at the old height.</summary>
+        public bool Moving
+        {
+            get
+            {
+                if (fingers > 0 && !AnyPointerDown()) fingers = 0;
+                return fingers > 0 || Time.unscaledTime - movedAt < RestAfter;
+            }
+        }
+
+        /// <summary>#962: a finger, mouse button or pen is down on any pointer device (Input System).</summary>
+        static bool AnyPointerDown()
+        {
+            foreach (var d in UnityEngine.InputSystem.InputSystem.devices)
+            {
+                if (d is UnityEngine.InputSystem.Touchscreen ts)
+                {
+                    foreach (var t in ts.touches) if (t.press.isPressed) return true;
+                }
+                else if (d is UnityEngine.InputSystem.Pointer p && p.press.isPressed) return true;
+            }
+            return false;
+        }
 
         void Snap()
         {

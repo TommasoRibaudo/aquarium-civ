@@ -78,7 +78,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(mist); Assert.IsNotNull(surf);
                 Assert.IsTrue(mist.WarmedUp, "the spray was made and drawn once at load (#296)");
                 var (rx, rz) = run.Run.SuggestedRainSpot;
-                var at = ScreenOf(rx, rz);
+                var at = mist.FingerFor(rx, rz, out var aim) ? aim : ScreenOf(rx, rz); // #963: the spray lands below the finger: hold where it lands on the spot
                 yield return new WaitForSecondsRealtime(0.5f); // the screenshot's own long frame is not the spray's
 
                 int id = touchId++;
@@ -140,7 +140,7 @@ namespace AquariumCiv.View.PlayTests
                 var mist = EcoMistView.Instance; var surf = EcoSurface.Instance;
                 var st = Sim.Settlement;
                 float x = st.Map.greenX + 0.6f, z = st.Map.greenZ - 0.5f;
-                var at = ScreenOf(x, z);
+                var at = mist.FingerFor(x, z, out var aim) ? aim : ScreenOf(x, z); // #963: hold where the spray lands on the spot
                 Assert.AreEqual(0, surf.PuddleCount);
                 int id = touchId++;
                 var ms = new List<double>();

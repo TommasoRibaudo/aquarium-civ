@@ -84,6 +84,8 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/BrewDaysTests.cs" /><!-- B86.c brew day once a season, the bush browns -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SmokeTanTownTests.cs" /><!-- #878 the town smokehouse and tannery: one each, the migration, the racks move -->
+    <Compile Include="ApartCampGlassTests.cs" /><!-- #960 the outsiders' camp: every piece inside the glass margin, into the town era -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/RackVanishTests.cs" /><!-- #961 a rack people set up stays; no beat for a rack the camp has not got -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/NewStartTests.cs" /><!-- #656/#677 the carried stock, wild wood, the fire, hunger -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapePouchTests.cs" /><!-- #726 seeds and bushes earned -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LandscapeSeedTests.cs" /><!-- #727 more trees from earned seeds -->
@@ -143,6 +145,7 @@
     <!-- #113/#146/#162/#175: the light, lamp, glass-night, camera-reach and near-glass-fade logic and its tests -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Light/Core/**/*.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/LightTests.cs" />
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/MistFallTests.cs" /><!-- #963 the mister's fall maths -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/StoryLeanTests.cs" /><!-- #783 the held-scene lean maths -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Grime/Core/**/*.cs" /><!-- #121 -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Tests/GrimePatchTests.cs" />

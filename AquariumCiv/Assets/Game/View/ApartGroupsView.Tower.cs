@@ -267,7 +267,7 @@ namespace AquariumCiv.View
             if (hour < LightTop) { Climbing(c, top * (hour - LightClimb) / (LightTop - LightClimb), ref s); s.prop = PropKind.Lantern; return true; }
             if (hour < LightDown)
             {
-                s.at = OnTower(c, ApartProps.TowerLampX * 0.6f, -0.05f); s.lift = top;
+                s.at = OnTower(c, ApartProps.TowerLampX * 0.6f, -0.05f); s.lift = top; s.foot = LadderFoot(c);
                 if (hour < LightWave) { s.face = OnTower(c, ApartProps.TowerLampX, ApartProps.TowerLampZ) - s.at; s.style = DollStyle.Reach; s.prop = hour < LightOn ? PropKind.Lantern : PropKind.None; } // out to the lamp on its arm
                 else { s.face = -IntoTower(c); s.style = DollStyle.Wave; }
                 return true;
@@ -284,7 +284,7 @@ namespace AquariumCiv.View
             if (hour < onTop) { Climbing(c, top * (hour - up) / ClimbHours, ref s); return true; }
             if (hour < offTop)
             {
-                s.at = OnTower(c, 0.03f, 0.04f); s.lift = top;
+                s.at = OnTower(c, 0.03f, 0.04f); s.lift = top; s.foot = LadderFoot(c);
                 s.face = c.hasWater ? c.water : -IntoTower(c);
                 bool boatComing = boatDay && hour >= BoatBack - 0.1f && hour < BoatIn + 0.1f;
                 if (boatComing)
@@ -336,6 +336,17 @@ namespace AquariumCiv.View
             bool walking = false;
             // a climb waits until they've walked to the ladder's foot (the tester saw a lookout jump 0.85 to it)
             if (s.climb && m.lift < 0.02f && (m.pos - s.foot).sqrMagnitude > 0.04f * 0.04f) { s.walk = true; s.at = s.foot; s.face = s.at - m.pos; }
+            // #960: up on the platform by now but still on the ground (the walk to the ladder ran late): to its foot, then up the ladder,
+            // never onto the platform in one frame (the dusk lighter jumped 0.52)
+            if (!s.climb && !s.walk && !s.onBoat && !m.onBoat && s.lift > 0.02f && s.foot != Vector2.zero && m.lift < s.lift - 0.02f)
+            {
+                if (m.lift < 0.02f && (m.pos - s.foot).sqrMagnitude > 0.02f * 0.02f) { s.walk = true; s.at = s.foot; s.face = s.at - m.pos; s.lift = 0f; }
+                else
+                {
+                    float h = Mathf.MoveTowards(m.lift, s.lift, s.lift / TownClimbSeconds * dt);
+                    s.at = OnTower(c, 0f, ApartProps.LadderZ(h) - 0.03f); s.lift = h; s.face = IntoTower(c); s.style = DollStyle.Reach;
+                }
+            }
             // a rower not in the boat yet (late from the camp) wades after their seat rather than being put in it
             if (s.onBoat && !m.onBoat && (m.pos - s.at).sqrMagnitude > 0.05f * 0.05f) { s.walk = true; s.wade = true; s.onBoat = false; s.lift = 0f; }
             if (s.walk)

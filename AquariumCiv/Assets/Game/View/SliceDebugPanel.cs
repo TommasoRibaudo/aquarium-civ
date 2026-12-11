@@ -299,6 +299,7 @@ namespace AquariumCiv.View
             if (Btn("Pond +1 step")) last = EcoDebug.PondStep(); // fb4 #495
             if (Btn("Settlers: woods")) last = EcoDebug.SettlersArrive(false); // fb4 #539
             if (Btn("Settlers: shore")) last = EcoDebug.SettlersArrive(true); // fb4 #539
+            if (Btn("Outsiders' camp in a town")) last = EcoDebug.OutsidersInTown(); // #960 (stages a town first)
             if (Btn("Pond to full")) last = EcoDebug.PondToFull(); // fb4 #539
             if (Btn("Travellers bring wood now")) last = ApartGroupsView.DebugWoodNow(); // fb5 #578
             if (Btn("Travellers join now")) last = ApartGroupsView.DebugJoinNow(); // fb5 #578

@@ -44,6 +44,25 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(3);
         }
 
+        /// <summary>#964: the "Wolves" holder (and every doll in it) destroyed under the view, as a box rebuild does: the early-outs' HideAll
+        /// and the next frames throw nothing, and the pack is drawn again.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheWolvesHolderGoes_NothingThrows_ThePackComesBack()
+        {
+            yield return PackLand();
+            var wv = WolfView.Instance;
+            Transform wolves = null;
+            // FindObjectsByType skips HideFlags.DontSave objects, and the holder is DontSave
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>()) if (t.name == "Wolves" && t.parent != null && t.gameObject.scene.IsValid()) { wolves = t; break; }
+            Assert.IsNotNull(wolves, "the wolves' holder");
+            UnityEngine.Object.DestroyImmediate(wolves.gameObject);
+            wv.DebugHideAll(); // the early-outs' path, with every doll gone
+            Assert.AreEqual(0, wv.Shown, "nothing drawn from dead dolls");
+            yield return Frames(5);
+            yield return Until(() => wv.Shown >= 2, 10f, "the pack is drawn again: " + wv.Status());
+            AssertNoErrors("the wolves' holder destroyed");
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator HowlNow_TheFireGoesQuiet_AKidHowlsBack_ThePackAnswers()
         {

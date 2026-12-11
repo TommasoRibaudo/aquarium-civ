@@ -135,7 +135,7 @@ namespace AquariumCiv.View.PlayTests
                 rig.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig.minZoom * 1.1f, 0.22f), 0.4f);
                 for (int i = 0; i < 200 && rig.IsFlying; i++) yield return null;
                 for (int i = 0; i < 20; i++) yield return null;
-                var at = ScreenOf(box, x, z);
+                Assert.IsTrue(mist.FingerFor(x, z, out var at), "a finger whose spray lands on the pond (#963: it falls below the finger)");
                 Directory.CreateDirectory(Shots + "687/");
                 int id = touchId++;
                 BeginTouch(id, at, queueEventOnly: true);

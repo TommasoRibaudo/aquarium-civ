@@ -126,9 +126,10 @@ namespace AquariumCiv.View.PlayTests
             yield return Png("543_5_rack_dry_close");
             yield return Until(() => sim.FishInPile >= 6, 90f, "sim.FishInPile >= 6");
             Assert.GreaterOrEqual(sim.FishInPile, 6, "the dry fish reached the pile");
-            Assert.AreEqual(0, sim.FishOnRack, "and left the rack");
+            // the fishers keep fishing meanwhile (as above): a late catch may already hang fresh; the dry ones must all be gone
             yield return Frames(10);
-            Assert.AreEqual(0, rv.FreshShown + rv.DryShown, "the rack is bare again");
+            Assert.AreEqual(0, rv.DryShown, "the dry fish left the rack");
+            Assert.AreEqual(sim.FishOnRack, rv.FreshShown, "what is still on the rack is a fresh late catch, drawn: " + sim.FishOnRack);
             Assert.Greater(props.FishShown, 0, "the pile shows the fish");
             Assert.IsTrue(pv.Planner.TryGetStash(out var pile));
             StashProps.DebugStock(sim, true); // berries too: the pile shows both

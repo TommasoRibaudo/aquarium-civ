@@ -24,8 +24,12 @@ namespace AquariumCiv.View.PlayTests
         static SimCore Sim => GameClock.Instance.ActiveSim;
         static FirstRunView Run => FirstRunView.Instance;
 
+        /// <summary>Where a finger goes to mist box point (x, z): since #963 the spray falls from the finger to the land below it on
+        /// screen, so the finger holds a little above the spot, as a player aiming would.</summary>
         Vector2 ScreenOf(float x, float z)
         {
+            var mist = EcoMistView.Instance;
+            if (mist != null && mist.FingerFor(x, z, out var finger)) return finger;
             var box = Object.FindAnyObjectByType<BoxView>();
             return Camera.main.WorldToScreenPoint(box.transform.TransformPoint(box.land.OnGround(x, z)));
         }
