@@ -99,6 +99,7 @@ namespace AquariumCiv.Life
                 if (!r.committed && (since >= r.plan.CommitAt || now.Absolute >= r.endAbs))
                 {   // the carry ends: the rack stands at its new angle from here (positions, the camp's props and the other rack follow)
                     RackSites.Commit(sim, r.plan.kind, r.plan.newAngle); r.committed = true;
+                    sim.NoteThing(RackThing(r.plan.kind)); // #961: a rack the people were seen setting up stays standing
                     holesPlan = r.plan; holesFromAbs = r.startAbs; holesUntilAbs = NextDawn(r.endAbs);
                 }
                 if (now.Absolute >= r.walkOutEndAbs) { rackMove = null; ClearDays(); return false; }
@@ -111,9 +112,47 @@ namespace AquariumCiv.Life
                 if (kind == RackKind.Fish && !FishRackOn) continue;
                 if (kind == RackKind.Hide && TanneryStands) continue; // #878: the town's tannery took the hides
                 if (!RackSites.Pending(sim, kind, out float from, out float to)) continue;
+                if (!RackStands(kind, now)) { MoveUnseen(kind, to); continue; } // #961: nobody takes down (and sets up) a rack the camp has not got
                 if (TryStartRackMove(kind, from, to, fx, fz, now)) return true;
             }
             return false;
+        }
+
+        // ---------------------------------------------------------------- #961: only a rack that stands is moved by people
+
+        /// <summary>The <see cref="SimCore.ThingSince"/> key the rack's view notes the first time it draws it (#669).</summary>
+        public static string RackThing(RackKind kind) => kind == RackKind.Fish ? "rack" : "frame";
+
+        /// <summary>#961: does the camp's rack of this kind stand (and so draw) now? The one rule the rack views and the rack move share:
+        /// the fish rack stands on a camp or village with fish to fish or fish anywhere in the chain, the hide rack once a hide has come in
+        /// or a tent is being raised, and either one for good once it has stood (<see cref="SimCore.ThingSince"/>). A rack that does not stand
+        /// is never taken down and set up by people (the beat would draw a rack that then vanished: feedback #130, a winter camp).</summary>
+        public bool RackStands(RackKind kind, ViewTime now)
+        {
+            Sync();
+            if (sim == null || !sim.EcologyOn || !FirePoint(out _, out _)) return false;
+            if (kind == RackKind.Fish)
+            {
+                if (!FishRackOn) return false;
+                return sim.FishingWater || sim.FishOnRack > 0 || sim.FishInBasket > 0 || sim.FishInPile > 0 || sim.ThingSince(RackThing(kind)) >= 0;
+            }
+            if (!HideFrame(out _, out _, out _, out _)) return false;
+            if (sim.NewStartOn && !sim.StockSetDown) return false; // #656: no rack before the basket and the bundle are set down
+            if (HidesOnFrame(now) > 0 || sim.HidesTotal > 0 || sim.ThingSince(RackThing(kind)) >= 0) return true;
+            foreach (var pl in tentPlans.Values) if (now.Absolute < pl.EndAbsolute) return true; // a tent being raised from its hides
+            return false;
+        }
+
+        /// <summary>How many times a rack that did not stand moved off a path with nobody carrying it (tests).</summary>
+        public int RackMovesUnseen { get; private set; }
+
+        /// <summary>#961: a rack nobody sees (it does not stand yet) just takes its new spot: no beat, no crew.</summary>
+        void MoveUnseen(RackKind kind, float to)
+        {
+            RackSites.Commit(sim, kind, to);
+            RackSites.ForceQuiet(sim, false);
+            RackMovesUnseen++;
+            RackMoveWhy = $"{kind}: the camp has no {kind.ToString().ToLowerInvariant()} rack standing yet; its spot moved off the path unseen (#961)";
         }
 
         static double NextDawn(double abs)
@@ -237,7 +276,14 @@ namespace AquariumCiv.Life
             if (!RackMoveReady || !FirePoint(out float fx, out float fz)) return false;
             RackSites.EnableBeats(sim);
             RackSites.Hide(sim, fx, fz); RackSites.Fish(sim, fx, fz);
-            bool any = RackSites.Pending(sim, RackKind.Fish, out _, out _) || RackSites.Pending(sim, RackKind.Hide, out _, out _);
+            bool any = false;
+            for (int k = 0; k < 2; k++)
+            {
+                var kind = k == 0 ? RackKind.Fish : RackKind.Hide;
+                if (!RackSites.Pending(sim, kind, out _, out float to)) continue;
+                if (!RackStands(kind, now)) { MoveUnseen(kind, to); continue; } // #961: no beat for a rack the camp has not got
+                any = true;
+            }
             if (any) RackSites.ForceQuiet(sim, true);
             return any;
         }

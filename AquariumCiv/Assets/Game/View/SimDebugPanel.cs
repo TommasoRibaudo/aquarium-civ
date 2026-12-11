@@ -91,7 +91,9 @@ namespace AquariumCiv.View
             var e = Need(out _); if (e != null) return e;
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no PeopleView";
-            return Done(pv.Planner.DebugRackMoveNow(pv.Now) ? "two people take the rack down now" : "no rack stands on a path (use 'Path over the fish rack' first), or no camp");
+            if (pv.Planner.DebugRackMoveNow(pv.Now)) return Done("two people take the rack down now");
+            string why = pv.Planner.RackMoveWhy; // #961: a rack the camp has not got moves unseen, with no beat
+            return Done(why.Contains("#961") ? why : "no rack stands on a path (use 'Path over the fish rack' first), or no camp");
         }
 
         public static string DoRelic(string id) { var e = Need(out var s); if (e != null) return e; var r = s.DebugGiveRelic(id); return Done(r == null ? "no " + id : "relic " + id); }

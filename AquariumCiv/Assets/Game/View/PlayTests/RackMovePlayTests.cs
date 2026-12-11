@@ -115,5 +115,93 @@ namespace AquariumCiv.View.PlayTests
             yield return Png("700_6_after");
             Assert.AreEqual(1, planner.RackMovesStarted, "one beat, once");
         }
+
+        // ------------------------------------------------------------ #961: a rack seen set up stays; no beat for a rack the camp has not got
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ARackTheCampHasNotGot_NoBeat_AndARackPeopleSetUp_StaysDrawn() { yield return RackStays(false); }
+
+        /// <summary>The before/after shots of #961 (Temp/agent/961/): run with <c>bash Tools/shot.sh RackMovePlayTests.RackStaysShots</c>.</summary>
+        [UnityTest, Explicit("shots"), Timeout(600000)]
+        public IEnumerator RackStaysShots() { yield return RackStays(true); }
+
+        IEnumerator RackStays(bool shots)
+        {
+            string dir = Shots + "961/";
+            IEnumerator Shot(string name)
+            {
+                if (!shots) yield break;
+                yield return new WaitForEndOfFrame();
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                Directory.CreateDirectory(dir);
+                File.WriteAllBytes(dir + name + ".png", tex.EncodeToPNG());
+                Object.Destroy(tex);
+            }
+            yield return OpenBox(BoxStage.Camp, seed: 7, livingLand: true);
+            var sim = Sim;
+            Assert.IsTrue(sim.EcologyOn, "a living-land camp");
+            var box = Object.FindAnyObjectByType<BoxView>();
+            var pv = PeopleView.Find();
+            var planner = pv.Planner;
+            var rv = RackMoveView.Ensure(box);
+            var cv = CampView.Ensure(box);
+            Assert.IsNotNull(rv); Assert.IsNotNull(cv);
+            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
+            PeopleView.DebugSetHour(10f);
+            yield return Frames(20);
+            planner.ClearLive();
+            Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
+
+            // the camp has no hide rack: no hide ever came in and none stood (the reported camp's state, here for the hide rack)
+            sim.State.eco.hidesTotal = 0; sim.State.eco.hidesDrying = 0;
+            sim.State.history?.things?.RemoveAll(t => t.kind == LifePlanner.RackThing(RackKind.Hide));
+            yield return Until(() => !cv.FrameShown, 5f, "no hide rack drawn");
+            Assert.IsFalse(planner.RackStands(RackKind.Hide, pv.Now));
+            float a0 = RackSites.Hide(sim, fx, fz);
+            var at0 = World(box, fx + Mathf.Cos(a0) * LifePlanner.HideFrameDistance, fz + Mathf.Sin(a0) * LifePlanner.HideFrameDistance);
+            Look(at0 + Vector3.up * 0.05f, 0.3f, 45f);
+            StringAssert.Contains("path laid", SimDebugPanel.DoPathOverRack(true));
+            string why = SimDebugPanel.DoRackMoveNow();
+            Debug.Log("[961] " + why);
+            StringAssert.Contains("#961", why, "the cheat says the rack moved unseen");
+            for (int i = 0; i < 30; i++) { yield return null; Assert.IsFalse(rv.Drawing, "no beat draws a rack the camp has not got"); }
+            Assert.AreEqual(0, planner.RackMovesStarted);
+            Assert.IsFalse(cv.FrameShown, "and none appears");
+            Assert.IsFalse(RackSites.Pending(sim, RackKind.Hide, out _, out _), "its spot moved off the path unseen");
+
+            // a hide comes in: the rack stands; a path over it, two people move it; when the beat ends it is drawn at its new spot and stays
+            sim.State.eco.hidesTotal = 1;
+            yield return Until(() => cv.FrameShown, 5f, "the hide rack drawn once a hide came in");
+            float a1 = RackSites.Hide(sim, fx, fz);
+            var at1 = World(box, fx + Mathf.Cos(a1) * LifePlanner.HideFrameDistance, fz + Mathf.Sin(a1) * LifePlanner.HideFrameDistance);
+            Look(at1 + Vector3.up * 0.05f, 0.3f, 45f);
+            yield return Frames(4);
+            yield return Shot("961_1_before");
+            StringAssert.Contains("path laid", SimDebugPanel.DoPathOverRack(true));
+            StringAssert.Contains("take the rack down", SimDebugPanel.DoRackMoveNow());
+            yield return Until(() => planner.RackMoveRunning, 10f, "planner.RackMoveRunning");
+            yield return Until(() => rv.Drawing, 60f, "rv.Drawing");
+            Assert.IsFalse(cv.FrameShown, "the beat draws the rack while it plays");
+            bool shotRaise = false;
+            for (int i = 0; i < 9000 && planner.RackMoveRunning; i++)
+            {
+                yield return null;
+                if (!shotRaise && rv.Drawing && rv.Phase == RackPhase.Raise) { shotRaise = true; yield return Shot("961_2_set_up"); }
+            }
+            Assert.IsFalse(planner.RackMoveRunning, "the beat ended");
+            yield return Frames(10);
+            float a2 = RackSites.Hide(sim, fx, fz);
+            Assert.Greater(Mathf.Abs(a2 - a1), 1e-3f, "the rack moved");
+            Assert.IsTrue(cv.FrameShown, "the rack people set up is drawn after the beat");
+            Assert.GreaterOrEqual(sim.ThingSince(LifePlanner.RackThing(RackKind.Hide)), 0, "and noted as standing");
+            sim.State.eco.hidesTotal = 0; // whatever the counts say later, a rack that stood stays
+            yield return Frames(10);
+            Assert.IsTrue(cv.FrameShown, "it stays");
+            var at2 = World(box, fx + Mathf.Cos(a2) * LifePlanner.HideFrameDistance, fz + Mathf.Sin(a2) * LifePlanner.HideFrameDistance);
+            Look((at1 + at2) * 0.5f + Vector3.up * 0.05f, 0.32f, 45f);
+            yield return Frames(6);
+            yield return Shot("961_3_after");
+            Assert.AreEqual(1, planner.RackMovesStarted, "one beat");
+        }
     }
 }
