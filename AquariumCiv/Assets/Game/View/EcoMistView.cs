@@ -299,6 +299,12 @@ namespace AquariumCiv.View
         /// high enough that its fall spans <see cref="AquariumCiv.Lighting.MistFall.ScreenShare"/> of the screen; the drops fall straight down from it, so
         /// <paramref name="land"/> (where the ground is misted) shows on screen below the finger instead of under it. Over the drawn pond
         /// the land point is on the water's surface.</summary>
+        /// <summary>#963: the last aim was by the front glass: its nozzle was raised over the finger (owner's option A).</summary>
+        public bool ByTheGlass { get; private set; }
+
+        /// <summary>#963: the last aim's numbers (tests and the shots).</summary>
+        public string AimWhy { get; private set; } = "";
+
         public bool Aim(Vector2 screen, out Vector3 land, out Vector3 nozzle)
         {
             land = nozzle = default;
@@ -308,14 +314,24 @@ namespace AquariumCiv.View
             var o = box.transform.InverseTransformPoint(ray.origin);
             var d = box.transform.InverseTransformDirection(ray.direction).normalized;
             float down = -d.y;
-            float h = AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down);
+            // the fall's height from the real camera: how many screen heights one unit up at the hit spans there (the field-of-view
+            // formula, MistFall.HeightFor, came out five times too short in the game's camera, 2026-12-10), then the share asked for
+            Vector3 W(Vector3 local) => c.WorldToScreenPoint(box.transform.TransformPoint(local));
+            float perUnit = (W(hit + Vector3.up).y - W(hit).y) / Mathf.Max(1f, c.pixelHeight);
+            float h = perUnit > 1e-4f ? Mathf.Clamp(AquariumCiv.Lighting.MistFall.ScreenShare / perUnit, AquariumCiv.Lighting.MistFall.MinHeight, AquariumCiv.Lighting.MistFall.MaxHeight)
+                                      : AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down);
             const float m = 0.05f; // Ground's own clamp from the glass
             float s = AquariumCiv.Lighting.MistFall.BackAlongRay(hit.x, hit.z, d.x, d.z, down, h, -Land.HX + m, Land.HX - m, Land.ZMin + m, Land.ZMax - m);
             nozzle = hit - d * s;
             land = box.land.OnGround(nozzle.x, nozzle.z);
             if (box.layout.eco.on && box.WaterDrawnAt(land.x, land.z)) land.y = Mathf.Max(land.y, box.layout.eco.waterY);
-            // at the front glass the ray can't climb far: the old nozzle straight over the land point, at least
-            if (nozzle.y - land.y < AquariumCiv.Lighting.MistFall.MinHeight) nozzle = land + Vector3.up * AquariumCiv.Lighting.MistFall.MinHeight;
+            // owner, 2026-12-10 (#963, option A): by the front glass there is no land in front of the touched spot for the fall to reach, so
+            // the height the ray can't give is added straight up: at the glass itself the spray starts above the finger and falls onto the
+            // spot touched; further in it moves smoothly to "starts at the finger, lands below it"
+            float lack = h - (nozzle.y - land.y);
+            ByTheGlass = lack > 0.01f;
+            if (ByTheGlass) nozzle.y += lack;
+            AimWhy = $"per unit {perUnit:P1} dist {(hit - o).magnitude:0.00} fov {c.fieldOfView:0.0} down {down:0.00} h {h:0.00} back {s:0.00} hit ({hit.x:0.00},{hit.y:0.00},{hit.z:0.00}) raised {Mathf.Max(0f, lack):0.00}";
             return true;
         }
 

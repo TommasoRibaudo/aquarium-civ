@@ -61,11 +61,13 @@ namespace AquariumCiv.View.PlayTests
             Vector3 S(Vector3 local) => c.WorldToScreenPoint(box.transform.TransformPoint(local));
             var sn = S(mist.LastNozzle); var sl = S(mist.LastMist);
             string line = $"[963] {name}: finger {finger} | nozzle on screen ({sn.x:0},{sn.y:0}) | lands ({sl.x:0},{sl.y:0}) | fall {mist.FallHeight:0.00} u, "
-                        + $"{(finger.y - sl.y) / Screen.height:P0} of the screen height below the finger | over water {mist.OverWater} | zoom {c.GetComponent<BoxCamera>().zoom:0.00}";
+                        + $"{(finger.y - sl.y) / Screen.height:P0} of the screen height below the finger | over water {mist.OverWater} | zoom {c.GetComponent<BoxCamera>().zoom:0.00} | " + mist.AimWhy;
             Debug.Log(line);
             File.AppendAllText(Out + "where.txt", line + "\n");
-            Assert.That(Vector2.Distance(new Vector2(sn.x, sn.y), finger), Is.LessThan(0.02f * Screen.height), "the spray starts at the finger");
-            Assert.That(finger.y - sl.y, Is.GreaterThan(0.05f * Screen.height), "and lands clearly below it on screen");
+            Assert.That(sn.y - sl.y, Is.GreaterThan(0.05f * Screen.height), "the fall reads: it spans 5 % of the screen at least");
+            if (!mist.ByTheGlass) Assert.That(Vector2.Distance(new Vector2(sn.x, sn.y), finger), Is.LessThan(0.02f * Screen.height), "the spray starts at the finger");
+            else Assert.That(Vector2.Distance(new Vector2(sl.x, sl.y), finger), Is.LessThan(0.03f * Screen.height), "by the front glass it lands on the spot touched (owner's option A)");
+            Assert.That(sn.y, Is.GreaterThanOrEqualTo(finger.y - 0.02f * Screen.height), "and never starts below the finger");
             EndTouch(id, finger, delta: Vector2.zero, queueEventOnly: true);
             yield return Frames(30);
         }
@@ -112,7 +114,17 @@ namespace AquariumCiv.View.PlayTests
                 for (int c = 0; !found && c < AquariumCiv.Sim.Settle.SiteMap.N; c++) { float cx = AquariumCiv.Sim.Settle.SiteMap.CXc(c), cz = AquariumCiv.Sim.Settle.SiteMap.CZc(c); if (box.WaterDrawnAt(cx, cz)) { x = cx; z = cz; found = true; } }
             }
             Assert.IsTrue(found, "a point on the drawn pond");
-            Assert.IsTrue(mist.FingerFor(x, z, out var finger), "a finger whose spray lands on the pond");
+            // the spray lands below the finger on screen, so a far bit of the pond may have no finger that reaches it (the finger would sit
+            // past the back glass): take the pond spot first, then the drawn water cells from the front back, the first one a finger reaches
+            bool reach = mist.FingerFor(x, z, out var finger);
+            if (!reach)
+            {
+                var cells = new System.Collections.Generic.List<(float x, float z)>();
+                for (int c = 0; c < AquariumCiv.Sim.Settle.SiteMap.N; c++) { float cx = AquariumCiv.Sim.Settle.SiteMap.CXc(c), cz = AquariumCiv.Sim.Settle.SiteMap.CZc(c); if (box.WaterDrawnAt(cx, cz)) cells.Add((cx, cz)); }
+                cells.Sort((a, b) => a.z.CompareTo(b.z));
+                for (int i = 0; !reach && i < cells.Count; i += 3) { x = cells[i].x; z = cells[i].z; reach = mist.FingerFor(x, z, out finger) && box.WaterDrawnAt(x, z); }
+            }
+            Assert.IsTrue(reach, "a finger whose spray lands on the pond");
             yield return Shot(Out + "pond_0_before");
             yield return HoldAndShoot(finger, "pond");
             Assert.IsTrue(mist.OverWater, "the spray lands on the pond and splashes there");
