@@ -203,8 +203,7 @@ namespace AquariumCiv.Sim
                 {
                     icon = "gift", touch = "baskets first", label = "the baskets", hint = "Every autumn, everyone goes berrying together.", // #721 [est]
                     done = "The Keeper chose the baskets, and everyone went berrying.",
-                    custom = "winter:baskets", buildingType = BuildingType.Farm,
-                    prop = ConsequenceKind.Baskets, propAt = PropAnchor.Building,
+                    custom = "winter:baskets", // #967: the basket stack it left is gone
                     favouredBy = new[] { "the kind", "the gardener", "the lazy", "the dreamer", "the singer" },
                     callbacks = new[]
                     {

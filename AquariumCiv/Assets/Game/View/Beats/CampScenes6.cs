@@ -49,34 +49,6 @@ namespace AquariumCiv.View
             Seated(ref p); p.lift += PropGeo.SeatLift(top) + 0.03f; p.roll += roll * Mathf.Sin((u + phase) * Mathf.PI * 2f);
         };
 
-        // ================================================================== B54.a the baskets: take one, bring it back full (work)
-        public const float PickFor = 3f;
-
-        /// <summary>B54.a: the gatherer lifts the right-hand basket off the pile (arm x 80 → hit: one fewer, the pile jolts) and carries it in both
-        /// hands (CampLife draws the very same basket, from <see cref="CampScene.a"/> to <see cref="CampScene.b"/>) to the picking spot, picks
-        /// (PickBerry, <see cref="PickFor"/> s [est: cut short for the box]), brings it back and sets it down: the pile is whole again.</summary>
-        public static CampScene BasketTake(int who, Vector2 at, Vector2 stack, Vector2 bush, Vector2 toCam, float t0)
-        {
-            toCam = Unit(toCam, Vector2.down);
-            var s = new CampScene(CampUse.BasketTake, t0, stack) { followReach = 1.2f };
-            int m = s.Add(who);
-            var st = stack + toCam * 0.15f;
-            CampPoseFn carry = (ref DollPose p, float u, float l) => { p.armL = new Vector3(55f, 0f, -16f); p.armR = new Vector3(55f, 0f, 16f); };
-            float t = WalkTime(at, st, Walk);
-            s.Part(m, 0f, t, st, stack, DollStyle.Stand, null, PropKind.None, Walk);
-            s.Part(m, t, t + 0.8f, st, stack, DollStyle.Stand, (ref DollPose p, float u, float l) => { float k = In(u, 0f, 0.3f); p.lean += 15f * Bump(u, 0f, 0.6f); p.armL = Lerp(p.armL, new Vector3(70f, 0f, -16f), k); p.armR = Lerp(p.armR, new Vector3(70f, 0f, 16f), k); });
-            s.a = t + 0.45f; Look(s, t + 0.45f, 1); Jolt(s, t + 0.45f); t += 0.8f;
-            float w = WalkTime(st, bush, Walk);
-            s.Part(m, t, t + w, bush, bush + toCam, DollStyle.Stand, carry, PropKind.None, Walk).poseWalking = true; t += w;
-            s.Part(m, t, t + PickFor, bush, bush - toCam, DollStyle.PickBerry, (ref DollPose p, float u, float l) => { p.armL = new Vector3(55f, 0f, -16f); }); t += PickFor;
-            s.Part(m, t, t + w, st, stack, DollStyle.Stand, carry, PropKind.None, Walk).poseWalking = true; t += w;
-            s.Part(m, t, t + 0.7f, st, stack, DollStyle.Stand, (ref DollPose p, float u, float l) => { float k = Bump(u, 0f, l); p.lean += 25f * k; p.squash = Mathf.Lerp(1f, 0.9f, k); p.armL = new Vector3(55f + 15f * k, 0f, -16f); p.armR = new Vector3(55f + 15f * k, 0f, 16f); });
-            s.b = t + 0.4f; Look(s, t + 0.4f, 0); Jolt(s, t + 0.4f); s.Fx(t + 0.4f, CampFxKind.Dust, G(stack, 0.01f), 0.3f, 2);
-            t += 0.7f;
-            Go(s, m, t, 1.2f, st + toCam * 0.2f, st + toCam, Walk);
-            return s;
-        }
-
         // ================================================================== B54.c the woodpile: stack a log, fetch one (work)
         /// <summary>B54.c: <paramref name="fetch"/> false: carries a log in both arms (CampLife draws the pile's own log piece) to the pile's front,
         /// lifts it over the front logs (arms up to x 150) and lays it in a free slot on top (<see cref="PropFx.Stack"/> at <see cref="CampScene.a"/>:

@@ -472,7 +472,6 @@ namespace AquariumCiv.View
             // #693 the choice props, a work use and a life use each ("#693: every choice's thing" first: one of each stands in the box)
             Row(); // #693
             if (Btn("#693: every choice's thing")) last = CampCheats.EveryThing(); // #693
-            if (Btn("Baskets: take and bring back")) last = CampCheats.BasketTake(); // #693 B54.a
             if (Btn("Woodpile: stack / fetch")) last = CampCheats.WoodStack(); // #693 B54.c (alternates)
             if (Btn("Rain at the woodpile")) last = CampCheats.WoodShelter(); // #693 B54.d (alternates: rain / kids sit on the logs)
             EndRow();

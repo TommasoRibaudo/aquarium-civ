@@ -108,14 +108,14 @@ namespace AquariumCiv.Sim
             s.storyFlags.Add(WinterCustomsFlag);
         }
 
-        /// <summary>Feedback#129: the stack of berry baskets (by the farm) and the woodpile's roof (by the lumbermill), queued and placed if
-        /// their building stands (else within the year, then by the fire). Also used by <see cref="DebugPlaceEveryProp"/>.</summary>
+        /// <summary>Feedback#129: the woodpile's roof (by the lumbermill), queued and placed if its building stands (else within the year, then
+        /// by the fire). #967: the stack of berry baskets by the farm is gone (the berrying walk starts at the fire).</summary>
         void QueueWinterThings()
         {
             var list = (State.consequenceProps ??= new List<ConsequenceProp>());
-            foreach (var (kind, type, option) in new[] { (ConsequenceKind.Baskets, BuildingType.Farm, 0), (ConsequenceKind.WoodpileRoof, BuildingType.Lumbermill, 1) })
+            foreach (var (kind, type, option) in new[] { (ConsequenceKind.WoodpileRoof, BuildingType.Lumbermill, 1) })
             {
-                if (list.Any(p => p.kind == kind)) continue; // an old save's answer (or the supper choice's baskets by the fire) already left one
+                if (list.Any(p => p.kind == kind)) continue; // an old save's answer already left one
                 var prop = new ConsequenceProp
                 {
                     id = list.Count == 0 ? 1 : list.Max(x => x.id) + 1, dilemmaId = -1, option = option, kind = kind, anchor = PropAnchor.Building,

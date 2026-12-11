@@ -77,7 +77,7 @@ namespace AquariumCiv.Tests
         [Test]
         public void ALapsedChoiceLeavesItsThingToo()
         {
-            var sim = Raised(3, Def("p", ConsequenceKind.Baskets, PropAnchor.Fire));
+            var sim = Raised(3, Def("p", ConsequenceKind.StewPot, PropAnchor.Fire));
             var d = sim.OpenDilemma;
             Assert.IsTrue(sim.DebugLapseDilemma());
             var p = sim.ConsequencePropFor(d.id, d.option);

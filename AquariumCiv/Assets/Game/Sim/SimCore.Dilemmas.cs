@@ -136,6 +136,8 @@ namespace AquariumCiv.Sim
             // #442 cut 2026-12-03 (owner): an old save's open meat-thief choice has no def any more: it lapses (no effects, no line), so it
             // never holds the one open slot
             foreach (var d in s.dilemmas) if (d.state == DilemmaState.Open && (d.defId == LifeChoices.CutThiefId || DilemmaDefs.Retired.Any(r => r.id == d.defId))) LapseDilemma(d, DilemmaEnd.Gone); // feedback#129: an open camp_winter too
+            // #967: the berry-basket stack is gone: an old save's stack is dropped (it would stand there with nobody using it)
+            if (s.consequenceProps.RemoveAll(p => ConsequenceKind.Retired(p.kind)) > 0) Settlement?.MarkProps();
             // #714: an old save's goat pen is the pond family's boat now (the old leans in a save are ignored on load)
             // 2026-11-16 "Bring a pen back": and the pen comes back beside it, with its goat (queued; the monthly step places it). A box
             // that took "a home here" after #714 (a boat, no pen) gets its pen too.

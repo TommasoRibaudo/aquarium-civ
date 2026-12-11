@@ -61,10 +61,9 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             var camp = pv.Camp;
             Assert.GreaterOrEqual(camp.PropsStanding, 13, "every choice's thing stands");
-            int baskets = PropId(ConsequenceKind.Baskets), axe = PropId(ConsequenceKind.AxeStump), staff = PropId(ConsequenceKind.Staff), stone = PropId(ConsequenceKind.NameStone);
+            int axe = PropId(ConsequenceKind.AxeStump), staff = PropId(ConsequenceKind.Staff), stone = PropId(ConsequenceKind.NameStone);
             int bird = PropId(ConsequenceKind.RoofBird), offer = PropId(ConsequenceKind.OfferingBasket), crate = PropId(ConsequenceKind.FishCrate);
             Func<int, int> look = ConsequencePropsView.LookOf;
-            yield return Play(pv, CampUse.BasketTake, CampCheats.BasketTake, () => look(baskets) == 1, () => look(baskets) == 0, "basket taken");
             yield return Play(pv, CampUse.WoodStack, CampCheats.WoodStack, null, null, "");
             yield return Play(pv, CampUse.WoodShelter, CampCheats.WoodShelter, null, null, "");
             pv.Planner.ForcedWeather = null;
@@ -111,7 +110,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Play(pv, CampUse.PenRails, CampCheats.PenRails, null, null, "");
                 yield return Play(pv, CampUse.PenPet, CampCheats.PenPet, null, null, "");
             }
-            if (pv.Camp.Scenes.Count(s => s.use >= CampUse.BasketTake && s.use <= CampUse.PenPet) > 0) yield return new WaitForSeconds(2f);
+            if (pv.Camp.Scenes.Count(s => s.use >= CampUse.WoodStack && s.use <= CampUse.PenPet) > 0) yield return new WaitForSeconds(2f);
             // the work still gets done: after the uses, a meal still seats people at the fire
             CampLife.OnlyCheats = false;
             PeopleView.DebugSetHour(17.6f);
@@ -166,7 +165,7 @@ namespace AquariumCiv.View.PlayTests
                 }
             }
             pv.timeScale = 1f;
-            var props = string.Join(", ", pv.Camp.Started.Where(kv => kv.Key >= CampUse.BasketTake && kv.Key <= CampUse.PenPet).Select(kv => $"{kv.Key} x{kv.Value}"));
+            var props = string.Join(", ", pv.Camp.Started.Where(kv => kv.Key >= CampUse.WoodStack && kv.Key <= CampUse.PenPet).Select(kv => $"{kv.Key} x{kv.Value}"));
             Debug.Log($"[693 work] {days} view days; #693 uses started: {props}; {propReal:0} person-seconds in them");
             float allWork = work.Values.Sum(), allTaken = taken.Values.Sum();
             foreach (var kv in work.OrderByDescending(k => k.Value))
@@ -221,7 +220,6 @@ namespace AquariumCiv.View.PlayTests
             CloseSlice();
         }
 
-        [UnityTest, Timeout(300000)] public IEnumerator B54a() => Use("b54a-basket-take", ConsequenceKind.Baskets, CampCheats.BasketTake);
         [UnityTest, Timeout(300000)] public IEnumerator B54c() => Use("b54c-wood-stack", ConsequenceKind.WoodpileRoof, CampCheats.WoodStack);
         [UnityTest, Timeout(300000)] public IEnumerator B54d() => Use("b54d-wood-shelter", ConsequenceKind.WoodpileRoof, CampCheats.WoodShelter, -2f);
         [UnityTest, Timeout(300000)] public IEnumerator B54e() => Use("b54e-name-cut", ConsequenceKind.NameStone, CampCheats.NameCut, -2f);
