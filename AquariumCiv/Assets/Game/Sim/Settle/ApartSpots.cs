@@ -104,7 +104,130 @@ namespace AquariumCiv.Sim.Settle
                 }
                 if (best < float.MaxValue) { moved = true; return at; }
             }
-            return (x, z);
+            // #960 (feedback: in a town at year 95 the camp stood past the back glass): nowhere has a full clearing any more (the town
+            // filled the box), so the camp stayed on its home spot, which sits hard against the glass. It takes the nearest open cell
+            // that keeps GlassMargin instead (no clearing asked), else its home spot pulled in to the margin: never against the glass.
+            {
+                float best = float.MaxValue; (float x, float z) at = (x, z);
+                for (int c = 0; c < SiteMap.N; c++)
+                {
+                    float px = SiteMap.CXc(c), pz = SiteMap.CZc(c);
+                    float d = (px - x) * (px - x) + (pz - z) * (pz - z);
+                    if (d >= best || !CellFree(map, c) || !Terrain.InBox(px, pz, GlassMargin)) continue;
+                    best = d; at = (px, pz);
+                }
+                if (best == float.MaxValue) at = (Math.Max(-Terrain.HX + GlassMargin, Math.Min(Terrain.HX - GlassMargin, x)), Terrain.ClampZ(z, GlassMargin));
+                moved = (at.x - x) * (at.x - x) + (at.z - z) * (at.z - z) > 1e-6f;
+                return at;
+            }
+        }
+
+        // ------------------------------------------------------------------ #960: the camp's pieces stay inside the glass
+
+        /// <summary>Box units: how far every camp piece's footprint keeps from the glass rim (the lots' and props' <see cref="Terrain.GlassMargin"/>).</summary>
+        public const float PieceGlass = Terrain.GlassMargin;
+
+        /// <summary>One camp piece's footprint: its centre and half-extents along the camp's side (<c>a</c>) and back (<c>b</c>) axes
+        /// (every piece is drawn square to them), as the view's meshes measure (ApartProps, CampScale 0.75).</summary>
+        public struct CampPiece { public string name; public float x, z, a, b; }
+
+        /// <summary>Where a camp's pieces stand round its fire (the view draws these): <c>back</c> points away from the settlement (a shore
+        /// hut: away from the water), <c>side</c> across it; the shelter on one side, the woodpile (a shore hut's fish rack) on the other,
+        /// the cutter's own two logs beyond the pile (<c>chopOwn</c>; else the cutter works at the pile). <c>shift</c>: how far the whole
+        /// camp was pulled in from the glass when no way round fitted.</summary>
+        public struct CampLayout
+        {
+            public string kind;
+            public float fireX, fireZ, backX, backZ, sideX, sideZ, shelterX, shelterZ, workX, workZ, chopX, chopZ, shift;
+            public bool chopOwn;
+        }
+
+        /// <summary>The camp's layout at (x, z), facing (<paramref name="backX"/>, <paramref name="backZ"/>) (#578/#404 offsets). #960: the
+        /// pieces keep <see cref="PieceGlass"/> from the glass: the camp first swaps its sides, then gives up the cutter's own spot, then
+        /// (not a shore hut, whose back is the water's) turns 30 degrees at a time; if nothing fits it is pulled in whole.
+        /// <paramref name="wet"/> (may be null): ground the cutter can't stand on.</summary>
+        public static CampLayout Layout(string kind, float x, float z, float backX, float backZ, Func<float, float, bool> wet = null)
+        {
+            float l = (float)Math.Sqrt(backX * backX + backZ * backZ);
+            if (l < 1e-5f) { backX = 0f; backZ = 1f; } else { backX /= l; backZ /= l; }
+            bool shore = kind == ApartKind.ShoreHut;
+            CampLayout first = default; bool any = false;
+            int turns = shore ? 1 : 12;
+            for (int t = 0; t < turns; t++)
+            {
+                int k = (t + 1) / 2; float deg = (t % 2 == 1 ? 1f : -1f) * 30f * k; // 0, +30, -30, +60, -60, ... 180
+                float r = deg * (float)Math.PI / 180f, cs = (float)Math.Cos(r), sn = (float)Math.Sin(r);
+                float bx = backX * cs - backZ * sn, bz = backX * sn + backZ * cs;
+                for (int s = 0; s < 2; s++)
+                    for (int own = shore ? 1 : 0; own < 2; own++)
+                    {
+                        var c = Build(kind, x, z, bx, bz, s == 0 ? 1f : -1f, own == 0, wet);
+                        if (!any) { first = c; any = true; }
+                        if (Overshoot(c, out _, out _) <= 1e-5f) return c;
+                    }
+            }
+            // nothing fits: the first way round, pulled in by what it lacks
+            Overshoot(first, out float dx, out float dz);
+            first.fireX += dx; first.fireZ += dz; first.shelterX += dx; first.shelterZ += dz;
+            first.workX += dx; first.workZ += dz; first.chopX += dx; first.chopZ += dz;
+            first.shift = (float)Math.Sqrt(dx * dx + dz * dz);
+            return first;
+        }
+
+        static CampLayout Build(string kind, float x, float z, float bx, float bz, float sign, bool chopOwn, Func<float, float, bool> wet)
+        {
+            var c = new CampLayout { kind = kind, fireX = x, fireZ = z, backX = bx, backZ = bz, sideX = -bz * sign, sideZ = bx * sign };
+            if (kind == ApartKind.ShoreHut)
+            {
+                c.shelterX = x + bx * 0.3f; c.shelterZ = z + bz * 0.3f;
+                c.workX = x + c.sideX * 0.26f; c.workZ = z + c.sideZ * 0.26f; // the fish rack
+                c.chopX = c.workX; c.chopZ = c.workZ;
+                return c;
+            }
+            c.shelterX = x - c.sideX * 0.3f + bx * 0.08f; c.shelterZ = z - c.sideZ * 0.3f + bz * 0.08f; // beside the fire, not back under the trees
+            c.workX = x + c.sideX * 0.3f; c.workZ = z + c.sideZ * 0.3f;                                  // the woodpile
+            c.chopX = c.workX + c.sideX * 0.45f; c.chopZ = c.workZ + c.sideZ * 0.45f;                    // #578: where the cutter cuts
+            c.chopOwn = chopOwn && (wet == null || !wet(c.chopX, c.chopZ));
+            if (!c.chopOwn) { c.chopX = c.workX - bx * 0.14f; c.chopZ = c.workZ - bz * 0.14f; }
+            return c;
+        }
+
+        /// <summary>The footprints of the camp's pieces (the fire, the shelter, the woodpile or fish rack, the pile of logs the travellers bring,
+        /// the cutter's own two). Not the shore family's boat: it lies on the water.</summary>
+        public static CampPiece[] Pieces(CampLayout c)
+        {
+            CampPiece P(string n, float x, float z, float a, float b) => new CampPiece { name = n, x = x, z = z, a = a, b = b };
+            var fire = P("Fire", c.fireX, c.fireZ, 0.14f, 0.14f);
+            if (c.kind == ApartKind.ShoreHut)
+                return new[] { fire, P("Hut", c.shelterX, c.shelterZ, 0.18f, 0.18f), P("FishRack", c.workX, c.workZ, 0.03f, 0.11f) };
+            var pile = P("PileLogs", c.workX - c.backX * 0.255f, c.workZ - c.backZ * 0.255f, 0.1f, 0.11f); // ApartProps.Logs(n, n, 0.34) x 0.75
+            var lean = P("LeanTo", c.shelterX + c.backX * 0.06f, c.shelterZ + c.backZ * 0.06f, 0.2f, 0.15f);
+            var wood = P("Woodpile", c.workX + c.sideX * 0.03f, c.workZ + c.sideZ * 0.03f, 0.13f, 0.1f);
+            if (!c.chopOwn) return new[] { fire, lean, wood, pile };
+            return new[] { fire, lean, wood, pile, P("ChopLogs", c.chopX - c.sideX * 0.1f, c.chopZ - c.sideZ * 0.1f, 0.045f, 0.1f) };
+        }
+
+        /// <summary>The gap between a piece's footprint and the nearest glass (negative: it crosses the rim).</summary>
+        public static float GlassGap(CampLayout c, CampPiece p)
+        {
+            float ex = Math.Abs(c.sideX) * p.a + Math.Abs(c.backX) * p.b, ez = Math.Abs(c.sideZ) * p.a + Math.Abs(c.backZ) * p.b;
+            return Math.Min(Math.Min(p.x - ex + Terrain.HX, Terrain.HX - (p.x + ex)), Math.Min(p.z - ez - Terrain.ZMin, Terrain.ZMax - (p.z + ez)));
+        }
+
+        /// <summary>How far the layout's pieces reach past <see cref="PieceGlass"/> (0 when they all keep it), and the move (dx, dz) that pulls them in.</summary>
+        static float Overshoot(CampLayout c, out float dx, out float dz)
+        {
+            float lo = 0f, hi = 0f, back = 0f, front = 0f;
+            foreach (var p in Pieces(c))
+            {
+                float ex = Math.Abs(c.sideX) * p.a + Math.Abs(c.backX) * p.b, ez = Math.Abs(c.sideZ) * p.a + Math.Abs(c.backZ) * p.b;
+                lo = Math.Max(lo, (-Terrain.HX + PieceGlass) - (p.x - ex));
+                hi = Math.Max(hi, (p.x + ex) - (Terrain.HX - PieceGlass));
+                front = Math.Max(front, (Terrain.ZMin + PieceGlass) - (p.z - ez));
+                back = Math.Max(back, (p.z + ez) - (Terrain.ZMax - PieceGlass));
+            }
+            dx = lo - hi; dz = front - back;
+            return Math.Max(Math.Max(lo, hi), Math.Max(front, back));
         }
 
         /// <summary>#404: how near the water a shore family's camp stands.</summary>

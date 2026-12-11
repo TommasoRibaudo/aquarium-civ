@@ -110,6 +110,24 @@ namespace AquariumCiv.Sim
             return ApartSpots.FreeSpot(Settlement?.Map, x, z, out moved, ApartSpots.Footprint, shore, mask, shore ? 0.1f : ApartSpots.Footprint);
         }
 
+        /// <summary>#960: the layout of a camp drawn at (x, z) (<see cref="ApartSpots.Layout"/>): its back away from the settlement's green
+        /// (a shore hut with water near: away from the water, as the view faces it), every piece inside the glass margin.
+        /// <paramref name="wet"/>: ground the cutter can't stand on (null: the site map's water).</summary>
+        public ApartSpots.CampLayout ApartLayout(float x, float z, string kind, Func<float, float, bool> wet = null)
+        {
+            var map = Settlement?.Map;
+            var w = ApartSpots.WaterWay(map, x, z);
+            float bx, bz;
+            if (kind == ApartKind.ShoreHut && (w.x != 0f || w.z != 0f)) { bx = -w.x; bz = -w.z; }
+            else
+            {
+                bx = x - (map != null ? map.greenX : 0f); bz = z - (map != null ? map.greenZ : 0f);
+                if (bx * bx + bz * bz <= 1e-4f) { bx = 0f; bz = 1f; }
+            }
+            if (wet == null && map != null) wet = (px, pz) => { int c = SiteMap.CellAt(px, pz); return c < 0 || map.Water(c); };
+            return ApartSpots.Layout(kind, x, z, bx, bz, wet);
+        }
+
         /// <summary>Debug cheat (#539): a couple of strangers settle apart now, as if a dilemma had sent them (no dice).</summary>
         public ApartGroup DebugSettlersArrive(string kind, bool joins = false)
         {
