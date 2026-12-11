@@ -52,7 +52,8 @@ namespace AquariumCiv.View.PlayTests
             yield return PackLand();
             var wv = WolfView.Instance;
             Transform wolves = null;
-            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (t.name == "Wolves" && t.parent != null) { wolves = t; break; }
+            // FindObjectsByType skips HideFlags.DontSave objects, and the holder is DontSave
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>()) if (t.name == "Wolves" && t.parent != null && t.gameObject.scene.IsValid()) { wolves = t; break; }
             Assert.IsNotNull(wolves, "the wolves' holder");
             UnityEngine.Object.DestroyImmediate(wolves.gameObject);
             wv.DebugHideAll(); // the early-outs' path, with every doll gone
