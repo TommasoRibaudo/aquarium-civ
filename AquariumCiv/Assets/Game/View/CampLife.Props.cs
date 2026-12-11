@@ -19,7 +19,7 @@ namespace AquariumCiv.View
     public sealed partial class CampLife
     {
         const int ThingPropBase = 60000;
-        static bool IsPropUse(CampUse u) => u >= CampUse.BasketTake && u <= CampUse.PenPet; // #694: the dogs' uses come after
+        static bool IsPropUse(CampUse u) => u >= CampUse.WoodStack && u <= CampUse.PenPet; // #967: B54.a (the basket stack) is cut // #694: the dogs' uses come after
 
         /// <summary>A choice's thing as drawn now: its id, kind, spot (box x, z), yaw and transform.</summary>
         struct PropSpot { public int id; public string kind; public Vector2 at; public float yaw; public Transform t; public int personId; public bool onTree; }
@@ -174,7 +174,6 @@ namespace AquariumCiv.View
             }
             PropSpot q;
             // the work uses
-            if (h >= 6.3f && h < 8.5f && season is Season.Summer or Season.Autumn && Go(CampUse.BasketTake, Often, ConsequenceKind.Baskets, out q) && TryBasketTake(acts, time, false, q) == null) return;
             if (h >= 7f && h < 10f && PropOf(ConsequenceKind.NameStone, out var ns) && DeathsSince(ns.id) > nameSeen[ns.id] && Go(CampUse.NameCut, 1f, ConsequenceKind.NameStone, out q) && TryNameCut(acts, time, false, q) == null) return;
             if (h >= 7f && h < 11f && birdTipped.Count > 0 && Go(CampUse.BirdStraighten, 1f, ConsequenceKind.RoofBird, out q) && TryBird(acts, time, false, q) == null) return;
             if (h >= 7f && h < 10f && season == Season.Spring && retieYear != now.day / SimConfig.MonthsPerYear && Go(CampUse.PostCarve, Rare, ConsequenceKind.NamePeg, out q) && TryPostCarve(acts, time, false, q) == null) return;
@@ -205,15 +204,6 @@ namespace AquariumCiv.View
         }
 
         // ================================================================== starting each use (natural and forced); null = started, else why not
-        string TryBasketTake(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p)
-        {
-            int who = Grown1(acts, p.at, force);
-            if (who == Nobody) return "no grown-up free";
-            var toCam = ToCam(p.at);
-            var bush = p.at + toCam * 0.45f + CameraAcross() * 0.35f; // [est] the pick is cut short and played on the camera's side (a real bush was often behind the camp's things)
-            return Start(CampScenes6.BasketTake(who, At(who).Value, p.at, bush, toCam, time), p, CampUse.BasketTake);
-        }
-
         string TryWoodStack(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p, bool fetch)
         {
             int who = Grown1(acts, p.at, force);
@@ -579,15 +569,6 @@ namespace AquariumCiv.View
             foreach (var s in scenes)
             {
                 float u = time - s.t0;
-                if (s.use == CampUse.BasketTake && u >= s.a && u < s.b && pv.ViewOf(s.keys[0]) is PegDollView bv && bv.gameObject.activeInHierarchy)
-                {   // #693 notes: the very basket of the pile (same mesh, size, colour), carried in both hands
-                    oneBaskets ??= new[] { ConsequenceMeshes.OneBasket(0), ConsequenceMeshes.OneBasket(1), ConsequenceMeshes.OneBasket(2) };
-                    var t = PropPiece(root, material, used++, oneBaskets[2]);
-                    var hands = root.InverseTransformPoint(HandsMid(bv));
-                    t.localPosition = new Vector3(hands.x, Mathf.Max(groundAt(hands.x, hands.z), hands.y - 0.05f), hands.z);
-                    t.localRotation = Quaternion.Euler(0f, bv.transform.eulerAngles.y, 0f);
-                    t.localScale = Vector3.one * ConsequenceMeshes.Scale;
-                }
                 if (s.use == CampUse.StumpSplit && splits.TryGetValue(s, out var sp) && u >= s.b && u < s.Length - 1.1f)
                 {
                     logMesh ??= PieceMesh(0); halfMesh ??= PieceMesh(1);
@@ -821,7 +802,6 @@ namespace AquariumCiv.View
             if (!PropOf(kind, out var p)) return $"no {kind} in the box ('#693: every choice's thing' first)";
             switch (use)
             {
-                case CampUse.BasketTake: return TryBasketTake(acts, time, true, p) ?? "a basket taken and brought back full";
                 case CampUse.WoodStack: { bool f = ForceFetch; ForceFetch = !ForceFetch; return TryWoodStack(acts, time, true, p, f) ?? (f ? "a log fetched for the fire" : "a log stacked under the roof"); }
                 case CampUse.WoodShelter:
                 {
@@ -856,7 +836,6 @@ namespace AquariumCiv.View
 
         public static string KindFor(CampUse use) => use switch
         {
-            CampUse.BasketTake => ConsequenceKind.Baskets,
             CampUse.WoodStack or CampUse.WoodShelter => ConsequenceKind.WoodpileRoof,
             CampUse.NameCut or CampUse.NameTrace => ConsequenceKind.NameStone,
             CampUse.CharmFlick => ConsequenceKind.CharmPole,
@@ -913,7 +892,6 @@ namespace AquariumCiv.View
             sim.State.consequenceProps.RemoveAll(p => { if (p.kind == AquariumCiv.Sim.ConsequenceKind.Feather) return false; if (p.kind != kind) return true; bool keep = first; first = false; return !keep; });
             return $"only the {kind} stands ({sim.State.consequenceProps.Count} things)";
         }
-        public static string BasketTake() => Do(CampUse.BasketTake);
         public static string WoodStack() => Do(CampUse.WoodStack);
         public static string WoodShelter() => Do(CampUse.WoodShelter);
         public static string NameCut() => Do(CampUse.NameCut);

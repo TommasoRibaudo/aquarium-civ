@@ -206,7 +206,26 @@ namespace AquariumCiv.Tests
             sim.Step();
             CollectionAssert.AreEqual(new[] { RitualKind.Berrying, RitualKind.Woodpile }, sim.Rituals.ToArray(), "both, on their own");
             Assert.IsTrue(sim.ConsequenceProps.Any(p => p.kind == ConsequenceKind.WoodpileRoof), "the woodpile's roof is queued");
-            Assert.IsTrue(sim.ConsequenceProps.Any(p => p.kind == ConsequenceKind.Baskets), "the stack of baskets is queued");
+            Assert.IsFalse(sim.ConsequenceProps.Any(p => p.kind == ConsequenceKind.Baskets), "#967: no stack of berry baskets");
+        }
+
+        [Test]
+        public void TheBasketStackIsGone_FromEveryChoiceAndFromAnOldSave()
+        {
+            // #967 (owner 2026-12-11, feedback#134): nothing leaves the stack of berry baskets, and an old save's stack is dropped on load
+            foreach (var def in DilemmaDefs.All.Concat(DilemmaDefs.Retired).Concat(SmallChoices.All))
+                foreach (var o in def.options)
+                    Assert.AreNotEqual(ConsequenceKind.Baskets, o.prop, $"{def.id}: {o.label}");
+            CollectionAssert.DoesNotContain(ConsequenceKind.All, ConsequenceKind.Baskets);
+            var sim = NewSim(3, new SimConfig { dilemmas = true });
+            sim.State.consequenceProps = new System.Collections.Generic.List<ConsequenceProp>
+            {
+                new ConsequenceProp { id = 1, dilemmaId = -1, kind = ConsequenceKind.Baskets, anchor = PropAnchor.Fire, placed = true },
+                new ConsequenceProp { id = 2, dilemmaId = -1, kind = ConsequenceKind.WoodpileRoof, anchor = PropAnchor.Fire, placed = true },
+            };
+            var loaded = new SimCore(new SimConfig { dilemmas = true }, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(sim.State)));
+            Assert.IsFalse(loaded.ConsequenceProps.Any(p => p.kind == ConsequenceKind.Baskets), "the old stack is dropped");
+            Assert.IsTrue(loaded.ConsequenceProps.Any(p => p.kind == ConsequenceKind.WoodpileRoof), "the other things stay");
         }
 
         [Test]

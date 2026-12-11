@@ -149,7 +149,7 @@ namespace AquariumCiv.Life
         public float[] bushes;
         /// <summary>B72: the camp's stash pile (the tip); B75: where the best basket is lifted.</summary>
         public bool hasStash; public float stashX, stashZ;
-        /// <summary>B72: the basket stack the lead hands out from (B54.a).</summary>
+        /// <summary>B72: the basket stack the lead hands out from (B54.a). #967: the stack is gone, never set any more.</summary>
         public bool hasStack; public float stackX, stackZ;
         /// <summary>B72's village end, B74: the long table, its long axis (unit), its length (u) and this year's boards.</summary>
         public bool hasTable; public float tableX, tableZ, tableAX, tableAZ, tableLen; public int boards;

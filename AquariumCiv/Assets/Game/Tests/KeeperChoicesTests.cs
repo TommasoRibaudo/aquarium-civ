@@ -112,7 +112,7 @@ namespace AquariumCiv.Tests
             id = id, kind = DilemmaKind.WhichWay, cast = DilemmaCast.None, question = "The elders ask. The fields, or the woods?", shortAsk = "",
             options = new[]
             {
-                new DilemmaOptionDef { label = "the fields", hint = "h", prop = ConsequenceKind.Baskets, propAt = PropAnchor.Fire },
+                new DilemmaOptionDef { label = "the fields", hint = "h", prop = ConsequenceKind.StewPot, propAt = PropAnchor.Fire },
                 new DilemmaOptionDef { label = "the woods", hint = "h", prop = ConsequenceKind.CharmPole, propAt = PropAnchor.Edge },
             },
         };
