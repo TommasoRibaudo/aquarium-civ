@@ -29,19 +29,21 @@ namespace AquariumCiv.View.PlayTests
         IEnumerator Looks(string season, MessProps mp)
         {
             var rig = Camera.main.GetComponent<BoxCamera>();
-            Vector3 at = default; bool found = false;
-            foreach (var r in mp.GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Weeds")) { at = r.transform.position; found = true; break; }
-            Assert.IsTrue(found, "a weed patch stands");
+            Vector3 at = default; int found = 0;
+            foreach (var r in mp.GetComponentsInChildren<Renderer>()) if (r.name.StartsWith("Weeds")) { at += r.transform.position; found++; }
+            if (found > 0) at /= found; // the middle of the patches
+            Assert.Greater(found, 0, "a weed patch stands");
             float yaw = rig.yaw, pitch = rig.pitch;
             for (int look = 0; look < Tags.Length; look++)
             {
                 MessProps.WeedLook = look;
                 yield return null; yield return null;
-                rig.EaseTo(at, yaw, pitch, 0.35f, 0.01f);
+                rig.EaseTo(at, yaw, pitch, 0.5f, 0.01f);
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return Grab($"{season}_{Tags[look]}_close");
             }
             MessProps.WeedLook = 0;
+            Debug.Log($"[968 shots] {season}: {SeasonLook.Word(GameClock.Instance.ActiveSim.State.month)}");
         }
 
         [UnityTest, Timeout(400000)]
@@ -52,16 +54,18 @@ namespace AquariumCiv.View.PlayTests
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenSlice(1179, 2556, seed: 4242);
             var sim = GameClock.Instance.ActiveSim;
-            sim.DebugSkipSeasons(1); // summer: the grass is up
-            EcoDebug.SkipSeasons(0);
+            Debug.Log("[968 shots] " + CampCheats.StageCamp(11f, 4)); // a lived-in camp: the grass is up round it
+            yield return new WaitForSecondsRealtime(2f);
+            Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason()); // the green season
             PeopleView.DebugSetHour(12f);
             sim.State.overgrowth = 0.6f;
             yield return new WaitForSecondsRealtime(3f);
             var mp = Object.FindFirstObjectByType<MessProps>();
             Assert.IsNotNull(mp);
             yield return Looks("summer", mp);
-            sim.DebugSkipSeasons(2); // winter
-            EcoDebug.SkipSeasons(0);
+            Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason());
+            Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason());
+            Debug.Log("[968 shots] " + EcoDebug.SkipToNextSeason()); // winter
             PeopleView.DebugSetHour(12f);
             sim.State.overgrowth = 0.6f;
             yield return new WaitForSecondsRealtime(3f);

@@ -266,6 +266,7 @@ namespace AquariumCiv.View
             var along = (dir * Mathf.Cos(lift * 1.4f) + Vector3.up * Mathf.Sin(lift * 1.4f)).normalized;
             var side = new Vector3(-dir.z, 0f, dir.x);
             var tip = g + along * len + Vector3.down * (len * 0.12f * (1f - lift)); // the tip droops a little
+            rib = Color.Lerp(col, rib, 0.3f); // the midrib only tints the middle of the leaf
             int n = Mathf.Max(2, teeth + 1);
             Vector3 lastL = g, lastR = g, lastM = g;
             for (int i = 1; i <= n; i++)
