@@ -232,7 +232,9 @@ namespace AquariumCiv.Tests
                 sim.SmallCatalog = new[] { NeverSmall() };
                 var raised = PlayOpens(sim, 10);
                 Assert.GreaterOrEqual(raised.Count, 2, $"seed {seed}: a choice every few hours, not only when the next big's 6-10 h window comes");
-                Assert.IsTrue(raised.All(d => d.size == DilemmaSize.Big), $"seed {seed}: nothing is invented: the bigs fill in");
+                // feedback#129: the woodpile ritual is every box's now, so its own story choice (who sets the first log, #722) can come: not invented
+                var own = raised.Where(d => sim.StoryChoiceCatalog?.Any(s => s.id == d.defId) != true).ToList();
+                Assert.IsTrue(own.All(d => d.size == DilemmaSize.Big), $"seed {seed}: nothing is invented: the bigs fill in: " + string.Join(",", raised.Select(d => d.defId + "/" + d.size)));
             }
         }
 

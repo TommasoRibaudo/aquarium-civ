@@ -282,7 +282,7 @@ namespace AquariumCiv.View.PlayTests
 
         static readonly (string def, string name)[] Kinds =
         {
-            ("camp_fire", "who"), ("camp_winter", "whichway"), ("camp_remember", "tradition"), ("camp_travellers", "strangers"),
+            ("camp_fire", "who"), ("camp_remember", "tradition"), ("camp_travellers", "strangers"), // camp_winter (the camp's which-way) cut, feedback#129
         };
 
         IEnumerator EveryKindAt(int w, int h)
@@ -557,7 +557,7 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return OpenCamp(1179, 2556);
             DilemmaCheats.Toggle(true);
-            var all = new[] { "camp_fire", "camp_winter", "camp_remember", "village_headman", "village_spring", "village_harvest", "village_hill_family",
+            var all = new[] { "camp_fire", "camp_remember", "village_headman", "village_spring", "village_harvest", "village_hill_family",
                               "small_naming", "small_story", "small_supper" };
             foreach (var id in all)
             {

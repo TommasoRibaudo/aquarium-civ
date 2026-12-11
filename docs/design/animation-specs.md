@@ -2370,7 +2370,7 @@ woodpile 45 s, feast 50 s, offering 45 s.
 leader; the year's `RitualKid` gets the kid's beat when there is one; B11's director never starts anything in a ritual's cast.
 Where a ritual has no target (no bushes in reach, no woodpile, no tree), today's festival stand-in plays.
 
-#### B72. The berrying walk (`camp_winter` "the baskets"; every autumn)
+#### B72. The berrying walk (every autumn; was `camp_winter` "the baskets", on its own since 2026-12-10)
 
 *Everyone walks out to the bushes together, picks and eats, walks home in a line with full baskets and holds up purple fingers.*
 
@@ -2398,7 +2398,7 @@ Where a ritual has no target (no bushes in reach, no woodpile, no tree), today's
 | Reuse | R the plan's gather and `Travel`, B5.a `PickBerry`, B5.c `TasteBerry`, `TipBasket` (`View/Beats/BerryBeats.cs`), B7.b (`View/Beats/PairStage.cs` `HandOver`), B7.c, B4's heavy walk, B17.a, B43.c, `Point`, `Laugh`, `RitualBubbles` (Sun, Notes). N `MomentStagePlan.Berrying`, beats `HandOut`, `WalkLine`, `ShowHands`; the purple dots |
 | AnimLab | `Tools/AnimBench/clips/721-berrying.json` (8 grown-ups, 4 kids, 3 bushes, the stash) |
 
-#### B73. The log line (`camp_winter` "the woodpile"; every autumn, before the snow)
+#### B73. The log line (every autumn, before the snow; was `camp_winter` "the woodpile", on its own since 2026-12-10)
 
 *A line passes logs hand to hand onto the woodpile while someone mends its roof; the lead sets the last log on top.*
 

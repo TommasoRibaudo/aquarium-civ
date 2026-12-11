@@ -199,7 +199,7 @@ Each one is a Keeper's ask. It follows the checklist: 15 words or fewer, named, 
 - **Ask:** "Who sets the first log on the woodpile this autumn, {a} or {b}?"
 - **Options:** that person starts the stacking line and sets the first log. Their card notes it.
 - **Done line:** "{a} set the first log on the woodpile."
-- **Gate:** the woodpile ritual (`camp_winter`, the woodpile roof).
+- **Gate:** the woodpile ritual (the woodpile roof; on its own once the woodpile stands, since `camp_winter` was cut 2026-12-10).
 - **Rating:** N5 M2 R3 S5 W5.
 
 ### 4.3 The song's name (20)
