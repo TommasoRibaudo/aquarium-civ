@@ -85,6 +85,7 @@ namespace AquariumCiv.View
             }
             for (int i = 0; i < MaxWeeds && weeds.Count < want; i++) if (!weeds.ContainsKey(i)) AddWeed(i);
             SyncTreeWeeds(sim);
+            if (builtLook != WeedLook) SwapWeedLooks();
             first = false;
             Animate(dt);
         }
@@ -223,7 +224,161 @@ namespace AquariumCiv.View
 
         /// <summary>The weed patch: a dead-brown scrap at the foot, <see cref="WeedBlades"/> thin blades leaning every way and
         /// <see cref="WeedStalks"/> bent stalks with a small dark seed head. Its tallest point stays about as high as before, so the tap area is unchanged.</summary>
-        public static Mesh WeedMesh(int seed)
+        public static Mesh WeedMesh(int seed) => WeedLook switch { 1 => DandelionMesh(seed), 2 => ThistleMesh(seed), 3 => DockMesh(seed), _ => BladeWeedMesh(seed) };
+
+        // ---------------- #968 options: weeds that read apart from the grass (the owner picks one; the others go) ----------------
+        /// <summary>#968: which weed is drawn. 0 = the #559 blades (too like the grass, feedback#133), 1 = A dandelion rosette,
+        /// 2 = B thistle, 3 = C dock. The debug panel steps through them.</summary>
+        public static int WeedLook = 0;
+        public static readonly string[] WeedLookNames = { "blades (#559)", "A dandelion", "B thistle", "C dock" };
+        int builtLook;
+
+        void SwapWeedLooks()
+        {
+            builtLook = WeedLook;
+            foreach (var p in all)
+            {
+                if (!p.weed || p.t == null) continue;
+                var mf = p.t.GetComponent<MeshFilter>(); if (mf == null) continue;
+                var m = WeedMesh(p.kind == Kind.TreeWeed ? p.key + 40 : p.key);
+                meshes.Add(m); mf.sharedMesh = m;
+            }
+        }
+
+        /// <summary>Debug: the next #968 weed look, with enough overgrowth that a few patches stand.</summary>
+        public static string DebugNextWeedLook()
+        {
+            WeedLook = (WeedLook + 1) % WeedLookNames.Length;
+            var sim = AquariumCiv.Game.GameClock.Instance != null ? AquariumCiv.Game.GameClock.Instance.Sim : null;
+            if (sim != null && sim.State.overgrowth < 0.5f) sim.State.overgrowth = 0.5f;
+            return "weeds: " + WeedLookNames[WeedLook];
+        }
+
+        static readonly Color LeafDark = new(0.24f, 0.40f, 0.12f), LeafMid = new(0.33f, 0.50f, 0.16f), DandelionHead = new(0.98f, 0.80f, 0.12f),
+            SeedClock = new(0.95f, 0.95f, 0.90f), ThistleGrey = new(0.46f, 0.56f, 0.44f), ThistleBulb = new(0.38f, 0.50f, 0.30f),
+            ThistleTop = new(0.66f, 0.30f, 0.70f), DockLeaf = new(0.20f, 0.34f, 0.10f), DockRib = new(0.55f, 0.22f, 0.16f), DockSeed = new(0.56f, 0.26f, 0.12f);
+
+        /// <summary>A broad leaf from <paramref name="g"/> along <paramref name="yaw"/>: lifted by <paramref name="lift"/> (0 flat,
+        /// 1 straight up), <paramref name="teeth"/> notches a side (the dandelion's), both faces.</summary>
+        static void BroadLeaf(MeshBuilder mb, Vector3 g, float yaw, float len, float halfW, float lift, int teeth, Color col, Color rib)
+        {
+            var dir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
+            var along = (dir * Mathf.Cos(lift * 1.4f) + Vector3.up * Mathf.Sin(lift * 1.4f)).normalized;
+            var side = new Vector3(-dir.z, 0f, dir.x);
+            var tip = g + along * len + Vector3.down * (len * 0.12f * (1f - lift)); // the tip droops a little
+            int n = Mathf.Max(2, teeth + 1);
+            Vector3 lastL = g, lastR = g, lastM = g;
+            for (int i = 1; i <= n; i++)
+            {
+                float f = i / (float)n, w = halfW * Mathf.Sin(Mathf.PI * Mathf.Min(f, 0.92f)) * (teeth > 0 && i % 2 == 1 ? 1.35f : 1f);
+                var m = Vector3.Lerp(g, tip, f) + Vector3.up * (len * 0.06f * Mathf.Sin(Mathf.PI * f));
+                var l = i == n ? tip : m - side * w; var r = i == n ? tip : m + side * w;
+                mb.TriC(lastL, l, lastM, col, col, rib); mb.TriC(lastM, l, lastL, rib, col, col);
+                mb.TriC(lastM, m, lastR, rib, rib, col); mb.TriC(lastR, m, lastM, col, rib, rib);
+                mb.TriC(lastM, l, m, rib, col, rib); mb.TriC(m, l, lastM, rib, col, rib);
+                mb.TriC(lastM, m, r, rib, rib, col); mb.TriC(r, m, lastM, col, rib, rib);
+                mb.TriC(lastR, m, r, col, rib, col); mb.TriC(r, m, lastR, col, rib, col);
+                lastL = l; lastR = r; lastM = m;
+            }
+        }
+
+        /// <summary>A thin bent stem from <paramref name="g"/> to <paramref name="tip"/> (both faces), swaying.</summary>
+        static void Stem(MeshBuilder mb, Vector3 g, Vector3 tip, float halfW, Color col)
+        {
+            var d = tip - g; var side = Vector3.Cross(d, Vector3.up).normalized * halfW;
+            var knee = g + d * 0.5f + side * 2f;
+            mb.sway = 0.35f;
+            mb.Tri(g - side, knee, g + side, col); mb.Tri(g + side, knee, g - side, col);
+            mb.Tri(knee - side, tip, knee + side, col); mb.Tri(knee + side, tip, knee - side, col);
+            mb.sway = 0f;
+        }
+
+        /// <summary>#968 A: a dandelion rosette: 8 flat toothed leaves lying on the ground in a star, 2 yellow heads on stems and a
+        /// white seed clock. Flat dark leaves and bright dots: nothing in the grass has either.</summary>
+        static Mesh DandelionMesh(int seed)
+        {
+            var mb = new MeshBuilder(seed * 17 + 5) { jitter = 0.04f };
+            float turn = mb.Range(0f, 6.28f);
+            for (int k = 0; k < 8; k++)
+                BroadLeaf(mb, new Vector3(0f, 0.003f, 0f), turn + k * 0.785f + mb.Range(-0.2f, 0.2f), mb.Range(0.085f, 0.12f), 0.018f,
+                    mb.Range(0.04f, 0.14f), 4, k % 2 == 0 ? LeafDark : LeafMid, LeafDark);
+            for (int k = 0; k < 3; k++)
+            {
+                float a = turn + k * 2.1f + mb.Range(0f, 0.6f), r = mb.Range(0.005f, 0.025f);
+                var g = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                var tip = g + new Vector3(Mathf.Cos(a) * 0.015f, mb.Range(0.06f, 0.075f), Mathf.Sin(a) * 0.015f);
+                Stem(mb, g, tip, 0.0025f, LeafMid);
+                mb.sway = 0.35f;
+                if (k < 2) mb.Prism(tip - Vector3.up * 0.006f, 0.014f, 0.011f, 0.009f, 7, DandelionHead); // a flat yellow head
+                else mb.Prism(tip - Vector3.up * 0.012f, 0.012f, 0.012f, 0.022f, 6, SeedClock);           // the seed clock
+                mb.sway = 0f;
+            }
+            return mb.ToMesh("CareWeeds");
+        }
+
+        /// <summary>#968 B: a thistle: 2-3 stiff upright stems in grey-green, spiky leaves sticking out sideways, a green bulb with a
+        /// purple tuft on each. Upright and spiky: the grass bends, the thistle doesn't.</summary>
+        static Mesh ThistleMesh(int seed)
+        {
+            var mb = new MeshBuilder(seed * 19 + 7) { jitter = 0.03f };
+            int stems = 2 + seed % 2;
+            for (int k = 0; k < stems; k++)
+            {
+                float a = k / (float)stems * 6.28f + mb.Range(0f, 1f), r = k == 0 ? 0f : mb.Range(0.025f, 0.045f);
+                var g = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                float h = k == 0 ? mb.Range(0.075f, 0.085f) : mb.Range(0.05f, 0.065f);
+                var tip = g + new Vector3(Mathf.Cos(a) * 0.006f, h, Mathf.Sin(a) * 0.006f);
+                mb.Prism(g, 0.004f, 0.003f, h, 4, ThistleGrey);
+                // spiky leaves: pointed slivers out to the sides, at 3 heights, turning round the stem
+                for (int j = 0; j < 3; j++)
+                {
+                    float y = h * (0.2f + j * 0.22f), yaw = a + j * 2.3f + mb.Range(-0.3f, 0.3f);
+                    for (int sgn = -1; sgn <= 1; sgn += 2)
+                    {
+                        var dir = new Vector3(Mathf.Cos(yaw + (sgn > 0 ? 0f : 3.14f)), 0.25f, Mathf.Sin(yaw + (sgn > 0 ? 0f : 3.14f))).normalized;
+                        var b = g + Vector3.up * y; float len = mb.Range(0.03f, 0.045f) * (1f - j * 0.2f);
+                        var side = Vector3.Cross(dir, Vector3.up).normalized * 0.008f;
+                        var mid = b + dir * len * 0.5f;
+                        var t = b + dir * len;
+                        mb.Tri(b - side * 0.3f, mid + side, t, ThistleGrey); mb.Tri(t, mid + side, b - side * 0.3f, ThistleGrey);
+                        mb.Tri(b + side * 0.3f, t, mid - side, ThistleGrey); mb.Tri(mid - side, t, b + side * 0.3f, ThistleGrey);
+                        mb.Tri(mid + side, mid + side * 1.6f + dir * 0.006f, mid + dir * 0.008f, ThistleGrey); // a spine
+                        mb.Tri(mid - side, mid + dir * 0.008f, mid - side * 1.6f + dir * 0.006f, ThistleGrey);
+                    }
+                }
+                mb.sway = 0.2f;
+                mb.Prism(tip - Vector3.up * 0.004f, 0.007f, 0.009f, 0.012f, 6, ThistleBulb);          // the bulb
+                mb.Prism(tip + Vector3.up * 0.008f, 0.009f, 0.012f, 0.012f, 7, ThistleTop);          // the purple tuft
+                mb.sway = 0f;
+            }
+            return mb.ToMesh("CareWeeds");
+        }
+
+        /// <summary>#968 C: a dock: 4-5 big oval leaves, very dark green with red stalks, tilted up from the ground, and one tall
+        /// rust-brown seed spike. Big leaves and a rust spike: the grass is fine and light.</summary>
+        static Mesh DockMesh(int seed)
+        {
+            var mb = new MeshBuilder(seed * 23 + 11) { jitter = 0.03f };
+            float turn = mb.Range(0f, 6.28f);
+            int leaves = 4 + seed % 2;
+            for (int k = 0; k < leaves; k++)
+                BroadLeaf(mb, new Vector3(0f, 0.002f, 0f), turn + k * 6.28f / leaves + mb.Range(-0.25f, 0.25f), mb.Range(0.09f, 0.12f), 0.03f,
+                    mb.Range(0.3f, 0.5f), 0, DockLeaf, DockRib);
+            var g = new Vector3(mb.Range(-0.01f, 0.01f), 0f, mb.Range(-0.01f, 0.01f));
+            var tip = g + new Vector3(0.008f, 0.085f, 0.004f);
+            Stem(mb, g, tip, 0.003f, DockRib);
+            mb.sway = 0.3f;
+            for (int j = 0; j < 5; j++) // the rusty seed clusters up the spike
+            {
+                var at = Vector3.Lerp(g, tip, 0.45f + j * 0.13f);
+                mb.Prism(at - Vector3.up * 0.005f, 0.008f - j * 0.0008f, 0.004f, 0.012f, 5, DockSeed);
+            }
+            mb.sway = 0f;
+            return mb.ToMesh("CareWeeds");
+        }
+
+        /// <summary>The #559 blade weed (WeedLook 0).</summary>
+        public static Mesh BladeWeedMesh(int seed)
         {
             var mb = new MeshBuilder(seed * 13 + 3) { jitter = 0.08f };
             // a few dead brown scraps lying at the foot
