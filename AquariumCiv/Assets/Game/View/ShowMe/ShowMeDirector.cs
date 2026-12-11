@@ -61,13 +61,17 @@ namespace AquariumCiv.View
         public bool Returned { get; private set; }
         /// <summary>A touch took the camera during the last Show me.</summary>
         public bool Interrupted { get; private set; }
+        /// <summary>#688: where the last Show me with an echo landed (the echo's spot and its cast, <see cref="ShowMeFrame"/>), and how
+        /// often it re-aimed on the people while the echo played (tests, the panel). Null when it flew to the plan's place.</summary>
+        public EchoShot Shot { get; private set; }
+        public int Reaims { get; private set; }
 
         BoxView box;
         SimCore boundSim;
         LifePlanner boundPlanner;
         ShowMeCore core;
         WorldBubbles bubbles;
-        float phaseT, holdFor;
+        float phaseT, holdFor, nextLook;
         bool autoReturn, lineSaid, pressDown;
         (Vector3 target, float yaw, float pitch, float zoom) saved;
         GameObject flower;
@@ -167,22 +171,112 @@ namespace AquariumCiv.View
             Returned = Interrupted = false;
 
             var t = plan.target;
-            Vector2 p = new(t.x, t.z);
-            if (t.followId >= 0 && pv.TryGetDollPosition(PersonRef.Notable(t.followId), out var doll)) p = doll;
-            var world = pv.transform.TransformPoint(new Vector3(p.x, 0f, p.y));
-            float dist = new Vector2(world.x - cam.target.x, world.z - cam.target.z).magnitude;
-            float zoom = CameraZoom(cam, t.zoom);
             // From above the rim: at the player's usual pitch a close look goes through the front pane's haze.
             float pitch = Mathf.Max(cam.pitch, ShowPitch);
-            var focus = AboveCard(cam, world, zoom, pitch, t.anchorY);
+            // #688 option A (owner 2026-12-09: it landed on nothing happening): the echo is staged first, so the camera lands where it
+            // plays and frames its people (the lead walks over during the flight); the plan's own place only when nothing plays.
+            Shot = null; Reaims = 0;
+            CurrentEcho = plan.HasEcho ? pv.Planner?.StageEcho(plan.echo, pv.Now) : null;
+            Vector3 world;
+            float zoom;
+            if (CurrentEcho != null && FrameEcho(pv, cam, pitch, out var shot))
+            {
+                Shot = shot;
+                world = Ground(shot.aim);
+                zoom = shot.zoom;
+            }
+            else
+            {
+                Vector2 p = new(t.x, t.z);
+                if (t.followId >= 0 && pv.TryGetDollPosition(PersonRef.Notable(t.followId), out var doll)) p = doll;
+                world = Ground(new FramePoint(p.x, SurfaceAt(p.x, p.y), p.y));
+                zoom = CameraZoom(cam, t.zoom);
+            }
+            float dist = new Vector2(world.x - cam.target.x, world.z - cam.target.z).magnitude;
+            // #688: the aim at the middle of the screen (the card has slid off): the pivot over it, so the middle ray meets the ground there
+            var focus = BoxCameraMath.PivotOver(world, cam.target.y, cam.yaw, pitch);
             cam.EaseTo(focus, cam.yaw, pitch, zoom, ShowMeCore.FlySeconds(dist));
             State = Phase.Flying;
             phaseT = 0f;
             Sfx.Play(CueLibrary.ShowMe); // #96: "look at this"
             if (plan.echo != null && plan.echo.flower) { LayFlower(t); Sfx.Play(CueLibrary.Flower, 0f, 1f, 0.6f); }
-            Debug.Log($"[ShowMe] {plan.entry?.kind} #{plan.entry?.id}: {t}; echo {(plan.HasEcho ? plan.echo.kind.ToString() : plan.echo?.skip.ToString())}");
+            Debug.Log($"[ShowMe] {plan.entry?.kind} #{plan.entry?.id}: {t}; echo {(plan.HasEcho ? plan.echo.kind.ToString() : plan.echo?.skip.ToString())}" +
+                      (Shot != null ? $"; lands on the echo at {CurrentEcho.spot}: {Shot}" : ""));
             return plan;
         }
+
+        // ================================================================== #688: frame the echo
+
+        readonly List<FramePoint> castAt = new();
+
+        float SurfaceAt(float x, float z) => box != null ? box.SurfaceHeight(x, z) : 0f;
+
+        /// <summary>A box-space point on the land in the world (the held lean's way).</summary>
+        Vector3 Ground(FramePoint p) => box != null ? box.Root.TransformPoint(new Vector3(p.x, p.y, p.z)) : new Vector3(p.x, p.y, p.z);
+
+        /// <summary>The camera as plain numbers for <see cref="ShowMeFrame"/>, at <paramref name="pitch"/>.</summary>
+        FrameLens Lens(BoxCamera cam, float pitch, float aimY)
+        {
+            var c = cam.GetComponent<Camera>();
+            return new FrameLens
+            {
+                yaw = cam.yaw, pitch = pitch, fov = c != null ? c.fieldOfView : 22f, aspect = c != null ? c.aspect : 9f / 16f,
+                fitDistance = cam.FitDistance(), pivotAbove = cam.target.y - aimY, minZoom = cam.minZoom, maxZoom = 1f,
+                dollHeight = z => AquariumCiv.Lighting.CampFrame.DollHeight * AquariumCiv.Lighting.CameraReach.DollScale(z, PeopleView.DollScaleAmount),
+            };
+        }
+
+        /// <summary>The echo's spot and its cast where their dolls stand now (box space); the lead's index. False when none of it is drawn.</summary>
+        bool EchoPoints(PeopleView pv, out FramePoint? spot, out int lead)
+        {
+            spot = null; lead = -1;
+            castAt.Clear();
+            var echo = CurrentEcho;
+            if (echo == null) return false;
+            var pos = pv.Planner?.Positions;
+            if (pos != null && !echo.spot.IsNone && pos.TryGetPosition(echo.spot, out float sx, out float sz)) spot = new FramePoint(sx, SurfaceAt(sx, sz), sz);
+            foreach (var (who, role) in echo.cast)
+            {
+                if (!pv.TryGetDollPosition(who, out var p)) continue;
+                if (role == RelicCast.Owner && lead < 0) lead = castAt.Count;
+                castAt.Add(new FramePoint(p.x, SurfaceAt(p.x, p.y), p.y));
+            }
+            return spot != null || castAt.Count > 0;
+        }
+
+        /// <summary>Where to land for the staged echo: its spot and its people (<see cref="ShowMeFrame.Shot"/>).</summary>
+        bool FrameEcho(PeopleView pv, BoxCamera cam, float pitch, out EchoShot shot)
+        {
+            shot = null;
+            if (!EchoPoints(pv, out var spot, out int lead)) return false;
+            var aim = new EchoShot();
+            if (!ShowMeFrame.Aim(spot, castAt, lead, aim)) return false;
+            ShowMeFrame.ZoomFor(aim, spot, castAt, Lens(cam, pitch, Ground(aim.aim).y));
+            shot = aim;
+            return true;
+        }
+
+        /// <summary>#688: a look a second while the echo plays: the camera follows its people (a lead walking in, the couple sitting down)
+        /// so they stay in frame. Never against the player's finger.</summary>
+        void LookAtEcho(PeopleView pv, BoxCamera cam)
+        {
+            if (Shot == null || Interrupted || cam.Touching || phaseT < nextLook) return;
+            nextLook = phaseT + ShowMeFrame.LookSeconds;
+            if (!EchoPoints(pv, out var spot, out int lead)) return;
+            var next = new EchoShot();
+            if (!ShowMeFrame.Aim(spot, castAt, lead, next)) return;
+            var lens = Lens(cam, cam.pitch, Ground(next.aim).y);
+            ShowMeFrame.ZoomFor(next, spot, castAt, lens);
+            if (!ShowMeFrame.NeedsReaim(Shot.aim, cam.zoom, next, spot, castAt, lens)) return;
+            float moved = Mathf.Abs(next.aim.x - Shot.aim.x) + Mathf.Abs(next.aim.z - Shot.aim.z);
+            if (moved < 0.03f && Mathf.Abs(next.zoom - cam.zoom) < ShowMeFrame.Tighten && cam.IsFlying) return; // already on its way there
+            Shot = next;
+            Reaims++;
+            cam.EaseTo(BoxCameraMath.PivotOver(Ground(next.aim), cam.target.y, cam.yaw, cam.pitch), cam.yaw, cam.pitch, next.zoom, ReaimSeconds);
+        }
+
+        /// <summary>A re-aim's ease (the held lean's 0.9 s).</summary>
+        public const float ReaimSeconds = 0.9f;
 
         /// <summary>The plan's zoom on this camera: the core's scale (a person 0.45 ... the whole box 1) mapped so a person is
         /// as close as the camera goes (the portrait fit makes 0.45 still most of the box).</summary>
@@ -317,6 +411,8 @@ namespace AquariumCiv.View
             {
                 case Phase.Flying:
                     if (cam.IsFlying) return;
+                    // #688: the echo was staged before the flight and plays now; the camera looks at its people at once, then each second
+                    if (CurrentEcho != null) { State = Phase.Echo; phaseT = 0f; nextLook = 0f; return; }
                     State = Phase.Waiting; phaseT = 0f;
                     return;
                 case Phase.Waiting:
@@ -326,6 +422,7 @@ namespace AquariumCiv.View
                 case Phase.Echo:
                 {
                     SayEchoLine(pv);
+                    LookAtEcho(pv, cam);
                     var now = pv.Now;
                     if (CurrentEcho == null || now.day != CurrentEcho.day || now.hour >= CurrentEcho.end || pv.Planner.ActiveEchoes(now, echoes) == 0)
                     { State = Phase.Hold; phaseT = 0f; holdFor = HoldSeconds; }
@@ -452,6 +549,7 @@ namespace AquariumCiv.View
             bool underHud = hud != null && hud.OutsideSheet == null;
             var i = GameUiPanel.SafeInsets(Screen.safeArea, Screen.width, Screen.height);
             captionEl.UnderHud = underHud;
+            captionUnderHud = underHud;
             captionEl.style.top = Mathf.Max(underHud ? CaptionUnderHud : CaptionTop, i.y + CaptionUnderNotch);
             captionEl.Set(text, LastWho);
             captionUntil = Time.unscaledTime + seconds;
@@ -498,6 +596,10 @@ namespace AquariumCiv.View
         public static event System.Action CaptionShown;
         /// <summary>A line in the caption lane now (tests, the debug panel).</summary>
         public bool CaptionUp => captionUntil > 0f;
+        bool captionUnderHud;
+        /// <summary>Tester 2026-12-10 (the Keeper's echo at 1080x1920: the feedback button over "we"): a Show me caption is up in the top row's
+        /// place (not under the HUD). The feedback button steps out of sight while it is, as for a moment's caption (MomentOverlay).</summary>
+        public static bool CaptionInTopRow() => Instance != null && Instance.CaptionUp && !Instance.captionUnderHud && Instance.captionEl != null && Instance.captionEl.panel != null;
         /// <summary>A caption's line up now (tests), or null.</summary>
         public string ShownCaption => captionUntil > 0f ? LastLine : null;
         /// <summary>The "who" line of the last line said (a name, a crowd label or null), and its kind (tests).</summary>
@@ -689,6 +791,7 @@ namespace AquariumCiv.View
             uiRoot.style.position = Position.Absolute;
             uiRoot.style.left = uiRoot.style.right = uiRoot.style.top = uiRoot.style.bottom = 0;
             captionEl = new GlassCaption("") { name = "showme-caption" };
+            FeedbackUI.UnderCaption = MomentOverlay.CaptionInTopRow; // the feedback button hides under this caption too (it asks ShowMeDirector)
             captionEl.style.display = DisplayStyle.None;
             uiRoot.Add(captionEl);
         }

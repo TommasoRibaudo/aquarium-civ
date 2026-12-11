@@ -97,7 +97,9 @@ namespace AquariumCiv.View.PlayTests
             return new Vector2(s.x, s.y);
         }
 
-        [Explicit("flaky: quarantined 2026-12-02, rewrite or delete (#888)")]
+        /// <summary>#888 rewrite: the two-finger part asserted the camera moved, which is the gesture before #587 (a parallel two-finger
+        /// slide is pitch only now, and a level one moves nothing). The gesture is CameraModePlayTests' (TwoFingerSlide_ChangesPitch...,
+        /// TwoFingerTwist...); here it only has to mist nothing.</summary>
         [UnityTest]
         public IEnumerator HoldMists_GreensAtOnce_PeopleReact_CameraStill_DragDoesNot()
         {
@@ -145,7 +147,11 @@ namespace AquariumCiv.View.PlayTests
 
                 Assert.IsTrue(sawMisting, "a still finger turned into a mist");
                 Assert.That(mist.MistPulses, Is.GreaterThan(2), "the sim was told while it ran");
-                Assert.That(Vector2.Distance(new Vector2(mist.LastMist.x, mist.LastMist.z), new Vector2(x, z)), Is.LessThan(0.25f), "where the finger was");
+                // #963: the spray falls from the finger to the land below it on screen, and that is where the ground is misted
+                Assert.IsTrue(mist.Aim(at, out var landsAt, out _), "the finger aims at the land");
+                Assert.That(Vector2.Distance(new Vector2(mist.LastMist.x, mist.LastMist.z), new Vector2(landsAt.x, landsAt.z)), Is.LessThan(0.25f), "where the spray lands");
+                var lastOnScreen = Camera.main.WorldToScreenPoint(box.transform.TransformPoint(mist.LastMist));
+                Assert.That(at.y - lastOnScreen.y, Is.GreaterThan(0.05f * Screen.height), $"the spray lands below the finger on screen ({at} vs {lastOnScreen})");
                 Assert.That(sim.EcoBareShare, Is.LessThan(bare0), "the ground greened at once");
                 Assert.That(sim.EcoMilestoneMonth(AquariumCiv.Sim.Eco.EcoMilestones.FirstGreen), Is.GreaterThanOrEqualTo(0), "the first green");
                 Assert.That(mist.Reactions, Is.GreaterThan(0), "the people were asked to react");
@@ -154,11 +160,10 @@ namespace AquariumCiv.View.PlayTests
                 for (int i = 0; i < 60; i++) yield return null;
                 yield return Shot("eco_play_greened");
 
-                // A two-finger drag is the camera's: it moves the view and never mists. (#587: one finger pans, and with the mister in hand
-                // one finger is the mister's (EcoMistView.ClaimsPress); two fingers still pan, turn and zoom.)
+                // A two-finger drag is the camera's and never mists (#518: a press a second finger joined is spoiled for the mist).
                 int pulses = mist.MistPulses;
-                for (int i = 0; i < 300 && rig.IsFlying; i++) yield return null; // the first mist's lean has landed
-                var target0 = rig.target; yaw0 = rig.yaw;
+                float t1 = 0f;
+                while (rig.IsFlying) { t1 += Time.unscaledDeltaTime; Assert.Less(t1, 10f, "the first mist's lean lands"); yield return null; }
                 int id2 = touchId++, id3 = touchId++;
                 var p = at - new Vector2(90f, 0f); var q = at + new Vector2(90f, 0f); // side by side round the misted spot (off the HUD)
                 BeginTouch(id2, p, queueEventOnly: true);
@@ -174,8 +179,7 @@ namespace AquariumCiv.View.PlayTests
                 EndTouch(id3, q, delta: Vector2.zero, queueEventOnly: true);
                 for (int i = 0; i < 30; i++) yield return null;
                 Assert.AreEqual(pulses, mist.MistPulses, "a drag never mists");
-                Assert.IsTrue(Mathf.Abs(Mathf.DeltaAngle(rig.yaw, yaw0)) > 1f || (rig.target - target0).magnitude > 0.02f,
-                    $"the two-finger drag moved the camera (yaw {Mathf.DeltaAngle(rig.yaw, yaw0):0.0}, target moved {(rig.target - target0).magnitude:0.000})");
+                Assert.IsFalse(mist.Misting, "and nothing is misting after it");
             }
             finally { Close(); }
         }

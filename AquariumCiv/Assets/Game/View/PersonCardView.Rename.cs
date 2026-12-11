@@ -45,6 +45,7 @@ namespace AquariumCiv.View
             renameRow = null;
             if (sheet != null && renamed > 0f) LandKeyboard();
             sheet?.RemoveFromClassList("pc--renaming");
+            if (bodyScroll != null) bodyScroll.Fill = false; // #945: the card's own whole-rows snap again
         }
 
         /// <summary>On the Family tab of a living person, under the family (#674, #774): the pencil, or the open field.</summary>
@@ -98,6 +99,9 @@ namespace AquariumCiv.View
             // the field open: the subtitle and the tabs fold away with or without the keyboard (fb7 pass: without it the short card
             // scrolled to the buttons with the field itself off the top)
             sheet?.EnableInClassList("pc--renaming", true);
+            // #945 (owner, 2026-12-09, mock c): while renaming the body fills its room instead of snapping down to whole rows: snapped, it
+            // ended ~184 px tall under a field (126) and buttons (121) that need ~285, so it scrolled to the buttons and the field went off the top
+            if (bodyScroll != null) bodyScroll.Fill = true;
             body.schedule.Execute(() =>
             {
                 if (renameActs != acts || body == null) return;

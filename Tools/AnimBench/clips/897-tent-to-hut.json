@@ -1,0 +1,59 @@
+{
+ "name": "897-tent-to-hut",
+ "notes": "#897 B85.2 R.b, set A (camp tent -> wattle hut, a catch-up: no card): two pegs pulled, the hide slumps, rolled and put on the pile; three hurdle panels stood on the hut's line, the daub slapped on in two halves; the short ladder, three strips of old thatch on the bare rafters; done, the household's kids run in through the new door, the grown-ups follow, the last turns and looks where the tent stood. Built by the game's HouseUpgradeScenes.TentToHut. Every number [est].",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.1,
+   0.05
+  ],
+  "span": 1.3,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "TentToHut",
+  "shape": "Hut",
+  "set": "A",
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "roofer": [
+   -0.25,
+   -0.38
+  ],
+  "hander": [
+   0.3,
+   -0.36
+  ],
+  "household": [
+   "kid",
+   "kid"
+  ],
+  "look": {
+   "roofOld": "ThatchOld",
+   "roofNew": "ThatchOld",
+   "wallOld": "Wattle",
+   "wallNew": "Daub",
+   "item": "ThatchOld",
+   "tent": "Hide"
+  }
+ }
+}

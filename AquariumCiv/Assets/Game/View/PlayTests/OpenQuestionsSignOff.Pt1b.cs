@@ -378,7 +378,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         // ---------------------------------------------------------------- #706 the touch choice
-        static readonly string[] TouchChoices = { "camp_travellers", "camp_fire", "camp_remember", "camp_winter" };
+        static readonly string[] TouchChoices = { "camp_travellers", "camp_fire", "camp_remember" };
         int touchChoice;
 
         IEnumerator StageTouchChoice(string id)

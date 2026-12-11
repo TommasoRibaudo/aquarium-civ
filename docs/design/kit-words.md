@@ -89,7 +89,7 @@ Only two change.
 | Where | Old | New `[est]` |
 |---|---|---|
 | `UI/GameHud.cs:201` `MisterHint` | Hold a finger over the land to mist it. Two fingers move, turn and zoom the view. | Hold a finger on the land to mist it. Two fingers move the view. |
-| `UI/GameHud.cs:203` `TweezersHint` | Tap or drag over weeds, vines and saplings to pluck them. Two fingers move, turn and zoom the view. | Tap or drag over weeds and vines to pull them. Two fingers move the view. |
+| `UI/GameHud.cs:203` `TweezersHint` | Tap or drag over weeds, vines and saplings to pluck them. Two fingers move, turn and zoom the view. | Tap or drag over weeds to pull them. Two fingers move the view. (#685: no vine) |
 | (new, #730) trowel | (none) | Tap a seedling or a bush to lift it out. Two fingers move the view. |
 | `UI/GameHud.cs:205` `SeedHint` | One seed: it grows into the box's tree, anywhere, even on bare sand. Tap the land to choose where it goes. Two fingers move, turn and zoom the view. | First seed: "This seed grows your tree, even on bare sand. Tap where it should go. Two fingers move the view." Later seeds: "This seed grows a young tree. Tap where it should go. Two fingers move the view." |
 | `UI/GameHud.cs:285` `LifeHint` via `LifeHintFor` (289-293) | The rabbits: tap the glowing ground to choose a spot. Two fingers move, turn and zoom the view. | The rabbits: tap the glowing ground to pick a spot. Two fingers move the view. |

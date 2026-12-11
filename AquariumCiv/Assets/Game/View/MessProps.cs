@@ -23,14 +23,14 @@ namespace AquariumCiv.View
         /// <summary>The weed patches' size on the land (user 2026-10-30: bigger, clearly visible at default zoom; was 1.5).</summary>
         public const float WeedScale = 2.4f;
 
-        /// <summary>What a piece is (#311, #314): a weed patch (the overgrowth), a tuft of weed round the Keeper's tree, or a cell of the creeping vine.</summary>
-        public enum Kind { Weed, TreeWeed, Vine }
+        /// <summary>What a piece is (#311): a weed patch (the overgrowth) or a tuft of weed round the Keeper's tree. (#685: the creeping vine is gone.)</summary>
+        public enum Kind { Weed, TreeWeed }
 
         public class Piece
         {
-            public bool weed;               // a weed patch or a tuft round the tree (not the vine)
+            public bool weed;               // a weed patch or a tuft round the tree
             public Kind kind;
-            public int key;                 // the weed patch's index; the tree tuft's index; the vine's site cell
+            public int key;                 // the weed patch's index; the tree tuft's index
             public Transform t;
             public Vector3 baseScale = Vector3.one;
             public float age, wobble, leaveT;
@@ -42,9 +42,8 @@ namespace AquariumCiv.View
 
         BoxView box;
         Transform holder;
-        readonly Dictionary<int, Piece> weeds = new(), treeWeeds = new(), vines = new();
+        readonly Dictionary<int, Piece> weeds = new(), treeWeeds = new();
         readonly List<Piece> all = new(), leavers = new();
-        readonly List<int> scratch = new();
         readonly List<Mesh> meshes = new();
         readonly Vector2[] spots = new Vector2[MaxWeeds];
         readonly bool[] spotKnown = new bool[MaxWeeds];
@@ -86,7 +85,6 @@ namespace AquariumCiv.View
             }
             for (int i = 0; i < MaxWeeds && weeds.Count < want; i++) if (!weeds.ContainsKey(i)) AddWeed(i);
             SyncTreeWeeds(sim);
-            SyncVine(sim);
             first = false;
             Animate(dt);
         }
@@ -180,71 +178,6 @@ namespace AquariumCiv.View
             }
         }
 
-        // ---------------- #314: the creeping vine ----------------
-        public int VineCount => vines.Count;
-        const float VineScale = 1f;
-
-        void SyncVine(SimCore sim)
-        {
-            var list = sim.EcologyOn ? sim.EcoVine : System.Array.Empty<int>();
-            // #523: no vine is drawn on trodden ground; one that was there leaves with the next sync
-            scratch.Clear();
-            foreach (var k in vines.Keys) if (!Contains(list, k) || VineTrodden(sim, k)) scratch.Add(k);
-            foreach (var k in scratch) { Leave(vines[k], Vector3.zero); vines.Remove(k); }
-            for (int i = 0; i < list.Count; i++)
-            {
-                int c = list[i];
-                if (vines.ContainsKey(c) || VineTrodden(sim, c)) continue;
-                // run along the strand: toward the next cell, or on from the one before it
-                float cx = AquariumCiv.Sim.Settle.SiteMap.CXc(c), cz = AquariumCiv.Sim.Settle.SiteMap.CZc(c);
-                float dx = 1f, dz = 0f;
-                if (i + 1 < list.Count && Near(c, list[i + 1])) { dx = AquariumCiv.Sim.Settle.SiteMap.CXc(list[i + 1]) - cx; dz = AquariumCiv.Sim.Settle.SiteMap.CZc(list[i + 1]) - cz; }
-                else if (i > 0 && Near(c, list[i - 1])) { dx = cx - AquariumCiv.Sim.Settle.SiteMap.CXc(list[i - 1]); dz = cz - AquariumCiv.Sim.Settle.SiteMap.CZc(list[i - 1]); }
-                else { float h = Land.Hash3(c, 11, 3) * Mathf.PI * 2f; dx = Mathf.Cos(h); dz = Mathf.Sin(h); }
-                var piece = MakePiece(false, c, $"Vine{c}", VineMesh(c), Kind.Vine, VineScale);
-                piece.t.localPosition = Ground(new Vector2(cx, cz));
-                piece.t.localRotation = Quaternion.Euler(0f, Mathf.Atan2(-dz, dx) * Mathf.Rad2Deg, 0f);
-                vines[c] = piece;
-            }
-        }
-
-        static bool VineTrodden(SimCore sim, int c) => sim.IsTroddenGround(AquariumCiv.Sim.Settle.SiteMap.CXc(c), AquariumCiv.Sim.Settle.SiteMap.CZc(c));
-        static bool Contains(IReadOnlyList<int> list, int c) { for (int i = 0; i < list.Count; i++) if (list[i] == c) return true; return false; }
-        static bool Near(int a, int b) => Mathf.Abs(AquariumCiv.Sim.Settle.SiteMap.I(a) - AquariumCiv.Sim.Settle.SiteMap.I(b)) <= 1 && Mathf.Abs(AquariumCiv.Sim.Settle.SiteMap.J(a) - AquariumCiv.Sim.Settle.SiteMap.J(b)) <= 1;
-
-        /// <summary>One cell of the vine: a thin wavy stem along +X with small paired leaves, in a darker, bluer green than the weeds.</summary>
-        static Mesh VineMesh(int seed)
-        {
-            var mb = new MeshBuilder(seed * 7 + 5) { jitter = 0.004f };
-            const float L = 0.14f, W = 0.007f;
-            const int Segs = 5;
-            Vector3 prev = default;
-            for (int s = 0; s <= Segs; s++)
-            {
-                float u = s / (float)Segs - 0.5f;
-                var p = new Vector3(u * L, 0.010f + 0.004f * Mathf.Sin(s * 1.7f + seed), Mathf.Sin(u * 9f + seed * 0.3f) * 0.012f);
-                if (s > 0)
-                {
-                    var side = Vector3.forward * W;
-                    mb.Quad(prev - side, prev + side, p + side, p - side, Palette.VineStem);
-                    mb.Quad(prev + side, prev - side, p - side, p + side, Palette.VineStem);
-                    // a leaf pair at the joint, a little up and out, one longer than the other
-                    float a = seed * 0.9f + s;
-                    for (int k = 0; k < 2; k++)
-                    {
-                        float sgn = k == 0 ? 1f : -1f;
-                        var lead = new Vector3(0.012f, 0.014f + 0.004f * Mathf.Sin(a + k), sgn * (0.026f + 0.01f * Mathf.Sin(a * 1.3f + k)));
-                        var col = (s + k) % 2 == 0 ? Palette.VineA : Palette.VineB;
-                        var w = new Vector3(0.012f, 0f, 0f);
-                        mb.Tri(p - w, p + lead, p + w, col);
-                        mb.Tri(p + w, p + lead, p - w, col);
-                    }
-                }
-                prev = p;
-            }
-            return mb.ToMesh("CareVine");
-        }
-
         Piece MakePiece(bool weed, int key, string name, Mesh mesh, Kind kind = Kind.Weed, float scale = WeedScale)
         {
             var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
@@ -252,7 +185,7 @@ namespace AquariumCiv.View
             go.transform.localRotation = Quaternion.Euler(0f, Land.Hash3(key, weed ? 5 : 6, 2) * 360f, 0f);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = box.SolidMaterial;
+            r.sharedMaterial = weed ? box.BuiltMaterial : box.SolidMaterial; // #968: snow settles on the weeds in winter
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             meshes.Add(mesh);
             var p = new Piece { weed = weed, kind = kind, key = key, t = go.transform, baseScale = Vector3.one * scale, age = first ? AppearSeconds : 0f };
@@ -262,73 +195,78 @@ namespace AquariumCiv.View
         }
 
         // ---------------- looks ----------------
-        // #559: weeds read as something to pull, not as a pretty bush: thin pointed blades and bent stalks in yellow-green and
-        // straw, leaning every way, a few seed heads, dead brown at the base. No dome, no flowers (the garden's bushes have both).
-        public const int WeedBlades = 34, WeedStalks = 3;
-        /// <summary>The widest a weed blade is at its foot, in mesh units (a blade is a sliver; tests pin it).</summary>
-        public const float WeedBladeHalfWidth = 0.009f;
-        static readonly Color WeedFoot = new(0.36f, 0.27f, 0.16f), WeedDry = new(0.70f, 0.55f, 0.24f), WeedYellow = new(0.82f, 0.74f, 0.30f),
-            WeedGreen = new(0.52f, 0.60f, 0.20f), WeedSeed = new(0.30f, 0.20f, 0.10f);
+        // #968 (owner pick C, 2026-12-11; feedback#133: the #559 blades read as grass): a creeping mat. Runners spread flat over the
+        // dirt in a ragged star with small yellowed leaves and dry brown bits, and a few scruffy seed tufts stand up out of it: a weed
+        // taking over the ground, nothing you'd keep (no flowers, owner). In winter the season tint greys it and snow settles on it
+        // (BuiltMaterial + FlagBuilt, as roofs and the grass: "it looks weird completely without snow").
+        public const int WeedRunners = 8, WeedRunnerSteps = 5, WeedTufts = 3;
+        static readonly Color MatLeaf = new(0.52f, 0.52f, 0.20f), MatDry = new(0.62f, 0.48f, 0.24f), MatStem = new(0.40f, 0.28f, 0.15f),
+            MatTip = new(0.45f, 0.30f, 0.14f);
 
-        /// <summary>A bent blade: a foot, a knee that leans out, a tip that droops further. Two thin triangles per segment (both faces).</summary>
-        static void WeedBlade(MeshBuilder mb, Vector3 g, float h, float yaw, float lean, float halfW, Color mid)
+        /// <summary>A triangle seen from above (the mat is only ever looked down on): wound so it faces up, one face.</summary>
+        static void UpTri(MeshBuilder mb, Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
         {
-            var dir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
-            var side = new Vector3(-dir.z, 0f, dir.x) * halfW;
-            var knee = g + dir * (h * lean * 0.35f) + Vector3.up * (h * 0.55f);
-            var tip = g + dir * (h * lean) + Vector3.up * (h * 0.92f);
-            var foot = new Color(WeedFoot.r, WeedFoot.g, WeedFoot.b);
-            const float still = 0.012f;
-            // lower half: a sliver from the brown foot to the knee
-            mb.TriCorners(g - side, knee, g + side, foot, mid, foot, still, 0.5f, still);
-            mb.TriCorners(g + side, knee, g - side, foot, mid, foot, still, 0.5f, still);
-            // upper half: from the knee (narrower) to a sharp tip
-            var ks = side * 0.55f;
-            mb.TriCorners(knee - ks, tip, knee + ks, mid, mid, mid, 0.5f, 1f, 0.5f);
-            mb.TriCorners(knee + ks, tip, knee - ks, mid, mid, mid, 0.5f, 1f, 0.5f);
+            if (Vector3.Cross(b - a, c - a).y < 0f) mb.TriC(a, c, b, ca, cc, cb); else mb.TriC(a, b, c, ca, cb, cc);
         }
 
-        /// <summary>The weed patch: a dead-brown scrap at the foot, <see cref="WeedBlades"/> thin blades leaning every way and
-        /// <see cref="WeedStalks"/> bent stalks with a small dark seed head. Its tallest point stays about as high as before, so the tap area is unchanged.</summary>
+        /// <summary>A thin runner from a to b lying on the dirt: one flat strip, facing up.</summary>
+        static void Runner(MeshBuilder mb, Vector3 a, Vector3 b, float halfW, Color col)
+        {
+            var d = b - a; var side = Vector3.Cross(d, Vector3.up); if (side.sqrMagnitude < 1e-8f) side = Vector3.right; side = side.normalized * halfW;
+            UpTri(mb, a - side, b - side * 0.7f, b + side * 0.7f, col, col, col);
+            UpTri(mb, a - side, b + side * 0.7f, a + side, col, col, col);
+        }
+
+        /// <summary>A small leaf at <paramref name="g"/> along <paramref name="dir"/>: two triangles facing up, a dead-brown tip, one side bitten short.</summary>
+        static void MatLeafAt(MeshBuilder mb, Vector3 g, Vector3 dir, float len, float halfW, Color col)
+        {
+            var side = Vector3.Cross(dir, Vector3.up); if (side.sqrMagnitude < 1e-8f) side = Vector3.right; side = side.normalized * halfW;
+            var m = g + dir * (len * 0.45f); var t = g + dir * len + Vector3.down * (len * 0.2f);
+            UpTri(mb, g, m - side, t, col, col, MatTip);
+            UpTri(mb, g, t, m + side * 0.6f, col, MatTip, col);
+        }
+
+        /// <summary>The weed patch (#968 C, the creeping mat): <see cref="WeedRunners"/> runners of <see cref="WeedRunnerSteps"/> steps
+        /// spreading over the dirt, a leaf each side of every step, <see cref="WeedTufts"/> seed tufts standing up. Low and wide. In winter
+        /// snow settles on about half its leaves (built flag), so the plant still shows through the white.</summary>
         public static Mesh WeedMesh(int seed)
         {
-            var mb = new MeshBuilder(seed * 13 + 3) { jitter = 0.08f };
-            // a few dead brown scraps lying at the foot
-            for (int k = 0; k < 3; k++)
+            var mb = new MeshBuilder(seed * 37 + 19) { jitter = 0.03f };
+            var snowy = new System.Collections.Generic.List<(Vector3 g, Vector3 dir, Color col)>();
+            float turn = mb.Range(0f, 6.28f);
+            for (int k = 0; k < WeedRunners; k++)
             {
-                float a = mb.Range(0f, 6.28f), r = mb.Range(0.02f, 0.07f);
-                var g = new Vector3(Mathf.Cos(a) * r, 0.004f, Mathf.Sin(a) * r);
-                var d = new Vector3(Mathf.Cos(a + 1.3f), 0f, Mathf.Sin(a + 1.3f)) * mb.Range(0.025f, 0.04f);
-                var sd = new Vector3(-d.z, 0f, d.x) * 0.25f;
-                mb.Tri(g - sd, g + d, g + sd, WeedFoot);
-                mb.Tri(g + sd, g + d, g - sd, WeedFoot);
+                float a = turn + k * 6.28f / WeedRunners + mb.Range(-0.3f, 0.3f), reach = mb.Range(0.08f, 0.16f);
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = new Vector3(-dir.z, 0f, dir.x);
+                float wig = mb.Range(-0.04f, 0.04f);
+                Vector3 last = new Vector3(0f, 0.006f, 0f);
+                for (int i = 1; i <= WeedRunnerSteps; i++)
+                {
+                    float f = i / (float)WeedRunnerSteps;
+                    var p = dir * (reach * f) + side * (wig * Mathf.Sin(f * 5f)) + Vector3.up * (0.006f + 0.004f * Mathf.Sin(f * 9f + k));
+                    Runner(mb, last, p, 0.003f, f > 0.7f ? MatDry : MatStem);
+                    var lc = (i + k) % 4 == 0 ? MatDry : MatLeaf;
+                    var l1 = (side + Vector3.up * 0.5f).normalized; var l2 = (-side + Vector3.up * 0.5f).normalized;
+                    // [est] half the leaves catch the snow: one side of each step, turn about
+                    if ((i + k) % 2 == 0) { MatLeafAt(mb, p, l1, 0.022f, 0.009f, lc); snowy.Add((p, l2, lc)); }
+                    else { MatLeafAt(mb, p, l2, 0.022f, 0.009f, lc); snowy.Add((p, l1, lc)); }
+                    last = p;
+                }
             }
-            for (int k = 0; k < WeedBlades; k++)
+            for (int k = 0; k < WeedTufts; k++) // scruffy seed tufts standing up out of the mat (some height to see and tap)
             {
-                float a = mb.Range(0f, 6.28f), r = mb.Range(0.01f, 0.12f);
+                float a = turn + 1f + k * 2.1f, r = mb.Range(0.02f, 0.05f);
                 var g = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                // some blades are short and dry, some tall and yellow-green; the lean is outward-ish but uneven
-                var col = k % 4 == 0 ? WeedDry : k % 5 == 0 ? WeedGreen : WeedYellow;
-                float h = mb.Range(0.035f, 0.07f);
-                WeedBlade(mb, g, h, a + mb.Range(-1.2f, 1.2f), mb.Range(0.25f, 0.85f), mb.Range(0.006f, 0.009f), col);
-            }
-            for (int k = 0; k < WeedStalks; k++)
-            {
-                float a = k / (float)WeedStalks * 6.28f + mb.Range(0f, 1.2f), r = mb.Range(0.01f, 0.09f);
-                var g = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                float h = mb.Range(0.06f, 0.078f), yaw = a + mb.Range(-0.8f, 0.8f), lean = mb.Range(0.3f, 0.6f);
-                var dir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
-                var knee = g + dir * (h * lean * 0.3f) + Vector3.up * (h * 0.55f);
-                var tip = g + dir * (h * lean) + Vector3.up * h;
-                var side = new Vector3(-dir.z, 0f, dir.x) * 0.003f;
-                mb.sway = 0.35f;
-                mb.Tri(g - side, knee, g + side, WeedDry); mb.Tri(g + side, knee, g - side, WeedDry);
-                mb.Tri(knee - side, tip, knee + side, WeedDry); mb.Tri(knee + side, tip, knee - side, WeedDry);
-                // the seed head: a small dark, pointed spike on the tip
-                var up = (tip - knee).normalized;
-                mb.Prism(tip - up * 0.004f, 0.005f, 0f, 0.02f, 4, WeedSeed, Quaternion.FromToRotation(Vector3.up, up));
+                var tip = g + new Vector3(0.006f, mb.Range(0.04f, 0.055f), 0.004f);
+                var across = new Vector3(0.002f, 0f, -0.002f);
+                mb.sway = 0.3f;
+                mb.Tri(g - across, tip, g + across, MatStem); mb.Tri(g + across, tip, g - across, MatStem);
+                mb.Prism(tip - Vector3.up * 0.006f, 0.007f, 0.003f, 0.016f, 4, MatDry);
                 mb.sway = 0f;
             }
+            int snowFrom = mb.VertexCount;
+            foreach (var l in snowy) MatLeafAt(mb, l.g, l.dir, 0.022f, 0.009f, l.col);
+            mb.FlagBuilt(snowFrom); // #968: in winter snow settles on these leaves (owner: "it looks weird completely without snow")
             return mb.ToMesh("CareWeeds");
         }
 
@@ -393,7 +331,6 @@ namespace AquariumCiv.View
             switch (p.kind)
             {
                 case Kind.TreeWeed: treeWeeds.Remove(p.key); break;
-                case Kind.Vine: vines.Remove(p.key); break;
                 default: weeds.Remove(p.key); break;
             }
         }

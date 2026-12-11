@@ -24,8 +24,12 @@ namespace AquariumCiv.View.PlayTests
         static SimCore Sim => GameClock.Instance.ActiveSim;
         static FirstRunView Run => FirstRunView.Instance;
 
+        /// <summary>Where a finger goes to mist box point (x, z): since #963 the spray falls from the finger to the land below it on
+        /// screen, so the finger holds a little above the spot, as a player aiming would.</summary>
         Vector2 ScreenOf(float x, float z)
         {
+            var mist = EcoMistView.Instance;
+            if (mist != null && mist.FingerFor(x, z, out var finger)) return finger;
             var box = Object.FindAnyObjectByType<BoxView>();
             return Camera.main.WorldToScreenPoint(box.transform.TransformPoint(box.land.OnGround(x, z)));
         }
@@ -87,7 +91,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(2700000)]
-        [Explicit("flaky: 'hunt seen (stalk/spear)' by time flips (failed then passed, 2026-12-03 polish-p9 clipfix5; the spear walk-out not seen by year 9.3 in one run) (#888)")]
+        [Explicit("Watched play-through, about 45 minutes: run by hand, not in a batch. #888: its by-time 'hunt seen' sample flips (the short spear walk-out between 12x frames); the hunt is HuntViewPlayTests.Hunter_StalksARealRabbit_CatchAndMiss, EcoHuntTests and HuntThrowTests")]
         public IEnumerator FreshLivingBox_PlayedByTouch_ThenTheKit()
         {
             bool prefWas = GameClock.EcologyPref;

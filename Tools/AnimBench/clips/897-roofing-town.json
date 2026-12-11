@@ -1,0 +1,60 @@
+{
+ "name": "897-roofing-town",
+ "notes": "#897 B85.2 R.a in the town, set A (jettied house -> stone and slate): the tall ladder (7 rungs), three strips terracotta -> slate, the roofer comes down and taps the ground floor into stone (three panels, two taps each) while the hander brushes the upper floor; done, the household out. Built by the game's HouseUpgradeScenes.Roofing (stone: true). Every number [est] until the owner signs off.",
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.1,
+   0.15
+  ],
+  "span": 1.5,
+  "yaw": 28,
+  "pitch": 34
+ },
+ "sheet": {
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2,
+  "neighbourRadius": 0.3
+ },
+ "knownGaps": [],
+ "roofScene": {
+  "step": "Roofing",
+  "shape": "Jetty",
+  "set": "A",
+  "stone": true,
+  "house": [
+   0,
+   0
+  ],
+  "front": [
+   0,
+   -1
+  ],
+  "side": 1,
+  "roofer": [
+   -0.15,
+   -0.6
+  ],
+  "hander": [
+   0.45,
+   -0.55
+  ],
+  "household": [
+   "grown",
+   "kid"
+  ],
+  "look": {
+   "roofOld": "Terracotta",
+   "roofNew": "Slate",
+   "wallOld": "PlasterWarm",
+   "wallNew": "Plaster",
+   "lowNew": "Stone",
+   "item": "Slate"
+  }
+ }
+}

@@ -52,7 +52,8 @@ namespace AnimBenchTests
             public HouseUse Add(HouseUse u, float at = 0f) { Uses.Add((u, at)); return u; }
         }
 
-        public static string NameOf(CampPoseFn fn) => MarketPartScenes.NameOf(fn) ?? ShopCounterScenes.NameOf(fn) ?? HousePieceScenes.NameOf(fn);
+        public static string NameOf(CampPoseFn fn) => MarketPartScenes.NameOf(fn) ?? ShopCounterScenes.NameOf(fn) ?? ChurchBellScenes.NameOf(fn) ?? HousePieceScenes.NameOf(fn)
+            ?? SmokehouseScenes.NameOf(fn) ?? TanneryScenes.NameOf(fn) ?? RackGoScenes.NameOf(fn); // #878
 
         static string KindOf(HouseThingKind k) => k switch
         {
@@ -60,7 +61,10 @@ namespace AnimBenchTests
             HouseThingKind.Fish => "fishh", HouseThingKind.Coin => "coin", HouseThingKind.Goods => "goods", HouseThingKind.Loaf => "loaf",
             HouseThingKind.Bar => "bar", HouseThingKind.Apple => "apple",
             HouseThingKind.Bush => "bushball", HouseThingKind.Mug => "mug", HouseThingKind.Log => "log", HouseThingKind.Cloth => "cloth",
-            HouseThingKind.Barrel => "barrel", HouseThingKind.Spigot => "spigot", HouseThingKind.Table => "table", _ => "panel",
+            HouseThingKind.Barrel => "barrel", HouseThingKind.Spigot => "spigot", HouseThingKind.Table => "table",
+            // #878 (B91)
+            HouseThingKind.FishFlat => "fishflat", HouseThingKind.FishOpen => "fishopen", HouseThingKind.Strip => "strip", HouseThingKind.Basket => "basketg",
+            HouseThingKind.Hide => "hide", HouseThingKind.Pole => "pole", HouseThingKind.Sack => "sackg", HouseThingKind.Dog => "dogx", HouseThingKind.Mat => "mat", _ => "panel",
         };
 
         static JsonObject Step(Stage st, HouseUse u, float off, HouseHold h)
@@ -108,12 +112,17 @@ namespace AnimBenchTests
                         string kind = KindOf(th.kind);
                         count[kind] = count.TryGetValue(kind, out var c) ? c + 1 : 1;
                         obj = new JsonObject { ["id"] = kind + count[kind], ["kind"] = kind, ["radius"] = R(th.kind == HouseThingKind.Board ? Mathf.Max(0.03f, th.halfWidth) : 0.012f), ["carry"] = new JsonArray() };
-                        if (th.kind is HouseThingKind.Board or HouseThingKind.Stick or HouseThingKind.Bell or HouseThingKind.Fish or HouseThingKind.Bar) obj["yaw"] = R(YawOf(th.outward));
+                        if (th.kind is HouseThingKind.Board or HouseThingKind.Stick or HouseThingKind.Bell or HouseThingKind.Fish or HouseThingKind.Bar
+                            or HouseThingKind.Strip or HouseThingKind.Pole or HouseThingKind.Dog or HouseThingKind.Mat) obj["yaw"] = R(YawOf(th.outward)); // #878
                         var state = new JsonObject();
                         if (th.length > 0f) state["len"] = R(th.length);
                         if (th.halfWidth > 0f) state["half"] = R(th.halfWidth);
                         if (th.kind == HouseThingKind.Goods) state["hue"] = hue++ % 3;
-                        if (th.kind == HouseThingKind.Rope && steps.Count > 0) { state["tx"] = R(steps[0].at.x); state["ty"] = R(steps[0].at.y + th.length); state["tz"] = R(steps[0].at.z); }
+                        if (th.kind == HouseThingKind.Rope && steps.Count > 0)
+                        {   // #926: a rope may hang from a window off to the side of its rest (th.hangFrom), else straight above it
+                            var top = th.hangFrom ?? steps[0].at + Vector3.up * th.length;
+                            state["tx"] = R(top.x); state["ty"] = R(top.y); state["tz"] = R(top.z);
+                        }
                         if (state.Count > 0) obj["state"] = state;
                         list.Add(obj);
                     }

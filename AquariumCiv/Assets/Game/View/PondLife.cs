@@ -140,12 +140,13 @@ namespace AquariumCiv.View
         {
             world = default;
             int n = 0;
-            foreach (var f in frogs) if (f.state == 1) n++;
+            // a box rebuild destroys the pool's holder before the pool is rebuilt: a frog whose body is gone can't croak (B3FireWatch, 2026-12-10)
+            foreach (var f in frogs) if (f.state == 1 && f.root != null) n++;
             if (n == 0) return false;
             int k = Random.Range(0, n);
             foreach (var f in frogs)
             {
-                if (f.state != 1 || k-- > 0) continue;
+                if (f.state != 1 || f.root == null || k-- > 0) continue;
                 f.puff = 1f; f.timer = Mathf.Max(f.timer, 3f); // the call is the puff: its next idle puff is not right behind it
                 world = f.root.position;
                 return true;

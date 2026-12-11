@@ -11,7 +11,7 @@ namespace AquariumCiv.Sim.Eco
     /// one landscaping tool (its name is the user's, still open: <c>[est]</c>). It takes wild seedlings and young trees (the pluck that
     /// was the tweezers', #311: never the Keeper's tree, never the heart of a wood), berry bushes, and, only when
     /// <see cref="EcoTuning.landscapePluckGrown"/> is on (OFF: the user has not said), grown forest trees. The tweezers keep the weeds
-    /// round the Keeper's tree, the creeping vine and the overgrowth cloth; they no longer take saplings. The ground left is meadow if
+    /// round the Keeper's tree and the weed patches (#685: no vine); they no longer take saplings. The ground left is meadow if
     /// damp, else bare (today's rule). A plucked thicket bush lowers that thicket's own target by one (<see cref="Thicket.trim"/>), so it
     /// does not grow back; the last bush of a thicket takes the thicket with it (the list and the planner's reserve shrink, the others'
     /// targets rise, #729). No dice, no undo.

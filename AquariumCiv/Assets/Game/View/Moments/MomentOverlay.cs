@@ -27,7 +27,7 @@ namespace AquariumCiv.View
         public static bool CaptionInTopRow()
         {
             foreach (var o in Live) if (o.captionUp && !o.captionUnderHud && o.Caption.panel != null) return true;
-            return false;
+            return ShowMeDirector.CaptionInTopRow(); // tester 2026-12-10: the Show me caption (a story's echo) takes the same place
         }
         float lineUntil = -1f, waitUntil = -1f, waitSeconds;
         string waitWho, waitLine;

@@ -140,7 +140,7 @@ namespace AquariumCiv.View.PlayTests
 
         Dilemma Raise()
         {
-            foreach (var def in new[] { "camp_fire", "camp_remember", "camp_winter", "camp_travellers" })
+            foreach (var def in new[] { "camp_fire", "camp_remember", "camp_travellers" })
             {
                 var d = Sim.DebugRaiseDilemma(def);
                 if (d != null) return d;

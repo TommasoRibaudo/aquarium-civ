@@ -154,8 +154,8 @@ namespace AquariumCiv.View
         /// <summary>B53.d: kids on the rope swing.</summary>
         Swing,
         // #693: the choice props, a work use and a life use each (View/Beats/CampScenes6.cs, View/CampLife.Props.cs). Keep these last.
-        /// <summary>B54.a: a gatherer takes a basket off the stack and brings it back full.</summary>
-        BasketTake,
+        /// <summary>B54.a, cut 2026-12-11 (#967, the basket stack left the game): never started; kept for the numbers.</summary>
+        CutBasketTake,
         /// <summary>B54.c: a log stacked under the woodpile's roof (or one fetched for the fire on a wet day).</summary>
         WoodStack,
         /// <summary>B54.d: people squeeze under the woodpile's roof when it rains (kids sit on the logs on a dry day).</summary>
@@ -460,6 +460,31 @@ namespace AquariumCiv.View
         MillCloths,
         /// <summary>B89.c: kids sit on the post mill's bottom rung and watch the sails (one now and then climbs to the 3rd).</summary>
         MillLadder,
+        // #897 house upgrades (View/Beats/HouseUpgradeScenes.cs, B85). Appended: keep these last.
+        /// <summary>B85.2 R.a: the roofing beat (a second look in the village or town).</summary>
+        HouseRoofing,
+        /// <summary>B85.2 R.b: tent to hut (catch-up camp → village).</summary>
+        HouseTentToHut,
+        /// <summary>B85.2 R.c: the painted band (a camp tent's second look).</summary>
+        HouseCampBand,
+        /// <summary>B85.2 R.d: up a storey (catch-up village → town).</summary>
+        HouseUpAStorey,
+        /// <summary>B85.3 S.a: the first new roof of the era (held: the neighbours pass the bundles hand to hand).</summary>
+        HouseFirstRoof,
+        // #926 the town church's bell rope (B88.c; View/Beats/ChurchBellScenes.cs). Appended: keep these last.
+        /// <summary>B88.c: at dawn the shrine-keeper rings the town church's bell by its rope (the village churches keep the hand bell).</summary>
+        ChurchBellRope,
+        // #878 the smokehouse and the tannery (B91, option B of each; View/Beats/SmokehouseScenes.cs, TanneryScenes.cs). Appended: keep these last.
+        /// <summary>B91.a: the catch in, split and salted, hung at the hatch; the smoke fed; a fish checked; taken down; meat; berries to the loft and sacked.</summary>
+        SmokeCatch, SmokeSplit, SmokeHang, SmokeFeed, SmokeCheck, SmokeTakeDown, SmokeMeat, SmokeBerries, SmokeSack,
+        /// <summary>B91.b: a kid sneaks a fish; kids watch the plume; the smell; the warm wall; a smoked fish shared; the pup at the table (and d.9 at the beam).</summary>
+        SmokeSneak, SmokePlume, SmokeSniff, SmokeWarmWall, SmokeShare, SmokePup,
+        /// <summary>B91.c: a hide into the lime; the lime stirred; lifted onto the beam and scraped; bark into the vat; carried up to the loft; the leather down.</summary>
+        TanHideIn, TanStir, TanBeam, TanBark, TanStretch, TanTakeDown,
+        /// <summary>B91.d: noses pinched; the dare at the vat; the tanner washes; a break on the bark heap; the leather shown; the bench by the door.</summary>
+        TanNoses, TanDare, TanWash, TanBreak, TanShow, TanBench,
+        /// <summary>B91.e: the day the racks go (the fish rack to the smokehouse, the hide rack to the tannery, the mat to the lean-to).</summary>
+        RacksGo,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>
@@ -621,7 +646,10 @@ namespace AquariumCiv.View
         Village,
         /// <summary>#447: a wild voice at <see cref="CampFx.at"/> (what: <see cref="CampFx.count"/>, a <see cref="WildSound"/>; the volume
         /// <see cref="CampFx.scale"/>, 0 = full). Played through WolfSounds, quieter with distance.</summary>
-        Sound }
+        Sound,
+        /// <summary>#897: something happens to the house being upgraded (what: <see cref="CampFx.count"/>, a <see cref="UpgradeFx"/>; which
+        /// strip or panel: <see cref="CampFx.scale"/>). CampLife carries it out (Editor phase).</summary>
+        House }
 
     /// <summary>#447: the wolves', the dogs' and the ravens' voices a scene can ask for (<see cref="CampFxKind.Sound"/>; WolfSounds maps them to
     /// the cues). New ones go at the end.</summary>

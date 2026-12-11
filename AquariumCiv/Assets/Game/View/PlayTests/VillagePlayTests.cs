@@ -71,12 +71,14 @@ namespace AquariumCiv.View.PlayTests
             yield return Play(pv, CampUse.HarvestDance, CampCheats.HarvestDance, 15.5f);
             yield return Play(pv, CampUse.BarnChores, CampCheats.BarnChores, 8f); // B59.k
             yield return Play(pv, CampUse.HayJump, CampCheats.HayJump, 11f); // B59.l
+            yield return Play(pv, CampUse.HouseTentToHut, CampCheats.RoofingCatchUp, 11f); // #897 R.b: a home back to a tent, then the hut
             // the town: the bakery's crust
             Debug.Log("[695 uses] " + CampCheats.StageVillage(10f, true, 4));
             yield return new WaitForSeconds(3f);
             Assert.AreEqual(Era.Town, sim.State.era, "a town");
             yield return Play(pv, CampUse.CrustWait, CampCheats.CrustWait, 10f);
             yield return Play(pv, CampUse.WellGossip, CampCheats.WellGossip, 10.5f); // at the town's fountain
+            yield return Play(pv, CampUse.HouseUpAStorey, CampCheats.RoofingCatchUp, 11f); // #897 R.d: a home back to the village, then up a storey
             Debug.Log("[695 uses] misses: " + string.Join(" | ", failed));
             CloseSlice();
             Assert.IsEmpty(failed, string.Join(" | ", failed));

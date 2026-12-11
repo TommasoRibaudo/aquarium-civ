@@ -110,7 +110,8 @@ namespace AquariumCiv.Sim
         public Dilemma DilemmaOfEntry(int entryId) => State.dilemmas.FirstOrDefault(d => d.entryId == entryId);
         public DilemmaDef DilemmaDefOf(Dilemma d) => d == null ? null : DilemmaCatalog.FirstOrDefault(x => x.id == d.defId) ?? SmallCatalog.FirstOrDefault(x => x.id == d.defId)
             ?? LifeChoiceCatalog?.FirstOrDefault(x => x.id == d.defId) // #437/#438: the wolves' and the dogs' choices
-            ?? StoryChoiceCatalog?.FirstOrDefault(x => x.id == d.defId); // #722 §4: the story events' small owned choices
+            ?? StoryChoiceCatalog?.FirstOrDefault(x => x.id == d.defId) // #722 §4: the story events' small owned choices
+            ?? DilemmaDefs.Retired.FirstOrDefault(x => x.id == d.defId); // cut choices: an old save's answer still reads (feedback#129)
 
         /// <summary>The dilemma that is open now (at most one), or null.</summary>
         public Dilemma OpenDilemma => State.dilemmas.FirstOrDefault(d => d.state == DilemmaState.Open);
@@ -134,7 +135,9 @@ namespace AquariumCiv.Sim
             if (s.dilemmaNextId < 1) s.dilemmaNextId = 1;
             // #442 cut 2026-12-03 (owner): an old save's open meat-thief choice has no def any more: it lapses (no effects, no line), so it
             // never holds the one open slot
-            foreach (var d in s.dilemmas) if (d.state == DilemmaState.Open && d.defId == LifeChoices.CutThiefId) LapseDilemma(d, DilemmaEnd.Gone);
+            foreach (var d in s.dilemmas) if (d.state == DilemmaState.Open && (d.defId == LifeChoices.CutThiefId || DilemmaDefs.Retired.Any(r => r.id == d.defId))) LapseDilemma(d, DilemmaEnd.Gone); // feedback#129: an open camp_winter too
+            // #967: the berry-basket stack is gone: an old save's stack is dropped (it would stand there with nobody using it)
+            if (s.consequenceProps.RemoveAll(p => ConsequenceKind.Retired(p.kind)) > 0) Settlement?.MarkProps();
             // #714: an old save's goat pen is the pond family's boat now (the old leans in a save are ignored on load)
             // 2026-11-16 "Bring a pen back": and the pen comes back beside it, with its goat (queued; the monthly step places it). A box
             // that took "a home here" after #714 (a boat, no pen) gets its pen too.

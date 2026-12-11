@@ -68,8 +68,8 @@ namespace AquariumCiv.View
         public static readonly List<(Vector3 at, float yaw)> HandOff = new();
 
         // ---------------------------------------------------------------- for tests and the panel
-        public int Shown { get { int n = 0; foreach (var s in slots) if (s.doll.go.activeSelf) n++; return n; } }
-        public int PupsShown { get { int n = 0; foreach (var s in slots) if (s.pup && s.doll.go.activeSelf) n++; return n; } }
+        public int Shown { get { int n = 0; foreach (var s in slots) if (s.doll.go != null && s.doll.go.activeSelf) n++; return n; } }
+        public int PupsShown { get { int n = 0; foreach (var s in slots) if (s.pup && s.doll.go != null && s.doll.go.activeSelf) n++; return n; } }
         /// <summary>Frames a shown wolf stood where the rules forbid (inside the tent ring, near a person, too near the fire). Must stay 0.</summary>
         public int RuleBreaks { get; private set; }
         /// <summary>Frames a shown wolf stood under a crown (should stay 0 unless the rules left no other spot).</summary>
@@ -163,7 +163,21 @@ namespace AquariumCiv.View
             return holder;
         }
 
-        void HideAll() { foreach (var s in slots) s.doll.SetActive(false); }
+        /// <summary>#964: a box rebuild destroys the "Wolves" holder (it lives under box.Root) and every doll with it, while the slots still
+        /// hold them; the early-outs in Update call this every frame, and a destroyed doll threw on every one (build 0.4.2 logs). Dead
+        /// slots are dropped first, and the pool is rebuilt when the wolves are drawn again.</summary>
+        void HideAll() { DropDeadSlots(); foreach (var s in slots) s.doll.SetActive(false); }
+
+        void DropDeadSlots()
+        {
+            if (slots.Count == 0 || (holder != null && slots.TrueForAll(x => x.doll.go != null))) return;
+            foreach (var s in slots) s.doll.Destroy();
+            slots.Clear(); glowT = null;
+            if (holder != null) { Destroy(holder.gameObject); holder = null; }
+        }
+
+        /// <summary>Test hook (#964): the early-outs' path, run now.</summary>
+        public void DebugHideAll() => HideAll();
 
         /// <summary>The pack sits and howls now for <paramref name="seconds"/> (the first dusk's howl, the debug panel; B21.a is #441's).</summary>
         public void ForceHowl(float seconds = 5f) { howlStart = Time.unscaledTime; howlUntil = Time.unscaledTime + seconds; HowlsStarted++; LastHowlForced = true; }
@@ -259,6 +273,7 @@ namespace AquariumCiv.View
             ownClock += dt;
             if (sim == null || !sim.EcologyOn || box == null || box.Root == null || !sim.WolvesPlaced) { HideAll(); return; }
             if (rootSeen != box.Root) { holder = null; slots.Clear(); glowT = null; rootSeen = box.Root; }
+            DropDeadSlots(); // #964: the holder went without the root changing
             EnsureField(sim, dt);
             var la = LifeArrivalView.Instance;
             if (la != null && la.Playing(LifeSpecies.Wolves)) { HideAll(); return; }

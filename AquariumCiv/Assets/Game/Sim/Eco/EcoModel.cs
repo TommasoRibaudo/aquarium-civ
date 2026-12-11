@@ -146,7 +146,6 @@ namespace AquariumCiv.Sim.Eco
             Birds(s);
             Animals(month);
             PlacedSeason(s, month); // #420, #421: the deer, the ducks and the fish the Keeper placed
-            Vines(s);
             FadeWatered(); // #569
             st.season++;
             Count();

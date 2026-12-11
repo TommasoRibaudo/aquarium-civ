@@ -237,6 +237,10 @@ namespace AquariumCiv.GameUI
         /// <summary>Rows are paragraphs: the view may end inside one, on a whole line of it, so room isn't left empty. A row's own pitch is
         /// its <c>userData</c> (a float), else <see cref="LinePitch"/>.</summary>
         public bool SplitRows { get; set; }
+        /// <summary>#945: the view fills all its room, with no snap to whole lines or rows (the person card while renaming: the field and
+        /// its buttons need the whole height between the head and the keyboard). Set it back to false and the snap returns.</summary>
+        public bool Fill { get => fill; set { if (fill == value) return; fill = value; if (fill) Fit(); else Snap(); } }
+        bool fill;
         public ScrollView View => view;
         public override VisualElement contentContainer => view != null ? view.contentContainer : this;
 
@@ -322,12 +326,37 @@ namespace AquariumCiv.GameUI
         int fingers;
         float movedAt = -99f;
         bool snapWaits;
-        /// <summary>#667: a finger is on the sheet or it is still gliding.</summary>
-        public bool Moving => fingers > 0 || Time.unscaledTime - movedAt < RestAfter;
+        /// <summary>#667: a finger is on the sheet or it is still gliding. #962: a count with no finger down anywhere is a lost pointer-up
+        /// (a tap on a row the tap rebuilds, such as a face that opens its own card: the up never reaches the view): it heals here, or the
+        /// view never re-fit again and a sheet pulled up kept its body at the old height.</summary>
+        public bool Moving
+        {
+            get
+            {
+                if (fingers > 0 && !AnyPointerDown()) fingers = 0;
+                return fingers > 0 || Time.unscaledTime - movedAt < RestAfter;
+            }
+        }
+
+        /// <summary>#962: a finger, mouse button or pen is down on any pointer device (Input System).</summary>
+        static bool AnyPointerDown()
+        {
+            foreach (var d in UnityEngine.InputSystem.InputSystem.devices)
+            {
+                if (d is UnityEngine.InputSystem.Touchscreen ts)
+                {
+                    foreach (var t in ts.touches) if (t.press.isPressed) return true;
+                }
+                else if (d is UnityEngine.InputSystem.Pointer p && p.press.isPressed) return true;
+            }
+            return false;
+        }
 
         void Snap()
         {
-            if (Moving)
+            // #945: a filling view never waits for rest: it has no whole rows to snap to, so a refit can't jump mid-glide. (The tap that
+            // opens the rename field can leave `fingers` at 1 -- its row is rebuilt under the finger -- and the fill then never landed.)
+            if (Moving && !fill)
             {   // #667: never re-fit mid-drag or mid-glide: once, at rest
                 if (snapWaits) return;
                 snapWaits = true;
@@ -341,6 +370,7 @@ namespace AquariumCiv.GameUI
         {
             float room = layout.height;
             if (float.IsNaN(room) || room <= 0f || LinePitch <= 0f) return;
+            if (fill) { view.style.height = room; Bar(); return; }
             float fit = WholeRows ? LastWholeRow(room) : 0f;
             // #674 (tester): a view snapped under the first rows could be shorter than a taller row further down (the person card's
             // pencil, 121 against 113): that row then never showed whole at any scroll. The view is at least as tall as its tallest row.

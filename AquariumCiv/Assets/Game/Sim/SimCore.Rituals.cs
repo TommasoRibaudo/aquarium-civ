@@ -71,6 +71,7 @@ namespace AquariumCiv.Sim
         /// <summary>Every month: a kept ritual whose month it is, and that has not played this year, plays.</summary>
         void RitualStep()
         {
+            WinterCustomsStep(); // feedback#129: the berrying walk and the woodpile start on their own (the camp's choice is cut)
             if (State.customs == null || State.customs.Count == 0) return;
             int cal = CalendarMonth;
             foreach (var k in Rituals)
@@ -78,6 +79,51 @@ namespace AquariumCiv.Sim
             if (cal == RitualKind.OfferingEmptyMonth && HasCustom(RitualKind.CustomOf(RitualKind.Offering)) && !KindThisYear("ritual_offering_empty")
                 && State.storyFlags.Contains(RitualFlag(RitualKind.Offering)))
                 Chronicle("ritual_offering_empty", "The offering basket was empty in the morning. Nobody saw who emptied it.", 0.55f);
+        }
+
+        /// <summary>The flag set once the winter customs and their things are the box's (so the step costs one lookup after that).</summary>
+        const string WinterCustomsFlag = "winter_customs";
+
+        /// <summary>
+        /// Feedback#129 (owner 2026-12-10: "cut the event", both rituals start on their own): the camp's "baskets or woodpile" choice is
+        /// gone, and what its two answers started is the box's own. When the choice used to be asked (a woodpile camp: the lumbermill
+        /// stands and, on a living land, the first wild wood is in; in any era, so a box that never kept them starts them too) both
+        /// customs are set, so the berrying walk (autumn) and stacking the woodpile (late autumn) play every year, and the two things the
+        /// answers left are queued the same way: the stack of berry baskets by the farm and the woodpile's roof by the lumbermill (the
+        /// people's uses of both are in CampLife.Props). No card of its own: each ritual's first time is its card. Like the choice it
+        /// replaces it needs the stories switch (on in builds), so Editor runs and tests that leave it off are unchanged.
+        /// </summary>
+        void WinterCustomsStep()
+        {
+            if (!Config.dilemmas || !Has(BuildingType.Lumbermill) || !WoodpileStands) return;
+            var s = State;
+            if (s.storyFlags.Contains(WinterCustomsFlag)) return;
+            EnsureDilemmaState();
+            foreach (var k in new[] { RitualKind.Berrying, RitualKind.Woodpile })
+            {
+                string custom = RitualKind.CustomOf(k);
+                if (!s.customs.Contains(custom)) s.customs.Add(custom);
+            }
+            QueueWinterThings();
+            s.storyFlags.Add(WinterCustomsFlag);
+        }
+
+        /// <summary>Feedback#129: the woodpile's roof (by the lumbermill), queued and placed if its building stands (else within the year, then
+        /// by the fire). #967: the stack of berry baskets by the farm is gone (the berrying walk starts at the fire).</summary>
+        void QueueWinterThings()
+        {
+            var list = (State.consequenceProps ??= new List<ConsequenceProp>());
+            foreach (var (kind, type, option) in new[] { (ConsequenceKind.WoodpileRoof, BuildingType.Lumbermill, 1) })
+            {
+                if (list.Any(p => p.kind == kind)) continue; // an old save's answer already left one
+                var prop = new ConsequenceProp
+                {
+                    id = list.Count == 0 ? 1 : list.Max(x => x.id) + 1, dilemmaId = -1, option = option, kind = kind, anchor = PropAnchor.Building,
+                    buildingType = type, dueMonth = State.month,
+                };
+                list.Add(prop);
+                TryPlaceProp(prop, false);
+            }
         }
 
         long RitualYear => State.month / SimConfig.MonthsPerYear;

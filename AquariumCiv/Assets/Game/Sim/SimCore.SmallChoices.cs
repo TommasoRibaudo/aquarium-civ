@@ -69,7 +69,7 @@ namespace AquariumCiv.Sim
             },
         };
 
-        /// <summary>t4-fixes: supper tonight. One big pot stays by the fire, or the baskets stack up there.</summary>
+        /// <summary>t4-fixes: supper tonight. One big pot stays by the fire, or each family eats at home (#967: no basket stack any more).</summary>
         static readonly DilemmaDef SupperDef = new DilemmaDef
         {
             id = "small_supper", kind = DilemmaKind.Tradition, size = DilemmaSize.Small, smallKind = Supper, cast = DilemmaCast.None,
@@ -81,8 +81,7 @@ namespace AquariumCiv.Sim
             {
                 new DilemmaOptionDef { touch = "the stew", label = "the stew kept going", hint = "One pot by the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper.",
                     prop = ConsequenceKind.StewPot, propAt = PropAnchor.Fire },
-                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "Each family has its own, new each evening, at home.", done = "The Keeper asked for a fresh supper each time.",
-                    prop = ConsequenceKind.Baskets, propAt = PropAnchor.Fire },
+                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "Each family has its own, new each evening, at home.", done = "The Keeper asked for a fresh supper each time." },
             },
         };
 

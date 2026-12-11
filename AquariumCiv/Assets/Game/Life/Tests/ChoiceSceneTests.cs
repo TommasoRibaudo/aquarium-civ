@@ -157,7 +157,7 @@ namespace AquariumCiv.Life.Tests
 
         static ViewTime After(ViewTime at, float seconds) => LifeClock.Advance(at, seconds);
 
-        static readonly string[] CampDefs = { "camp_fire", "camp_winter", "camp_remember", "camp_travellers" };
+        static readonly string[] CampDefs = { "camp_fire", "camp_remember", "camp_travellers" } /* camp_winter cut (feedback#129) */;
 
         [Test]
         public void EveryCampKindStagesClearlyApartAndNeverWritesTheSim()

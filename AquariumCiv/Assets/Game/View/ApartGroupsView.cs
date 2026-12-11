@@ -75,6 +75,7 @@ namespace AquariumCiv.View
             // #578: the travellers' wood and their walk in. chopAt: where the cutter cuts; pile: the logs set down at the woodpile (pileShown of them);
             // carryNow: a cheat has sent the cutter out; joinClock: seconds since they began to pack up (0 = not joining)
             public Vector2 chopAt;
+            public bool chopOwn; // #960: the cutter has a spot of its own beyond the pile (else it works at the pile)
             public GameObject pile;
             public int pileShown = -1;
             public float rate = 1f;
@@ -214,35 +215,32 @@ namespace AquariumCiv.View
             var w = ApartLife.WaterWay(map, spot.x, spot.y);
             c.water = new Vector2(w.x, w.z);
             c.hasWater = c.water.sqrMagnitude > 0.5f;
-            var green = map != null ? new Vector2(map.greenX, map.greenZ) : Vector2.zero;
-            var away = spot - green;
-            c.back = c.kind == ApartKind.ShoreHut && c.hasWater ? -c.water : away.sqrMagnitude > 1e-4f ? away.normalized : Vector2.up;
-            c.side = new Vector2(-c.back.y, c.back.x);
-            c.fire = spot;
-            c.poolMax = PoolReach(sim, spot);
+            // #960: the layout is the sim's (ApartSpots.Layout): every piece keeps the glass margin; it swaps sides, gives up the cutter's
+            // own spot or turns when the glass is close, and is pulled in whole only when nothing else fits
+            var lay = sim.ApartLayout(spot.x, spot.y, c.kind, (px, pz) => Wet(new Vector2(px, pz)) || land.IsWater(px, pz));
+            c.back = new Vector2(lay.backX, lay.backZ);
+            c.side = new Vector2(lay.sideX, lay.sideZ);
+            c.fire = new Vector2(lay.fireX, lay.fireZ);
+            c.shelter = new Vector2(lay.shelterX, lay.shelterZ);
+            c.work = new Vector2(lay.workX, lay.workZ);       // the woodpile, or the shore family's fish rack
+            c.chopAt = new Vector2(lay.chopX, lay.chopZ);     // #578: where the cutter cuts; the logs are carried from here to the pile
+            c.chopOwn = lay.chopOwn;
+            var at = c.fire;
+            c.poolMax = PoolReach(sim, at);
             if (c.kind == ApartKind.ShoreHut)
             {
-                c.shelter = spot + c.back * 0.3f;
-                c.work = spot + c.side * 0.26f;                 // the fish rack
                 if (c.hasWater)
                 {
-                    var p = spot;
+                    var p = at;
                     for (int i = 0; i < 20 && !Wet(p); i++) p += c.water * 0.04f; // #404 tester: the living pond's water, not the fixed line (the boat sat out in the pond)
                     c.fishAt = p - c.water * 0.06f;             // the last dry step
                     c.boatAt = p + c.water * 0.02f - c.side * 0.16f;
                 }
-                else { c.fishAt = spot + c.side * 0.3f; c.boatAt = c.fishAt; }
+                else { c.fishAt = at + c.side * 0.3f; c.boatAt = c.fishAt; }
                 c.boatOut = BoatOutFrom(c);
                 FishSpot(sim, c);
             }
-            else
-            {
-                c.shelter = spot - c.side * 0.3f + c.back * 0.08f; // beside the fire, not back under the trees
-                c.work = spot + c.side * 0.3f;                  // the woodpile
-                c.fishAt = c.boatAt = c.work;
-                c.chopAt = c.work + c.side * 0.45f;             // #578: where the cutter cuts; the logs are carried from here to the pile
-                if (Wet(c.chopAt) || land.IsWater(c.chopAt.x, c.chopAt.y)) c.chopAt = c.work - c.back * 0.14f;
-            }
+            else c.fishAt = c.boatAt = c.work;
             if (c.root != null) Build(sim, c, c.lit);
         }
 
@@ -273,7 +271,7 @@ namespace AquariumCiv.View
             {
                 Part(c, "LeanTo", ApartProps.LeanTo(), c.shelter, yawBack);
                 Part(c, "Woodpile", ApartProps.Woodpile(), c.work, yawBack + 90f);
-                if (c.chopAt != c.work - c.back * 0.14f) Part(c, "ChopLogs", ApartProps.Logs(2, 1), c.chopAt - c.side * 0.1f, yawBack); // #578: the cutter's own two
+                if (c.chopOwn) Part(c, "ChopLogs", ApartProps.Logs(2, 1), c.chopAt - c.side * 0.1f, yawBack); // #578: the cutter's own two
             }
             if (lit) Glow(c);
         }

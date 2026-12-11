@@ -22,9 +22,13 @@ namespace AquariumCiv.Sim
         /// (2026-11-16, EnsureDilemmaState).</summary>
         public const string LegacyGoatFence = "goat_fence";
 
+        /// <summary>#967 (owner 2026-12-11, feedback#134): the stack of berry baskets left the game. Nothing places it; an old save's stack
+        /// is dropped on load (EnsureDilemmaState). The name stays only to read and drop it. Not in <see cref="All"/>.</summary>
+        public static bool Retired(string kind) => kind == Baskets;
+
         public static readonly string[] All =
         {
-            Feather, Baskets, WoodpileRoof, NameStone, CharmPole, StewPot, AxeStump, Staff, FlourSacks, RoofBird, LongTable,
+            Feather, WoodpileRoof, NameStone, CharmPole, StewPot, AxeStump, Staff, FlourSacks, RoofBird, LongTable,
             OfferingBasket, ShoreBoat, FishCrate, NamePeg, GoatPen,
         };
     }
@@ -560,7 +564,8 @@ namespace AquariumCiv.Sim
         {
             var list = (State.consequenceProps ??= new List<ConsequenceProp>());
             int fake = 90000;
-            foreach (var def in DilemmaCatalog.Concat(SmallCatalog))
+            // feedback#129: the cut camp_winter still leaves its two things here, right after camp_fire's as before the cut, so the cheat's layout is unchanged
+            foreach (var def in DilemmaCatalog.SelectMany(x => x.id == "camp_fire" ? new[] { x, DilemmaDefs.Retired[0] } : new[] { x }).Concat(SmallCatalog))
                 for (int i = 0; i < def.options.Length; i++)
                 {
                     if (string.IsNullOrEmpty(def.options[i].prop)) continue;

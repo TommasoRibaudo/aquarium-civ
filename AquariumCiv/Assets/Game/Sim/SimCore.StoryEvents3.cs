@@ -252,7 +252,7 @@ namespace AquariumCiv.Sim
             var have = ConsequenceProps.FirstOrDefault(p => p.kind == kind && p.placed && p.id != StoryMarks.secondStoneId);
             if (have != null) return have;
             var list = State.consequenceProps ??= new List<ConsequenceProp>();
-            foreach (var def in DilemmaCatalog.Concat(SmallCatalog))
+            foreach (var def in DilemmaCatalog.Concat(SmallCatalog).Concat(DilemmaDefs.Retired)) // feedback#129: the woodpile roof is the cut camp_winter's
                 for (int i = 0; i < def.options.Length; i++)
                 {
                     if (def.options[i].prop != kind) continue;

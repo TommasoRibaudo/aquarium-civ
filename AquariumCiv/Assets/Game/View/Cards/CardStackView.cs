@@ -793,7 +793,7 @@ namespace AquariumCiv.View
             Show(skipBtn, !f.isAlso);
             if (f.isAlso) DrawAlso(f); else DrawStory(f);
             Show(backBtn, model.CanGoBack);
-            Show(showMeBtn, !f.isAlso);
+            Show(showMeBtn, !f.isAlso && f.canShowMe); // #688: hidden on a story with no echo (the weather, an era, a death, a job or age)
             Show(actionBtn, f.action != CardAction.None);
             if (f.dilemma != null && f.dilemmaChosen >= 0) Show(showMeBtn, false); // answered: nothing left to look at, Next is the way on
             actionBtn.text = f.actionLabel;
@@ -962,11 +962,61 @@ namespace AquariumCiv.View
             return m.Shown != null && m.Shown.lead.id == entryId ? Status() : "that card did not come up";
         }
 
+        // #688: a story card of a chosen kind, made now and opened, so Show me can be pressed at once (the tester, the PlayMode test).
+        // The kinds with an echo show Show me; the last four have none and must hide it.
+        public static readonly string[] DebugStoryKinds = { "wedding", "birth", "friendship", "reconcile", "keeper", "invention", "storm", "death", "era", "job_change" };
+
+        /// <summary>#688 cheat: a story of <paramref name="kind"/> about people in the box now, put straight in the chronicle (not through the
+        /// sim's line: a wedding's line would queue its ceremony for the Keeper, and a held ceremony is watched, not a card), then the stack
+        /// opened on its card. The entry id is in <see cref="DebugStoryId"/>.</summary>
+        public static string DebugStory(string kind)
+        {
+            var sim = Sim;
+            if (Instance == null || Instance.model == null || sim == null) return "no card stack";
+            var grown = sim.State.notables.Where(n => n.alive && n.age >= SimCore.AdultAge).OrderBy(n => n.id).ToList();
+            if (grown.Count < 2) return "two grown-ups needed";
+            Notable a = grown[0], b = grown[1];
+            var e = new ChronicleEntry { id = sim.State.NextId(), month = sim.State.month, kind = kind, salience = 1f, notableId = a.id };
+            switch (kind)
+            {
+                case "wedding": e.otherNotableId = b.id; e.text = $"{a.name} and {b.name} are wed."; break;
+                case "birth":
+                {
+                    var child = sim.State.notables.Where(n => n.alive && n.parentId >= 0 && sim.FindNotable(n.parentId)?.alive == true).OrderBy(n => n.age).FirstOrDefault();
+                    if (child == null) return "no child with a living parent";
+                    e.notableId = child.id; e.text = $"{child.name} was born to {sim.FindNotable(child.parentId).name}."; break;
+                }
+                case "friendship": e.otherNotableId = b.id; e.text = $"{a.name} and {b.name} became fast friends."; break;
+                case "reconcile": e.otherNotableId = b.id; e.text = $"{a.name} and {b.name} shared a pot and made it up."; break;
+                case "keeper":
+                {
+                    var bld = sim.State.buildings.FirstOrDefault(x => x.lotId > 0 && sim.State.settle?.lots?.Find(l => l.id == x.lotId)?.retired == false);
+                    if (bld != null) e.buildingId = bld.id;
+                    e.text = $"After the Keeper's rain, {a.name} staked out new ground."; break;
+                }
+                case "invention": e.text = $"{a.name} built a barrow with five wheels."; break;
+                case "storm": e.notableId = -1; e.text = "A storm came over the land."; break;
+                case "death": e.text = $"{a.name} was laid to rest."; break;
+                case "era": e.notableId = -1; e.text = "The people grew into a new age."; break;
+                case "job_change": e.text = $"{a.name} took up the plough."; break;
+                default: return "unknown story kind " + kind;
+            }
+            sim.State.chronicle.Add(e);
+            DebugStoryId = e.id;
+            string open = DebugOpenEntry(e.id);
+            var f = Instance.model.Face;
+            return open.StartsWith("cards") ? $"{kind} card open · Show me {(f != null && f.canShowMe ? "shown" : "hidden")}" : open;
+        }
+
+        /// <summary>The entry <see cref="DebugStory"/> made last.</summary>
+        public static int DebugStoryId { get; private set; } = -1;
+
         /// <summary>Show me on the open page, as its button: the sheet leaves and the bar comes up.</summary>
         public static string DebugShowMe()
         {
             var v = Instance;
             if (v?.model == null || v.model.Mode != CardStackMode.Open || v.model.Face == null || v.model.Face.isAlso) return "open a card first";
+            if (!v.model.Face.canShowMe) return "no Show me on this card (its story has no echo, #688)";
             v.ShowMe();
             return v.showingPlace ? "show me: the bar is up" : "no place to show";
         }

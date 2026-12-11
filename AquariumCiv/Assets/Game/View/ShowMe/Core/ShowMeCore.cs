@@ -25,9 +25,12 @@ namespace AquariumCiv.View.ShowMe
         public const float MaxFlySeconds = 1.2f, MinFlySeconds = 0.5f;
         /// <summary>End zooms (BoxCamera: &lt; 1 closer). A person close, a place a little wider, a shaping wider, the box whole.</summary>
         public const float PersonZoom = 0.45f, PlaceZoom = 0.6f, ShapingZoom = 0.7f, YearZoom = 0.8f, BoxZoom = 1f;
-        /// <summary>The point sits at 60 % of the screen height: the card covers the bottom ~40 %, the speech bubble sits at
-        /// ~70 % (MomentPlayer), so the people stand between them.</summary>
-        public const float AnchorAboveCard = 0.6f;
+        /// <summary>#688: the point sits at the middle of the screen. It was 60 % (the card covered the bottom ~40 %), but the card
+        /// slides off for Show me and only a slim bar is left at the bottom, the caption at the top (research 26 §1.1).</summary>
+        public const float Anchor = ShowMeFrame.AnchorY;
+        /// <summary>#688 option A: Show me stages its echo before the flight, so the lead walks over while the camera flies (up to
+        /// <see cref="MaxFlySeconds"/>) and the rest plays once it lands. The echo is the decision's longest, 5 s (3-5 s, 2026-10-29).</summary>
+        public const float EchoSeconds = EchoScenes.MaxSeconds;
         /// <summary>A beat between landing and the echo (the people notice).</summary>
         public const float EchoDelay = 0.25f;
 
@@ -72,11 +75,32 @@ namespace AquariumCiv.View.ShowMe
             return plan;
         }
 
+        // ------------------------------------------------------------------ #688: Show me only where something plays
+
+        /// <summary>
+        /// #688 (owner 2026-12-09): is there a Show me for <paramref name="e"/>? Only where it lands on something: a place to fly to, and an
+        /// echo the people play there. Hidden for the stories with none (<see cref="Hides"/>: the weather, an era or the box's big days, a
+        /// death, a job or coming of age, nobody left to play it, the thing gone). A story older than <see cref="EchoScenes.MaxAgeMonths"/>
+        /// keeps its fly-to (the owner's call on research 26 §4 Q7).
+        /// </summary>
+        public bool Offers(ChronicleEntry e)
+        {
+            if (e == null || string.IsNullOrEmpty(e.kind)) return false;
+            if (Hides(EchoScenes.For(sim, e).skip)) return false;
+            return Target(e).hasPoint;
+        }
+
+        /// <summary>A card offers Show me when its lead entry does (<see cref="Offers(ChronicleEntry)"/>).</summary>
+        public bool Offers(ChronicleCard card) => card?.lead != null && Offers(card.lead);
+
+        /// <summary>The echo skips that hide Show me (#688): every "no echo" but an old story's.</summary>
+        public static bool Hides(EchoSkip skip) => skip != EchoSkip.None && skip != EchoSkip.TooOld;
+
         /// <summary>The echo (§2.5's table), with its line: the entry's quote, else the lead's own words
-        /// (<see cref="PeopleVoice.StoryLine"/>) when the bank allows.</summary>
+        /// (<see cref="PeopleVoice.StoryLine"/>) when the bank allows. #688: <see cref="EchoSeconds"/> long (staged before the flight).</summary>
         public EchoScene Echo(ChronicleEntry e)
         {
-            var echo = EchoScenes.For(sim, e);
+            var echo = EchoScenes.For(sim, e, EchoSeconds);
             if (echo.Plays && string.IsNullOrEmpty(echo.line))
             {
                 var said = PeopleVoice.StoryLine(sim, e);
@@ -265,30 +289,10 @@ namespace AquariumCiv.View.ShowMe
             return Box(t);
         }
 
-        /// <summary>The year's spot: the most salient story of the entry's year that has a stored place, else the gathering
-        /// place (the fire), else nothing.</summary>
+        /// <summary>The year's spot: the gathering place (the fire), else nothing. #688 (research 26 option A): never another story's
+        /// spot from the same year (it landed on something unrelated to the card).</summary>
         bool YearPoint(ShowMeTarget t)
         {
-            var e = t.entry;
-            long y0 = e.month / SimConfig.MonthsPerYear * SimConfig.MonthsPerYear, y1 = y0 + SimConfig.MonthsPerYear;
-            var stored = sim.State.history?.positions;
-            if (stored != null && stored.Count > 0)
-            {
-                var ids = new Dictionary<int, EntryPos>();
-                foreach (var p in stored) ids[p.id] = p;
-                ChronicleEntry best = null;
-                foreach (var c in sim.State.chronicle)
-                {
-                    if (c.month < y0 || c.month >= y1 || c.id == e.id || !ids.ContainsKey(c.id)) continue;
-                    if (best == null || c.salience > best.salience || (c.salience == best.salience && c.id < best.id)) best = c;
-                }
-                if (best != null)
-                {
-                    var p = ids[best.id];
-                    t.hasPoint = true; t.x = p.px / 100f; t.z = p.pz / 100f; t.zoom = YearZoom;
-                    return true;
-                }
-            }
             if (positions.TryGetPosition(Place.Land(PlaceKind.Fire), out float fx, out float fz))
             {
                 t.hasPoint = true; t.x = fx; t.z = fz; t.zoom = YearZoom; t.place = Place.Land(PlaceKind.Fire);

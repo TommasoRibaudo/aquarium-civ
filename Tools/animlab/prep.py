@@ -103,6 +103,8 @@ def make_lab(clip_path, bench_dir, lab_path):
     head = clip.get("animlab", {}) or {}
     cam = track.get("camera", {})
     yaw, pitch = cam.get("yaw", 28.0), cam.get("pitch", 34.0)
+    # #878 round 2: the request's header may turn AnimLab's cameras ("yaw", "pitch"): a real building can hide what a stand-in box did not
+    yaw, pitch = float(head.get("yaw", yaw)), float(head.get("pitch", pitch))
     if "focus" in cam and cam.get("span"):
         fx, fz, span = cam["focus"][0], cam["focus"][1], cam["span"]
     else:
@@ -187,12 +189,12 @@ def make_live(clip_path, out_dir):
     focus = live.get("focus", [0.0, 0.0])
     spec = {"clip": name, "outDir": os.path.abspath(out_dir), "warm": float(live.get("warm", 1)), "seconds": seconds, "fps": fps,
             "follow": live.get("follow", ""), "fx": focus[0], "fz": focus[1], "span": float(live.get("span", 1.5)),
-            "closeSpan": float(live.get("closeSpan", 0.6)), "closePitch": float(live.get("closePitch", -1)), "nearCut": float(live.get("nearCut", 0)), "yaw": float(live.get("yaw", 28)), "pitch": float(live.get("pitch", 34)),
+            "closeSpan": float(live.get("closeSpan", 0.6)), "closePitch": float(live.get("closePitch", -1)), "nearCut": float(live.get("nearCut", 0)), "closeNearCut": float(live.get("closeNearCut", -1)), "closeLift": float(live.get("closeLift", 0)), "lift": float(live.get("lift", 0)), "yaw": float(live.get("yaw", 28)), "pitch": float(live.get("pitch", 34)),
             "lead": float(live.get("lead", -1)),  # #692 p5 retakes: warm on until the camp use is this many s before its hit
             "waitFollow": bool(live.get("waitFollow", False)),  # p9 reshoot: warm on (<= 30 s) until the follow finds its thing
             "cutaway": bool(live.get("cutaway", False)),  # p9 reshoot: hide roofs/trees between the camera and the focus
             "realtime": bool(live.get("realtime", False)),
-            "hide": str(live.get("hide", ""))}  # p9 reshoot: name prefixes hidden in every shot ("RitualBubbles|...")  # p9 reshoot: pace frames at 1/fps real time (the wolves run on unscaled time)
+            "hide": str(live.get("hide", "")), "keep": str(live.get("keep", ""))}  # p9 reshoot: name prefixes hidden in every shot ("RitualBubbles|...")  # p9 reshoot: pace frames at 1/fps real time (the wolves run on unscaled time)
     os.makedirs(out_dir, exist_ok=True)
     lab = {"format": "animlab-live/1", "clip": name, "request": os.path.abspath(clip_path), "issue": str(head.get("issue", "")),
            "branch": str(head.get("branch", "")), "commit": str(head.get("commit", "")), "fps": fps, "frames": int(round(seconds * fps)) + 1}

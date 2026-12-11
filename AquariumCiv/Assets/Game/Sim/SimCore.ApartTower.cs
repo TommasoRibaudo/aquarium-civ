@@ -63,6 +63,9 @@ namespace AquariumCiv.Sim
             g.towerDone = false;
         }
 
+        /// <summary>#960: how far the tower's centre keeps from the glass: the glass margin plus its reach (platform, ladder, the scraps on the camp's side).</summary>
+        public const float TowerReach = 0.35f, TowerGlass = Terrain.GlassMargin + TowerReach;
+
         /// <summary>A free cell 0.3-0.65 from the group's home spot: no pond, lot, lot ring, canal, green, commons, yard or rock, not hard
         /// against the glass. A shore family's stands by the water; a woods camp's away from the settlement. Read-only on the map.</summary>
         void TowerSpot(ApartGroup g)
@@ -78,6 +81,7 @@ namespace AquariumCiv.Sim
             {
                 int i = SiteMap.I(c), j = SiteMap.J(c);
                 if (i < 3 || j < 3 || i >= SiteMap.NX - 3 || j >= SiteMap.NZ - 3) continue;
+                if (!Terrain.InBox(SiteMap.CXc(c), SiteMap.CZc(c), TowerGlass)) continue; // #960: the tower, its ladder and its scraps inside the glass margin
                 float dx = SiteMap.CXc(c) - cx, dz = SiteMap.CZc(c) - cz, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d < 0.3f || d > 0.65f) continue;
                 if (map.pond[c] || map.lot[c] != 0 || (map.ring != null && map.ring[c] != 0) || (map.flags[c] & block) != 0 || map.Reserved(c)) continue;
@@ -93,11 +97,28 @@ namespace AquariumCiv.Sim
                     float gx = SiteMap.CXc(c) - map.greenX, gz = SiteMap.CZc(c) - map.greenZ;
                     score += 0.3f * (float)Math.Sqrt(gx * gx + gz * gz);
                 }
+                // #960: with the glass margin the tower may only find a cell across an inlet from the camp; the lighter walks straight to
+                // its ladder at dusk and the water stopped them (they then jumped onto the platform): a cell reached over dry ground wins
+                if (!DryWalk(map, cx, cz, SiteMap.CXc(c), SiteMap.CZc(c))) score -= 10f;
                 if (score > bestScore) { bestScore = score; best = c; }
             }
-            if (best < 0) { g.towerX = cx + 0.35f; g.towerZ = cz; return; }
+            if (best < 0) { g.towerX = Math.Max(-Terrain.HX + TowerGlass, Math.Min(Terrain.HX - TowerGlass, cx + 0.35f)); g.towerZ = Terrain.ClampZ(cz, TowerGlass); return; }
             g.towerX = SiteMap.CXc(best);
             g.towerZ = SiteMap.CZc(best);
+        }
+
+        /// <summary>#960: no water (pond or canal) on the straight walk from (x0, z0) to (x1, z1), as the camp's people walk to the tower.</summary>
+        static bool DryWalk(SiteMap map, float x0, float z0, float x1, float z1)
+        {
+            float len = (float)Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+            int n = Math.Max(1, (int)Math.Ceiling(len / 0.04f));
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n;
+                int c = SiteMap.CellAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+                if (c >= 0 && map.Water(c)) return false;
+            }
+            return true;
         }
 
         /// <summary>The card id the view opens for the tower (not a sim building's: those count up from 1).</summary>

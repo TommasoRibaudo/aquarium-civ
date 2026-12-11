@@ -91,7 +91,7 @@ First run, glance and check-in beat by beat, and how a check-in ends (Q13): [fir
 |---|---|---|---|
 | **Glass grime** | time | smudges and film on the panes | drag to wipe (P1) |
 | ~~Trash~~ | removed 2026-11-04 (#313; keepers-hands §5.6) | | |
-| **Overgrowth** | the terrarium itself | weeds, vines over roofs | prune |
+| **Overgrowth** | the terrarium itself | weeds, the forest's edge creeping in | prune |
 
 **Rules**
 1. **Mess dims the sunlight and slows the work pace** (linear, at most −25 % at the 48 h cap), and the people's mood

@@ -1297,6 +1297,15 @@ front = -y, z up; `blender --background --factory-startup --python houses.py -- 
 - Cycles shades back faces fine (it flips normals toward the ray), so winding doesn't matter for renders. The `publish_files`
   artifact tool only reads files under the session's folders: stage page files in the scratchpad, not F:/GameDev-media.
 
+### 2026-12-04 · AnimBench: a camp pose's height belongs in `lift`, not `offset.y` (#897) [verified]
+- A CampPart pose that raises a doll (ladder, roof, top rail) by adding the height to `pose.offset.y` makes the doll jump up by that
+  height again for ~0.1 s at every walk-to-stand change: `PeopleView` (and AnimBench's copy) blends from `d.pose`, which already holds
+  the overlay, and then the overlay is added a second time. On a roof at 0.5 u that is a doll popping up half a house. Put heights in
+  `pose.lift` (box units, not scaled by the doll, and `DollMotion.Blend` takes it from the new pose). `HomeMend` (B57.d) still uses
+  offset for its two-rung climb: small enough not to show, but the same bug.
+- AnimBench's new `roofScene` block (houses, ladders, piles, items carried hand to hand): see `Tools/AnimBench/README.md`.
+- Feet checks in tests: `DollFrame.Body.O` is the feet (ground + offset·scale + lift); assert it against the surface frame by frame.
+
 - **2026-12-04 · Nightly baseline ran fake test classes from comments.** `playmode_classes()` in `Tools/test-baseline.py`
   matched `class <word>` anywhere in the source, so prose like "the class doesn't ..." became classes `doesn`, `in`, `is`;
   each ran as a name filter (`pm-in` took 40 min and returned nothing). Fix: blank comments, strings and chars before the
@@ -1581,3 +1590,159 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   more ("lead met: recording from 65 s (no scene ...)") and the clip starts ~25 s after the cheat. **Fix:** `"lead": -1` for hitless beats.
 - `PeopleView.DebugSpeed(0.02f)` slows the view clock but the day light still drifts to dusk within ~15 s of an 11 h clip.
 - An `animlab.sh live` request can fail with "no JSON from unity" mid-batch (seen once); rerun just that one.
+### 2026-12-08: AnimBench with a tall building (#926, the church bell rope)
+- **Trap:** render.py sorts every primitive by the depth of its own centre, and a tall face's centre is high up, so it sorts *nearer* than a
+  doll standing in front of it: the keeper vanished behind the Norman tower, and the door patch drew under the tower's face. **Fix**
+  (`townchurch` in `_trade_prims`): draw the building's prims back to front, then give them all the depth of the door face's ground point
+  plus a tiny step each (later = nearer). People in front of the face draw over it; the rope and the bell, being higher and in front, too.
+- **Trap:** the clip's `focus` is a ground point at the frame's middle and `span` the width; a 0.9 u tower cut off at the top with the focus at
+  the door. Put the focus *behind* the building (Norman: z +0.07, span 1.3; the stave church: z +0.26, span 1.4) and check one video frame
+  (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1`), not only the sheet: the two crop differently.
+
+### 2026-12-09: #926 Editor phase (the bell rope): a hung thing's ground, a swing sign, close shots, a worktree's Media
+- **A beat's things drawn with `g3` stand on the land under each thing, a piece on the land under its lot's middle.** On a sloped lot the
+  swinging bell and the rope's top hung 0.02 u below the belfry opening and the window the piece draws (the rest parts sat right). Fix: the
+  church beat's `DrawTrade` gets a `g3` on the church piece's own ground (`bellBase`, the lot's middle from `ScanTradeParts`). Any HouseUse
+  thing hung high on a building (bells, signs) wants the same.
+- **Check a swing's sign against AnimBench, not against the comment.** render.py moves a `bell`'s body along `right = (-outward.y, outward.x)`
+  for + tilt (right seen from in front); in Unity `LookRotation(outward) * Euler(0, 0, +tilt)` takes the hanging bell to the LEFT seen from
+  in front (local x of a camera-facing look is the viewer's left). The church bell now uses `-tilt`. A one-line probe: shoot the bell at
+  the first `BellTiltNow > 37` and compare with the clip.
+- **Close shots need the camera put by hand.** `BoxCamera.zoom` stops well short of a belfry close-up (zoom 0.11 and 0.20 framed alike);
+  `ChurchBellRopeShots.Aim` disables the rig, puts `Camera.main` at target + direction × span/(2 tan(hfov/2)), and sets the near clip to
+  cut what stands well in front (a neighbour's roof filled a side shot).
+- **`PlayTestBase.Media` in a worktree Editor is `F:/GameDev-wt/GameDev-media/`** (three folders up from `Assets`), not `F:/GameDev-media/`:
+  set `AC_MEDIA=F:/GameDev-media` for the run, or give the shot class the keep folder. `OpenBox(..., w: 750, h: 1334)` sets the phone size
+  (a `SetSize` before `OpenBox` is undone by it). Hour tags: format with the invariant culture (this machine writes "10,0h").
+- **AnimLab live:** follow `"church"` (the town church's door yard, held still; `AnimLabLive.ThingFocus`) and `lift` (box units: the wide
+  camera's aim above the focus, as `closeLift` for the close one) so the tower's bell is in the wide frame. `keep`, `closeNearCut`,
+  `closeLift` ported from vs/897-editor (its `"house"` follow needs `CampLife.UpgradePlanNow`, not on dev yet: left out).
+- **HouseBench did not build after the #926 offline pass** (`PiecesChurch.BellRope` uses `ChurchBellGeo`, which lived in
+  `ChurchBellScenes.cs` with the beat's dependencies). `ChurchBellGeo` is its own file (`View/Beats/ChurchBellGeo.cs`) and in
+  HouseBench.csproj; AnimBench picks it up through its `Beats/**` glob.
+- **`ChurchLooks.DebugOverride` outlived an AnimLab live run** (static; the Editor enters play mode without a domain reload): the stave
+  clip's `SetChurchLook(3)` stayed on, and the next EditMode batch failed `ChurchLotTests.TheLookFollowsTheLeanAndTheEra` (CTown for
+  A+Village). `AnimLabLive.ExitPlay` now resets it. Any static cheat a clip's setup turns on wants the same reset there.
+
+### 2026-12-08 · #897 Editor phase: robocopy from Git Bash, AnimLab for houses, worktree media paths
+- **Trap:** `robocopy src dst /E` from Git Bash fails ("Invalid Parameter #3 E:/"): MSYS turns `/E` into a path. **Fix:** run robocopy
+  from PowerShell (exit 1 = files copied, success).
+- **Trap:** AnimLab queue mode (edit mode, AnimBench objects) draws a house and a ladder as grey blobs. **Fix:** live requests for every
+  house-upgrade clip (`Tools/animlab/clips/897/*.json`: seed 7, `HouseSetAll`, `AllHomesToLook(0)`, the `#897` cheat in a `Later(29f)`).
+- `PlayTestBase.Media` resolves to `GameDev-wt/GameDev-media` from a worktree (three folders up): `HouseUpgradeShots.Out` walks up to
+  the first folder that holds `GameDev-media` instead.
+- `offline-csc.py` compiles against the MAIN project's ScriptAssemblies: after a Sim change, always name `AquariumCiv.Sim` in the same
+  run, or View reports the new Sim members as missing.
+
+### 2026-12-09 · #897 AnimLab retakes: bystanders in front of the house, and three live-request options
+- **Find who crowds a live clip with a probe, not by eye:** `Tools/animlab/probe.sh <request> <lines>` (it now loads the request's own
+  seed, not 4242) with a line that lists every doll within 1 u of the subject and whether it is in the scene's cast
+  (`pv.Camp.UpgradePlanNow(out into, out sc)`, `sc.keys`, `pv.TryGetDollFeet`: world, so `pv.transform.InverseTransformPoint` for box
+  units). Here: villagers on `Hammer@Home` slots stood 0.14-0.7 u in front of the door the whole beat. Fix in the game (players saw it
+  too): `CampLife.KeepUpgradeClear` adds a `PeopleView.KeepClear` circle (the CrustWait mechanism) on the front wall line while a beat
+  plays, cast excepted, growing over 1.5 s. Put such a circle's middle on the wall line, not in front of it: `KeepOut` pushes along the
+  ray from the middle, and a middle 0.24 u out pushed a hammerer at the door INTO the house.
+- **`nearCut` is one number for both cameras:** 0.3 drops the roofs in front of the wide shot, but at the close shot's short span it
+  slices dolls a step in front of the focus (half dolls at the bottom). New `closeNearCut` (spans, -1 = `nearCut`) for the close camera.
+- **A higher close pitch makes the cutaway hide the subject:** at closePitch 52 the cutaway's rays crossed the beat's own house walls
+  ("House upgrade" pool renderers) and up-a-storey showed the house's floor. New `keep` (name prefixes the cutaway never hides).
+- Run `animlab.sh live` against a worktree Editor with `UNITY_PROJECT_PATH=<wt>/AquariumCiv` exported, or every call fails with
+  AMBIGUOUS_EDITOR when the main Editor is open too.
+- **New follow `"house"`** (`AnimLabLive.ThingFocus`): the upgrading house's door yard (`Camp.UpgradePlanNow().house.Ground(0, 0.1)`),
+  held still. `"camp"` (FocusOf: the scene's thing pulled to the cast's middle) put S.a's camera 0.5 u off the house (six neighbours in
+  a line) on a neighbour's roof. `closeLift` (box units) raises the close camera's aim so a beat on a roof is in frame.
+- **R.b's tent was drawn at 2 % in every staged village** (probe: the home piece `era Camp grow 0.02 live True`): `CampView.GrowOf`
+  holds every hut at 0.02 while `FoundersWait` (`NewStartOn && !StockSetDown`), and `StageVillage` forces the era without the new start's
+  set-down. Calling `Sim.SetDownStock()` releases the hold and queues every hut for a raising (no good); SimLayout now asks the grow only in a
+  camp box (a tent still standing in a village stands whole). Check a piece's `grow` before blaming a draw.
+- `TryGetDollFeet` is world space and `pv.transform` is NOT the box frame (y 1.03, z off by ~1 u in the staged village): convert with
+  `BoxView.Root.InverseTransformPoint` to compare with a beat's box-unit positions.
+
+### 2026-12-08: #888 quarantine pass (offline)
+- **EditMode statics:** a View EditMode assembly run shares the game's statics across tests, and EditMode has no `TestStatics.ClearShared`
+  (`CampLife` tree visits by id, `PairStage`, `PondLife.DuckStarts`, `PeopleView.ExtraSolids`/`KeepClear`, the SubsystemRegistration resets).
+  **Fix:** call `HeadlessBox.FreshSession()` before building a headless box (RunInViewTests.ToEra does). It leaves out `CampBedrolls.Clear`
+  (it destroys scene objects).
+- **A hitch is not a new block:** a view that latches a per-block value on `clock - seen > 0.5 s` re-latches it after any long frame (a Shot is
+  one). FishingView/SpearFishingView now latch only on a real new block (`FishingView.LatchGap`, 5 s). Look for the same pattern elsewhere.
+- **Wall-clock asserts:** a timing budget in a test compares against the same run (SettleTests' catch-up vs its own growth, best of a few
+  runs) or counts work (TimeLapse's chunks built), never a fixed ms on a shared runner or the Editor.
+
+### 2026-12-09 · #888/#944/#945 Editor pass: a worktree Editor by moving a Library, and a GlassScroll that never "lets go" in play tests
+- **A worktree Editor in ~2 min without a copy:** quit another worktree's Editor whose work is committed (eval `EditorApplication.Exit(0)`),
+  `mv` its `AquariumCiv/Library` into the new worktree (same drive: instant), then `PROJ=<wt>/AquariumCiv EDITOR_LOG=F:/GameDev-wt/Editor-<n>.log
+  bash Tools/restart-editor.sh` in the background. Keep the log outside the worktree (it isn't gitignored). [verified]
+- **`GlassScroll.Moving` stays true after a PlayTestBase `TapAt` on a row that the tap rebuilds** (the person card's rename pencil): the
+  view's `fingers` count stays at 1 (the pointer-up never reaches the view, nor the panel root), so `Snap()` waits forever and no refit lands.
+  `GlassScroll.Fill` now skips that gate. Whether a phone does the same is unproven: if a GlassScroll stops fitting whole rows after a tap
+  that rebuilds its content, check `fingers` (reflection) first. [verified in the Editor]
+- **Look shots with a throwaway `[Explicit]` class through `Tools/shot.sh Class.Method`** (PROJ/EDITOR_LOG set): set a shader property on the
+  live material (`ParticleSystemRenderer.sharedMaterial.SetFloat`) between shots to compare tunings in one run. [verified]
+
+### 2026-12-09 · #878 offline: porting smoketan.py, and two partial-class traps
+- **Bench + render for a new building:** `HouseBench smoketan <dir>` writes PLYs (set A at x −0.39, C at +0.39, each turned 30°);
+  `Tools/HouseBench/render-smoketan.py` renders them with the source script's front camera (ortho scale and target height copied from
+  `smoketan.py`'s `front` shot) and `ffmpeg -i original.png -i port.png -filter_complex vstack` stacks the pair for the comparison
+  (`F:/GameDev-media/building-looks/smokehouse-tannery/port/compare-*.png`). Copy the camera numbers, or the pair can't be compared.
+- **Static colours across partial files:** a `static readonly Color` in one `Pieces` file that reads another file's static (`HGold`) can
+  read it before it is set (C# runs each file's static initializers in an order you don't control). Use `Palette.*` directly.
+- **A new building over the 4.5k piece budget:** the trades' 5.5k (`TownTradeVertexBudget`) applies; set C's plank cladding is what
+  tips it over (drop the back planks, as the trades' set C does).
+- **offline-csc for View.Tests:** name `AquariumCiv.Game.UI` in the same run before `AquariumCiv.View`, or View.Tests compiles against the
+  Editor's stale View DLL and reports dozens of unrelated missing types.
+
+### 2026-12-09 · #888 last sitting: the quarantine list to empty (Editor)
+- **A line "of this month" is invisible to the cards and the teasers.** `SimCore.Annotate` pays a teaser off only with `t.month < e.month`,
+  and a return card needs `e.month > cards.since`. A test that opens a thread (or calls `CardsSeenToNow`) and records the payoff in the
+  same month gets neither. Live a little first (`GameClock.DebugAway(0.2)`: ~2 months, under the stack's 0.25 h so no return stack),
+  then record. Record a two-person line with `DebugChronicle(kind, text, a, b)`: setting `otherNotableId` after `Chronicle()` is too
+  late (the `Chronicled` listener annotates at once). A 24 h away lives 144 months and buries one card in "Also…": use 1 h. [verified]
+- **(Fixed 2026-12-10, verified in the Editor)** both cheat notes below: the bush pickers cheat now sends them for 3 view hours, and "Fish bite now"
+  keeps asking for its catch until one flies (`FishingView.Fisher.hurry`, dropped after 60 s). The real loss path was not only a block restart: the
+  fisher's block seconds jumped past the hurried bite in one frame (s 34.6 -> 53.0; a skip of over 5 s replays no events), and the next bite (a
+  miss) cleared the hurry. Now a skip past the hurried bite or a restart re-asks it, and only a launched catch clears it. Log: `[FishingView] hurry`.
+- **Debug cheats with a short block:** the bush pickers' 0.8 view hours are 12.8 s of a morning; the walk plus a fly and two shots used
+  them up. In a test call the planner (`DebugPickersNow(now, 3, 3f)`) and wait for the effect before any shot. [verified]
+- **"Fish bite now" can be lost:** when the planner starts the fisher on a new block before the hurried catch, the hurry goes with the
+  old block. The test presses again (up to 3). Both runs needed the 2nd press (log: "nibbles 4 catches 0 misses 2"). [verified]
+- **Screen-luminance asserts:** one grab is one random set of drops; average several grabs. At noon the "changed pixels" of a spray are
+  mostly wet ground, which reads 1.08-1.16x lighter than the dry land there (a lead for #379, not fixed). [verified]
+
+### 2026-12-10 · #878 tier fixes (Editor)
+- **The full failure text is in `Temp/agent/test-runs/<tag>.status.json`** (`Message`, `Output`): the summary line cuts it at 300 chars,
+  which hid who overlapped whom (the warm-wall scene, the mead hall's step vs its bench). Read it before guessing. [verified]
+- **A settle failure can sit on another seed offline:** Mono (Editor) and CoreCLR (`Tools/SimTests`) grow different towns, so
+  "preset 101 seed 1" in Unity was seed 5 offline. Fix it offline, then probe the Editor's seed with `unity command eval` (a 70-year box
+  runs in ~10 s there: grow it, list `Settlement.Standing()` and the buildings with `lotId == 0`). [verified]
+- **An added lot laid out on an era's day pushes the next wave aside:** the smokehouse and tannery on the town's day took the first
+  workshop's and bakery's ground, and those later took the church's. Lifting them when a building fails is too late; lay added lots at
+  the first year's turn (`Settlement.Yearly`), after the era's first buildings. [verified]
+
+### 2026-12-10 · #878 round 2: AnimLab draws the real smokehouse and tannery; a request can turn AnimLab's camera
+- **B91 clips in AnimLab showed grey balls for the building** (AnimLab knows no `box`/`rod`/`barrel`/`bench`/`spot`/`smoke` kind: the
+  default case draws a small grey ball). `AnimLabBuilder.BuildCell` now spots a B91 clip (a `box` object with id `hut`/`hearth`/`loft`),
+  draws the game's `Pieces.DrawSmokeTan` (set A) on the design lot at the origin (k 1, -z = front: the clips' own frame) and leaves those
+  static stand-ins undrawn; the things people move are drawn as before. [verified: 22 clips 878-*]
+- **A real building can hide what a stand-in box did not** (878-smoke-warmwall sat behind the hearth block, 878-tan-wash knelt behind the
+  tannery). `Tools/animlab/prep.py` takes `"yaw"` / `"pitch"` from the request's `"animlab"` header (AnimBench ignores the header), so
+  re-queue the clip and set `animlab.yaw` in the request: AnimLab yaw = `atan2(-x, -z)` of the camera's side (0 front, -90 right). No
+  clip change, no re-sign-off. [verified]
+- **Run `animlab.sh render` from a worktree:** export `UNITY_PROJECT_PATH=F:/GameDev-wt/<dir>/AquariumCiv` (its `ueval` passes no
+  project path; with two Editors open it would pick one). AnimLab draws no dog (`dogx`) yet: 878-pup's pup is missing.
+
+### 2026-12-10 · Tester #878/#688/#685 pass (worktree 878) notes
+- **A worktree Editor logs to its own file** (`-logFile F:\GameDev-wt\Editor-878.log`, see the Editor's command line), not `%LOCALAPPDATA%\Unity\Editor\Editor.log`. `run-tests.sh` watches the default log for its stall guard unless you pass `EDITOR_LOG=<that file>`: without it, a long PlayMode run is stopped as STALLED. Find the path with `(Get-CimInstance Win32_Process -Filter "ProcessId=<pid>").CommandLine`. [verified]
+- **One finger pans; two fingers turn** (#587). A tester "rotate" drag with one finger pans the camera off the subject (my tannery use shots showed empty ground). Turn with a two-finger twist (`CameraModePlayTests.Twist`). [verified]
+- **Find missing materials** with `Resources.FindObjectsOfTypeAll<Renderer>()` and check each `sharedMaterials` entry for null or `!shader.isSupported`: it names the object behind a magenta blob. [verified]
+- **The Clean button isn't on the town HUD** (History/Kit/Stories): a tap on `hud-clean` there does nothing. Clean mode must be entered another way before wipe strokes. [verified]
+- Game view sizes via `PlayTestBase.OpenSlice/OpenBox(w, h)` (1080x1920, 1080x2400, 1640x2360) worked as before. [verified]
+
+### 2026-12-10 · #878 round 3 (tester fixes, Editor)
+- **A view that caches `BoxView.BuiltMaterial` (or any box material) must re-read it after a rebuild:** `BoxView.Clear` destroys `landMat`
+  and the next read makes a new one. WindView kept the village mill (same era, seed, set) over the town turn's `Box.Rebuild()` and drew it
+  with the dead material: the magenta mill. `WindView.Rematerial` now re-reads it on every sync; `SmokeTanRound3PlayTests` asserts no drawn
+  renderer has a null or unsupported material after the town turn. [verified]
+- **Raycast the box's buildings on layer 2:** the chunks' AO MeshColliders sit on Ignore Raycast (`BoxView.AoLayer`), so a plain
+  `Physics.Raycast` misses every building. Pass `1 << BoxView.AoLayer` (CampCheats' fly-in yaw picker does). [verified]
+- **An offline living-land town (`SimTests`) does no work until the camp gate is open:** `sim.ForceNextEra()` from a new ecology world
+  leaves `BeforeCamp` true, so everyone does the tribe's work (nothing). Set `sim.State.eco.campGateMonth = 0` first (StageCamp opens it). [verified]

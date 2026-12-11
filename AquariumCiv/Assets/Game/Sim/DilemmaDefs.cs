@@ -103,7 +103,7 @@ namespace AquariumCiv.Sim
     }
 
     /// <summary>
-    /// The eight dilemmas of P7 (#222): four in the camp, four in the village, two of each kind (who, which way, tradition, strangers).
+    /// The dilemmas of P7 (#222): three in the camp, four in the village (the camp's which-way, camp_winter, cut 2026-12-10: feedback#129).
     /// The full text, for review in one place: docs/design/results/P7.md, "Dilemmas". Both options are good: a different history,
     /// never a different economy (research 21: no leans). Hints say what changes, never how much. Style: docs/design/writing-events.md.
     /// The people's words (questions, hints, labels) never say "glass", "tank" or "box" (chronicle-and-history Choice 10, §5.1): they
@@ -183,7 +183,8 @@ namespace AquariumCiv.Sim
         };
 
         /// <summary>Which way: before the snow, the baskets or the woodpile (a custom and a prop; no lean, #714). On a living land it waits
-        /// for the first wild wood.</summary>
+        /// for the first wild wood. CUT 2026-12-10 (owner, feedback#129): never asked any more (<see cref="Retired"/>); both rituals and
+        /// both things start on their own (SimCore.WinterCustomsStep).</summary>
         static readonly DilemmaDef CampWinter = new DilemmaDef
         {
             id = "camp_winter", kind = DilemmaKind.WhichWay, minEra = Era.Camp, maxEra = Era.Camp, needs = BuildingType.Lumbermill, needsWildWood = true,
@@ -202,8 +203,7 @@ namespace AquariumCiv.Sim
                 {
                     icon = "gift", touch = "baskets first", label = "the baskets", hint = "Every autumn, everyone goes berrying together.", // #721 [est]
                     done = "The Keeper chose the baskets, and everyone went berrying.",
-                    custom = "winter:baskets", buildingType = BuildingType.Farm,
-                    prop = ConsequenceKind.Baskets, propAt = PropAnchor.Building,
+                    custom = "winter:baskets", // #967: the basket stack it left is gone
                     favouredBy = new[] { "the kind", "the gardener", "the lazy", "the dreamer", "the singer" },
                     callbacks = new[]
                     {
@@ -527,9 +527,13 @@ namespace AquariumCiv.Sim
             },
         };
 
+        /// <summary>Cut choices: never raised, kept only so an old save's answer still reads in the book and its callbacks still fire
+        /// (SimCore.DilemmaDefOf). camp_winter: cut 2026-12-10 (owner, feedback#129).</summary>
+        public static readonly DilemmaDef[] Retired = { CampWinter };
+
         public static readonly DilemmaDef[] All =
         {
-            CampFire, CampWinter, CampRemember, CampTravellers,
+            CampFire, CampRemember, CampTravellers,
             VillageHeadman, VillageSpring, VillageHarvest, VillageHillFamily,
         };
     }

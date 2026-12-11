@@ -1,17 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0436;CS8632</NoWarn><ViewSrc Condition="'$(ViewSrc)' == ''">../../AquariumCiv/Assets/Game/View</ViewSrc></PropertyGroup>
   <ItemGroup>
-    <Compile Include="Program.cs;Fit.cs;Windows.cs;Church.cs;Trades.cs;Mills.cs;Market.cs;Headroom.cs;Stubs.cs;PaletteShim.cs" />
+    <Compile Include="Program.cs;Fit.cs;Windows.cs;Church.cs;Trades.cs;Mills.cs;Market.cs;SmokeTan.cs;Headroom.cs;Stubs.cs;PaletteShim.cs" />
     <Compile Include="$(ViewSrc)/MeshBuilder.cs" />
     <Compile Include="$(ViewSrc)/PiecesHouseLooks.cs" />
     <Compile Include="$(ViewSrc)/PiecesHouseSetC.cs" />
     <Compile Include="$(ViewSrc)/PiecesHouseSpots.cs" Condition="Exists('$(ViewSrc)/PiecesHouseSpots.cs')" />
     <Compile Include="$(ViewSrc)/PiecesChurch.cs" />
     <Compile Include="$(ViewSrc)/../Sim/Settle/ChurchLooks.cs" />
+    <Compile Include="$(ViewSrc)/Beats/ChurchBellGeo.cs" /><!-- #926 the bell rope's geometry (PiecesChurch.BellRope) -->
     <Compile Include="$(ViewSrc)/PiecesTrades.cs" Condition="Exists('$(ViewSrc)/PiecesTrades.cs')" />
     <Compile Include="$(ViewSrc)/PiecesMills.cs" />
     <Compile Include="$(ViewSrc)/Pieces.Mills.Consts.cs" />
     <Compile Include="$(ViewSrc)/PiecesMarket.cs" />
+    <Compile Include="$(ViewSrc)/PiecesSmokeTan.cs" Condition="Exists('$(ViewSrc)/PiecesSmokeTan.cs')" /><!-- #878 the smokehouse and the tannery -->
+    <Compile Include="$(ViewSrc)/../Life/SmokeTanSpots.cs" Condition="Exists('$(ViewSrc)/../Life/SmokeTanSpots.cs')" />
     <Reference Include="UnityEngine.CoreModule"><HintPath>C:/Program Files/Unity/Hub/Editor/6000.3.27f1/Editor/Data/Managed/UnityEngine/UnityEngine.CoreModule.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

@@ -118,7 +118,7 @@ namespace AquariumCiv.Audio
             Add(new CueDef(GuardBark, SoundBus.World, 0.45f, Eco + "guard_bark").Jitter(0.8f).Limit(0.25f, 2).Prio(65).Len(0.4f));
             Add(new CueDef(PupWhine, SoundBus.World, 0.35f, Eco + "pup_whine").Jitter(1f).Limit(1f, 1).Prio(55).Len(0.8f));
             Add(new CueDef(RavenCall, SoundBus.World, 0.35f, Eco + "raven_call_a", Eco + "raven_call_b").Jitter(0.7f).Limit(2f, 1).Prio(45).Len(2.5f));
-            Add(new CueDef(Pluck, SoundBus.Care, 0.5f, "proc:pop").Jitter(3f).Limit(0.07f, 3).Prio(55).Len(0.25f).Buzz(HapticKind.Light)); // #311: the tweezers lift a weed, a vine or a sapling out
+            Add(new CueDef(Pluck, SoundBus.Care, 0.5f, "proc:pop").Jitter(3f).Limit(0.07f, 3).Prio(55).Len(0.25f).Buzz(HapticKind.Light)); // #311: the tweezers lift a weed out (#730: the spade's sapling too; #685: no vine)
             Add(new CueDef(Rain, SoundBus.Care, 0.35f, Care + "drop_002", Care + "drop_003").Jitter(2f).Limit(0.15f, 3).Prio(45).Len(0.3f));
             Add(new CueDef(ShapeChannel, SoundBus.Care, 0.5f, Care + "footstep_grass_000", Care + "footstep_grass_001", Care + "footstep_grass_002").Jitter(1.5f, 0.12f).Limit(0.09f, 3).Prio(55).Len(0.3f).Buzz(HapticKind.Selection));
             Add(new CueDef(ShapeOutcrop, SoundBus.Care, 0.55f, Care + "impactMining_000", Care + "impactMining_001", Care + "impactMining_002").Jitter(1f).Limit(0.2f, 2).Prio(60).Len(0.5f).Buzz(HapticKind.Medium));

@@ -41,14 +41,6 @@ namespace AquariumCiv.View
                         mb.Box(at, new Vector3(0.006f, 0.21f, 0.018f), Palette.Timber, rot); // #763: well proud of the 0.008 blade (a 0.0015 skin z-fought)
                     }
                     break;
-                case ConsequenceKind.Baskets: // three berry baskets side by side (2026-11-14: the pink domes on flat rims read as odd discs):
-                    // a woven basket (body, two darker bands, a rim, a bent handle) heaped with separate small berries, the berry-pick's red
-                    for (int i = 0; i < 3; i++)
-                    {
-                        if (BasketGone(i, variant)) continue; // #693 (B54.a/b): taken off the stack
-                        BerryBasket(mb, BasketAt(i), i);
-                    }
-                    break;
                 case ConsequenceKind.WoodpileRoof: // a tall woodpile under its own little roof
                 {
                     Pieces.Woodpile(mb, Vector3.zero, 0f);
@@ -610,12 +602,7 @@ namespace AquariumCiv.View
         }
         public static Vector3 WoodSlot(int i) => new Vector3(0f, 0.124f + 0.052f, 0.06f * (Mathf.Clamp(i, 0, 2) - 1)); // across the top, carried crosswise so it never pokes into the pile
 
-        /// <summary>#693 (B54.a/b): where basket <paramref name="i"/> of the three stands (local, before <see cref="Scale"/>), and which are gone when
-        /// <paramref name="taken"/> have been taken: the right one first, then the left, then the middle (the back one).</summary>
-        public static Vector3 BasketAt(int i) => new Vector3((i - 1) * 0.1f, 0f, i == 1 ? 0.05f : 0f);
-        public static bool BasketGone(int i, int taken) => taken >= 1 && i == 2 || taken >= 2 && i == 0 || taken >= 3 && i == 1;
-
-        /// <summary>#693 (B54.b): one basket of the stack on its own (local origin at its foot, before <see cref="Scale"/>): the tower's pieces.</summary>
+        /// <summary>#693 (B54.b): one berry basket on its own (carried in hands; #967: the stack on the ground is gone) (local origin at its foot, before <see cref="Scale"/>): the tower's pieces.</summary>
         public static Mesh OneBasket(int i)
         {
             var mb = new MeshBuilder(3790 + i) { jitter = 0.025f };

@@ -30,7 +30,7 @@ namespace AquariumCiv.View
             var entry = EntryOf(s, m.entryId);
             long year = s.State.month / SimConfig.MonthsPerYear;
             if (planner.StashPoint(out float sx, out float sz)) { sp.hasStash = true; sp.stashX = sx; sp.stashZ = sz; }
-            if (PropOf(ConsequenceKind.Baskets, out var stack)) { sp.hasStack = true; sp.stackX = stack.at.x; sp.stackZ = stack.at.y; }
+            // #967: no basket stack any more (sp.hasStack stays false): the lead hands out nothing and the walk gathers at the fire
             if (PropOf(ConsequenceKind.LongTable, out var table))
             {
                 var along = Local(table, 1f, 0f).normalized;

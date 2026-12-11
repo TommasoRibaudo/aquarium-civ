@@ -91,7 +91,9 @@ namespace AquariumCiv.View
             var e = Need(out _); if (e != null) return e;
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no PeopleView";
-            return Done(pv.Planner.DebugRackMoveNow(pv.Now) ? "two people take the rack down now" : "no rack stands on a path (use 'Path over the fish rack' first), or no camp");
+            if (pv.Planner.DebugRackMoveNow(pv.Now)) return Done("two people take the rack down now");
+            string why = pv.Planner.RackMoveWhy; // #961: why no beat (a rack the camp has not got moved unseen, no rack on a path, no free spot)
+            return Done(string.IsNullOrEmpty(why) ? "no rack stands on a path (use 'Path over the fish rack' first), or no camp" : why);
         }
 
         public static string DoRelic(string id) { var e = Need(out var s); if (e != null) return e; var r = s.DebugGiveRelic(id); return Done(r == null ? "no " + id : "relic " + id); }
@@ -264,6 +266,15 @@ namespace AquariumCiv.View
                 foreach (var what in new[] { "payoff", "end", "long", "two" }) if (GUILayout.Button("Text: " + what)) last = CardStackView.DebugText(what);
                 GUILayout.EndHorizontal();
                 if (GUILayout.Button("Show me on this card (the bar)")) last = CardStackView.DebugShowMe();
+                // #688: a story card of a chosen kind, opened now; Show me shows on the echo kinds, hides on storm, death, era, job_change
+                GUILayout.Label("Story card + open (#688):");
+                for (int i = 0; i < CardStackView.DebugStoryKinds.Length; i += 5)
+                {
+                    GUILayout.BeginHorizontal();
+                    for (int j = i; j < i + 5 && j < CardStackView.DebugStoryKinds.Length; j++)
+                        if (GUILayout.Button(CardStackView.DebugStoryKinds[j])) last = CardStackView.DebugStory(CardStackView.DebugStoryKinds[j]); // #688
+                    GUILayout.EndHorizontal();
+                }
             }
             if (Section("Rename a notable (#575)"))
                 if (GUILayout.Button("Open a card with the rename field")) last = PersonCardView.DebugRenameField(); // #575
@@ -995,21 +1006,16 @@ namespace AquariumCiv.View
                 if (care != null) GUILayout.Label($"sun x{care.SunFactor:0.00} · glass drawn {care.GlassMean:0.00} · weeds {care.Props.WeedCount} · strokes {care.StrokeCount}");
                 if (sim.EcologyOn)
                 {
-                    // #311 / #314: what the tweezers take
-                    GUILayout.Label($"vine {sim.EcoVine.Count} cells · tree weeds {sim.EcoTreeWeedPieces}/3 · plucks {(care != null ? care.Plucks : 0)}");
+                    // #311: what the tweezers take; #685: the vine is folded into the forest's edge (its seedlings are the spade's; "Pull a weed
+                    // in the camp" in the slice panel puts one on a tent's door for B53.a)
+                    GUILayout.Label($"tree weeds {sim.EcoTreeWeedPieces}/3 · edge seedlings {sim.State.eco.cSeedlings} · plucks {(care != null ? care.Plucks : 0)}");
                     GUILayout.BeginHorizontal();
                     if (GUILayout.Button("Weeds round tree")) last = Done(sim.DebugGrowTreeWeeds() ? "weeds round the tree" : "no tree planted yet");
                     if (GUILayout.Button("Creep forest edge")) last = Done(sim.DebugCreepForestEdge(6) + " saplings crept in");
                     GUILayout.EndHorizontal();
                     GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Grow vines here"))
-                    {
-                        var at = new Vector3(sim.EcoGround.campX + 0.8f, 0f, sim.EcoGround.campZ);
-                        var mist = EcoMistView.Instance;
-                        if (mist != null && mist.GroundPoint(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var g)) at = g;
-                        last = Done(sim.DebugGrowVine(at.x, at.z, 8) + " vine cells");
-                    }
                     if (hud != null && GUILayout.Button(hud.Hand == GameHud.KitTool.Tweezers ? "Tweezers: in hand" : "Give tweezers")) { hud.SetHand(GameHud.KitTool.Tweezers); last = Done("tweezers in hand"); }
+                    if (hud != null && GUILayout.Button(hud.Hand == GameHud.KitTool.Landscape ? "Spade: in hand" : "Give spade")) { hud.SetHand(GameHud.KitTool.Landscape); last = Done("the spade in hand: tap the edge's seedlings"); } // #685
                     GUILayout.EndHorizontal();
                 }
             }

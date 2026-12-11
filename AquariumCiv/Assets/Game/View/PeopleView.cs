@@ -855,7 +855,7 @@ namespace AquariumCiv.View
                 var fp = new Vector2(ffx, ffz); var away = new Vector2(Pieces.GrassHeapAt.x, Pieces.GrassHeapAt.z);
                 target = fp + away.normalized * FeedReach; face = fp;
             }
-            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
+            if (!hidden && !campMoves && !a.moving && !a.enRoute && a.kind == ActivityKind.ScrapeHide && a.place.kind == PlaceKind.HideRack && planner.Positions.TryGetPosition(RackMiddle, out float rkx, out float rkz))
             {
                 var rk = new Vector2(rkx, rkz); var away = target - rk;
                 if (away.sqrMagnitude < 1e-6f) away = Vector2.right;
@@ -1013,6 +1013,7 @@ namespace AquariumCiv.View
 
             // Props.
             var (kind, slot) = PropOf(a.prop, a.PropSlot, a.kind, a.water);
+            if (a.kind == ActivityKind.RingBell && CampLife.BellByRope && !camping) { kind = PropKind.None; if (style == DollStyle.Bell) style = DollStyle.Stand; } // #926 (B88.c): a town church rings by its rope (the beat), never the hand bell
             style = DollMotion.ToolStyle(style, a.kind, kind); // #401: weeding with a hoe is the hoe's swing
             // #360: the bucket comes up full at the start of the lift (the plan's block keeps the empty one until it walks home).
             if (kind == PropKind.BucketEmpty && a.kind == ActivityKind.FetchWater && !a.moving && a.end > a.start &&
@@ -1598,7 +1599,7 @@ namespace AquariumCiv.View
                 case PlaceKind.Relic:
                 case PlaceKind.Prop: // #371: round the thing a choice left, the same ring
                 {
-                    // #92: round the relic (the crumb, the doll's post, the tripod, the vines), a little back from it.
+                    // #92: round the relic (the crumb, the doll's post, the tripod, the pulled weeds), a little back from it.
                     float r = 0.2f + Mathf.Max(0, count - 6) * 0.02f;
                     float ang = h + a.slot * Mathf.PI * 2f / Mathf.Max(count, 6);
                     face = spot;

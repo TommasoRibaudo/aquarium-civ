@@ -374,6 +374,19 @@ namespace AquariumCiv.View
             return $"{g.family} family settled apart ({g.kind}) at {g.x:0.00},{g.z:0.00}";
         }
 
+        /// <summary>#960: a town (staged first when the box isn't one) with the outsiders' camps: a woods camp and a shore family settle apart.
+        /// In a full town their home spots have no clearing left, the case where the camp stood past the back glass.</summary>
+        public static string OutsidersInTown()
+        {
+            if (Sim == null) return "no sim";
+            string r = Sim.State.era != Era.Town ? CampCheats.StageVillage(10f, true, 4, false) + " | " : "";
+            var s = Sim;
+            if (s == null || s.State.era != Era.Town) return r + "no town";
+            var a = s.DebugSettlersArrive(ApartKind.WoodsCamp);
+            var b = s.DebugSettlersArrive(ApartKind.ShoreHut);
+            return r + $"outsiders settled apart: the {a.family} family ({a.kind}, home {a.x:0.00},{a.z:0.00}), the {b.family} family ({b.kind}, home {b.x:0.00},{b.z:0.00}); every piece inside the glass margin";
+        }
+
         /// <summary>The pond fills to its flood line at once (its full extent), the table jumped and a season passed.</summary>
         public static string PondToFull() => Table(0f);
         // end fb4 #539

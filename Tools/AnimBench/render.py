@@ -275,6 +275,373 @@ def prop_shapes(kind):
     return [("blob", (0, 0, 0), 0.03, (150, 150, 150))]
 
 
+# ----------------------------------------------------------------------------------------------- #897 houses, ladders, piles
+# Colours the house looks use that Palette.cs may not have yet (#894/#895 add them): mixes as in F:/GameDev-media/686-houses/houses.py.
+def _derived():
+    P = PAL
+    def m(a, b, t):
+        return mix(P.get(a, (128, 128, 128)), P.get(b, (128, 128, 128)), t)
+    return {
+        "Daub": m("PlasterWarm", "Loam", 0.42) if "PlasterWarm" in P else mix((232, 210, 174), (155, 122, 85), 0.42),
+        "Wattle": m("Bark", "Thatch", 0.35), "ThatchOld": m("Thatch", "Loam", 0.38), "ThatchDark": m("Thatch", "Bark", 0.38),
+        "TerraDark": m("Terracotta", "Bark", 0.22), "SlateDark": m("Slate", "Iron", 0.3), "Shingle": m("WoodLight", "Rock", 0.45),
+        "Tar": m("Timber", "Iron", 0.45), "FaluRed": m("Terracotta", "Ember", 0.35), "Ochre": m("Thatch", "PlasterWarm", 0.35),
+        "Turf": P.get("GrassB", (122, 156, 78)),
+    }
+
+
+def look_col(o, key, default):
+    name = (o.get("look") or {}).get(key)
+    if not name:
+        return default
+    if name.startswith("#"):
+        return hexrgb(name)
+    if name in PAL and not isinstance(PAL[name], list):
+        return PAL[name]
+    d = _derived()
+    return d.get(name, default)
+
+
+HOUSE_BIAS = 0.25  # house faces draw before a doll standing on them or in front of them (nobody walks behind a house in these clips)
+INSIDE_BIAS = 3.0  # the dark inside (#897, owner 2026-12-04) draws before every other face of the house: anything standing covers it
+
+
+def _poly(prims, cam, pts, col, bias=HOUSE_BIAS, outline=True, normal=None):
+    """A flat face (world points), culled when its normal faces away from the camera."""
+    if normal is not None and normal[0] * cam.f[0] + normal[1] * cam.f[1] + normal[2] * cam.f[2] > 0.02:
+        return
+    c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), sum(p[2] for p in pts) / len(pts))
+    px = [cam.px(p) for p in pts]
+
+    def draw(dr, px=px, col=col):
+        dr.polygon(px, fill=col, outline=darker(col, 0.72) if outline else None)
+    prims.append((cam.depth(c) + bias, draw))
+
+
+def _seg(prims, cam, a, b, col, width, bias=0.0):
+    c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+    pa, pb = cam.px(a), cam.px(b)
+
+    def draw(dr, pa=pa, pb=pb):
+        dr.line([pa, pb], fill=col, width=max(1, int(width * cam.scale)))
+    prims.append((cam.depth(c) + bias, draw))
+
+
+def house_prims(o, ch, f, cam, prims):
+    p = ch["pos"][f]
+    st = lambda k, d=0.0: ch[k][f] if k in ch else d
+    yaw = math.radians(ch["yaw"][f])
+    fx, fz = math.sin(yaw), math.cos(yaw)     # front (toward the camera side)
+    ax, az = -fz, fx                          # along the front, left to right as seen
+    w, d, eave, rise, over, thick = st("w"), st("d"), st("eave"), st("rise"), st("over"), st("thick")
+    mode = int(st("mode"))
+    strips, old_off, panels = int(st("strips")), int(st("oldOff")), int(st("panels"))
+    wipes = [st("wipe%d" % i) for i in range(3)]
+    wipe = min(wipes) if panels >= 3 else 0.0
+    stone, storey, walls, daub, done = int(st("stone")), int(st("storey")), int(st("walls")), int(st("daub")), st("done") > 0.5
+    roof_old = look_col(o, "roofOld", PAL["Thatch"])
+    roof_new = look_col(o, "roofNew", PAL["Thatch"])
+    wall_old = look_col(o, "wallOld", PAL["Plaster"])
+    wall_new = look_col(o, "wallNew", wall_old)
+    low_new = look_col(o, "lowNew", None)
+    course = (o.get("look") or {}).get("walls") == "course"
+    # the insides (owner 2026-12-04, RoofPlan.Shell): rafters + battens on these front bands, the dark inside, the strip popping in
+    rafters, inside, roof_on = int(st("rafters")), int(st("inside")), int(st("roofOn", 1.0))
+    pop_band, pop_scale = int(st("popBand", -1.0)), st("popScale", 1.0)
+    dark_floor = darker(PAL.get("Loam", (120, 90, 60)), 0.42)
+    dark_board = darker(PAL["Timber"], 0.5)
+    dark_fill = darker(PAL["Timber"], 0.36)
+    dark_wall = darker(wall_old, 0.42)
+    rafter_col = PAL["Timber"]
+    batten_col = PAL.get("WoodLight", mix(PAL["Timber"], (230, 210, 170), 0.4))
+
+    def P(u, out, y):
+        return (p[0] + fx * out + ax * u, y, p[2] + fz * out + az * u)
+
+    def N(nu, nout, ny):
+        return (fx * nout + ax * nu, ny, fz * nout + az * nu)
+
+    hd, hw = d / 2, w / 2
+    # the walls' height: R.d's old storey, then the upper one; R.b's courses
+    top = eave
+    if mode == 2 and storey >= 2:
+        top = st("e1")
+    if mode == 1 and course:
+        top = eave * min(3, walls) / 3.0
+    if mode == 1 and walls == 0:
+        top = 0.0
+    floor_y = eave * 0.55 if low_new is not None else -1
+
+    def wall_col(i, y0, y1):
+        if mode == 1:
+            if course:
+                return wall_old
+            half_new = st("daub%d" % (0 if i == 0 else 1), 1.0 if daub >= (1 if i == 0 else 2) else 0.0) > 0.5
+            return wall_new if half_new else wall_old
+        if low_new is not None and y1 <= floor_y + 1e-4:
+            return low_new if stone > i else wall_old
+        return wall_new if wipes[i] >= 1.0 else wall_old
+
+    side_walls_up = top > 0 and (mode != 1 or course or walls >= 3)
+    if inside == 2:  # Floor: no roof frame yet; the floor and the inner faces of the walls that stand
+        _poly(prims, cam, [P(-hw, hd, 0.003), P(hw, hd, 0.003), P(hw, -hd, 0.003), P(-hw, -hd, 0.003)], dark_floor, bias=INSIDE_BIAS + 0.1, normal=N(0, 0, 1))
+        if side_walls_up:
+            for su in (-1, 1):
+                _poly(prims, cam, [P(su * hw, hd, top), P(su * hw, -hd, top), P(su * hw, -hd, 0), P(su * hw, hd, 0)], dark_wall, bias=INSIDE_BIAS, normal=N(-su, 0, 0))
+            _poly(prims, cam, [P(hw, -hd, top), P(-hw, -hd, top), P(-hw, -hd, 0), P(hw, -hd, 0)], dark_wall, bias=INSIDE_BIAS, normal=N(0, 1, 0))
+    if inside == 1:  # Attic: a dark ceiling at the wall plate (the boards of the floor above); the roof() below adds the fill under the roof
+        ce = top if top > 0 else eave
+        _poly(prims, cam, [P(-hw, hd, ce), P(hw, hd, ce), P(hw, -hd, ce), P(-hw, -hd, ce)], dark_board, bias=INSIDE_BIAS + 0.1, normal=N(0, 0, 1))
+        for j in range(1, 6):  # the boards' joints
+            uu = -hw + j * w / 6
+            _seg(prims, cam, P(uu, hd, ce + 0.001), P(uu, -hd, ce + 0.001), darker(dark_board, 0.75), 0.004, INSIDE_BIAS + 0.05)
+    # front wall: three panels (R.a 6), each wiping top to bottom behind the brush
+    if top > 0:
+        for i in range(3):
+            u0, u1 = -hw + i * w / 3, -hw + (i + 1) * w / 3
+            if mode == 1 and not course:
+                if (i < 2 and walls < 1) or (i == 2 and walls < 2):
+                    continue
+            bands = [(0.0, top)] if floor_y < 0 else [(0.0, floor_y), (floor_y, top)]
+            for (y0, y1) in bands:
+                col = wall_col(i, y0, y1)
+                if mode != 1 and 0.0 < wipes[i] < 1.0 and not (low_new is not None and y1 <= floor_y + 1e-4):
+                    ym = y1 - (y1 - y0) * wipes[i]
+                    _poly(prims, cam, [P(u0, hd, ym), P(u1, hd, ym), P(u1, hd, y0), P(u0, hd, y0)], wall_old, normal=N(0, 1, 0))
+                    _poly(prims, cam, [P(u0, hd, y1), P(u1, hd, y1), P(u1, hd, ym), P(u0, hd, ym)], wall_new, normal=N(0, 1, 0))
+                else:
+                    _poly(prims, cam, [P(u0, hd, y1), P(u1, hd, y1), P(u1, hd, y0), P(u0, hd, y0)], col, normal=N(0, 1, 0))
+        side_new = (mode != 1 and panels >= 3 and wipe >= 1.0) or (mode == 1 and daub >= 2)
+        sc = wall_new if side_new else wall_old
+        if side_walls_up:
+            for su in (-1, 1):
+                _poly(prims, cam, [P(su * hw, hd, top), P(su * hw, -hd, top), P(su * hw, -hd, 0), P(su * hw, hd, 0)], sc, normal=N(su, 0, 0))
+            _poly(prims, cam, [P(hw, -hd, top), P(-hw, -hd, top), P(-hw, -hd, 0), P(hw, -hd, 0)], sc, normal=N(0, -1, 0))
+        # the door
+        du = st("doorU")
+        dh = min(0.17, top * 0.8)
+        if dh > 0.04 and (mode != 1 or walls >= 2):
+            _poly(prims, cam, [P(du - 0.05, hd + 0.002, dh), P(du + 0.05, hd + 0.002, dh), P(du + 0.05, hd + 0.002, 0), P(du - 0.05, hd + 0.002, 0)], PAL["Door"], bias=HOUSE_BIAS - 0.01, normal=N(0, 1, 0))
+    # R.d: the corner posts of the upper storey
+    if mode == 2 and storey >= 1:
+        e1 = st("e1")
+        for su in (-1, 1):
+            for so in (-1, 1):
+                _seg(prims, cam, P(su * hw, so * hd, eave), P(su * hw, so * hd, e1), PAL["Timber"], 0.02, HOUSE_BIAS - 0.02)
+        if storey < 2:
+            _seg(prims, cam, P(-hw, hd, e1), P(hw, hd, e1), PAL["Timber"], 0.018, HOUSE_BIAS - 0.02)
+
+    # the roof
+    def roof(e, rs, ov, th, laid, gone, bare):
+        """laid: bands drawn new; gone: bands removed from the top (R.d); bare: unlaid bands are not covered yet.
+        The rafters + battens (channel rafters) and the attic fill (inside 1) come from RoofPlan.Shell, never from here."""
+        run = hd + ov
+        ohx = ov * 0.7
+
+        def y_at(fr):
+            return e + th + rs * (1 - (1 - fr) * run / hd)
+
+        def ring(fr, su):
+            return P(su * (hw + ohx), run * (1 - fr), y_at(fr))
+        nrm = N(0, rs, run)
+        for k in range(3):
+            f0, f1 = k / 3, (k + 1) / 3
+            if rafters & (1 << k):
+                # five rafters at the gable pitch over this band, a batten across them
+                for j in range(5):
+                    uu = -hw + j * w / 4
+                    _seg(prims, cam, P(uu, run * (1 - f0), y_at(f0) - 0.004), P(uu, run * (1 - f1), y_at(f1) - 0.004), rafter_col, 0.013, HOUSE_BIAS + 0.02)
+                fb = (k + 0.5) / 3
+                _seg(prims, cam, P(-hw - ohx, run * (1 - fb), y_at(fb)), P(hw + ohx, run * (1 - fb), y_at(fb)), batten_col, 0.009, HOUSE_BIAS + 0.01)
+                if k == 2:  # the ridge beam
+                    _seg(prims, cam, P(-hw - ohx * 0.5, 0, y_at(1)), P(hw + ohx * 0.5, 0, y_at(1)), rafter_col, 0.014, HOUSE_BIAS + 0.01)
+            if (gone and k >= 3 - gone) or (bare and k >= laid):
+                continue
+            col = roof_new if k < laid else roof_old
+            pts = [ring(f1, -1), ring(f1, 1), ring(f0, 1), ring(f0, -1)]
+            if k == pop_band and abs(pop_scale - 1.0) > 1e-3:
+                c = tuple(sum(q[i] for q in pts) / 4 for i in range(3))
+                pts = [tuple(c[i] + (q[i] - c[i]) * pop_scale for i in range(3)) for q in pts]
+            _poly(prims, cam, pts, col, normal=nrm)
+        if not bare or laid >= 3:
+            back = roof_new if laid >= 3 else roof_old
+            _poly(prims, cam, [P(-hw - ohx, 0, y_at(1)), P(hw + ohx, 0, y_at(1)), P(hw + ohx, -run, y_at(0)), P(-hw - ohx, -run, y_at(0))], back, normal=N(0, -rs, run))
+        # the gable ends (wall colour) up to the roof's underside: they stand with the roof frame
+        sc2 = wall_new if ((mode != 1 and panels >= 3 and wipe >= 1.0) or done or (mode == 1 and daub >= 2)) else wall_old
+
+        def gable(su):
+            return [P(su * hw, hd, e), P(su * hw, hd, e + th), P(su * hw, 0, e + th + rs), P(su * hw, -hd, e + th), P(su * hw, -hd, e)]
+        for su in (-1, 1):
+            _poly(prims, cam, gable(su), sc2, normal=N(su, 0, 0))
+        if inside == 1:
+            # the attic's dark fill: the back slope's underside and the gables' inner faces (drawn first: everything else covers them)
+            _poly(prims, cam, [P(-hw, 0, e + th + rs), P(hw, 0, e + th + rs), P(hw, -hd, e + th), P(hw, -hd, e - 0.002), P(-hw, -hd, e - 0.002), P(-hw, -hd, e + th)], dark_fill, bias=INSIDE_BIAS, outline=False, normal=N(0, rs, -run))
+            for su in (-1, 1):
+                _poly(prims, cam, gable(su), dark_fill, bias=INSIDE_BIAS, outline=False, normal=N(-su, 0, 0))
+
+    if mode == 2:
+        if roof_on == 1 and storey == 0:
+            roof(eave, rise, over, thick, 0, old_off, False)
+        if roof_on == 2 or storey >= 2:
+            roof(st("e1"), st("rise1"), st("over1"), st("thick1"), strips, 0, True)
+    elif mode == 1:
+        if walls >= 3:
+            roof(top, rise, over, thick, strips, 0, True)
+    else:
+        roof(eave, rise, over, thick, strips, 0, False)
+
+    # the rest of the look comes in at the done beat: a chimney, the windows
+    if done:
+        e = st("e1") if mode == 2 else eave
+        rs = st("rise1") if mode == 2 else rise
+        cx = hw * 0.55
+        ch_top = e + rs + 0.08
+        for (a, b, nn) in (((cx - 0.03, hd * 0.2), (cx + 0.03, hd * 0.2), N(0, 1, 0)), ((cx + 0.03, hd * 0.2), (cx + 0.03, -0.0), N(1, 0, 0))):
+            _poly(prims, cam, [P(a[0], a[1], ch_top), P(b[0], b[1], ch_top), P(b[0], b[1], e + rs * 0.5), P(a[0], a[1], e + rs * 0.5)], PAL["Stone"] if "Stone" in PAL else PAL["Rock"], bias=HOUSE_BIAS - 0.05, normal=nn)
+        wy = min(e * 0.6, 0.18)
+        for wu in (-hw * 0.55,):
+            _poly(prims, cam, [P(wu - 0.035, hd + 0.003, wy + 0.035), P(wu + 0.035, hd + 0.003, wy + 0.035), P(wu + 0.035, hd + 0.003, wy - 0.03), P(wu - 0.035, hd + 0.003, wy - 0.03)], PAL.get("WindowLit", (255, 217, 138)), bias=HOUSE_BIAS - 0.01, normal=N(0, 1, 0))
+
+
+def tent_prims(o, ch, f, cam, prims):
+    p = ch["pos"][f]
+    st = lambda k, d=0.0: ch[k][f] if k in ch else d
+    if st("tentGone") > 0.5:
+        return
+    yaw = math.radians(ch["yaw"][f])
+    fx, fz = math.sin(yaw), math.cos(yaw)
+    r = 0.16
+    h = 0.3 * (1 - 0.85 * st("slump"))
+    col = look_col(o, "tent", PAL["Hide"])
+    band = look_col(o, "band", _derived()["Ochre"])
+    n = 10
+    apex = (p[0], h, p[2])
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        b0 = (p[0] + math.cos(a0) * r, 0, p[2] + math.sin(a0) * r)
+        b1 = (p[0] + math.cos(a1) * r, 0, p[2] + math.sin(a1) * r)
+        am = (a0 + a1) / 2
+        nrm = (math.cos(am) * h, r, math.sin(am) * h)
+        _poly(prims, cam, [apex, b1, b0], col, bias=0.15, normal=nrm)
+    # the band: three arcs round the camera side, at a third of the height
+    front_a = math.atan2(fz, fx)
+    arcs = int(st("arcs"))
+    yb = h * 0.35
+    rb = r * (1 - 0.35) + 0.004
+    for k in range(arcs):
+        c0 = front_a + (k - 1) * math.radians(55)
+        pts = []
+        for j in range(7):
+            a = c0 - math.radians(26) + math.radians(52) * j / 6
+            pts.append((p[0] + math.cos(a) * rb, yb, p[2] + math.sin(a) * rb))
+        for j in range(6):
+            _seg(prims, cam, pts[j], pts[j + 1], band, 0.022, 0.1)
+    for k in range(int(st("dots"))):
+        a = front_a + math.radians(-20 + 25 * k)
+        q = (p[0] + math.cos(a) * rb * 1.02, yb + 0.03, p[2] + math.sin(a) * rb * 1.02)
+        x, y = cam.px(q)
+        rr = max(2, 0.008 * cam.scale)
+        prims.append((cam.depth(q) + 0.05, lambda dr, x=x, y=y, rr=rr: dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=PAL["Ember"])))
+    if st("pelt") > 0.5:
+        dx, dz = fx * r * 0.75, fz * r * 0.75
+        q0, q1 = (p[0] + dx, h * 0.62, p[2] + dz), (p[0] + dx * 1.2, h * 0.3, p[2] + dz * 1.2)
+        _seg(prims, cam, q0, q1, darker(PAL["Hide"], 0.7), 0.045, 0.05)
+    if st("hurdle") > 0.5:
+        ax, az = -fz, fx
+        c = (p[0] - ax * (r + 0.07), 0, p[2] - az * (r + 0.07))
+        a = (c[0] - fx * 0.06, 0, c[2] - fz * 0.06)
+        b = (c[0] + fx * 0.06, 0, c[2] + fz * 0.06)
+        _poly(prims, cam, [(a[0], 0.08, a[2]), (b[0], 0.08, b[2]), b, a], _derived()["Wattle"], bias=0.0, normal=None)
+
+
+def ladder_prims(o, ch, f, cam, prims):
+    st = lambda k, d=0.0: ch[k][f] if k in ch else d
+    raise_ = st("raise")
+    foot = ch["pos"][f]
+    top = (st("tx"), st("ty"), st("tz"))
+    ly = st("ly")
+    l0, l1 = (st("lx0"), ly, st("lz0")), (st("lx1"), ly, st("lz1"))
+    k = raise_ * raise_ * (3 - 2 * raise_)
+    a = tuple(l0[i] + (foot[i] - l0[i]) * k for i in range(3))
+    b = tuple(l1[i] + (top[i] - l1[i]) * k for i in range(3))
+    if 0 < raise_ < 1:
+        b = (b[0], b[1] + 0.12 * math.sin(math.pi * raise_), b[2])
+    dx, dz = b[0] - a[0], b[2] - a[2]
+    # the rails' offset: across the ladder, level
+    L = math.hypot(dx, dz) or 1.0
+    sx, sz = -dz / L * 0.032, dx / L * 0.032
+    if raise_ > 0.5:
+        # leaning: across is along the wall, i.e. perpendicular to the foot-to-top ground direction
+        pass
+    n = max(2, int(st("rungs", 4)))
+    col = PAL["WoodLight"]
+    pts = [tuple(a[i] + (b[i] - a[i]) * j / (n + 1) for i in range(3)) for j in range(n + 2)]
+    for j in range(n + 1):
+        p0, p1 = pts[j], pts[j + 1]
+        for s in (-1, 1):
+            _seg(prims, cam, (p0[0] + s * sx, p0[1], p0[2] + s * sz), (p1[0] + s * sx, p1[1], p1[2] + s * sz), darker(col, 0.85), 0.009)
+    for j in range(1, n + 1):
+        q = pts[j]
+        _seg(prims, cam, (q[0] - sx, q[1], q[2] - sz), (q[0] + sx, q[1], q[2] + sz), col, 0.007)
+
+
+ITEM_COLS = {1: "Timber", 2: "Wattle", 3: "Turf", 4: "Hide", 5: "Bucket"}
+
+
+def item_col(o, kind):
+    if kind == 6:  # R.d: an old bundle pulled off the roof
+        return look_col(o, "roofOld", PAL["Thatch"])
+    if kind in ITEM_COLS:
+        nm = ITEM_COLS[kind]
+        return PAL.get(nm) if nm in PAL else _derived().get(nm, (140, 110, 80))
+    return look_col(o, "item", PAL["Thatch"])
+
+
+def pile_prims(o, ch, f, cam, prims):
+    p = ch["pos"][f]
+    n = int(ch["n"][f]) if "n" in ch else 0
+    yaw = math.radians(ch["yaw"][f])
+    fx, fz = math.sin(yaw), math.cos(yaw)
+    ax, az = -fz, fx
+    col = item_col(o, 0)
+    for i in range(n):
+        u = ((i % 3) - 1) * 0.03
+        y = 0.02 + 0.02 * (i // 3)
+        q = (p[0] + ax * u, y, p[2] + az * u)
+        x, yy = cam.px(q)
+        rx, ry = 0.022 * cam.scale, 0.014 * cam.scale
+
+        def draw(dr, x=x, yy=yy, rx=rx, ry=ry):
+            dr.rounded_rectangle([x - rx, yy - ry, x + rx, yy + ry], radius=max(1, ry * 0.5), fill=col, outline=darker(col, 0.6))
+        prims.append((cam.depth(q), draw))
+
+
+def item_prims(o, ch, f, cam, prims):
+    p = ch["pos"][f]
+    kind = int(ch["kind"][f]) if "kind" in ch else 0
+    sc = ch["scale"][f] if "scale" in ch else 1.0
+    col = item_col(o, kind)
+    x, y = cam.px(p)
+    rx, ry = 0.024 * sc * cam.scale, 0.015 * sc * cam.scale
+    if kind == 1:
+        rx, ry = 0.05 * cam.scale, 0.01 * cam.scale
+
+    def draw(dr):
+        dr.rounded_rectangle([x - rx, y - ry, x + rx, y + ry], radius=max(1, ry * 0.5), fill=col, outline=darker(col, 0.55))
+    prims.append((cam.depth(p) - 0.02, draw))
+
+
+def fence_prims(o, ch, f, cam, prims):
+    p = ch["pos"][f]
+    b = (ch["x1"][f], 0, ch["z1"][f])
+    top = ch["top"][f]
+    col = PAL["WoodLight"]
+    for q in (p, b):
+        _seg(prims, cam, (q[0], 0, q[2]), (q[0], top + 0.01, q[2]), darker(col, 0.8), 0.014)
+    for yy in (top, top * 0.55):
+        _seg(prims, cam, (p[0], yy, p[2]), (b[0], yy, b[2]), col, 0.01)
+
+
 # ----------------------------------------------------------------------------------------------- the scene at one frame
 class Scene:
     def __init__(self, track, render):
@@ -519,6 +886,20 @@ class Scene:
                     dr.line([(ex, hy - hr * 0.5), (ex + side * ear * 0.15 + lean * ear, hy - ear)], fill=darker(fur, 0.9), width=max(2, int(0.008 * s)))
                 dr.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=fur, outline=darker(fur, 0.6))
             prims.append((dep, draw))
+        elif kind == "house":  # #897
+            house_prims(o, ch, f, cam, prims)
+        elif kind == "camptent":  # #897 R.c
+            tent_prims(o, ch, f, cam, prims)
+        elif kind == "ladder":  # #897
+            ladder_prims(o, ch, f, cam, prims)
+        elif kind == "pile":  # #897
+            pile_prims(o, ch, f, cam, prims)
+        elif kind == "item":  # #897
+            item_prims(o, ch, f, cam, prims)
+        elif kind == "fence":  # #897 L.a
+            fence_prims(o, ch, f, cam, prims)
+        elif kind == "marker":  # #897: a hit's target (the strip, the panel): the house draws it
+            return
         elif kind in ("duck", "duckling"):  # #428: the game's DuckFrame (body, head forward, the neck out, wings up when spread)
             yaw = math.radians(ch["yaw"][f])
             fx, fz = math.sin(yaw), math.cos(yaw)
@@ -1194,7 +1575,12 @@ Scene.b86_prims = _b86_prims
 
 
 # ----------------------------------------------------------------------------------------------- B87 / B90: the market's parts, the shop counter
-TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple"}
+TRADE_KINDS = {"spot", "stall", "canvasstall", "hall", "store", "rack", "shop", "board", "stick", "rope", "bell", "fishh", "coin", "goods", "loaf", "bar", "apple", "townchurch",
+               # #878 (B91): stand-in boxes and rods for the smokehouse / tannery spots, and the things people move there
+               "box", "rod", "fishflat", "fishopen", "strip", "basketg", "hide", "pole", "sackg", "dogx", "mat"}
+# #878: the stand-in boxes' colours by index (state "col")
+B91_COLS = [PAL["Plaster"], PAL["Rock"], PAL.get("Timber", (120, 86, 60)), (40, 32, 28), PAL["WoodLight"], PAL["Thatch"], (122, 96, 70),
+            (226, 224, 214), (120, 66, 40), (110, 40, 80), (150, 70, 50)]
 TIMBER, SLATE, LOG, SHINGLE = PAL.get("Timber", (120, 86, 60)), PAL.get("Slate", (96, 104, 116)), (140, 104, 72), (150, 112, 80)
 DARK = (40, 32, 28)
 
@@ -1241,6 +1627,65 @@ def _trade_prims(self, o, f, cam, prims, kind, p, rad):
         quad([pt(x0, h0, o1), pt(x1, h0, o1), pt(x1, h1, o1), pt(x0, h1, o1)], darker(col, 0.88), bias)
         quad([pt(xe, h0, o0), pt(xe, h0, o1), pt(xe, h1, o1), pt(xe, h1, o0)], darker(col, 0.78), bias)
 
+    if kind == "box":  # #878: a stand-in block (yaw 180: x along the lot's right, o toward the camera), "w" wide, "d" deep, from "h0" up to "h"
+        w, d, h0, h = sv("w", 0.1), sv("d", 0.1), sv("h0", 0.0), sv("h", 0.1)
+        col = B91_COLS[int(sv("col", 0)) % len(B91_COLS)]
+        box(-w / 2, w / 2, -d / 2, d / 2, h0, h, col, sv("bias", 0.0))
+        return
+    if kind == "rod":  # #878: a pole or beam from p to (tx, ty, tz), "wd" thick
+        q = (sv("tx", p[0]), sv("ty", p[1]), sv("tz", p[2]))
+        line(p, q, B91_COLS[int(sv("col", 2)) % len(B91_COLS)], sv("wd", 0.01), -0.004)
+        return
+    if kind in ("fishflat", "fishopen", "strip", "basketg", "hide", "sackg", "dogx", "mat", "pole"):
+        held = act == "held"
+        if kind == "fishflat":  # a whole fish lying (or in a hand): a grey-blue lozenge
+            c = p
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = max(2, 0.016 * s)
+                dr.ellipse([x - r_, y - r_ * 0.45, x + r_, y + r_ * 0.45], fill=(110, 140, 158), outline=(60, 74, 84))
+            prims.append((cam.depth(c) - 0.008, draw)); return
+        if kind == "fishopen":  # split open: two pale halves side by side
+            c = p
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = max(2, 0.011 * s)
+                for dx in (-0.8, 0.8):
+                    dr.ellipse([x + dx * r_ - r_, y - r_ * 0.5, x + dx * r_ + r_, y + r_ * 0.5], fill=(226, 180, 150), outline=(150, 100, 80))
+            prims.append((cam.depth(c) - 0.008, draw)); return
+        if kind == "strip":  # a meat strip hanging from p (the rod, or a hand)
+            a_ = math.radians(sv("tilt", 0.0))
+            top = p; bot = (top[0] + fwd[0] * math.sin(a_) * 0.055, top[1] - math.cos(a_) * 0.055, top[2] + fwd[1] * math.sin(a_) * 0.055)
+            line(top, bot, (120, 52, 40), 0.013, -0.02); return
+        if kind == "basketg":  # the fish basket on the ground: a wicker tub
+            c = (p[0], p[1] + 0.015, p[2])
+            def draw(dr, c=c):
+                x, y = cam.px(c); r_ = 0.024 * s
+                dr.rectangle([x - r_, y - r_ * 0.6, x + r_, y + r_ * 0.6], fill=PAL["Thatch"], outline=darker(PAL["Thatch"], 0.55))
+                dr.ellipse([x - r_, y - r_ * 0.95, x + r_, y - r_ * 0.25], fill=darker(PAL["Thatch"], 0.7))
+            prims.append((cam.depth(c), draw)); return
+        if kind in ("hide", "sackg"):  # a hide (rolled, hung, draped, folded small) or a sack: a hide-brown / sack-tan patch
+            half = sv("half", 0.028) if kind == "hide" else 0.02
+            col = PAL["Hide"] if kind == "hide" else PAL["Canvas"]
+            c = p
+            def draw(dr, c=c, half=half, col=col):
+                x, y = cam.px(c); r_ = max(2, half * s)
+                dr.rectangle([x - r_, y - r_ * 0.7, x + r_, y + r_ * 0.7], fill=col, outline=darker(col, 0.55))
+            prims.append((cam.depth(c) - (0.01 if held else 0.0), draw)); return
+        if kind == "dogx":  # the town dog's stand-in (B56: the game's dog plays it): a brown body and head on the ground at p
+            c = (p[0], p[1] + 0.03, p[2]); hd = (p[0] + fwd[0] * 0.035, p[1] + 0.045, p[2] + fwd[1] * 0.035)
+            line((p[0] - fwd[0] * 0.03, c[1], p[2] - fwd[1] * 0.03), (p[0] + fwd[0] * 0.025, c[1], p[2] + fwd[1] * 0.025), (150, 100, 60), 0.03, -0.002)
+            line(c, hd, (130, 86, 52), 0.022, -0.003); return
+        if kind == "mat":  # the drying mat: flat on the ground (len x half), or rolled (a short thick roll: tilt 90)
+            L = sv("len", 0.14); half = sv("half", 0.06)
+            if sv("tilt", 0.0) > 45:
+                line(pt(-L / 2, p[1] + 0.008, 0), pt(L / 2, p[1] + 0.008, 0), (150, 120, 80), 0.018, -0.002)
+            else:
+                quad([pt(-L / 2, p[1], -half), pt(L / 2, p[1], -half), pt(L / 2, p[1], half), pt(-L / 2, p[1], half)], (150, 120, 80), 0.02)
+            return
+        if kind == "pole":  # the long pole / a rack's bar: along the yaw's right, tipped "tilt" deg from upright (90 lying level)
+            L = sv("len", 0.2); a_ = math.radians(sv("tilt", 90.0))
+            dx, dy = math.sin(a_) * L / 2, math.cos(a_) * L / 2
+            q0 = (p[0] - right[0] * dx, p[1] - dy, p[2] - right[1] * dx); q1 = (p[0] + right[0] * dx, p[1] + dy, p[2] + right[1] * dx)
+            line(q0, q1, PAL.get("Timber", (120, 86, 60)), 0.009, -0.006); return
     if kind in ("stall", "canvasstall"):  # B87.0: AS2 / CS1 shutter booth, AS1 canvas booth (PiecesMarket.Booth / AS1Canvas), its middle at p
         top = 0.1 + 0.004 * jolt
         box(-0.13, 0.13, -0.06, 0.06, top - 0.015, top, PAL["WoodLight"])
@@ -1337,6 +1782,53 @@ def _trade_prims(self, o, f, cam, prims, kind, p, rad):
     if kind == "rope":  # the bell rope: from where it hangs (state tx, ty, tz) down to its end at p (the hands while pulled)
         top = (sv("tx", p[0]), sv("ty", 0.36), sv("tz", p[2]))
         line(top, p, (140, 110, 70), 0.008, -0.005)
+        if sv("half", 0) > 0:  # #926: the church rope's sally (red and cream bands) just above its end
+            L = math.dist(top, p) or 1.0
+            u = [(top[i] - p[i]) / L for i in range(3)]
+            for j, col in enumerate(((190, 60, 50), (236, 224, 196), (190, 60, 50))):
+                a0 = tuple(p[i] + u[i] * (0.012 + 0.014 * j) for i in range(3)); b0 = tuple(p[i] + u[i] * (0.026 + 0.014 * j) for i in range(3))
+                line(a0, b0, col, sv("half") * 2.2, -0.006)
+        return
+    if kind == "townchurch":  # #926 (B88.c): the town church as PiecesChurch draws it (look 1 the Norman church, 3 the tiered stave church), the
+        # design's x right, y back (front at -y), z up, scaled by k (x by k*sx); its front faces the yaw's facing
+        k, sx, look = sv("k", 1.04), sv("sx", 1.12), int(sv("look", 1))
+        P = lambda x, y, z: pt(x * k * sx, z * k, -y * k)
+        def bx(x0, x1, y0, y1, z0, z1, col, bias=0.0):
+            box(x0 * k * sx, x1 * k * sx, -y1 * k, -y0 * k, z0 * k, z1 * k, col, bias)
+        def face(x0, x1, y, z0, z1, col, bias=-0.004):  # a flat patch on a front face at design y
+            quad([P(x0, y - 0.002, z0), P(x1, y - 0.002, z0), P(x1, y - 0.002, z1), P(x0, y - 0.002, z1)], col, bias)
+        def gable(hw, y0, y1, eave, ridge, col, bias=0.0, oh=0.02):  # a roof with its ridge along y and its front gable end
+            quad([P(-hw - oh, y0 - oh, eave), P(0, y0 - oh, ridge), P(0, y1 + oh, ridge), P(-hw - oh, y1 + oh, eave)], col, bias)
+            quad([P(hw + oh, y0 - oh, eave), P(0, y0 - oh, ridge), P(0, y1 + oh, ridge), P(hw + oh, y1 + oh, eave)], darker(col, 0.85), bias)
+        stone, slate, door, hole = PAL.get("Stone", PAL["Rock"]), SLATE, PAL["Door"], (50, 44, 44)
+        n0 = len(prims)  # drawn back to front in this order, all at the door face's ground depth (people in front of it draw over it)
+        if look == 1:
+            bx(-0.135, 0.135, -0.185, 0.175, 0, 0.25, stone, 0.05)
+            quad([P(-0.135, -0.185, 0.25), P(0.135, -0.185, 0.25), P(0, -0.185, 0.43)], stone, 0.05)
+            gable(0.135, -0.185, 0.175, 0.25, 0.43, slate, 0.04)
+            bx(-0.085, 0.085, -0.345, -0.175, 0, 0.68, stone, 0.0)
+            quad([P(-0.095, -0.355, 0.69), P(0.095, -0.355, 0.69), P(0, -0.26, 0.83)], (70, 76, 88), -0.002)
+            for u in (-0.032, 0.032):
+                face(u - 0.013, u + 0.013, -0.345, 0.57, 0.635, hole)
+            face(-0.015, 0.015, -0.345, 0.37, 0.425, hole)
+            face(-0.0425, 0.0425, -0.345, 0.0, 0.19, door)
+            face(-0.058 - 0.004, -0.058 + 0.004, -0.345, 0.125, 0.14, PAL["Iron"], -0.006)  # the hook
+        else:
+            bx(-0.16, 0.16, -0.25, 0.21, 0, 0.1, (70, 52, 40), 0.06)
+            gable(0.16, -0.25, 0.21, 0.1, 0.16, (88, 70, 56), 0.055, 0.025)
+            bx(-0.12, 0.12, -0.2, 0.16, 0, 0.24, (70, 52, 40), 0.04)
+            gable(0.12, -0.2, 0.16, 0.24, 0.29, (88, 70, 56), 0.035, 0.025)
+            bx(-0.075, 0.075, -0.17, 0.13, 0, 0.38, (64, 48, 38), 0.02)
+            quad([P(-0.075, -0.17, 0.38), P(0.075, -0.17, 0.38), P(0, -0.17, 0.6)], (64, 48, 38), 0.02)
+            gable(0.075, -0.17, 0.13, 0.38, 0.6, (98, 78, 60), 0.01, 0.03)
+            bx(-0.03, 0.03, -0.05, 0.01, 0.57, 0.73, (64, 48, 38), -0.01)
+            quad([P(-0.035, -0.055, 0.73), P(0.035, -0.055, 0.73), P(0, -0.02, 0.93)], (98, 78, 60), -0.012)
+            face(-0.015, 0.015, -0.05, 0.68, 0.73, hole, -0.012)
+            face(-0.011, 0.011, -0.17, 0.339, 0.361, hole, 0.0)
+            face(-0.0375, 0.0375, -0.25, 0.0, 0.15, door, -0.004)
+        d0 = cam.depth(P(0, -0.345 if look == 1 else -0.25, 0))
+        new_ = prims[n0:]
+        prims[n0:] = [(d0 + 0.001 * (len(new_) - i), fn) for i, (_, fn) in enumerate(new_)]
         return
     if kind == "bell":  # the bell in its louvre, swinging by its tilt
         a = math.radians(sv("tilt", 0.0))

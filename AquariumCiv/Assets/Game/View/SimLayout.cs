@@ -71,6 +71,8 @@ namespace AquariumCiv.View
             LotKind.DuckPen => PieceKind.DuckPen, // #431
             LotKind.FishPond => PieceKind.FishPond, // #431
             LotKind.Weir => PieceKind.Weir, // #432
+            LotKind.Smokehouse => PieceKind.Smokehouse, // #878
+            LotKind.Tannery => PieceKind.Tannery, // #878
             _ => PieceKind.Home,
         };
 
@@ -399,7 +401,9 @@ namespace AquariumCiv.View
                         if (he == Era.Camp)
                         {
                             var tent = Home(l.w, l.d);
-                            if (replay == null && BuildingGrow != null && l.buildingId > 0)
+                            // #897 retakes: only a camp box raises tents; a tent still standing in a village (a home its era wave has not
+                            // reached yet: R.b's catch-up) stands whole (a staged village's founders' hold drew it at 2 %)
+                            if (replay == null && BuildingGrow != null && l.buildingId > 0 && e == Era.Camp)
                             {
                                 tent.grow = Mathf.Clamp(BuildingGrow(l.buildingId), 0.02f, 1f); // #284
                                 tent.live = tent.grow < 1f; // #632: a rising tent scales its own object, not its chunk
@@ -499,6 +503,7 @@ namespace AquariumCiv.View
                         if (DebugMillEra.HasValue && e != Era.Camp && replay == null) mp.era = DebugMillEra.Value;
                         break;
                     }
+                    case LotKind.Smokehouse: case LotKind.Tannery: P(PieceFor(l.kind), l.w, l.d).houseSet = st.Lean; break; // #878: one shape, the box's lean colours
                     case LotKind.Watermill: P(PieceKind.Watermill, l.w, l.d).houseSet = st.Lean; break; // #924: the undershot mill in the box's lean
                     case LotKind.Market: MarketLooks.SetLot(P(PieceKind.Market, l.w, l.d), st, e); break; // #922: the market in the box's lean set
                     default: P(PieceFor(l.kind), l.w, l.d); break;

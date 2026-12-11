@@ -20,16 +20,6 @@ namespace AquariumCiv.View.Tests
         static DollPose PoseAt(CampPart p, float into) { var d = DollPose.Rest; p.pose?.Invoke(ref d, into, p.Len); return d; }
 
         [Test]
-        public void B54a_Baskets_TakeAndBringBack()
-        {
-            var take = CampScenes6.BasketTake(1, Far, Spot, Spot + new Vector2(0.5f, -0.4f), ToCam, 0f);
-            Ok(take);
-            CollectionAssert.AreEqual(new[] { 1f, 0f }, Looks(take).ToArray(), "one off the stack, then back");
-            Assert.IsTrue(take.parts[0].Any(p => p.style == DollStyle.PickBerry), "picks"); Assert.Greater(take.b, take.a + CampScenes6.PickFor, "the pile's own basket carried from the lift to the set-down (#693 notes)");
-            Assert.GreaterOrEqual(PropFxs(take, PropFx.Jolt), 2, "the stack jolts on the lift and the set-down");
-        }
-
-        [Test]
         public void B54cd_Woodpile_StackFetchAndShelter()
         {
             var stack = CampScenes6.WoodStack(1, Far, Spot, ToCam, false, Spot + Vector2.left, 0f);
@@ -235,21 +225,20 @@ namespace AquariumCiv.View.Tests
         [Test]
         public void B54_Looks_EachVariantBuilds()
         {
-            foreach (var (kind, max) in new[] { (ConsequenceKind.Baskets, 3), (ConsequenceKind.AxeStump, 1), (ConsequenceKind.Staff, 1), (ConsequenceKind.NameStone, 3), (ConsequenceKind.OfferingBasket, 3), (ConsequenceKind.FishCrate, 3) })
+            foreach (var (kind, max) in new[] { (ConsequenceKind.AxeStump, 1), (ConsequenceKind.Staff, 1), (ConsequenceKind.NameStone, 3), (ConsequenceKind.OfferingBasket, 3), (ConsequenceKind.FishCrate, 3) })
             {
                 var m0 = ConsequenceMeshes.Build(kind); int v0 = m0.vertexCount; var b0 = m0.bounds.size;
                 for (int v = 1; v <= max; v++)
                 {
                     var m = ConsequenceMeshes.Build(kind, v);
-                    if (!(kind == ConsequenceKind.Baskets && v == 3)) Assert.Greater(m.vertexCount, 0, $"{kind} variant {v}"); // all three taken: nothing left
+                    Assert.Greater(m.vertexCount, 0, $"{kind} variant {v}");
                     Assert.IsTrue(m.vertexCount != v0 || (m.bounds.size - b0).magnitude > 1e-3f, $"{kind} variant {v} looks different");
                     Object.DestroyImmediate(m);
                 }
             }
-            Assert.Less(ConsequenceMeshes.Build(ConsequenceKind.Baskets, 1).vertexCount, ConsequenceMeshes.Build(ConsequenceKind.Baskets).vertexCount, "a basket fewer");
             Assert.Greater(ConsequenceMeshes.Build(ConsequenceKind.NameStone, 1).vertexCount, ConsequenceMeshes.Build(ConsequenceKind.NameStone).vertexCount, "a row more");
             Assert.Less(CampUse.LastEvening, CampUse.StallSetOut, "#789's last evening comes before the uses appended after it (#862's market, #861's church, #431's pens, #432's weir)"); Assert.Less(CampUse.StallUnder, CampUse.ChurchDress); Assert.Less(CampUse.ChurchWedding, CampUse.PenBuild); Assert.Less(CampUse.PondDig, CampUse.WeirBuild); Assert.Less(CampUse.WeirLift, CampUse.CutMeatThief, "#442 / #443's wolf uses appended after #432's (#442's cut, kept for the numbers)"); Assert.Less(CampUse.CutMeatThief, CampUse.KillLeave); Assert.Less(CampUse.KillLeave, CampUse.PenNight, "#446's pen wolves appended after"); Assert.Less(CampUse.PenGuard, CampUse.SongbirdShoo, "#430's berries and rabbits appended after #446's"); Assert.Less(CampUse.SnareCheck, CampUse.EggRun, "then #428's ducks"); Assert.AreEqual(System.Enum.GetValues(typeof(CampUse)).Length - 1, (int)System.Enum.GetValues(typeof(CampUse)).Cast<CampUse>().Max(), "appended, never inserted (no gaps)"); Assert.Less(CampUse.StatueSweep, CampUse.LastEvening, "#776's statue uses come before it (after #722's story uses: S-ritual's and #687's look up, then the stories, batch 3 ending with the first snow)"); Assert.Less(CampUse.FirstSnow, CampUse.StatueRaise, "#776 appended after batch 3"); Assert.Less(CampUse.FruitPick, CampUse.AntlersPass, "#722 batch 3 appended after the first ones"); Assert.Less(CampUse.SkyLook, CampUse.FirstFruit, "appended, never inserted"); Assert.Less(CampUse.BoatHouse, CampUse.SkyLook); Assert.Less(CampUse.HayJump, CampUse.OfferingEmpty, "#695's village uses come before S-ritual's"); Assert.Less(CampUse.KidsClose, CampUse.FieldTag, "#694's dog and wolf uses come before #695's");
-            foreach (CampUse u in System.Enum.GetValues(typeof(CampUse))) if (u >= CampUse.BasketTake && u <= CampUse.PenPet) Assert.IsNotEmpty(CampLife.KindFor(u), u + " has its thing");
+            foreach (CampUse u in System.Enum.GetValues(typeof(CampUse))) if (u >= CampUse.WoodStack && u <= CampUse.PenPet) Assert.IsNotEmpty(CampLife.KindFor(u), u + " has its thing");
         }
     }
 }

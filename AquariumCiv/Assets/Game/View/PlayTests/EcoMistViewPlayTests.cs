@@ -135,7 +135,7 @@ namespace AquariumCiv.View.PlayTests
                 rig.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig.minZoom * 1.1f, 0.22f), 0.4f);
                 for (int i = 0; i < 200 && rig.IsFlying; i++) yield return null;
                 for (int i = 0; i < 20; i++) yield return null;
-                var at = ScreenOf(box, x, z);
+                Assert.IsTrue(mist.FingerFor(x, z, out var at), "a finger whose spray lands on the pond (#963: it falls below the finger)");
                 Directory.CreateDirectory(Shots + "687/");
                 int id = touchId++;
                 BeginTouch(id, at, queueEventOnly: true);
@@ -154,8 +154,11 @@ namespace AquariumCiv.View.PlayTests
             finally { Close(); }
         }
 
+        /// <summary>#888 rewrite of the puddle part: it waited 600 frames before its own visit, and in that time PuddleLife's visits (one
+        /// every 11 s) had already taken the near grown-ups to wash, once a day (#406), so the visit it watched found nobody new. Now the
+        /// watch starts when the puddle stands, the test's visit goes out at once and is sent again every few seconds (kids stamp at every
+        /// visit), and it fails by name after 20 s. The once-a-day rule is CookWaterAndWashTests.AGrownUpWashesAtThePuddleOnceADay.</summary>
         [UnityTest]
-        [NUnit.Framework.Explicit("flaky: fails on dev: nobody at the puddle in the window, people busy elsewhere (was #903) (#888)")]
         public IEnumerator Spray_Sound_WetAtOnce_ALittleGreen_ThenPuddlesAndVisitors()
         {
             yield return Open();
@@ -220,23 +223,24 @@ namespace AquariumCiv.View.PlayTests
                 Assert.Greater(surf.PuddleCount, 0, "a long hold left a puddle");
                 Assert.That(box.AoPending, Is.EqualTo(0).After(3000, 100), "the AO the stroke skipped caught up");
 
-                // the people use the puddle
-                for (int i = 0; i < 600; i++) yield return null; // the rain reactions of the stroke run out first
+                // the people use the puddle: watched from now (the puddle stands), the visit sent at once and again every 4 s
                 var pl = PuddleLife.Instance;
                 Assert.IsNotNull(pl);
-                string r = pl.VisitNow();
-                Debug.Log("[mistview] visit: " + r);
-                bool someone = false;
                 var pv = PeopleView.Find();
-                for (int i = 0; i < 90 && !someone; i++)
+                bool someone = false, shot = false;
+                string r = "";
+                float tv = 0f, nextVisit = 0f;
+                while (!someone && tv < 20f)
                 {
+                    if (tv >= nextVisit) { r = pl.VisitNow(); Debug.Log($"[mistview] visit at {tv:0.0}s: {r}"); nextVisit += 4f; }
                     foreach (var a in pv.Activities)
                         if ((a.kind == ActivityKind.Stomp || a.kind == ActivityKind.WashHands) && a.place.kind == PlaceKind.Puddle) { someone = true; break; }
-                    if (i == 40) yield return Shot("eco_view_puddle_people");
+                    if (!shot && tv > 1.5f) { shot = true; yield return Shot("eco_view_puddle_people"); }
+                    tv += Time.unscaledDeltaTime;
                     yield return null;
                 }
                 var kinds = new System.Text.StringBuilder(); foreach (var a in pv.Activities) kinds.Append(a.kind + "@" + a.place.kind + " ");
-                Assert.IsTrue(someone, "someone is at the puddle: " + r + " | " + pv.Activities.Count + " people: " + kinds);
+                Assert.IsTrue(someone, $"someone is at the puddle within 20 s: {r} | {pv.Activities.Count} people: {kinds}");
                 yield return Shot("eco_view_puddle_people2");
 
                 // some months later: the wet area dried, the shoots grew

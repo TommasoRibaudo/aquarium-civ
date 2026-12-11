@@ -131,7 +131,11 @@ namespace AquariumCiv.View
         // B87 / B90 (MarketPartScenes, ShopCounterScenes): a hinged board (a stall's shutter, a shop's counter flap or canopy) kept at its hinge and
         // turned by its tilt (deg from hanging down, outward); the market bell (its swing); the bell rope's end; a shutter prop (a stick); the
         // fish on the rack; the coin; a good on a counter; a loaf; the shop's bar; an apple (B90.d's gift).
-        Board, Bell, Rope, Stick, Fish, Coin, Goods, Loaf, Bar, Apple }
+        Board, Bell, Rope, Stick, Fish, Coin, Goods, Loaf, Bar, Apple,
+        // #878 (B91, SmokehouseScenes / TanneryScenes / RackGoScenes): a fish lying flat (whole) and split open, a meat strip hanging, the fish
+        // basket on the ground, a hide (rolled, hung, draped; folded leather is a small one), the long pole (and a rack's bar), a sack, the town
+        // dog's stand-in (B56: the game's dog plays its part), the camp's drying mat.
+        FishFlat, FishOpen, Strip, Basket, Hide, Pole, Sack, Dog, Mat }
 
     /// <summary>B86: where a thing is from <see cref="HouseHold.t"/> on: on the ground at a point (y: its height), in a member's right or left
     /// hand, between both their hands, between two members' hands (<see cref="HouseHold.member2"/>'s left), rolled on the ground before a
@@ -161,6 +165,9 @@ namespace AquariumCiv.View
         /// <summary>B87/B90: a board's or a stick's way out (its tilt turns it that way), its length and half width (0: the kind's default).</summary>
         public Vector2 outward = Vector2.down;
         public float length, halfWidth;
+        /// <summary>#926 (B88.c): where a rope hangs from when that is not straight above its first rest (the church's window over the door);
+        /// null: straight above, <see cref="length"/> up.</summary>
+        public Vector3? hangFrom;
         public HouseThing(HouseThingKind kind, float brown = 0f) { this.kind = kind; this.brown = brown; }
         /// <summary>B87/B90: the tilt at scene second <paramref name="u"/>, eased (smoothstep) from the step before over the step's move.</summary>
         public float TiltAt(float u)
@@ -249,10 +256,21 @@ namespace AquariumCiv.View
             public float fit;
             /// <summary>B90: <see cref="fit"/> is a keeper's inside a shop's opening (no #935 floor: <see cref="CampPart.fitDeep"/>).</summary>
             public bool fitDeep;
-            public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; }
+            public Who(HouseUse u, int key, Vector2 at, bool kid = false) { s = u.scene; m = s.Add(key); u.starts[key] = at; this.at = at; face = at + Vector2.down; this.kid = kid; keepOut = KeepOut; }
             float Pace => kid ? KidWalk : Walk;
+            /// <summary>Tester 2026-12-10: while a builder runs (SmokeTanDirector.Build), the corners a walk takes round a building's walls (none:
+            /// straight). Read when a member is made.</summary>
+            internal static System.Func<Vector2, Vector2, List<Vector2>> KeepOut;
+            readonly System.Func<Vector2, Vector2, List<Vector2>> keepOut;
             /// <summary>Walk to <paramref name="to"/> at the member's pace (or <paramref name="speed"/>), the pose laid over the walk if given.</summary>
             public CampPart Go(Vector2 to, Vector2? faceAfter = null, float speed = 0f, CampPoseFn pose = null, PropKind prop = PropKind.None, PropSlot slot = PropSlot.Hand, bool run = false)
+            {
+                if (keepOut != null && keepOut(at, to) is List<Vector2> round)
+                    foreach (var c in round) GoStraight(c, null, speed, pose, prop, slot, run);
+                return GoStraight(to, faceAfter, speed, pose, prop, slot, run);
+            }
+
+            CampPart GoStraight(Vector2 to, Vector2? faceAfter, float speed, CampPoseFn pose, PropKind prop, PropSlot slot, bool run)
             {
                 if (speed <= 0f) speed = run ? KidRun : Pace;
                 float len = WalkTime(at, to, speed);

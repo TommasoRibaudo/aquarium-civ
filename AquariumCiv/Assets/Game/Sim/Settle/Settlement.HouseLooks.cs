@@ -225,6 +225,28 @@ namespace AquariumCiv.Sim.Settle
             return l;
         }
 
+        /// <summary>#897 "Stage the first upgrade" (B85.7): the era's first new roof plays again. Clears the era's bit in the staged-first flags;
+        /// a pending catch-up and every home still behind the era take their era's first look at once (no line: catch-ups are ordinary); then the
+        /// home nearest the green in the era's first look becomes pending (a second look already pending stays: it is the era's first now).
+        /// The pending home, or null when no home is left in the era's first look. Press again after the beat: the next house.</summary>
+        public Lot DebugStageEraFirst()
+        {
+            St.lookFirstEras &= ~(1 << (int)S.era);
+            var p = LookPending;
+            if (p != null)
+            {
+                if (!IsCatchUp(p) && NextLookOf(p, out _, out int lk) && lk == HouseLooks.LastLook) return p;
+                ClearPending();
+                ApplyNextLook(p, false);
+            }
+            foreach (var l in Lots)
+                if (!l.retired && l.lookMonth >= 0 && Encyclopedia.IsHome(l.kind) && l.lookEra < S.era) ApplyNextLook(l, false);
+            var next = Nearest(false, true);
+            if (next == null) return null;
+            MakePending(next);
+            return next;
+        }
+
         /// <summary>"All homes to the first / second look": every standing home shows the box's era's <paramref name="look"/> (0 or 1) from now;
         /// nothing stays pending. Homes changed.</summary>
         public int DebugAllHomesToLook(int look)
@@ -268,6 +290,31 @@ namespace AquariumCiv.Sim.Settle
             if (l.houseSet == set) return true;
             l.houseSet = set;
             LogSetChange(l);
+            return true;
+        }
+
+        /// <summary>#897 cheats ("Play the roofing beat" on the home the camera sees): this home becomes the pending one, whatever its age and
+        /// the pace (a home already pending is let go: it keeps its look). False when it is not a home with a next look.</summary>
+        public bool DebugMakePending(int lotId)
+        {
+            var l = LotById(lotId);
+            if (l == null || l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind) || !NextLookOf(l, out _, out _)) return false;
+            if (St.lookPendingLot == l.id) return true;
+            ClearPending();
+            MakePending(l);
+            return true;
+        }
+
+        /// <summary>#897 cheats "Roofing: tent to hut" / "Roofing: up a storey" (B85.7): this home goes back to the era before the box's (its first
+        /// look there: a tent in a village, a hut in a town) and is the pending catch-up now. False in a camp, or when it is not a home.</summary>
+        public bool DebugCatchUpPending(int lotId)
+        {
+            var l = LotById(lotId);
+            if (S.era == Era.Camp || l == null || l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind)) return false;
+            ClearPending();
+            l.lookEra = S.era - 1; l.look = 0; l.lookMonth = S.month;
+            LogLook(l);
+            MakePending(l);
             return true;
         }
 

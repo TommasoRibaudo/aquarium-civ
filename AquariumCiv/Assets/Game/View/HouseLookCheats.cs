@@ -23,6 +23,10 @@ namespace AquariumCiv.View
         /// <summary>"Next house in line now": the next home becomes pending (its pile by the door; the beat plays it).</summary>
         public static string HousePendingNow() { var s = LookSim(); return s == null ? "no sim" : AfterLook(s.DebugHousePendingNow()); }
 
+        /// <summary>#897 (B85.7) "Stage the first upgrade": the era's first new roof again (catch-ups finished, the home nearest the green
+        /// pending as the staged first). The beat (S.a / S.b) plays it once the CampLife director lands (EDITOR-PHASE-897).</summary>
+        public static string StageFirstUpgrade() { var s = LookSim(); return s == null ? "no sim" : AfterLook(s.DebugStageEraFirst()); }
+
         /// <summary>"All homes: look 0 / look 1": every home to the box era's first or second look (the shots: a whole village or town).</summary>
         public static string AllHomesToLook(int look) { var s = LookSim(); return s == null ? "no sim" : AfterLook(s.DebugAllHomesToLook(look)); }
 

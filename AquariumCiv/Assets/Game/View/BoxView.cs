@@ -83,7 +83,7 @@ namespace AquariumCiv.View
             BakedValid = true;
         }
         public static float PathWidth(PathTier t) => t switch { PathTier.Trail => 0.055f, PathTier.Road => 0.13f, _ => 0.085f };
-        const int AoLayer = 2; // Ignore Raycast: the AO colliders stay out of everyone else's raycasts
+        public const int AoLayer = 2; // Ignore Raycast: the AO colliders stay out of everyone else's raycasts
 
         Transform root, peopleRoot;
         MeshFilter waterFilter;
@@ -114,7 +114,7 @@ namespace AquariumCiv.View
         /// the planner's people are on in play: CampLife.DrawTradeParts draws them open or shut. Read on the main thread (chunks build on workers).</summary>
         bool tradeApart;
         public bool TradePartsApart => tradeApart;
-        static bool HourParts(PieceKind k) => k == PieceKind.Stall || k == PieceKind.Market || k == PieceKind.Shop || k == PieceKind.Bakery;
+        static bool HourParts(PieceKind k) => k == PieceKind.Stall || k == PieceKind.Market || k == PieceKind.Shop || k == PieceKind.Bakery || k == PieceKind.Church; // #926: the town church's bell and rope
 
         /// <summary>A <see cref="PeopleView"/> draws the people from the activity planner (#30): the layout's standing
         /// people (#33's placeholders) are dropped, and come back when it lets go.</summary>
@@ -682,7 +682,7 @@ namespace AquariumCiv.View
             foreach (var f in layout.fields)
                 if (f.polygon != null && f.polygon.Length >= 3 && ChunkOf(Centroid(f.polygon)) == k) FieldMesh(mb, f);
             foreach (var p in layout.pieces)
-                if (!p.live && ChunkOf(p.x, p.z) == k) PieceMesh(mb, p); // #632: live pieces are their own objects
+                if (!p.live && ChunkOf(p.x, p.z) == k && !HiddenPieces.Contains(p.seed)) PieceMesh(mb, p); // #632: live pieces are their own objects; #897: a house the upgrade beat draws itself
             foreach (var br in layout.bridges)
                 if (ChunkOf(br.centre.x, br.centre.y) == k) { int b0 = mb.VertexCount; Bridges.Build(mb, br, land.Height); mb.FlagBuilt(b0); } // #889: snow on the deck and rails
             if (layout.pavings.Count > 0)
@@ -829,6 +829,7 @@ namespace AquariumCiv.View
                 e.Add((int)p.kind); e.Add(p.x); e.Add(p.z); e.Add(p.yaw); e.Add(p.w); e.Add(p.d); e.Add((int)p.era); e.Add((int)p.roof);
                 e.Add(p.storeys); e.Add(p.chimney); e.Add(p.seed); e.Add(p.variant); e.Add(p.live); e.Add((int)p.houseSet); e.Add(p.houseLook); // #894
                 if (!p.live) e.Add(p.grow); // #632: a live piece's grow scales its own object (SyncLivePieces), not the chunk
+                e.Add(HiddenPieces.Contains(p.seed)); // #897
                 if (HourParts(p.kind)) e.Add(tradeApart); // B87/B90
                 float r = PieceRadius(p) + (p.kind == PieceKind.Fire ? 0.6f : 0f);
                 Into(parts[3], p.x - r, p.z - r, p.x + r, p.z + r, e.h);
@@ -1557,6 +1558,9 @@ namespace AquariumCiv.View
 
         // ---------------- #632: live pieces (a tent being raised) ----------------
         readonly Dictionary<int, (GameObject go, uint key)> livePieces = new();
+        /// <summary>#897 (B85.2 R.b, R.d): pieces (by seed) the box leaves out while the house upgrade beat draws them itself (the tent slumps, the
+        /// old roof comes off). View only; CampLife adds and removes them and calls <see cref="Refresh"/>.</summary>
+        public static readonly HashSet<int> HiddenPieces = new();
         readonly List<int> liveGone = new();
 
         /// <summary>Live pieces drawn now (tests).</summary>
@@ -1572,7 +1576,7 @@ namespace AquariumCiv.View
             foreach (var kv in livePieces) liveGone.Add(kv.Key);
             foreach (var p in layout.pieces)
             {
-                if (!p.live) continue;
+                if (!p.live || HiddenPieces.Contains(p.seed)) continue; // #897: hidden, its object goes (liveGone)
                 var e = Hash.New();
                 e.Add((int)p.kind); e.Add(p.x); e.Add(p.z); e.Add(p.yaw); e.Add(p.w); e.Add(p.d); e.Add((int)p.era); e.Add((int)p.roof);
                 e.Add(p.storeys); e.Add(p.chimney); e.Add(p.variant); e.Add((int)p.houseSet); e.Add(p.houseLook); // #894

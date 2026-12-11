@@ -299,6 +299,7 @@ namespace AquariumCiv.View
             if (Btn("Pond +1 step")) last = EcoDebug.PondStep(); // fb4 #495
             if (Btn("Settlers: woods")) last = EcoDebug.SettlersArrive(false); // fb4 #539
             if (Btn("Settlers: shore")) last = EcoDebug.SettlersArrive(true); // fb4 #539
+            if (Btn("Outsiders' camp in a town")) last = EcoDebug.OutsidersInTown(); // #960 (stages a town first)
             if (Btn("Pond to full")) last = EcoDebug.PondToFull(); // fb4 #539
             if (Btn("Travellers bring wood now")) last = ApartGroupsView.DebugWoodNow(); // fb5 #578
             if (Btn("Travellers join now")) last = ApartGroupsView.DebugJoinNow(); // fb5 #578
@@ -471,7 +472,6 @@ namespace AquariumCiv.View
             // #693 the choice props, a work use and a life use each ("#693: every choice's thing" first: one of each stands in the box)
             Row(); // #693
             if (Btn("#693: every choice's thing")) last = CampCheats.EveryThing(); // #693
-            if (Btn("Baskets: take and bring back")) last = CampCheats.BasketTake(); // #693 B54.a
             if (Btn("Woodpile: stack / fetch")) last = CampCheats.WoodStack(); // #693 B54.c (alternates)
             if (Btn("Rain at the woodpile")) last = CampCheats.WoodShelter(); // #693 B54.d (alternates: rain / kids sit on the logs)
             EndRow();
@@ -589,6 +589,20 @@ namespace AquariumCiv.View
             if (Btn("Boat: kids play house")) last = CampCheats.BoatHouse(); // B77.b
             if (Btn("Boat: kids shelter in the rain")) last = CampCheats.BoatRain(); // B77.b in rain
             EndRow();
+            // #878 B91 Smokehouse and tannery: the buildings first ("... now" stages a town if needed), then the uses (B91.10's names;
+            // the beats are the beats worker's: CampCheats.BeatHook), then B91.e
+            GUILayout.Label("B91 Smokehouse and tannery"); // #878
+            Row(); // #878
+            if (Btn("Smokehouse now (jump to a town)")) last = CampCheats.SmokehouseNow(); // #878
+            if (Btn("Tannery now (jump to a town)")) last = CampCheats.TanneryNow(); // #878
+            if (Btn("Town comes: the racks move")) last = CampCheats.RacksMove(); // #878 B91.e
+            EndRow();
+            Row(); // #878 B91.a/b the smokehouse's uses
+            foreach (var use in CampCheats.SmokehouseUses) if (Btn(use)) last = CampCheats.SmokeTanUse(use); // #878
+            EndRow();
+            Row(); // #878 B91.c/d the tannery's uses
+            foreach (var use in CampCheats.TanneryUses) if (Btn(use)) last = CampCheats.SmokeTanUse(use); // #878
+            EndRow();
             // #862 Market plaza (B84): "Jump: a town box" first, then "Plaza now"; the "Stalls" stock cycle stays where it is
             Row(); // #862 Market plaza
             if (Btn("Plaza now")) last = CampCheats.PlazaNow(); // #862 B84.0
@@ -661,6 +675,19 @@ namespace AquariumCiv.View
             if (Btn("Flip the box's lean (A/C)")) last = CampCheats.FlipHouseLean(); // #893: every home rolls its set again
             if (Btn("This house: A/C")) last = CampCheats.FlipHouseSetHere(); // #893: the home nearest the middle of the screen switches set
             EndRow();
+            // #897 House upgrades (B85.7): the pending home's beat (R.a roofing, R.b tent to hut, R.c the band, R.d up a storey; S.a the staged first)
+            Row(); // #897
+            if (Btn("Play the roofing beat")) last = CampCheats.PlayRoofing(); // #897: the pending home's beat now (else the home facing the camera)
+            if (Btn("Roofing: material pile now")) last = CampCheats.RoofingPileNow(); // #897 B85.1: a home pending, its pile full by the door
+            if (Btn("Roofing: tent to hut / up a storey")) last = CampCheats.RoofingCatchUp(); // #897 R.b in a village, R.d in a town
+            if (Btn("Roofing: off-camera trace")) last = CampCheats.RoofingOffCamera(); // #897 B85.5: done unseen, the ladder stays until dusk
+            EndRow();
+            Row(); // #897
+            if (Btn("Roofing: kids watch")) last = CampCheats.RoofingKidsWatch(); // #897 L.a: 1-2 kids watch the roofing
+            if (Btn("Stage the first upgrade")) last = CampCheats.StageFirstUpgrade(); // #897: the era's first new roof again, the nearest home pending
+            if (Btn("Stage + play the first")) last = CampCheats.StageAndPlayFirst(); // #897 S.a (village/town) or S.b (camp)
+            if (Btn("Roofing: status")) last = CampCheats.RoofingStatus(); // #897
+            EndRow();
             // B86 House pieces (docs/design/animation-specs.md B86.10): a village or town box first, then the house sets (A: the wattle hut, the
             // village hall, the town inn; C: the turf hut, the mead hall, the board inn); each cheat flies to the nearest piece and names it
             Row(); // B86 taverns
@@ -709,6 +736,11 @@ namespace AquariumCiv.View
             if (Btn("Church look: C village")) last = CampCheats.SetChurchLook(2); // #923 the small stave church
             if (Btn("Church look: C town")) last = CampCheats.SetChurchLook(3); // #923 the tiered stave church
             if (Btn("Church look: the box's")) last = CampCheats.SetChurchLook(-1); // #923 the lean and era decide again
+            EndRow();
+            Row(); // #926 B88.c the town church's bell rope (a town look: "Church look: A town / C town"; the village churches keep the hand bell)
+            if (Btn("Church: ring the bell rope now")) last = CampCheats.ChurchBellRopeNow(); // #926 B88.c.1
+            if (Btn("Church: ring the bell rope (kid along)")) last = CampCheats.ChurchBellRopeKid(); // #926 B88.c.2
+            if (Btn("Church: bell rope status")) last = CampCheats.ChurchBellRopeStatus();
             EndRow();
             // #925 Trade looks: a town box first ("Jump: a town box"); the shop or bakery nearest the screen's middle steps A1, A2, C1, C2
             Row(); // #925 the trades

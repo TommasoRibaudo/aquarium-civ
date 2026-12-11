@@ -1,0 +1,817 @@
+{
+  "name": "878-racks-hide",
+  "notes": "B91.e (another day; B91.11: the hides dry indoors): one lifts the pelts off the camp\u0027s hide rack onto the shoulder, the other pulls the pole; both carry them to the tannery and in at the door; the pelts show on the loft\u0027s rail; they come out. (Stand-in boxes at B91.11\u0027s spots: the building is not ported yet.)",
+  "duration": 15.59,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.25,
+      -0.1
+    ],
+    "span": 1.3,
+    "yaw": 28,
+    "pitch": 32
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 15.29,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "house",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.36,
+        "col": 0,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "loft",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.125,
+      "yaw": 180,
+      "state": {
+        "w": 0.25,
+        "d": 0.19,
+        "h": 0.47,
+        "col": 2,
+        "h0": 0.36,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "roof",
+      "kind": "box",
+      "pos": [
+        -0.072,
+        0,
+        0.045
+      ],
+      "radius": 0.135,
+      "yaw": 180,
+      "state": {
+        "w": 0.27,
+        "d": 0.2,
+        "h": 0.6,
+        "col": 5,
+        "h0": 0.47,
+        "bias": 0.08
+      }
+    },
+    {
+      "id": "door",
+      "kind": "box",
+      "pos": [
+        -0.012,
+        0,
+        -0.051
+      ],
+      "radius": 0.043,
+      "yaw": 180,
+      "state": {
+        "w": 0.085,
+        "d": 0.004,
+        "h": 0.18,
+        "col": 3
+      }
+    },
+    {
+      "id": "rail",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0.425,
+        -0.072
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.055,
+        "ty": 0.425,
+        "tz": -0.072,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "limeVat",
+      "kind": "barrel",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.045
+    },
+    {
+      "id": "limeTop",
+      "kind": "box",
+      "pos": [
+        0.15,
+        0,
+        -0.13
+      ],
+      "radius": 0.034,
+      "yaw": 180,
+      "state": {
+        "w": 0.068,
+        "d": 0.068,
+        "h": 0.062,
+        "col": 7,
+        "h0": 0.056,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "barkVat",
+      "kind": "barrel",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.038
+    },
+    {
+      "id": "barkTop",
+      "kind": "box",
+      "pos": [
+        0.165,
+        0,
+        -0.035
+      ],
+      "radius": 0.028,
+      "yaw": 180,
+      "state": {
+        "w": 0.057,
+        "d": 0.057,
+        "h": 0.057,
+        "col": 8,
+        "h0": 0.051,
+        "bias": -0.01
+      }
+    },
+    {
+      "id": "beam",
+      "kind": "rod",
+      "pos": [
+        0.1,
+        0.01,
+        0.07
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 4,
+        "wd": 0.02
+      }
+    },
+    {
+      "id": "beamLeg",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.14
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.085,
+        "tz": 0.13,
+        "col": 2,
+        "wd": 0.006
+      }
+    },
+    {
+      "id": "barkHeap",
+      "kind": "box",
+      "pos": [
+        -0.175,
+        0,
+        -0.12
+      ],
+      "radius": 0.035,
+      "yaw": 180,
+      "state": {
+        "w": 0.07,
+        "d": 0.05,
+        "h": 0.03,
+        "col": 6
+      }
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "pos": [
+        -0.112,
+        0.045,
+        -0.1
+      ],
+      "radius": 0.06,
+      "yaw": 180,
+      "size": [
+        0.12,
+        0.04
+      ]
+    },
+    {
+      "id": "water",
+      "kind": "pond",
+      "pos": [
+        0.05,
+        0,
+        0.42
+      ],
+      "radius": 0.3,
+      "size": [
+        0.8,
+        0.3
+      ]
+    },
+    {
+      "id": "limeTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.15,
+        0.06,
+        -0.13
+      ],
+      "radius": 0.045,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "barkTopSpot",
+      "kind": "spot",
+      "pos": [
+        0.165,
+        0.055,
+        -0.035
+      ],
+      "radius": 0.038,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "beamSpot",
+      "kind": "spot",
+      "pos": [
+        0.18,
+        0.08,
+        0.118
+      ],
+      "radius": 0.05,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "slab",
+      "kind": "spot",
+      "pos": [
+        -0.149,
+        0.025,
+        -0.135
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "leatherSpot",
+      "kind": "spot",
+      "pos": [
+        0.035,
+        0.01,
+        -0.085
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "campRack",
+      "kind": "rack",
+      "pos": [
+        -0.62,
+        0,
+        -0.3
+      ],
+      "radius": 0.09,
+      "yaw": 90,
+      "state": {
+        "bar": 0.175,
+        "half": 0.08
+      },
+      "hideAt": 4.962
+    },
+    {
+      "id": "rackPelts",
+      "kind": "spot",
+      "pos": [
+        -0.62,
+        0.145,
+        -0.3
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "postB",
+      "kind": "spot",
+      "pos": [
+        -0.7,
+        0.06,
+        -0.3
+      ],
+      "radius": 0.03,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "pole1",
+      "kind": "pole",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.62,
+            0.175,
+            -0.3
+          ],
+          "tilt": 90
+        },
+        {
+          "t": 5.162,
+          "at": "helper.hands",
+          "move": 0.2,
+          "tilt": 30
+        },
+        {
+          "t": 11.37,
+          "at": "gone"
+        }
+      ],
+      "yaw": 90,
+      "state": {
+        "len": 0.16
+      }
+    },
+    {
+      "id": "hide1",
+      "kind": "hide",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.66,
+            0.14,
+            -0.3
+          ]
+        },
+        {
+          "t": 2.287,
+          "at": "tanner.back",
+          "move": 0.25,
+          "arc": 0.03
+        },
+        {
+          "t": 7.006,
+          "at": "gone"
+        }
+      ],
+      "state": {
+        "half": 0.028
+      }
+    },
+    {
+      "id": "hide2",
+      "kind": "hide",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.58,
+            0.14,
+            -0.3
+          ]
+        },
+        {
+          "t": 2.687,
+          "at": "tanner.back",
+          "move": 0.25,
+          "arc": 0.03
+        },
+        {
+          "t": 7.006,
+          "at": "gone"
+        }
+      ],
+      "state": {
+        "half": 0.028
+      }
+    },
+    {
+      "id": "hide3",
+      "kind": "hide",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 8.356,
+          "at": [
+            -0.157,
+            0.395,
+            -0.072
+          ]
+        }
+      ],
+      "state": {
+        "half": 0.028
+      }
+    },
+    {
+      "id": "hide4",
+      "kind": "hide",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 8.856,
+          "at": [
+            -0.087,
+            0.395,
+            -0.072
+          ]
+        }
+      ],
+      "state": {
+        "half": 0.028
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "tanner",
+      "seed": 8710,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 1.737,
+          "from": [
+            -0.9,
+            -0.5
+          ],
+          "to": [
+            -0.62,
+            -0.24
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 1.737,
+          "dur": 0.25,
+          "pos": [
+            -0.62,
+            -0.24
+          ],
+          "style": "Stand",
+          "face": [
+            -0.62,
+            -0.3
+          ]
+        },
+        {
+          "t": 1.987,
+          "dur": 1.3,
+          "pos": [
+            -0.62,
+            -0.24
+          ],
+          "style": "Stand",
+          "face": [
+            -0.62,
+            -0.3
+          ],
+          "pose": "RackPeltsUp",
+          "label": "RackPeltsUp",
+          "target": "rackPelts"
+        },
+        {
+          "t": 3.287,
+          "dur": 2.925,
+          "from": [
+            -0.62,
+            -0.24
+          ],
+          "to": [
+            0.008,
+            -0.1
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 6.211,
+          "dur": 0.25,
+          "pos": [
+            0.008,
+            -0.1
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            -0.05
+          ]
+        },
+        {
+          "t": 6.461,
+          "dur": 0.245,
+          "from": [
+            0.008,
+            -0.1
+          ],
+          "to": [
+            -0.012,
+            -0.05
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 6.706,
+          "dur": 0.25,
+          "pos": [
+            -0.012,
+            -0.05
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            0
+          ]
+        },
+        {
+          "t": 6.956,
+          "dur": 2.6,
+          "pos": [
+            -0.012,
+            0
+          ],
+          "hidden": true
+        },
+        {
+          "t": 9.556,
+          "dur": 3.564,
+          "pos": [
+            -0.012,
+            0
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 13.12,
+          "dur": 0.819,
+          "from": [
+            -0.012,
+            0
+          ],
+          "to": [
+            -0.072,
+            -0.17
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 13.94,
+          "dur": 0.25,
+          "pos": [
+            -0.072,
+            -0.17
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            -1.05
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helper",
+      "seed": 8711,
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.887,
+          "pos": [
+            -0.95,
+            -0.1
+          ],
+          "style": "Stand",
+          "face": [
+            -0.95,
+            -1.1
+          ]
+        },
+        {
+          "t": 2.887,
+          "dur": 1.325,
+          "from": [
+            -0.95,
+            -0.1
+          ],
+          "to": [
+            -0.7,
+            -0.25
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 4.212,
+          "dur": 0.25,
+          "pos": [
+            -0.7,
+            -0.25
+          ],
+          "style": "Stand",
+          "face": [
+            -0.7,
+            -0.3
+          ]
+        },
+        {
+          "t": 4.462,
+          "dur": 0.9,
+          "pos": [
+            -0.7,
+            -0.25
+          ],
+          "style": "Stand",
+          "face": [
+            -0.7,
+            -0.3
+          ],
+          "pose": "RackPullPost",
+          "label": "RackPullPost",
+          "target": "postB"
+        },
+        {
+          "t": 5.362,
+          "dur": 1.994,
+          "pos": [
+            -0.7,
+            -0.25
+          ],
+          "style": "Stand",
+          "face": [
+            -0.7,
+            -0.3
+          ]
+        },
+        {
+          "t": 7.356,
+          "dur": 3.191,
+          "from": [
+            -0.7,
+            -0.25
+          ],
+          "to": [
+            -0.012,
+            -0.11
+          ],
+          "style": "Stand",
+          "pose": "RackCarryBarR",
+          "label": "walk",
+          "target": "leatherSpot"
+        },
+        {
+          "t": 10.548,
+          "dur": 0.25,
+          "pos": [
+            -0.012,
+            -0.11
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            -0.05
+          ],
+          "pose": "RackCarryBarR",
+          "label": "RackCarryBarR",
+          "target": "leatherSpot"
+        },
+        {
+          "t": 10.798,
+          "dur": 0.273,
+          "from": [
+            -0.012,
+            -0.11
+          ],
+          "to": [
+            -0.012,
+            -0.05
+          ],
+          "style": "Stand",
+          "pose": "RackCarryBarR",
+          "label": "walk",
+          "target": "leatherSpot"
+        },
+        {
+          "t": 11.07,
+          "dur": 0.25,
+          "pos": [
+            -0.012,
+            -0.05
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            0
+          ],
+          "pose": "RackCarryBarR",
+          "label": "RackCarryBarR",
+          "target": "leatherSpot"
+        },
+        {
+          "t": 11.32,
+          "dur": 1.8,
+          "pos": [
+            -0.012,
+            0
+          ],
+          "hidden": true
+        },
+        {
+          "t": 13.12,
+          "dur": 0.6,
+          "pos": [
+            -0.012,
+            0
+          ],
+          "style": "Stand"
+        },
+        {
+          "t": 13.72,
+          "dur": 0.819,
+          "from": [
+            -0.012,
+            0
+          ],
+          "to": [
+            0.048,
+            -0.17
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 14.54,
+          "dur": 0.25,
+          "pos": [
+            0.048,
+            -0.17
+          ],
+          "style": "Stand",
+          "face": [
+            -0.012,
+            -1.05
+          ]
+        }
+      ]
+    }
+  ]
+}
