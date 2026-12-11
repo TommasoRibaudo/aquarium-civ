@@ -154,8 +154,8 @@ namespace AquariumCiv.View
         /// <summary>B53.d: kids on the rope swing.</summary>
         Swing,
         // #693: the choice props, a work use and a life use each (View/Beats/CampScenes6.cs, View/CampLife.Props.cs). Keep these last.
-        /// <summary>B54.a: a gatherer takes a basket off the stack and brings it back full.</summary>
-        BasketTake,
+        /// <summary>B54.a, cut 2026-12-11 (#967, the basket stack left the game): never started; kept for the numbers.</summary>
+        CutBasketTake,
         /// <summary>B54.c: a log stacked under the woodpile's roof (or one fetched for the fire on a wet day).</summary>
         WoodStack,
         /// <summary>B54.d: people squeeze under the woodpile's roof when it rains (kids sit on the logs on a dry day).</summary>

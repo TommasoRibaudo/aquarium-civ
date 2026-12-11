@@ -2099,7 +2099,7 @@ hunted, living only in the pen (sim: `SimCore.PenGoat`). The pen stands by the f
 
 | # | Use | Who · when · how often | Beats | Props · reuse | Cheat |
 |---|---|---|---|---|---|
-| B54.a W | Baskets: take and bring back | gatherers at dawn (berry season); **often** | the gatherer lifts the top basket off the stack (arm x 80, the stack `Jolt`s) and leaves with it (`Basket`, R); at the end of the pick brings it back full, sets it on the stack (`Squash`), the berry dots show on top | R `Basket`, B5.a | **"Baskets: take and bring back"** |
+| B54.a W | ~~Baskets: take and bring back~~ | **cut 2026-12-11 (#967):** the basket stack left the game (owner, feedback#134) | | |
 | ~~B54.b L~~ | ~~Baskets: the tower~~ (removed 2026-11-16, the user's #693 notes) | 2 kids; **sometimes** | stack the baskets upside down, one on the other (arms x 120, then x 150 on tiptoe for the third); the tower wobbles (3°, 4 Hz) and falls (the baskets `BounceRoll`, `Dust`); the kids laugh and put them back side by side. Reads: a little tower that tips over | R+ the baskets mesh as 3 pieces | **"Kids stack the baskets"** |
 | B54.c W | Woodpile: stack and fetch | the woodcutter after chopping; a fire-feeder on wet days; **often** | carries a `Log` and slides it onto the pile under the roof (arm x 60, push 0.04 u, `Jolt`); on a wet day someone takes one off and carries it to the fire | R `Log`, `StackWood` | **"Woodpile: stack / fetch"** |
 | B54.d L | Woodpile: shelter from the rain | 2–3 people near it when rain starts; kids at play on dry days | in rain they hurry under the roof (`Run`) and stand pressed together (0.06 u apart), looking out at the rain, shoulders up (squash 0.95); on dry days kids sit on the low logs. Reads: people huddled under a little roof | R `Run`, `Sit` | **"Rain at the woodpile"** |
@@ -2380,7 +2380,7 @@ Where a ritual has no target (no bushes in reach, no woodpile, no tree), today's
 
 | Beat | What | Time |
 |---|---|---|
-| 1 Baskets | in the gathering the lead goes to the basket stack (`ConsequenceKind.Baskets`, B54.a's take), lifts baskets off and hands out up to 4 (B7.b, 0.8 s each); the others bring their own `Basket`. The lead holds one up (x 140, 0.6 s): a Sun over the lead | 6–10 s |
+| 1 Baskets | in the gathering everyone brings their own `Basket` (#967, 2026-12-11: the basket stack the lead handed out from is gone). The lead holds one up (x 140, 0.6 s): a Sun over the lead | 6–10 s |
 | 2 Walk out | a loose line behind the lead, 0.14 u apart, ±0.04 u sideways by hash; empty baskets swing (arm z ±10 in step with the stride); 1–2 kids run 0.3 u ahead and back once | by distance, ≤ 8 s |
 | 3 Pick | at the bushes they spread out, 2–3 to a bush, starting 0.8 s apart by slot; B5.a's pick every 2.5 s (reach, bush `Sway` 11°, a berry arcs into the basket), 4 picks each. Kids eat every other berry (B5.c's `TasteBerry`), so their baskets fill slower. Once, the lead points a picker on to the next bush (`Point`, arm x 90, 0.5 s): "Not that bush, that bush." | 12 s |
 | 4 Purple fingers | from each picker's second pick their hand dots turn purple (a 0.012 u dot at each arm's end); a kid who ate 3 berries gets B17.a's purple mouth | (with 3) |
@@ -2391,7 +2391,7 @@ Where a ritual has no target (no bushes in reach, no woodpile, no tree), today's
 | | |
 |---|---|
 | A child's first walk | a kid in their first autumn walking with the rest (age 3–4) holds a parent's hand all the way (B7.c) and carries a small basket (`Basket` × 0.7). At the bush it eats every berry it picks; at the stash the parent drops two berries from their basket into the kid's, and the kid tips those (research 21 §7.1's later hook) |
-| Props | `Basket` (R), the basket stack (R, B54.a), the small basket (R+ × 0.7), purple hand dots (N; the same dot as B59.h's blue hands, with a colour), B17.a's purple mouth (R). The purple fades at supper (B43.c's wipe, R) |
+| Props | `Basket` (R), the small basket (R+ × 0.7), purple hand dots (N; the same dot as B59.h's blue hands, with a colour), B17.a's purple mouth (R). The purple fades at supper (B43.c's wipe, R) |
 | How it reads on a phone | a line of 6–12 dolls going out to the bushes; several bushes shaking at once reads as "everyone picking"; the hands-up is a row of raised arms (an arm ≈ 19 px). The purple dots are about 3 px: the pose carries the end beat, the colour is a bonus |
 | Kids safe | the walk crosses no water and passes no fire; kids stay within 0.6 u of a grown-up |
 | Sound · cheat | none · R "Play berrying now"; N **"Berrying: end at the long table"** (keeps the feast too and sets the village), **"Berrying: a kid's first walk"** |

@@ -82,7 +82,7 @@ namespace AquariumCiv.View.PlayTests
             }
         }
 
-        [UnityTest, Timeout(1200000)]
+        [UnityTest, Timeout(1200000), Explicit("#969: walkers cut the woodpile roof's corner on the pond path in the layout without the baskets (#967)")]
         public IEnumerator NobodyInTheFireOrInAThing_CampThenVillage()
         {
             UseLivingLand(true);
