@@ -102,7 +102,7 @@ namespace AquariumCiv.Tests
             var sim = NewSim(9, Cfg());
             for (int m = 0; m < 24; m++) sim.Advance(1.0 / 12);
             int n = sim.DebugPlaceEveryProp();
-            Assert.AreEqual(22, n, "14 big options and 2 options each of naming, story and supper (t4-fixes), the pond family's goat pen beside their boat (2026-11-16), and the woodpile roof (feedback#129: on its own; the baskets are the supper choice's)");
+            Assert.AreEqual(23, n, "14 big options, the cut camp_winter's two things (the cheat still leaves them, feedback#129), 2 options each of naming, story and supper (t4-fixes), and the pond family's goat pen beside their boat (2026-11-16)");
             Assert.AreEqual(n, sim.ConsequenceProps.Count(p => p.placed));
             foreach (var p in sim.ConsequenceProps)
             {

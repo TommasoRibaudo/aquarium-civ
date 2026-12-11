@@ -560,14 +560,14 @@ namespace AquariumCiv.Sim
         {
             var list = (State.consequenceProps ??= new List<ConsequenceProp>());
             int fake = 90000;
-            foreach (var def in DilemmaCatalog.Concat(SmallCatalog))
+            // feedback#129: the cut camp_winter still leaves its two things here, right after camp_fire's as before the cut, so the cheat's layout is unchanged
+            foreach (var def in DilemmaCatalog.SelectMany(x => x.id == "camp_fire" ? new[] { x, DilemmaDefs.Retired[0] } : new[] { x }).Concat(SmallCatalog))
                 for (int i = 0; i < def.options.Length; i++)
                 {
                     if (string.IsNullOrEmpty(def.options[i].prop)) continue;
                     var d = new Dilemma { id = fake++, defId = def.id, month = State.month, endMonth = State.month, state = DilemmaState.Answered, end = DilemmaEnd.Answered, option = i, personA = Pick(0), personB = Pick(1), subjectId = Pick(0) };
                     LeaveConsequence(d, def, i);
                 }
-            QueueWinterThings(); // feedback#129: the cut camp_winter's two things
             foreach (var p in list) if (!p.placed) TryPlaceProp(p, true);
             Settlement?.MarkProps();
             return list.Count(p => p.placed);
