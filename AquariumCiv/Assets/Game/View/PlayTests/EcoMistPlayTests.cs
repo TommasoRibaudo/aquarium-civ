@@ -147,7 +147,11 @@ namespace AquariumCiv.View.PlayTests
 
                 Assert.IsTrue(sawMisting, "a still finger turned into a mist");
                 Assert.That(mist.MistPulses, Is.GreaterThan(2), "the sim was told while it ran");
-                Assert.That(Vector2.Distance(new Vector2(mist.LastMist.x, mist.LastMist.z), new Vector2(x, z)), Is.LessThan(0.25f), "where the finger was");
+                // #963: the spray falls from the finger to the land below it on screen, and that is where the ground is misted
+                Assert.IsTrue(mist.Aim(at, out var landsAt, out _), "the finger aims at the land");
+                Assert.That(Vector2.Distance(new Vector2(mist.LastMist.x, mist.LastMist.z), new Vector2(landsAt.x, landsAt.z)), Is.LessThan(0.25f), "where the spray lands");
+                var lastOnScreen = Camera.main.WorldToScreenPoint(box.transform.TransformPoint(mist.LastMist));
+                Assert.That(at.y - lastOnScreen.y, Is.GreaterThan(0.05f * Screen.height), $"the spray lands below the finger on screen ({at} vs {lastOnScreen})");
                 Assert.That(sim.EcoBareShare, Is.LessThan(bare0), "the ground greened at once");
                 Assert.That(sim.EcoMilestoneMonth(AquariumCiv.Sim.Eco.EcoMilestones.FirstGreen), Is.GreaterThanOrEqualTo(0), "the first green");
                 Assert.That(mist.Reactions, Is.GreaterThan(0), "the people were asked to react");

@@ -46,7 +46,8 @@ namespace AquariumCiv.View
         Vector3 dwellAt;
         bool dwellOn;
         [Tooltip("While the mister is held, chunk rebuilds skip the AO bake and go one a frame; AO catches up when the finger lifts (#277).")] public bool cheapStrokes = true;
-        /// <summary>The nozzle's height over the ground (box units).</summary>
+        /// <summary>The old nozzle's height over the ground (box units), straight over the land point; since #963 the nozzle sits on the
+        /// finger's ray (<see cref="Aim"/>) and this is only the speeds' reference (MistFall.BaseHeight).</summary>
         public const float NozzleHeight = 0.5f;
 
         /// <summary>How long the finger has lingered about one spot (seconds), for tests and the debug panel.</summary>
@@ -187,12 +188,12 @@ namespace AquariumCiv.View
                 BeginMist();
             }
             var bc = Cam; if (bc != null) bc.HoldOrbitUntil = now + 0.25f;
-            if (!Ground(pos, out var at)) return;
+            if (!Aim(pos, out var at, out var nozzle)) return;
             // Lingering: the same spot (within a quarter unit) keeps adding to the dwell; moving on starts it again.
             if (!dwellOn || (at - dwellAt).sqrMagnitude > DwellSlop * DwellSlop) { dwellAt = at; dwell = 0f; dwellOn = true; }
             dwell += dt;
             SprayRadius = sim.EcoMistRadius(dwell);
-            Spray(at);
+            Spray(at, nozzle);
             pulseT += dt; refreshT += dt;
             if (pulseT >= pulseSeconds) { Pulse(sim, at, pulseT, dwell); pulseT = 0f; }
             if (refreshT >= (cheapStrokes ? StrokeRefreshSeconds : refreshSeconds) && dirty) { refreshT = 0f; dirty = false; box.Refresh(); }
@@ -233,15 +234,15 @@ namespace AquariumCiv.View
         Vector2 pressLast;
         float tapTailUntil = -9f;
 
-        /// <summary>A tap with the mister in hand quicker than <see cref="KitPress.SecondFingerGrace"/>: one pulse where it lifted, and the
+        /// <summary>A tap with the mister in hand quicker than <see cref="KitPress.SecondFingerGrace"/>: one pulse where its spray lands, and the
         /// spray runs a moment longer so the tap is seen.</summary>
         void TapMist(SimCore sim, Vector2 pos)
         {
-            if (!Ground(pos, out var at)) return;
+            if (!Aim(pos, out var at, out var nozzle)) return;
             BeginMist();
             dwellAt = at; dwellOn = true; dwell = Mathf.Max(Time.unscaledDeltaTime, 1f / 60f);
             SprayRadius = sim.EcoMistRadius(dwell);
-            Spray(at);
+            Spray(at, nozzle);
             Pulse(sim, at, pulseSeconds, dwell);
             tapTailUntil = Time.unscaledTime + 0.25f;
         }
@@ -293,12 +294,66 @@ namespace AquariumCiv.View
         /// <summary>Times the people were asked to react to a mist (tests).</summary>
         public int Reactions { get; private set; }
 
-        // ---------------- the spray itself: droplets from a nozzle above the finger down to the ground ----------------
-        void Spray(Vector3 at)
+        // ---------------- the spray itself: droplets from a nozzle at the finger down to the ground below it ----------------
+        /// <summary>#963: where the finger's spray starts and lands, box-local. The nozzle sits on the finger's ray, up toward the camera,
+        /// high enough that its fall spans <see cref="AquariumCiv.Lighting.MistFall.ScreenShare"/> of the screen; the drops fall straight down from it, so
+        /// <paramref name="land"/> (where the ground is misted) shows on screen below the finger instead of under it. Over the drawn pond
+        /// the land point is on the water's surface.</summary>
+        public bool Aim(Vector2 screen, out Vector3 land, out Vector3 nozzle)
+        {
+            land = nozzle = default;
+            var c = Camera.main;
+            if (c == null || box == null || box.land == null || !Ground(screen, out var hit)) return false;
+            var ray = c.ScreenPointToRay(screen);
+            var o = box.transform.InverseTransformPoint(ray.origin);
+            var d = box.transform.InverseTransformDirection(ray.direction).normalized;
+            float down = -d.y;
+            float h = AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down);
+            const float m = 0.05f; // Ground's own clamp from the glass
+            float s = AquariumCiv.Lighting.MistFall.BackAlongRay(hit.x, hit.z, d.x, d.z, down, h, -Land.HX + m, Land.HX - m, Land.ZMin + m, Land.ZMax - m);
+            nozzle = hit - d * s;
+            land = box.land.OnGround(nozzle.x, nozzle.z);
+            if (box.layout.eco.on && box.WaterDrawnAt(land.x, land.z)) land.y = Mathf.Max(land.y, box.layout.eco.waterY);
+            // at the front glass the ray can't climb far: the old nozzle straight over the land point, at least
+            if (nozzle.y - land.y < AquariumCiv.Lighting.MistFall.MinHeight) nozzle = land + Vector3.up * AquariumCiv.Lighting.MistFall.MinHeight;
+            return true;
+        }
+
+        /// <summary>#963: the screen point a finger holds so the spray lands on box-local (x, z): a few steps of "aim, see where it
+        /// lands, move the finger by the miss" (tests and the shots). False when no finger lands within 0.1 u of it.</summary>
+        public bool FingerFor(float x, float z, out Vector2 screen)
+        {
+            screen = default;
+            var c = Camera.main;
+            if (c == null || box == null || box.land == null) return false;
+            Vector2 S(Vector3 local) { var p = c.WorldToScreenPoint(box.transform.TransformPoint(local)); return new Vector2(p.x, p.y); }
+            var want = box.land.OnGround(x, z);
+            var goal = S(want);
+            screen = goal;
+            float miss = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                if (!Aim(screen, out var land, out _)) return false;
+                miss = new Vector2(land.x - x, land.z - z).magnitude;
+                if (miss < 0.02f) break;
+                screen += goal - S(box.land.OnGround(land.x, land.z));
+            }
+            return miss < 0.1f;
+        }
+
+        /// <summary>#963: the last nozzle point (box-local), for tests and the shots.</summary>
+        public Vector3 LastNozzle { get; private set; }
+        /// <summary>#963: how far the drops fall now (box units, nozzle to the land or water).</summary>
+        public float FallHeight { get; private set; }
+        ParticleSystemRenderer mistR;
+        const float DropSpeedMin = 1.1f, DropSpeedMax = 1.6f, DropGravity = 0.25f, DropStreak = 0.035f;
+
+        void Spray(Vector3 at, Vector3 nozzleAt)
         {
             if (mist == null) WarmUp();
-            var nozzle = box.transform.TransformPoint(at + Vector3.up * NozzleHeight);
+            var nozzle = box.transform.TransformPoint(nozzleAt);
             mist.transform.position = nozzle;
+            LastNozzle = nozzleAt;
             // #687 (the user, 2026-11-15: "water thrown over the pond shows water hitting water, a splash"): over the drawn pond the flecks
             // land on the water's surface and hop a little higher, and small rings spread and fade where the drops land
             OverWater = box.layout.eco.on && box.WaterDrawnAt(at.x, at.z);
@@ -310,7 +365,20 @@ namespace AquariumCiv.View
             haze.transform.position = box.transform.TransformPoint(at + Vector3.up * 0.10f);
             // The droplets land across most of the reach: the cone opens as the mist widens with the dwell.
             float spread = Mathf.Max(0.2f, SprayRadius * 0.62f);
-            var sh = mist.shape; sh.angle = Mathf.Clamp(Mathf.Atan(spread / NozzleHeight) * Mathf.Rad2Deg, 8f, 55f);
+            float fall = Mathf.Max(0.05f, nozzleAt.y - landAt.y);
+            FallHeight = fall;
+            float cone = Mathf.Clamp(Mathf.Atan(spread / fall) * Mathf.Rad2Deg, 8f, 55f);
+            var sh = mist.shape; sh.angle = cone;
+            // #963: from higher the drops leave faster (the fall still lasts about as long, a little longer) and live until they reach
+            // the land; their streaks keep the old length.
+            float k = AquariumCiv.Lighting.MistFall.SpeedScale(fall);
+            float g = Physics.gravity.magnitude * DropGravity / Mathf.Max(0.01f, box.transform.lossyScale.y);
+            var mm = mist.main;
+            mm.startSpeed = new ParticleSystem.MinMaxCurve(DropSpeedMin * k, DropSpeedMax * k);
+            mm.startLifetime = new ParticleSystem.MinMaxCurve(AquariumCiv.Lighting.MistFall.FallSeconds(fall, DropSpeedMax * k, g),
+                                                              AquariumCiv.Lighting.MistFall.FallSeconds(fall, DropSpeedMin * k * Mathf.Cos(cone * Mathf.Deg2Rad), g) * 1.05f);
+            if (mistR == null) mistR = mist.GetComponent<ParticleSystemRenderer>();
+            mistR.velocityScale = DropStreak / k;
             var sp = splash.shape; sp.radius = spread * 0.9f;
             var hz = haze.shape; hz.radius = spread * 0.75f;
             var rs = ripples.shape; rs.radius = spread * 0.8f;
@@ -342,17 +410,17 @@ namespace AquariumCiv.View
             if (!ground)
             {
                 // fine droplets: many, small and see-through, so the spray reads as a falling mist, not a white tuft (tester run 1)
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.30f, 0.42f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(1.1f, 1.6f);   // down: a half-unit fall in a third of a second
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.30f, 0.42f); // Spray sets both for each fall (#963)
+                main.startSpeed = new ParticleSystem.MinMaxCurve(DropSpeedMin, DropSpeedMax);   // down: a half-unit fall in a third of a second
                 main.startSize = new ParticleSystem.MinMaxCurve(0.0055f, 0.0105f);
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.70f, 0.86f, 1f, 0.42f), new Color(0.88f, 0.96f, 1f, 0.62f));
-                main.gravityModifier = 0.25f;
+                main.gravityModifier = DropGravity;
                 main.maxParticles = 1200;
                 em.rateOverTime = 640f;
                 sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 30f; sh.radius = 0.03f;
                 sh.rotation = new Vector3(90f, 0f, 0f); // pointing down
                 r.renderMode = ParticleSystemRenderMode.Stretch;
-                r.velocityScale = 0.035f; r.lengthScale = 1.6f;
+                r.velocityScale = DropStreak; r.lengthScale = 1.6f;
             }
             else
             {
