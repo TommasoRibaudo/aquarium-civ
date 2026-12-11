@@ -114,10 +114,13 @@ namespace AquariumCiv.View.PlayTests
                 // it scrolls inside the tall height, to the end
                 float content = body.contentContainer.layout.height;
                 Assert.Greater(content, tallView + 1f, $"the story list is longer than the tall card ({content:0} > {tallView:0})" + at);
-                body.scrollOffset = new Vector2(0f, content);
+                // the scroll range: an Elastic view doesn't clamp a set scrollOffset (it only springs back after a drag), so read the
+                // scroller's own end instead of setting past it
+                yield return Frames(3);
+                Assert.AreEqual(content - tallView, body.verticalScroller.highValue, 2f, "it scrolls to the end, inside its own height" + at);
+                body.scrollOffset = new Vector2(0f, body.verticalScroller.highValue);
                 yield return Frames(3);
                 Assert.Greater(body.scrollOffset.y, 0f, "the body scrolls" + at);
-                Assert.AreEqual(content - tallView, body.scrollOffset.y, 2f, "it scrolls to the end, inside its own height" + at);
                 body.scrollOffset = Vector2.zero;
                 yield return Frames(3);
                 yield return Shot($"pc962-expanded-{size.x}x{size.y}");

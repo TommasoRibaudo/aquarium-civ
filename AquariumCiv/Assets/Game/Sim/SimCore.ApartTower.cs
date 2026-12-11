@@ -97,11 +97,28 @@ namespace AquariumCiv.Sim
                     float gx = SiteMap.CXc(c) - map.greenX, gz = SiteMap.CZc(c) - map.greenZ;
                     score += 0.3f * (float)Math.Sqrt(gx * gx + gz * gz);
                 }
+                // #960: with the glass margin the tower may only find a cell across an inlet from the camp; the lighter walks straight to
+                // its ladder at dusk and the water stopped them (they then jumped onto the platform): a cell reached over dry ground wins
+                if (!DryWalk(map, cx, cz, SiteMap.CXc(c), SiteMap.CZc(c))) score -= 10f;
                 if (score > bestScore) { bestScore = score; best = c; }
             }
             if (best < 0) { g.towerX = Math.Max(-Terrain.HX + TowerGlass, Math.Min(Terrain.HX - TowerGlass, cx + 0.35f)); g.towerZ = Terrain.ClampZ(cz, TowerGlass); return; }
             g.towerX = SiteMap.CXc(best);
             g.towerZ = SiteMap.CZc(best);
+        }
+
+        /// <summary>#960: no water (pond or canal) on the straight walk from (x0, z0) to (x1, z1), as the camp's people walk to the tower.</summary>
+        static bool DryWalk(SiteMap map, float x0, float z0, float x1, float z1)
+        {
+            float len = (float)Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+            int n = Math.Max(1, (int)Math.Ceiling(len / 0.04f));
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n;
+                int c = SiteMap.CellAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+                if (c >= 0 && map.Water(c)) return false;
+            }
+            return true;
         }
 
         /// <summary>The card id the view opens for the tower (not a sim building's: those count up from 1).</summary>
