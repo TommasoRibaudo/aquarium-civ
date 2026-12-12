@@ -4343,4 +4343,4 @@ with a little fair, small rings and couples dancing to the same tune, a few peop
 | 3-s read | "a village fair: people dancing in little groups and pairs" |
 | Cheat | **"Fair dance now"** (the village's dance at the plaza in front of the church door, else the green) |
 | Replaces | B2.e's big ring for `Dance` in a village or a town (weddings' and feasts' dancing, the festival); the camp keeps B2.e |
-| Clips | `979-fair-dance` (8 dancers: 2 couples, a ring of 4) and `979-fair-dance-7` (a couple, a ring of 4, a watcher) |
+| Clips | `979-fair-dance` (8 dancers: 2 couples, a ring of 4) and `979-fair-dance-7` (a couple, a ring of 4, a watcher). **Approved** by the owner, 2026-12-12 ("perfect for the dance"); AnimLab look check once it is wired into the village |
