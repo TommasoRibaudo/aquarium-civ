@@ -176,7 +176,10 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#861 (B83.0): the church square in front of the church's door, placed with the church (Placer keeps the church to
         /// spots where it fits) and, for an older box, once on load. Null if it stands already, there is no church, or the ground in
         /// front of the door is taken (the church day then falls back to the town square).</summary>
-        public Lot EnsureChurchSquare() => Church() != null ? AddOpenLot(LotKind.ChurchSquare) : null;
+        /// <summary>#979 prototype: the forecourt kept between the church's door and the green (null when the prototype is off).</summary>
+        public Candidate KeptForecourt => Placer.ChurchByGreen ? placer.Forecourt : null;
+
+        public Lot EnsureChurchSquare() => Church() != null && !Placer.ChurchByGreen ? AddOpenLot(LotKind.ChurchSquare) : null; // #979 prototype: no square of its own
 
         /// <summary>#861 step 1: the plaza's lot id (an added open lot, as the church square's).</summary>
         public const int PlazaLotId = OpenLotIdBase + (int)LotKind.Plaza;
@@ -820,6 +823,7 @@ namespace AquariumCiv.Sim.Settle
         public bool Claim(Lot site, float x, float z, float yaw, float w, float d, int door, bool allowGreen, bool needsPath = true)
         {
             site.x = x; site.z = z; site.yaw = yaw; site.w = w; site.d = d; site.door = door;
+            if (Placer.ChurchByGreen && placer.TakesChurchGround(site.kind, x, z, yaw, w, d)) return false; // #979 prototype: the church's ground is kept
             bool square = site.kind == LotKind.ChurchSquare || site.kind == LotKind.Plaza; // a square may lie on the centre (it joins it)
             if (!square && OnTheCentre(x, z, yaw, w, d)) return false; // #861 step 2b: no lot is ever laid on the town centre (the placers' checks already keep off)
             SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
