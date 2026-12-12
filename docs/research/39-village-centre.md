@@ -144,5 +144,19 @@ The village's `gather` place is the fire today (#588). Everything below uses it.
 | Choices ("the chief at the fire") | At the fire | At the well, on the green (`ChoiceScenes` already falls back to the gathering stone) |
 | Kids' games and the snow figure by the fire | By the fire | On the green |
 
+### The village dances like a small fair (owner idea, 2026-12-12)
+
+From the village on, the one big ring round the fire (B2.e) gives way to **a small fair**: a few **small rings** (3 to 5
+dancers) and **couples** turning round each other, spread over the green and the new plaza part, with some people watching
+and clapping at the edge. The camp keeps the big ring. Draft for the spec (to be signed off before any clip):
+
+- Small ring: B2.e's ring at r 0.18 to 0.24 u with 3 to 5 dancers, each ring on its own beat offset, so the rings don't move
+  in step with each other (only within a ring).
+- Couple: B2.e's centre couple used on its own (hands joined, turning round each other), with a step apart and back
+  every 8 beats, and now and then a twirl under the arm.
+- Who: couples first (partners), kids in a small ring of their own, the old and a few others watching and clapping.
+- Layout: groups spaced so none touch, filling the open ground in front of the church door first, then the green.
+- 3-s read: "a village fair: people dancing in little groups and pairs".
+
 The camp keeps its fire. The fire's clips stay approved for the camp. The village versions are restaged, not redrawn,
 and each restaged beat goes through the usual clip sign-off.
