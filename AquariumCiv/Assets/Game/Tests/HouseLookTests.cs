@@ -286,6 +286,58 @@ namespace AquariumCiv.Tests
         }
 
         [Test]
+        public void TheEraMomentsHomeIsTheCentresFirstCatchUpAndTurnsAtTheCheer()
+        {
+            // #972: the era moment's wave turns one home in place: the one the catch-ups would take first. At the cheer it takes its
+            // catch-up for real, and the next catch-up still waits its usual months.
+            foreach (int seed in Seeds)
+            {
+                var sim = new SimCore(Box(), SimCore.NewWorld(seed, Box()));
+                var st = sim.Settlement;
+                for (int m = 0; m < Years * 12 && !(sim.State.eraReady && sim.State.era == Era.Camp); m++)
+                {
+                    sim.Step();
+                    sim.State.simHours = sim.State.month * sim.Config.StepHours;
+                }
+                Assert.IsTrue(sim.State.eraReady && sim.State.era == Era.Camp, $"seed {seed}: the village is ready");
+                var home = st.EraMomentHome();
+                Assert.IsNotNull(home, $"seed {seed}: a home to turn");
+                Assert.AreEqual(Era.Camp, home.lookEra);
+
+                // Without the moment, the first catch-up would take this same home (the probe is a copy of the box).
+                var probe = Clone(sim);
+                probe.AdvanceEra();
+                Assert.AreEqual(home.id, probe.Settlement.NextInLine(false)?.id, $"seed {seed}: the wave's home is the first catch-up");
+
+                Assert.IsFalse(st.EraMomentCatchUp(home.id), "nothing to catch up before the era moves");
+                Assert.IsTrue(sim.AdvanceEra());
+                long cheer = sim.State.month;
+                Assert.IsTrue(st.EraMomentCatchUp(home.id), $"seed {seed}: the home takes its look at the cheer");
+                Assert.AreEqual(Era.Village, home.lookEra);
+                Assert.AreEqual(0, home.look, "the village's first look");
+                Assert.IsFalse(st.EraMomentCatchUp(home.id), "only once");
+                Assert.IsTrue(st.LookAt(home.id, cheer, out var logged) && logged.era == Era.Village, "the history logs it");
+
+                // The other tents catch up as before; the turned home is never picked again, and the next waits its months.
+                long nextPick = -1;
+                for (int m = 0; m < 24 && nextPick < 0; m++)
+                {
+                    int before = st.State.lookPendingLot;
+                    sim.Step();
+                    sim.State.simHours = sim.State.month * sim.Config.StepHours;
+                    int p = st.State.lookPendingLot;
+                    if (p != 0 && p != before)
+                    {
+                        Assert.AreNotEqual(home.id, p, $"seed {seed}: the turned home doesn't catch up twice");
+                        nextPick = sim.State.month;
+                    }
+                }
+                if (nextPick > 0) // (CatchUpsAfterAnEraChangeTakeAFewYearsNotADecade checks the others all catch up)
+                    Assert.GreaterOrEqual(nextPick - cheer, (long)HouseLooks.MonthsBetweenCatchUps, $"seed {seed}: the next catch-up waits its months");
+            }
+        }
+
+        [Test]
         public void AnUnwatchedHouseTakesItsLookWithinTheWait()
         {
             foreach (int seed in Seeds)

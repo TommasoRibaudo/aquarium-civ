@@ -187,6 +187,41 @@ namespace AquariumCiv.Sim.Settle
             return ApplyNextLook(l, true);
         }
 
+        // ---------------- the era moment (#972) ----------------
+        /// <summary>#972: the home whose catch-up comes first once the era moves on: of the homes in the box's current era (still standing,
+        /// with a look), the one nearest the green, ties the older house, then the lower id (<see cref="Nearest"/>'s order). The era moment's
+        /// wave turns it in place; the rest catch up afterwards at the usual pace. Null in the final era or with no home.</summary>
+        public Lot EraMomentHome()
+        {
+            if (S.era >= Era.Town) return null;
+            Lot best = null;
+            float bd = 0f;
+            float gx = Map.greenX, gz = Map.greenZ;
+            foreach (var l in Lots)
+            {
+                if (l.retired || l.lookMonth < 0 || !Encyclopedia.IsHome(l.kind) || l.lookEra != S.era) continue;
+                float d = Terrain.Dist(l.x, l.z, gx, gz);
+                if (best == null || d < bd || (d == bd && (l.foundedMonth < best.foundedMonth || (l.foundedMonth == best.foundedMonth && l.id < best.id))))
+                {
+                    best = l; bd = d;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>#972: at the era moment's cheer (the era has just moved on), the home the wave turned takes its catch-up now, as an
+        /// ordinary catch-up (no line), and the catch-up pace starts from this month, so the next one waits its usual months. False when
+        /// it is not behind the era (nothing to do).</summary>
+        public bool EraMomentCatchUp(int lotId)
+        {
+            var l = LotById(lotId);
+            if (l == null || l.retired || !IsCatchUp(l)) return false;
+            if (St.lookPendingLot == l.id) ClearPending();
+            if (!ApplyNextLook(l, false)) return false;
+            St.lookLastCatchUpMonth = S.month;
+            return true;
+        }
+
         bool ApplyNextLook(Lot l, bool tell)
         {
             if (!NextLookOf(l, out var era, out int look)) return false;
