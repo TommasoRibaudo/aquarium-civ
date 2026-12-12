@@ -313,7 +313,7 @@ namespace AquariumCiv.Sim.Settle
                 var map = w.Map;
                 for (int cell = 0; cell < SiteMap.N; cell++)
                 {
-                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell) || map.centreCell[cell]) continue; // #418: no yard on the thicket; #861 step 2b: nor the town centre
+                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell) || map.centreCell[cell] || w.ChurchGroundCell(cell)) continue; // #418: no yard on the thicket; #861 step 2b: nor the town centre; #979: nor the church's kept ground
                     float d = Terrain.Dist(SiteMap.CXc(cell), SiteMap.CZc(cell), k.x, k.z);
                     if (d < k.r * 0.8f) map.Set(cell, SiteMap.FYard, true);
                     else if (d < k.r + RingExtra && map.ring[cell] == 0) map.ring[cell] = k.id;

@@ -149,7 +149,10 @@ namespace AquariumCiv.Tests
         [Test]
         public void NobodyIsBornOrLost_TheEconomyIsTheSame([ValueSource(nameof(Seeds))] int seed)
         {
-            var on = Grow(seed, true); var off = Grow(seed, false);
+            Placer.OldCentre = true; // #979: the move-outs line the old church square (see AnOldSaveLoads_NothingMoves)
+            (Run on, Run off) r;
+            try { r = (Grow(seed, true), Grow(seed, false)); } finally { Placer.OldCentre = false; }
+            var (on, off) = r;
             if (System.Array.IndexOf(MoveSeeds, seed) >= 0) Assert.Greater(on.moves.Count, 0);
             Assert.AreEqual(off.yearly.Count, on.yearly.Count);
             for (int i = 0; i < on.yearly.Count; i++) Assert.AreEqual(off.yearly[i], on.yearly[i], $"seed {seed}, year {i + 1}");
@@ -225,6 +228,10 @@ namespace AquariumCiv.Tests
         [Test]
         public void AnOldSaveLoads_NothingMoves()
         {
+            // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts), so these
+            // pin the old centre (the new centre's move-outs: OverlapProbe979.Moves)
+            Placer.OldCentre = true;
+            try {
             var cfg = GameBox();
             var sim = new SimCore(cfg, SimCore.NewWorld(4242, cfg));
             bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = false;
@@ -242,6 +249,7 @@ namespace AquariumCiv.Tests
             for (int m = 0; m < 6 * 12; m++) Month(loaded);
             for (int i = 0; i < before.Count; i++) Assert.AreEqual(before[i], (loaded.State.settle.lots[i].id, loaded.State.settle.lots[i].kind, loaded.State.settle.lots[i].x, loaded.State.settle.lots[i].z, loaded.State.settle.lots[i].yaw, loaded.State.settle.lots[i].w, loaded.State.settle.lots[i].d), "old lots never move");
             Assert.Greater(loaded.State.settle.moves.Count, 0, "the loaded box's young households move out from then on");
+            } finally { Placer.OldCentre = false; }
         }
 
         [Test]
@@ -282,6 +290,10 @@ namespace AquariumCiv.Tests
         [Test]
         public void TheCheat_MovesAHouseholdNow()
         {
+            // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts), so these
+            // pin the old centre (the new centre's move-outs: OverlapProbe979.Moves)
+            Placer.OldCentre = true;
+            try {
             var cfg = GameBox();
             var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
             bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = false;
@@ -298,6 +310,7 @@ namespace AquariumCiv.Tests
             Assert.GreaterOrEqual(sim.State.notables.Count(n => n.alive && sim.Settlement.HouseholdHead(n).id == mv.head), 2, said);
             Assert.AreEqual(1, sim.Settlement.SquareHomes().Count, "a house stands");
             Assert.AreEqual(pop, sim.State.population);
+            } finally { Placer.OldCentre = false; }
         }
 
         /// <summary>Life: the household that moved has its square house as home (its door, its walks), not a stand-in; the move-out beat

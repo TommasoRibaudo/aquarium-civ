@@ -129,13 +129,13 @@ namespace AquariumCiv.Sim.Settle
                 float h = 0f, sl = 0f; bool bad = false;
                 foreach (int cell in cells)
                 {
-                    if (map.Water(cell) || map.pond[cell] || map.NoBuild(cell) || map.Rock(cell) || map.lot[cell] != 0) { bad = true; break; }
+                    if (map.Water(cell) || map.pond[cell] || map.NoBuild(cell) || map.Rock(cell) || map.lot[cell] != 0 || map.CommonsAt(cell) || map.YardAt(cell)) { bad = true; break; }
                     h += map.height[cell]; sl += map.slope[cell];
                 }
                 if (bad) continue;
                 var f = ForecourtOf(c);
                 SiteMap.RectCells(f.x, f.z, f.yaw, f.w, f.d, 0f, cells);
-                foreach (int cell in cells) if (map.Water(cell) || map.pond[cell] || map.lot[cell] != 0) { bad = true; break; }
+                foreach (int cell in cells) if (map.Water(cell) || map.pond[cell] || map.lot[cell] != 0 || map.CommonsAt(cell) || map.YardAt(cell)) { bad = true; break; }
                 if (bad) continue;
                 // the far side of the green as the box is seen (the game's camera sits at the front, yaw 28), then the high side
                 float far = MathF.Cos(a) * ViewSin + MathF.Sin(a) * ViewCos;
@@ -152,7 +152,7 @@ namespace AquariumCiv.Sim.Settle
         {
             float r = c.yaw * (MathF.PI / 180f);
             float fx = -MathF.Sin(r), fz = -MathF.Cos(r);
-            float dx = c.x + fx * c.d / 2f, dz = c.z + fz * c.d / 2f;
+            float dx = c.x + fx * (c.d / 2f + ChurchSquareGap), dz = c.z + fz * (c.d / 2f + ChurchSquareGap); // the church square's own gap from the church
             // it runs onto the green's rim (as the church square may, ChurchSquareGreenRim), so the two read as one open space
             float reach = SiteMap.GreenR - ChurchSquareGreenRim;
             float rx = w.Map.greenX - fx * reach, rz = w.Map.greenZ - fz * reach;
@@ -171,6 +171,11 @@ namespace AquariumCiv.Sim.Settle
         }
 
         /// <summary>#979: would a lot here take the kept church ground (every lot but the church, whichever placer it comes from)?</summary>
+        /// <summary>#979: the cell's middle lies on the kept church ground (the church's spot until it stands, its forecourt always): no yard
+        /// or commons is laid there.</summary>
+        public bool ChurchGroundCell(int c) =>
+            ByGreen && OnChurchGround(LotKind.Hut, new Candidate { x = SiteMap.CXc(c), z = SiteMap.CZc(c), yaw = 0f, w = 0.01f, d = 0.01f }) != null;
+
         public bool TakesChurchGround(LotKind kind, float x, float z, float yaw, float lw, float ld) =>
             OnChurchGround(kind, new Candidate { x = x, z = z, yaw = yaw, w = lw, d = ld }) != null;
 

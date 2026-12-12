@@ -197,6 +197,9 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>#979: a church beside the green: its square is the forecourt between its door and the green's rim (kept free from the
         /// founding), so it joins the green as one open space; the church days, its benches and the paving use it as any church square.</summary>
+        /// <summary>#979: see <see cref="Placer.ChurchGroundCell"/>.</summary>
+        internal bool ChurchGroundCell(int c) => placer.ChurchGroundCell(c);
+
         Lot AddChurchForecourt()
         {
             if (Has(LotKind.ChurchSquare)) return null;
@@ -204,7 +207,9 @@ namespace AquariumCiv.Sim.Settle
             if (f == null) return null;
             var site = new Lot { id = ChurchSquareLotId, kind = LotKind.ChurchSquare, foundedMonth = S.month, w = f.w, d = f.d };
             MarkProps();
-            if (!Claim(site, f.x, f.z, f.yaw, f.w, f.d, -1, false, needsPath: false)) return null;
+            float r = f.yaw * (MathF.PI / 180f);
+            int door = SiteMap.CellAt(f.x - MathF.Sin(r) * f.d * 0.5f, f.z - MathF.Cos(r) * f.d * 0.5f); // its green end: on the green
+            if (!Claim(site, f.x, f.z, f.yaw, f.w, f.d, door, false, needsPath: false)) return null;
             ClearWoodRound(site);
             return site;
         }
