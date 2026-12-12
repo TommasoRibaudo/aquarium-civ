@@ -1746,3 +1746,16 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   `Physics.Raycast` misses every building. Pass `1 << BoxView.AoLayer` (CampCheats' fly-in yaw picker does). [verified]
 - **An offline living-land town (`SimTests`) does no work until the camp gate is open:** `sim.ForceNextEra()` from a new ecology world
   leaves `BeforeCamp` true, so everyone does the tribe's work (nothing). Set `sim.State.eco.campGateMonth = 0` first (StageCamp opens it). [verified]
+
+### 2026-12-11 · #972/#973: two Editors at once (main + worktree), and how the second one died unseen
+- **Two Editors side by side work** (main `F:/GameDev` + `F:/GameDev-wt/972`, Library seeded by robocopy, 2.4 GB in ~2 min):
+  every call must name its project (`--project-path`, or `PROJ` / `EDITOR_LOG` / `LOCK` / `UNITY_PROJECT_PATH` for the
+  scripts). Heavy batches still take turns: the machine, not Unity, is the limit. [verified]
+- **The worktree Editor quit while idle** (~15:00) while the other session ran `restart-editor.sh` for the main Editor,
+  which was already dead. Likely cause: the quit `eval` reached the only Editor left. Not confirmed. Before restarting
+  while a second Editor is open, check that `unity status --project-path <yours>` lists your own Editor.
+- **`editor-health.sh` doesn't notice a dead Editor:** it only reads the log (`EDITOR_LOG`), so it passed on a log that
+  had already stopped, and `run-tests.sh` then waited out READY_WAIT_S on each of 17 batches (85 min, all SKIPPED).
+  Run `unity status --project-path <yours>` right before a batch. A short `READY_WAIT_S=180` limits the damage. [verified]
+- **A Monitor that greps the Editor log for `Crash` fires on startup:** the log prints `StartBugReporterOnCrash`. Match
+  `Crash!!!` or the stack header instead. [verified]
