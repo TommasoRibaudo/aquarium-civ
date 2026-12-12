@@ -38,6 +38,7 @@ namespace AquariumCiv.Sim.Settle
         readonly List<Candidate> cands = new List<Candidate>();
         const float FarmGroundFrom = 1.6f; // #768: fertile-ground candidates start this far from the green
         readonly List<int> squareCells = new List<int>();
+        bool plazaAnywhere; // #979 prototype: the plaza's against-the-green rule is waived (no spot had room)
         bool noSquare; // #861: the church's square rule is waived (no spot had room for both)
         bool relaxed; // #768/#769: no spot off the ring and clear of the wood was found: the floors (KindSpec.minGreenDist, woodMargin) are waived
         // One per thread: the run ahead at close (#97) lives a copy of the box off the main thread.
@@ -78,6 +79,8 @@ namespace AquariumCiv.Sim.Settle
         Candidate churchGround, forecourt;
         bool groundChosen;
         public const float ReservedDepth = 0.3f;
+        /// <summary>#979 [est]: the most free ground between the market plaza and the green's rim.</summary>
+        public const float PlazaGreenGap = 0.45f;
         /// <summary>#979: the way the default camera looks across the box (yaw 28: sin, cos), for the green's far side.</summary>
         const float ViewSin = 0.4695f, ViewCos = 0.8829f;
 
@@ -188,6 +191,12 @@ namespace AquariumCiv.Sim.Settle
             {   // #768/#769: nothing off the ring and clear of the wood: the lot may take either rather than wait
                 relaxed = true;
                 foreach (var c in cands) if (c.reject == "ring" || c.reject == "wood") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
+            }
+            if (order.Count == 0 && site.kind == LotKind.Plaza && ChurchByGreen && !plazaAnywhere)
+            {   // #979: no spot against the green: the plaza goes where it went before
+                plazaAnywhere = true;
+                foreach (var c in cands) if (c.reject == "far from green") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
+                plazaAnywhere = false;
             }
             if (order.Count == 0 && site.kind == LotKind.Church && !noSquare)
             {   // #861: nowhere has room for the church and its square: the church still goes up (its days fall back to the town square)
@@ -711,6 +720,10 @@ namespace AquariumCiv.Sim.Settle
             if (site.kind == LotKind.ChurchSquare) return SquareLand(c, spec, reachField, false); // #861: its own land test
             string kept = OnChurchGround(site.kind, c); // #979 prototype
             if (kept != null) return kept;
+            // #979 prototype: the market plaza lies against the green, so the town's paving is one piece (SquareCentres joins squares
+            // within SquareCentre.Near: 0.6 u; a little less here for the rounded rim)
+            if (site.kind == LotKind.Plaza && ChurchByGreen && !plazaAnywhere
+                && Terrain.Dist(c.x, c.z, w.Map.greenX, w.Map.greenZ) - SiteMap.GreenR - 0.5f * MathF.Min(c.w, c.d) > PlazaGreenGap) return "far from green";
             var map = w.Map;
             const float mx = Terrain.HX - Terrain.GlassMargin, mz = Terrain.HZ - Terrain.GlassMargin;
             var cx = cornerX; var cz = cornerZ;
