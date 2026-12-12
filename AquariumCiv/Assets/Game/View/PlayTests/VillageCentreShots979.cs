@@ -76,7 +76,7 @@ namespace AquariumCiv.View.PlayTests
             Placer.ChurchByGreen = after;
             GameUiPanel.AcceptInputUnfocused(true);
             ShowMeDirector.BubblesOn = false;
-            yield return OpenBox(after ? "centre979after" : "centre979before", seed, GrowToChurch);
+            yield return OpenBox(after ? "centre979after-v2" : "centre979before", seed, GrowToChurch);
             GameUiPanel.AcceptInputUnfocused(true);
             ShowMeDirector.BubblesOn = false;
             PeopleView.DebugSetHour(11f);
