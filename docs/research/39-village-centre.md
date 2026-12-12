@@ -131,7 +131,7 @@ with option 4's ground look:
   ground and following it**. It can take some decoration (the church square's benches, tree and lamp are the starting
   point).
 
-### Where the fire's uses go (recommended, not yet signed off)
+### Where the fire's uses go (owner: signed off as recommended, 2026-12-12)
 
 The village's `gather` place is the fire today (#588). Everything below uses it.
 
