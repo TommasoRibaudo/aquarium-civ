@@ -113,7 +113,7 @@ namespace AquariumCiv.View.Tests
 
         /// <summary>Owner 2026-12-11 (feedback#141): only real windows light up at night. No look of either set has a lit vent, louvre or
         /// smoke hole on its roof or high in a gable end: nothing lit on a gable end in the top 35 % of the house, and nothing lit at all
-        /// in its top 15 % (the ridge). A dormer's window on the front slope is a real window.</summary>
+        /// on the ridge line in its top 15 %. A dormer's window on the front slope is a real window.</summary>
         [Test]
         public void NoLookHasALightOnItsRoof()
         {
@@ -131,7 +131,8 @@ namespace AquariumCiv.View.Tests
                     if (!IsWindow(mb, i)) continue;
                     float t = (mb.verts[i].y - lo) / h;
                     bool onAGableEnd = Mathf.Abs(mb.normals[i].x) > 0.9f && Mathf.Abs(mb.verts[i].x) > 0.12f; // not a dormer pane's edge
-                    if (t > 0.85f || (t > 0.65f && onAGableEnd)) bad++;
+                    bool onTheRidge = t > 0.85f && Mathf.Abs(mb.verts[i].z) < 0.06f; // the ridge runs along x over z = 0 (a dormer sits forward)
+                    if (onTheRidge || (t > 0.65f && onAGableEnd)) bad++;
                 }
                 if (bad > 0) fails.Add($"set {set} {era} {(tavern ? "tavern" : "look " + look)}: {bad} lit vertices on the roof or high in a gable");
             }
