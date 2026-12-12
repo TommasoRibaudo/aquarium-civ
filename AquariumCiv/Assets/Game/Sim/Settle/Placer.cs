@@ -78,6 +78,8 @@ namespace AquariumCiv.Sim.Settle
         Candidate churchGround, forecourt;
         bool groundChosen;
         public const float ReservedDepth = 0.3f;
+        /// <summary>#979: the way the default camera looks across the box (yaw 28: sin, cos), for the green's far side.</summary>
+        const float ViewSin = 0.4695f, ViewCos = 0.8829f;
 
         /// <summary>#979: the kept church ground (null when none could be found, or the prototype is off).</summary>
         public Candidate ChurchGround { get { ChooseChurchGround(); return churchGround; } }
@@ -113,8 +115,10 @@ namespace AquariumCiv.Sim.Settle
                 SiteMap.RectCells(f.x, f.z, f.yaw, f.w, f.d, 0f, cells);
                 foreach (int cell in cells) if (map.Water(cell) || map.pond[cell] || map.lot[cell] != 0) { bad = true; break; }
                 if (bad) continue;
-                // the high side (a church looks down on its green), but not on a steep bank
-                float score = h / Math.Max(1, cells.Count) - 0.5f * sl / Math.Max(1, cells.Count);
+                // the far side of the green as the box is seen (its door and forecourt toward the glass the Keeper looks through: the game's
+                // camera sits at the front, yaw 28), then the high side (a church looks down on its green), never a steep bank
+                float far = MathF.Cos(a) * ViewSin + MathF.Sin(a) * ViewCos;
+                float score = 2f * far + h / Math.Max(1, cells.Count) - 0.5f * sl / Math.Max(1, cells.Count);
                 if (score > bestScore) { bestScore = score; best = c; }
             }
             churchGround = best;
