@@ -159,8 +159,9 @@ namespace AquariumCiv.Sim.Settle
         /// migration steps, which only add). 3 (#861): a box with a church gets its church square once on load, where the ground in
         /// front of the door is free. 4 (#893): every home gets its house set and look (the set from the lot and the box's lean, the era's
         /// first look, since it was founded), once on load. 5 (#878): a town gets its smokehouse and tannery once on load, where the land
-        /// has room (only adds).</summary>
-        public const int Version = 5;
+        /// has room (only adds). 6 (#979): a box with no church yet keeps ground for it beside the green, once on load (a box with one keeps
+        /// its church and square).</summary>
+        public const int Version = 6;
         /// <summary>0 = not settled yet: a save from before placement (migrated from slots once) or settling is off.</summary>
         public int version;
         public int terrain;              // TerrainSpec preset
@@ -196,6 +197,16 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#861 step 2b: the young households that moved out of a crowded family home into a house on a square, in order
         /// (Settlement.Townhouses.cs). Old saves: empty (nothing moves on load).</summary>
         public List<MoveOut> moves = new List<MoveOut>();
+
+        // ---- #979 (research 39 §4): the church beside the green ----
+        public const int ChurchGroundUnchosen = 0, ChurchGroundKept = 1, ChurchGroundNone = 2;
+        /// <summary>#979: <see cref="ChurchGroundKept"/>: ground beside the green is kept for the church from the founding (its footprint
+        /// below, its forecourt from the door to the green's rim): every other lot keeps off it, the church takes it, and the market plaza
+        /// lies against the green too. <see cref="ChurchGroundNone"/>: the old rule (#861: the church where a square of its own fits).
+        /// Old saves: chosen once on load (version 6).</summary>
+        public int churchGround;
+        /// <summary>#979: the kept church ground: middle, yaw (its door faces the green's middle), width, depth.</summary>
+        public float cgX, cgZ, cgYaw, cgW, cgD;
 
         // ---- #893 (#686): house looks (Settlement.HouseLooks.cs) ----
         /// <summary>The founders' lean: the house set most homes of this box are built in (<see cref="HouseSet"/> as an int), fixed when

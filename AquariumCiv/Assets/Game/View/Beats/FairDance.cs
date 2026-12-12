@@ -92,6 +92,14 @@ namespace AquariumCiv.View
 
         public float CycleSeconds => DanceSeconds + CheerSeconds;
 
+        /// <summary>How far the fair spreads from its middle for <paramref name="dancers"/> (the groups' spiral plus a ring and a step), for
+        /// the open ground it needs.</summary>
+        public static float Extent(int dancers)
+        {
+            int groups = Mathf.Max(1, (dancers + 2) / 3);
+            return GroupGap * Mathf.Sqrt(Mathf.Max(0, groups - 1)) + 0.3f;
+        }
+
         void Where(float t, out float danceTime, out float cheer)
         {
             float s = Mathf.Max(0f, t - t0);

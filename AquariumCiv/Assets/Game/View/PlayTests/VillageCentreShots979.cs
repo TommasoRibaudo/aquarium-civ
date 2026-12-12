@@ -1,5 +1,5 @@
 // #979 (research 39 §4): before/after shots of the village centre for the owner's sign-off. Each seed grows twice: today's rule (the church
-// where its own square fits) and the prototype (Placer.ChurchByGreen: the church on ground kept beside the green from the start, its
+// where its own square fits) and the new rule (#979: the church on ground kept beside the green from the start, its
 // forecourt joining the green, no fire on the village green). Grown a year at a time until the church stands, then one more year.
 // Shots to GameDev-media/village-centre/<seed>-<before|after>-<view>.png at a portrait phone size. Judged by looking at them.
 using System.Collections;
@@ -26,7 +26,7 @@ namespace AquariumCiv.View.PlayTests
         [TearDown]
         public void Restore()
         {
-            Placer.ChurchByGreen = false;
+            Placer.OldCentre = false;
             var rig = Camera.main != null ? Camera.main.GetComponent<BoxCamera>() : null;
             if (rig != null) { rig.minZoom = CameraReach.MinZoom; rig.minYaw = -30f; rig.maxYaw = 55f; }
         }
@@ -42,7 +42,7 @@ namespace AquariumCiv.View.PlayTests
                 if (years % 10 == 9) yield return null;
             }
             SimLayoutSource.Skip(sim, 1f, true);
-            Debug.Log($"[centre979] grew {years + 1} years: year {sim.State.Year:0.0}, {sim.State.era}, pop {sim.State.population}, church {st.Church() != null}, square {st.ChurchSquare() != null}, by green {Placer.ChurchByGreen}");
+            Debug.Log($"[centre979] grew {years + 1} years: year {sim.State.Year:0.0}, {sim.State.era}, pop {sim.State.population}, church {st.Church() != null}, square {st.ChurchSquare() != null}, by green {st.ChurchByGreen}");
             yield return Frames(6);
         }
 
@@ -73,7 +73,7 @@ namespace AquariumCiv.View.PlayTests
 
         IEnumerator Run(int seed, bool after)
         {
-            Placer.ChurchByGreen = after;
+            Placer.OldCentre = !after;
             GameUiPanel.AcceptInputUnfocused(true);
             ShowMeDirector.BubblesOn = false;
             yield return OpenBox(after ? "centre979after-v3" : "centre979before", seed, GrowToChurch);

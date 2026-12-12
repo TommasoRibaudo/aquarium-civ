@@ -342,10 +342,7 @@ namespace AquariumCiv.View
                 L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green); // #861 (B83.0): a town's green centre is its paved square
                 if (greenEra == Era.Town && replay == null) TownSquarePaving(L, sim);
                 // #588: the village keeps the old fire as a stone fire pit on the green (the dance, the story and supper gather there).
-                if (camp != null && greenEra == Era.Village && !Placer.ChurchByGreen) L.Add(PieceKind.Fire, camp.x, camp.z, 0f, 0.4f, 0.4f, Era.Village, SeedOf(camp)); // #979 prototype: the fire leaves the village green
-                // #979 prototype: the forecourt between the church's door and the green, the green's own ground carried on to the door
-                if (st.KeptForecourt is { } fc && st.Church() != null)
-                    L.RectClearing(new Vector2(fc.x, fc.z), fc.w * 0.5f, fc.d * 0.5f + 0.04f, fc.yaw, 0.12f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green);
+                // #979 (owner 2026-12-12, reverses #588): the fire leaves the village green; the village gathers on the green itself, by the well
             }
             // The village green has its well from the era moment on (era-moment.md §4, #89). The sim builds it at the era change
             // (the cheer); this stand-in covers only the moment before the cheer, a replay of those years and older saves, on the
@@ -487,7 +484,10 @@ namespace AquariumCiv.View
                         break;
                     }
                     case LotKind.ChurchSquare: // #861 (B83.0): the church's own paved square before its door
-                        ChurchSquarePaving(L, l);
+                        // #979: a church beside the green: in a village its forecourt is the green's own ground carried on to the door (no
+                        // slab); in a town the centre's paving takes it in (CentrePaving)
+                        if (st.ChurchByGreen && e < Era.Town) L.RectClearing(new Vector2(l.x, l.z), l.w * 0.5f, l.d * 0.5f, l.yaw, ChurchSquareCorner * 2f, ClearingKind.Green);
+                        else ChurchSquarePaving(L, l);
                         ChurchSquareFurniture(L, l, st.Church(), e, st.Lean); // owner 2026-12-02: benches, a tree, a lamp on its rim; the door's stone step
                         break;
                     case LotKind.Tavern: P(PieceKind.Tavern, l.w, l.d).houseSet = st.Lean; break; // #894: the tavern in the box's lean set
