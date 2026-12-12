@@ -116,3 +116,33 @@ can't sit between the church and the homes, because the church is on the green's
 
 **Next step:** top-down renders of the owner's seed with each of 1, 2 and 5, plus 4's village and town looks, for the owner
 to pick from. Then a spec and the #861/B83 rows to change.
+
+## 4. Owner's pick (2026-12-12)
+
+The owner chose to **rework the centre the village already has** rather than plan a new square. This is closest to option 1,
+with option 4's ground look:
+
+- **The church goes close to the green, with some space between them.** That space becomes **a new part of the plaza that
+  joins the green**, so the green and the church's forecourt read as one bigger open space where the activities happen.
+- **The fire leaves the green.** At the village era the old camp fire no longer stands there, and everything that gathered
+  round it moves (below).
+- **The well stays** where it is on the green.
+- **No slab.** The plaza is not a flat, raised paved block. It carries on the material the old squares had, laid **on the
+  ground and following it**. It can take some decoration (the church square's benches, tree and lamp are the starting
+  point).
+
+### Where the fire's uses go (recommended, not yet signed off)
+
+The village's `gather` place is the fire today (#588). Everything below uses it.
+
+| Use | Today | Moves to |
+|---|---|---|
+| Evening gathering, chat, the old sitting out | Round the fire | The green, as the town already does (`TownSquare`: `Place.Land(PlaceKind.Green)`) |
+| The teller's story | Round the fire | The green, near the well (the teller code already takes the green) |
+| The big-pot supper (#589) | Bowls round the fire | The long table on the new plaza part, with the pot on its own small cooking stand. Plain suppers stay at home (baskets, doorstep) |
+| Dances and feasts | Round the fire | The new plaza part in front of the church door (the dance ring and the long table B83 already put there) |
+| Choices ("the chief at the fire") | At the fire | At the well, on the green (`ChoiceScenes` already falls back to the gathering stone) |
+| Kids' games and the snow figure by the fire | By the fire | On the green |
+
+The camp keeps its fire. The fire's clips stay approved for the camp. The village versions are restaged, not redrawn,
+and each restaged beat goes through the usual clip sign-off.
