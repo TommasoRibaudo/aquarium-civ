@@ -502,15 +502,15 @@ namespace AquariumCiv.View
                 FBox(b, Back, u, v - h / 2f - 0.015f, w + 0.03f, 0.01f, 0.018f, fr, outward: outward);
             }
 
-            /// <summary>Owner 2026-12-06: the longhouse's warm glint, a small vent high in each gable end (the hearth's light under the
-            /// roof): dark by day, lit at night, under a little board hood. Both ends, so the one the camera sees always has it.</summary>
+            /// <summary>A small vent high in each gable end under a little board hood, always dark. Owner 2026-12-11 (feedback#141): the
+            /// night glint it had (2026-12-06) read as a light floating on the roof; only real windows light up.</summary>
             void GableVents(float W, float D, float ze, float rh, float outward)
             {
                 var gb = new Body(0f, 0f, W, D);
                 float v = ze + rh * 0.42f;
                 foreach (int f in new[] { Right, Left })
                 {
-                    Lit(p1, () => FBox(gb, f, 0f, v, 0.045f, 0.03f, 0.004f, Palette.ShutterHole, outward: outward));
+                    FBox(gb, f, 0f, v, 0.045f, 0.03f, 0.004f, Palette.ShutterHole, outward: outward);
                     FBox(gb, f, 0f, v + 0.022f, 0.065f, 0.012f, 0.012f, Palette.Timber, outward: outward);
                 }
             }
@@ -575,7 +575,7 @@ namespace AquariumCiv.View
             void Louvre(float x, float y, float z, Color col)
             {
                 Box(new Vector3(x, y, z + 0.025f), new Vector3(0.06f, 0.05f, 0.05f), Palette.Timber);
-                Lit(p0, () => Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), Hole)); // a glow at the vent at night
+                Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), Hole); // dark, never lit (feedback#141)
                 Gable(x, y, z + 0.05f, 0.06f, 0.05f, 0.03f, col, oh: 0.012f, t: 0.01f);
             }
 
@@ -707,9 +707,9 @@ namespace AquariumCiv.View
                         Box(new Vector3(sx * (W / 2f + 0.004f), -D / 2f + 0.05f + i * 0.05f, wh + rh * 0.3f), new Vector3(0.006f, 0.03f, rh * 0.5f * (1f - Mathf.Abs(i - 2) / 3f)), i % 2 == 0 ? Palette.Timber : Palette.Bark);
                 Gable(0f, 0f, wh, W, D, rh, Palette.GrassB, oh: 0.05f, ohx: 0.02f, t: 0.055f, rim: Palette.Loam, bulge: 0.02f, nseg: 3, nx: 5, upends: 0.035f,
                     bands: new[] { Palette.GrassB, Palette.GrassA, Palette.GrassC });
-                GableVents(W, D, wh, rh, 0.008f); // owner 2026-12-06: the gable glint, over the boards
-                // the smoke hole: the script's sat under the lifted roof; here it sits on the ridge and glows faintly at night
-                Lit(p0, () => Box(new Vector3(0.1f * fx, 0f, RidgeTop(wh, D, rh, 0.055f) + 0.004f), new Vector3(0.05f, 0.04f, 0.022f), Hole));
+                GableVents(W, D, wh, rh, 0.008f); // the gable vents, over the boards
+                // the smoke hole: the script's sat under the lifted roof; here it sits on the ridge, dark (never lit: feedback#141)
+                Box(new Vector3(0.1f * fx, 0f, RidgeTop(wh, D, rh, 0.055f) + 0.004f), new Vector3(0.05f, 0.04f, 0.022f), Hole);
                 for (int i = 0; i < 2; i++) Box(new Vector3(-0.12f * fx + (i * 2 - 1) * 0.06f, -D / 2f - 0.03f, 0.08f), new Vector3(0.02f, 0.02f, 0.16f), Palette.Timber);
                 Box(new Vector3(-0.12f * fx, -D / 2f - 0.035f, 0.16f), new Vector3(0.15f, 0.06f, 0.012f), Palette.GrassB, Rot(x: 10f));
                 Woodpile(0.15f * fx, -D / 2f - 0.06f, 0f, 3);
@@ -739,7 +739,7 @@ namespace AquariumCiv.View
                 GableEnds(0f, 0f, ze, W, D, rh, Tar);
                 Gable(0f, 0f, ze, W, D, rh, Shingle, oh: 0.05f, ohx: 0.03f, t: 0.03f, rim: ShingleDark, nseg: 6, nx: 5, upends: 0.025f, bands: new[] { Shingle, ShingleDark });
                 Finials(0f, ze + 0.02f, rh, new[] { -W / 2f - 0.02f, W / 2f + 0.02f }, Palette.Timber);
-                GableVents(W, D, ze, rh, 0f); // owner 2026-12-06: the gable glint
+                GableVents(W, D, ze, rh, 0f); // the gable vents (dark: feedback#141)
                 Bench(-0.14f * fx, -D / 2f - 0.06f, 0.15f);
                 Louvre(-0.1f * fx, 0f, ze + rh - 0.01f, ShingleDark);
             }

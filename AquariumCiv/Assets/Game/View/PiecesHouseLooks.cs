@@ -735,9 +735,7 @@ namespace AquariumCiv.View
             public void Louvre(float x, float y, float z)
             {
                 Box(new Vector3(x, y, z + 0.025f), new Vector3(0.06f, 0.05f, 0.05f), Palette.Timber);
-                mb.lamp = p0; mb.emission = MeshBuilder.DayDark; // a glow at the vent at night (#896, like set C's)
-                Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), HHole);
-                mb.lamp = -1f; mb.emission = 0f;
+                Box(new Vector3(x, y - 0.026f, z + 0.03f), new Vector3(0.04f, 0.004f, 0.025f), HHole); // dark, never lit (feedback#141)
                 Gable(x, y, z + 0.05f, 0.06f, 0.05f, 0.03f, HThatchDark, oh: 0.012f, t: 0.01f);
             }
 
