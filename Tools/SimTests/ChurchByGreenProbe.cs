@@ -10,6 +10,27 @@ namespace AquariumCiv.Tests
     [Explicit("probe, #979 village centre")]
     public class ChurchByGreenProbe
     {
+        [TestCase(7), TestCase(11), TestCase(4242)]
+        public void Centres(int seed)
+        {
+            Placer.ChurchByGreen = true;
+            try
+            {
+                var cfg = new SimConfig { settle = true, moments = true };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                void Step() { sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours; if (sim.State.eraReady) sim.AdvanceEra(); }
+                var st = sim.Settlement;
+                for (int guard = 0; guard < 12 * 140 && st.Church() == null; guard++) Step();
+                for (int m = 0; m < 12; m++) Step();
+                var log = new System.Text.StringBuilder();
+                var list = new System.Collections.Generic.List<SquareCentre>();
+                SquareCentres.Compute(st, sim.State.era, sim.State.population, list, log);
+                var pl = st.Plaza(); var ch = st.Church();
+                TestContext.Progress.WriteLine($"seed {seed}: pop {sim.State.population} green ({st.GreenX:0.00},{st.GreenZ:0.00}) plaza {(pl == null ? "none" : $"({pl.x:0.00},{pl.z:0.00}) {Terrain.Dist(pl.x, pl.z, st.GreenX, st.GreenZ):0.00} from green")} church door to green {Terrain.Dist(ch.doorX, ch.doorZ, st.GreenX, st.GreenZ):0.00}; centres {list.Count}\n{log}");
+            }
+            finally { Placer.ChurchByGreen = false; }
+        }
+
         [Test]
         public void Compare()
         {

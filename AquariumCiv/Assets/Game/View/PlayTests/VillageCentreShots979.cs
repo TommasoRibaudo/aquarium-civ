@@ -81,6 +81,13 @@ namespace AquariumCiv.View.PlayTests
             ShowMeDirector.BubblesOn = false;
             PeopleView.DebugSetHour(11f);
             yield return new WaitForSecondsRealtime(1f);
+            {
+                var s = Sim; var st = s.Settlement; var pl = st.Plaza(); var ch = st.Church();
+                var log = new System.Text.StringBuilder();
+                var list = new System.Collections.Generic.List<SquareCentre>();
+                SquareCentres.Compute(st, s.State.era, s.State.population, list, log);
+                Debug.Log($"[centre979] seed {seed} {(after ? "after" : "before")}: green ({st.GreenX:0.00},{st.GreenZ:0.00}) plaza {(pl == null ? "none" : $"({pl.x:0.00},{pl.z:0.00})")} church {(ch == null ? "none" : $"({ch.x:0.00},{ch.z:0.00})")} centres {list.Count}\n{log}");
+            }
             string tag = $"{Out}{seed}-{(after ? "after" : "before")}";
             var rig = Rig;
             float homeZoom = rig.zoom;
