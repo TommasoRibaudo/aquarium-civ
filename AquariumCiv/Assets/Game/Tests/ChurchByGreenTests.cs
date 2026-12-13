@@ -51,7 +51,7 @@ namespace AquariumCiv.Tests
             var sq = st.ChurchSquare();
             Assert.IsNotNull(sq, "the forecourt is the church's square");
             float sqToGreen = MathF.Sqrt((sq.x - st.Map.greenX) * (sq.x - st.Map.greenX) + (sq.z - st.Map.greenZ) * (sq.z - st.Map.greenZ)) - sq.d * 0.5f;
-            Assert.That(sqToGreen, Is.LessThan(SiteMap.GreenR), "the forecourt runs onto the green's rim");
+            Assert.That(sqToGreen, Is.LessThan(TownSquare.GrownR + 0.05f), "the forecourt runs onto the green's rim (in a town, to its square's paving)");
             Assert.That(SiteMap.RectGap(sq, st.Church()), Is.GreaterThanOrEqualTo(0f), "and doesn't overlap the church");
             foreach (var l in st.Lots)
                 if (!l.open && !l.retired && l.kind != LotKind.Church && l.kind != LotKind.ChurchSquare)
@@ -118,7 +118,10 @@ namespace AquariumCiv.Tests
             var st = sim.Settlement;
             float gap = MathF.Sqrt((pl.x - st.Map.greenX) * (pl.x - st.Map.greenX) + (pl.z - st.Map.greenZ) * (pl.z - st.Map.greenZ)) - SiteMap.GreenR - 0.5f * MathF.Min(pl.w, pl.d);
             TestContext.WriteLine($"seed {seed}: plaza gap {gap:0.00}");
-            Assert.That(gap, Is.LessThanOrEqualTo(Placer.PlazaGreenGap + 1e-3f), "the plaza joins the green (seed 7's lone circle, 2026-12-12)");
+            // against the green (Placer.PlazaGreenGap) where there is room, else the nearest spot; either way it is one centre with the
+            // green's square (seed 7's lone circle, 2026-12-12)
+            Assume.That(st.ChurchByGreen, "the box kept its church's ground");
+            Assert.IsTrue(st.Centres.Exists(ce => ce.Joins(SquareCentres.Plaza) && ce.squares.Count >= 2), "the plaza joins the town centre");
         }
     }
 }

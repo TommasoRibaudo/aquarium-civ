@@ -54,7 +54,7 @@ namespace AquariumCiv.Sim.Settle
         public static Action<string> DebugChurch;
         /// <summary>#979 [est]: the forecourt's depths tried (the open ground from the church's door to the green's rim) and its half width.</summary>
         static readonly float[] ForecourtDepths = { 0.22f, 0.32f, 0.42f, 0.55f };
-        public const float ForecourtHalfW = 0.5f;
+        public const float ForecourtHalfW = 0.25f;
         /// <summary>#979 [est]: the kept ground's forecourt depth (door to the green's rim).</summary>
         public const float ReservedDepth = 0.4f;
         /// <summary>#979 [est]: the most free ground between the market plaza and the green's rim.</summary>
@@ -164,18 +164,19 @@ namespace AquariumCiv.Sim.Settle
         string OnChurchGround(LotKind kind, Candidate c)
         {
             if (kind == LotKind.Church || kind == LotKind.ChurchSquare || !ByGreen) return null;
-            var g = ChurchGround; var f = ForecourtOf(g);
+            var g = ChurchGround;
             if (w.Church() == null && SiteMap.RectGap(g.x, g.z, g.yaw, g.w, g.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "church ground";
-            if (SiteMap.RectGap(f.x, f.z, f.yaw, f.w, f.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "church ground";
+            // the forecourt until the church square is laid on it (then that lot keeps it, and a square beside it may join it)
+            if (w.ChurchSquare() == null && Forecourt is { } f && SiteMap.RectGap(f.x, f.z, f.yaw, f.w, f.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "church ground";
             return null;
         }
 
-        /// <summary>#979: would a lot here take the kept church ground (every lot but the church, whichever placer it comes from)?</summary>
         /// <summary>#979: the cell's middle lies on the kept church ground (the church's spot until it stands, its forecourt always): no yard
         /// or commons is laid there.</summary>
         public bool ChurchGroundCell(int c) =>
             ByGreen && OnChurchGround(LotKind.Hut, new Candidate { x = SiteMap.CXc(c), z = SiteMap.CZc(c), yaw = 0f, w = 0.01f, d = 0.01f }) != null;
 
+        /// <summary>#979: would a lot here take the kept church ground (every lot but the church, whichever placer it comes from)?</summary>
         public bool TakesChurchGround(LotKind kind, float x, float z, float yaw, float lw, float ld) =>
             OnChurchGround(kind, new Candidate { x = x, z = z, yaw = yaw, w = lw, d = ld }) != null;
 
@@ -230,6 +231,14 @@ namespace AquariumCiv.Sim.Settle
                 plazaAnywhere = true;
                 foreach (var c in cands) if (c.reject == "far from green") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
                 plazaAnywhere = false;
+            }
+            if (order.Count == 0 && site.kind == LotKind.Plaza && DebugChurch != null)
+            {
+                var t = new System.Collections.Generic.Dictionary<string, int>();
+                foreach (var c in cands) { var r = c.reject ?? "?"; t[r] = t.TryGetValue(r, out int n) ? n + 1 : 1; }
+                var sb = new System.Text.StringBuilder("plaza refused:");
+                foreach (var kv in t) sb.Append($" {kv.Key} {kv.Value}");
+                DebugChurch(sb.ToString());
             }
             if (order.Count == 0 && site.kind == LotKind.Church && !noSquare)
             {   // #861: nowhere has room for the church and its square: the church still goes up (its days fall back to the town square)
@@ -451,7 +460,10 @@ namespace AquariumCiv.Sim.Settle
                 // on the hall's far side from the green (2026-12-01: on its near side it took the ground the festival's tables and a church
                 // by the green want), within the band
                 float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
-                if (dg >= Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall) && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+                // #979: a box that keeps its church's ground beside the green needs no such guard (that ground is kept), and the plaza is
+                // wanted against the green: either side of the hall
+                float min = ByGreen ? Encyclopedia.PlazaGreenMin : Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall);
+                if (dg >= min && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
             }
             foreach (var m in w.Lots)
             {
@@ -478,6 +490,17 @@ namespace AquariumCiv.Sim.Settle
                         Add(c);
                     }
                 }
+                // #979: a box with its church by the green: a ring against the green's rim, facing the green (the owner's "a new part of the
+                // plaza joining the green"); the hall's own spots still count
+                if (ByGreen)
+                    for (int a = 0; a < 36; a++)
+                        for (float gap = 0.06f; gap <= 0.3f; gap += 0.08f)
+                        {
+                            float ang = a / 36f * MathF.PI * 2f, r = SiteMap.GreenR + gap + ld / 2f;
+                            var c = Facing(map.greenX + MathF.Cos(ang) * r, map.greenZ + MathF.Sin(ang) * r, map.greenX, map.greenZ, lw, ld, 12);
+                            float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
+                            if (dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+                        }
                 // rings round the door, facing it
                 for (int a = 0; a < 24; a++)
                     for (float r = 0.5f; r <= 1.0f; r += 0.1f)

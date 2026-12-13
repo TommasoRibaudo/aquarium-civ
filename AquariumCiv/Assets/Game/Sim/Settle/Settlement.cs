@@ -197,8 +197,46 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>#979: a church beside the green: its square is the forecourt between its door and the green's rim (kept free from the
         /// founding), so it joins the green as one open space; the church days, its benches and the paving use it as any church square.</summary>
+        /// <summary>#979: the kept church ground not yet built on, as lot-shaped rectangles (the church's spot until it stands, the forecourt
+        /// until the church square is laid), for the town centre's paving to keep clear of.</summary>
+        internal IEnumerable<Lot> KeptChurchGround()
+        {
+            if (!placer.ByGreen) yield break;
+            if (Church() == null && placer.ChurchGround is { } g) yield return new Lot { x = g.x, z = g.z, yaw = g.yaw, w = g.w, d = g.d };
+            if (ChurchSquare() == null && placer.Forecourt is { } f) yield return new Lot { x = f.x, z = f.z, yaw = f.yaw, w = f.w, d = f.d };
+        }
+
         /// <summary>#979: see <see cref="Placer.ChurchGroundCell"/>.</summary>
         internal bool ChurchGroundCell(int c) => placer.ChurchGroundCell(c);
+
+        /// <summary>#979: the church on its kept ground may stand where a path ran (the ground was kept, but ways wear across it): any lot
+        /// it cut off from the green gets its way again.</summary>
+        void ReconnectCutOff()
+        {
+            var reach = SettleChecks.ReachFromGreen(Map);
+            foreach (var l in Lots)
+            {
+                if (l.open || l.retired || l.kind == LotKind.Outbuilding || l.door < 0 || reach[l.door]) continue;
+                Net.Network(tmpNet, tmpMark, laidOnly: true);
+                if (Net.Connect(l.door, tmpNet, tmpRoute, S.month)) reach = SettleChecks.ReachFromGreen(Map);
+            }
+        }
+
+        bool ClearOfLots(float x, float z, float yaw, float w, float d, float gap)
+        {
+            foreach (var o in Lots)
+                if (!o.open && !o.retired && o.kind != LotKind.Church && SiteMap.RectGap(o.x, o.z, o.yaw, o.w, o.d, x, z, yaw, w, d) < gap) return false;
+            SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
+            foreach (int c in tmpCells) if (Map.Water(c) || Map.pond[c] || Map.lot[c] != 0) return false;
+            return true;
+        }
+
+        bool OnCentreCells(float x, float z, float yaw, float w, float d)
+        {
+            SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
+            foreach (int c in tmpCells) if (Map.centreCell[c]) return true;
+            return OnTheCentre(x, z, yaw, w, d);
+        }
 
         Lot AddChurchForecourt()
         {
@@ -207,11 +245,25 @@ namespace AquariumCiv.Sim.Settle
             if (f == null) return null;
             var site = new Lot { id = ChurchSquareLotId, kind = LotKind.ChurchSquare, foundedMonth = S.month, w = f.w, d = f.d };
             MarkProps();
-            float r = f.yaw * (MathF.PI / 180f);
-            int door = SiteMap.CellAt(f.x - MathF.Sin(r) * f.d * 0.5f, f.z - MathF.Cos(r) * f.d * 0.5f); // its green end: on the green
-            if (!Claim(site, f.x, f.z, f.yaw, f.w, f.d, door, false, needsPath: false)) return null;
-            ClearWoodRound(site);
-            return site;
+            float r = f.yaw * (MathF.PI / 180f), fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+            // in a town whose centre is already paved round the green, it stops short of the centre (no lot is laid on it, #861 step 2b);
+            // it lies within SquareCentre.Near, so the next refresh joins it to the centre
+            float x = f.x, z = f.z, d = f.d;
+            while (d > 0.2f && OnCentreCells(x, z, f.yaw, f.w, d)) { d -= 0.04f; x -= fx * 0.02f; z -= fz * 0.02f; }
+            if (OnCentreCells(x, z, f.yaw, f.w, d)) { Placer.DebugChurch?.Invoke("forecourt: on the centre"); return null; }
+            site.d = d;
+            int door = SiteMap.CellAt(x + fx * d * 0.5f, z + fz * d * 0.5f); // its green end, by the green
+            // the kept strip is narrow (the plaza and the homes need the rim too); the square widens to the full church square where the
+            // ground either side is free, so the feast table and the ring fit (B83.c/d: at least 0.8 of ChurchSquareW)
+            for (float wd = Encyclopedia.ChurchSquareW; wd >= f.w - 1e-3f; wd -= 0.05f)
+            {
+                if (wd > f.w + 1e-3f && !ClearOfLots(x, z, f.yaw, wd, d, Placer.Gap)) continue;
+                if (wd > f.w + 1e-3f && OnCentreCells(x, z, f.yaw, wd, d)) continue;
+                site.w = wd;
+                if (Claim(site, x, z, f.yaw, wd, d, door, false, needsPath: false)) { ClearWoodRound(site); return site; }
+            }
+            Placer.DebugChurch?.Invoke($"forecourt: claim refused ({x:0.00},{z:0.00} {f.w:0.00}x{d:0.00})");
+            return null;
         }
 
         /// <summary>#861 step 1: the plaza's lot id (an added open lot, as the church square's).</summary>
@@ -316,7 +368,7 @@ namespace AquariumCiv.Sim.Settle
                 {
                     key = key * 31 + (TownSquare.Grown(S.population) ? 1 : 0);
                     key = key * 31 + PlazaStallCount(Plaza());
-                    key = key * 31 + Lots.Count;
+                    key = key * 31 + Lots.Count; key = key * 31 + St.churchGround; // #979: the kept church ground shapes the paving
                     foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                     var flags = St.flags;
                     for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0); // only what the centre reads (paths wearing in don't move it)
@@ -341,6 +393,9 @@ namespace AquariumCiv.Sim.Settle
         /// <see cref="FirstWellDZ"/> off the green's centre, a well lot's size)? The first well stands there without claiming cells, and it often
         /// comes after the first homes: a home laid on its spot had the well (its roof reaches 0.15 u) standing in the house. The spot is kept from
         /// the start, whether the well is there yet or not.</summary>
+        /// <summary>#979: would a lot (not the church) here take the church's kept ground beside the green?</summary>
+        public bool OnChurchGround(float x, float z, float yaw, float w, float d) => placer.TakesChurchGround(LotKind.Hut, x, z, yaw, w, d);
+
         public bool OnFirstWellSpot(float x, float z, float yaw, float w, float d, float gap)
         {
             float s = Encyclopedia.Of(LotKind.Well).wMax;
@@ -765,7 +820,7 @@ namespace AquariumCiv.Sim.Settle
             }
             if (lot == null) return false;
             ClearWoodRound(lot);
-            if (lot.kind == LotKind.Church) EnsureChurchSquare(); // #861 (B83.0): the church's square comes with it
+            if (lot.kind == LotKind.Church) { EnsureChurchSquare(); if (placer.ByGreen) ReconnectCutOff(); } // #861 (B83.0): the church's square comes with it
             if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;
@@ -905,6 +960,14 @@ namespace AquariumCiv.Sim.Settle
             Outbuildings(false);
             // #791 (user call 2026-11-26: every village has a barn): no family found room and the box has none yet: try farther out.
             if (FirstOutbuilding() == 0) Outbuildings(true);
+            // #979: still none, and the ground kept for a church not yet built is in the way: the barn wins (the owner's rule), the box
+            // gives the ground back and its church goes where today's rule puts it (rare: a village staged full at once, seeds 4230, 4236)
+            if (FirstOutbuilding() == 0 && placer.ByGreen && Church() == null)
+            {
+                St.churchGround = SettleState.ChurchGroundNone;
+                Outbuildings(false);
+                if (FirstOutbuilding() == 0) Outbuildings(true);
+            }
         }
 
         void Outbuildings(bool far)
@@ -912,7 +975,8 @@ namespace AquariumCiv.Sim.Settle
             foreach (var k in Yards)
             {
                 // From the second home on (or once the family stops growing), so the barn rarely takes a home's place.
-                if (k.outbuildingLot != 0 || k.count < 1 || (k.ringHeld && k.count < 2)) continue;
+                // far (the box has no barn at all, #791): any family with a home will do (#979: seed 4236's village split into two families of one)
+                if (k.outbuildingLot != 0 || k.count < 1 || (!far && k.ringHeld && k.count < 2)) continue;
                 var spec = Encyclopedia.Of(LotKind.Outbuilding);
                 int id = St.nextLotId++;
                 var site = new Lot

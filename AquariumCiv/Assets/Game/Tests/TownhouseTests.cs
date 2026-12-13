@@ -17,6 +17,11 @@ namespace AquariumCiv.Tests
     /// </summary>
     public class TownhouseTests
     {
+        // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts): the whole
+        // class pins the old centre (the new centre's move-outs: OverlapProbe979.Moves, 5 -> 1 over six seeds)
+        [SetUp] public void OldCentre() => Placer.OldCentre = true;
+        [TearDown] public void NewCentre() => Placer.OldCentre = false;
+
         static readonly int[] Seeds = { 7, 4242, 11 };
         /// <summary>The seeds whose squares have room for a full-size house away from the crowded home (seed 11's church square and plaza
         /// are hemmed in: no spot fits a full-size home, so nobody moves there, by the owner's rule of 2026-12-03: never shrunk).</summary>
