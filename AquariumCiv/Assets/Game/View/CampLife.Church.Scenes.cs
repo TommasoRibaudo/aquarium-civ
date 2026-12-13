@@ -108,7 +108,7 @@ namespace AquariumCiv.View
                 if (StartDress(acts, door, front, time, false) == null) return true;
             }
             // B83.c's setting up: on a feast day, once dressed, four carry the long table out (it stays until the next morning)
-            if (h >= TableHour && h < TableHour + 1.5f && TableOutDay != now.day && tableTried != now.day && !SupperTableNow(out _) /* #986 (B93 Q2): the long table already stands on the forecourt; the carry-out is only for a town's second table */ && planner.ChurchDayDue(out bool feast) && feast)
+            if (h >= TableHour && h < TableHour + 1.5f && TableOutDay != now.day && tableTried != now.day && !SupperTableNow(out _) /* #986 (owner 2026-12-13): where the supper table has its place, its own hours carry it out for the feast (CampLife.SupperTable) */ && planner.ChurchDayDue(out bool feast) && feast)
             {
                 tableTried = now.day;
                 if (StartTableOut(acts, door, front, time, false) == null) return true;
@@ -177,6 +177,7 @@ namespace AquariumCiv.View
                 case CampUse.ChurchService:
                     return TryService(acts, time, true, door, front, church);
                 case CampUse.ChurchTableOut:
+                    if (SupperTableNow(out _)) return ForceSupperCarryPublic(); // #986: the long table is carried out to its own place
                     return StartTableOut(acts, door, front, time, true);
                 case CampUse.ChurchWait:
                 {

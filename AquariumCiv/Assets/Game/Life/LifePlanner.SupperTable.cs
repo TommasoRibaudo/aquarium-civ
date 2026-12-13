@@ -7,7 +7,8 @@ namespace AquariumCiv.Life
     /// #986 (docs/design/animation-specs.md B93, signed off 2026-12-12): from the village on, the big-pot supper (#589) is eaten at the long
     /// table on the church forecourt and the pot cooks on its stand at the table's head (<see cref="SupperTable"/>). The pot night's eaters
     /// go to <see cref="SupperTablePlace"/> (the view seats them on the benches by slot, the overflow round the foot); the cook works at the
-    /// stand that day (<see cref="SupperStandPlace"/>). No table (the camp, or nowhere it fits): the supper stays where it was (the fire, the green).
+    /// stand that day (<see cref="SupperStandPlace"/>). The table is carried out for the pot supper and the feasts and put away after
+    /// (owner 2026-12-13; the view plays it); the stand and the pot stay out. No table (the camp, or nowhere it fits): the supper stays where it was (the fire, the green).
     /// </summary>
     public sealed partial class LifePlanner
     {
@@ -21,6 +22,16 @@ namespace AquariumCiv.Life
 
         /// <summary>Where tonight's big-pot supper is eaten (<paramref name="pot"/>: it is a pot night): the long table, else the gathering place.</summary>
         Place SupperAt(bool pot) => pot && HasSupperTable ? SupperTablePlace : gather;
+
+        /// <summary>#986 (owner 2026-12-13: the table is put away): a feast is waiting or playing, so the long table is carried out for it
+        /// (with a church or without: <see cref="ChurchDayDue"/> asks for a church's days).</summary>
+        public bool FeastDue()
+        {
+            if (sim?.State.moments == null) return false;
+            foreach (var m in sim.State.moments)
+                if ((m.state == HeldMomentState.Waiting || m.state == HeldMomentState.Playing) && m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) == RitualKind.Feast) return true;
+            return false;
+        }
 
         /// <summary>The supper table's spot now (the view draws it and seats people from it).</summary>
         public bool SupperTableSpot(out SupperTableSpot spot)

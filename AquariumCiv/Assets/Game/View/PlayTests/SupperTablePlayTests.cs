@@ -4,7 +4,9 @@
 //   in it, and once it ends nobody is left in it.
 // - PotNight_TheVillageSitsOnTheBenches: no cheat beats; tonight's pick is the pot and at 18.9 h the eaters are at the long table, the
 //   seated ones on the benches' seats (within a step), none at a fire; the stand's embers glow.
-// - TheTableStandsEveryDay_OffTheLane: the table is drawn on a plain day too, and a long table the camp chose is that same table.
+// - TheTableIsPutAway_AndComesOutForItsCarry: owner 2026-12-13 "the table needs to be put away": on a plain day it is in (a long table
+//   the camp chose is held back); the carry-out cheat sets it at its place (the camp's long table stands at that same spot); the put-away
+//   cheat takes it in again; the stand stays out throughout.
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,13 +48,15 @@ namespace AquariumCiv.View.PlayTests
             var cheats = new (string name, System.Func<string> run, CampUse use)[]
             {
                 ("supper now", CampCheats.SupperTableNow, CampUse.SupperLight),
+                ("carry it out", CampCheats.SupperCarryOut, CampUse.ChurchTableOut),
+                ("put it away", CampCheats.SupperPutAway, CampUse.SupperTableAway),
                 ("lay the bowls", CampCheats.SupperBowls, CampUse.SupperBowls),
                 ("the call and the bowls", CampCheats.SupperCallNow, CampUse.SupperBowls),
                 ("the old chat", CampCheats.SupperOldChat, CampUse.SupperOldChat),
                 ("kids under it", CampCheats.SupperUnder, CampUse.SupperUnder),
                 ("a rest", CampCheats.SupperRest, CampUse.SupperRest),
                 ("warm hands", CampCheats.SupperWarm, CampUse.SupperWarm),
-                ("brush the snow", CampCheats.SupperSnow, CampUse.SupperSnow),
+                ("snowy pot night, brush it off", CampCheats.SupperSnow, CampUse.SupperSnow),
                 ("pot drum", CampCheats.SupperDrum, CampUse.SupperDrum),
                 ("rake the ash", CampCheats.SupperRake, CampUse.SupperRake),
             };
@@ -91,8 +95,10 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find(); var camp = pv.Camp;
             SupperTable.For(sim, out var t);
             sim.DebugSupper(SupperPick.Pot);
+            CampLife.OnlyCheats = false; // the table's hours: a supper begun without it stands it at once
             PeopleView.DebugSetHour(18.95f);
             yield return new WaitForSecondsRealtime(6f); // they walk in and sit
+            Assert.IsTrue(camp.SupperTableStandingNow, "the long table is out for the pot supper");
             int atTable = 0, seated = 0, onSeat = 0, atFire = 0;
             foreach (var a in pv.Activities)
             {
@@ -123,21 +129,41 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheTableStandsEveryDay_AndIsTheCampsLongTable()
+        public IEnumerator TheTableIsPutAway_AndComesOutForItsCarry()
         {
             yield return Village();
             var sim = GameClock.Instance.Sim;
             var pv = PeopleView.Find(); var camp = pv.Camp;
-            Assert.IsTrue(camp.SupperTableNow(out var t), "the long table stands on a plain day");
-            Assert.AreNotEqual(SupperPick.Pot, sim.SupperOn(sim.State.month + 5), "a plain day ahead");
+            SupperTable.For(sim, out var t);
+            Assert.IsFalse(camp.SupperTableStandingNow, "on a plain morning the long table is in");
             var cv = Object.FindAnyObjectByType<ConsequencePropsView>();
-            foreach (var p in sim.ConsequenceProps)
+            bool CampTableShown(out Vector2 at)
             {
-                if (p.kind != ConsequenceKind.LongTable || cv == null || !cv.Standing.TryGetValue(p.id, out var tr) || tr == null) continue;
-                var at = new Vector2(tr.localPosition.x, tr.localPosition.z);
+                at = default;
+                foreach (var p in sim.ConsequenceProps)
+                    if (p.kind == ConsequenceKind.LongTable && cv != null && cv.Standing.TryGetValue(p.id, out var tr) && tr != null && tr.gameObject.activeInHierarchy) { at = new Vector2(tr.localPosition.x, tr.localPosition.z); return true; }
+                return false;
+            }
+            yield return Frames(3);
+            Assert.IsFalse(CampTableShown(out _), "a long table the camp chose is in too");
+            Debug.Log("[B93] " + CampCheats.SupperCarryOut());
+            var carry = camp.Scenes.LastOrDefault(s => s.use == CampUse.ChurchTableOut);
+            Assert.IsNotNull(carry, "the carry-out plays");
+            yield return Until(() => !camp.Scenes.Contains(carry), 90f, "the carry-out ends");
+            yield return Frames(3);
+            Assert.IsTrue(camp.SupperTableStandingNow, "the table stands at its place after the carry-out");
+            if (CampTableShown(out var at))
+            {
                 Debug.Log($"[B93] the camp's long table stands at ({at.x:0.00}, {at.y:0.00}); the supper table at ({t.x:0.00}, {t.z:0.00})");
                 Assert.Less((at - new Vector2(t.x, t.z)).magnitude, 0.01f, "the camp's long table is the forecourt's table");
             }
+            Debug.Log("[B93] " + CampCheats.SupperPutAway());
+            var away = camp.Scenes.LastOrDefault(s => s.use == CampUse.SupperTableAway);
+            Assert.IsNotNull(away, "the put-away plays");
+            yield return Until(() => !camp.Scenes.Contains(away), 90f, "the put-away ends");
+            yield return Frames(3);
+            Assert.IsFalse(camp.SupperTableStandingNow, "the table is in after the put-away");
+            Assert.IsFalse(CampTableShown(out _), "the camp's long table is in too");
             CloseSlice();
         }
     }

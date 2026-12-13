@@ -1,5 +1,6 @@
-// #986 (B93) look-first shots, 750×1334: the long table and the cooking stand from above (the placement: the forecourt, the door lane, the
-// green, the well) and at the camera's own angle, on a plain day and on a pot night at 18.95 h (the benches full, the embers glowing).
+// #986 (B93) look-first shots, 750×1334: the cooking stand alone from above (the table is in on a plain day), the long table carried out
+// (the placement: the forecourt, the door lane, the green, the well) from above and at the camera's own angle, and a pot night at
+// 18.95 h (the benches full, the embers glowing).
 //   bash Tools/shot.sh SupperTableShots.Looks
 // Files: Temp/agent/b93/<stage>-<what>.png (the shots folder under the project).
 using System.Collections;
@@ -34,8 +35,14 @@ namespace AquariumCiv.View.PlayTests
                 Debug.Log($"[B93 shot] {tag}: {CampCheats.SupperShowSpot()}");
                 var cam = Camera.main.GetComponent<BoxCamera>();
                 var pivot = Box.Root.TransformPoint(new Vector3(t.x, 0f, t.z));
-                // the placement from above, then the camera's angle, by day
+                // the placement from above: the stand alone (the table is in on a plain day), then the table carried out, then the camera's angle
                 PeopleView.DebugSetHour(11f);
+                cam.DebugFlyIn(pivot, 0.45f, 28f, 85f);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot(Dir + tag + "-above-in");
+                Debug.Log($"[B93 shot] {tag}: {CampCheats.SupperCarryOut()}");
+                var camp = PeopleView.Find().Camp;
+                yield return Until(() => camp.SupperTableStandingNow && !System.Linq.Enumerable.Any(camp.Scenes, x => x.use == CampUse.ChurchTableOut), 90f, "the table carried out");
                 cam.DebugFlyIn(pivot, 0.45f, 28f, 85f);
                 yield return new WaitForSecondsRealtime(2.5f);
                 yield return Shot(Dir + tag + "-above-day");

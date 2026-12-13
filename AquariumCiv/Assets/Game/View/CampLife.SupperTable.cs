@@ -1,10 +1,13 @@
 // #986 (docs/design/animation-specs.md B93, signed off 2026-12-12): CampLife's side of the village supper at the long table. From the
-// village on the long table and the pot's cooking stand stand every day on the church forecourt beside the door lane
-// (Sim.Settle.SupperTable places them; LifePlanner sends the pot night's eaters and the cook there). This draws the table (B74's long table,
-// one board a year), the stand (three iron legs over a ring of stones, the pot hung under the apex: the same pot as the camp's), the embers
-// under it (they glow from the light to the end of the supper, then die over a game hour), the bowls the kids laid, and the snow on the
-// table until it is brushed off. It plays the pot night's beats at their hours (B93.a the light, B93.b the bowls, B93.c the call) and the
-// table's and the stand's life (B93.d/e), and carries the "#979 Long table (B93)" cheats. The camp keeps its fire and its pot (B30).
+// village on the pot's cooking stand stands every day on the church forecourt beside the door lane, and the long table's place is beside
+// it (Sim.Settle.SupperTable places them; LifePlanner sends the pot night's eaters and the cook there). The table is out only for the pot
+// supper and the feasts (owner 2026-12-13, "the table needs to be put away"): four carry it out before (B83.c's carry-out, from the church
+// or the nearest barn or house) and put it away after (B83.c backwards: ChurchScenes.TableAway), the evening after or the next morning.
+// This draws the table while it is out (B74's long table, one board a year), the stand (three iron legs over a ring of stones, the pot
+// hung under the apex: the same pot as the camp's), the embers under it (they glow from the light to the end of the supper, then die over
+// a game hour), the bowls the kids laid, and the snow that settles on the table on a snowy pot night until it is brushed off. It plays the
+// pot night's beats at their hours (B93.a the light, B93.b the bowls, B93.c the call) and the table's and the stand's life (B93.d/e; the
+// table's only while it is out), and carries the "#979 Long table (B93)" cheats. The camp keeps its fire and its pot (B30).
 using System.Collections.Generic;
 using AquariumCiv.Life;
 using AquariumCiv.Sim;
@@ -15,12 +18,27 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsSupperTableUse(CampUse u) => u >= CampUse.SupperLight && u <= CampUse.SupperRake;
+        static bool IsSupperTableUse(CampUse u) => u >= CampUse.SupperLight && u <= CampUse.SupperTableAway;
         const int ThingSupperTable = ThingVillageBase + 986, ThingSupperStand = ThingVillageBase + 987;
 
         /// <summary>B93.a: the light's hours on a pot day (the cook's, after the fill's hours); B93.b the bowls; B93.c the call; the embers
         /// glow until <see cref="EmbersOut"/>, then die over <see cref="EmbersFade"/> view hours.</summary>
         public const float LightFrom = 15.5f, LightTo = 17.8f, BowlsFrom = 18.0f, BowlsTo = 18.3f, CallFrom = 18.4f, CallTo = 18.6f, EmbersOut = 21.5f, EmbersFade = 1f;
+
+        /// <summary>The table's hours (owner 2026-12-13): carried out from <see cref="CarryFrom"/> on a pot day (from <see cref="FeastCarryFrom"/> on a
+        /// feast day), put away from <see cref="AwayFrom"/> that evening, else the next morning until <see cref="AwayMorningTo"/> (then it is
+        /// simply in). Snow settles on it <see cref="SnowSettle"/> view hours after it is out on a snow day.</summary>
+        public const float CarryFrom = 16.6f, CarryTo = 17.9f, FeastCarryFrom = 9f, FeastCarryTo = 10.5f, AwayFrom = 19.8f, AwayTo = 21f, AwayMorningFrom = 7f, AwayMorningTo = 10f, SnowSettle = 0.3f;
+
+        /// <summary>The table is out (set when a carry-out starts, cleared when a put-away starts); the beats themselves say what is drawn.</summary>
+        bool supperOut;
+        long supperOutDay = long.MinValue;
+        float supperOutHour = -1f, supperCarryTriedAt = -99f, supperAwayTriedAt = -99f;
+        long supperCarryDay = long.MinValue;
+        CampScene supperCarry, supperAway;
+        /// <summary>Tests: the carry-outs and put-aways started.</summary>
+        public int SupperCarriesStarted { get; private set; }
+        public int SupperAwaysStarted { get; private set; }
 
         long supperLitDay = long.MinValue, supperBowlsDay = long.MinValue, supperCalledDay = long.MinValue, supperSweptDay = long.MinValue, supperRakedDay = long.MinValue;
         CampScene supperBowls, supperSnow;
@@ -41,6 +59,118 @@ namespace AquariumCiv.View
 
         bool SupperPotDay => sim != null && sim.SupperOn(now.day) == SupperPick.Pot;
 
+        /// <summary>Is the long table standing at its place now: after a carry-out has set its second half down, until a put-away lifts the first.</summary>
+        bool SupperStanding(float time)
+        {
+            if (supperAway != null && scenes.Contains(supperAway)) return time - supperAway.t0 < supperAway.a;
+            if (supperCarry != null && scenes.Contains(supperCarry)) return time - supperCarry.t0 >= supperCarry.a;
+            return supperOut;
+        }
+
+        /// <summary>Tests and cheats: the long table stands at its place now.</summary>
+        public bool SupperTableStandingNow => SupperTableNow(out _) && SupperStanding(clock);
+
+        bool FeastPlaying() => StagedMoments.PlayingRitual(sim, out var sc, out _) && sc.plan?.RitualStaged == RitualKind.Feast;
+
+        /// <summary>The table is wanted out now: a pot day from the carry-out to the put-away, a feast day from the morning's carry-out, a feast playing.</summary>
+        bool SupperTableWanted(float h) => FeastPlaying() || h >= CarryFrom && h < AwayFrom && SupperPotDay || h >= FeastCarryFrom && h < AwayFrom && planner.FeastDue();
+
+        void SupperSetOut(bool on)
+        {
+            if (on && !supperOut) { supperOutDay = now.day; supperOutHour = Hour; }
+            supperOut = on;
+        }
+
+        /// <summary>Where the table is kept: the church's door when a church stands, else the door of the nearest barn, house or hall (its way out).</summary>
+        bool SupperStore(in SupperTableSpot t, out Vector2 door, out Vector2 front)
+        {
+            if (ChurchNow(out _, out door, out front)) return true;
+            door = default; front = Vector2.down;
+            var st = sim?.Settlement;
+            if (st == null) return false;
+            var mid = SupperTableScenes.Mid(t);
+            float best = float.MaxValue; Lot pick = null;
+            foreach (var l in st.Lots)
+            {
+                if (l.retired || l.kind is not (LotKind.Outbuilding or LotKind.Hut or LotKind.Cottage or LotKind.SquareHome or LotKind.Tavern or LotKind.Market or LotKind.Workshop)) continue;
+                float d = (new Vector2(l.doorX, l.doorZ) - mid).magnitude - (l.kind == LotKind.Outbuilding ? 0.2f : 0f); // a barn first, when near
+                if (d < best) { best = d; pick = l; }
+            }
+            if (pick == null) return false;
+            pick.Front(out float fx, out float fz);
+            front = new Vector2(fx, fz); door = new Vector2(pick.doorX, pick.doorZ);
+            return true;
+        }
+
+        /// <summary>B83.c's carry-out to the long table's place: four grown-ups and two kids (the bowls) from the store's door.</summary>
+        string TrySupperCarry(IReadOnlyList<PersonActivity> acts, float time, bool force, in SupperTableSpot t)
+        {
+            if (!SupperStore(t, out var door, out var front)) return "nowhere the table is kept";
+            var mid = SupperTableScenes.Mid(t);
+            var four = VPick(acts, door, a => IsGrown(a), 4, force);
+            if (four.Count < 4) return "four grown-ups needed";
+            var kids = VKids(acts, door, 2, force, four);
+            var kidAt = new List<Vector2>(); foreach (int k in kids) kidAt.Add(At(k).Value);
+            var grownAt = new List<Vector2>(); foreach (int k in four) grownAt.Add(At(k).Value);
+            var s = ChurchScenes.TableOut(four[0], four[1], four[2], four[3], kids, kidAt, door, front, mid, SupperTableScenes.Along(t), t.len, time, grownAt);
+            Add(Thing(s, ThingSupperTable));
+            if (!scenes.Contains(s)) return "would run into bedtime or a meal";
+            supperCarry = s; supperCarryDay = now.day; SupperSetOut(true); SupperCarriesStarted++;
+            return null;
+        }
+
+        /// <summary>The put-away (B83.c backwards): four grown-ups carry the benches and the halves back in at the store's door.</summary>
+        string TrySupperAway(IReadOnlyList<PersonActivity> acts, float time, bool force, in SupperTableSpot t)
+        {
+            if (!SupperStore(t, out var door, out var front)) return "nowhere the table is kept";
+            var mid = SupperTableScenes.Mid(t);
+            var four = VPick(acts, mid, a => IsGrown(a), 4, force);
+            if (four.Count < 4) return "four grown-ups needed";
+            var grownAt = new List<Vector2>(); foreach (int k in four) grownAt.Add(At(k).Value);
+            var s = ChurchScenes.TableAway(four[0], four[1], four[2], four[3], door, front, mid, SupperTableScenes.Along(t), t.len, time, grownAt, CampUse.SupperTableAway);
+            Add(Thing(s, ThingSupperTable));
+            if (!scenes.Contains(s)) return "would run into bedtime or a meal";
+            supperAway = s; supperOut = false; supperLaid.Clear(); SupperAwaysStarted++;
+            return null;
+        }
+
+        /// <summary>The table's hours each frame: carry it out when it is wanted (or stand it at once when a supper or a feast begins without
+        /// it), put it away after (that evening, else the next morning, else it is simply in by mid-morning).</summary>
+        void StepSupperTableHours(IReadOnlyList<PersonActivity> acts, float time, in SupperTableSpot t)
+        {
+            if (supperCarry != null && !scenes.Contains(supperCarry)) supperCarry = null;
+            if (supperAway != null && !scenes.Contains(supperAway)) supperAway = null;
+            if (OnlyCheats) return;
+            float h = Hour;
+            bool wanted = SupperTableWanted(h);
+            bool busy = supperCarry != null || supperAway != null || ThingBusy(ThingSupperTable);
+            if (wanted && !supperOut && !busy)
+            {
+                bool potLate = SupperPotDay && h >= BowlsFrom, feastLate = FeastPlaying() || planner.FeastDue() && h >= FeastCarryTo;
+                if (potLate || feastLate) { SupperSetOut(true); return; } // it began without the table: it is out (as the church's dressing)
+                if (supperCarryDay != now.day && clock - supperCarryTriedAt > 3f
+                    && (SupperPotDay && h >= CarryFrom && h < CarryTo || planner.FeastDue() && h >= FeastCarryFrom && h < FeastCarryTo))
+                {
+                    supperCarryTriedAt = clock;
+                    string why = TrySupperCarry(acts, time, false, t);
+                    if (why != null) Why(CampUse.ChurchTableOut, "the long table: " + why);
+                }
+                return;
+            }
+            if (!wanted && supperOut && !busy)
+            {
+                bool evening = h >= AwayFrom && h < AwayTo, morning = h >= AwayMorningFrom && h < AwayMorningTo;
+                foreach (var a in acts) if (a.place.kind == PlaceKind.SupperTable && !a.moving && !a.enRoute) { evening = morning = false; break; } // someone still at it
+                if ((evening || morning) && clock - supperAwayTriedAt > 3f)
+                {
+                    supperAwayTriedAt = clock;
+                    string why = TrySupperAway(acts, time, false, t);
+                    if (why != null) Why(CampUse.SupperTableAway, why);
+                }
+                else if (h >= AwayMorningTo && h < CarryFrom && (supperOutDay < now.day || h >= AwayTo)) { supperOut = false; supperLaid.Clear(); } // nobody on view: it is in
+            }
+        }
+
         /// <summary>The embers' glow now (0 out, 1 full): from the light on a pot day (or the call, if nobody lit it on view) to the end of
         /// the supper, then dying over <see cref="EmbersFade"/> hours.</summary>
         public float SupperEmbers
@@ -55,12 +185,12 @@ namespace AquariumCiv.View
             }
         }
 
-        /// <summary>Snow lies on the table and the benches (a snow day or the morning after one) until someone brushes it off.</summary>
+        /// <summary>Snow lies on the table and the benches: it is snowing and the table has stood out <see cref="SnowSettle"/> view hours (a winter
+        /// pot night, set out in the snow), until someone brushes it off before the bowls.</summary>
         bool SupperSnowLies(float time)
         {
-            if (planner == null) return false;
-            bool snowed = planner.WeatherOn(now.day) == Weather.Snow || planner.WeatherOn(now.day - 1) == Weather.Snow;
-            if (!snowed) return false;
+            if (planner == null || planner.WeatherOn(now.day) != Weather.Snow || !SupperStanding(time)) return false;
+            if (supperOutDay != now.day || Hour - supperOutHour < SnowSettle) return false;
             if (supperSweptDay == now.day) return supperSnow != null && scenes.Contains(supperSnow) && time - supperSnow.t0 < supperSnow.a;
             return true;
         }
@@ -69,6 +199,14 @@ namespace AquariumCiv.View
         void StepSupperTable(IReadOnlyList<PersonActivity> acts, float time)
         {
             if (!SupperTableNow(out var t)) return;
+            StepSupperTableHours(acts, time, t);
+            // the camp's long table is this table: ConsequencePropsView stands it at this place only while it is out
+            foreach (var p in sim.ConsequenceProps)
+                if (p.kind == ConsequenceKind.LongTable)
+                {
+                    if (SupperStanding(time)) ConsequencePropsView.HeldBack.Remove(p.id); else ConsequencePropsView.HeldBack.Add(p.id);
+                    break;
+                }
             if (supperBowls != null && !scenes.Contains(supperBowls)) supperBowls = null;
             if (supperBowlsDay != now.day && supperBowls == null) supperLaid.Clear();
             // a cheat's call waits for the kids' last bowl
@@ -81,7 +219,9 @@ namespace AquariumCiv.View
             if (pot)
             {
                 if (h >= LightFrom && h < LightTo && supperLitDay != now.day && !doneToday.Contains(CampUse.SupperLight) && !Playing(CampUse.SupperLight)) TrySupperLight(acts, time, false, t);
-                else if (h >= BowlsFrom && h < BowlsTo && supperBowlsDay != now.day && supperBowls == null) TrySupperBowls(acts, time, false, t);
+                // a snowy pot night: the snow that settled on the table is brushed off before the bowls
+                if (h >= CarryFrom && h < BowlsTo && SupperSnowLies(time) && supperSweptDay != now.day) { TrySupperUse(CampUse.SupperSnow, acts, time, 1f, t); return; }
+                if (h >= BowlsFrom && h < BowlsTo && supperBowlsDay != now.day && supperBowls == null && SupperStanding(time) && !SupperSnowLies(time)) TrySupperBowls(acts, time, false, t);
                 else if (h >= CallFrom && h < CallTo && supperCalledDay != now.day && !Playing(CampUse.SupperCall)) TrySupperCall(acts, time, false, t);
                 if (h >= 17.5f && h < 21.5f) return; // the pot night's evening is the supper's
             }
@@ -89,12 +229,13 @@ namespace AquariumCiv.View
             var season = LifeClock.SeasonOf(now.day);
             var weather = planner.WeatherOn(now.day);
             bool wet = weather is Weather.KeeperRain or Weather.Storm or Weather.Snow;
-            if (h >= 8f && h < 10.5f && SupperSnowLies(time) && supperSweptDay != now.day) { TrySupperUse(CampUse.SupperSnow, acts, time, 1f, t); return; }
             if (h >= 7f && h < 10f && supperRakedDay != now.day && sim.SupperOn(now.day - 1) == SupperPick.Pot && TrySupperUse(CampUse.SupperRake, acts, time, 0.5f, t)) return;
-            if (h >= 14f && h < 17f && !wet && season is Season.Spring or Season.Summer && TrySupperUse(CampUse.SupperOldChat, acts, time, 0.33f, t)) return;
-            if (h >= 12f && h < 16.5f && !wet && TrySupperUse(CampUse.SupperUnder, acts, time, 0.25f, t)) return;
             if ((season == Season.Winter || weather == Weather.Snow) && h >= 10f && h < 16f && TrySupperUse(CampUse.SupperDrum, acts, time, 0.25f, t)) return;
-            if (h >= 9f && h < 17f && weather is not (Weather.KeeperRain or Weather.Storm) && TrySupperUse(CampUse.SupperRest, acts, time, 0.3f, t)) return;
+            // the table's own life only while it is out (a feast day, a pot evening before the bowls; owner 2026-12-13)
+            if (!SupperStanding(time) || supperCarry != null || supperAway != null) return;
+            if (h >= 14f && h < 17.5f && !wet && season is Season.Spring or Season.Summer && TrySupperUse(CampUse.SupperOldChat, acts, time, 0.33f, t)) return;
+            if (h >= 12f && h < 17.5f && !wet && TrySupperUse(CampUse.SupperUnder, acts, time, 0.25f, t)) return;
+            if (h >= 9f && h < 17.5f && weather is not (Weather.KeeperRain or Weather.Storm) && TrySupperUse(CampUse.SupperRest, acts, time, 0.3f, t)) return;
         }
 
         /// <summary>A life use's roll for the day and its once-a-day gate, then its start.</summary>
@@ -251,8 +392,13 @@ namespace AquariumCiv.View
             if (!VillageEra) return "needs a village";
             if (!SupperTableNow(out var t)) return "no room for the long table on this box";
             var acts = pv.Activities; float time = clock;
+            bool tableUse = use is CampUse.SupperBowls or CampUse.SupperOldChat or CampUse.SupperUnder or CampUse.SupperRest or CampUse.SupperSnow;
+            if (tableUse && !SupperStanding(time) && supperCarry == null) { SupperSetOut(true); if (use == CampUse.SupperSnow) supperOutHour = Hour - SnowSettle - 0.1f; }
             switch (use)
             {
+                case CampUse.SupperTableAway:
+                    if (!SupperStanding(time) && supperCarry == null) SupperSetOut(true);
+                    return TrySupperAway(acts, time, true, t) ?? "four put the long table away (B83.c backwards)";
                 case CampUse.SupperLight: doneToday.Remove(CampUse.SupperLight); return TrySupperLight(acts, time, true, t) ?? "the cook lights the embers under the pot (B93.a)";
                 case CampUse.SupperBowls:
                 {
@@ -264,6 +410,17 @@ namespace AquariumCiv.View
                     doneToday.Remove(use);
                     return StartSupperUse(use, acts, time, true, t) ?? use + ": started";
             }
+        }
+
+        /// <summary>The cheats' "carry the table out": B83.c's carry-out to the long table's place now (it was in).</summary>
+        public string ForceSupperCarryPublic()
+        {
+            if (sim == null || planner == null) return "no box yet";
+            if (!SupperTableNow(out var t)) return VillageEra ? "no room for the long table on this box" : "needs a village";
+            if (SupperStanding(clock)) { supperOut = false; supperLaid.Clear(); } // it was out: take it in, so it can be carried out
+            forcing = true;
+            try { return TrySupperCarry(pv.Activities, clock, true, t) ?? "four carry the long table out, the kids the bowls (B83.c)"; }
+            finally { forcing = false; }
         }
 
         /// <summary>The cheats' "the call and the bowls": the kids lay the bowls, the call follows the last one.</summary>
@@ -287,7 +444,14 @@ namespace AquariumCiv.View
             var rot = Quaternion.FromToRotation(Vector3.right, new Vector3(along.x, 0f, along.y));
             int boards = SupperTable.Boards(sim);
             if (supperTableMesh == null || boards != supperTableBoards) { supperTableMesh = ConsequenceMeshes.Build(ConsequenceKind.LongTable, boards); supperTableBoards = boards; }
-            if (!PropOf(ConsequenceKind.LongTable, out _)) // a long table the camp chose is this table (ConsequencePropsView stands it here)
+            bool standing = SupperStanding(time);
+            // the table half still lying while the put-away carries the first one in
+            if (supperAway != null && scenes.Contains(supperAway) && time - supperAway.t0 >= supperAway.a && time - supperAway.t0 < supperAway.b)
+            {
+                var hm = mid + along * (t.len * 0.25f);
+                var lying = VPiece(root, material, used++, ChurchUseMesh(0)); lying.localPosition = g3(hm, 0.062f); lying.localRotation = rot; lying.localScale = Vector3.one;
+            }
+            if (standing && !PropOf(ConsequenceKind.LongTable, out _)) // a long table the camp chose is this table (ConsequencePropsView stands it here)
             {
                 var tp = VPiece(root, material, used++, supperTableMesh); tp.localPosition = g3(mid, 0f); tp.localRotation = rot; tp.localScale = Vector3.one * ConsequenceMeshes.Scale;
             }
@@ -326,7 +490,7 @@ namespace AquariumCiv.View
                 HitFx.Puff(PuffKind.Steam, root.TransformPoint(g3(stand, SupperStandPotRim + 0.01f)), Vector3.up, 0.3f);
             }
             // the bowls the kids laid (at their seats on the table top), from the moment each lands to the end of the supper
-            bool laidOn = supperBowlsDay == now.day && Hour < EmbersOut || supperBowls != null;
+            bool laidOn = standing && (supperBowlsDay == now.day && Hour < EmbersOut || supperBowls != null);
             if (laidOn)
             {
                 float since = supperBowls != null ? time - supperBowls.t0 : float.MaxValue;
@@ -498,7 +662,7 @@ namespace AquariumCiv.View
 
         /// <summary>#986 "Long table: kids lay the bowls".</summary>
         public static string SupperBowls() { CampLife.FlyToSupperTable(); return Do(CampUse.SupperBowls); }
-        /// <summary>#986 "Long table: the old chat" (an afternoon).</summary>
+        /// <summary>#986 "Long table: the old chat" (an afternoon; the table set out for it).</summary>
         public static string SupperOldChat() { PeopleView.DebugSetHour(15f); CampLife.FlyToSupperTable(); return Do(CampUse.SupperOldChat); }
         /// <summary>#986 "Long table: kids under it".</summary>
         public static string SupperUnder() { PeopleView.DebugSetHour(14f); CampLife.FlyToSupperTable(); return Do(CampUse.SupperUnder); }
@@ -516,16 +680,23 @@ namespace AquariumCiv.View
             CampLife.FlyToSupperTable();
             return "snow; " + Do(CampUse.SupperWarm);
         }
-        /// <summary>#986 "Long table: brush the snow off": a snow morning, the table white, the first one out sweeps it.</summary>
+        /// <summary>#986 "Long table: snowy pot night, brush it off": a snowy pot evening at 17.4 h, the table set out and white with the
+        /// snow that settled on it; the first one there brushes it off before the bowls.</summary>
         public static string SupperSnow()
         {
-            var pv = PeopleView.Find();
-            if (pv == null || pv.Planner == null) return "no PeopleView";
+            var sim = SupperSim; var pv = PeopleView.Find();
+            if (sim == null || pv == null || pv.Planner == null) return "no PeopleView";
+            if (sim.State.era == Era.Camp) return "needs a village";
             pv.Planner.ForcedWeather = AquariumCiv.Life.Weather.Snow;
-            PeopleView.DebugSetHour(8.5f);
+            sim.DebugSupper(SupperPick.Pot);
+            PeopleView.DebugSetHour(17.4f);
             CampLife.FlyToSupperTable();
-            return "snow; " + Do(CampUse.SupperSnow);
+            return "snow, a pot night; " + Do(CampUse.SupperSnow);
         }
+        /// <summary>#986 "Long table: carry it out" (B83.c's carry-out to the long table's place).</summary>
+        public static string SupperCarryOut() { if (Camp == null) return "no PeopleView"; CampLife.FlyToSupperTable(); return Camp.ForceSupperCarryPublic(); }
+        /// <summary>#986 "Long table: put it away" (B83.c backwards; set out first when it is in).</summary>
+        public static string SupperPutAway() { CampLife.FlyToSupperTable(); return Do(CampUse.SupperTableAway); }
         /// <summary>#986 "Cooking stand: pot drum" (kids, B54.i at the stand).</summary>
         public static string SupperDrum() { CampLife.FlyToSupperTable(); return Do(CampUse.SupperDrum); }
         /// <summary>#986 "Cooking stand: rake the ash".</summary>

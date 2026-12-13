@@ -1338,7 +1338,7 @@ namespace AquariumCiv.View
                     DrawTrade(root, material, ref used, s, u, G3c, V, Hand); continue;
                 }
                 if (IsTradeUse(s.use)) { DrawTrade(root, material, ref used, s, u, G3, V, Hand); continue; } // #928/#932
-                if (IsChurchUse(s.use)) { DrawChurchUse(root, material, ref used, s, u, G3, V, Hand); continue; } // #861
+                if (IsChurchUse(s.use) || s.use == CampUse.SupperTableAway) { DrawChurchUse(root, material, ref used, s, u, G3, V, Hand); continue; } // #861; #986 the put-away's halves
                 switch (s.use)
                 {
                     case CampUse.Scarecrow:

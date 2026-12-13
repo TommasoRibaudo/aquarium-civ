@@ -496,6 +496,8 @@ namespace AquariumCiv.View
         SupperOldChat, SupperRest, SupperUnder,
         /// <summary>B93.e: the snow brushed off the table; warm hands at the embers; the pot drum at the stand (B54.i); the ash raked out.</summary>
         SupperSnow, SupperWarm, SupperDrum, SupperRake,
+        /// <summary>#986 (owner 2026-12-13): the long table put away after the pot supper or the feast (B83.c's carry-out backwards).</summary>
+        SupperTableAway,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

@@ -2973,7 +2973,7 @@ come out in front of it, the people go in, wait at its door and dance outside.
 The rituals keep their beats (B72–B75, built); what changes is **where they start and end**:
 | Ritual | At the church |
 |---|---|
-| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. **#986 (B93, owner 2026-12-12): the long table stands on the church forecourt every day, so the setting up below is only for a town's second table (`CarryTables`).** Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
+| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. **#986 (B93, owner 2026-12-13, reversing 2026-12-12's Q2): the long table is carried out for the feast and the pot supper and put away after, in a village and a town alike; where the supper table has its place (B93.0) the setting up below carries it there (from the church, or with no church yet from the nearest barn or house), and the putting away is this setting up backwards (`ChurchScenes.TableAway`, clip `986-table-away`).** Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
 | The offering (B75) | starts at the church: B83.b's going in (short: 6 s), then the priest comes out first with the basket and the town walks behind to the Keeper's tree (as built) |
 | The berrying, the woodpile | as built; their end at the long table (when the town keeps the feast) is at the church's table |
 | Waiting outside | while the first ones are inside, those who came late or have small kids **wait outside**: they stand in a loose row by the door (0.1 u apart), shift their weight (P6 out of step), a baby on a hip, a kid swinging on a parent's hand; they go in at the next stream, or the ones inside come out to them |
@@ -4349,6 +4349,10 @@ with a little fair, small rings and couples dancing to the same tune, a few peop
 
 **Status (2026-12-12): signed off by the owner** ("Clips are good, go with your picks": the four clips approved, every ★ answer in B93.12
 taken). Clips `979-stand-light`, `979-lay-bowls`, `979-ladle-call`, `979-table-snow` (the poses: `View/Beats/SupperTableScenes.cs`).
+**Changed 2026-12-13 (owner: the table needs to be put away):** Q2 reversed. The table is out only for the pot supper and the feasts,
+carried out before by B83.c's carry-out and put away after by the same carry backwards (new clip `986-table-away`, **waiting for the
+owner's sign-off**); the stand and the pot stay out (Q1, Q3 unchanged), with the embers, the rake, warm hands and the drum. The table's
+own uses happen only while it is out (B93.d), and the snow sweep moves to a snowy pot night (B93.e).
 Was: spec only. Every number is [est] until AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab
 render per approved clip → merge. Sources: research 39 §4 (the fire's uses, signed off 2026-12-12: "the big-pot supper → the long
 table on the new plaza part, with the pot on its own small cooking stand"); #979 as merged to dev via #985 (no fire on the village
@@ -4369,10 +4373,11 @@ along the long table, the cook bangs the ladle on the pot and everyone sits down
 |---|---|
 | Where | on the **church forecourt** (`Settlement.ChurchForecourt`: the strip from the church door to the green's rim, kept from the founding, so it is there **before the church is built** too), or on the church square it becomes once the church stands (`ChurchSquareLotId`, up to 1.1 u wide where the ground is free) |
 | The door lane | a lane 0.15 u wide from the church door (or the kept ground's door spot) straight to the green's rim stays clear: the table stands beside it, never across it, so the church days, the wedding rows (B83.d) and the walk in and out keep their way |
-| The table | the long table of B74 (one table: the feast's table is this table, ★ Q2), its long side along the forecourt's long side, as near the camera's side of the lane as fits [est]. 0.44 u plus B74's boards, up to 0.92 u, 0.1 u wide, a bench along each side (0.04 u wide, 0.05 u off the table) |
+| The table | the long table of B74 (one table: the feast's table is this table), **out only for the pot supper and the feasts** (owner 2026-12-13; see "The table's hours" below), its long side along the forecourt's long side, as near the camera's side of the lane as fits [est]. 0.44 u plus B74's boards, up to 0.92 u, 0.1 u wide, a bench along each side (0.04 u wide, 0.05 u off the table) |
 | The stand | the cooking stand at the table's **head** (the end toward the green), 0.12 u off it: three iron legs 0.14 u high over a ring of five stones (r 0.06 u), the pot hung under the apex (the pot is B30's, R, the same size) |
 | Fit | if the forecourt is too short for the table along it (the shortest kept forecourt is 0.22 u deep), the table turns to lie across the forecourt's green end, the lane still open past its foot; if even that doesn't fit, it stands on the green's rim beside the forecourt [est]. **Old centres** (a box founded before #979, no kept ground): on the old church square if there is one, else on the green beside the well, clear of the well's ring |
 | Look first | the build starts with top-down renders over the reported seed and two others (table, stand, lane, the well's ring), signed off before any clip or test batch |
+| The table's hours (owner 2026-12-13) | **carried out** by four grown-ups and two kids (B83.c's setting up, `ChurchScenes.TableOut`, R) at 16.6–17.9 h on a pot day and 9–10.5 h on a feast day, from where it is kept: the church (its door) or, with no church yet, the nearest barn, house or hall; **put away** after (B83.c backwards, `ChurchScenes.TableAway`, N: the benches in one each, then the halves in their pairs, the inner one leading through the door) from 19.8 h once nobody sits at it, else the next morning 7–10 h, else it is simply in by mid-morning. A supper or a feast that starts without it stands it at once (as the church's dressing). A long table the camp chose is this table: it stands at this place while the table is out and is in otherwise |
 | Camp | unchanged: the camp keeps its pot by the fire (B30) and its bowls round the fire (B9). The table and the stand come with the village (the day the fire leaves the green) |
 
 ### B93.1 Rules for every use here
@@ -4382,8 +4387,9 @@ along the long table, the cook bangs the ladle on the pot and everyone sits down
 - **The embers** under the pot glow only while it cooks (from the fill to the end of the supper), then die over one game hour
   [est]: a small glow and a thin smoke, no flames higher than the stones. **The green still has no fire** (#979): this is a pot's
   ember ring, not a gathering fire; nobody sits round it.
-- **The table is out every day** (★ Q2), the benches with it. Snow settles on the table top and benches in winter (as on the other
-  props) and is brushed off (B93.e).
+- **The table is out only for the pot supper and the feasts** (owner 2026-12-13, Q2 reversed), the benches with it; otherwise the
+  forecourt has only the stand on it. On a snowy pot night snow settles on the table set out for it and is brushed off before the
+  bowls (B93.e).
 - **The plain supper stays at home** ("a basket each" and the ordinary evenings): the table is only the big-pot supper's place,
   plus its own life uses below.
 - **Kids stay safe:** never inside the stone ring, never under the stand; a kid at the pot is B30.c's peek (on tiptoe beside it, the
@@ -4411,7 +4417,9 @@ along the long table, the cook bangs the ladle on the pot and everyone sits down
 | Too many for the benches | B74's rule: the last kids sit on the ground at the table's foot; grown-ups past the seats stand at the stand's side with their bowls, or sit on the forecourt's benches (B83's benches on the church square's rim) [est]. No second table on an ordinary pot night (B54.r's `CarryTables` stays the feast's) |
 | 3-s read | "the whole village eating together at one long table" |
 
-### B93.d The table on other days (life and work)
+### B93.d The table while it is out (life and work)
+Owner 2026-12-13: these happen only while the table is out (a feast day from the morning's carry-out, a pot evening between the
+carry-out and the bowls); the sort is not built.
 | Use | Who · when | Beats | Reuse |
 |---|---|---|---|
 | **The old at the table** (L) | 2 old ones, warm afternoons (14–17 h), **sometimes** | they sit across from each other at the table's foot and chat (seated `Chat`, R); now and then one taps the table to make a point (arm x 70, `hit`, 2 taps) | R seated `Chat`, the bench sit (#693) |
@@ -4424,7 +4432,7 @@ along the long table, the cook bangs the ladle on the pot and everyone sits down
 |---|---|---|---|
 | **Warm hands at the embers** (L) | 2–3 grown-ups after a winter pot supper, while the embers still glow | stand round the stone ring, standing, B29.a's warm hands (arms out, the rub, the breath), go home one by one | R B29.a (standing, not seated) |
 | **Drum on the cold pot** (L) | kids, winter days or snow, **sometimes** | B54.i's pot drum (`TryPotDrum`), at the stand | R |
-| **Brush the snow off** (W) | the first grown-up out after a snow night, 8–10 h | sweeps the table top with the forearm (arm x 80, z ∓50, three sweeps, 1.2 s; `Dust` in snow white), then the near bench, and sits a moment | R `Sweep`'s arm, `Dust`. N the forearm sweep |
+| **Brush the snow off** (W) | a grown-up on a **snowy pot night**, after the snow has settled on the table set out for supper and before the bowls (owner 2026-12-13: the table is no longer out overnight) | sweeps the table top with the forearm (arm x 80, z ∓50, three sweeps, 1.2 s; `Dust` in snow white), then the near bench, and sits a moment | R `Sweep`'s arm, `Dust`. N the forearm sweep |
 | **Rake the ash** (W) | the cook, the morning after a pot night, **sometimes** | kneels at the stone ring and rakes the ash out with a stick (`Sweep` with `Stick`, 1.5 s, a grey `Dust` puff) | R |
 
 ### B93.8 Spots and pieces (what the sim and the view need)
@@ -4472,7 +4480,7 @@ Every cheat flies the camera to the table and sets the hour it needs; in a camp 
 1. **Where the pot lives:** ★ on the stand all the time (cold between suppers, B30.e's look; every pot use plays there, as at the
    camp fire); or at the cook's home, carried out to the stand on a pot night and back after (B30.a's two-person lift; the stand
    stands empty between).
-2. **The table every day or only on the night:** ★ out every day (the feast's table is this table; it gets its board a year on the
+2. **The table every day or only on the night:** (**reversed 2026-12-13: only for the pot supper and the feasts, put away after**) ★ out every day (the feast's table is this table; it gets its board a year on the
    forecourt, and the old, the kids and the sort use it on other days; B83.c's carry-out is then only for a town's second table);
    or trestles and boards stacked against the church wall, set up by four grown-ups for each pot night and feast (B83.c's carry,
    more work seen, the forecourt clear for the fair dance and the wedding rows on other days).

@@ -47,7 +47,7 @@ namespace AquariumCiv.View
                 sp.boards = TableBoards(s, false); sp.tableLen = TableLength(sp.boards);
                 if (ritual == RitualKind.Offering) { var st0 = cdoor + cfront * 0.15f; sp.hasStash = true; sp.stashX = st0.x; sp.stashZ = st0.y; }
             }
-            // #986 (B93, owner 2026-12-12 Q2): from the village on the feast's table is the long table standing on the forecourt every day
+            // #986 (B93): from the village on the feast's table is the long table at its place on the forecourt (carried out for the feast, owner 2026-12-13)
             if (SupperTableNow(out var supper))
             {
                 sp.hasTable = true; sp.tableX = supper.x; sp.tableZ = supper.z; sp.tableAX = supper.ax; sp.tableAZ = supper.az;
