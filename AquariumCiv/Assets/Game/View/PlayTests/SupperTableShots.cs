@@ -1,0 +1,57 @@
+// #986 (B93) look-first shots, 750×1334: the long table and the cooking stand from above (the placement: the forecourt, the door lane, the
+// green, the well) and at the camera's own angle, on a plain day and on a pot night at 18.95 h (the benches full, the embers glowing).
+//   bash Tools/shot.sh SupperTableShots.Looks
+// Files: Temp/agent/b93/<stage>-<what>.png (the shots folder under the project).
+using System.Collections;
+using AquariumCiv.Game;
+using AquariumCiv.Life;
+using AquariumCiv.Sim;
+using AquariumCiv.Sim.Settle;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace AquariumCiv.View.PlayTests
+{
+    [Explicit("shots: bash Tools/shot.sh SupperTableShots.Looks")]
+    public class SupperTableShots : PlayTestBase
+    {
+        static BoxView Box => Object.FindAnyObjectByType<BoxView>();
+        static string Dir => Application.dataPath + "/../Temp/agent/b93/";
+
+        public override void Setup() { base.Setup(); ShowMeDirector.BubblesOn = false; }
+        public override void TearDown() { CampLife.OnlyCheats = false; base.TearDown(); }
+
+        [UnityTest, Timeout(1500000)]
+        public IEnumerator Looks()
+        {
+            foreach (var stage in new[] { BoxStage.Village, BoxStage.Town })
+            {
+                yield return OpenBox(stage, w: 750, h: 1334);
+                var sim = GameClock.Instance.Sim;
+                string tag = stage.ToString().ToLowerInvariant();
+                if (!SupperTable.For(sim, out var t)) { Debug.Log($"[B93 shot] {tag}: no room for the table"); continue; }
+                Debug.Log($"[B93 shot] {tag}: {CampCheats.SupperShowSpot()}");
+                var cam = Camera.main.GetComponent<BoxCamera>();
+                var pivot = Box.Root.TransformPoint(new Vector3(t.x, 0f, t.z));
+                // the placement from above, then the camera's angle, by day
+                PeopleView.DebugSetHour(11f);
+                cam.DebugFlyIn(pivot, 0.45f, 28f, 85f);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot(Dir + tag + "-above-day");
+                cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot(Dir + tag + "-day");
+                // the pot night
+                sim.DebugSupper(SupperPick.Pot);
+                PeopleView.DebugSetHour(18.95f);
+                yield return new WaitForSecondsRealtime(7f);
+                cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot(Dir + tag + "-potnight");
+                Debug.Log($"[B93 shot] {tag}: embers {PeopleView.Find().Camp.SupperEmbers:0.00}");
+            }
+            CloseSlice();
+        }
+    }
+}

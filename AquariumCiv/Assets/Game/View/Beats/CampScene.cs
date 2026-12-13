@@ -485,6 +485,17 @@ namespace AquariumCiv.View
         TanNoses, TanDare, TanWash, TanBreak, TanShow, TanBench,
         /// <summary>B91.e: the day the racks go (the fish rack to the smokehouse, the hide rack to the tannery, the mat to the lean-to).</summary>
         RacksGo,
+        // #986 the village supper at the long table, the pot on its cooking stand (B93; View/Beats/SupperTableScenes.cs, View/CampLife.SupperTable.cs). Appended: keep these last.
+        /// <summary>B93.a.3: the cook lights the embers under the pot on its stand (the tinder pushed in, two blows).</summary>
+        SupperLight,
+        /// <summary>B93.b: kids lay the bowls along the long table, side-stepping seat to seat.</summary>
+        SupperBowls,
+        /// <summary>B93.c.1: the cook bangs the ladle on the pot: supper.</summary>
+        SupperCall,
+        /// <summary>B93.d: two old ones chat at the table's foot; a rest on the bench; kids under the table (B54.s at the long table).</summary>
+        SupperOldChat, SupperRest, SupperUnder,
+        /// <summary>B93.e: the snow brushed off the table; warm hands at the embers; the pot drum at the stand (B54.i); the ash raked out.</summary>
+        SupperSnow, SupperWarm, SupperDrum, SupperRake,
     }
 
     /// <summary>#694: what a dog or a visiting wolf does in a <see cref="QuadPart"/> (P0's moves; CampLife.Dogs poses them).</summary>

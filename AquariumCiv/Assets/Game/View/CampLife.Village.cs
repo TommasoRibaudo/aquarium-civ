@@ -17,7 +17,7 @@ namespace AquariumCiv.View
 {
     public sealed partial class CampLife
     {
-        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u) || IsHouseUse(u) || IsMillUse(u); // #930 the mills; B86: the house pieces' uses // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
+        static bool IsVillageUse(CampUse u) => u >= CampUse.FieldTag && u <= CampUse.HayJump || IsStatueLife(u) || IsMarketUse(u) || IsTradeUse(u) || IsChurchUse(u) || IsPensUse(u) || IsWeirUse(u) || IsHouseUse(u) || IsMillUse(u) || IsSupperTableUse(u); // #986 the long table and the cooking stand (B93) // #930 the mills; B86: the house pieces' uses // #432: the weir's build and the morning lift // #431: the pen's and the fish pond's build scenes // #861 the church day's beats; #862: the market plaza's beats play in a town // #776: the statue's uses play in a village or a town
         const int ThingVillageBase = 70000, ThingWell = ThingVillageBase + 1, ThingMill = ThingVillageBase + 2, ThingPile = ThingVillageBase + 3,
             ThingLog = ThingVillageBase + 4, ThingBakery = ThingVillageBase + 5, ThingStreet = ThingVillageBase + 6, ThingBarn = ThingVillageBase + 7, ThingFieldBase = ThingVillageBase + 100,
             ThingHomeBase = ThingVillageBase + 300, ThingFenceBase = ThingVillageBase + 200;
@@ -444,6 +444,7 @@ namespace AquariumCiv.View
             StepWeir(acts, time); // #432: the weir's build scene (once) and the morning lift (B19)
             StepChurchBell(acts, time); // #926: the town church's bell rope in the keeper's RingBell slot (B88.c)
             StepMill(acts, time); // #930: the miller sets the cloths at dawn (his OpenSails slot) and furls them at dusk (B89.b)
+            StepSupperTable(acts, time); // #986: the pot night at the long table (B93.a-c) and the table's and the stand's life (B93.d/e)
             PeopleView.KeepClear.Clear();
             foreach (var sc2 in scenes)
                 if (sc2.use == CampUse.CrustWait && clock - sc2.t0 < sc2.Length) PeopleView.KeepClear.Add((new Solid(sc2.focus.x, sc2.focus.y, 0.24f), new HashSet<int>(sc2.keys)));
@@ -1070,6 +1071,7 @@ namespace AquariumCiv.View
                 _ when IsWeirUse(use) => ForceWeir(use), // #432
                 _ when IsHouseUse(use) => ForceHouse(use), // B86
                 _ when IsMillUse(use) => ForceMill(use), // #930
+                _ when IsSupperTableUse(use) => ForceSupperTable(use), // #986
                 _ => "not a village use: " + use,
             };
             return r ?? use + ": started (" + VillageCast() + ")";
@@ -1426,6 +1428,7 @@ namespace AquariumCiv.View
             }
             if (VillageEra) DrawHouse(root, material, ref used, time, G3, V, Hand, groundAt); // B86: the house pieces' things
             if (VillageEra) DrawChurch(root, material, ref used, time, G3); // #861: the church day's dressing, the open door, the square's table
+            if (VillageEra) DrawSupperTable(root, material, ref used, time, G3); // #986: the long table, the cooking stand, the embers, the laid bowls (B93)
             AuditBellHandover(); // #926
             for (int i = used; i < villagePool.Count; i++) if (villagePool[i] != null) villagePool[i].gameObject.SetActive(false);
         }

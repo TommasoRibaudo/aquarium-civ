@@ -950,6 +950,17 @@ namespace AquariumCiv.View
         /// the scene needs the prop's camp spot).</summary>
         public void Settle() => LateUpdate();
 
+        /// <summary>#986 (B93 Q2, owner 2026-12-12): from the village on there is one long table, on the church forecourt beside the door lane
+        /// (Sim.Settle.SupperTable): a long table the camp chose stands there too (its uses, B54.r/s and B74, follow it). Where and which
+        /// way it stands (the yaw turns the mesh's long local x along the table).</summary>
+        public static bool AtSupperTable(SimCore sim, string kind, out float x, out float z, out float yaw)
+        {
+            x = z = yaw = 0f;
+            if (kind != ConsequenceKind.LongTable || sim == null || sim.State.era == Era.Camp || !AquariumCiv.Sim.Settle.SupperTable.For(sim, out var t)) return false;
+            x = t.x; z = t.z; yaw = Mathf.Atan2(-t.az, t.ax) * Mathf.Rad2Deg;
+            return true;
+        }
+
         void LateUpdate()
         {
             var sim = Sim;
@@ -1035,6 +1046,8 @@ namespace AquariumCiv.View
                     // scene waited for a spot that never came (and every later story with it)
                     settledSpot[p.id] = new Vector2(px, pz);
                 }
+                bool atSupper = AtSupperTable(sim, p.kind, out float stx, out float stz, out float styaw); // #986
+                if (atSupper) { px = stx; pz = stz; settledSpot[p.id] = new Vector2(px, pz); }
                 // #722: the second stone is still being rolled in: hidden, but its spot is worked out (and kept clear) like any other's, so the
                 // scene raises it where it will stand (the user: it slid aside once it was up)
                 if (HeldBack.Contains(p.id))
@@ -1105,7 +1118,7 @@ namespace AquariumCiv.View
                 tilt *= jq; if (jSquash < 1f) m.t.localScale = new Vector3(s, s * jSquash, s); // #693: a use's jolt
                 if (swings.ContainsKey(p.id)) tilt *= Quaternion.AngleAxis(SwingOf(p.id), new Vector3(1f, 0f, -1f).normalized);
                 if (tilts.ContainsKey(p.id)) tilt *= Quaternion.AngleAxis(TiltOf(p.id), new Vector3(1f, 0f, 1f).normalized); // leaning half across, half along: it shows from any side
-                float yaw = p.kind == ConsequenceKind.GoatPen ? Mathf.Round(p.yaw / 90f) * 90f // 2026-11-16 "Bring a pen back": square to the glass, as the boat
+                float yaw = atSupper ? styaw : p.kind == ConsequenceKind.GoatPen ? Mathf.Round(p.yaw / 90f) * 90f // 2026-11-16 "Bring a pen back": square to the glass, as the boat
                     : p.kind != ConsequenceKind.ShoreBoat ? p.yaw : haveFire && p.anchor == PropAnchor.Fire ? BoatYaw(px, pz) : Mathf.Round(p.yaw / 90f) * 90f; // #714 round 2: square to the glass (old saves too)
                 m.t.SetLocalPositionAndRotation(box.land.OnGround(px, pz) + Vector3.up * lift, Quaternion.Euler(0f, yaw, 0f) * tilt);
             }

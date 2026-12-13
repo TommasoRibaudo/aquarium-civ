@@ -108,7 +108,7 @@ namespace AquariumCiv.View
                 if (StartDress(acts, door, front, time, false) == null) return true;
             }
             // B83.c's setting up: on a feast day, once dressed, four carry the long table out (it stays until the next morning)
-            if (h >= TableHour && h < TableHour + 1.5f && TableOutDay != now.day && tableTried != now.day && planner.ChurchDayDue(out bool feast) && feast)
+            if (h >= TableHour && h < TableHour + 1.5f && TableOutDay != now.day && tableTried != now.day && !SupperTableNow(out _) /* #986 (B93 Q2): the long table already stands on the forecourt; the carry-out is only for a town's second table */ && planner.ChurchDayDue(out bool feast) && feast)
             {
                 tableTried = now.day;
                 if (StartTableOut(acts, door, front, time, false) == null) return true;

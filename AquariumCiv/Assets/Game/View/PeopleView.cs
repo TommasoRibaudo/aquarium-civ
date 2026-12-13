@@ -1171,6 +1171,7 @@ namespace AquariumCiv.View
                 PairBeats.WalkTogether(ref pose, d.mateLead, time, d.stride, PairBeats.PairSeed(a.who.Key, d.mateKey), Mathf.SmoothStep(0f, 1f, d.mateHold), d.mateLean);
             else d.mateHold = 0f;
             // #676 (tester): no opaque HitFx puff at each stir any more (it read as a lid or a dumpling at close zoom): the pot's own soft steam rises all the time
+            if (!walking && !camping && a.place.kind == PlaceKind.SupperTable && a.place.index != 1 && style is DollStyle.EatMeal or DollStyle.Sit && SupperBench(a.slot)) pose.lift += PropGeo.SeatLift(PropGeo.BenchTop); // #986: on the long table's bench
             if (d.gaze > 0f && !pose.lying) pose.lean -= GazeHeadUp * d.gaze; // #494: the head tilts up a little more toward the camera
             d.pose = pose;
             v.gameObject.SetActive(!pose.hidden);
@@ -1622,6 +1623,19 @@ namespace AquariumCiv.View
                     face = spot - awayDir * MournGraves;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 }
+                case PlaceKind.SupperTable when plannerSim != null && AquariumCiv.Sim.Settle.SupperTable.For(plannerSim, out var supper):
+                {
+                    // #986 (B93.c): the cook at the stand; everyone else on the benches by slot (from the head, both sides), the overflow round the foot
+                    if (a.place.index == 1)
+                    {
+                        AquariumCiv.Sim.Settle.SupperTable.CookSpot(supper, out float cx, out float cz);
+                        face = new Vector2(supper.standX, supper.standZ);
+                        return new Vector2(cx, cz);
+                    }
+                    AquariumCiv.Sim.Settle.SupperTable.Seat(supper, Mathf.Max(0, a.slot), out float sx, out float sz, out float fx, out float fz, out _);
+                    face = new Vector2(fx, fz);
+                    return new Vector2(sx, sz);
+                }
                 case PlaceKind.Fire:
                 case PlaceKind.Green:
                 case PlaceKind.Remembering:
@@ -1692,6 +1706,9 @@ namespace AquariumCiv.View
             face = spot;
             return spot + new Vector2(Mathf.Cos(ga), Mathf.Sin(ga)) * spread * Mathf.Sqrt(a.slot);
         }
+
+        /// <summary>#986: does supper slot <paramref name="slot"/> sit on a bench of the long table (false: the overflow, on the ground round its foot)?</summary>
+        bool SupperBench(int slot) => plannerSim != null && AquariumCiv.Sim.Settle.SupperTable.For(plannerSim, out var t) && Mathf.Max(0, slot) < AquariumCiv.Sim.Settle.SupperTable.Rows(t) * 2;
 
         /// <summary>#150: carriers in one row round the pile before the next stands behind it.</summary>
         const int StashFan = 7;

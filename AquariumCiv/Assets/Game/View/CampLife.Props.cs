@@ -60,7 +60,7 @@ namespace AquariumCiv.View
             var standing = cv.Standing;
             foreach (var p in sim.ConsequenceProps)
                 if (p.placed && standing.TryGetValue(p.id, out var t) && t != null && t.gameObject.activeInHierarchy)
-                    propSpots.Add(new PropSpot { id = p.id, kind = p.kind, at = new Vector2(t.localPosition.x, t.localPosition.z), yaw = p.yaw, t = t, personId = p.personId, onTree = p.anchor == PropAnchor.Tree && p.treeCell >= 0 });
+                    propSpots.Add(new PropSpot { id = p.id, kind = p.kind, at = new Vector2(t.localPosition.x, t.localPosition.z), yaw = ConsequencePropsView.AtSupperTable(sim, p.kind, out _, out _, out float sy) ? sy : p.yaw /* #986: the long table on the forecourt */, t = t, personId = p.personId, onTree = p.anchor == PropAnchor.Tree && p.treeCell >= 0 });
             return propSpots;
         }
 
