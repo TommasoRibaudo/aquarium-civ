@@ -156,6 +156,7 @@ namespace AquariumCiv.View.Tests
                     {
                         if (a.moving || a.place.kind != PlaceKind.Home || (a.kind != ActivityKind.ChopKindling && a.kind != ActivityKind.StackWood)) continue;
                         if (!pv.TryGetDollPosition(a.who, out var p)) continue;
+                        if (pv.Camp != null && pv.Camp.Busy(a.who.Key)) continue; // #986: a camp scene has them elsewhere (BarnChores took a chopper to the barn beside their hut)
                         seen++;
                         foreach (var l in lots)
                         {
