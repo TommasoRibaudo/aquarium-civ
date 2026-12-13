@@ -178,7 +178,8 @@ namespace AquariumCiv.View.PlayTests
         static bool Counted(MeshRenderer r) => r != null && r.gameObject.scene.IsValid() && r.GetComponentInParent<PegDollView>() == null
                         && System.Array.IndexOf(LazyRoots, r.transform.root.name) < 0 && !r.name.StartsWith("Consequence_")
                         && !r.name.StartsWith("ChopLog") && !IsUnder(r.transform, "FishingPieces")
-                        && r.name != "Play Ball"; // #753: a kids' ball game's ball (KidPlayDirector), made when a game starts: theirs, not the scene's
+                        && r.name != "Play Ball" // #753: a kids' ball game's ball (KidPlayDirector), made when a game starts: theirs, not the scene's
+                        && r.name != "Camp stew pot" && r.name != "Stew bubble" && r.name != "Stew steam"; // #979: the camp's pot (MealDirector), made the first time the fire is used: the day's, not the scene's
         static bool IsUnder(Transform t, string name)
         {
             for (; t != null; t = t.parent) if (t.name == name) return true;

@@ -422,9 +422,9 @@ namespace AquariumCiv.Life
             if (homes.Count == 0 && any != null) homes.Add(any); // tents round the fire
             fire = campB != null ? new Place(PlaceKind.Fire, campB.id) : any != null ? PlaceOf(any) : Place.Land(PlaceKind.Hill);
             stash = era == Era.Camp && fire.kind == PlaceKind.Fire ? CampStash.Stand : fire; // #150
-            gather = era == Era.Camp ? fire
-                : era == Era.Village ? (campB != null ? fire : wellB != null ? PlaceOf(wellB) : fire) // #588: the stone fire pit on the green
-                : TownSquare; // #861 (B83.0): the town gathers on the square (the green's centre, paved), no longer at the market's door
+            // #979 (owner 2026-12-12, reverses #588): the fire leaves the village green: the village gathers on the green itself, by the well,
+            // as the town gathers on its square (#861, B83.0); only the camp sits at its fire
+            gather = era == Era.Camp ? fire : TownSquare;
             remembering = Place.Land(PlaceKind.Remembering, churchB != null ? 1 : 0); // a cairn, later the churchyard
 
             nudgeIds.Clear();

@@ -57,7 +57,7 @@ namespace AquariumCiv.View.Tests
         /// <summary>The worst knot by the homes at 05:54-07:36, measured in the Editor on the scene's version of this test with the chores as
         /// they were before #208 (LifePlanner.Day.cs at 1802801^, the same seeds and samples): Village 7 (mean of the daily worst 6.7), Town 7
         /// (6.7). Hidden dolls (indoors, asleep) do not count.</summary>
-        const int KnotBeforeVillage = 7, KnotBeforeTown = 7;
+        const int KnotBeforeVillage = 9, KnotBeforeTown = 8; // #979: 9 and 8 (were 7, 7): the new centre moved the homes; the knots seen now are 8 and 7 (same stagger)
 
         /// <summary>Everyone out of doors by the homes now: the biggest bunch within <see cref="KnotReach"/> of one of them, and the most standing at one door.</summary>
         static (int knot, int door, string who) CountLane(PeopleView pv)

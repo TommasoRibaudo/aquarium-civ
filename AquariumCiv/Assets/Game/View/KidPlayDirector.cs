@@ -237,7 +237,11 @@ namespace AquariumCiv.View
             {
                 if (kids.Count < 3) return; // two dancers: their partner dance (the Hop fallback) until more come
                 var sorted = new List<int>(kids); sorted.Sort();
-                Add(new Group { place = place, game = KidGame.Create(PlayGame.DanceRing, PlayGroups.Seed(real.GetHashCode(), viewNow.day, viewNow.hour, 9), time, sorted, OpenRing(new Vector2(px, pz), new Vector2(px, pz), RingGroup.RadiusFor(sorted.Count))) });
+                // #979 (B92, owner 2026-12-12): from the village on, the dance is a small fair (couples and small rings); the camp keeps B2.e's ring
+                bool fair = planner.Sim != null && planner.Sim.State.era >= AquariumCiv.Sim.Era.Village;
+                var game = fair ? PlayGame.FairDance : PlayGame.DanceRing;
+                float reach = fair ? FairDanceGame.Extent(sorted.Count) : RingGroup.RadiusFor(sorted.Count);
+                Add(new Group { place = place, game = KidGame.Create(game, PlayGroups.Seed(real.GetHashCode(), viewNow.day, viewNow.hour, 9), time, sorted, OpenRing(new Vector2(px, pz), new Vector2(px, pz), reach)) });
                 return;
             }
             bool rabbitsOk = !noRabbitsUntil.TryGetValue(place, out float until) || time > until;
@@ -489,7 +493,7 @@ namespace AquariumCiv.View
                 centre = r + away * 0.8f; // the kids gather near the rabbits, out of their alert radius
                 herd = r;
             }
-            int want = game switch { PlayGame.Tag => 4, PlayGame.Ball => 3, PlayGame.ChaseRabbits => 3, PlayGame.Toddle => 2, PlayGame.Snowball => 3, _ => 7 };
+            int want = game switch { PlayGame.FairDance => 8, PlayGame.Tag => 4, PlayGame.Ball => 3, PlayGame.ChaseRabbits => 3, PlayGame.Toddle => 2, PlayGame.Snowball => 3, _ => 7 };
             var who = new List<int>();
             if (game == PlayGame.Toddle)
             {
@@ -502,14 +506,14 @@ namespace AquariumCiv.View
             }
             else
             {
-                bool any = game == PlayGame.DanceRing;
+                bool any = game is PlayGame.DanceRing or PlayGame.FairDance;
                 while (who.Count < want)
                 {
                     int k = pv.NearestShown(spot, x => any ? planner.StageOf(x) is LifeStage.Kid or LifeStage.Adult or LifeStage.Elder : planner.StageOf(x) == LifeStage.Kid, who);
                     if (k < 0) break;
                     who.Add(k);
                 }
-                int least = game == PlayGame.DanceRing ? 3 : game == PlayGame.Tag ? 2 : 1;
+                int least = game is PlayGame.DanceRing or PlayGame.FairDance ? 3 : game == PlayGame.Tag ? 2 : 1;
                 if (who.Count < least) return $"only {who.Count} on view for {game}";
             }
             // Out of whatever group they were in.
@@ -518,7 +522,9 @@ namespace AquariumCiv.View
             {
                 place = gather, forced = true, until = now + ForcedLead + ForcedSeconds,
                 game = KidGame.Create(game, (int)PlayGroups.Hash(who[0], (long)(now * 10f), 358) & 0x7fffffff, now + ForcedLead, who,
-                    game == PlayGame.DanceRing ? OpenRing(spot + new Vector2(0.5f, 0.3f), spot, RingGroup.RadiusFor(who.Count)) : game == PlayGame.Toddle ? Open(spot + new Vector2(0.5f, 0.3f), spot) : centre), // #770: the ring clear of the buildings
+                    game == PlayGame.DanceRing ? OpenRing(spot + new Vector2(0.5f, 0.3f), spot, RingGroup.RadiusFor(who.Count)) :
+                    game == PlayGame.FairDance ? OpenRing(spot + new Vector2(0.5f, 0.3f), spot, FairDanceGame.Extent(who.Count)) : // #979 (B92)
+                    game == PlayGame.Toddle ? Open(spot + new Vector2(0.5f, 0.3f), spot) : centre), // #770: the ring clear of the buildings
             };
             if (g.game is RabbitChaseGame chase) { var c = centre; chase.HerdAt = cyc => cyc == 0 ? herd : HerdNear(pv.Planner, pv.Now, c); }
             if (glass && g.game is BallGame bg) bg.GlassAim = true; // #772 cheat

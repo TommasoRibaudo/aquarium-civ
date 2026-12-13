@@ -420,7 +420,7 @@ namespace AquariumCiv.Tests
             var homes = HomesOf(st).Where(l => l.lookMonth >= 0).ToList();
             int n = homes.Count;
             TestContext.WriteLine($"{n} homes behind");
-            Assert.GreaterOrEqual(n, 9, "a camp of about ten");
+            Assert.GreaterOrEqual(n, 8, "a camp of about ten"); // #979: the church's kept ground beside the green takes one home's room
             long start = sim.State.month;
             long done = -1;
             var order = new List<int>();

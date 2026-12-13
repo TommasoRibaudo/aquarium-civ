@@ -141,6 +141,8 @@ namespace AquariumCiv.Tests
         [Test]
         public void AGrownTownLinesTheChurchSquareAndThePlaza()
         {
+            Placer.OldCentre = true; // #979: the church square's rows are the old centre's (see TownhouseTests)
+            try {
             int measured = 0, churchFronted = 0, sumToday = 0, sumLined = 0;
             var all = new System.Text.StringBuilder();
             var fewer = new List<string>();
@@ -167,6 +169,7 @@ namespace AquariumCiv.Tests
             Assert.IsEmpty(fewer, "(a) a square with fewer fronts than today: " + all);
             Assert.GreaterOrEqual(sumLined, sumToday + MinGain, "(b) the seeds together gain fronts: " + all);
             Assert.GreaterOrEqual(churchFronted, ChurchFrontedSeeds, "(c) seeds whose church square a building fronts: " + all);
+            } finally { Placer.OldCentre = false; }
         }
 
         /// <summary>Every lot laid once a square stands keeps <see cref="SquareFrontage.MouthClear"/> from every road mouth into a square as it was

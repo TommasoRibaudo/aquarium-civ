@@ -32,6 +32,8 @@ namespace AquariumCiv.Life
         IceSlide,
         /// <summary>#708 with B39.c: one or two kids kneel at the pond's edge in summer and try to catch a fish by hand (they never do).</summary>
         FishGrab,
+        /// <summary>B92 (#979): the village fair dance: couples and small rings to one tune, a watcher clapping (appended: saved ints stay).</summary>
+        FairDance,
     }
 
     /// <summary>#359: what a group's spot offers (the owner looks at the real land): the B3 games need their real thing.</summary>

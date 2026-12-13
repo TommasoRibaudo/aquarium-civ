@@ -83,8 +83,7 @@ namespace AquariumCiv.Life.Tests
         {
             var village = Grown(seed, Era.Village, 4);
             var vp = LifePlanner.Wired(village);
-            Assert.AreNotEqual(LifePlanner.TownSquare, vp.GatherPlace, "the village keeps its green's fire pit (or well)");
-            Assert.That(vp.GatherPlace.kind, Is.EqualTo(PlaceKind.Fire).Or.EqualTo(PlaceKind.Green));
+            Assert.AreEqual(LifePlanner.TownSquare, vp.GatherPlace, "#979: the village gathers on its green too (no fire pit any more)");
 
             var sim = Grown(seed, Era.Town, 4);
             var planner = LifePlanner.Wired(sim);
@@ -205,8 +204,13 @@ namespace AquariumCiv.Life.Tests
             var blocked = LifePlanner.FootprintBlocked(sim);
             Assert.AreEqual(0, OpenGround.RingHits(plan.centreX, plan.centreZ, plan.ringRadius, blocked), "the ring is clear of every lot (DanceClear)");
             // the ring's middle is on the church square (walked ground), and the ring no wider than the square
-            Assert.Less(RitualClearance.Gap(sq, plan.centreX, plan.centreZ), 0f, "the ring dances on the church square");
-            Assert.LessOrEqual(plan.ringRadius, 0.5f * Math.Min(sq.w, sq.d), "the ring fits the square");
+            // #979: a church beside the green: the ring may step off the narrow forecourt onto the green before the door (held within 0.6 of
+            // the square, clear of every lot, above)
+            if (!sim.Settlement.ChurchByGreen)
+            {
+                Assert.Less(RitualClearance.Gap(sq, plan.centreX, plan.centreZ), 0f, "the ring dances on the church square");
+                Assert.LessOrEqual(plan.ringRadius, 0.5f * Math.Min(sq.w, sq.d), "the ring fits the square");
+            }
         }
     }
 }

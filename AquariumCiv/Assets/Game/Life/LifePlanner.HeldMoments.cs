@@ -174,12 +174,13 @@ namespace AquariumCiv.Life
             {
                 MomentKind.Wedding => gather.IsNone ? fire : gather,
                 MomentKind.Newborn => GlassPlace,
-                _ => fire.IsNone ? gather : fire,
+                _ => era != Era.Camp && !gather.IsNone ? gather : fire.IsNone ? gather : fire, // #979: from the village on, on the green (no fire)
             };
+            var hearth = era == Era.Camp ? fire : gather; // #979: the ring's middle
             if (place.IsNone) return NoHeld("no place to hold it");
             float fx, fz;
             if (atChurch) { if (!positions.TryGetPosition(place, out fx, out fz)) return NoHeld("no church square on the land"); }
-            else if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
+            else if (!positions.TryGetPosition(hearth, out fx, out fz) && !positions.TryGetPosition(fire, out fx, out fz)) return NoHeld("no fire or green on the land");
             if (!positions.TryGetPosition(GlassPlace, out float gx, out float gz)) return NoHeld("no glass spot");
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };

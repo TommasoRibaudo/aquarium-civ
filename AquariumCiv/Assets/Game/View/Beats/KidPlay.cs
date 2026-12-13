@@ -152,6 +152,7 @@ namespace AquariumCiv.View
             PlayGame.ChaseRabbits => new RabbitChaseGame(seed, t0, members, centre),
             PlayGame.Toddle => new ToddleGame(seed, t0, members, centre),
             PlayGame.DanceRing => new DanceRingGame(seed, t0, members, centre),
+            PlayGame.FairDance => new FairDanceGame(seed, t0, members, centre), // #979 (B92)
             _ => null,
         };
 

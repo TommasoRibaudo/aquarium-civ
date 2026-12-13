@@ -4323,3 +4323,24 @@ colours → A in set C colours → B …) so every option can be judged with eve
 
 **Not in this spec:** the port to `Pieces`, the placement rules in `Sim/Settle` (research 25 §5: the smokehouse by the fishers' shore and a
 little apart from the homes; the tannery at the town's edge by the water, far from the well and the square), the save migration, sound.
+
+---
+
+## B92. The village fair dance: small rings and couples (#979, 2026-12-12)
+
+*From the village on, nobody dances one big ring round a fire any more: the green and the plaza in front of the church door fill
+with a little fair, small rings and couples dancing to the same tune, a few people clapping at the edge.* Owner, 2026-12-12
+(research 39 §4). The camp keeps B2.e's big ring round its fire.
+
+| | |
+|---|---|
+| Who | the dancers split into **couples** (2) and **small rings** (3 to 5), alternating couple, ring, couple...: 7 → couple, ring of 4, watcher; 8 → couple, ring of 4, couple; a leftover 1 becomes a **watcher**, a leftover 3 a ring of 3. In the game the planner puts partners together and the kids in a ring of their own |
+| Where | the groups spread from the middle outwards on a sunflower spiral, 0.6 u apart, so no two touch; the watchers stand on the outside, facing the middle |
+| The tune | one 0.5 s beat for everyone (one tune), 24 beats of dancing, then all stop and clap together (`Cheer`, 1.5 s, the end beat), then again |
+| Small ring | B2.e's ring at r = 0.17 + 0.02 × (n − 3) u: hands joined (arms out, z ∓95), a hop on each beat, turns 40°/s and reverses every 4 beats; **each ring steps in with arms up on its own bar** (each ring 4 beats after the one before), so the rings never all do the same thing at once |
+| Couple | face to face, right hands joined (right arms x 70), turning round each other (orbit r 0.08 u, 90°/s, a small hop 0.015 u); every 8 beats they **step apart** to orbit r 0.13 and back (2 beats, arms out to the joined hand); every 16 beats **a twirl** (each couple's figures 4 beats after the one before): the orbit stops, the lead lifts the joined hand high (right arm x 160) and the other turns once under it (360° in 2 beats) |
+| Watcher | stands at the edge facing the middle, claps on every other beat (`Cheer` arms, small), and cheers with the rest at the end |
+| 3-s read | "a village fair: people dancing in little groups and pairs" |
+| Cheat | **"Fair dance now"** (the village's dance at the plaza in front of the church door, else the green) |
+| Replaces | B2.e's big ring for `Dance` in a village or a town (weddings' and feasts' dancing, the festival); the camp keeps B2.e |
+| Clips | `979-fair-dance` (8 dancers: 2 couples, a ring of 4) and `979-fair-dance-7` (a couple, a ring of 4, a watcher). **Approved** by the owner, 2026-12-12 ("perfect for the dance"); AnimLab look check once it is wired into the village |

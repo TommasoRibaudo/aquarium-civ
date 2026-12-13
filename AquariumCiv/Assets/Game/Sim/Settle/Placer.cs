@@ -13,7 +13,7 @@ namespace AquariumCiv.Sim.Settle
         public float score;               // Σ wᵢ·fᵢ (only meaningful when valid)
         public int yard;                  // ClusterPlacer: joins this yard (> 0), founds one (-2), a lone house (-3), none (0)
         public int square = -1;           // #861 step 2: the square a frontage spot lines (SquareFrontage.Candidates), else -1
-        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862), 13 church square (#861), 14/15 duck pen and fish pond, gate to the water/land (#431), 16 a square's frontage (#861 step 2)
+        public byte source;               // 0 frontage, 1 edge ray, 2 backland, 3 water edge, 4 nudge ring, 5 plaza ring (shops; the green ring before #862), 6 infill, 9 row, 10 join, 11 found, 12 plaza (#862), 13 church square (#861), 14/15 duck pen and fish pond, gate to the water/land (#431), 16 a square's frontage (#861 step 2), 17 the church beside the green (#979 prototype)
     }
 
     /// <summary>
@@ -38,6 +38,7 @@ namespace AquariumCiv.Sim.Settle
         readonly List<Candidate> cands = new List<Candidate>();
         const float FarmGroundFrom = 1.6f; // #768: fertile-ground candidates start this far from the green
         readonly List<int> squareCells = new List<int>();
+        bool plazaAnywhere; // #979 prototype: the plaza's against-the-green rule is waived (no spot had room)
         bool noSquare; // #861: the church's square rule is waived (no spot had room for both)
         bool relaxed; // #768/#769: no spot off the ring and clear of the wood was found: the floors (KindSpec.minGreenDist, woodMargin) are waived
         // One per thread: the run ahead at close (#97) lives a copy of the box off the main thread.
@@ -45,6 +46,161 @@ namespace AquariumCiv.Sim.Settle
         static List<int> Scratch => scratch ??= new List<int>();
 
         public Placer(Settlement settlement) { w = settlement; }
+
+        /// <summary>#979 (research 39 §4, owner 2026-12-12): tests only: true places this box's church the old way (#861: where a church
+        /// square of its own fits), for before/after comparisons. A box keeps the rule it was founded with (<see cref="SettleState.churchGround"/>).</summary>
+        public static bool OldCentre;
+        /// <summary>#979 probe: what happened to the kept ground's candidate.</summary>
+        public static Action<string> DebugChurch;
+        /// <summary>#979 [est]: the forecourt's depths tried (the open ground from the church's door to the green's rim) and its half width.</summary>
+        static readonly float[] ForecourtDepths = { 0.22f, 0.32f, 0.42f, 0.55f };
+        public const float ForecourtHalfW = 0.25f;
+        /// <summary>#979 [est]: the kept ground's forecourt depth (door to the green's rim).</summary>
+        public const float ReservedDepth = 0.4f;
+        /// <summary>#979 [est]: the most free ground between the market plaza and the green's rim.</summary>
+        public const float PlazaGreenGap = 0.45f;
+        /// <summary>#979: the way the default camera looks across the box (yaw 28: sin, cos), for the green's far side.</summary>
+        const float ViewSin = 0.4695f, ViewCos = 0.8829f;
+
+        /// <summary>#979: this box keeps ground for its church beside the green (the church, its forecourt and the market plaza follow).</summary>
+        public bool ByGreen => w.State.churchGround == SettleState.ChurchGroundKept;
+
+        /// <summary>#979: church spots round the green, every 12°, at each forecourt depth, the door facing the green's middle.</summary>
+        void ChurchByGreenCandidates(float lw, float ld, List<Candidate> into)
+        {
+            var map = w.Map;
+            for (int k = 0; k < 30; k++)
+            {
+                float a = k * 12f * (MathF.PI / 180f);
+                foreach (float depth in ForecourtDepths)
+                {
+                    float rr = SiteMap.GreenR + depth + 0.07f + ld / 2f;
+                    float x = map.greenX + MathF.Cos(a) * rr, z = map.greenZ + MathF.Sin(a) * rr;
+                    float yaw = 90f - a * (180f / MathF.PI);
+                    into.Add(new Candidate { x = x, z = z, yaw = yaw, w = lw, d = ld, source = 17 });
+                }
+            }
+        }
+
+        /// <summary>#979: the kept church ground (the church's footprint at its biggest), or null.</summary>
+        public Candidate ChurchGround
+        {
+            get
+            {
+                var st = w.State;
+                return ByGreen ? new Candidate { x = st.cgX, z = st.cgZ, yaw = st.cgYaw, w = st.cgW, d = st.cgD, source = 17 } : null;
+            }
+        }
+        /// <summary>#979: the forecourt between the kept ground's door and the green's rim, or null.</summary>
+        public Candidate Forecourt
+        {
+            get
+            {
+                if (!ByGreen) return null;
+                var ch = w.Church();
+                return ch != null ? ForecourtOf(new Candidate { x = ch.x, z = ch.z, yaw = ch.yaw, w = ch.w, d = ch.d }) : ForecourtOf(ChurchGround);
+            }
+        }
+
+        /// <summary>#979: choose this box's church ground beside the green, once (the box's founding; an old save without a church on load):
+        /// homes come first, but round a place kept for the church (research 39 §1). The green's far side as the box is seen (door and
+        /// forecourt toward the glass), then its high side, never a steep bank, water, rock or a lot. None found: the old rule.</summary>
+        public void ChooseChurchGround()
+        {
+            var st = w.State;
+            if (st.churchGround != SettleState.ChurchGroundUnchosen) return;
+            st.churchGround = SettleState.ChurchGroundNone;
+            if (OldCentre) return;
+            var map = w.Map;
+            const float mx = Terrain.HX - Terrain.GlassMargin, mz = Terrain.HZ - Terrain.GlassMargin;
+            float lw = Encyclopedia.ChurchLotW1, ld = Encyclopedia.ChurchLotD1;
+            Candidate best = null; float bestScore = float.MinValue;
+            for (int k = 0; k < 36; k++)
+            {
+                float a = k * 10f * (MathF.PI / 180f);
+                float rr = SiteMap.GreenR + ReservedDepth + 0.07f + ld / 2f;
+                var c = new Candidate { x = map.greenX + MathF.Cos(a) * rr, z = map.greenZ + MathF.Sin(a) * rr, yaw = 90f - a * (180f / MathF.PI), w = lw, d = ld, source = 17 };
+                SiteMap.Corners(c.x, c.z, c.yaw, c.w, c.d, cornerX, cornerZ);
+                bool inBox = true;
+                for (int q = 0; q < 4; q++) if (MathF.Abs(cornerX[q]) > mx || MathF.Abs(cornerZ[q] - Terrain.CZ) > mz) inBox = false;
+                if (!inBox) continue;
+                SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, 0.05f, cells);
+                if (cells.Count == 0) continue;
+                float h = 0f, sl = 0f; bool bad = false;
+                foreach (int cell in cells)
+                {
+                    if (map.Water(cell) || map.pond[cell] || map.NoBuild(cell) || map.Rock(cell) || map.lot[cell] != 0 || map.CommonsAt(cell) || map.YardAt(cell)) { bad = true; break; }
+                    h += map.height[cell]; sl += map.slope[cell];
+                }
+                if (bad) continue;
+                var f = ForecourtOf(c);
+                SiteMap.RectCells(f.x, f.z, f.yaw, f.w, f.d, 0f, cells);
+                foreach (int cell in cells) if (map.Water(cell) || map.pond[cell] || map.lot[cell] != 0 || map.CommonsAt(cell) || map.YardAt(cell)) { bad = true; break; }
+                if (bad) continue;
+                // the far side of the green as the box is seen (the game's camera sits at the front, yaw 28), then the high side
+                float far = MathF.Cos(a) * ViewSin + MathF.Sin(a) * ViewCos;
+                float score = 2f * far + h / Math.Max(1, cells.Count) - 0.5f * sl / Math.Max(1, cells.Count);
+                if (score > bestScore) { bestScore = score; best = c; }
+            }
+            if (best == null) return;
+            st.churchGround = SettleState.ChurchGroundKept;
+            st.cgX = best.x; st.cgZ = best.z; st.cgYaw = best.yaw; st.cgW = best.w; st.cgD = best.d;
+        }
+
+        /// <summary>#979: the forecourt in front of a church spot (the church square's lot): from its door onto the green's rim, <see cref="ForecourtHalfW"/> each side.</summary>
+        Candidate ForecourtOf(Candidate c)
+        {
+            float r = c.yaw * (MathF.PI / 180f);
+            float fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+            float dx = c.x + fx * (c.d / 2f + ChurchSquareGap), dz = c.z + fz * (c.d / 2f + ChurchSquareGap); // the church square's own gap from the church
+            // it runs onto the green's rim (as the church square may, ChurchSquareGreenRim), so the two read as one open space
+            float reach = SiteMap.GreenR - ChurchSquareGreenRim;
+            float rx = w.Map.greenX - fx * reach, rz = w.Map.greenZ - fz * reach;
+            float len = MathF.Sqrt((rx - dx) * (rx - dx) + (rz - dz) * (rz - dz));
+            return new Candidate { x = (dx + rx) / 2f, z = (dz + rz) / 2f, yaw = c.yaw, w = 2f * ForecourtHalfW, d = len };
+        }
+
+        /// <summary>#979: a lot (not the church) that would take the kept church ground (until the church stands) or its forecourt (always).</summary>
+        string OnChurchGround(LotKind kind, Candidate c)
+        {
+            if (kind == LotKind.Church || kind == LotKind.ChurchSquare || !ByGreen) return null;
+            var g = ChurchGround;
+            if (w.Church() == null && SiteMap.RectGap(g.x, g.z, g.yaw, g.w, g.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "church ground";
+            // the forecourt until the church square is laid on it (then that lot keeps it, and a square beside it may join it)
+            if (w.ChurchSquare() == null && Forecourt is { } f && SiteMap.RectGap(f.x, f.z, f.yaw, f.w, f.d, c.x, c.z, c.yaw, c.w, c.d) < Gap) return "church ground";
+            return null;
+        }
+
+        /// <summary>#979: the cell's middle lies on the kept church ground (the church's spot until it stands, its forecourt always): no yard
+        /// or commons is laid there.</summary>
+        public bool ChurchGroundCell(int c) =>
+            ByGreen && OnChurchGround(LotKind.Hut, new Candidate { x = SiteMap.CXc(c), z = SiteMap.CZc(c), yaw = 0f, w = 0.01f, d = 0.01f }) != null;
+
+        /// <summary>#979: would a lot here take the kept church ground (every lot but the church, whichever placer it comes from)?</summary>
+        public bool TakesChurchGround(LotKind kind, float x, float z, float yaw, float lw, float ld) =>
+            OnChurchGround(kind, new Candidate { x = x, z = z, yaw = yaw, w = lw, d = ld }) != null;
+
+        /// <summary>#979: the forecourt from the door to the green's rim is open ground (no lot, no water), a strip <see cref="ForecourtHalfW"/> each side.</summary>
+        string ForecourtOpen(Candidate c)
+        {
+            var map = w.Map;
+            float r = c.yaw * (MathF.PI / 180f);
+            float fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+            float dx0 = c.x + fx * (c.d / 2f + 0.02f), dz0 = c.z + fz * (c.d / 2f + 0.02f);
+            for (float u = 0f; u < 1.2f; u += 0.04f)
+            {
+                float px = dx0 + fx * u, pz = dz0 + fz * u;
+                if (Terrain.Dist(px, pz, map.greenX, map.greenZ) < SiteMap.GreenR - 0.05f) return null;
+                for (float v = -ForecourtHalfW; v <= ForecourtHalfW + 1e-4f; v += 0.1f)
+                {
+                    int cell = SiteMap.CellAt(px - fz * v, pz + fx * v);
+                    if (cell < 0) return "forecourt glass";
+                    if (map.lot[cell] != 0) return "forecourt lot";
+                    if (map.Water(cell) || map.pond[cell]) return "forecourt water";
+                }
+            }
+            return "forecourt far";
+        }
 
         public bool Place(Lot site, Nudge nudge)
         {
@@ -62,12 +218,36 @@ namespace AquariumCiv.Sim.Settle
                 relaxed = true;
                 foreach (var c in cands) if (c.reject == "ring" || c.reject == "wood") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
             }
+            if (order.Count == 0 && site.kind == LotKind.Church && ByGreen)
+            {   // #979: no room beside the green after all: this box's church goes the old way, with a square of its own
+                w.State.churchGround = SettleState.ChurchGroundNone;
+                cands.Clear();
+                Generate(site, spec, nudge, cands);
+                foreach (var c in cands) Evaluate(site, spec, nudge, c, reach);
+                for (int i = 0; i < cands.Count; i++) if (cands[i].valid) order.Add(i);
+            }
+            if (order.Count == 0 && site.kind == LotKind.Plaza && ByGreen && !plazaAnywhere)
+            {   // #979: no spot against the green: the plaza goes where it went before
+                plazaAnywhere = true;
+                foreach (var c in cands) if (c.reject == "far from green") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
+                plazaAnywhere = false;
+            }
+            if (order.Count == 0 && site.kind == LotKind.Plaza && DebugChurch != null)
+            {
+                var t = new System.Collections.Generic.Dictionary<string, int>();
+                foreach (var c in cands) { var r = c.reject ?? "?"; t[r] = t.TryGetValue(r, out int n) ? n + 1 : 1; }
+                var sb = new System.Text.StringBuilder("plaza refused:");
+                foreach (var kv in t) sb.Append($" {kv.Key} {kv.Value}");
+                DebugChurch(sb.ToString());
+            }
             if (order.Count == 0 && site.kind == LotKind.Church && !noSquare)
             {   // #861: nowhere has room for the church and its square: the church still goes up (its days fall back to the town square)
                 noSquare = true;
                 foreach (var c in cands) if (c.reject == "square") { Evaluate(site, spec, nudge, c, reach); if (c.valid) order.Add(cands.IndexOf(c)); }
                 noSquare = false;
             }
+            if (site.kind == LotKind.Church && ByGreen && cands.Count > 0 && cands[0].source == 18 && cands[0].valid) { order.Clear(); order.Add(0); } // #979: the kept ground first
+            if (site.kind == LotKind.Church && ByGreen && DebugChurch != null && cands.Count > 0) DebugChurch($"kept ground: {(cands[0].valid ? "ok" : cands[0].reject)}; ring valid {order.Count}");
             int seed = w.Seed, id = site.id;
             order.Sort((a, b) =>
             {
@@ -80,7 +260,7 @@ namespace AquariumCiv.Sim.Settle
                 var c = cands[i];
                 if (w.Claim(site, c.x, c.z, c.yaw, c.w, c.d, c.door, false)) // #862: no lot takes the green any more (shops face the plaza)
                 {
-                    if (relaxed && spec.woodMargin > 0f)
+                    if ((relaxed || c.source == 18) && spec.woodMargin > 0f)
                     {   // #769: no clear ground to be had: the trees round it are cleared as it is built
                         SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, spec.woodMargin, cells);
                         foreach (int k in cells) if (w.Map.Forest(k)) w.Map.Set(k, SiteMap.FForest, false);
@@ -105,6 +285,17 @@ namespace AquariumCiv.Sim.Settle
             if (site.kind == LotKind.ChurchSquare)
             {
                 ChurchSquareCandidates(lw, ld, into);
+                return;
+            }
+            if (site.kind == LotKind.Church && ByGreen)
+            {
+                var g = ChurchGround;
+                if (g != null)
+                {   // the kept ground: the church's own size, its door the same distance from the green
+                    float r = g.yaw * (MathF.PI / 180f), back = (g.d - ld) / 2f;
+                    into.Add(new Candidate { x = g.x + MathF.Sin(r) * back, z = g.z + MathF.Cos(r) * back, yaw = g.yaw, w = lw, d = ld, source = 18 });
+                }
+                ChurchByGreenCandidates(lw, ld, into);
                 return;
             }
             if (site.kind == LotKind.DuckPen || site.kind == LotKind.FishPond)
@@ -269,7 +460,10 @@ namespace AquariumCiv.Sim.Settle
                 // on the hall's far side from the green (2026-12-01: on its near side it took the ground the festival's tables and a church
                 // by the green want), within the band
                 float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
-                if (dg >= Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall) && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+                // #979: a box that keeps its church's ground beside the green needs no such guard (that ground is kept), and the plaza is
+                // wanted against the green: either side of the hall
+                float min = ByGreen ? Encyclopedia.PlazaGreenMin : Math.Max(Encyclopedia.PlazaGreenMin, hallDg + PlazaBeyondHall);
+                if (dg >= min && dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
             }
             foreach (var m in w.Lots)
             {
@@ -296,6 +490,17 @@ namespace AquariumCiv.Sim.Settle
                         Add(c);
                     }
                 }
+                // #979: a box with its church by the green: a ring against the green's rim, facing the green (the owner's "a new part of the
+                // plaza joining the green"); the hall's own spots still count
+                if (ByGreen)
+                    for (int a = 0; a < 36; a++)
+                        for (float gap = 0.06f; gap <= 0.3f; gap += 0.08f)
+                        {
+                            float ang = a / 36f * MathF.PI * 2f, r = SiteMap.GreenR + gap + ld / 2f;
+                            var c = Facing(map.greenX + MathF.Cos(ang) * r, map.greenZ + MathF.Sin(ang) * r, map.greenX, map.greenZ, lw, ld, 12);
+                            float dg = Terrain.Dist(c.x, c.z, map.greenX, map.greenZ);
+                            if (dg <= Encyclopedia.PlazaGreenMax) into.Add(c);
+                        }
                 // rings round the door, facing it
                 for (int a = 0; a < 24; a++)
                     for (float r = 0.5f; r <= 1.0f; r += 0.1f)
@@ -569,6 +774,12 @@ namespace AquariumCiv.Sim.Settle
         public string Check(Lot site, KindSpec spec, Candidate c, int[] reachField)
         {
             if (site.kind == LotKind.ChurchSquare) return SquareLand(c, spec, reachField, false); // #861: its own land test
+            string kept = OnChurchGround(site.kind, c); // #979 prototype
+            if (kept != null) return kept;
+            // #979 prototype: the market plaza lies against the green, so the town's paving is one piece (SquareCentres joins squares
+            // within SquareCentre.Near: 0.6 u; a little less here for the rounded rim)
+            if (site.kind == LotKind.Plaza && ByGreen && !plazaAnywhere
+                && Terrain.Dist(c.x, c.z, w.Map.greenX, w.Map.greenZ) - SiteMap.GreenR - 0.5f * MathF.Min(c.w, c.d) > PlazaGreenGap) return "far from green";
             var map = w.Map;
             const float mx = Terrain.HX - Terrain.GlassMargin, mz = Terrain.HZ - Terrain.GlassMargin;
             var cx = cornerX; var cz = cornerZ;
@@ -579,7 +790,7 @@ namespace AquariumCiv.Sim.Settle
             if (!relaxed)
             {
                 if (spec.minGreenDist > 0f && Terrain.Dist(c.x, c.z, map.greenX, map.greenZ) < spec.minGreenDist) return "ring";
-                if (spec.woodMargin > 0f)
+                if (spec.woodMargin > 0f && c.source != 18) // #979: the kept church ground clears its own trees (below)
                 {   // #769: no tree (or thicket) in the lot or its margin
                     SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, spec.woodMargin, cells);
                     foreach (int k in cells) if (map.Overgrown(k) > 0f) return "wood";
@@ -591,12 +802,13 @@ namespace AquariumCiv.Sim.Settle
             {
                 if (map.Water(k)) return "water";
                 if (map.NoBuild(k)) return "flood"; // below the ecology's flood line (Sim/Eco)
-                if (map.CommonsAt(k) || map.YardAt(k)) return "commons";
-                if (map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
+                bool keptSpot = c.source == 18; // #979: the church on its kept ground: the commons, a family's ring and the paths give way
+                if (!keptSpot && (map.CommonsAt(k) || map.YardAt(k))) return "commons";
+                if (!keptSpot && map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
                 if (map.lot[k] != 0) return "lot";
                 if (map.centreCell[k] && site.kind != LotKind.Plaza) return "centre"; // #861 step 2b (decisions.md 2026-12-02): no lot on the town centre (a square may join it)
                 if (map.Green(k)) return "green"; // #862 (B84.0): shops too, now
-                if (map.Laid(k) || map.tier[k] >= PathNet.PathTier) return "path";
+                if (!keptSpot && (map.Laid(k) || map.tier[k] >= PathNet.PathTier)) return "path";
                 if (map.Rock(k)) return "rock";
                 slope += map.slope[k];
                 if (map.waterDist[k] < minWater) minWater = map.waterDist[k];
@@ -631,6 +843,7 @@ namespace AquariumCiv.Sim.Settle
             if (door < 0 || map.pond[door] || map.lot[door] != 0) return "door";
             if (reachField[door] >= PathNet.Inf) return "no way";
             c.door = door;
+            if (site.kind == LotKind.Church && ByGreen) return ForecourtOpen(c); // #979 prototype: the forecourt joins the green
             if (site.kind == LotKind.Church && !noSquare && ChurchSquareFits(c, reachField) != null) return "square"; // #861: the church goes where its square fits too
             return null;
         }

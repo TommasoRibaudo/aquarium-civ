@@ -101,7 +101,10 @@ namespace AquariumCiv.Tests
                 if (sq == null) continue;
                 squares++;
                 Assert.IsNull(Broken(st, sq), $"seed {seed}: {Broken(st, sq)}");
-                Assert.GreaterOrEqual(sq.w, Encyclopedia.ChurchSquareW * 0.8f - 1e-3f, "room for the table and the ring");
+                // #979: a church beside the green: its square is the forecourt onto the green, the green the rest of the room
+                if (st.ChurchByGreen)
+                    Assert.Less(Terrain.Dist(sq.x, sq.z, st.GreenX, st.GreenZ) - sq.d * 0.5f, TownSquare.GrownR + 0.05f, "the forecourt opens onto the green: room for the table and the ring");
+                else Assert.GreaterOrEqual(sq.w, Encyclopedia.ChurchSquareW * 0.8f - 1e-3f, "room for the table and the ring");
                 Assert.AreEqual(1, st.Lots.Count(l => !l.retired && l.kind == LotKind.ChurchSquare), "one per box");
                 Assert.AreEqual(Settlement.ChurchSquareLotId, sq.id, "its own id (the town's other lots don't re-roll)");
                 // the church is still reached from the green (its door stands on the square)

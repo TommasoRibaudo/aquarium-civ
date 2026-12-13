@@ -199,6 +199,19 @@ namespace AquariumCiv.Sim
         public static string Name(int id) => id == Town ? "town square" : id == Church ? "church square" : "plaza";
 
         /// <summary>The town's centres (none before the town). <paramref name="population"/> sizes the town square (<see cref="TownSquare.Outline"/>).</summary>
+        /// <summary>What a centre's paving keeps clear of: every standing lot (not the camp, not this centre's own squares) and, #979, the
+        /// church's kept ground beside the green while its church and forecourt are not yet laid (the paving waits for them).</summary>
+        static IEnumerable<Lot> Obstacles(Settlement st, List<Shape> group)
+        {
+            foreach (var l in st.Lots)
+            {
+                if (l.retired || l.kind == LotKind.Camp) continue;
+                if (Settlement.IsSquareLot(l.id) && group.Exists(s => s.lot == l)) continue;
+                yield return l;
+            }
+            foreach (var k in st.KeptChurchGround()) yield return k;
+        }
+
         public static void Compute(Settlement st, Era era, int population, List<SquareCentre> into, System.Text.StringBuilder log = null)
         {
             into.Clear();
@@ -274,10 +287,8 @@ namespace AquariumCiv.Sim
             // the distance to the nearest lot (homes, fields, buildings, and any square not of this centre), out to Clear and a step
             var lotD = new float[N];
             for (int k = 0; k < N; k++) lotD[k] = float.MaxValue;
-            foreach (var l in st.Lots)
+            foreach (var l in Obstacles(st, group))
             {
-                if (l.retired || l.kind == LotKind.Camp) continue;
-                if (Settlement.IsSquareLot(l.id) && group.Exists(s => s.lot == l)) continue;
                 float r = 0.5f * MathF.Sqrt(l.w * l.w + l.d * l.d) + Clear + H;
                 int i0 = Math.Max(0, (int)MathF.Floor((l.x - r - c.x0) / H)), i1 = Math.Min(nx - 1, (int)MathF.Ceiling((l.x + r - c.x0) / H));
                 int j0 = Math.Max(0, (int)MathF.Floor((l.z - r - c.z0) / H)), j1 = Math.Min(nz - 1, (int)MathF.Ceiling((l.z + r - c.z0) / H));
@@ -494,10 +505,8 @@ namespace AquariumCiv.Sim
             float need = Clear + LinkHalfWidth;
             var clear = new float[N]; // the distance to the nearest lot, out to need and a step
             for (int k = 0; k < N; k++) clear[k] = float.MaxValue;
-            foreach (var l in st.Lots)
+            foreach (var l in Obstacles(st, group))
             {
-                if (l.retired || l.kind == LotKind.Camp) continue;
-                if (Settlement.IsSquareLot(l.id) && group.Exists(s => s.lot == l)) continue;
                 float r = 0.5f * MathF.Sqrt(l.w * l.w + l.d * l.d) + need + H;
                 int i0 = Math.Max(0, (int)MathF.Floor((l.x - r - c.x0) / H)), i1 = Math.Min(nx - 1, (int)MathF.Ceiling((l.x + r - c.x0) / H));
                 int j0 = Math.Max(0, (int)MathF.Floor((l.z - r - c.z0) / H)), j1 = Math.Min(nz - 1, (int)MathF.Ceiling((l.z + r - c.z0) / H));

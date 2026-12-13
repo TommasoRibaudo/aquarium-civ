@@ -1587,8 +1587,11 @@ namespace AquariumCiv.View
                     var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
                     if (a.kind == ActivityKind.MindStall)
                     {
+                        // #979: a plaza with fewer stall spots than stallholders: the second at a counter stands beside the first, not on them
+                        int share = Mathf.Abs(a.slot) / stalls.Count;
+                        var along = new Vector2(-front.y, front.x);
                         face = stl.at + front;
-                        return stl.at - front * MarketScenes.BehindCounter;
+                        return stl.at - front * MarketScenes.BehindCounter + along * (share == 0 ? 0f : ((share & 1) == 1 ? 0.12f : -0.12f) * ((share + 1) / 2));
                     }
                     // a shopper: before a counter (the stall for this slot), a little to one side when two share it
                     int row = Mathf.Abs(a.slot) / stalls.Count;
@@ -1660,6 +1663,10 @@ namespace AquariumCiv.View
                 var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind, a.start), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
                     : SlotSpots.Door(a.slot, baseAng); // a fan outside the door, no two closer than SlotSpots.Gap
                 var at = spot + new Vector2(dx, dz);
+                // #979: a yard spot under another building (both sides of the door shut, the spot out front taken by a neighbour's barn):
+                // it comes back toward the door until it is clear (the door itself is always open ground)
+                if (a.place.kind == PlaceKind.Home && UnderEaves(lot, at))
+                    for (int k = 1; k <= 5 && UnderEaves(lot, at); k++) at = Vector2.Lerp(spot + new Vector2(dx, dz), spot, k / 5f);
                 // #200: at home they look out over the town. Facing their own wall, a sitter or a chopper looks as if they're building it.
                 face = a.place.kind == PlaceKind.Home ? at + (at - centre).normalized : centre;
                 return at;

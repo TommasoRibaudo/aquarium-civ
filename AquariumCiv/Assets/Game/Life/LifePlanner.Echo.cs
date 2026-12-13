@@ -130,7 +130,7 @@ namespace AquariumCiv.Life
                 case EchoWhere.Home: p = lead.home; break;
                 case EchoWhere.Seat: p = SeatOfHolder(lead.key); break;
                 case EchoWhere.Bench: p = wellB != null ? PlaceOf(wellB) : gather; break;
-                case EchoWhere.Fire: p = fire; break;
+                case EchoWhere.Fire: p = HearthPlace; break; // #979: the well from the village on
                 case EchoWhere.Gather: p = gather; break;
                 case EchoWhere.Glass: p = GlassPlace; break;
                 case EchoWhere.Remembering: p = remembering; break;

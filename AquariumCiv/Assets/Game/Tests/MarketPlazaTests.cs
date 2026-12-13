@@ -104,7 +104,9 @@ namespace AquariumCiv.Tests
                 var hall = st.Lots.First(l => l.kind == LotKind.Market && !l.retired);
                 float gap = SiteMap.RectGap(hall.x, hall.z, hall.yaw, hall.w, hall.d, p.x, p.z, p.yaw, p.w, p.d);
                 Log($"seed {seed}: {gap:0.00} u from the hall");
-                Assert.Less(gap, 1.0f, $"seed {seed}: beside the market hall (gap {gap:0.00})");
+                if (st.ChurchByGreen) // #979: the plaza is wanted against the green; it may stand off the hall, but joins the town centre
+                    Assert.IsTrue(st.Centres.Exists(ce => ce.Joins(SquareCentres.Plaza) && ce.squares.Count >= 2), $"seed {seed}: the plaza joins the town centre");
+                else Assert.Less(gap, 1.0f, $"seed {seed}: beside the market hall (gap {gap:0.00})");
                 // ten more years: still the one plaza, where it was
                 float x = p.x, z = p.z;
                 for (int m = 0; m < 120; m++) Month(sim);

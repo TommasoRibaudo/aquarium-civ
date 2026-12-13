@@ -389,7 +389,8 @@ namespace AquariumCiv.Life
                 // ---- crowd slot jobs
                 case CrowdCook:
                     if (FireNow == CampFireStage.None) return CampOtherWork(p, d); // #656: no fire yet, no pot over it
-                    w = CookAtFire();
+                    // #979 (owner 2026-12-12): the village has no fire on its green: the cook stirs the pot at home (the hearth indoors)
+                    w = era == Era.Camp || p.home.IsNone ? CookAtFire() : W(p.home, ActivityKind.Cook, Prop.Stick, Prop.Buckets, p.home, 0.2f);
                     w.keepsRestDay = true;
                     if (!HasRealWater) return w; // verify run 2026-11-07: a living-land box with no well, pond or puddle has nothing to draw; the cook doesn't dip into dry grass
                     w = Fetch(w, WaterPlace);
