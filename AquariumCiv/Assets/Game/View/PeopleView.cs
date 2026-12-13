@@ -1670,7 +1670,8 @@ namespace AquariumCiv.View
                 // At a door: a half-ring outside it, facing the building (the sawyer at the mill, the server at the tavern).
                 var centre = new Vector2(lot.x, lot.z);
                 // B86.e: a house look with an open woodpile: the chopper's block stands at the pile's end (the first at it)
-                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace))
+                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace)
+                    && !UnderEaves(lot, blockAt)) // #979: a block under a neighbour's eaves: the yard spot below (it pulls back) instead
                 { face = blockFace; return blockAt; }
                 var outDir = (spot - centre).sqrMagnitude > 1e-6f ? (spot - centre).normalized : Vector2.down;
                 float baseAng = Mathf.Atan2(outDir.y, outDir.x);
@@ -1681,6 +1682,10 @@ namespace AquariumCiv.View
                 // it comes back toward the door until it is clear (the door itself is always open ground)
                 if (a.place.kind == PlaceKind.Home && UnderEaves(lot, at))
                     for (int k = 1; k <= 5 && UnderEaves(lot, at); k++) at = Vector2.Lerp(spot + new Vector2(dx, dz), spot, k / 5f);
+                // #986 (PeopleViewTests): a door fan's spot on closed ground (a neighbour's lot, the market plaza beside the tavern): the nearest
+                // open spot round the door, an arm's gap from the fan's other spots
+                else if (a.place.kind != PlaceKind.Home && a.slot > 0 && plannerSim?.Settlement is AquariumCiv.Sim.Settle.Settlement sst && DoorSpotClosed(sst, at))
+                    at = OpenDoorSpot(sst, a.place, spot, baseAng, a.slot, at);
                 // #200: at home they look out over the town. Facing their own wall, a sitter or a chopper looks as if they're building it.
                 face = a.place.kind == PlaceKind.Home ? at + (at - centre).normalized : centre;
                 return at;
@@ -1705,6 +1710,35 @@ namespace AquariumCiv.View
             float ga = h + a.slot * 2.39996f;
             face = spot;
             return spot + new Vector2(Mathf.Cos(ga), Mathf.Sin(ga)) * spread * Mathf.Sqrt(a.slot);
+        }
+
+        static bool DoorSpotClosed(AquariumCiv.Sim.Settle.Settlement st, Vector2 q) { int c = SiteMap.CellAt(q.x, q.y); return c >= 0 && st.WalkCost(c) == 0; }
+
+        /// <summary>#986: for door fan slot <paramref name="slot"/> whose own spot is on closed ground: the first open spot (from the fan's own radius
+        /// outward, from its own angle round both ways) at least <see cref="SlotSpots.Gap"/> × 0.8 from every other slot's fan spot at that place.</summary>
+        Vector2 OpenDoorSpot(AquariumCiv.Sim.Settle.Settlement st, Place place, Vector2 spot, float baseAng, int slot, Vector2 fallback)
+        {
+            countAt.TryGetValue(place, out int n);
+            n = Mathf.Max(n, slot + 1);
+            var own = fallback - spot;
+            float r0 = Mathf.Max(SlotSpots.Gap, own.magnitude), a0 = Mathf.Atan2(own.y, own.x);
+            for (int ring = 0; ring < 3; ring++)
+                for (int k = 0; k <= 12; k++)
+                    foreach (int sgn in k == 0 ? new[] { 1 } : new[] { 1, -1 })
+                    {
+                        float ang = a0 + sgn * k * (Mathf.PI / 12f), r = r0 + ring * SlotSpots.Gap;
+                        var q = spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                        if (DoorSpotClosed(st, q)) continue;
+                        bool near = false;
+                        for (int j = 0; j < n && !near; j++)
+                        {
+                            if (j == slot) continue;
+                            var (jx, jz) = SlotSpots.Door(j, baseAng);
+                            near = (spot + new Vector2(jx, jz) - q).magnitude < SlotSpots.Gap * 0.8f;
+                        }
+                        if (!near) return q;
+                    }
+            return fallback;
         }
 
         /// <summary>#986: does supper slot <paramref name="slot"/> sit on a bench of the long table (false: the overflow, on the ground round its foot)?</summary>

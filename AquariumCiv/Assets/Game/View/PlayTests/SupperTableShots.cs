@@ -23,6 +23,15 @@ namespace AquariumCiv.View.PlayTests
         public override void Setup() { base.Setup(); ShowMeDirector.BubblesOn = false; }
         public override void TearDown() { CampLife.OnlyCheats = false; base.TearDown(); }
 
+        /// <summary>Pot-night eaters sitting at the long table now (arrived, not walking).</summary>
+        static int SettledAtTable()
+        {
+            int n = 0;
+            foreach (var a in PeopleView.Find().Activities)
+                if (a.kind == ActivityKind.Eat && a.place.kind == PlaceKind.SupperTable && !a.moving && !a.enRoute) n++;
+            return n;
+        }
+
         [UnityTest, Timeout(1500000)]
         public IEnumerator Looks()
         {
@@ -38,23 +47,23 @@ namespace AquariumCiv.View.PlayTests
                 // the placement from above: the stand alone (the table is in on a plain day), then the table carried out, then the camera's angle
                 PeopleView.DebugSetHour(11f);
                 cam.DebugFlyIn(pivot, 0.45f, 28f, 85f);
-                yield return new WaitForSecondsRealtime(2.5f);
+                yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot(Dir + tag + "-above-in");
                 Debug.Log($"[B93 shot] {tag}: {CampCheats.SupperCarryOut()}");
                 var camp = PeopleView.Find().Camp;
                 yield return Until(() => camp.SupperTableStandingNow && !System.Linq.Enumerable.Any(camp.Scenes, x => x.use == CampUse.ChurchTableOut), 90f, "the table carried out");
                 cam.DebugFlyIn(pivot, 0.45f, 28f, 85f);
-                yield return new WaitForSecondsRealtime(2.5f);
+                yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot(Dir + tag + "-above-day");
                 cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
-                yield return new WaitForSecondsRealtime(2.5f);
+                yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot(Dir + tag + "-day");
                 // the pot night
                 sim.DebugSupper(SupperPick.Pot);
                 PeopleView.DebugSetHour(18.95f);
-                yield return new WaitForSecondsRealtime(7f);
+                yield return WaitAtMost(() => SettledAtTable() >= 4, 20f); // they walk in and sit
                 cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
-                yield return new WaitForSecondsRealtime(2.5f);
+                yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot(Dir + tag + "-potnight");
                 Debug.Log($"[B93 shot] {tag}: embers {PeopleView.Find().Camp.SupperEmbers:0.00}");
             }
