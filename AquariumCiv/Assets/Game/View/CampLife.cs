@@ -89,7 +89,7 @@ namespace AquariumCiv.View
         public void Reset()
         {
             scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetWolves(); ResetPenWolves(); ResetBerries(); ResetDucks();
-            fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
+            PotSupperNow = false; fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
         }
 
         // ================================================================== the cue PeopleView asks for
@@ -106,6 +106,10 @@ namespace AquariumCiv.View
         public bool Cued(int key) => byKey.TryGetValue(key, out var s) && s.TryPart(key, clock, out _, out _);
 
         // ================================================================== once a frame, before the dolls
+        /// <summary>#986: the village is at its pot supper at the long table (or a moment started now would run into it): the held moments,
+        /// the stories and the hugs wait for it to end (<see cref="HeldMomentStage.BusyReason"/>).</summary>
+        public static bool PotSupperNow { get; private set; }
+
         public void Step(SimCore sim, LifePlanner planner, IReadOnlyList<PersonActivity> acts, ViewTime now, float time, MealDirector meals)
         {
             this.sim = sim; this.planner = planner; this.meals = meals; this.now = now; clock = time;
@@ -117,6 +121,7 @@ namespace AquariumCiv.View
             if (sim != null && planner != null) StepProps(acts, time); // #693: the choices' things (every era)
             if (sim != null && planner != null) StepRituals(acts, time); // S-ritual: the offering basket's look, the table's boards, purple hands, the boat
             StepTeller(acts); // B76: the Keeper's pick tells tonight's story
+            PotSupperNow = sim != null && planner != null && planner.PotSupperOn(now, LifePlanner.RitualSeconds); // #986: nothing staged starts over the pot supper (HeldMomentStage.BusyReason)
             if (sim != null && planner != null && sim.State.era != Era.Camp) StepVillage(acts, time); // #695: the village's and the town's things
             if (sim != null && planner != null) StepUpgrades(acts, time); // #897: the pending home's pile, its beat, the traces (every era)
             if (sim != null && planner != null) StepStories(acts, time); // #722: the story events' things (the fruit, the marks, the second stone), every era

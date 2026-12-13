@@ -1,3 +1,4 @@
+using System;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
 
@@ -22,6 +23,20 @@ namespace AquariumCiv.Life
         /// until <see cref="SupperEatUntil"/> (no earlier than <see cref="SupperEatAtLeast"/>), then the song and the talk at the table.
         /// The camp keeps #589's hours (eating from 17.6 h round the fire).</summary>
         public const float SupperCallHour = 18.45f, SupperEatUntil = 19.25f, SupperEatAtLeast = 19.0f;
+
+        /// <summary>#986 (2026-12-13 Editor run: a moment on the green at 18.5 h pulled the walkers off to watch): the pot supper at the long table
+        /// holds the box from the bowls to the end of the talk at the table; nothing staged (a held moment, a story, a hug) starts in it or runs into it.</summary>
+        public const float SupperQuietFrom = 18.0f, SupperQuietTo = 19.5f;
+
+        /// <summary>#986: is the village at its pot supper at the long table at <paramref name="at"/>, or would something of
+        /// <paramref name="seconds"/> real seconds started then run into it? (A pot night in a box with the table; the camp eats round its fire.)</summary>
+        public bool PotSupperOn(ViewTime at, float seconds = 0f)
+        {
+            if (sim == null || sim.SupperOn(at.day) != SupperPick.Pot || !HasSupperTable) return false;
+            var end = LifeClock.Advance(at, Math.Max(0f, seconds));
+            float endH = end.day != at.day ? 24f : end.hour;
+            return at.hour < SupperQuietTo && endH >= SupperQuietFrom;
+        }
 
         /// <summary>Does this box have its supper table now (a village or a town where it fits)?</summary>
         public bool HasSupperTable => sim != null && sim.State.era != Era.Camp && SupperTable.For(sim, out _); // the sim's era: the snapshot's is Camp until the first plan

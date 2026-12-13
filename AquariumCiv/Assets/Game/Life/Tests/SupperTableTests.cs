@@ -129,7 +129,7 @@ namespace AquariumCiv.Life.Tests
             sim.DebugSupper(SupperPick.Pot);
             var acts = new List<PersonActivity>();
             var walked = new HashSet<int>(); var ate = new HashSet<int>();
-            int earlyEat = 0, most = 0;
+            int earlyEat = 0, most = 0, crowdAte = 0, crowdWalked = 0;
             for (float h = 17.0f; h < 19.8f; h += 0.05f)
             {
                 planner.PlanAll(new ViewTime(sim.State.month, h), acts);
@@ -144,12 +144,40 @@ namespace AquariumCiv.Life.Tests
                 }
                 if (Math.Abs(h - 18.95f) < 0.026f) most = eating;
             }
+            foreach (int k in ate) if (k < 0) crowdAte++;
+            foreach (int k in walked) if (k < 0) crowdWalked++;
             var never = walked.Where(k => !ate.Contains(k)).ToList();
             TestContext.WriteLine($"seed {seed} +{moreYears} y: walked {walked.Count}, ate {ate.Count}, at 18.95 h {most} eating; never ate: {string.Join(", ", never)}");
             Assert.That(ate.Count, Is.GreaterThan(3), "the village eats at the long table");
             Assert.That(never.Count * 10, Is.LessThanOrEqualTo(walked.Count), "who walks to the table sits down to eat there");
             Assert.That(earlyEat, Is.EqualTo(0), "nobody eats before the call");
             Assert.That(most * 100, Is.GreaterThanOrEqualTo(ate.Count * 70), "at 18.95 h most of them are eating");
+            Assert.That(crowdAte, Is.GreaterThan(0), "the crowd eats at the table too");
+            Assert.That(crowdAte, Is.EqualTo(crowdWalked), $"every one of the crowd who walks to the table eats there ({crowdAte}/{crowdWalked})");
+        }
+
+        /// <summary>#986 (2026-12-13 Editor run: at 18.5 h a moment on the green pulled 10 of 12 walkers, most of them the crowd, off to watch):
+        /// the pot supper holds the box from the bowls to the end of the talk at the table, so a held moment, a story or a hug (the view's
+        /// BusyReason) waits for it; one that would run into it waits too; the camp, a night without the pot and a box without the table don't.</summary>
+        [Test]
+        public void ThePotSupperHoldsTheBox_NothingStagedStartsOverIt()
+        {
+            var sim = Make(7, Era.Village, 12);
+            sim.DebugEndFestival();
+            var planner = LifePlanner.Wired(sim);
+            Assume.That(planner.HasSupperTable, "the table fits");
+            long day = sim.State.month;
+            Assert.IsFalse(planner.PotSupperOn(new ViewTime(day, 18.5f)), "no pot tonight: nothing held");
+            sim.DebugSupper(SupperPick.Pot);
+            foreach (float h in new[] { 18.0f, 18.45f, 18.5f, 18.95f, 19.3f, 19.45f })
+                Assert.IsTrue(planner.PotSupperOn(new ViewTime(day, h)), $"{h} h: the supper holds the box");
+            foreach (float h in new[] { 9f, 15f, 19.5f, 20f })
+                Assert.IsFalse(planner.PotSupperOn(new ViewTime(day, h)), $"{h} h: the box is free");
+            Assert.IsTrue(planner.PotSupperOn(new ViewTime(day, 17.98f), LifePlanner.RitualSeconds), "a moment that would run into the supper waits");
+            Assert.IsFalse(planner.PotSupperOn(new ViewTime(day, 12f), LifePlanner.RitualSeconds), "a moment at noon goes ahead");
+            var camp = Make(3, Era.Camp);
+            camp.DebugSupper(SupperPick.Pot);
+            Assert.IsFalse(LifePlanner.Wired(camp).PotSupperOn(new ViewTime(camp.State.month, 18.5f)), "the camp eats round its fire: nothing held");
         }
 
         [TestCase(3)]
