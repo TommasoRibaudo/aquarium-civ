@@ -1759,3 +1759,12 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   Run `unity status --project-path <yours>` right before a batch. A short `READY_WAIT_S=180` limits the damage. [verified]
 - **A Monitor that greps the Editor log for `Crash` fires on startup:** the log prints `StartBugReporterOnCrash`. Match
   `Crash!!!` or the stack header instead. [verified]
+
+### 2026-12-13 · run-tests.sh: a bad filter type reported the last run's results as its own
+- **`"playmode|Class.Method|test|tag"` ran nothing:** `test` is not a filter type, and the summary printed the previous run's
+  results (two smoke tests) as `tag`'s. Two "passes alone" checks for #979/#986 were really stale results, and one test was
+  quarantined on that false premise. The only filter types are `testName` (the default: leave the field empty), `assembly`
+  and `category`. One test: `"playmode|Class.Method||tag"`.
+- **The fix:** `run-tests.sh` now refuses any other type (`REFUSED`). If a name filter doesn't match every
+  result's name, it prints `WRONG RESULTS` instead of a pass. Read the test names in `<tag>.status.json` before you trust a
+  single-test pass. [verified]

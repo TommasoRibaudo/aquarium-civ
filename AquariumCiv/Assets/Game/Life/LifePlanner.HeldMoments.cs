@@ -112,10 +112,12 @@ namespace AquariumCiv.Life
                 float yr = b.yaw * (float)Math.PI / 180f;
                 rects.Add((b.x, b.z, (float)Math.Cos(yr), (float)Math.Sin(yr), 0.5f * b.w + OpenGround.RingMargin, 0.5f * b.d + OpenGround.RingMargin));
             }
+            bool table = AquariumCiv.Sim.Settle.SupperTable.For(sim, out var supper); // #986: the long table and the cooking stand stand there every day
             return (x, z) =>
             {
                 int c = AquariumCiv.Sim.Settle.SiteMap.CellAt(x, z);
                 if (c >= 0 && st.WalkCost(c) == 0) return true;
+                if (table && AquariumCiv.Sim.Settle.SupperTable.Covers(supper, x, z, OpenGround.RingMargin)) return true;
                 if (c >= 0 && st.Map.lot[c] == AquariumCiv.Sim.Settle.Settlement.PlazaLotId) return true; // #861 step 1: walked across, but the market's (no festival table or dance on it)
                 foreach (var r in rects)
                 {

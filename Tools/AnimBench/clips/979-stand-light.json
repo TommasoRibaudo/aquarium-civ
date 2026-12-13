@@ -1,0 +1,360 @@
+{
+  "name": "979-stand-light",
+  "notes": "B93.a.3 (#986): the cook comes to the cooking stand at the long table's head with an armful of sticks, kneels at the stone ring, pushes the sticks in under the pot, blows twice (the sparks on the second blow, the embers glow), gets up brushing the hands, and stirs and tastes the pot (B9.d, R) with the steam at each stir; then turns away: done. The stand is three iron legs over the ring; the long table and its two benches to the right. Spec sign-off only (poses in Tools/AnimBench/src/SupperTablePoses.cs).",
+  "duration": 13.503,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.12,
+      -0.08
+    ],
+    "span": 1.1,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "from": 1.5,
+    "to": 7.853,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "table",
+      "kind": "box",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.24,
+      "yaw": 180,
+      "state": {
+        "w": 0.44,
+        "d": 0.1,
+        "h0": 0.096,
+        "h": 0.11,
+        "col": 4
+      }
+    },
+    {
+      "id": "leg0",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg1",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg2",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg3",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "bench_near",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        -0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "bench_far",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "standleg0",
+      "kind": "rod",
+      "pos": [
+        -0.34,
+        0,
+        0.075
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg1",
+      "kind": "rod",
+      "pos": [
+        -0.405,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg2",
+      "kind": "rod",
+      "pos": [
+        -0.275,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "pot",
+      "kind": "pot",
+      "pos": [
+        -0.34,
+        0.0
+      ],
+      "follows": "cook"
+    },
+    {
+      "id": "embers",
+      "kind": "spot",
+      "pos": [
+        -0.34,
+        0.01,
+        -0.05
+      ],
+      "radius": 0.05,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "sticks",
+      "kind": "log",
+      "pos": [
+        -0.34,
+        0.0,
+        -0.045
+      ],
+      "radius": 0.02,
+      "yaw": 90,
+      "showAt": 3.153
+    },
+    {
+      "id": "glow",
+      "kind": "box",
+      "pos": [
+        -0.34,
+        0,
+        -0.04
+      ],
+      "radius": 0.03,
+      "yaw": 180,
+      "showAt": 4.403,
+      "state": {
+        "w": 0.05,
+        "d": 0.03,
+        "h0": 0.0,
+        "h": 0.012,
+        "col": 10
+      }
+    },
+    {
+      "id": "sparks",
+      "kind": "puff",
+      "pos": [
+        -0.34,
+        0.04,
+        -0.05
+      ],
+      "radius": 0.02,
+      "showAt": 4.353,
+      "hideAt": 5.053,
+      "state": {
+        "fx": 7
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "cook",
+      "seed": 9861,
+      "role": "cook",
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.103,
+          "from": [
+            -0.39,
+            -0.62
+          ],
+          "to": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "prop": "Log",
+          "label": "walk in with sticks"
+        },
+        {
+          "t": 2.103,
+          "dur": 0.3,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "prop": "Log",
+          "face": "pot"
+        },
+        {
+          "t": 2.403,
+          "dur": 1.0,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "prop": "Log",
+          "face": "pot",
+          "pose": "StandFeed",
+          "label": "StandFeed",
+          "target": "embers"
+        },
+        {
+          "t": 3.403,
+          "dur": 1.3,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": "pot",
+          "pose": "StandBlow",
+          "label": "StandBlow",
+          "target": "embers"
+        },
+        {
+          "t": 4.703,
+          "dur": 0.7,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": "pot",
+          "pose": "StandRise",
+          "label": "StandRise"
+        },
+        {
+          "t": 5.403,
+          "dur": 6.6,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "activity": "Cook",
+          "prop": "Stick",
+          "face": "pot",
+          "label": "stir"
+        },
+        {
+          "t": 12.003,
+          "dur": 1.2,
+          "pos": [
+            -0.34,
+            -0.16
+          ],
+          "style": "Stand",
+          "face": [
+            -0.94,
+            -1.0
+          ],
+          "endBeat": true,
+          "label": "turn: done"
+        }
+      ]
+    }
+  ]
+}

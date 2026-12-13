@@ -255,6 +255,24 @@ namespace AquariumCiv.View
             if (Btn("Ball at the glass")) last = KidPlayDirector.DebugBallAtGlass(); // #772: a missed throw bounces off the pane
             if (Btn("Two kids play")) last = KidPlayDirector.DebugTwo(); // fb4 #541
             EndRow();
+            Row(); // #979 Long table (B93, #986): the village supper at the long table, the pot on its cooking stand, and their life
+            GUILayout.Label("#979 Long table (B93)");
+            if (Btn("Village supper at the long table now")) last = CampCheats.SupperTableNow();
+            if (Btn("Long table: the call and the bowls now")) last = CampCheats.SupperCallNow();
+            if (Btn("Long table: carry it out")) last = CampCheats.SupperCarryOut();
+            if (Btn("Long table: put it away")) last = CampCheats.SupperPutAway();
+            if (Btn("Long table: kids lay the bowls")) last = CampCheats.SupperBowls();
+            if (Btn("Long table: the old chat (sets it out)")) last = CampCheats.SupperOldChat();
+            if (Btn("Long table: kids under it (sets it out)")) last = CampCheats.SupperUnder();
+            if (Btn("Long table: a rest on the bench (sets it out)")) last = CampCheats.SupperRest();
+            EndRow();
+            Row();
+            if (Btn("Cooking stand: warm hands")) last = CampCheats.SupperWarm();
+            if (Btn("Long table: snowy pot night, brush it off")) last = CampCheats.SupperSnow();
+            if (Btn("Cooking stand: pot drum")) last = CampCheats.SupperDrum();
+            if (Btn("Cooking stand: rake the ash")) last = CampCheats.SupperRake();
+            if (Btn("Long table: show the spot")) last = CampCheats.SupperShowSpot();
+            EndRow();
             Row(); // #365 B9 meals and the fire
             if (Btn("Meal now")) last = PeopleView.DebugMealNow();
             if (Btn("Poke the fire now")) last = PeopleView.DebugPokeFireNow();

@@ -1,0 +1,1302 @@
+{
+  "name": "979-lay-bowls",
+  "notes": "B93.b (#986): two kids lay the supper bowls along the long table, one a side, the far one starting 0.7 s later: each takes its stack from beside the cooking stand in both arms, walks down its bench and sets one bowl at each seat (the right hand out and down, a lean, the bowl pops onto the table, 0.45 s a bowl), then goes round the foot of the table and waves: all laid.",
+  "duration": 11.82,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.05,
+      0.0
+    ],
+    "span": 1.15,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 11.52,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "table",
+      "kind": "box",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.24,
+      "yaw": 180,
+      "state": {
+        "w": 0.44,
+        "d": 0.1,
+        "h0": 0.096,
+        "h": 0.11,
+        "col": 4
+      }
+    },
+    {
+      "id": "leg0",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg1",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg2",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg3",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "bench_near",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        -0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "bench_far",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "standleg0",
+      "kind": "rod",
+      "pos": [
+        -0.34,
+        0,
+        0.075
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg1",
+      "kind": "rod",
+      "pos": [
+        -0.405,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg2",
+      "kind": "rod",
+      "pos": [
+        -0.275,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "seat_near0",
+      "kind": "spot",
+      "pos": [
+        -0.175,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near0",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.004,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 3.318,
+          "at": [
+            -0.175,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_near1",
+      "kind": "spot",
+      "pos": [
+        -0.105,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near1",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.016,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 4.218,
+          "at": [
+            -0.105,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_near2",
+      "kind": "spot",
+      "pos": [
+        -0.035,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near2",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.028,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 5.118,
+          "at": [
+            -0.035,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_near3",
+      "kind": "spot",
+      "pos": [
+        0.035,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near3",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.04,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 6.018,
+          "at": [
+            0.035,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_near4",
+      "kind": "spot",
+      "pos": [
+        0.105,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near4",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.052,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 6.918,
+          "at": [
+            0.105,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_near5",
+      "kind": "spot",
+      "pos": [
+        0.175,
+        0.11,
+        -0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_near5",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.064,
+            -0.1
+          ]
+        },
+        {
+          "t": 2.106,
+          "at": "kidA.hands",
+          "move": 0.2
+        },
+        {
+          "t": 7.818,
+          "at": [
+            0.175,
+            0.112,
+            -0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far0",
+      "kind": "spot",
+      "pos": [
+        -0.175,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far0",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.004,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 4.018,
+          "at": [
+            -0.175,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far1",
+      "kind": "spot",
+      "pos": [
+        -0.105,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far1",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.016,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 4.918,
+          "at": [
+            -0.105,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far2",
+      "kind": "spot",
+      "pos": [
+        -0.035,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far2",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.028,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 5.818,
+          "at": [
+            -0.035,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far3",
+      "kind": "spot",
+      "pos": [
+        0.035,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far3",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.04,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 6.718,
+          "at": [
+            0.035,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far4",
+      "kind": "spot",
+      "pos": [
+        0.105,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far4",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.052,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 7.618,
+          "at": [
+            0.105,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "seat_far5",
+      "kind": "spot",
+      "pos": [
+        0.175,
+        0.11,
+        0.04
+      ],
+      "radius": 0.02,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "bowl_far5",
+      "kind": "mug",
+      "radius": 0.012,
+      "carry": [
+        {
+          "t": 0,
+          "at": [
+            -0.27,
+            0.064,
+            0.1
+          ]
+        },
+        {
+          "t": 2.806,
+          "at": "kidB.hands",
+          "move": 0.2
+        },
+        {
+          "t": 8.518,
+          "at": [
+            0.175,
+            0.112,
+            0.04
+          ],
+          "move": 0.12
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "kind": "pot",
+      "pos": [
+        -0.34,
+        0.0
+      ]
+    }
+  ],
+  "dolls": [
+    {
+      "id": "kidA",
+      "seed": 9871,
+      "kid": true,
+      "role": "kid",
+      "timeline": [
+        {
+          "t": 0.0,
+          "dur": 1.856,
+          "from": [
+            -0.44,
+            -0.5
+          ],
+          "to": [
+            -0.27,
+            -0.17
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 1.856,
+          "dur": 0.5,
+          "pos": [
+            -0.27,
+            -0.17
+          ],
+          "style": "Stand",
+          "face": [
+            -0.27,
+            -0.1
+          ],
+          "pose": "BowlStack",
+          "label": "take the stack"
+        },
+        {
+          "t": 2.356,
+          "dur": 0.542,
+          "from": [
+            -0.27,
+            -0.17
+          ],
+          "to": [
+            -0.175,
+            -0.118
+          ],
+          "style": "Stand",
+          "pose": "BowlStack",
+          "label": "walk"
+        },
+        {
+          "t": 2.898,
+          "dur": 0.25,
+          "pos": [
+            -0.175,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.175,
+            0
+          ],
+          "pose": "BowlStack"
+        },
+        {
+          "t": 3.148,
+          "dur": 0.45,
+          "pos": [
+            -0.175,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.175,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near0"
+        },
+        {
+          "t": 3.598,
+          "dur": 0.45,
+          "from": [
+            -0.175,
+            -0.118
+          ],
+          "to": [
+            -0.105,
+            -0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            -0.10499999999999998,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 4.048,
+          "dur": 0.45,
+          "pos": [
+            -0.105,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.10499999999999998,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near1"
+        },
+        {
+          "t": 4.498,
+          "dur": 0.45,
+          "from": [
+            -0.105,
+            -0.118
+          ],
+          "to": [
+            -0.035,
+            -0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            -0.034999999999999976,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 4.948,
+          "dur": 0.45,
+          "pos": [
+            -0.035,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.034999999999999976,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near2"
+        },
+        {
+          "t": 5.398,
+          "dur": 0.45,
+          "from": [
+            -0.035,
+            -0.118
+          ],
+          "to": [
+            0.035,
+            -0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.03500000000000003,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 5.848,
+          "dur": 0.45,
+          "pos": [
+            0.035,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.03500000000000003,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near3"
+        },
+        {
+          "t": 6.298,
+          "dur": 0.45,
+          "from": [
+            0.035,
+            -0.118
+          ],
+          "to": [
+            0.105,
+            -0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.10500000000000004,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 6.748,
+          "dur": 0.45,
+          "pos": [
+            0.105,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.10500000000000004,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near4"
+        },
+        {
+          "t": 7.198,
+          "dur": 0.45,
+          "from": [
+            0.105,
+            -0.118
+          ],
+          "to": [
+            0.175,
+            -0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.17500000000000004,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 7.648,
+          "dur": 0.45,
+          "pos": [
+            0.175,
+            -0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.17500000000000004,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_near5"
+        },
+        {
+          "t": 8.098,
+          "dur": 1.123,
+          "from": [
+            0.175,
+            -0.118
+          ],
+          "to": [
+            0.375,
+            -0.22
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.22,
+          "dur": 1.6,
+          "pos": [
+            0.375,
+            -0.22
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "BigWave",
+          "endBeat": true,
+          "label": "all laid"
+        }
+      ]
+    },
+    {
+      "id": "kidB",
+      "seed": 9872,
+      "kid": true,
+      "role": "kid",
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 0.7,
+          "pos": [
+            -0.44,
+            0.5
+          ],
+          "style": "Stand",
+          "face": [
+            -0.34,
+            0
+          ]
+        },
+        {
+          "t": 0.7,
+          "dur": 1.856,
+          "from": [
+            -0.44,
+            0.5
+          ],
+          "to": [
+            -0.27,
+            0.17
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.556,
+          "dur": 0.5,
+          "pos": [
+            -0.27,
+            0.17
+          ],
+          "style": "Stand",
+          "face": [
+            -0.27,
+            0.1
+          ],
+          "pose": "BowlStack",
+          "label": "take the stack"
+        },
+        {
+          "t": 3.056,
+          "dur": 0.542,
+          "from": [
+            -0.27,
+            0.17
+          ],
+          "to": [
+            -0.175,
+            0.118
+          ],
+          "style": "Stand",
+          "pose": "BowlStack",
+          "label": "walk"
+        },
+        {
+          "t": 3.598,
+          "dur": 0.25,
+          "pos": [
+            -0.175,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.175,
+            0
+          ],
+          "pose": "BowlStack"
+        },
+        {
+          "t": 3.848,
+          "dur": 0.45,
+          "pos": [
+            -0.175,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.175,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far0"
+        },
+        {
+          "t": 4.298,
+          "dur": 0.45,
+          "from": [
+            -0.175,
+            0.118
+          ],
+          "to": [
+            -0.105,
+            0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            -0.10499999999999998,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 4.748,
+          "dur": 0.45,
+          "pos": [
+            -0.105,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.10499999999999998,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far1"
+        },
+        {
+          "t": 5.198,
+          "dur": 0.45,
+          "from": [
+            -0.105,
+            0.118
+          ],
+          "to": [
+            -0.035,
+            0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            -0.034999999999999976,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 5.648,
+          "dur": 0.45,
+          "pos": [
+            -0.035,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            -0.034999999999999976,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far2"
+        },
+        {
+          "t": 6.098,
+          "dur": 0.45,
+          "from": [
+            -0.035,
+            0.118
+          ],
+          "to": [
+            0.035,
+            0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.03500000000000003,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 6.548,
+          "dur": 0.45,
+          "pos": [
+            0.035,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.03500000000000003,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far3"
+        },
+        {
+          "t": 6.998,
+          "dur": 0.45,
+          "from": [
+            0.035,
+            0.118
+          ],
+          "to": [
+            0.105,
+            0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.10500000000000004,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 7.448,
+          "dur": 0.45,
+          "pos": [
+            0.105,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.10500000000000004,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far4"
+        },
+        {
+          "t": 7.898,
+          "dur": 0.45,
+          "from": [
+            0.105,
+            0.118
+          ],
+          "to": [
+            0.175,
+            0.118
+          ],
+          "glide": 0.4,
+          "style": "Stand",
+          "face": [
+            0.17500000000000004,
+            0
+          ],
+          "pose": "BowlStack",
+          "label": "side-step"
+        },
+        {
+          "t": 8.348,
+          "dur": 0.45,
+          "pos": [
+            0.175,
+            0.118
+          ],
+          "style": "Stand",
+          "face": [
+            0.17500000000000004,
+            0
+          ],
+          "pose": "LayBowl",
+          "label": "LayBowl",
+          "target": "seat_far5"
+        },
+        {
+          "t": 8.798,
+          "dur": 1.123,
+          "from": [
+            0.175,
+            0.118
+          ],
+          "to": [
+            0.375,
+            0.22
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 9.92,
+          "dur": 1.6,
+          "pos": [
+            0.375,
+            0.22
+          ],
+          "style": "Stand",
+          "face": [
+            0,
+            0
+          ],
+          "pose": "BigWave",
+          "endBeat": true,
+          "label": "all laid"
+        }
+      ]
+    }
+  ]
+}
