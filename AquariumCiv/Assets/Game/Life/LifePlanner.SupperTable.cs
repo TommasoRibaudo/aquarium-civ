@@ -17,8 +17,14 @@ namespace AquariumCiv.Life
         /// <summary>The cook's spot at the cooking stand.</summary>
         public static readonly Place SupperStandPlace = Place.Land(PlaceKind.SupperTable, 1);
 
+        /// <summary>#986 (B93.c): at the long table the pot night is eaten after the call (CampLife plays it 18.4-18.6 h, after the kids lay
+        /// the bowls at 18.0): until <see cref="SupperCallHour"/> they wait on the green (the kids play), then they walk to the table and eat
+        /// until <see cref="SupperEatUntil"/> (no earlier than <see cref="SupperEatAtLeast"/>), then the song and the talk at the table.
+        /// The camp keeps #589's hours (eating from 17.6 h round the fire).</summary>
+        public const float SupperCallHour = 18.45f, SupperEatUntil = 19.25f, SupperEatAtLeast = 19.0f;
+
         /// <summary>Does this box have its supper table now (a village or a town where it fits)?</summary>
-        public bool HasSupperTable => era != Era.Camp && sim != null && SupperTable.For(sim, out _);
+        public bool HasSupperTable => sim != null && sim.State.era != Era.Camp && SupperTable.For(sim, out _); // the sim's era: the snapshot's is Camp until the first plan
 
         /// <summary>Where tonight's big-pot supper is eaten (<paramref name="pot"/>: it is a pot night): the long table, else the gathering place.</summary>
         Place SupperAt(bool pot) => pot && HasSupperTable ? SupperTablePlace : gather;
@@ -37,7 +43,7 @@ namespace AquariumCiv.Life
         public bool SupperTableSpot(out SupperTableSpot spot)
         {
             spot = default;
-            return era != Era.Camp && SupperTable.For(sim, out spot);
+            return sim != null && sim.State.era != Era.Camp && SupperTable.For(sim, out spot);
         }
     }
 }

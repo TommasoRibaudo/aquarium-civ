@@ -56,7 +56,7 @@ namespace AquariumCiv.Life.Tests
             var planner = LifePlanner.Wired(sim);
             sim.DebugSupper(pick);
             var acts = new List<PersonActivity>();
-            planner.PlanAll(new ViewTime(sim.State.month, 18.4f), acts);
+            planner.PlanAll(new ViewTime(sim.State.month, planner.HasSupperTable ? 18.95f : 18.4f), acts); // #986: at the long table they eat after the call (B93.c)
             people = 0; atFire = 0; eatAtFire = 0; eatHome = 0;
             foreach (var a in acts)
             {

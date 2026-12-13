@@ -739,8 +739,9 @@ namespace AquariumCiv.Life
             }
             if (d.supper == SupperPick.Pot)
             {
-                At(ActivityKind.Play, 18.2f, gather, Prop.Ball, default, TripType.HomeToGreen);
-                At(ActivityKind.Eat, Math.Max(home, 18.9f), SupperAt(true), Prop.None, p.parent != null ? Ref(p.parent) : default); // #986: at the long table
+                bool table = HasSupperTable; // #986 (B93.c): at the long table they play on until the call, then eat
+                At(ActivityKind.Play, table ? SupperCallHour : 18.2f, gather, Prop.Ball, default, TripType.HomeToGreen);
+                At(ActivityKind.Eat, Math.Max(home, table ? SupperEatAtLeast : 18.9f), SupperAt(true), Prop.None, p.parent != null ? Ref(p.parent) : default); // #986: at the long table
                 At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
                 return;
             }
@@ -839,6 +840,11 @@ namespace AquariumCiv.Life
             At(ActivityKind.SitOut, TellFrom, gather, Prop.Stool, default, TripType.HomeToGreen);
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
+            else if (d.supper == SupperPick.Pot && HasSupperTable) // #986 (B93.c): the old wait on the green for the call, then eat at the table
+            {
+                At(ActivityKind.SitOut, SupperCallHour, gather, Prop.Stool);
+                At(ActivityKind.Eat, Math.Max(SupperEatAtLeast, Math.Min(home, SupperEatUntil)), SupperTablePlace);
+            }
             else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), d.supper == SupperPick.Pot ? SupperAt(true) : gather); // #986
             At(ActivityKind.SitOut, home, d.tellerPicked ? gather : SmallGroups(d)); // #861: the old on the grass edge some warm evenings
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
@@ -1203,7 +1209,13 @@ namespace AquariumCiv.Life
                 return;
             }
             bool pot = d.supper == SupperPick.Pot;
-            At(pot ? ActivityKind.Eat : leader != null && leader != p ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, SupperAt(pot), Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire; #986: at the long table from the village on
+            bool atTable = pot && HasSupperTable;
+            if (atTable) // #986 (B93.c): the bowls are laid at 18.0 and the cook calls at 18.4: they wait on the green, then eat at the table
+            {
+                At(ActivityKind.Chat, SupperCallHour, gather);
+                At(ActivityKind.Eat, Math.Max(SupperEatAtLeast, Math.Min(home, SupperEatUntil)), SupperTablePlace);
+            }
+            else At(pot ? ActivityKind.Eat : leader != null && leader != p ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, SupperAt(pot), Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire; #986: at the long table from the village on
             ActivityKind free;
             var place = SupperAt(pot); // #986: the song and the talk after the pot supper stay at the table
             float r = R(k, day, 51);
@@ -1212,10 +1224,10 @@ namespace AquariumCiv.Life
             else if (p.hints.singChance > 0f && R(k, day, 52) < p.hints.singChance) free = ActivityKind.Sing;
             else if (tavernB != null && r < 0.3f) { free = ActivityKind.Drink; place = PlaceOf(tavernB); }
             else free = r < 0.7f ? ActivityKind.Chat : ActivityKind.SitOut;
-            At(free, Math.Min(home, 19.1f), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
+            At(free, atTable ? Math.Max(SupperEatAtLeast + 0.2f, Math.Min(home, 19.5f)) : Math.Min(home, 19.1f), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
             At(ActivityKind.Chat, home, gather);
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
-            if (d.feast) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d);
+            if (d.feast && !atTable) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d); // #986: a feast night that is a pot night eats the pot at the long table
         }
 
         /// <summary>Friends meet every evening both are free; rivals argue at most once a day, not every day; reconciled

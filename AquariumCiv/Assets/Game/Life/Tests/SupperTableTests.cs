@@ -11,7 +11,7 @@ namespace AquariumCiv.Life.Tests
     /// lane; the big-pot supper eaten at it from the village on; the camp keeps its fire.</summary>
     public class SupperTableTests
     {
-        static SimCore Make(int seed, Era era)
+        static SimCore Make(int seed, Era era, int moreYears = 0)
         {
             var cfg = new SimConfig();
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
@@ -23,7 +23,7 @@ namespace AquariumCiv.Life.Tests
                     if (sim.State.eraReady) sim.AdvanceEra();
                 }
             Assert.AreEqual(era, sim.State.era);
-            for (int m = 0; m < 24; m++) sim.Step();
+            for (int m = 0; m < 24 + moreYears * 12; m++) sim.Step();
             return sim;
         }
 
@@ -112,6 +112,44 @@ namespace AquariumCiv.Life.Tests
             Assert.That(eaters, Is.GreaterThan(3), "enough eaters to tell");
             Assert.That(atTable * 100, Is.GreaterThanOrEqualTo(eaters * 80), $"most eat at the long table ({atTable}/{eaters})");
             Assert.That(eatGreen, Is.EqualTo(0), "nobody eats the pot supper on the green");
+        }
+
+        /// <summary>#986 (Editor run 2026-12-13: they walked to the table and never sat): stepped through the pot evening, everyone who walks to the
+        /// long table arrives and eats there (still, not walking), nobody eats there before the call, and at 18.95 h (the cheat's hour) most of
+        /// the village is eating at it.</summary>
+        [TestCase(3, 0)]
+        [TestCase(7, 0)]
+        [TestCase(7, 12)] // the PlayTest's grown village: a tavern, a feast night on the pot night
+        public void OnAPotNight_TheyArriveAfterTheCall_AndEatAtTheTable(int seed, int moreYears)
+        {
+            var sim = Make(seed, Era.Village, moreYears);
+            sim.DebugEndFestival();
+            var planner = LifePlanner.Wired(sim);
+            Assume.That(planner.HasSupperTable, "the table fits");
+            sim.DebugSupper(SupperPick.Pot);
+            var acts = new List<PersonActivity>();
+            var walked = new HashSet<int>(); var ate = new HashSet<int>();
+            int earlyEat = 0, most = 0;
+            for (float h = 17.0f; h < 19.8f; h += 0.05f)
+            {
+                planner.PlanAll(new ViewTime(sim.State.month, h), acts);
+                int eating = 0;
+                foreach (var a in acts)
+                {
+                    if (a.place.kind != PlaceKind.SupperTable || a.place.index == 1) continue;
+                    if (a.moving) { walked.Add(a.who.Key); continue; }
+                    if (a.kind != ActivityKind.Eat) continue;
+                    ate.Add(a.who.Key); eating++;
+                    if (h < LifePlanner.SupperCallHour - 1e-3f) earlyEat++;
+                }
+                if (Math.Abs(h - 18.95f) < 0.026f) most = eating;
+            }
+            var never = walked.Where(k => !ate.Contains(k)).ToList();
+            TestContext.WriteLine($"seed {seed} +{moreYears} y: walked {walked.Count}, ate {ate.Count}, at 18.95 h {most} eating; never ate: {string.Join(", ", never)}");
+            Assert.That(ate.Count, Is.GreaterThan(3), "the village eats at the long table");
+            Assert.That(never.Count * 10, Is.LessThanOrEqualTo(walked.Count), "who walks to the table sits down to eat there");
+            Assert.That(earlyEat, Is.EqualTo(0), "nobody eats before the call");
+            Assert.That(most * 100, Is.GreaterThanOrEqualTo(ate.Count * 70), "at 18.95 h most of them are eating");
         }
 
         [TestCase(3)]
