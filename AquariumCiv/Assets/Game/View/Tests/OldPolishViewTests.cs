@@ -165,7 +165,7 @@ namespace AquariumCiv.View.Tests
                             if (Mathf.Abs(u) < l.w * 0.5f + 0.1f && Mathf.Abs(v) < l.d * 0.5f + 0.1f)
                             {
                                 under++;
-                                if (first == "") { var own = sim.Settlement.Lots.FirstOrDefault(o => o.buildingId == a.place.buildingId && !o.retired); pv.Planner.Positions.TryGetPosition(a.place, out float sx, out float sz); first = $"day {day} {h:0.00} h: {a.kind} at home {a.place.buildingId} ({p.x:0.00}, {p.y:0.00}) under lot {l.id} ({l.kind}, building {l.buildingId}, at ({l.x:0.00}, {l.z:0.00}) {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}); own lot " + (own == null ? "none" : $"{own.id} {own.kind} at ({own.x:0.00}, {own.z:0.00}) {own.w:0.00}x{own.d:0.00} yaw {own.yaw:0} open {own.open}") + $"; door spot ({sx:0.00}, {sz:0.00})"; }
+                                if (first == "") { var own = sim.Settlement.Lots.FirstOrDefault(o => o.buildingId == a.place.buildingId && !o.retired); pv.Planner.Positions.TryGetPosition(a.place, out float sx, out float sz); first = $"day {day} {h:0.00} h: {a.kind} at home {a.place.buildingId} ({p.x:0.00}, {p.y:0.00}) under lot {l.id} ({l.kind}, building {l.buildingId}, at ({l.x:0.00}, {l.z:0.00}) {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}); own lot " + (own == null ? "none" : $"{own.id} {own.kind} at ({own.x:0.00}, {own.z:0.00}) {own.w:0.00}x{own.d:0.00} yaw {own.yaw:0} open {own.open}") + $"; door spot ({sx:0.00}, {sz:0.00}); view: {pv.DebugSpotOf(a.who)}"; }
                                 break;
                             }
                         }
