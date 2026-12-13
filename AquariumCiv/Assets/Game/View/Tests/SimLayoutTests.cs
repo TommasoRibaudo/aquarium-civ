@@ -40,7 +40,7 @@ namespace AquariumCiv.View.Tests
 
             var st = sim.Settlement;
             var green = Fill(sim, l => l == null ? Era.Village : Era.Camp);
-            Assert.IsTrue(green.pieces.Any(p => p.kind == PieceKind.Fire), "#588: the fire stays on the green as a stone pit");
+            Assert.IsFalse(green.pieces.Any(p => p.kind == PieceKind.Fire), "#979 (reverses #588): no fire on the village green");
             var well = green.pieces.Single(p => p.kind == PieceKind.Well);
             Assert.AreEqual(st.GreenX + SimLayout.FirstWellDX, well.x, 1e-4f);
             Assert.AreEqual(st.GreenZ + SimLayout.FirstWellDZ, well.z, 1e-4f);

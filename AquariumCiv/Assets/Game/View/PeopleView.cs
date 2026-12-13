@@ -1587,8 +1587,11 @@ namespace AquariumCiv.View
                     var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
                     if (a.kind == ActivityKind.MindStall)
                     {
+                        // #979: a plaza with fewer stall spots than stallholders: the second at a counter stands beside the first, not on them
+                        int share = Mathf.Abs(a.slot) / stalls.Count;
+                        var along = new Vector2(-front.y, front.x);
                         face = stl.at + front;
-                        return stl.at - front * MarketScenes.BehindCounter;
+                        return stl.at - front * MarketScenes.BehindCounter + along * (share == 0 ? 0f : ((share & 1) == 1 ? 0.12f : -0.12f) * ((share + 1) / 2));
                     }
                     // a shopper: before a counter (the stall for this slot), a little to one side when two share it
                     int row = Mathf.Abs(a.slot) / stalls.Count;
