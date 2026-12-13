@@ -82,6 +82,8 @@ state_of() { grep -oiE '"(state|status)": *"[a-z]+"' | head -1 | sed -E 's/.*: *
 
 run_one() {
   local mode=$1 filter=$2 ftype=$3 tag=$4
+  # 2026-12-13: an unknown filter type ("test") ran nothing, and the summary reported the previous run's results as this one's
+  case "$ftype" in ""|testName|assembly|category) ;; *) echo "== $tag: REFUSED: filter type '$ftype' (use testName, assembly, category or leave it empty)" | tee -a "$OUT/summary.txt"; return 1;; esac
   local args=(--mode "$mode" --filter "$filter" --async_tests true)
   [ -n "$ftype" ] && args+=(--filter_type "$ftype")
   [ "${EXPLICIT:-0}" = 1 ] && args+=(--include_explicit true)
@@ -122,9 +124,10 @@ run_one() {
   done
   echo "$st" > "$OUT/$tag.status.json"; echo "$mode" > "$OUT/$tag.mode"
   if [ "$t" -ge "$RUN_LIMIT_S" ]; then stalled "$tag" "still '$s' after ${RUN_LIMIT_S}s"; fi
-  "$PY" -I - "$OUT/$tag.status.json" "$tag" "$BASELINE" <<'PY' | tee -a "$OUT/summary.txt"
+  "$PY" -I - "$OUT/$tag.status.json" "$tag" "$BASELINE" "$filter" "$ftype" <<'PY' | tee -a "$OUT/summary.txt"
 import json, os, sys, time
 path, tag, base = sys.argv[1], sys.argv[2], sys.argv[3]
+filt, ftype = (sys.argv[4] if len(sys.argv) > 4 else ""), (sys.argv[5] if len(sys.argv) > 5 else "")
 try:
     r = json.load(open(path, encoding="utf-8"))["data"]["result"]
 except Exception as e:
@@ -139,6 +142,13 @@ except Exception:
     pass
 s = r.get("summary", {})
 dur = r.get("duration")
+# 2026-12-13: these results must be the ones asked for: a name or assembly filter appears in every test's name (or its class's)
+names = [t.get("FullName", "") for t in r.get("results", [])]
+if filt and ftype in ("", "testName", "assembly") and names:
+    keys = [k.strip() for k in filt.replace("|", ";").split(";") if k.strip()]
+    stray = [n for n in names if not any(k in n for k in keys)]
+    if stray:
+        print(f"== {tag}: WRONG RESULTS: {len(stray)} of {len(names)} tests don't match '{filt}' (e.g. {stray[0]}): stale or misfiltered, not this run"); sys.exit()
 print(f"== {tag}: {r.get('status')} {s}" + (f" in {float(dur):.0f} s" if dur else ""))
 new = 0
 for t in r.get("results", []):
