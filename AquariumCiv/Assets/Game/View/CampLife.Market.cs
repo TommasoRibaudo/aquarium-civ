@@ -53,7 +53,8 @@ namespace AquariumCiv.View
         int HolderAt(IReadOnlyList<PersonActivity> acts, int stall, int n)
         {
             foreach (var a in acts)
-                if (a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza && !a.moving && StallOf(a, n) == stall && !byKey.ContainsKey(a.who.Key) && At(a.who.Key).HasValue) return a.who.Key;
+                if (a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza && !a.moving && StallOf(a, n) == stall && Mathf.Abs(a.slot) < n // #979: the stall's own holder, not a second one sharing it (a plaza with fewer stalls than holders)
+                    && !byKey.ContainsKey(a.who.Key) && At(a.who.Key).HasValue) return a.who.Key;
             return Nobody;
         }
 
