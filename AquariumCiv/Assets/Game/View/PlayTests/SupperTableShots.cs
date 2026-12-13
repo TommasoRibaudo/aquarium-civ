@@ -60,8 +60,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot(Dir + tag + "-day");
                 // the pot night
                 sim.DebugSupper(SupperPick.Pot);
-                PeopleView.DebugSetHour(18.95f);
-                PeopleView.Find().timeScale = 0.25f; // a slow clock at supper: at x1 it ran on to 20.30 h in the wait (all asleep); at x0.05 the walkers never arrived (arrival goes by the clock)
+                PeopleView.DebugSetHour(18.5f); // just after the call (B93.c: eating from 18.45 h to 19.0-19.25 h)
                 yield return WaitAtMost(() => SettledAtTable() >= 3, 30f); // they walk in and sit
                 cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
                 yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
