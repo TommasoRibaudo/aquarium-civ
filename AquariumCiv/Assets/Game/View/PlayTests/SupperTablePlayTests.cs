@@ -108,9 +108,8 @@ namespace AquariumCiv.View.PlayTests
                 atTable++;
                 if (a.moving || a.enRoute) continue;
                 seated++;
-                if (!pv.TryGetDollFeet(a.who, out var feet)) continue;
-                var lf = Object.FindAnyObjectByType<BoxView>().Root.InverseTransformPoint(feet);
-                Vector2? at = new Vector2(lf.x, lf.z);
+                if (!pv.TryGetDollPosition(a.who, out var pos)) continue; // the doll's stand spot (box ground), not its feet: a sitter's feet are out in front of the bench
+                Vector2? at = pos;
                 float best = float.MaxValue;
                 for (int i = 0; i < SupperTable.Rows(t) * 2 + 12; i++)
                 {
