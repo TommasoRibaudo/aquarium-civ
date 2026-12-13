@@ -142,9 +142,9 @@ except Exception:
     pass
 s = r.get("summary", {})
 dur = r.get("duration")
-# 2026-12-13: these results must be the ones asked for: a name or assembly filter appears in every test's name (or its class's)
+# 2026-12-13: these results must be the ones asked for: a name filter appears in every test's name
 names = [t.get("FullName", "") for t in r.get("results", [])]
-if filt and ftype in ("", "testName", "assembly") and names:
+if filt and ftype in ("", "testName") and names:  # an assembly's tests carry other namespaces (Shaping.Tests holds View.Shaping...)
     keys = [k.strip() for k in filt.replace("|", ";").split(";") if k.strip()]
     stray = [n for n in names if not any(k in n for k in keys)]
     if stray:
