@@ -97,6 +97,7 @@ namespace AquariumCiv.View.PlayTests
             sim.DebugSupper(SupperPick.Pot);
             CampLife.OnlyCheats = false; // the table's hours: a supper begun without it stands it at once
             PeopleView.DebugSetHour(18.95f);
+                PeopleView.Find().timeScale = 0.05f; // the clock all but holds at supper (at x1 it ran on to 20.30 h, everyone asleep, in the 20 s wait); walking keeps its pace
             yield return WaitAtMost(() => pv.Activities.Count(x => x.kind == ActivityKind.Eat && x.place.kind == PlaceKind.SupperTable && !x.moving && !x.enRoute) >= 4, 20f); // they walk in and sit
             Assert.IsTrue(camp.SupperTableStandingNow, "the long table is out for the pot supper");
             int atTable = 0, seated = 0, onSeat = 0, atFire = 0;
