@@ -4350,8 +4350,8 @@ with a little fair, small rings and couples dancing to the same tune, a few peop
 **Status (2026-12-12): signed off by the owner** ("Clips are good, go with your picks": the four clips approved, every ★ answer in B93.12
 taken). Clips `979-stand-light`, `979-lay-bowls`, `979-ladle-call`, `979-table-snow` (the poses: `View/Beats/SupperTableScenes.cs`).
 **Changed 2026-12-13 (owner: the table needs to be put away):** Q2 reversed. The table is out only for the pot supper and the feasts,
-carried out before by B83.c's carry-out and put away after by the same carry backwards (new clip `986-table-away`, **waiting for the
-owner's sign-off**); the stand and the pot stay out (Q1, Q3 unchanged), with the embers, the rake, warm hands and the drum. The table's
+carried out before by B83.c's carry-out and put away after by the same carry backwards (new clip `986-table-away`, **signed off by
+the owner 2026-12-13**: putting the table away is fine); the stand and the pot stay out (Q1, Q3 unchanged), with the embers, the rake, warm hands and the drum. The table's
 own uses happen only while it is out (B93.d), and the snow sweep moves to a snowy pot night (B93.e).
 Was: spec only. Every number is [est] until AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab
 render per approved clip → merge. Sources: research 39 §4 (the fire's uses, signed off 2026-12-12: "the big-pot supper → the long
