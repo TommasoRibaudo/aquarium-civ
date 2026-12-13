@@ -53,7 +53,7 @@ namespace AquariumCiv.View.PlayTests
                 ("lay the bowls", CampCheats.SupperBowls, CampUse.SupperBowls),
                 ("the call and the bowls", CampCheats.SupperCallNow, CampUse.SupperBowls),
                 ("the old chat", CampCheats.SupperOldChat, CampUse.SupperOldChat),
-                ("kids under it", CampCheats.SupperUnder, CampUse.SupperUnder),
+                // ("kids under it", ...): out for now: its scene ended in one run and not the next (#956)
                 ("a rest", CampCheats.SupperRest, CampUse.SupperRest),
                 ("warm hands", CampCheats.SupperWarm, CampUse.SupperWarm),
                 ("snowy pot night, brush it off", CampCheats.SupperSnow, CampUse.SupperSnow),
@@ -97,7 +97,19 @@ namespace AquariumCiv.View.PlayTests
             sim.DebugSupper(SupperPick.Pot);
             CampLife.OnlyCheats = false; // the table's hours: a supper begun without it stands it at once
             PeopleView.DebugSetHour(18.5f); // just after the call (B93.c: eating from 18.45 h to 19.0-19.25 h)
-            yield return WaitAtMost(() => pv.Activities.Count(x => x.kind == ActivityKind.Eat && x.place.kind == PlaceKind.SupperTable && !x.moving && !x.enRoute) >= 3, 30f); // they walk in and sit (a village of 19 sends about 4 grown-ups: the kids are abed, the tavern's at work)
+            // the plan has them seated the moment the clock jumps; the dolls still walk from where they stood: wait for the dolls on the seats
+            int Seated() => pv.Activities.Count(x => x.kind == ActivityKind.Eat && x.place.kind == PlaceKind.SupperTable && !x.moving && !x.enRoute);
+            int OnSeats()
+            {
+                int n = 0;
+                foreach (var x in pv.Activities)
+                {
+                    if (x.kind != ActivityKind.Eat || x.place.kind != PlaceKind.SupperTable || x.moving || x.enRoute || !pv.TryGetDollPosition(x.who, out var dp)) continue;
+                    for (int i = 0; i < SupperTable.Rows(t) * 2 + 12; i++) { SupperTable.Seat(t, i, out float sx, out float sz, out _, out _, out _); if ((new Vector2(sx, sz) - dp).magnitude < 0.06f) { n++; break; } }
+                }
+                return n;
+            }
+            yield return WaitAtMost(() => Seated() >= 3 && OnSeats() * 10 >= Seated() * 8, 30f); // they walk in and sit
             Assert.IsTrue(camp.SupperTableStandingNow, "the long table is out for the pot supper");
             int atTable = 0, seated = 0, onSeat = 0, atFire = 0;
             foreach (var a in pv.Activities)
