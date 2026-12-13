@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AquariumCiv.Sim;
+using AquariumCiv.Sim.Settle;
+using NUnit.Framework;
+
+namespace AquariumCiv.Life.Tests
+{
+    /// <summary>#986 (B93, signed off 2026-12-12): the village's long table and the pot's cooking stand on the church forecourt, beside the door
+    /// lane; the big-pot supper eaten at it from the village on; the camp keeps its fire.</summary>
+    public class SupperTableTests
+    {
+        static SimCore Make(int seed, Era era)
+        {
+            var cfg = new SimConfig();
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            if (era == Era.Camp) for (int m = 0; m < 36 && !sim.State.eraReady; m++) sim.Step();
+            else
+                for (int m = 0; m < 120 * 12 && sim.State.era < era; m++)
+                {
+                    sim.Step();
+                    if (sim.State.eraReady) sim.AdvanceEra();
+                }
+            Assert.AreEqual(era, sim.State.era);
+            for (int m = 0; m < 24; m++) sim.Step();
+            return sim;
+        }
+
+        static IEnumerable<(float x, float z)> Footprint(SupperTableSpot t)
+        {
+            for (int i = 0; i <= 8; i++)
+                for (int j = -2; j <= 2; j++)
+                {
+                    float along = -t.len * 0.5f + t.len * i / 8f, across = (SupperTable.BenchOut + 0.03f) * j / 2f;
+                    yield return (t.x + t.ax * along + t.CrossX * across, t.z + t.az * along + t.CrossZ * across);
+                }
+            for (int i = 0; i < 8; i++) yield return (t.standX + MathF.Cos(i * MathF.PI / 4f) * 0.09f, t.standZ + MathF.Sin(i * MathF.PI / 4f) * 0.09f);
+        }
+
+        [TestCase(3, Era.Village)]
+        [TestCase(7, Era.Village)]
+        [TestCase(11, Era.Village)]
+        [TestCase(3, Era.Town)]
+        [TestCase(7, Era.Town)]
+        [TestCase(11, Era.Town)]
+        public void TheTableStandsOnOpenGround_BesideTheDoorLane_NeverOnALotOrTheWell(int seed, Era era)
+        {
+            var sim = Make(seed, era);
+            var st = sim.Settlement;
+            var log = new List<string>();
+            SupperTable.Debug = log.Add;
+            bool ok;
+            try { ok = SupperTable.For(sim, out var t0); } finally { SupperTable.Debug = null; }
+            if (!ok)
+                foreach (var g in log.GroupBy(l => l.Substring(0, 2) + l.Substring(l.LastIndexOf(':'))).OrderByDescending(g => g.Count()).Take(40))
+                    TestContext.WriteLine($"  {g.Count()} x {g.Key}");
+            Assert.IsTrue(SupperTable.For(sim, out var t), "a village has its supper table");
+            TestContext.WriteLine($"seed {seed} {era}: kind {t.kind} at ({t.x:0.00},{t.z:0.00}) len {t.len:0.00} stand ({t.standX:0.00},{t.standZ:0.00}); church {(st.Church() != null)}, square {(st.ChurchSquare() != null)}, by green {st.ChurchByGreen}");
+            foreach (var (x, z) in Footprint(t))
+            {
+                int c = SiteMap.CellAt(x, z);
+                Assert.That(c, Is.GreaterThanOrEqualTo(0));
+                Assert.IsFalse(st.Map.Water(c), $"({x:0.00},{z:0.00}) on water");
+                int lot = st.Map.lot[c];
+                Assert.That(lot == 0 || lot == Settlement.ChurchSquareLotId, $"({x:0.00},{z:0.00}) on lot {lot}");
+                foreach (var l in st.Lots)
+                {
+                    if (l.retired || l.kind == LotKind.ChurchSquare) continue;
+                    float yr = l.yaw * MathF.PI / 180f, dx = x - l.x, dz = z - l.z;
+                    bool inA = Math.Abs(dx * MathF.Cos(yr) + dz * MathF.Sin(yr)) <= l.w * 0.5f && Math.Abs(-dx * MathF.Sin(yr) + dz * MathF.Cos(yr)) <= l.d * 0.5f;
+                    bool inB = Math.Abs(dx * MathF.Cos(yr) - dz * MathF.Sin(yr)) <= l.w * 0.5f && Math.Abs(dx * MathF.Sin(yr) + dz * MathF.Cos(yr)) <= l.d * 0.5f;
+                    Assert.IsFalse(inA || inB, $"({x:0.00},{z:0.00}) inside the {l.kind} lot");
+                }
+            }
+            // the door lane: from the church's door across the forecourt onto the green stays clear
+            var sq = st.ChurchSquare(); var ch = st.Church();
+            if (st.ChurchForecourt is { } f && !(sq != null && ch != null))
+            {
+                float r = f.yaw * MathF.PI / 180f, fx = -MathF.Sin(r), fz = -MathF.Cos(r);
+                foreach (var (x, z) in Footprint(t))
+                    Assert.That(SupperTable.SegDist(x, z, f.x - fx * f.d * 0.5f, f.z - fz * f.d * 0.5f, f.x + fx * f.d * 0.5f, f.z + fz * f.d * 0.5f), Is.GreaterThanOrEqualTo(0.075f), "off the door lane");
+            }
+        }
+
+        [Test]
+        public void TheCampHasNoSupperTable()
+        {
+            var sim = Make(3, Era.Camp);
+            Assert.IsFalse(SupperTable.For(sim, out _));
+            Assert.IsFalse(LifePlanner.Wired(sim).HasSupperTable);
+        }
+
+        [TestCase(3)]
+        [TestCase(7)]
+        public void OnAPotNight_TheVillageEatsAtTheLongTable_NobodyOnTheGreen(int seed)
+        {
+            var sim = Make(seed, Era.Village);
+            var planner = LifePlanner.Wired(sim);
+            Assume.That(planner.HasSupperTable, "the table fits");
+            sim.DebugSupper(SupperPick.Pot);
+            var acts = new List<PersonActivity>();
+            planner.PlanAll(new ViewTime(sim.State.month, 18.95f), acts);
+            int atTable = 0, eatGreen = 0, eaters = 0;
+            foreach (var a in acts)
+            {
+                if (a.kind != ActivityKind.Eat) continue;
+                eaters++;
+                if (a.place.kind == PlaceKind.SupperTable) atTable++;
+                if (a.place.kind == PlaceKind.Green || a.place.kind == PlaceKind.Fire) eatGreen++;
+            }
+            Assert.That(eaters, Is.GreaterThan(3), "enough eaters to tell");
+            Assert.That(atTable * 100, Is.GreaterThanOrEqualTo(eaters * 80), $"most eat at the long table ({atTable}/{eaters})");
+            Assert.That(eatGreen, Is.EqualTo(0), "nobody eats the pot supper on the green");
+        }
+
+        [TestCase(3)]
+        public void OnAPotDay_TheCookStirsAtTheStand(int seed)
+        {
+            var sim = Make(seed, Era.Village);
+            var planner = LifePlanner.Wired(sim);
+            Assume.That(planner.HasSupperTable, "the table fits");
+            sim.DebugSupper(SupperPick.Pot);
+            var acts = new List<PersonActivity>();
+            int atStand = 0;
+            for (float h = 9f; h < 17f; h += 0.25f)
+            {
+                planner.PlanAll(new ViewTime(sim.State.month, h), acts);
+                foreach (var a in acts) if (a.place == LifePlanner.SupperStandPlace && a.kind == ActivityKind.Cook) atStand++;
+            }
+            Assert.That(atStand, Is.GreaterThan(0), "the cook stirs the pot at its stand on a pot day");
+            sim.DebugSupper(SupperPick.Baskets);
+            atStand = 0;
+            for (float h = 9f; h < 17f; h += 0.25f)
+            {
+                planner.PlanAll(new ViewTime(sim.State.month, h), acts);
+                foreach (var a in acts) if (a.place == LifePlanner.SupperStandPlace) atStand++;
+            }
+            Assert.That(atStand, Is.EqualTo(0), "no stirring at the stand without the pot");
+        }
+
+        [Test]
+        public void TheSeatsAreOnTheBenches_TwoARow_AndTheOverflowStandsAtTheFoot()
+        {
+            var t = new SupperTableSpot { x = 0f, z = 0f, ax = 1f, az = 0f, len = SupperTable.LengthFor(0) };
+            int rows = SupperTable.Rows(t);
+            Assert.That(rows, Is.GreaterThanOrEqualTo(5), "the first year's table seats ten or more");
+            var seen = new HashSet<(int, int)>();
+            for (int i = 0; i < rows * 2 + 6; i++)
+            {
+                SupperTable.Seat(t, i, out float x, out float z, out float fx, out float fz, out bool bench);
+                Assert.IsTrue(seen.Add(((int)MathF.Round(x * 100f), (int)MathF.Round(z * 100f))), $"seat {i} has its own spot");
+                if (i < rows * 2)
+                {
+                    Assert.IsTrue(bench);
+                    Assert.That(Math.Abs(Math.Abs(z) - SupperTable.BenchOut), Is.LessThan(1e-4f), "on a bench");
+                    Assert.That(Math.Abs(x), Is.LessThanOrEqualTo(t.len * 0.5f), "along the table");
+                    Assert.That(fz * z, Is.LessThanOrEqualTo(0f), "faces across the table");
+                }
+                else
+                {
+                    Assert.IsFalse(bench);
+                    Assert.That(x, Is.GreaterThan(t.len * 0.5f), "past the table's foot");
+                }
+            }
+        }
+
+        /// <summary>The top-down placement render's data (Tools: plot with the scratch script): lots, the green, the forecourt, the table and
+        /// the stand, per seed and era. Writes $SUPPER_DUMP.</summary>
+        [Explicit("dump for the placement render")]
+        [TestCase(3, Era.Village)]
+        [TestCase(7, Era.Village)]
+        [TestCase(11, Era.Village)]
+        [TestCase(3, Era.Town)]
+        [TestCase(7, Era.Town)]
+        [TestCase(11, Era.Town)]
+        public void DumpPlacement(int seed, Era era)
+        {
+            var path = Environment.GetEnvironmentVariable("SUPPER_DUMP");
+            Assume.That(path, Is.Not.Null);
+            var sim = Make(seed, era);
+            var st = sim.Settlement;
+            var sb = new System.Text.StringBuilder();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string F(float v) => v.ToString("0.###", inv);
+            sb.Append("{\"seed\":").Append(seed).Append(",\"era\":\"").Append(era).Append("\",\"green\":[").Append(F(st.Map.greenX)).Append(',').Append(F(st.Map.greenZ)).Append("],\"lots\":[");
+            bool first = true;
+            foreach (var l in st.Lots)
+            {
+                if (l.retired) continue;
+                if (!first) sb.Append(','); first = false;
+                sb.Append("{\"k\":\"").Append(l.kind).Append("\",\"x\":").Append(F(l.x)).Append(",\"z\":").Append(F(l.z)).Append(",\"yaw\":").Append(F(l.yaw))
+                  .Append(",\"w\":").Append(F(l.w)).Append(",\"d\":").Append(F(l.d)).Append(",\"open\":").Append(l.open ? "true" : "false").Append('}');
+            }
+            sb.Append(']');
+            if (st.ChurchForecourt is { } f) sb.Append(",\"fore\":{\"x\":").Append(F(f.x)).Append(",\"z\":").Append(F(f.z)).Append(",\"yaw\":").Append(F(f.yaw)).Append(",\"w\":").Append(F(f.w)).Append(",\"d\":").Append(F(f.d)).Append('}');
+            var blocked = new List<string>();
+            SupperTable.Debug = blocked.Add;
+            bool ok;
+            SupperTableSpot t;
+            try { ok = SupperTable.Find(st, SupperTable.LengthFor(SupperTable.Boards(sim)) + 0.0001f, out t); } finally { SupperTable.Debug = null; }
+            if (ok) sb.Append(",\"table\":{\"x\":").Append(F(t.x)).Append(",\"z\":").Append(F(t.z)).Append(",\"ax\":").Append(F(t.ax)).Append(",\"az\":").Append(F(t.az)).Append(",\"len\":").Append(F(t.len))
+                .Append(",\"sx\":").Append(F(t.standX)).Append(",\"sz\":").Append(F(t.standZ)).Append(",\"kind\":").Append(t.kind).Append('}');
+            sb.Append(",\"walk\":[");
+            for (int c = 0; c < SiteMap.N; c++) { if (c > 0) sb.Append(','); sb.Append(st.Map.Water(c) ? 2 : st.Map.lot[c] != 0 ? 1 : st.WalkCost(c) == 0 ? 3 : 0); }
+            sb.Append("]}");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(path, $"{seed}-{era}.json"), sb.ToString());
+        }
+    }
+}

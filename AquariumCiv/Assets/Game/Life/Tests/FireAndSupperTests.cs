@@ -62,7 +62,7 @@ namespace AquariumCiv.Life.Tests
             {
                 if (a.kind == ActivityKind.Sleep) continue;
                 people++;
-                if (a.place.kind == PlaceKind.Fire || a.place.kind == PlaceKind.Green) { atFire++; if (a.kind == ActivityKind.Eat) eatAtFire++; } // #979: the village's pot is on the green
+                if (a.place.kind == PlaceKind.Fire || a.place.kind == PlaceKind.Green || a.place.kind == PlaceKind.SupperTable) { atFire++; if (a.kind == ActivityKind.Eat) eatAtFire++; } // #979: the village's pot is on the green; #986: at the long table
                 if (a.place.kind == PlaceKind.Home && a.kind == ActivityKind.Eat) eatHome++;
             }
         }

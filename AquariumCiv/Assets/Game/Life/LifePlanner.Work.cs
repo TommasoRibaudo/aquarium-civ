@@ -391,6 +391,9 @@ namespace AquariumCiv.Life
                     if (FireNow == CampFireStage.None) return CampOtherWork(p, d); // #656: no fire yet, no pot over it
                     // #979 (owner 2026-12-12): the village has no fire on its green: the cook stirs the pot at home (the hearth indoors)
                     w = era == Era.Camp || p.home.IsNone ? CookAtFire() : W(p.home, ActivityKind.Cook, Prop.Stick, Prop.Buckets, p.home, 0.2f);
+                    // #986 (B93.a): on a big-pot day the pot cooks on its stand at the long table: the cook stirs there, between its home's chores
+                    if (era != Era.Camp && d.supper == SupperPick.Pot && HasSupperTable)
+                        w = Alt(W(SupperStandPlace, ActivityKind.Cook, Prop.Stick, Prop.Buckets, SupperStandPlace, 0.2f), p.home, ActivityKind.Cook, Prop.Stick, 0.3f);
                     w.keepsRestDay = true;
                     if (!HasRealWater) return w; // verify run 2026-11-07: a living-land box with no well, pond or puddle has nothing to draw; the cook doesn't dip into dry grass
                     w = Fetch(w, WaterPlace);

@@ -740,7 +740,7 @@ namespace AquariumCiv.Life
             if (d.supper == SupperPick.Pot)
             {
                 At(ActivityKind.Play, 18.2f, gather, Prop.Ball, default, TripType.HomeToGreen);
-                At(ActivityKind.Eat, Math.Max(home, 18.9f), gather, Prop.None, p.parent != null ? Ref(p.parent) : default);
+                At(ActivityKind.Eat, Math.Max(home, 18.9f), SupperAt(true), Prop.None, p.parent != null ? Ref(p.parent) : default); // #986: at the long table
                 At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
                 return;
             }
@@ -839,7 +839,7 @@ namespace AquariumCiv.Life
             At(ActivityKind.SitOut, TellFrom, gather, Prop.Stool, default, TripType.HomeToGreen);
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
-            else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), gather);
+            else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), d.supper == SupperPick.Pot ? SupperAt(true) : gather); // #986
             At(ActivityKind.SitOut, home, d.tellerPicked ? gather : SmallGroups(d)); // #861: the old on the grass edge some warm evenings
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
@@ -1203,9 +1203,9 @@ namespace AquariumCiv.Life
                 return;
             }
             bool pot = d.supper == SupperPick.Pot;
-            At(pot ? ActivityKind.Eat : leader != null && leader != p ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, gather, Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire
+            At(pot ? ActivityKind.Eat : leader != null && leader != p ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, SupperAt(pot), Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire; #986: at the long table from the village on
             ActivityKind free;
-            var place = gather;
+            var place = SupperAt(pot); // #986: the song and the talk after the pot supper stay at the table
             float r = R(k, day, 51);
             if (pot && R(k, day, 590) < 0.35f) free = ActivityKind.Sing; // #589: a song over the pot
             else if (pot) { free = r < 0.7f ? ActivityKind.Chat : ActivityKind.SitOut; }

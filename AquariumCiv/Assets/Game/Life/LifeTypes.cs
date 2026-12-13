@@ -155,6 +155,9 @@ namespace AquariumCiv.Life
         /// <summary>#878 (B91): the town's tannery (land; index = a <see cref="SmokeTanSpots.Tan"/> spot, -1 = its door). Before it stands, the
         /// hide rack's scrape spot. Appended last.</summary>
         Tannery,
+        /// <summary>#986 (B93): the village's long table on the church forecourt (index −1: its middle, where the pot night's eaters go and
+        /// the view seats them on its benches by slot; 1: the cook's spot at the pot's cooking stand). Appended last.</summary>
+        SupperTable,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the
