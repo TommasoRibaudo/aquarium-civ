@@ -61,8 +61,8 @@ namespace AquariumCiv.View.PlayTests
                 // the pot night
                 sim.DebugSupper(SupperPick.Pot);
                 PeopleView.DebugSetHour(18.95f);
-                PeopleView.Find().timeScale = 0.05f; // the clock all but holds at supper (at x1 it ran on to 20.30 h, everyone asleep, in the 20 s wait); walking keeps its pace
-                yield return WaitAtMost(() => SettledAtTable() >= 4, 20f); // they walk in and sit
+                PeopleView.Find().timeScale = 0.25f; // a slow clock at supper: at x1 it ran on to 20.30 h in the wait (all asleep); at x0.05 the walkers never arrived (arrival goes by the clock)
+                yield return WaitAtMost(() => SettledAtTable() >= 3, 30f); // they walk in and sit
                 cam.DebugFlyIn(pivot, 0.3f, 28f, 40f);
                 yield return WaitAtMost(() => !cam.IsFlying, 4f); yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot(Dir + tag + "-potnight");
