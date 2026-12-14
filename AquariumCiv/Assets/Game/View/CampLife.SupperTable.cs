@@ -243,8 +243,8 @@ namespace AquariumCiv.View
         {
             if (doneToday.Contains(u) || !LifeOk(u) || Playing(u) || ThingBusy(u is CampUse.SupperWarm or CampUse.SupperDrum or CampUse.SupperRake ? ThingSupperStand : ThingSupperTable)) return false;
             if (Roll(u) >= chance) { Why(u, "not today's roll"); return false; }
-            if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-            triedAt[u] = clock;
+            if (TryWait(u)) return false;
+            TryMark(u);
             string why = StartSupperUse(u, acts, time, false, t);
             if (why != null) { Why(u, why); return false; }
             return true;

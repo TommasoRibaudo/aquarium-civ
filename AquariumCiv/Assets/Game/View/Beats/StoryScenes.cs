@@ -361,7 +361,7 @@ namespace AquariumCiv.View
         public const float RollFrom = 0.6f;
         /// <summary>The heave: the rollers bend for <see cref="HeaveBend"/> s, then the stone tips up on its foot over <see cref="HeaveLift"/> s.</summary>
         public const float HeaveBend = 0.45f, HeaveLift = 1.3f;
-        /// <summary>The longest the rollers take to reach the stone: from further they hurry [est].</summary>
+        /// <summary>Unused since #989 (the rollers walk at their own pace); kept for the clip specs that name it.</summary>
         public const float ApproachFor = 3.5f;
 
         /// <summary>The rolled stone's section (box units: the runestone's width and depth at the props' scale) and its length.</summary>
@@ -528,12 +528,12 @@ namespace AquariumCiv.View
             // behind it, both hands on its side, spread along its length
             Vector2 Push(Vector2 foot, int i) => foot - dir * Behind + len * (StoneLen * (rollers.Length == 1 ? 0.5f : i == 0 ? 0.3f : 0.72f));
             // to the stone at the camp's edge
-            // from across the camp they hurry, so the stone doesn't wait long in the held camera (the review: 9 s of a still stone)
+            // #989 (owner 2026-12-14): they walk at their own pace (they hurried across the camp for a shot review's 9 s of a still stone)
             var walks = new float[rollers.Length]; var speeds = new float[rollers.Length];
             var ats = mh >= 0 ? new[] { whoAt, helperAt } : new[] { whoAt };
             for (int i = 0; i < rollers.Length; i++)
             {
-                speeds[i] = Mathf.Max(Walk, (Push(from, i) - ats[i]).magnitude / ApproachFor);
+                speeds[i] = Walk;
                 walks[i] = WalkTime(ats[i], Push(from, i), speeds[i]);
             }
             float t = 0f;

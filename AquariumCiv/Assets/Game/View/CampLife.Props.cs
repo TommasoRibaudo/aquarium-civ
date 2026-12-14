@@ -168,8 +168,8 @@ namespace AquariumCiv.View
             {
                 p = default;
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u) || !PropOf(kind, out p) || ThingBusy(ThingOf(p))) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock;
+                if (TryWait(u)) return false;
+                TryMark(u);
                 return true;
             }
             PropSpot q;

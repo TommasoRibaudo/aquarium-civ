@@ -629,6 +629,8 @@ and is cut into logs that are carried off.*
 
 *There is always one story on screen to watch; a small camp is calm, a town is busy.*
 
+> **Changed 2026-12-14 (#989, owner: "calm counts").** Calm is life, not a gap to fill: sitting out, a chat, sitting together, a visit, listening, a stretch or a nap **count** as a story in view. The intervals double (40 / 30 / 20 / 12 s) and there is no floor below town size (town: 2). The director only fills a view where nobody is doing anything. The rest of this section is the original spec.
+
 **What counts as "a story in progress"**: an actor, a verb, a real target and an answer, mid-beat, inside the camera's
 view (inset 10 %), in daylight. Each counts once for its length:
 

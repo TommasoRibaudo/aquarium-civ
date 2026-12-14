@@ -120,12 +120,15 @@ namespace AquariumCiv.Life
         /// seek turn up as often as the rabbit chase; otherwise B2's pick. Never a game another group here is playing (principle 6),
         /// except the splash (the groups stand ≥ <see cref="Apart"/> apart along the bank).
         /// </summary>
+        /// <summary>#989 (owner 2026-12-14): how often the ice or the water is the game when the group is at it (was always).</summary>
+        public const float SiteGameShare = 0.65f;
+
         public static PlayGame Pick(int seed, int size, PlaySites sites, ICollection<PlayGame> taken, bool roomy = true)
         {
             bool Free(PlayGame g) => Fits(g, size) && (taken == null || !taken.Contains(g));
-            if ((sites & PlaySites.Ice) != 0 && Fits(PlayGame.IceSlide, size)) return PlayGame.IceSlide; // #618: the ice is the game
+            if ((sites & PlaySites.Ice) != 0 && Fits(PlayGame.IceSlide, size) && U01(seed, size, 17) < SiteGameShare) return PlayGame.IceSlide; // #618: the ice is the game (#989: most times, not always)
             if ((sites & PlaySites.Water) != 0 && (sites & PlaySites.Fish) != 0 && Fits(PlayGame.FishGrab, size) && U01(seed, size, 16) < FishGrabShare) return PlayGame.FishGrab; // #708 (B39.c)
-            if ((sites & PlaySites.Water) != 0 && Fits(PlayGame.Splash, size)) return PlayGame.Splash;
+            if ((sites & PlaySites.Water) != 0 && Fits(PlayGame.Splash, size) && U01(seed, size, 18) < SiteGameShare) return PlayGame.Splash;
             if (roomy)
             {
                 if ((sites & PlaySites.Snow) != 0 && Free(PlayGame.Snowball)) return PlayGame.Snowball;

@@ -449,8 +449,8 @@ namespace AquariumCiv.View
             bool Go(CampUse u, float chance, int thing)
             {
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u) || ThingBusy(thing)) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false; // a failed try waits 3 s (the spot scans)
-                triedAt[u] = clock;
+                if (TryWait(u)) return false; // a failed try waits 3 s (the spot scans)
+                TryMark(u);
                 return true;
             }
             var fire = meals.Fire;
@@ -462,15 +462,13 @@ namespace AquariumCiv.View
             if (h >= 17f && h < 19f && Go(CampUse.TentDoorSit, Often, 0) && TryDoorSit(acts, time, false) == null) return;
             // B49.a: the hill at dusk, in summer (often)
             if (season == Season.Summer && h >= 17f && h < 18.2f && Go(CampUse.HillDusk, Often, ThingHill) && TryHillDusk(acts, time, false) == null) return;
-            // B52.b: kids chase moths at the fire's light, summer dusk (often). 2026-11-24: 17.5-19 h, before the bedtimes (19.2 h): at 19-20 h the
-            // late-start rule refused nearly every try (a year's census: never)
-            if (season == Season.Summer && h >= 17.5f && h < 18.3f && Go(CampUse.ChaseMoths, Often, 0) && Tried(CampUse.ChaseMoths, TryMoths(acts, time, false))) return;
+            // B52.b: kids chase moths at the fire's light, summer dusk. #989 (owner 2026-12-14): rare, at the last light before bed, not moved
+            // into the daylight so a census would see it (2026-11-24)
+            if (season == Season.Summer && h >= 18f && h < 18.3f && Go(CampUse.ChaseMoths, Rare, 0) && Tried(CampUse.ChaseMoths, TryMoths(acts, time, false))) return;
             // B51: a gift at the stone, the morning of a feast (rare)
             if (h >= 7f && h < 10f && (sim.FestivalOn || sim.CalendarMonth == 9) && Go(CampUse.StoneGift, Rare, ThingStone) && TryGift(acts, time, false) == null) return;
             // B42.a: the racks tended mid-morning (work: often)
             if (h >= 9.5f && h < 11.5f && Go(CampUse.TendRacks, Often, ThingFishRack) && TryTend(acts, time, false) == null) return;
-            // B50.b at dusk (2026-11-24, a year's census: the grown-ups are free from ~17 h): two coming in to the fire meet on the way and talk
-            if (h >= 17f && h < 18.3f && Go(CampUse.PathChat, Often, ThingPath) && Tried(CampUse.PathChat, TryPathChat(acts, time, false))) return;
             // #687 (the thirst signs): in a dry spell (most of the grass thirsty) a free grown-up looks up at the glass for rain, 9-18.3 h
             if (h >= 9f && h < 18.3f && sim.EcoThirst >= ThirstyBox && Go(CampUse.SkyLook, Sometimes, 0) && Tried(CampUse.SkyLook, TrySkyLook(acts, time, false))) return;
             if (!day) return;
@@ -510,7 +508,7 @@ namespace AquariumCiv.View
             if (Go(CampUse.BuildDam, VeryRare, ThingStream) && TryDam(acts, time, false) == null) return;
             if (Go(CampUse.HillRoll, Sometimes, ThingHill) && TryHillRoll(acts, time, false) == null) return;
             if (Go(CampUse.PathRace, Sometimes, ThingPath) && Tried(CampUse.PathRace, TryPathRace(acts, time, false))) return;
-            if (Go(CampUse.PathChat, Often, ThingPath) && Tried(CampUse.PathChat, TryPathChat(acts, time, false))) return;
+            if (Go(CampUse.PathChat, Sometimes, ThingPath) && Tried(CampUse.PathChat, TryPathChat(acts, time, false))) return; // #989: two who really meet on it
             // weeds and flowers: a crown (summer)
             if (season == Season.Summer && Go(CampUse.Crown, Sometimes, 0) && TryCrown(acts, time, false) == null) return;
         }
@@ -953,14 +951,9 @@ namespace AquariumCiv.View
                 var walkers = new List<int>();
                 foreach (var w in acts)
                     if (w.moving && IsGrown(w) && w.kind is ActivityKind.Visit or ActivityKind.SitOut or ActivityKind.Chat && !byKey.ContainsKey(w.who.Key) && At(w.who.Key) is Vector2 p && OnWay(p) && (p - mid).magnitude < 0.8f) walkers.Add(w.who.Key);
-                if (walkers.Count < 2)
-                {   // 2026-11-24 (a year's census: two walkers met on it never): two free grown-ups near the way walk onto it, meet and talk
-                    var two = Pick(acts, mid, g => IsGrown(g), 2, false);
-                    if (two.Count < 2) return "no two walkers on the path";
-                    Add(Thing(CampScenes5b.PathChat(two[0], two[1], At(two[0]).Value, At(two[1]).Value, mid, Dir2(a, b), BeatHash.Range(4f, 6f, (int)today, 10, 6971), time), ThingPath));
-                    doneToday.Add(CampUse.PathChat);
-                    return null;
-                }
+                // #989 (owner 2026-12-14): only two who really meet on it. The 2026-11-24 fallback (two free grown-ups walk onto the path in
+                // order to meet, for a census) is gone: it was the clearest "driven" look.
+                if (walkers.Count < 2) return "no two walkers on the path";
                 x = walkers[0];
                 Add(Thing(CampScenes5b.PathChat(walkers[0], walkers[1], At(walkers[0]).Value, At(walkers[1]).Value, mid, Dir2(a, b), BeatHash.Range(4f, 6f, (int)today, 10, 6971), time), ThingPath));
                 doneToday.Add(CampUse.PathChat);

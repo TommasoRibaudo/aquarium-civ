@@ -58,8 +58,8 @@ namespace AquariumCiv.View
             bool Go(CampUse u, float chance)
             {
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u) || ThingBusy(ThingOf(pen))) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock; return true;
+                if (TryWait(u)) return false;
+                TryMark(u); return true;
             }
             if (!PenMended && h < 11.5f && Go(CampUse.PenMend, Sometimes) && TryPenMend(acts, time, false, pen) == null) return;
             if (sim.PenGoat && Go(CampUse.PenPet, Sometimes) && TryPenPet(acts, time, false, pen) == null) return;

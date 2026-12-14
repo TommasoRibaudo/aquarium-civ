@@ -270,8 +270,8 @@ namespace AquariumCiv.View
         bool Life3(CampUse u, float chance)
         {
             if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u)) return false;
-            if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-            triedAt[u] = clock;
+            if (TryWait(u)) return false;
+            TryMark(u);
             return true;
         }
         static bool Tried3(CampUse u, string why) => why == null;

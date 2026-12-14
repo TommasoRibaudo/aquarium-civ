@@ -198,7 +198,7 @@ namespace AquariumCiv.View
             if (reactT <= 0f && t < length)
             {
                 reactT = 3.6f;
-                pv.Planner.React(KeeperGesture.Marvel, pv.Now, Place.Land(PlaceKind.Pond), default, full ? 0.95f : 0.5f, 4f, 3.5f);
+                pv.Planner.React(KeeperGesture.Marvel, pv.Now, Place.Land(PlaceKind.Pond), default, full ? 0.6f : 0.35f, 4f, 2.5f); // #989: those nearby come to see, not 95% of the village
                 PeopleSent++;
             }
             if (!lined && t >= lineAt) { lined = true; Say(pv); }

@@ -465,8 +465,8 @@ namespace AquariumCiv.View
             {
                 if (doneToday.Contains(u) || !LifeOk(u) || ThingBusy(thing)) return false;
                 if (Roll(u) >= chance) { Why(u, "not today's roll"); return false; }
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock; return true;
+                if (TryWait(u)) return false;
+                TryMark(u); return true;
             }
             if (TryTrades(acts, time, h, town)) return; // #928/#932: B87 the market's parts (before B84.a: the shutter goes up before the crate), B90 the shop counter
             if (town && TryMarket(acts, time, h)) return; // #862: the market plaza (B84.a-e)
@@ -484,7 +484,7 @@ namespace AquariumCiv.View
             if (h >= 8f && h < 11.5f && !wet && Go(CampUse.FenceFix, Sometimes, 0) && Tried(CampUse.FenceFix, TryFenceFix(acts, time, false))) return;
             // B52.a / B40.c at the houses (2026-11-24: houses only, so the village plays them): the lamplighter's round at dusk, the doorway sit
             if (h >= 16.8f && Go(CampUse.LightLanterns, 1f, 0) && Tried(CampUse.LightLanterns, TryHouseLanterns(acts, time, false))) return;
-            if (h >= 17f && Go(CampUse.TentDoorSit, Often, 0) && Tried(CampUse.TentDoorSit, TryHouseDoorSit(acts, time, false))) return;
+            if (h >= 17f && Go(CampUse.TentDoorSit, Sometimes, 0) && Tried(CampUse.TentDoorSit, TryHouseDoorSit(acts, time, false))) return; // #989: sometimes, own step
             // B58.g: two who meet in a street stop to talk (often, as B50.b)
             if (h >= 8f && h < 18f && Go(CampUse.StreetChat, Often, ThingStreet) && Tried(CampUse.StreetChat, TryStreetChat(acts, time, false))) return;
             // B59.k (work): barn chores in the morning (often)
@@ -562,17 +562,9 @@ namespace AquariumCiv.View
         /// <summary>Tests: members a bedtime took out of a use.</summary>
         public int SleepCut { get; private set; }
 
-        /// <summary>Free for a village use (the D rules): Free, or a kid on an idle walk or a wander between games (their free time; kids walk a lot,
-        /// so Free's "standing still" alone almost never let a kid's use start).</summary>
-        bool VFree(in PersonActivity a)
-        {
-            if (Free(a, clock)) return true;
-            if (!a.moving || !IsKid(a) || a.hunt != HuntPhase.None || a.tent != TentPhase.None) return false;
-            if (!(a.kind is ActivityKind.Walk or ActivityKind.Play or ActivityKind.Visit or ActivityKind.SitOut or ActivityKind.Chat)) return false;
-            if (byKey.ContainsKey(a.who.Key) || HeldElsewhere(a) || meals.PokingNow(a.who.Key)) return false;
-            if (PeopleView.StartHook != null && PeopleView.StartHook(a, out _)) return false;
-            return Hour >= 7f && Hour < LastStart; // not the walk to bed or out of it
-        }
+        /// <summary>Free for a village use (the D rules): <see cref="Free"/>, in the waking hours. #989 (owner 2026-12-14): no longer a kid on a
+        /// walk (added for clip staging, f07da58f): a kid walking somewhere is going somewhere.</summary>
+        bool VFree(in PersonActivity a) => Free(a, clock) && Hour >= 7f && Hour < LastStart;
 
         /// <summary>A staged moment, a placed-life scene or a pair beat has them: PeopleView draws them there, never in a camp cue (a cheat that
         /// cast a kid watching a moment saw them walk back to it).</summary>
@@ -775,18 +767,18 @@ namespace AquariumCiv.View
             var homes = ShownHomes(VillageMiddle(), force ? 0.35f : -0.2f);
             if (!force && Playing(CampUse.LightLanterns)) return "the lamplighter's round is on"; // 2026-11-24: not on a step the round is passing
             if (!force)
-            {   // 2026-11-24 (a year's census): someone free at dusk goes to sit on the doorstep of the home nearest them (within 3 u) [est]
+            {   // #989 (owner 2026-12-14): someone sitting out at home at dusk sits on their own doorstep, with their own kid if one is free
+                // (2026-11-24's census version took the nearest home within 3 u and any kid: strangers on other people's steps)
                 homes.RemoveAll(hm => ThingBusy(ThingHomeBase + Mathf.Abs(hm.seed) % 100));
                 foreach (var a in acts)
                 {
-                    if (!VFree(a) || !IsGrown(a) || !(At(a.who.Key) is Vector2 p)) continue;
-                    PieceData best = null; float bd = 3f;
+                    if (!VFree(a) || !IsGrown(a) || a.place.kind != PlaceKind.Home || !(At(a.who.Key) is Vector2 p)) continue;
+                    PieceData best = null; float bd = 0.7f;
                     foreach (var hm in homes) { HouseDoor(hm, out var dr, out _, out _); float d = (dr - p).magnitude; if (d < bd) { bd = d; best = hm; } }
                     if (best == null) continue;
                     HouseDoor(best, out var door0, out var out0, out _);
                     int kid0 = Nobody;
                     foreach (var n in sim.State.notables) if (n.alive && n.parentId == a.who.Key && n.age < 12f && Shown(acts, n.id) && FreeKey(acts, n.id)) { kid0 = n.id; break; }
-                    if (kid0 == Nobody) kid0 = VKid(acts, door0, false, new[] { a.who.Key });
                     var s0 = CampScenes5.TentDoorSit(a.who.Key, kid0, p, kid0 != Nobody ? At(kid0).Value : default, door0 + out0 * 0.06f, out0, door0 + out0,
                         BeatHash.Range(10f, 18f, (int)today, Mathf.Abs(best.seed) % 97, 6961), time, ToCam(door0));
                     return StartV(s0, ThingHomeBase + Mathf.Abs(best.seed) % 100, CampUse.TentDoorSit);
