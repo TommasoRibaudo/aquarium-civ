@@ -58,6 +58,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[ritual] " + ConsequenceCheats.PlaceEvery());
             Debug.Log("[ritual] " + EcoDebug.AddBushes(6));
             Debug.Log("[ritual] " + CampCheats.GrowTree());
+            if (which == "boat-house") Debug.Log("[ritual] " + AquariumCiv.Game.GameClock.Instance.Sim.DebugAddKids(2) + " kids came"); // the cheat's own note: two kids first
             yield return Frames(60);
             var pv = PeopleView.Find();
             switch (which)

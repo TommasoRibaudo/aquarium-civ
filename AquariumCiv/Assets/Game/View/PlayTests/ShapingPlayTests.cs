@@ -370,7 +370,12 @@ namespace AquariumCiv.View.PlayTests
 
                     // #989: the people's answer comes in its own time (no debug skip, no deadline on the cast): only logged.
                     sv.SetTool(null);
-                    Debug.Log($"[ShapingPlay] {era} {tool}: answer showing now {sv.Show.Answer.active && sv.Show.Answer.nudgeId == n.id}, flights {sv.AnswerFlights}");
+                    // The debug panel's "skip to the answer" cheat plays it now (the next tool's tap must not land on this one's chip);
+                    // what the answer staged is logged, not asserted.
+                    bool skipped = sv.SkipToAnswer(n.id);
+                    yield return Play(20f, tool, () => sv.Show.Answer.active && sv.Show.Answer.nudgeId == n.id);
+                    Debug.Log($"[ShapingPlay] {era} {tool}: skip {skipped} ({sv.LastResult}), answer shown {sv.Show.Answer.active}, staged {e.moment != null}, label \"{sv.Show.Answer.label}\"");
+                    yield return Play(20f, tool, () => !sv.Show.Answer.active); // one answer at a time on screen
                 }
 
                 // Years later: the grove grown (and the rain's field).

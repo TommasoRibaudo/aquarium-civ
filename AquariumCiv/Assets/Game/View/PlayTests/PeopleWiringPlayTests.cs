@@ -106,8 +106,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(6));
             var pv = People;
-            // #989: how many come is not pinned; the look needs a group of two or more
-            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 2, 30f, "a group at the glass");
+            // the debug gather of six: measure once the group has come (with two the late ones re-space the group mid-check, #989)
+            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 4, 30f, "the group at the glass");
             yield return new WaitForSecondsRealtime(3.5f); // the glide from the spot into each one's stand
             var at = pv.Activities.Where(a => a.place.kind == PlaceKind.Glass && !a.moving).ToList();
             Debug.Log($"[glass group] {at.Count} at the glass");

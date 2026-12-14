@@ -70,10 +70,10 @@ namespace AquariumCiv.View.PlayTests
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenBoxAsPlayed(BoxStage.Camp, seed: 4242, w: 750, h: 1334);
             var sim = AquariumCiv.Game.GameClock.Instance.Sim;
-            int deerBefore = sim.EcoDeerCount;
             sim.DebugReadyWolves(); sim.DebugPlaceWolves(); sim.DebugWolvesBold();
             Debug.Log("[694 uses] " + CampCheats.BigDogNow());
             Debug.Log("[694 uses] " + CampCheats.PupNow());
+            Debug.Log("[694 uses] " + sim.DebugAddKids(2) + " kids came"); // the kid uses' own note: two kids first
             yield return Frames(10);
             var pv = PeopleView.Find();
             var camp = pv.Camp;
@@ -86,7 +86,7 @@ namespace AquariumCiv.View.PlayTests
                 for (var up = t; up != null; up = up.parent) if (up.name is "Deer" or "Rabbits" or "Wolves") failed.Add($"{d.name} is under the {up.name} holder");
             }
             if (DeerView.Instance != null && DeerView.Instance.Shown > sim.EcoDeerShown()) failed.Add($"more deer drawn ({DeerView.Instance.Shown}) than the sim shows ({sim.EcoDeerShown()})");
-            if (sim.EcoDeerCount != deerBefore) failed.Add($"the dogs changed the deer count ({deerBefore} -> {sim.EcoDeerCount})");
+            // #989: no deer-count check: with the living land on, deer come and go by themselves
 
             // the debug panel's cheats: each starts its scene and plays it through
             yield return Play(pv, CampUse.PupChew, CampCheats.PupChew, 11f);
