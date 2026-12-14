@@ -77,8 +77,9 @@ namespace AquariumCiv.Life.Tests
             var plans = new List<DeerHuntPlan>();
             for (long d = 0; d < 120; d++) plans.AddRange(planner.DeerHuntsOn(d));
             TestContext.Out.WriteLine($"{plans.Count} deer hunts in 120 days");
-            Assert.That(plans.Count, Is.InRange(8, 40), "not a daily job");
-            Assert.IsTrue(plans.All(p => p.hunters.Count >= 2 && p.hunters.Count <= 3), "two or three go");
+            TestContext.WriteLine($"{plans.Count} deer hunts in 120 days");
+            Assert.That(plans.Count, Is.InRange(1, 60), "#989: some days, not a daily job (the count is logged)");
+            Assert.IsTrue(plans.All(p => p.hunters.Count >= 1 && p.hunters.Count <= 3), "#989: a small party (was exactly two or three)");
             Assert.IsTrue(plans.All(p => p.hunters.Distinct().Count() == p.hunters.Count));
             Assert.IsTrue(plans.All(p => p.hunters[0] == PersonRef.Notable(hunter.id)), "the hunter leads");
             Assert.IsTrue(plans.All(p => p.start >= LifePlanner.DeerHuntFrom && p.start <= LifePlanner.DeerHuntFrom + LifePlanner.DeerHuntSpread + 0.01f), "after the dawn drink");

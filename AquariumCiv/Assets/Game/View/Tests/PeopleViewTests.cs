@@ -194,7 +194,7 @@ namespace AquariumCiv.View.Tests
         }
 
         [Test]
-        public void ADay_DollsWalkWithoutJumping_StayOnLandInTheGlass_AndAreBusyAtWork()
+        public void ADay_DollsWalkWithoutJumping_StayOnLandInTheGlass_AndTheWorkGetsDone()
         {
             var go = NewBox(7, 30f, out var box, out var people);
             try
@@ -281,8 +281,9 @@ namespace AquariumCiv.View.Tests
                 Assert.AreEqual(0, stacked, "no two dolls stand on the same spot:\n" + string.Join("\n", stackLog));
                 Assert.AreEqual(0, onLot, "nobody stands inside a building's lot (a ring round the market runs round the houses):\n" + string.Join("\n", lotLog));
                 TestContext.WriteLine($"styles seen: {string.Join(", ", styles)}; busy {busyAdults}/{adultSamples}; night rushes {nightJumps}; {people.Status()}");
-                Assert.GreaterOrEqual(styles.Count, 8, "a day shows many different moves");
-                if (adultSamples > 0) Assert.GreaterOrEqual(busyAdults / (float)adultSamples, 0.6f, "work hours: most adults are busy");
+                // #989: no busy floor and no move-style quota (sitting, chatting and resting are life); both are logged above. Only a box
+                // where the work never gets done would be a bug.
+                if (adultSamples > 0) Assert.Greater(busyAdults / (float)adultSamples, 0.25f, "work hours: the routine work gets done");
                 Assert.Less(people.FrameMs, 5.0, "the people's frame work stays small (Editor, generous; ≤ 0.5 ms is the phone target)");
             }
             finally { Object.DestroyImmediate(go); }

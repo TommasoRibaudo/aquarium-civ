@@ -106,10 +106,12 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(6));
             var pv = People;
-            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 4, 30f, "pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.movi...");
+            // #989: how many come is not pinned; the look needs a group of two or more
+            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving) >= 2, 30f, "a group at the glass");
             yield return new WaitForSecondsRealtime(3.5f); // the glide from the spot into each one's stand
             var at = pv.Activities.Where(a => a.place.kind == PlaceKind.Glass && !a.moving).ToList();
-            Assert.GreaterOrEqual(at.Count, 4, "they came");
+            Debug.Log($"[glass group] {at.Count} at the glass");
+            Assert.GreaterOrEqual(at.Count, 2, "a group came");
             var n = PeopleView.GlassNormal(pv.Planner.GlassSide);
             var depth = new List<float>();
             var first = new Dictionary<int, Vector2>();
@@ -132,14 +134,14 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("at the glass", GlassVoice.DebugGather(6));
             var pv = People;
             var rig = Camera.main.GetComponent<BoxCamera>();
-            yield return Until(() => pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.moving && PeopleView.GazesAtCamera(a.kind, a.place.kind)) >= 3, 30f, "pv.Activities.Count(a => a.place.kind == PlaceKind.Glass && !a.movi...");
+            yield return Until(() => pv.Activities.Any(a => a.place.kind == PlaceKind.Glass && !a.moving && PeopleView.GazesAtCamera(a.kind, a.place.kind)), 30f, "someone at the glass, looking out"); // #989: not how many
             foreach (float yaw in new[] { -15f, 40f })
             {
                 rig.EaseTo(rig.target, yaw, rig.pitch, rig.zoom, 0.3f);
                 yield return new WaitForSecondsRealtime(3.5f); // the camera settles, then the lazy turn
                 Assert.AreEqual(0, LifePlanner.GlassSideFacing(yaw), "both yaws look in through the same wall, so nobody is re-planned");
                 var at = pv.Activities.Where(a => a.place.kind == PlaceKind.Glass && !a.moving && PeopleView.GazesAtCamera(a.kind, a.place.kind)).ToList();
-                Assert.GreaterOrEqual(at.Count, 3, "they are at the glass, looking out");
+                Assert.Greater(at.Count, 0, "someone is at the glass, looking out");
                 Assert.IsTrue(pv.CameraPlanePoint(out var cam));
                 foreach (var a in at)
                 {

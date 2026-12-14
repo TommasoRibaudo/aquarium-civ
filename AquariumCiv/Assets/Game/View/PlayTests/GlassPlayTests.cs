@@ -15,8 +15,8 @@ using UnityEngine.TestTools;
 namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
-    /// The people at the glass and the relic moments (#92) in the real Slice scene at a portrait phone size: each relic's
-    /// moment plays without an error and gives its cast back to their day; the kids at the window in stage 2; a tap on the
+    /// The people at the glass in the real Slice scene at a portrait phone size: the kids at the window in stage 2 (watched over a
+    /// lived day, #989); a tap on the
     /// glass in the town is a knock (nobody knocks back: LifeGlassTests) (#718: the Lens and the tap-back are gone). Screenshots go to Temp/agent. Run alone
     /// (one InputTestFixture class per run); it backs up and restores the slice's save file.
     /// </summary>
@@ -25,16 +25,6 @@ namespace AquariumCiv.View.PlayTests
     {
         IEnumerator Open(int w = 1179, int h = 2556, int seed = 0) => OpenSlice(w, h, seed);
         void Close() => CloseSlice();
-
-        /// <summary>Grow the fresh box into <paramref name="era"/> (no relic moments: a skip is a catch-up).</summary>
-        static IEnumerator GrowInto(Era era)
-        {
-            var sim = GameClock.Instance.Sim;
-            for (int i = 0; i < 20 && sim.State.era < era; i++) { SimLayoutSource.DebugSkipYears(10f); yield return null; }
-            Assume.That(sim.State.era, Is.EqualTo(era), "the box grows into the " + era);
-            sim.CleanAll(); // forty years of grime would hide the people behind the glass
-            yield return null; yield return null;
-        }
 
         static void EnsureScholar(SimCore sim)
         {
@@ -51,88 +41,44 @@ namespace AquariumCiv.View.PlayTests
             yield return new WaitForSecondsRealtime(0.7f);
         }
 
-        // #888: EachRelicMomentPlaysAndGivesItsCastBackToTheirDay is gone. Its plan side (cast, lines, the moment ends) is
-        // LifeGlassTests.EachRelicMomentPlays (EditMode); BigRelicsAndARelicMomentNudgesTheCamera below plays one in the scene; and the
-        // relic events are out of the game for now (decisions 2026-11-07 and 2026-11-10; the Left Sandal is removed).
+        // #888: EachRelicMomentPlaysAndGivesItsCastBackToTheirDay is gone (its plan side is LifeGlassTests.EachRelicMomentPlays, EditMode).
+        // #989: BigRelicsAndARelicMomentNudgesTheCamera is gone too: the relic events are out of the game (decisions 2026-11-07 and
+        // 2026-11-10; the Left Sandal is removed).
 
-        [UnityTest]
-        public IEnumerator Stage2KidsComeToTheWindow()
+        /// <summary>#989 (tests watch life): a village at belief stage 2 lives a view day as played, nothing forced. Whoever comes to the
+        /// window stands at the glass and faces it (hands on the pane, never in mid-air); whether the kids came today is logged, not
+        /// asserted (the planner gathers them once a day when some are near enough).</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Stage2KidsAtTheWindow_StandAtTheGlass()
         {
-            yield return Open(seed: 1234); // a random box can have no kids in reach of the window at that hour
+            yield return OpenBoxAsPlayed(BoxStage.Village, seed: 1234);
             try
             {
                 var sim = GameClock.Instance.Sim;
-                var pv = PeopleView.Find();
-                yield return GrowInto(Era.Village);
+                sim.CleanAll(); // grime would hide the people behind the glass
                 sim.DebugSetBelief(2, false);
-                PeopleView.DebugSetHour(14.2f);
-                yield return null;
-                var planner = pv.Planner;
-                Assert.AreEqual(2, planner.BeliefStageSeen);
-                // Whoever is near enough to the window comes: try a few afternoon hours (each box is a new seed).
-                int n = 0;
-                for (float h = 14.2f; n == 0 && h < 17f; h += 0.4f)
-                {
-                    PeopleView.DebugSetHour(h);
-                    yield return null;
-                    n = planner.GatherAtGlass(pv.Now, true);
-                }
-                Debug.Log($"[GlassPlay] {n} kids come to the window at {pv.Now}");
-                Assert.Greater(n, 0, "kids come to the window");
-                pv.timeScale = 4f;
-                yield return Until(() => pv.Activities.Count(a => a.kind == ActivityKind.PressHands && !a.moving) >= Math.Min(2, n), 20f, "pv.Activities.Count(a => a.kind == ActivityKind.PressHands && !a.mo...");
-                pv.timeScale = 1f;
-                var at = pv.Activities.Where(a => a.kind == ActivityKind.PressHands && !a.moving).ToList();
-                Assert.IsNotEmpty(at, "hands on the glass");
-                Assert.IsTrue(at.All(a => a.place.kind == PlaceKind.Glass && a.facesGlass));
-                yield return Look(planner.GlassPlace, 0.25f);
-                for (int i = 0; i < 20; i++) yield return null;
-                yield return Shot("glass_stage2_kids");
-                Assert.IsEmpty(errors, string.Join(" | ", errors));
-            }
-            finally { Close(); }
-        }
-
-        /// <summary>User 2026-10-30 (#92): relic props read at default zoom, and a relic moment off-screen or too small to see
-        /// nudges the camera there; a press on the box, or one already in close-up, doesn't get pulled.</summary>
-        [UnityTest]
-        public IEnumerator BigRelicsAndARelicMomentNudgesTheCamera()
-        {
-            yield return Open();
-            try
-            {
-                var sim = GameClock.Instance.Sim;
+                PeopleView.DebugSetHour(9f);
+                yield return Frames(2);
                 var pv = PeopleView.Find();
-                var glass = GlassVoice.Instance;
-                var cam = Camera.main.GetComponent<BoxCamera>();
-                yield return GrowInto(Era.Village);
-                EnsureScholar(sim);
-                PeopleView.DebugSetHour(10f);
-                yield return null;
-                cam.FlyTo(Vector3.zero, 1f, 0.01f);
-                yield return null; yield return null;
-
-                int before = glass.Nudges;
-                Debug.Log("[GlassPlay] " + GlassVoice.DebugPlayMoment(RelicId.KeeperDoll));
-                Assert.IsNotNull(glass.LastMoment, "the moment plays");
-                Assert.Greater(glass.Nudges, before, "from the whole box the camera nudges closer");
-                Assert.IsTrue(cam.IsFlying, "gently");
-                float t = 0f;
-                while (cam.IsFlying && t < 4f) { t += Time.unscaledDeltaTime; yield return null; }
-                Assert.LessOrEqual(cam.zoom, BoxCamera.NudgeZoom + 0.02f);
-                Assert.GreaterOrEqual(cam.pitch, BoxCamera.NudgePitch - 3f, "from over the rim, not through the front pane");
-                Assert.IsTrue(pv.Planner.Positions.TryGetPosition(glass.LastMoment.spot, out float x, out float z));
-                var world = pv.transform.TransformPoint(new Vector3(x, 0f, z));
-                var v = Camera.main.WorldToViewportPoint(world);
-                Assert.IsTrue(v.x > 0.1f && v.x < 0.9f && v.y > 0.1f && v.y < 0.9f, $"the moment is on screen ({v})");
-                Assert.IsFalse(cam.NudgeToward(world), "framed and close: no nudge");
-                yield return new WaitForSecondsRealtime(1f);
-                yield return Shot("relic_nudged");
-
-                var props = glass.GetComponent<RelicProps>();
-                Assert.IsTrue(props.Made.TryGetValue(RelicId.KeeperDoll, out var doll), "the doll stands");
-                float h = doll.GetComponent<Renderer>().bounds.size.y;
-                Assert.Greater(h, 0.45f, "taller than a person, it reads at default zoom");
+                Assert.AreEqual(2, pv.Planner.BeliefStageSeen, "the planner sees belief stage 2");
+                int framesAt = 0; var who = new HashSet<string>(); var bad = new List<string>();
+                yield return WatchDays(1f, v =>
+                {
+                    foreach (var a in v.Activities)
+                    {
+                        if (a.kind != ActivityKind.PressHands || a.moving) continue;
+                        framesAt++; who.Add(a.who.Key.ToString());
+                        if ((a.place.kind != PlaceKind.Glass || !a.facesGlass) && bad.Count < 5) bad.Add($"{a.who.Key} at {a.place.kind}, faces glass {a.facesGlass}, {v.Now}");
+                    }
+                    return true;
+                });
+                Debug.Log($"[GlassPlay] a stage-2 day: {who.Count} at the window ({framesAt} frames of hands on the glass){(who.Count == 0 ? "; nobody came today (logged, not a failure)" : "")}");
+                Assert.IsEmpty(bad, "hands on the glass are at the glass, facing it: " + string.Join(" | ", bad));
+                if (who.Count > 0)
+                {
+                    yield return Look(pv.Planner.GlassPlace, 0.25f);
+                    yield return Shot("glass_stage2_kids");
+                }
                 Assert.IsEmpty(errors, string.Join(" | ", errors));
             }
             finally { Close(); }

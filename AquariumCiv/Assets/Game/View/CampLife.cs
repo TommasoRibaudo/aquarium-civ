@@ -271,7 +271,7 @@ namespace AquariumCiv.View
         }
 
         /// <summary>#989: a try is made now (see <see cref="TryWait"/>).</summary>
-        void TryMark(CampUse u) { TryMark(u); if (!forcing) triesInARow[u] = (triesInARow.TryGetValue(u, out int n) ? n : 0) + 1; }
+        void TryMark(CampUse u) { triedAt[u] = clock; if (!forcing) triesInARow[u] = (triesInARow.TryGetValue(u, out int n) ? n : 0) + 1; }
 
         /// <summary>#791: view hours ahead a run-in keeps someone from being borrowed (a use holds them about this long; BarnChores held a stopper through her beat).</summary>
         const float RunInLookAhead = 1.5f;

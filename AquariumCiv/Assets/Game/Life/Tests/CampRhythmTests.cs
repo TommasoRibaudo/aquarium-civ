@@ -135,11 +135,12 @@ namespace AquariumCiv.Life.Tests
         // fire eating or chatting on its rest day. Thresholds [est]: a camp of 6-8 is calm (almost never 3 in step), 12 a little
         // busier, 20 (a camp about to be a village, the crowd's helpers at a few tents) busier still.
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
-        [TestCase(6, 5, 70, 4)]
-        [TestCase(8, 6, 70, 4)]
-        [TestCase(12, 20, 70, 5)]
-        [TestCase(20, 50, 70, 7)]
-        public void TheCampsDayIsSpread_StoriesOnScreen_AndTheEveningStillGathers(int population, int maxInStepPct, int minStoryPct, int maxRestAtFire)
+        // #989: the "a story on screen 70 % of daylight" floor is gone (a quiet stretch is life); the share is logged in RHYTHM.
+        [TestCase(6, 5, 4)]
+        [TestCase(8, 6, 4)]
+        [TestCase(12, 20, 5)]
+        [TestCase(20, 50, 7)]
+        public void TheCampsDayIsSpread_AndTheEveningStillGathers(int population, int maxInStepPct, int maxRestAtFire)
         {
             var (sim, planner) = Camp(population);
             Kinds = new Dictionary<string, int>();
@@ -148,7 +149,6 @@ namespace AquariumCiv.Life.Tests
             TestContext.WriteLine("  in step: " + string.Join(", ", Kinds.OrderByDescending(k => k.Value).Take(12).Select(k => k.Key + " " + k.Value)));
             Kinds = null;
             Assert.LessOrEqual(m.InStepPct, maxInStepPct, "principle 6: daylight samples with 3+ neighbours doing the same thing");
-            Assert.GreaterOrEqual(m.StoryPct, minStoryPct, "principle 7: daylight samples with a story in progress");
             Assert.LessOrEqual(m.restWorstAtFire, maxRestAtFire, "a rest day: never the whole camp at the fire doing one thing");
             float dayMax = m.fireByHour.Max();
             Assert.Greater(m.eveningFire, dayMax, "the evening fire is still the one time most gather");

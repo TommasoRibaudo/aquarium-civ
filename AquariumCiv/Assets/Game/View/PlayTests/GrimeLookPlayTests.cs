@@ -128,27 +128,5 @@ namespace AquariumCiv.View.PlayTests
             DayLightDriver.DebugPauseClock(false);
             AssertNoErrors("grime 775");
         }
-
-        [UnityTest, Explicit("#121: the repetition shot; pass the tag by hand in BeforeTag when comparing with an older build")]
-        public IEnumerator Repetition()
-        {
-            yield return OpenSlice(1080, 1920, Seed);
-            var sim = GameClock.Instance.Sim;
-            var care = CareView.Instance;
-            yield return Frames(6);
-            sim.State.grime = 0.55f;
-            for (int i = 0; i < care.Masks.Length; i++) care.Masks[i].ResetTo(0.55f);
-            PeopleView.DebugSetHour(12f);
-            DayLightDriver.DebugPauseClock(true);
-            yield return Frames(10);
-            yield return Shot("grime_" + BeforeTag + "_home");
-            var rig = Camera.main.GetComponent<BoxCamera>();
-            rig.DebugFlyIn(new Vector3(0.6f, 1.4f, -1.2f), AquariumCiv.Lighting.CameraReach.MinZoom);
-            yield return new WaitForSecondsRealtime(1.5f);
-            yield return Shot("grime_" + BeforeTag + "_close");
-            DayLightDriver.DebugPauseClock(false);
-        }
-
-        const string BeforeTag = "after";
     }
 }

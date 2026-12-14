@@ -71,15 +71,6 @@ namespace AquariumCiv.View.PlayTests
             }
         }
 
-        static IEnumerator Shot(string name)
-        {
-            yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
-            Directory.CreateDirectory(Shots);
-            File.WriteAllBytes(Shots + name + ".png", tex.EncodeToPNG());
-            UnityEngine.Object.Destroy(tex);
-        }
-
         static string Signature(BoxLayout l)
         {
             return string.Join(";", l.pieces.Select(p => p.kind + "@" + p.x.ToString("0.000") + "," + p.z.ToString("0.000") + "/" + p.era + "/" + p.seed + "/" + p.grow.ToString("0.00")))
@@ -206,26 +197,6 @@ namespace AquariumCiv.View.PlayTests
             box.Refresh();
             Assert.AreEqual(piecesBefore, box.layout.pieces.Count);
             Assert.AreEqual(before, Signature(box.layout), "the live box is exactly as it was");
-            Assert.IsEmpty(errors, string.Join("\n", errors));
-            Close();
-        }
-
-        [UnityTest]
-        public IEnumerator Screenshots()
-        {
-            yield return Open();
-            yield return Grow(60);
-            var tl = TimeLapseView.Ensure();
-            Assert.IsTrue(tl.Open());
-            foreach (var (name, y) in new[] { ("tl_year01", 0f), ("tl_year31", 30f), ("tl_year61", 60f), ("tl_blend", 30.5f) })
-            {
-                tl.Seek(y);
-                for (int i = 0; i < 8; i++) yield return null;
-                yield return Shot(name);
-            }
-            tl.Close();
-            for (int i = 0; i < 4; i++) yield return null;
-            yield return Shot("tl_back_to_now");
             Assert.IsEmpty(errors, string.Join("\n", errors));
             Close();
         }

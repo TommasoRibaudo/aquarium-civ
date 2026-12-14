@@ -88,13 +88,13 @@ namespace AquariumCiv.View.PlayTests
             return false;
         }
 
-        [UnityTest, Timeout(600000)]
-        [Explicit("open (#955 round 3, round 4 looked): routes and beat walks go round the walls now; ~2 frames a day at 20x a doll starts a TanStir beat inside the tannery's back-left corner: the planner's walk Tannery#4 to #3 rounds that corner, the doll catching up at 20x cuts it, and the beat starts where the doll stands (not a route fault; 1x play does not cut it)")]
+        /// <summary>#989 (was Explicit at 20x, where dolls catching up cut the tannery's corner): the town as played, watched two view
+        /// days at 1x by day (16x at night, when nobody works there): the smokehouse gets used with no cheats, and nobody stands or walks
+        /// inside the smokehouse's or the tannery's walls while the clock runs at play speed.</summary>
+        [UnityTest, Timeout(1000000)]
         public IEnumerator ALivingTownUsesItsSmokehouseWithNoCheats_AndNobodyWalksThroughTheWalls()
         {
-            yield return OpenBox(BoxStage.Town, 7, livingLand: true);
-            CampLife.OnlyCheats = false;
-            ShowMeDirector.BubblesOn = false;
+            yield return OpenBoxAsPlayed(BoxStage.Town, 7);
             var sim = GameClock.Instance.ActiveSim;
             Assume.That(sim.EcologyOn, "a living land");
             if (sim.Settlement.EnsureTownWork() > 0) { Object.FindAnyObjectByType<BoxView>().Rebuild(); yield return Frames(3); }
@@ -103,40 +103,33 @@ namespace AquariumCiv.View.PlayTests
             var sLot = SmokeTanBeats.LotOf(sl.x, sl.z, sl.yaw, sl.w, sl.d);
             var tLot = SmokeTanBeats.LotOf(tl.x, tl.z, tl.yaw, tl.w, tl.d);
             var pv = PeopleView.Find();
-            pv.Planner?.Invalidate();
             Debug.Log($"[878r3] fishing water {sim.FishingWater}, fish on the rack {sim.FishOnRack}: {PeopleView.DebugSetHour(6.5f)}");
-            pv.timeScale = 20f;
             var camp = pv.Camp;
             bool smokeUsed = false;
             int inside = 0; string firstInside = null;
-            long day0 = pv.Now.day;
-            float t0 = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - t0 < 150f && pv.Now.day < day0 + 3)
+            yield return WatchDays(2f, v =>
             {
-                string st = camp.SmokeTanStatus();
-                if (st.Contains("Smoke")) smokeUsed = true;
-                foreach (var a in pv.Activities)
+                if (camp.SmokeTanStatus().Contains("Smoke")) smokeUsed = true;
+                if (v.timeScale > 1f) return true; // only play speed counts: a doll catching up at 16x may cut a corner 1x never shows
+                foreach (var a in v.Activities)
                 {
-                    // the plan's point (its routes), or the doll's in a beat (its walks): at 20x a doll chasing its plan cuts corners the plan
-                    // does not (PeopleView's catch-up), which 1x play never shows
                     bool inScene = SceneUse(camp, a.who.Key) != "none";
                     Vector2 p;
-                    if (inScene) { if (!pv.TryGetDollPosition(a.who, out p)) continue; }
-                    else { if (!pv.Planner.PositionAt(a.who, pv.Now, out float px, out float pz)) continue; p = new Vector2(px, pz); }
+                    if (inScene) { if (!v.TryGetDollPosition(a.who, out p)) continue; }
+                    else { if (!v.Planner.PositionAt(a.who, v.Now, out float px, out float pz)) continue; p = new Vector2(px, pz); }
                     bool inS = Inside(sLot, SmokeBodies, p), inT = Inside(tLot, TanBodies, p);
                     if (!inS && !inT) continue;
                     inside++;
                     var q = LotXZ(inS ? sLot : tLot, p);
-                    if (inside <= 12) Debug.Log($"[878r3] inside: {a.who} {a.kind}@{a.place.kind}#{a.place.index} from {a.from.kind}#{a.from.index}{(a.moving ? " walking" : "")} {a.start:0.00}-{a.end:0.00} in the {(inS ? "smokehouse" : "tannery")} at lot ({q.x:0.000}, {q.y:0.000}), {pv.Now.hour:0.00} h; scene {SceneUse(camp, a.who.Key)}");
-                    firstInside ??= $"{a.who} {a.kind}@{a.place.kind}{(a.moving ? " walking" : "")} inside the {(inS ? "smokehouse" : "tannery")} at {pv.Now.hour:0.00} h";
+                    if (inside <= 12) Debug.Log($"[878r3] inside: {a.who} {a.kind}@{a.place.kind}#{a.place.index} from {a.from.kind}#{a.from.index}{(a.moving ? " walking" : "")} {a.start:0.00}-{a.end:0.00} in the {(inS ? "smokehouse" : "tannery")} at lot ({q.x:0.000}, {q.y:0.000}), {v.Now.hour:0.00} h; scene {SceneUse(camp, a.who.Key)}");
+                    firstInside ??= $"{a.who} {a.kind}@{a.place.kind}{(a.moving ? " walking" : "")} inside the {(inS ? "smokehouse" : "tannery")} at {v.Now.hour:0.00} h";
                 }
-                if (smokeUsed && pv.Now.day > day0 && pv.Now.hour > 17.5f) break;
-                yield return null;
-            }
+                return true;
+            });
             Debug.Log($"[878r3] {camp.SmokeTanStatus()} | fire kept now {pv.Planner.SmokehouseFireKept(pv.Now)} | frames inside a wall {inside} (first: {firstInside ?? "none"})");
-            Assert.IsTrue(smokeUsed, $"tester 2026-12-10: the smokehouse is used in a town day with no cheats ({camp.SmokeTanStatus()})");
+            Assert.IsTrue(smokeUsed, $"tester 2026-12-10: the smokehouse is used within two town days with no cheats ({camp.SmokeTanStatus()})");
             Assert.AreEqual(0, inside, $"nobody stands or walks inside the smokehouse's or the tannery's walls (first: {firstInside})");
-            AssertNoErrors("a living town's day");
+            AssertNoErrors("a living town's days");
             CloseSlice();
         }
 

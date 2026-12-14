@@ -12,7 +12,7 @@ namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
     /// P8 #279 and #286 at a phone size: the pond's first water is a moment (sparkles, a soft sound, people walk over, a line, the
-    /// camera leans in; a short version when it came while the player was away), and the pond has frogs (more at night, they
+    /// camera leans in; a short version when it came while the player was away; #989: who walks over is logged), and the pond has frogs (more at night, they
     /// hop away from people) and, from 20 cells, ducks. The water comes by the debug cheat that raises the water table and
     /// passes seasons, the same path as play. Screenshots go to Temp/agent/pond_*.png.
     /// </summary>
@@ -63,11 +63,10 @@ namespace AquariumCiv.View.PlayTests
             int before = PeopleNear(pv, px, pz, 0.9f);
             yield return Shot("pond_first_water_start");
             pv.timeScale = 3f;
-            yield return Until(() => fw.PeopleSent > 0, 5f, "fw.PeopleSent > 0");
-            yield return Until(() => PeopleNear(pv, px, pz, 0.9f) > before, 14f, "PeopleNear(pv, px, pz, 0.9f) > before");
-            Assert.Greater(PeopleNear(pv, px, pz, 0.9f), before, "people walked over to look");
-            yield return Shot("pond_first_water_people");
             yield return Until(() => !string.IsNullOrEmpty(fw.LastLine), 12f, "!string.IsNullOrEmpty(fw.LastLine)");
+            // #989: who comes to look is life's business: logged, not a deadline
+            Debug.Log($"[PondLife] first water: {fw.PeopleSent} sent to look, near the pond {before} -> {PeopleNear(pv, px, pz, 0.9f)}");
+            yield return Shot("pond_first_water_people");
             Assert.IsNotEmpty(fw.LastLine, "the glass voice gave a line");
             Assert.GreaterOrEqual(fw.Leans, 1, "the camera leaned in");
             yield return WaitAtMost(() => !fw.Playing, 40f);
@@ -102,7 +101,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(900000)]
-        public IEnumerator Frogs_MoreAtNight_HopFromPeople_Ducks()
+        public IEnumerator Frogs_MoreAtNight_HopFromPeople()
         {
             UseLivingLand();
             yield return OpenSlice(seed: 4242);
@@ -133,59 +132,34 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => pl.FrogHops > hops, 5f, "pl.FrogHops > hops");
             Assert.Greater(pl.FrogHops, hops, "a frog hopped into the water when someone came near");
             pl.Scarers.Clear();
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+            Debug.Log($"[PondLife] pond {cells} cells, frogs day {day} night {night}");
+        }
 
-            // P9 #421/#424: the ducks are the Keeper's to place now, not the pond's size
+        /// <summary>P9 #421/#424: the ducks are the Keeper's to place, not the pond's size; placed, they show on the pond. (#989: the exact
+        /// flock against the budget is logic, not pinned here.)</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Ducks_OnlyOncePlaced_ThenOnThePond()
+        {
+            UseLivingLand();
+            yield return OpenSlice(seed: 4242);
+            var box = Object.FindAnyObjectByType<BoxView>();
+            var pl = PondLife.Instance;
+            Assert.IsNotNull(pl, "pond life is on the box");
+            EcoDebug.WaterBreaksNow();
+            int cells = Sim.EcoPondCells;
+            PeopleView.DebugSetHour(11f);
+            yield return Frames(20);
             Assert.AreEqual(0, pl.WantedDucks, $"no ducks before they are placed ({cells} cells)");
             EcoDebug.Table(0.3f);
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(AquariumCiv.Sim.Eco.LifeSpecies.Ducks), 0, "the ducks placed");
-            yield return Until(() => pl.WantedDucks > 0, 8f, "pl.WantedDucks > 0"); // after their arrival plays
-            Assert.AreEqual(Mathf.Min(PondLife.MaxDucks, Sim.EcoDucksShown()), pl.WantedDucks, "the placed ducks");
-            // tester 2026-11-08: a grown flock (8 after a ten-year jump) is drawn whole, not 2
-            Sim.State.eco.ducks = 8;
-            yield return Until(() => pl.DucksShown >= Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), 5f, "pl.DucksShown >= Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks)");
-            Assert.AreEqual(Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), pl.WantedDucks, "the pond wants the whole wild flock the budget allows (#658: the 6 x 6 box holds fewer animals)");
-            Assert.AreEqual(Mathf.Min(8, AquariumCiv.Sim.AnimalBudget.Ducks), pl.DucksShown, "and shows it");
-            string msg = EcoDebug.DucksNow();
-            yield return Until(() => pl.DucksShown > 0, 5f, "pl.DucksShown > 0");
-            Assert.Greater(pl.DucksShown, 0, msg);
+            yield return Until(() => pl.DucksShown > 0, 15f, "the placed ducks on the pond"); // after their arrival plays
             var ds = new List<Vector2>();
             pl.DuckSpots(ds);
-            PeopleView.DebugSetHour(11f);
             yield return Fly(box, ds[0].x, ds[0].y, 1.2f);
             yield return Shot("pond_ducks");
             Assert.IsEmpty(errors, string.Join("\n", errors));
-            Debug.Log($"[PondLife] pond {cells} cells, frogs day {day} night {night}, ducks wanted {pl.WantedDucks}, ducks shown {pl.DucksShown}");
-        }
-
-        /// <summary>Tester feedback 3: the debug panel's "Pond dries now" takes the water off the screen at once (the view refreshes), and the
-        /// hollow stays dry a season later (the table cheat is undone). Shot: Temp/agent/tfix_pond_dried.png.</summary>
-        [UnityTest, Timeout(600000)]
-        public IEnumerator PondDriesCheat_WaterGoesAtOnce_StaysDry()
-        {
-            UseLivingLand();
-            yield return OpenSlice(1080, 1920, seed: 4242);
-            Assert.IsTrue(Sim.EcologyOn, "a living-land box");
-            var box = Object.FindAnyObjectByType<BoxView>();
-            PeopleView.DebugSetHour(10f);
-            EcoDebug.Table(0.3f);
-            yield return Frames(20);
-            Assert.Greater(Sim.EcoPondCells, 0, "a pond");
-            Assert.Greater(box.DebugWaterMesh != null ? box.DebugWaterMesh.vertexCount : 0, 0, "its water drawn");
-            yield return new WaitForSecondsRealtime(5f); // the first water's moment passes
-            int wc = -1;
-            for (int c = 0; c < AquariumCiv.Sim.Settle.SiteMap.N && wc < 0; c++) if (Sim.EcoOpenWater(c)) wc = c;
-            yield return Fly(box, AquariumCiv.Sim.Settle.SiteMap.CXc(wc), AquariumCiv.Sim.Settle.SiteMap.CZc(wc), 3f);
-            yield return Shot("tfix_pond_before_cheat");
-            string said = EcoDebug.PondDries();
-            yield return Frames(3);
-            Assert.AreEqual(0, Sim.EcoPondCells, said);
-            Assert.AreEqual(0, box.DebugWaterMesh != null ? box.DebugWaterMesh.vertexCount : 0, "the water goes on screen at once");
-            yield return new WaitForSecondsRealtime(1f);
-            yield return Shot("tfix_pond_dried");
-            Sim.DebugSkipSeasons(1);
-            yield return Frames(10);
-            Assert.AreEqual(0, Sim.EcoPondCells, "still dry a season later");
-            Assert.IsEmpty(errors, string.Join(" | ", errors));
+            Debug.Log($"[PondLife] pond {cells} cells, ducks wanted {pl.WantedDucks}, ducks shown {pl.DucksShown}");
         }
     }
 }

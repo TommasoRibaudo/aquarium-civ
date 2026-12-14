@@ -82,7 +82,6 @@
   <Project Path="Unity.ShaderGraph.Utilities.csproj" />
   <Project Path="AquariumCiv.Spikes.Growth.Tests.csproj" />
   <Project Path="Unity.VisualScripting.Shared.Editor.csproj" />
-  <Project Path="AquariumCiv.Prototypes.Shared.PlayTests.csproj" />
   <Project Path="Unity.InputSystem.ForUI.Editor.csproj" />
   <Project Path="Unity.Pipeline.Attributes.csproj" />
   <Project Path="Unity.CollabProxy.Editor.csproj" />

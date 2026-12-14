@@ -1508,6 +1508,12 @@ Every number is [est] until AnimBench and AnimLab. Calls of mine that are more t
 
 ### D. Shared rules for every batch 3 spec
 
+> **Changed 2026-12-14 (#989, owner).** A life use takes only the truly free: a grown-up sitting out or stretching, a kid at play; not someone
+> chatting, visiting, listening, singing or sitting together, and not a kid walking somewhere. They must be within about 1 u of the thing.
+> After a use each person keeps to their own plan for about 75 s. At most 2 + people/8 uses play at once in the box, and at most two
+> grown-up life uses start in one dusk. **Often** means most days, not every day: a use whose cast fails tries again after 20 s, three times
+> at most in a day. Tests watch these happen (or not); they don't require them (docs/tooling.md, first rule).
+
 | | |
 |---|---|
 | **The work still gets done** | A life use only takes free time: kids' `Play` blocks, grown-ups' `SitOut`, `Chat`, `Visit` and walks, or the B11 director's borrow (at most 0.5 view h, kids and idle grown-ups first). A work use replaces part of an existing block of the same work; it never adds a duty. Never during a meal, sleep, a hunt, a staged moment, a ritual or a choice. Test per issue: over 10 view days each role's work minutes stay within 5 % of today and no meal or sleep is lost [est] |

@@ -1,8 +1,7 @@
 // B3 tester fixes (the batch 3 tester's [real] findings), each with the test that would have caught it:
-// - B3FireWatch (category B3Fixes): a lived-in camp with every choice's thing, three dogs, natural uses and the kids' games on, watched over
-//   view hours at x6 with the reported uses forced in between: nobody's feet within 0.25 u of a fire (the feeder's signed-off kneel apart),
-//   nobody's middle on a choice thing's footprint but a use's cast at its own seat on it, and no console error. Then the same box grown
-//   into a village (real sim months), watched again: the kids' hop no longer circles into the village fire.
+// - B3FireWatch (category B3Fixes): a camp as played with every choice's thing and three dogs, then a village as played, each watched a
+//   view day with nothing forced (#989): nobody's feet within 0.25 u of a fire (the feeder's signed-off kneel apart), nobody's middle on a
+//   choice thing's footprint but a use's cast at its own seat on it, and no console error.
 // - B3StumpAndDogs (category B3Fixes): a kid on the stump sits on its top (the seat's lift is not scaled by the kid's size); three dogs
 //   lying by day and asleep by night each keep their own spot, 0.15 u apart.
 // - B3VillageThings (category B3Fixes): a camp with every thing grown into a village and a town by the sim's own months: no two drawn
@@ -71,59 +70,38 @@ namespace AquariumCiv.View.PlayTests
     [Category("B3Fixes")]
     public class B3FireWatch : PlayTestBase
     {
-        IEnumerator Watch(B3Watch w, PeopleView pv, BoxView box, float realSeconds, Func<float, string> during = null)
-        {
-            float t0 = Time.time, next = 6f;
-            while (Time.time - t0 < realSeconds)
-            {
-                yield return null;
-                w.Step(pv, box);
-                if (during != null && Time.time - t0 > next) { next += 6f; string r = during(Time.time - t0); if (r != null) Debug.Log("[b3 watch] " + r); }
-            }
-        }
-
-        [UnityTest, Timeout(1200000), Explicit("#969: walkers cut the woodpile roof's corner on the pond path in the layout without the baskets (#967)")]
+        /// <summary>#989 (tests watch life): a camp as played (living land, natural life) with every choice's thing, the pond and three dogs
+        /// set down, then a village as played, each watched one view day with nothing forced: nobody's feet within 0.25 u of a fire (the
+        /// feeder's signed-off kneel apart), nobody's middle on a choice thing's footprint but a use's cast at its own seat, no console
+        /// error. The uses that came up are logged, not asserted.</summary>
+        [UnityTest, Timeout(1500000), Explicit("#969: walkers cut the woodpile roof's corner on the pond path in the layout without the baskets (#967)")]
         public IEnumerator NobodyInTheFireOrInAThing_CampThenVillage()
         {
-            UseLivingLand(true);
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(750, 1334, seed: 4242);
-            Debug.Log("[b3 watch] " + CampCheats.StageCamp(9f, 4, onlyCheats: false));
-            yield return new WaitForSeconds(1f);
+            yield return OpenBoxAsPlayed(BoxStage.Camp, 4242, 750, 1334);
             Debug.Log("[b3 watch] " + CampCheats.PondReady());
             Debug.Log("[b3 watch] " + CampCheats.EveryThing());
             Debug.Log("[b3 watch] " + CampCheats.PupNow() + " | " + CampCheats.BigDogNow() + " | " + CampCheats.OldDogNow());
-            yield return new WaitForSeconds(2f);
-            var pv = PeopleView.Find();
+            yield return Frames(30);
             var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-            CampLife.OnlyCheats = false;
             var camp = new B3Watch();
-            // the reported cases forced in between (the flour carried to the fire, the stump, the woodpile, the pot, the charm pole), natural uses
-            // and the kids' games the rest of the time
-            var forced = new Func<string>[] { CampCheats.FlourCarry, CampCheats.StumpSit, CampCheats.StumpSplit, CampCheats.WoodShelter, CampCheats.BigPot, CampCheats.CharmFlick, CampCheats.PotDrum, CampCheats.TableUnder, CampCheats.KidPoke };
-            int fi = 0;
-            pv.timeScale = 6f;
-            yield return Watch(camp, pv, box, 150f, t => fi < forced.Length && pv.Now.hour < 16f ? forced[fi++]() : null);
-            pv.timeScale = 1f;
-            Debug.Log("[b3 watch] camp: " + camp.Report());
+            yield return WatchDays(1f, pv => { camp.Step(pv, box); return true; });
+            var pvc = PeopleView.Find();
+            Debug.Log("[b3 watch] camp: " + camp.Report() + "; uses: " + string.Join(", ", pvc.Camp.Started.OrderBy(k => k.Key).Select(k => k.Key + " x" + k.Value)));
+            AssertNoErrors("the camp's day");
 
-            // the same box grown into a village (the sim's own months), watched with its natural uses and games
-            Debug.Log("[b3 watch] " + CampCheats.StageVillage(9.5f, false, 4, onlyCheats: false));
-            yield return new WaitForSeconds(3f);
-            pv = PeopleView.Find();
+            yield return OpenBoxAsPlayed(BoxStage.Village, 4242, 750, 1334);
             box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
             var village = new B3Watch();
-            pv.timeScale = 6f;
-            yield return Watch(village, pv, box, 90f);
-            pv.timeScale = 1f;
-            Debug.Log("[b3 watch] village: " + village.Report());
+            yield return WatchDays(1f, pv => { village.Step(pv, box); return true; });
+            var pvv = PeopleView.Find();
+            Debug.Log("[b3 watch] village: " + village.Report() + "; uses: " + string.Join(", ", pvv.Camp.Started.OrderBy(k => k.Key).Select(k => k.Key + " x" + k.Value)));
             CloseSlice();
             Assert.Greater(camp.frames, 500, "watched the camp");
             Assert.AreEqual(0, camp.fireHits, "camp: " + camp.Report());
             Assert.AreEqual(0, camp.propHits, "camp: " + camp.Report());
             Assert.AreEqual(0, village.fireHits, "village: " + village.Report());
             Assert.AreEqual(0, village.propHits, "village: " + village.Report());
-            AssertNoErrors("the watch");
+            AssertNoErrors("the village's day");
         }
     }
 

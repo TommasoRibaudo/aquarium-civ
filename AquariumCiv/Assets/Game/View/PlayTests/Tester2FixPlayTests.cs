@@ -23,8 +23,9 @@ namespace AquariumCiv.View.PlayTests
 
         // ------------------------------------------------------------------ #301
         [UnityTest, Timeout(300000)]
-        public IEnumerator FirstRunWipe_EdgeToEdgeSwipesWipe_AndNeverTurnTheCamera([Values(true, false)] bool eco, [Values(1179, 1080)] int w)
+        public IEnumerator FirstRunWipe_EdgeToEdgeSwipesWipe_AndNeverTurnTheCamera([Values(1179, 1080)] int w)
         {
+            bool eco = true; // #989: the living land only (the phone's box); the old slice's cases are gone
             int h = w == 1179 ? 2556 : 1920;
             UseLivingLand(eco);
             yield return OpenSlice(w, h, skipFirstRun: false);

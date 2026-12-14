@@ -18,7 +18,7 @@ namespace AquariumCiv.Tests
     public class TownhouseTests
     {
         // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts): the whole
-        // class pins the old centre (the new centre's move-outs: OverlapProbe979.Moves, 5 -> 1 over six seeds)
+        // class pins the old centre (the new centre's move-outs, measured by the #979 probe, 5 -> 1 over six seeds)
         [SetUp] public void OldCentre() => Placer.OldCentre = true;
         [TearDown] public void NewCentre() => Placer.OldCentre = false;
 
@@ -234,7 +234,7 @@ namespace AquariumCiv.Tests
         public void AnOldSaveLoads_NothingMoves()
         {
             // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts), so these
-            // pin the old centre (the new centre's move-outs: OverlapProbe979.Moves)
+            // pin the old centre (the new centre's move-outs, measured by the #979 probe)
             Placer.OldCentre = true;
             try {
             var cfg = GameBox();
@@ -296,7 +296,7 @@ namespace AquariumCiv.Tests
         public void TheCheat_MovesAHouseholdNow()
         {
             // #979: the move-outs line the old church square; a church beside the green has only its forecourt (no house fronts), so these
-            // pin the old centre (the new centre's move-outs: OverlapProbe979.Moves)
+            // pin the old centre (the new centre's move-outs, measured by the #979 probe)
             Placer.OldCentre = true;
             try {
             var cfg = GameBox();
@@ -359,183 +359,6 @@ namespace AquariumCiv.Tests
             Assert.IsTrue(carried, "carries a bundle to the new door");
             Assert.IsTrue(there, "stands at the new door");
             Assert.IsFalse(planner.InLifeStory(who, LifeClock.Advance(at, secs + 20f)), "back in the day");
-        }
-
-        [Explicit("probe: moves and fronts in the game box")]
-        [Test]
-        public void Probe_Moves([Values(7, 4242, 11)] int seed)
-        {
-            foreach (bool on in new[] { false, true })
-            {
-                bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = on;
-                try
-                {
-                    var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
-                    var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-                    var st = sim.Settlement; long town = -1;
-                    for (int m = 0; m < 130 * 12; m++)
-                    {
-                        Month(sim);
-                        if (town < 0 && sim.State.era == Era.Town) town = sim.State.month;
-                        bool at20 = town >= 0 && sim.State.month - town == 20 * 12, end = m == 130 * 12 - 1;
-                        if (at20 || end)
-                        {
-                            var n = SquareFrontage.Count(st);
-                            TestContext.Progress.WriteLine($"seed {seed} {(on ? "after " : "before")} {(at20 ? "town+20" : "year 130")}: year {sim.State.month / 12} pop {sim.State.population} church sq fronts {(n.TryGetValue(SquareCentres.Church, out int c) ? c : -1)} plaza fronts {(n.TryGetValue(SquareCentres.Plaza, out int q) ? q : -1)} square houses {st.SquareHomes().Count} moves {st.State.moves.Count} | {SettleChecks.Check(st, sim.State.buildings)}");
-                        }
-                    }
-                    if (on) foreach (var e in sim.State.chronicle) if (e.kind == SimCore.MovedOutKind) TestContext.Progress.WriteLine($"   year {e.month / 12}: {e.text}");
-                    if (on) foreach (var l in st.SquareHomes()) TestContext.Progress.WriteLine($"   unit {l.id - Settlement.SquareHomeLotIdBase} sq {st.SquareOfHome(l)} ({l.x:0.00},{l.z:0.00}) {l.w:0.000}x{l.d:0.00} yaw {l.yaw:0} door {l.door}");
-                }
-                finally { Settlement.TownhousesEnabled = was; }
-            }
-        }
-
-        [Explicit("probe: the frontage tries of the square houses")]
-        [Test]
-        public void Probe_RowTrace([Values(7, 11)] int seed)
-        {
-            ClusterPlacer.FrontageTrace = t => { if (t.Contains("SquareHome")) TestContext.Progress.WriteLine("   " + t); };
-            try
-            {
-                var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
-                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-                for (int m = 0; m < 80 * 12; m++) Month(sim);
-                var st = sim.Settlement;
-                TestContext.Progress.WriteLine($"church sq {st.ChurchSquare()?.x:0.00},{st.ChurchSquare()?.z:0.00} plaza {st.Plaza()?.x:0.00},{st.Plaza()?.z:0.00}");
-                var map = st.Map; var cs = st.ChurchSquare();
-                for (int j = SiteMap.CellAt(0f, cs.z + 1.2f) / SiteMap.NX; j >= SiteMap.CellAt(0f, cs.z - 1.2f) / SiteMap.NX; j--)
-                {
-                    var rowS = new System.Text.StringBuilder($"{SiteMap.CZ(j),5:0.00} ");
-                    for (int i = SiteMap.CellAt(cs.x - 1.4f, 0f) % SiteMap.NX; i <= SiteMap.CellAt(cs.x + 1.4f, 0f) % SiteMap.NX; i++)
-                    {
-                        int c = SiteMap.Index(i, j); int lot = map.lot[c];
-                        char ch = lot == Settlement.ChurchSquareLotId ? 'C' : lot == Settlement.PlazaLotId ? 'P' : lot != 0 ? (char)('a' + st.LotById(lot).id % 26) : map.centreCell[c] ? '+' : map.Green(c) ? 'G' : map.square[c] ? 'T' : map.tier[c] >= PathNet.Trail ? '.' : ' ';
-                        rowS.Append(ch);
-                    }
-                    TestContext.Progress.WriteLine(rowS.ToString());
-                }
-                foreach (var l in st.Lots) if (!l.retired && System.Math.Abs(l.x - cs.x) < 1.4f && System.Math.Abs(l.z - cs.z) < 1.2f) TestContext.Progress.WriteLine($"{(char)('a' + l.id % 26)} lot {l.id} {l.kind} ({l.x:0.00},{l.z:0.00}) {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}");
-                TestContext.Progress.WriteLine(sim.DebugMoveOutNow());
-            }
-            finally { ClusterPlacer.FrontageTrace = null; }
-        }
-
-        [Explicit("probe: why nobody moves, year by year")]
-        [Test]
-        public void Probe_Why([Values(7, 4242, 11)] int seed, [Values(false, true)] bool on)
-        {
-            var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
-            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-            var st = sim.Settlement;
-            bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = on;
-            try
-            {
-                for (int m = 0; m < 130 * 12; m++)
-                {
-                    Month(sim);
-                    if (sim.State.month % 12 != 0 || st.ChurchSquare() == null) continue;
-                    var res = st.Residents();
-                    string homes = string.Join(" ", res.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key}:{kv.Value}"));
-                    var crowded = new List<string>();
-                    foreach (var n in sim.State.notables)
-                    {
-                        if (!n.alive || n.age < SimCore.AdultAge || st.HouseholdHead(n) != n) continue;
-                        var h = st.HomeOf(n); if (h == null || res[h.id] < Settlement.FullAt) continue;
-                        var par = sim.State.notables.Find(q => q.id == n.parentId);
-                        var pa = n.partnerId >= 0 ? sim.State.notables.Find(q => q.id == n.partnerId) : null;
-                        crowded.Add($"{n.name}({n.age:0}{(pa != null && pa.alive ? "+" + pa.name + "(" + pa.age.ToString("0") + ")" : "")}, parent {(par == null ? "-" : par.name + (par.alive ? "" : "+") + "@" + (par.alive ? st.HomeOf(par)?.id.ToString() : "dead"))})@{h.id}");
-                    }
-                    st.FindMover(out var head, out _, out _, out _, Settlement.FullAt);
-                    TestContext.Progress.WriteLine($"seed {seed} {on} empty {st.EmptySquareHome()?.id} year {sim.State.month / 12}: homes {homes} | heads in crowded homes: {string.Join("; ", crowded)} | mover {head?.name}");
-                }
-            }
-            finally { Settlement.TownhousesEnabled = was; }
-        }
-
-        [Explicit("probe: every frontage spot of a square house on the grown box (local u, v on the church square)")]
-        [Test]
-        public void Probe_Spots([Values(7)] int seed)
-        {
-            var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
-            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-            var st = sim.Settlement;
-            var buf = new List<string>();
-            bool shown = false;
-            System.Func<float, float, string> uv = (x, z) =>
-            {
-                var cs = st.ChurchSquare(); if (cs == null) return "";
-                float r = cs.yaw * (System.MathF.PI / 180f), co = System.MathF.Cos(r), sn = System.MathF.Sin(r);
-                float dx = x - cs.x, dz = z - cs.z; return $"u {dx * co - dz * sn:0.00} v {dx * sn + dz * co:0.00}";
-            };
-            SquareFrontage.Dropped = (side, t, row, why) => buf.Add($"  drop side {side} t {t:0.00} row {row}: {why}");
-            ClusterPlacer.FrontageEach = c =>
-            {
-                var eco = sim.State.eco;
-                SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, 0.1f, cells);
-                int trees = 0; foreach (int k in cells) if (eco != null && eco.cover != null && ((AquariumCiv.Sim.Eco.EcoCover)eco.cover[k] == AquariumCiv.Sim.Eco.EcoCover.Tree || (AquariumCiv.Sim.Eco.EcoCover)eco.cover[k] == AquariumCiv.Sim.Eco.EcoCover.Young)) trees++;
-                buf.Add($"  spot sq {c.square} {uv(c.x, c.z)} yaw {c.yaw:0} score {c.score:0.00} trees {trees}: {c.reject ?? "ok"}");
-            };
-            ClusterPlacer.FrontageTrace = t =>
-            {
-                if (t.Contains("SquareHome"))
-                {
-                    if (!shown)
-                    {
-                        shown = true;
-                        var cs = st.ChurchSquare();
-                        TestContext.Progress.WriteLine($"church sq ({cs.x:0.00},{cs.z:0.00}) {cs.w:0.00}x{cs.d:0.00} yaw {cs.yaw:0}; green {uv(st.Map.greenX, st.Map.greenZ)}");
-                        foreach (var l in st.Lots) if (!l.retired && System.Math.Abs(l.x - cs.x) < 1.6f && System.Math.Abs(l.z - cs.z) < 1.6f) TestContext.Progress.WriteLine($"  lot {l.id} {l.kind} {uv(l.x, l.z)} {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}");
-                    }
-                    foreach (var x in buf) TestContext.Progress.WriteLine(x);
-                    TestContext.Progress.WriteLine(t);
-                }
-                buf.Clear();
-            };
-            try { for (int m = 0; m < 130 * 12; m++) Month(sim); }
-            finally { SquareFrontage.Dropped = null; ClusterPlacer.FrontageEach = null; ClusterPlacer.FrontageTrace = null; }
-            var gaps = new List<float>();
-            foreach (var a in st.Lots)
-            {
-                if (a.retired || (a.kind != LotKind.Hut && a.kind != LotKind.Cottage)) continue;
-                float best = 9f;
-                foreach (var b in st.Lots) if (b != a && !b.retired && (b.kind == LotKind.Hut || b.kind == LotKind.Cottage)) best = System.Math.Min(best, SiteMap.RectGap(a.x, a.z, a.yaw, a.w, a.d, b.x, b.z, b.yaw, b.w, b.d));
-                if (best < 9f) gaps.Add(best);
-            }
-            gaps.Sort();
-            TestContext.Progress.WriteLine($"home gaps (nearest home): {string.Join(" ", gaps.Select(g => g.ToString("0.00")))}");
-            foreach (var l in st.Lots) if (!l.retired && l.kind != LotKind.Farm && System.Math.Abs(l.x - st.ChurchSquare().x) < 1.6f && System.Math.Abs(l.z - st.ChurchSquare().z) < 1.6f) TestContext.Progress.WriteLine($"  end lot {l.id} {l.kind} {uv(l.x, l.z)} {l.w:0.00}x{l.d:0.00} yaw {l.yaw:0}");
-        }
-
-        [Explicit("probe")]
-        [Test]
-        public void Probe_Crowding([Values(7, 4242, 11)] int seed, [Values(false, true)] bool married)
-        {
-            var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = married };
-            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
-            var st = sim.Settlement; long sq = -1, town = -1;
-            for (int m = 0; m < 130 * 12; m++)
-            {
-                Month(sim);
-                if (sq < 0 && st.ChurchSquare() != null) sq = sim.State.month;
-                if (town < 0 && sim.State.era == Era.Town) town = sim.State.month;
-                if (sim.State.month % 120 == 0 || sim.State.month == sq)
-                {
-                    var byLot = new Dictionary<int, int>();
-                    int alive = 0, adults = 0, couples = 0, grownAtParents = 0;
-                    foreach (var n in sim.State.notables)
-                    {
-                        if (!n.alive) continue; alive++;
-                        if (n.age >= SimCore.AdultAge) adults++;
-                        var h = st.HomeOf(n); if (h == null) continue;
-                        byLot[h.id] = byLot.TryGetValue(h.id, out int k) ? k + 1 : 1;
-                        if (n.partnerId >= 0) couples++;
-                        var p = sim.State.notables.Find(q => q.id == n.parentId);
-                        if (n.age >= SimCore.AdultAge && p != null && p.alive && st.HomeOf(p) == h) grownAtParents++;
-                    }
-                    TestContext.Progress.WriteLine($"seed {seed} m{married} year {sim.State.month / 12} {sim.State.era} pop {sim.State.population} notables {alive} adults {adults} homes {st.Homes().Count} occupied {byLot.Count} per home [{string.Join(",", byLot.Values.OrderByDescending(v => v))}] partnered {couples} grownAtParents {grownAtParents} churchSq {(sq < 0 ? -1 : sq / 12)} town {(town < 0 ? -1 : town / 12)}");
-                }
-            }
         }
     }
 }

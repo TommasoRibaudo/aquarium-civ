@@ -128,7 +128,8 @@ namespace AquariumCiv.Life.Tests
             // #979: the village's cook stirs the pot at home now (no fire on the green): one more at a door (seeds 1 and 6: 20 %, 26 %)
             Assert.LessOrEqual(a.HomeMean, era == Era.Village ? VillageHomeMeanLimit : HomeMeanLimit, "at midday not everyone is at a door");
             Assert.LessOrEqual(a.homeMax, HomeMaxLimit, "and no quarter hour of it has most of the people at home");
-            Assert.LessOrEqual(a.p90, 0.65f, "no place holds more than 65 % of the awake people for nine in ten quarter hours of an ordinary day");
+            // #989: 0.75 (was 0.65, which sat on a measured line and had seeds swapped to pass); a crowd in one place most of the day is the bug
+            Assert.LessOrEqual(a.p90, 0.75f, "no place holds more than 75 % of the awake people for nine in ten quarter hours of an ordinary day");
             Assert.LessOrEqual(a.maxPlace, era == Era.Town ? 0.85f : 1f, "and never (a village of ten has its story hour on the green; #588: the cook works at the same pit, so a story hour can be one place)");
             Assert.LessOrEqual(a.maxWork, 0.85f, "the work hours are never all at work");
             var b = Measure(sim, 3, true);

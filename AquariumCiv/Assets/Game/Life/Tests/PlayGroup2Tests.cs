@@ -11,9 +11,18 @@ namespace AquariumCiv.Life.Tests
         [Test]
         public void Pick_AtTheWater_TheySplash_TwoToFour()
         {
+            // #989: the water is the game most times (PlayGroups.SiteGameShare), not always; even when a neighbour splashes too
+            int splash = 0, n = 0;
             for (int seed = 0; seed < 200; seed++)
                 for (int size = 2; size <= PlayGroups.MaxGroup; size++)
-                    Assert.AreEqual(PlayGame.Splash, PlayGroups.Pick(seed, size, PlaySites.Water | PlaySites.Rabbits, new List<PlayGame> { PlayGame.Splash }), $"seed {seed}, {size} kids");
+                {
+                    n++;
+                    var g = PlayGroups.Pick(seed, size, PlaySites.Water | PlaySites.Rabbits, new List<PlayGame> { PlayGame.Splash });
+                    if (g == PlayGame.Splash) splash++;
+                    else Assert.IsTrue(PlayGroups.Fits(g, size), $"seed {seed}, {size} kids: {g} fits");
+                }
+            TestContext.WriteLine($"splash {splash} of {n}");
+            Assert.That(splash / (float)n, Is.InRange(PlayGroups.SiteGameShare - 0.15f, PlayGroups.SiteGameShare + 0.15f), "the water is the game most times");
             Assert.AreNotEqual(PlayGame.Splash, PlayGroups.Pick(3, 1, PlaySites.Water, null), "one kid alone doesn't splash");
         }
 
@@ -29,7 +38,7 @@ namespace AquariumCiv.Life.Tests
                     n++;
                     var g = PlayGroups.Pick(seed, size, PlaySites.Water | PlaySites.Fish, null);
                     if (g == PlayGame.FishGrab) grabs++;
-                    else if (size == 2) Assert.AreEqual(PlayGame.Splash, g, "the other pairs splash");
+                    else Assert.IsTrue(PlayGroups.Fits(g, size), $"{g} for {size}"); // #989: the others splash most times, or play something else
                     Assert.AreNotEqual(PlayGame.FishGrab, PlayGroups.Pick(seed, size, PlaySites.Water, null), "no fish: no try");
                 }
             Assert.That(grabs, Is.InRange(n * 3 / 10, n * 7 / 10), "sometimes: about half");
@@ -81,6 +90,7 @@ namespace AquariumCiv.Life.Tests
         public void Split_NeighboursNeverShareAGame_ExceptTheSplashAlongTheBank()
         {
             var plans = new List<PlayGroupPlan>();
+            int groups = 0, splashing = 0;
             for (long day = 0; day < 60; day++)
                 for (int n = 2; n <= 12; n++)
                 {
@@ -92,8 +102,12 @@ namespace AquariumCiv.Life.Tests
                         if (plans.Count <= 2) Assert.IsTrue(seen.Add(p.game), $"day {day}, {n} kids: two groups play {p.game}");
                     }
                     PlayGroups.Split(Kids(n), 59, day, 14f, 0f, 0f, (x, z) => PlaySites.Water, null, plans);
-                    foreach (var p in plans) Assert.AreEqual(p.members.Length >= 2 ? PlayGame.Splash : p.game, p.game, "at the water they splash");
+                    foreach (var p in plans) { if (p.members.Length < 2) continue; groups++; if (p.game == PlayGame.Splash) splashing++; }
                 }
+            // #989: at the water most groups splash (SiteGameShare), not all; two groups splashing along the bank is still fine
+            TestContext.WriteLine($"at the water: {splashing} of {groups} groups splash");
+            Assert.Greater(splashing, groups / 3, "at the water most groups splash");
+            Assert.Less(splashing, groups, "but not every one (#989)");
         }
     }
 }

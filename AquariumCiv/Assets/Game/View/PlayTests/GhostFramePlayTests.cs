@@ -99,48 +99,5 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(show.CaptionUp, "and shows after");
             AssertNoErrors("ghost frame");
         }
-
-        /// <summary>The glow at the default zoom, before (the old pale white at 0.26) and after, by day and by night, plus one close shot.</summary>
-        [UnityTest, Timeout(600000)]
-        public IEnumerator GlowShots_BeforeAfter_DayNight()
-        {
-            yield return LivingLand(1080, 1920);
-            var lpv = LifePlaceView.Instance; var hud = GameHud.Instance;
-            yield return CameraSettled();
-            Color newRim = lpv.glow, newFill = lpv.glowFillColor; float newBreath = lpv.glowBreath;
-            foreach (var s in new[] { LifeSpecies.Thicket, LifeSpecies.Rabbits })
-            {
-                Sim.DebugJarsReady();
-                if (!Sim.JarReady(s)) continue;
-                hud.TakeLife(s);
-                foreach (float hour in new[] { 10f, 22f })
-                {
-                    PeopleView.DebugSetHour(hour);
-                    string tag = $"{s.ToString().ToLowerInvariant()}_{(hour < 18f ? "day" : "night")}";
-                    // before: the old look (#516), a pale warm white outline at 0.26 and a faint fill
-                    lpv.glow = new Color(1f, 0.97f, 0.9f, 0.26f); lpv.glowFillColor = new Color(1f, 0.97f, 0.9f, 0.026f); lpv.glowBreath = 0f;
-                    lpv.RebuildGlow();
-                    yield return new WaitForSecondsRealtime(1.2f);
-                    yield return Shot($"tfix_glow_{tag}_before");
-                    lpv.glow = newRim; lpv.glowFillColor = newFill; lpv.glowBreath = 0f;
-                    lpv.RebuildGlow();
-                    yield return new WaitForSecondsRealtime(0.5f);
-                    Assert.Greater(lpv.GlowCells, 0, $"{s}: glows");
-                    yield return Shot($"tfix_glow_{tag}_after");
-                }
-                lpv.glowBreath = newBreath;
-                PeopleView.DebugSetHour(10f);
-                hud.SetHand(GameHud.KitTool.None);
-                yield return Frames(5);
-            }
-            // one close shot, by day
-            Sim.DebugJarsReady();
-            hud.TakeLife(Sim.JarReady(LifeSpecies.Thicket) ? LifeSpecies.Thicket : LifeSpecies.Rabbits);
-            Cam.FlyTo(Cam.target, 0.4f, 0f);
-            yield return new WaitForSecondsRealtime(1.2f);
-            yield return Shot("tfix_glow_close_after");
-            hud.SetHand(GameHud.KitTool.None);
-            AssertNoErrors("glow shots");
-        }
     }
 }

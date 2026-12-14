@@ -1,7 +1,8 @@
 // #693 (B54): the choice props' uses in the real box.
-// - CampPropUses (category CampProps, ~6 min): one lived-in camp with every choice's thing standing; each cheat in turn starts its use, the
-//   whole scene plays, and what it does to the thing shows (a basket taken, the axe out, a new row of names, flour on a kid, the bird
-//   upright, the offering full). The people still eat: a supper after the uses still seats eaters at the fire.
+// - CampPropUses (category CampProps, ~6 min): the debug panel's #693 cheats, one after another in a camp with every choice's thing standing:
+//   each starts, plays to its end with no console error, and leaves its thing as it found it (the axe back in the stump, the staff back,
+//   the bird upright, the corner mended). What a use did on the way (flour on a kid, a scratch on the post) is logged, not asserted (#989).
+// - CampPropWorkShare (category CampPropWork): natural uses over 10 view days take free time only.
 using System;
 using System.Collections;
 using System.Linq;
@@ -27,11 +28,12 @@ namespace AquariumCiv.View.PlayTests
             return -1;
         }
 
-        /// <summary>Starts the use, plays it through, and records what did not happen: <paramref name="during"/> must hold at some frame (a basket
-        /// taken), <paramref name="after"/> at the end (all back).</summary>
+        /// <summary>#989: a cheat test checks only that its cheat plays. Starts the use, waits for its scene to end, and records a cheat that
+        /// did not start, a scene that never ended, or a thing <paramref name="after"/> left wrong (all listed at the end). <paramref name="during"/>
+        /// is logged only.</summary>
         IEnumerator Play(PeopleView pv, CampUse use, Func<string> cheat, Func<bool> during, Func<bool> after, string what)
         {
-            if (pv.Now.hour < 9f || pv.Now.hour > 15.5f) { PeopleView.DebugSetHour(11f); yield return new WaitForSeconds(1f); }
+            if (pv.Now.hour < 9f || pv.Now.hour > 15.5f) { PeopleView.DebugSetHour(11f); yield return Frames(30); }
             int before = pv.Camp.Started.TryGetValue(use, out int n) ? n : 0;
             string r = cheat();
             Debug.Log($"[693 uses] {use}: {r}");
@@ -39,11 +41,11 @@ namespace AquariumCiv.View.PlayTests
             if (now <= before) { failed.Add($"{use} did not start ({r})"); yield break; }
             var s = pv.Camp.Scenes.LastOrDefault(x => x.use == use);
             float len = s != null ? s.Length : 10f;
-            float t0 = Time.time; bool seen = during == null;
-            while (Time.time - t0 < len + 1f) { yield return null; seen |= during != null && during(); }
-            Debug.Log($"[693 uses] {use} after {Time.time - t0:0.0} s: {pv.Camp.PropMarks()}");
-            if (!seen) failed.Add($"{use}: no {what} during it ({pv.Camp.PropMarks()})");
-            if (after != null && !after()) failed.Add($"{use}: not as it should be after ({pv.Camp.PropMarks()})");
+            float t0 = Time.time; bool seen = false;
+            while (Time.time - t0 < len + 15f && (s == null ? Time.time - t0 < len + 1f : pv.Camp.Scenes.Contains(s))) { yield return null; seen |= during != null && during(); }
+            Debug.Log($"[693 uses] {use} after {Time.time - t0:0.0} s{(during != null ? $", {what} seen: {seen}" : "")}: {pv.Camp.PropMarks()}");
+            if (s != null && pv.Camp.Scenes.Contains(s)) failed.Add($"{use}: the scene never ended ({len:0} s long)");
+            if (after != null && !after()) failed.Add($"{use}: its thing not as it should be after ({pv.Camp.PropMarks()})");
         }
 
         [UnityTest, Timeout(900000)]
@@ -111,21 +113,17 @@ namespace AquariumCiv.View.PlayTests
                 yield return Play(pv, CampUse.PenPet, CampCheats.PenPet, null, null, "");
             }
             if (pv.Camp.Scenes.Count(s => s.use >= CampUse.WoodStack && s.use <= CampUse.PenPet) > 0) yield return new WaitForSeconds(2f);
-            // the work still gets done: after the uses, a meal still seats people at the fire
-            CampLife.OnlyCheats = false;
-            PeopleView.DebugSetHour(17.6f);
-            Debug.Log("[693 uses] " + PeopleView.DebugMealNow()); // the camp's meal, called now: nobody is held by a #693 scene
-            float t = Time.time; int eaters = 0;
-            while (Time.time - t < 40f && eaters == 0) { yield return null; eaters = camp.EatersNow; }
-            if (eaters == 0) failed.Add("no supper after the uses (nobody sat down to eat)");
+            // (#989: the "a supper seats someone within 40 s" check went: meals are CampPropWorkShare's, over whole days)
             Debug.Log("[693 uses] misses: " + string.Join(" | ", failed));
             CloseSlice();
             Assert.IsEmpty(failed, string.Join(" | ", failed));
+            AssertNoErrors("the #693 cheats");
         }
     }
 
-    /// <summary>#693 (D rules, as CampTreeWorkShare): 10 view days of a lived-in camp with every choice's thing standing, at x16, natural uses
-    /// on: under 5 % of each work's minutes go to a #693 use, and no meal or sleep is lost.</summary>
+    /// <summary>#693 (D rules): 10 view days of a lived-in camp with every choice's thing standing and the Keeper's tree grown, at x16, natural
+    /// uses on: under 5 % of each work's minutes go to a #693 use, and no meal or sleep is lost. #989: the old CampTreeWorkShare folded in:
+    /// the share of work minutes in any camp use (the tree's visits too) is logged beside it.</summary>
     [Category("CampPropWork")]
     public class CampPropWorkShare : PlayTestBase
     {
@@ -142,11 +140,12 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenSlice(750, 1334, seed: 4242);
             Debug.Log("[693 work] " + CampCheats.StageCamp(8f, 3, onlyCheats: false));
             Debug.Log("[693 work] " + CampCheats.EveryThing());
+            Debug.Log("[693 work] " + CampCheats.GrowTree());
             yield return Frames(10);
             var pv = PeopleView.Find();
             pv.timeScale = 16f;
             var work = new System.Collections.Generic.Dictionary<ActivityKind, float>(); var taken = new System.Collections.Generic.Dictionary<ActivityKind, float>();
-            float eat = 0f, eatTaken = 0f, sleep = 0f, sleepTaken = 0f, propReal = 0f;
+            float eat = 0f, eatTaken = 0f, sleep = 0f, sleepTaken = 0f, propReal = 0f, anyTaken = 0f;
             int days = 0; float hourWas = pv.Now.hour;
             float t0 = Time.realtimeSinceStartup;
             while (days < 10 && Time.realtimeSinceStartup - t0 < 780f)
@@ -159,7 +158,7 @@ namespace AquariumCiv.View.PlayTests
                 {
                     bool cued = pv.Camp.PropCued(a.who.Key);
                     if (cued) propReal += real;
-                    if (WorkKind(a.kind)) { work[a.kind] = (work.TryGetValue(a.kind, out var w) ? w : 0f) + dt; if (cued) taken[a.kind] = (taken.TryGetValue(a.kind, out var x) ? x : 0f) + real; }
+                    if (WorkKind(a.kind)) { work[a.kind] = (work.TryGetValue(a.kind, out var w) ? w : 0f) + dt; if (cued) taken[a.kind] = (taken.TryGetValue(a.kind, out var x) ? x : 0f) + real; if (pv.Camp.Cued(a.who.Key)) anyTaken += real; }
                     else if (a.kind == ActivityKind.Eat) { eat += dt; if (cued) eatTaken += dt; } // B3 tester fixes: the share of the meal's own (view) time spent in a use
                     else if (a.kind == ActivityKind.Sleep || a.kind == ActivityKind.Nap) { sleep += dt; if (cued) sleepTaken += dt; }
                 }
@@ -171,6 +170,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (var kv in work.OrderByDescending(k => k.Value))
                 Debug.Log($"[693 work] {kv.Key}: {kv.Value:0} s at work, {(taken.TryGetValue(kv.Key, out var tk) ? tk : 0f):0.0} s of it in a #693 use");
             Debug.Log($"[693 work] all work {allWork:0} s, in a #693 use {allTaken:0.0} s ({(allWork > 0 ? allTaken / allWork * 100f : 0f):0.00} %); meals {eat:0} s ({eatTaken:0.0} in a use), sleep {sleep:0} s ({sleepTaken:0.0})");
+            Debug.Log($"[693 work] in any camp use (the tree's visits too): {anyTaken:0.0} s ({(allWork > 0 ? anyTaken / allWork * 100f : 0f):0.00} % of work); uses started: {string.Join(", ", pv.Camp.Started.OrderBy(k => k.Key).Select(k => k.Key + " x" + k.Value))}");
             Assert.GreaterOrEqual(days, 10, "ran 10 view days");
             Assert.Greater(allWork, 0f, "somebody worked");
             Assert.Less(allTaken / allWork, 0.05f, "the work still gets done: under 5 % of work minutes in a #693 use");
@@ -183,94 +183,5 @@ namespace AquariumCiv.View.PlayTests
             if (props.Length == 0) Debug.LogWarning("[693 work] no #693 use started by itself in 10 view days");
             CloseSlice();
         }
-    }
-
-    /// <summary>#693 phone shots (1179x2556, Explicit): a fresh box per use, only that use's thing standing, one shot zoomed onto the use at its
-    /// hit (CampLife.UntilA) and one at the default camera. They land in Temp/agent/693/.</summary>
-    [Explicit, Category("Camp693Shots")]
-    public class Camp693Shots : PlayTestBase
-    {
-        IEnumerator Use(string name, string kind, Func<string> cheat, float lead = 0.2f)
-        {
-            UseLivingLand(true);
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(1179, 2556, seed: 4242);
-            GameUiPanel.AcceptInputUnfocused(true);
-            Debug.Log("[693 shots] " + CampCheats.StageCamp(11f, 4));
-            yield return new WaitForSeconds(2f);
-            if (kind == ConsequenceKind.FishCrate) { Debug.Log("[693 shots] " + CampCheats.PondReady()); yield return new WaitForSeconds(2f); }
-            if (kind == ConsequenceKind.OfferingBasket) { Debug.Log("[693 shots] " + CampCheats.GrowTree()); yield return new WaitForSeconds(2f); } // #693 notes: it stands at the Keeper's tree
-            Debug.Log("[693 shots] " + CampCheats.OnlyThing(kind));
-            yield return new WaitForSeconds(3f);
-            PeopleView.DebugSetHour(11f);
-            string r = cheat();
-            Debug.Log($"[693 shots] {name}: {r}");
-            var pv = PeopleView.Find();
-            var rig = Camera.main.GetComponent<BoxCamera>();
-            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-            float t0 = Time.time;
-            while (Time.time - t0 < 30f && !(pv.Camp.UntilA is float u && u <= lead)) yield return null;
-            if (pv.Camp.FocusNow() is Vector2 f)
-            {
-                Vector3 tgt0 = rig.target; float z0 = rig.zoom, p0 = rig.pitch, m0 = rig.minZoom;
-                var w = box.Root.TransformPoint(new Vector3(f.x, box.SurfaceHeight(f.x, f.y) + 0.06f, f.y));
-                for (int i = 0; i < 14; i++) { rig.CancelFlight(); rig.minZoom = 0.05f; rig.target = w; rig.zoom = 0.1f; rig.pitch = 38f; rig.Apply(); yield return null; }
-                yield return Shot($"693/{name}_zoom_hit");
-                for (int i = 0; i < 4; i++) { rig.CancelFlight(); rig.target = tgt0; rig.zoom = z0; rig.pitch = p0; rig.minZoom = m0; rig.Apply(); yield return null; }
-            }
-            yield return Shot($"693/{name}_default_hit");
-            Assert.Greater(pv.Camp.Started.Count, 0, name + ": a use played (" + r + ")");
-            CloseSlice();
-        }
-
-        /// <summary>#967: every choice's thing standing, and no basket stack among them (by the fire or the farm): the default camera and one
-        /// zoomed onto the fire.</summary>
-        [UnityTest, Timeout(300000)]
-        public IEnumerator NoBasketStack()
-        {
-            UseLivingLand(true);
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(1179, 2556, seed: 4242);
-            Debug.Log("[967 shots] " + CampCheats.StageCamp(11f, 4));
-            yield return WaitAtMost(() => PeopleView.Find() != null, 2f); yield return Frames(20);
-            Debug.Log("[967 shots] " + CampCheats.EveryThing());
-            yield return WaitAtMost(() => PeopleView.Find().Camp.PropsStanding >= 13, 5f); yield return Frames(20);
-            var sim = AquariumCiv.Game.GameClock.Instance.Sim;
-            Assert.IsFalse(sim.State.consequenceProps.Exists(p => p.kind == ConsequenceKind.Baskets), "no basket stack stands");
-            yield return Shot("967/every-thing_default");
-            var pv = PeopleView.Find();
-            var rig = Camera.main.GetComponent<BoxCamera>();
-            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-            var fire = pv.Camp.FocusNow() ?? Vector2.zero;
-            foreach (var p in sim.State.consequenceProps) if (p.kind == ConsequenceKind.StewPot) { fire = new Vector2(p.x, p.z); break; }
-            var w = box.Root.TransformPoint(new Vector3(fire.x, box.SurfaceHeight(fire.x, fire.y) + 0.06f, fire.y));
-            for (int i = 0; i < 14; i++) { rig.CancelFlight(); rig.minZoom = 0.05f; rig.target = w; rig.zoom = 0.3f; rig.pitch = 40f; rig.Apply(); yield return null; }
-            yield return Shot("967/by-the-fire_zoom");
-            CloseSlice();
-        }
-
-        [UnityTest, Timeout(300000)] public IEnumerator B54c() => Use("b54c-wood-stack", ConsequenceKind.WoodpileRoof, CampCheats.WoodStack);
-        [UnityTest, Timeout(300000)] public IEnumerator B54d() => Use("b54d-wood-shelter", ConsequenceKind.WoodpileRoof, CampCheats.WoodShelter, -2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54e() => Use("b54e-name-cut", ConsequenceKind.NameStone, CampCheats.NameCut, -2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54f() => Use("b54f-name-trace", ConsequenceKind.NameStone, CampCheats.NameTrace, -0.4f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54g() => Use("b54g-charm-flick", ConsequenceKind.CharmPole, CampCheats.CharmFlick, 0f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54h() => Use("b54h-big-pot", ConsequenceKind.StewPot, CampCheats.BigPot, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54i() => Use("b54i-pot-drum", ConsequenceKind.StewPot, CampCheats.PotDrum, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54j() => Use("b54j-stump-split", ConsequenceKind.AxeStump, CampCheats.StumpSplit, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54k() => Use("b54k-stump-sit", ConsequenceKind.AxeStump, CampCheats.StumpSit, -1.5f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54l() => Use("b54l-staff-walk", ConsequenceKind.Staff, CampCheats.StaffWalk, -3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54m() => Use("b54m-staff-play", ConsequenceKind.Staff, CampCheats.StaffPlay, -0.6f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54n() => Use("b54n-flour-carry", ConsequenceKind.FlourSacks, CampCheats.FlourCarry, 3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54o() => Use("b54o-flour-fight", ConsequenceKind.FlourSacks, CampCheats.FlourFight, -0.1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54p() => Use("b54p-bird-straighten", ConsequenceKind.RoofBird, CampCheats.BirdStraighten, 0.6f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54q() => Use("b54q-bird-fly", ConsequenceKind.RoofBird, CampCheats.BirdFly, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54r() => Use("b54r-table-meal", ConsequenceKind.LongTable, CampCheats.TableMeal, -2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54s() => Use("b54s-table-under", ConsequenceKind.LongTable, CampCheats.TableUnder, 1.2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54t() => Use("b54t-offering-fill", ConsequenceKind.OfferingBasket, CampCheats.OfferingFill, 0.6f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54u() => Use("b54u-offering-wait", ConsequenceKind.OfferingBasket, CampCheats.OfferingWait, -0.4f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54x() => Use("b54x-crate-fish", ConsequenceKind.FishCrate, CampCheats.CrateFish, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54y() => Use("b54y-crate-wave", ConsequenceKind.FishCrate, CampCheats.CrateWave, -0.5f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54z() => Use("b54z-post-carve", ConsequenceKind.NamePeg, CampCheats.PostCarve, 0.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B54zz() => Use("b54zz-post-measure", ConsequenceKind.NamePeg, CampCheats.PostMeasure, 0f);
     }
 }
