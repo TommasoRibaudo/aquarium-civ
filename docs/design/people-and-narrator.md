@@ -1,10 +1,10 @@
 # People and narrator: why the villagers do what they do, and who says what (spec, #998)
 
-Status: **draft for the owner's sign-off** (2026-12-15). Umbrella #997. It joins the research on #999–#1005 (one report per
+Status: **signed off by the owner** (2026-12-15). Umbrella #997. It joins the research on #999–#1005 (one report per
 issue, posted as comments there) with the owner's 20 answers of 2026-12-15 (logged in [decisions.md](../decisions.md)).
 It builds on [life-in-the-box.md](life-in-the-box.md) (the day, the jobs, the crowd), [people-talk.md](people-talk.md)
 (where words show), [people-and-things.md](people-and-things.md) and [writing-events.md](writing-events.md).
-**No build issue starts before the owner signs this off.**
+Build issues follow the build order at the end, under milestone "People and narrator".
 
 Part A is what the player will see. Part B is how it's built.
 
@@ -205,7 +205,7 @@ New lenses:
 Each step ships with a before/after report and a clip for the owner.
 
 ## Build order
-Each step becomes a build issue under milestone "People and narrator" once this is signed off.
+Each step is a build issue under milestone "People and narrator".
 1. **Measuring** (B9).
 2. **The day clock** (B1).
 3. **The day's reasons and the shared calls** (B2, B3).
