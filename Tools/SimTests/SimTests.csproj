@@ -84,6 +84,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/CampSpreadTests.cs" /><!-- #521 the first camp days spread out -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/BrewDaysTests.cs" /><!-- B86.c brew day once a season, the bush browns -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayClockTests.cs" /><!-- #1008 the village keeps its own time, no day plays twice -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SmokeTanTownTests.cs" /><!-- #878 the town smokehouse and tannery: one each, the migration, the racks move -->
     <Compile Include="ApartCampGlassTests.cs" /><!-- #960 the outsiders' camp: every piece inside the glass margin, into the town era -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/RackVanishTests.cs" /><!-- #961 a rack people set up stays; no beat for a rack the camp has not got -->

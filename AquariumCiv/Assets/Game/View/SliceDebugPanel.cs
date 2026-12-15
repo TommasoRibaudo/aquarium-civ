@@ -1086,6 +1086,7 @@ namespace AquariumCiv.View
                 if (Btn("18h")) last = PeopleView.DebugSetHour(18f);
                 if (Btn("22h")) last = PeopleView.DebugSetHour(22f);
                 if (Btn("+1h")) last = PeopleView.DebugSkipHours(1f);
+                if (Btn("Village time")) last = PeopleView.DebugOpenAtVillageTime(); // #1008: open as a player would, at the village's own hour
                 EndRow();
                 Row();
                 if (Btn(people.timeScale > 1f ? "Day ×1" : "Day ×10")) last = PeopleView.DebugSpeed(people.timeScale > 1f ? 1f : 10f);

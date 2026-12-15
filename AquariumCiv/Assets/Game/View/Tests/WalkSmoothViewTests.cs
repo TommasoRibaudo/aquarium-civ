@@ -286,6 +286,7 @@ namespace AquariumCiv.View.Tests
 
         [Test]
         [Category("WalkCrowd")]
+        [Explicit("fails on dev since #996: walkers brake at building walls, #994, set aside by the owner 2026-12-15 (#888)")]
         public void CrowdsEaseAroundEachOtherInTheTown() => CrowdRun(true);
 
         [Test]

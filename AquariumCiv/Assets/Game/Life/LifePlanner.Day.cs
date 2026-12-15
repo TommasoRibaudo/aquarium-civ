@@ -688,8 +688,9 @@ namespace AquariumCiv.Life
         void BabyDay(Person p, DayInfo d)
         {
             var carer = p.parent ?? (p.n == null ? null : p.partner);
-            At(ActivityKind.Sleep, 6.5f, p.home);
-            At(ActivityKind.Toddle, 19f, p.home, Prop.None, Ref(carer));
+            // #1008: a little drift every day, as for everyone (waking and bedtime); what a baby does moves with its household (#1011).
+            At(ActivityKind.Sleep, 6.2f + R(p.key, d.day, 1) * 0.6f, p.home);
+            At(ActivityKind.Toddle, 18.7f + R(p.key, d.day, 2) * 0.6f, p.home, Prop.None, Ref(carer));
         }
 
         void KidDay(Person p, DayInfo d)

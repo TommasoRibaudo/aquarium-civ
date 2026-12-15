@@ -275,9 +275,9 @@ namespace AquariumCiv.Life.Tests
         {
             Assert.AreEqual(40, LifeClock.NextViewDay(40, 0, 41), "the month ticked mid-day: the view keeps its day");
             Assert.AreEqual(41, LifeClock.NextViewDay(40, 1, 41), "midnight: the new month's day");
-            Assert.AreEqual(41, LifeClock.NextViewDay(41, 1, 41), "the view clock ran faster than the sim: the day comes round again");
+            Assert.AreEqual(42, LifeClock.NextViewDay(41, 1, 41), "#1008: the view clock ran faster than the sim: the next day, never the same one again");
             Assert.AreEqual(45, LifeClock.NextViewDay(40, 0, 45), "a catch-up or a skip: straight to the sim's month");
-            Assert.AreEqual(3, LifeClock.NextViewDay(40, 0, 3), "another box: its own month");
+            Assert.AreEqual(40, LifeClock.NextViewDay(40, 0, 3), "#1008: never back (another box opens afresh in PeopleView)");
         }
 
         [Test]

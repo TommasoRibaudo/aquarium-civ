@@ -102,6 +102,13 @@ feed friendships back to the sim, and tomorrow comes from today.
   `R(key, day, salt)` rebuilds the same day.)
 - **Small drift for everyone.** Each person's times, paths, lingers and small choices vary day to day by small dice. This is the
   everyday difference, as the owner chose. Big changes come only from reasons (B2).
+- **Built (#1008, 2026-12-15).** The village's clock is worked out from the sim's own time (`LifeClock.VillageTime`): one view day
+  per month, each month starting at 09:00 of its own day, so a new box opens in the morning and the day's number is still the
+  month's (seasons unchanged). A box opens there, night included; a resume or a time skip moves the view forward to it, never back.
+  At midnight the day number only goes up (`NextViewDay`), and the save keeps the last day shown (`SimState.lastViewDay`).
+  The drift needed nothing new: #993's per-person, per-day rolls already move everyone's marks; they showed only once days
+  stopped repeating. Play tests still open at 09:00 (`PeopleView.OpenAtVillageTime`, off in `OpenSlice`); `OpenBoxAsPlayed`
+  and the debug panel's "Village time" open at the village's hour.
 
 ## B2. The day's reasons (#1001, #1003)
 One record per day that the planner, the lines and the narrator all read, so they can't disagree:
