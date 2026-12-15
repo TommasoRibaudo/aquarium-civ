@@ -1794,3 +1794,18 @@ patching the game. The page then shows: what there is to watch and the quiet gap
 and rivals ever meet), each life's variety and how much is a replay of yesterday, who the stories are about, and every caption with what its
 speaker was doing. `--read <fragment.html>` puts a written read under the intro.
 
+### 2026-12-15: count what the eye sees, not the plan (`Tools/lifewatch/lenses.py`, #1007)
+
+The plan's activity flips before the body does: 12 of the "14 at once" at 11:49 in the #993 watch were plans that had changed while the
+bodies still walked for ~6 s. And the old `moment` column was 0 in every row, because it read `MomentPlayer.Playing` (story cards), which
+held moments never set. The probe (`TownLifeWatch.WatchATownThreeDaysAsPlayed`) now writes, per row, `walking` (`PeopleView.IsWalking`),
+`drawn` (`StyleOf`, the pose) and `inframe` (the camera's viewport); the moment flag also reads `sim.PlayingMoments()`; `sim.csv` logs the
+sim each month (food, cap, wood, housing, foodLow/crowded, the next want, homes and the fullest); `people_start.csv`/`people_end.csv` the ties
+and homes. It opens `OpenBoxAsPlayed` and **advances the sim half a month first**: a grown cached box opens on a month boundary, so its first
+view day is played twice (#1001) and a watch from there over-counts replay. Three view days (960 s).
+`lenses.py` adds a section to the report: together by where bodies stand (small groups vs crowds, the named partner in reach or not),
+tasks as a viewer reads them (a walk joins what it leads to) with what came next, the biggest switches by the body against a random-timing
+floor (each change moved within its own hour, median of 40 draws), crowd break-up after a big moment, ties seen, the right mouth (a keyword
+placeholder until lines carry labels, #1014), troubles true/said/shown from `sim.csv`, replayed days, and the share in frame. Older runs
+fall back to the plan and say so.
+

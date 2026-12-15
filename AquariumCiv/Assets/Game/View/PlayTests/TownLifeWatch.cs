@@ -26,6 +26,14 @@ namespace AquariumCiv.View.PlayTests
         [Explicit("probe: a long no-cheat watch, run by hand")]
         public IEnumerator WatchATownTwoDays() => Watch("townwatch", 660f, close: false);
 
+        /// <summary>#1007: the measuring watch, as a player gets it (OpenBoxAsPlayed: the lean, the framing and the evening talk on), opened half
+        /// way through a sim month (not on a month boundary, as a grown box always is), three view days long. Writes everything the report's
+        /// lenses need: the drawn body next to the plan, who is in frame, the held-moment flag, the sim state each month, and who everyone is
+        /// at the start and at the end.</summary>
+        [UnityTest, Timeout(3000000)]
+        [Explicit("probe: a long no-cheat watch, run by hand")]
+        public IEnumerator WatchATownThreeDaysAsPlayed() => Watch("townwatch-played", 960f, close: false, asPlayed: true);
+
         /// <summary>Close on the green and the plaza, as a player zooms in to watch: one view day at 10 frames a second.</summary>
         [UnityTest, Timeout(3000000)]
         [Explicit("probe: a long no-cheat watch, run by hand")]
@@ -35,16 +43,19 @@ namespace AquariumCiv.View.PlayTests
 
         static string Csv(string s) => s == null ? "" : "\"" + s.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"";
 
-        IEnumerator Watch(string name, float seconds, bool close)
+        IEnumerator Watch(string name, float seconds, bool close, bool asPlayed = false)
         {
             string dir = Shots + name + "/";
             Directory.CreateDirectory(dir + "frames");
             foreach (var f in Directory.GetFiles(dir + "frames")) File.Delete(f);
-            yield return OpenBox(BoxStage.Town, 7, livingLand: true, w: 720, h: 1560);
+            if (asPlayed) yield return OpenBoxAsPlayed(BoxStage.Town, 7, w: 720, h: 1560);
+            else yield return OpenBox(BoxStage.Town, 7, livingLand: true, w: 720, h: 1560);
             CampLife.OnlyCheats = false;
             var pv = PeopleView.Find();
             pv.timeScale = 1f;
             var sim = GameClock.Instance.ActiveSim;
+            // #1007: a grown box opens on a month boundary, so its first view day is played twice (#1001). A player's box is part way in.
+            if (asPlayed) sim.Advance(sim.Config.StepHours * 0.5);
             if (close)
             {
                 var box = Object.FindAnyObjectByType<BoxView>();
@@ -55,7 +66,11 @@ namespace AquariumCiv.View.PlayTests
             }
             var mp = Object.FindAnyObjectByType<MomentPlayer>();
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
-            var log = new StringBuilder("t,day,hour,person,kind,place,moving,source,partner,x,z,moment\n");
+            var log = new StringBuilder("t,day,hour,person,kind,place,moving,source,partner,x,z,moment,walking,drawn,inframe\n");
+            var simLog = new StringBuilder("t,day,hour,month,population,housing,food,foodcap,wood,mood,foodlow,crowded,want,stop,homes,fullest\n");
+            long lastMonth = -1;
+            var boxView = Object.FindAnyObjectByType<BoxView>();
+            var camera = Camera.main;
             var scenes = new StringBuilder("t,day,hour,use,count\n");
             var said = new StringBuilder("t,day,hour,channel,who,text\n");
             var moments = new StringBuilder("t,day,hour,event,kind,who,detail\n");
@@ -108,6 +123,21 @@ namespace AquariumCiv.View.PlayTests
                       .Append(',').Append(planner.AgeOf(p).ToString("0", Inv)).Append('\n');
             }
             File.WriteAllText(dir + "people.csv", people.ToString());
+            string PeopleTable()
+            {
+                var sb = new StringBuilder("key,name,notable,partner,friend,rival,home\n");
+                foreach (var p in planner.People)
+                {
+                    string partner = "", friend = "", rival = "", nm = p.IsNotable ? (sim.FindNotable(p.notableId)?.FullName ?? "#" + p.notableId) : sim.CrowdName(p.crowdIndex);
+                    var n = p.IsNotable ? sim.FindNotable(p.notableId) : null;
+                    if (n != null) { partner = n.partnerId >= 0 ? n.partnerId.ToString(Inv) : ""; friend = n.friendId >= 0 ? n.friendId.ToString(Inv) : ""; rival = n.rivalId >= 0 ? n.rivalId.ToString(Inv) : ""; }
+                    var home = planner.HomeOf(p);
+                    sb.Append(p.Key.ToString(Inv)).Append(',').Append(Csv(nm)).Append(',').Append(p.IsNotable ? 1 : 0).Append(',').Append(partner).Append(',').Append(friend).Append(',').Append(rival)
+                      .Append(',').Append(home.Equals(Place.None) ? "" : Csv(home.ToString())).Append('\n');
+                }
+                return sb.ToString();
+            }
+            File.WriteAllText(dir + "people_start.csv", PeopleTable());
 
             var marksUp = new HashSet<(int, ChatterMark)>(); var symbolsUp = new HashSet<(int, RitualSymbol)>();
             var playing = new HashSet<int>(); int storiesStarted = StoryDirectorView.Instance != null ? StoryDirectorView.Instance.Director.Started : 0;
@@ -122,13 +152,31 @@ namespace AquariumCiv.View.PlayTests
                         if ((int)(nextLog / 60f) != (int)((nextLog + 0.25f) / 60f)) Debug.Log($"[townwatch] {t:0} s, view {pv.Now}, {pv.Activities.Count} people");
                         nextLog += 0.25f;
                         pv.StandingNow(who, xs, zs);
-                        bool moment = mp != null && mp.Playing;
+                        // #1007: the flag read only the story-card player, which held moments (the welcome festival) never set: 0 in every row
+                        bool moment = (mp != null && mp.Playing) || sim.PlayingMoments().Any();
+                        if (sim.State.month != lastMonth)
+                        {
+                            lastMonth = sim.State.month;
+                            var w = sim.NextWant();
+                            var homes = new Dictionary<string, int>();
+                            foreach (var p in planner.People) { var h = planner.HomeOf(p); if (!h.Equals(Place.None)) { string k = h.ToString(); homes[k] = homes.TryGetValue(k, out int c) ? c + 1 : 1; } }
+                            simLog.Append(Stamp()).Append(string.Format(Inv, ",{0},{1},{2},{3:0.0},{4:0.0},{5:0.0},{6:0.00},{7},{8},{9},{10},{11},{12}\n", sim.State.month, sim.State.population, sim.Housing,
+                                sim.State.food, sim.FoodCap, sim.State.wood, sim.State.mood, w.foodLow ? 1 : 0, w.crowded ? 1 : 0, w.building ?? "", w.stop, homes.Count, homes.Count > 0 ? homes.Values.Max() : 0));
+                        }
                         foreach (var a in pv.Activities)
                         {
                             int i = who.IndexOf(a.who);
                             string x = i >= 0 ? xs[i].ToString("0.000", Inv) : "", z = i >= 0 ? zs[i].ToString("0.000", Inv) : "";
-                            log.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4},{5},{6},{7},{8},{9},{10},{11}\n", t, pv.Now.day - day0, pv.Now.hour, a.who.Key, a.kind, a.place.kind,
-                                a.moving ? 1 : 0, a.source, a.partner.Equals(PersonRef.None) ? "" : a.partner.Key.ToString(), x, z, moment ? 1 : 0));
+                            // #1007: what the eye sees: the body walking or not, the pose drawn, and whether it is on screen at all
+                            string inFrame = "";
+                            if (i >= 0 && boxView != null && camera != null)
+                            {
+                                var vp = camera.WorldToViewportPoint(boxView.transform.TransformPoint(boxView.land.OnGround(xs[i], zs[i])));
+                                inFrame = vp.z > 0f && vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f ? "1" : "0";
+                            }
+                            log.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14}\n", t, pv.Now.day - day0, pv.Now.hour, a.who.Key, a.kind, a.place.kind,
+                                a.moving ? 1 : 0, a.source, a.partner.Equals(PersonRef.None) ? "" : a.partner.Key.ToString(), x, z, moment ? 1 : 0,
+                                i >= 0 ? (pv.IsWalking(a.who) ? "1" : "0") : "", i >= 0 ? pv.StyleOf(a.who.Key).ToString() : "", inFrame));
                         }
                         foreach (var kv in pv.Camp.Started)
                             if (!seen.TryGetValue(kv.Key, out int n) || n != kv.Value) { seen[kv.Key] = kv.Value; scenes.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4}\n", t, pv.Now.day - day0, pv.Now.hour, kv.Key, kv.Value)); }
@@ -196,6 +244,8 @@ namespace AquariumCiv.View.PlayTests
             File.WriteAllText(dir + "said.csv", said.ToString());
             File.WriteAllText(dir + "moments.csv", moments.ToString());
             File.WriteAllText(dir + "chronicle.csv", chron.ToString());
+            File.WriteAllText(dir + "sim.csv", simLog.ToString());
+            File.WriteAllText(dir + "people_end.csv", PeopleTable());
             Debug.Log($"[townwatch] {name}: {frame} frames, {pv.Activities.Count} people, view {pv.Now}, scenes: {string.Join(", ", pv.Camp.Started.OrderBy(k => k.Key).Select(k => k.Key + " x" + k.Value))}");
             CloseSlice();
         }

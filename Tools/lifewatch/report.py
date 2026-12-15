@@ -15,6 +15,7 @@ The targets on the tiles are estimates (#993), not design rules: they say which 
 import argparse, base64, collections, csv, html, io, json, math, os, statistics, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import narrative  # noqa: E402
+import lenses  # noqa: E402
 
 DT = 0.25  # the probe logs four times a real second
 
@@ -482,6 +483,8 @@ def page(runs, title, read_html=''):
     xs = [p[0] for r in runs for p in r.pos] or [0, 1]; zs = [p[1] for r in runs for p in r.pos] or [0, 1]
     bounds = (min(xs) - 0.05, max(xs) + 0.05, min(zs) - 0.05, max(zs) + 0.05)
 
+    nvs = [narrative.Narrative(r) for r in runs]
+
     def each(fn, head):
         return f'<div class="cols" style="--n:{n}">' + ''.join(f'<div class="card"><h3>{esc(r.label)}{head(r)}</h3>{fn(r)}</div>' for r in runs) + '</div>'
 
@@ -502,7 +505,8 @@ def page(runs, title, read_html=''):
             '<h2>Where the day is spent</h2><p class="sub">The box seen from above; darker = more person-time (log scale).</p>',
             each(lambda r: heatmap(r, bounds), lambda r: ''),
             '<h2>Frames</h2>', each(frames_strip, lambda r: ''),
-            narrative.section(runs, [narrative.Narrative(r) for r in runs], each),
+            narrative.section(runs, nvs, each),
+            lenses.section(runs, [lenses.Lenses(r, cat_of, nv.said) for r, nv in zip(runs, nvs)], each, esc),
             '<h2>Numbers</h2>', each(table, lambda r: ''),
             ]
     if read_html: body.insert(2, f'<div class="card read">{read_html}</div>')
@@ -522,6 +526,8 @@ def main():
     open(a.out, 'w', encoding='utf-8').write(page(runs, a.title, read_html))
     for r in runs:
         nv = narrative.Narrative(r)
+        lv = lenses.Lenses(r, cat_of, nv.said)
+        print(f"[{r.label}] eye: " + '; '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}' for k, v in lv.N.items()))
         print(f"[{r.label}] story: " + '; '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}' for k, v in nv.N.items() if not isinstance(v, list)))
     summary = {r.label: {k: v for k, v in r.stats.items() if k not in ('switch_series', 'kinds', 'scene_uses', 'lockstep_top', 'same_top')} for r in runs}
     open(os.path.splitext(a.out)[0] + '.json', 'w', encoding='utf-8').write(json.dumps(summary, indent=1, default=str))
