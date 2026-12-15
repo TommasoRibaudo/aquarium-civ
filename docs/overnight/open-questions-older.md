@@ -3,6 +3,11 @@
 Moved so the sign-off walkthrough shows only the playtest 1 batch 2 stops. Nothing here was deleted; items still open
 keep their `needs:user` issues on GitHub.
 
+## Playtest 1, batch 2: still open after the 2026-11-15 sign-off
+Answered items moved to [decisions.md](decisions.md). Still open:
+- #701 the pond's rim: **needs change**. The water still goes over the dug edge, and next to the water the glass looks thinner.
+- #710 with #658: decided, to build: a deeper box and fewer animals.
+
 ## Playtest 1 (first outside player, 2026-11-13/14)
 > **Walkthrough 2026-11-14 (verdicts: `overnight/open-questions-signoff.md`).** Signed off, with these built after it on p9/signoff:
 > #656 the founders' tents and the hide frame wait for the set-down, then go up one by one; #651 nobody works at the bare fire
