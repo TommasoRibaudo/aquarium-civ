@@ -106,9 +106,32 @@ namespace AquariumCiv.Life
         /// </summary>
         public static long NextViewDay(long day, long midnights, long simMonth)
         {
-            if (midnights > 0 || simMonth < day || simMonth > day + 1) return simMonth;
+            // #1008: a day is never played twice. At midnight the next number, or the sim's month if that is further on; a sim
+            // further ahead (a catch-up, a skip) is taken at once. The view running ahead of the sim (a moment holds the sim while
+            // the people dance on, a sped-up view in a test) no longer hands back the month just played.
+            if (midnights > 0) return Math.Max(day + midnights, simMonth);
+            if (simMonth > day + 1) return simMonth;
             return day;
         }
+
+        /// <summary>#1008, the village keeps its own time: where the village's clock is for a box that has lived
+        /// <paramref name="simHours"/> (one view day per sim month, as before). The phase is fixed so a new box (sim hour 0) opens
+        /// at <see cref="NewBoxHour"/>: each month then starts at that hour of its view day, which is mostly that month's
+        /// (day d runs from month d-1's last minute and a bit to most of month d), so the day's number is still the month's.</summary>
+        public static ViewTime VillageTime(double simHours, double stepHours)
+        {
+            if (stepHours <= 0) return new ViewTime(0, NewBoxHour);
+            double secs = Math.Max(0.0, simHours) / stepHours * RealSecondsPerDay + RealSecondsBetween(0f, NewBoxHour);
+            long day = (long)Math.Floor(secs / RealSecondsPerDay);
+            var t = Advance(new ViewTime(0, 0f), (float)(secs - day * (double)RealSecondsPerDay));
+            return new ViewTime(day + t.day, t.hour);
+        }
+
+        /// <summary>The hour a brand-new box opens at: the morning, with the people at work (the first run's first look).</summary>
+        public const float NewBoxHour = 9f;
+
+        /// <summary>Real seconds since the start of view day 0, on the uneven clock (to compare a view time with the village's).</summary>
+        public static double SecondsOf(ViewTime t) => t.day * (double)RealSecondsPerDay + RealSecondsBetween(0f, t.hour);
 
         /// <summary>Advance the view clock by real seconds (the view calls this every frame).</summary>
         public static ViewTime Advance(ViewTime t, float realSeconds)

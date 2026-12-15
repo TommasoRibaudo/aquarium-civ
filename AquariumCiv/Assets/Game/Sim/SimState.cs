@@ -337,6 +337,7 @@ namespace AquariumCiv.Sim
     {
         public int seed;
         public double simHours;     // total simulated real-hours since the world began
+        public long lastViewDay = -1; // #1008: the last view day the box showed (the view writes it), so a reopen never plays it again
         public long month;          // game months stepped
         public int population;
         public float food, wood, mood;

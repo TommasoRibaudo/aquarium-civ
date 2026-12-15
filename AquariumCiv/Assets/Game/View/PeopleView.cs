@@ -59,6 +59,37 @@ namespace AquariumCiv.View
         public static float StepWatchOver = 0.1f;
         /// <summary>The hour the box shows, also before the first tick (<see cref="Now"/> is midnight then).</summary>
         public float ViewHour => clockStarted ? now.hour : startHour;
+
+        /// <summary>#1008: the box opens at the village's own hour (<see cref="LifeClock.VillageTime"/>), not at <see cref="startHour"/>.
+        /// Play tests turn it off in their set-up so a box opens at 09:00 as they expect; the as-played opens turn it back on.</summary>
+        public static bool OpenAtVillageTime = true;
+        /// <summary>#1008: a sim step bigger than this share of a month in one frame is a jump (a resume's catch-up, a skip), not play.</summary>
+        public const double JumpAfterDay = 0.1;
+        double lastSimHours;
+
+        /// <summary>#1008: where a box opens: the village's own time, on a day number never shown before (the save keeps the last
+        /// one, so a view that ran ahead of the sim last visit doesn't hand its day back); or the old 09:00 on the sim's month.</summary>
+        /// <summary>#1008 cheat: open the box again at the village's own hour, as a player's open does (a test box opens at 09:00).</summary>
+        public static string DebugOpenAtVillageTime()
+        {
+            var p = Find();
+            if (p == null) return "no PeopleView";
+            OpenAtVillageTime = true;
+            p.OpenAgain();
+            p.Tick(0f);
+            DayLightDriver.Instance?.Snap(p.now.hour);
+            return "village time: " + p.now;
+        }
+
+        /// <summary>#1008 (tests, a resume): open the box again at the next frame, as if it had just been opened.</summary>
+        public void OpenAgain() { clockStarted = false; replanIn = 0f; snapAll = true; }
+
+        ViewTime OpenTime(SimCore sim)
+        {
+            if (!OpenAtVillageTime) return new ViewTime(sim.State.month, startHour);
+            var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
+            return new ViewTime(System.Math.Max(v.day, sim.State.lastViewDay), v.hour);
+        }
         public LifePlanner Planner => planner;
         public IReadOnlyList<PersonActivity> Activities => acts;
         /// <summary>Average milliseconds of this component's frame work (planning + all dolls), for the perf budget (≤ 0.5 ms).</summary>
@@ -312,12 +343,29 @@ namespace AquariumCiv.View
 
             // The view day turns at midnight, not when the sim's month ticks mid-day (that swapped everyone's plan and the
             // dolls jumped, #30); a sim that jumped ahead (a catch-up, a skip) or another box is taken at once, in place.
-            float hour = clockStarted ? now.hour : startHour;
             HuntSlowMo.Tick(this, now); // #362: the "Slow-mo next hunt" cheat
-            var next = LifeClock.Advance(new ViewTime(0, hour), dt * Mathf.Max(0f, timeScale));
-            long day = clockStarted && !newSim ? LifeClock.NextViewDay(now.day, next.day, sim.State.month) : sim.State.month;
-            if (clockStarted && day != now.day && next.day == 0 && !SoftDayTurns) snapAll = true;
-            now = new ViewTime(day, next.hour);
+            if (!clockStarted || newSim)
+            {
+                // #1008: the box opens at the village's own hour (night included), on a day never played before.
+                now = OpenTime(sim);
+                lastSimHours = sim.State.simHours;
+            }
+            else
+            {
+                var next = LifeClock.Advance(new ViewTime(0, now.hour), dt * Mathf.Max(0f, timeScale));
+                long day = LifeClock.NextViewDay(now.day, next.day, sim.State.month);
+                if (day != now.day && next.day == 0 && !SoftDayTurns) snapAll = true;
+                now = new ViewTime(day, next.hour);
+                // #1008: the village lived on while the view stood still (back from the background, a time skip): the view goes
+                // to where the village's clock is, forward only (a moment that held the sim leaves the view ahead, and it stays so).
+                if (OpenAtVillageTime && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
+                {
+                    var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
+                    if (LifeClock.SecondsOf(v) > LifeClock.SecondsOf(now)) { now = v; snapAll = true; }
+                }
+                lastSimHours = sim.State.simHours;
+            }
+            if (now.day > sim.State.lastViewDay) sim.State.lastViewDay = now.day;
             clockStarted = true;
 
             replanIn -= dt;
@@ -2525,7 +2573,7 @@ namespace AquariumCiv.View
         /// <summary>Sets this view's hour (0–24) on the sim's current month.</summary>
         public string SetHour(float hour)
         {
-            now = new ViewTime(plannerSim != null ? plannerSim.State.month : now.day, Mathf.Repeat(hour, 24f)); // a jump: today's month
+            now = new ViewTime(TodayFor(plannerSim, now, clockStarted), Mathf.Repeat(hour, 24f)); // a jump within today (#1008: never back to a day already played)
             clockStarted = true;
             replanIn = 0f;
             Tick(0f);
@@ -2540,13 +2588,28 @@ namespace AquariumCiv.View
         {
             var p = Find();
             if (p == null) return;
-            p.now = new ViewTime(p.plannerSim != null ? p.plannerSim.State.month : p.now.day, Mathf.Repeat(hour, 24f));
+            p.now = new ViewTime(TodayFor(p.plannerSim, p.now, p.clockStarted), Mathf.Repeat(hour, 24f));
             p.clockStarted = true;
             p.replanIn = 0f;
         }
 
+        /// <summary>#1008: the day an hour jump lands on: today, or the sim's month if that is further on (a skip). Before it had
+        /// the sim's month always, and a view ahead of the sim went back to a day it had played.</summary>
+        static long TodayFor(SimCore sim, ViewTime now, bool started)
+        {
+            long month = sim != null ? sim.State.month : now.day;
+            return started ? System.Math.Max(now.day, month) : month;
+        }
+
         /// <summary>Debug: jump the view clock on by <paramref name="hours"/> view hours.</summary>
-        public static string DebugSkipHours(float hours) { var p = Find(); return p == null ? "no PeopleView" : DebugSetHour(p.now.hour + hours); }
+        public static string DebugSkipHours(float hours)
+        {
+            var p = Find();
+            if (p == null) return "no PeopleView";
+            var t = p.now.AddHours(Mathf.Max(0f, hours)); // past midnight: tomorrow, not today's early hours again (#1008)
+            p.now = new ViewTime(t.day, p.now.hour);
+            return DebugSetHour(t.hour);
+        }
 
         // ---- #365 B9 cheats: one block ----
         /// <summary>Debug (#365): the midday meal now: the clock to 12.05 h, everyone walks to eat (at the fire in the camp: the bowls go round, then they eat, then they lean back full).</summary>

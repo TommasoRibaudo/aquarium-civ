@@ -82,6 +82,7 @@ namespace AquariumCiv.View.PlayTests
         /// <paramref name="seed"/> pins the world so a failure replays (0 = a random box).</summary>
         protected IEnumerator OpenSlice(int w = 1179, int h = 2556, int seed = 0, bool freshSave = true, bool skipFirstRun = true, bool bootstraps = true)
         {
+            PeopleView.OpenAtVillageTime = false; // #1008: a test box opens at 09:00, as the tests expect; OpenBoxAsPlayed turns it back on
             LogAssert.ignoreFailingMessages = true;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             GameUiPanel.AcceptInputUnfocused(true); // UI Toolkit drops taps while the Editor is behind another window
@@ -181,6 +182,8 @@ namespace AquariumCiv.View.PlayTests
         protected IEnumerator OpenBoxAsPlayed(BoxStage stage, int seed = 7, int w = 1179, int h = 2556)
         {
             yield return OpenBox(stage, seed, livingLand: true, w, h);
+            PeopleView.OpenAtVillageTime = true; // #1008: the village's own hour, as a player opens it (OpenSlice set 09:00 for the rest)
+            PeopleView.Find()?.OpenAgain();
             CampLife.OnlyCheats = false;
             HeldMomentLean.Enabled = true;
             CampFrameView.Auto = true;
