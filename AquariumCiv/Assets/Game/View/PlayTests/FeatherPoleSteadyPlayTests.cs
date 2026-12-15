@@ -171,33 +171,5 @@ namespace AquariumCiv.View.PlayTests
             Assert.Less(speck.Average(), 0.15f, // before the fix 0.21 (shadows on or off), after 0.10; the rest is the blades' own moving edges
                  "between two frames a hair apart almost no pixel of the pole's picture changes");
         }
-
-        [Explicit("Evidence for #763; run by hand"), UnityTest, Timeout(300000)]
-        public IEnumerator Evidence_CreepShadowsOff()
-        {
-            Transform pt = null; Vector3 pole = default;
-            yield return StandPole((t, p) => { pt = t; pole = p; });
-            var mr = pt.GetComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-            var speck = new List<float>();
-            yield return CreepSeries(pole, pt, 24, 0.0002f, speck, "creepnoshadow");
-            speck = speck.Skip(4).ToList();
-            File.WriteAllText(Shots + "763/speckle_noshadow.txt", "n " + speck.Count + " mean " + speck.Average().ToString("0.0000") + " all " + string.Join(",", speck.Select(x => x.ToString("0.0000"))));
-        }
-
-        /// <summary>Evidence run: the same pan with shadows off on the pole.</summary>
-        [Explicit("Evidence for #763; run by hand"), UnityTest, Timeout(300000)]
-        public IEnumerator Evidence_ShadowsOff()
-        {
-            Transform pt = null; Vector3 pole = default;
-            yield return StandPole((t, p) => { pt = t; pole = p; });
-            var counts = new List<Counts>();
-            File.Delete(Shots + "763/counts_noshadow.txt");
-            pt.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            pt.GetComponent<MeshRenderer>().receiveShadows = false;
-            yield return PanSeries(pole, 0.1f, 45f, 24, 0.002f, "noshadow", counts, pt, Shots + "763/");
-            TestContext.WriteLine($"NOSHADOW white cv {Cv(counts.Select(c => c.white)):0.000} red cv {Cv(counts.Select(c => c.red)):0.000}");
-            TestContext.WriteLine("white " + string.Join(",", counts.Select(c => c.white)));
-            TestContext.WriteLine("red " + string.Join(",", counts.Select(c => c.red)));
-        }
     }
 }

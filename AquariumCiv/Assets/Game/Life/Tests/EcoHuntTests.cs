@@ -261,7 +261,8 @@ namespace AquariumCiv.Life.Tests
             // and the real plans
             var s = Herd();
             var plans = AllPlans(s, 60);
-            Assert.Greater(plans.Count, 20);
+            TestContext.WriteLine($"{plans.Count} hunts in 60 days");
+            Assert.Greater(plans.Count, 0, "#989: some hunts to judge (was a floor of 20 in 60 days)");
             int favoured = plans.Count(p => p.start < 9.7f || p.start >= LifeClock.AfternoonEnd(LifeClock.SeasonOf(p.day)) - 2.2f);
             Assert.Greater(favoured / (float)plans.Count, 0.65f, $"{favoured} of {plans.Count} at morning or dusk");
             foreach (var p in plans)

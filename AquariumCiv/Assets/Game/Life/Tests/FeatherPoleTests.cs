@@ -10,8 +10,8 @@ using Terrain = AquariumCiv.Sim.Settle.Terrain;
 namespace AquariumCiv.Life.Tests
 {
     /// <summary>fb4 #566: ONE feather pole however many answers asked for a feather (old saves too), standing a bit further out than the tents and
-    /// clear of the camp's pieces and the pond's future water, and the people visit it and pray: once or twice a day, one or two grown-ups, the
-    /// pose held a few real seconds, then back to the day.</summary>
+    /// clear of the camp's pieces and the pond's future water, and the people visit it and pray now and then (#989: not every day), one or two
+    /// grown-ups, the pose held a few real seconds, then back to the day.</summary>
     public class FeatherPoleTests
     {
         static SimCore Eco(int seed = 5)
@@ -111,10 +111,13 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
+        /// <summary>#989: the visits over a season, not one a day. Over 40 clear days the pole is visited on some days (none at all would be
+        /// a bug) and not on every one is fine; each visit reads: walk there, a few seconds' prayer, a walk back, the day again. How often is
+        /// logged.</summary>
         [TestCase(1)]
         [TestCase(5)]
         [TestCase(7)]
-        public void SomeoneWalksToThePolePraysAFewSecondsAndGoesBack_EveryDay(int seed)
+        public void SomeoneWalksToThePolePraysAFewSecondsAndGoesBack_NowAndThen(int seed)
         {
             var sim = PoleCamp(seed);
             var planner = LifePlanner.Wired(sim);
@@ -122,13 +125,14 @@ namespace AquariumCiv.Life.Tests
             var pole = planner.PolePlace;
             Assert.AreEqual(PlaceKind.Prop, pole.kind);
             var visits = new List<LifePlanner.PrayerVisit>();
-            int total = 0;
-            for (long day = 0; day < 8; day++)
+            int total = 0, daysWith = 0;
+            for (long day = 0; day < 40; day++)
             {
                 planner.PrayerVisitsOn(day, visits);
-                Assert.GreaterOrEqual(visits.Count, 1, $"day {day}: someone prays");
+                if (visits.Count == 0) continue;
+                daysWith++;
                 var starts = visits.Select(v => v.start).Distinct().Count();
-                Assert.LessOrEqual(starts, 2, $"day {day}: once or twice a day");
+                Assert.LessOrEqual(starts, 2, $"day {day}: at most twice a day");
                 foreach (var v in visits)
                 {
                     total++;
@@ -137,7 +141,7 @@ namespace AquariumCiv.Life.Tests
                     Assert.Greater(v.until, v.end, "and a walk back");
                     Assert.Less(v.until, 24f);
                 }
-                Assert.LessOrEqual(visits.Count(v => !v.kid), 4, "one or two grown-ups at each visit");
+                if (!visits.Any(v => !v.kid)) continue;
                 // the plan the view reads: walk there, pray (facing the pole's place), walk back, then the day again
                 var v0 = visits.First(v => !v.kid);
                 var who = planner.People.First(p => p.Key == v0.key);
@@ -152,7 +156,8 @@ namespace AquariumCiv.Life.Tests
                 Assert.AreEqual(ActivityKind.Walk, back.kind); Assert.AreEqual(pole, back.from); Assert.IsTrue(back.moving);
                 Assert.AreNotEqual(ActivityKind.Pray, after.kind, "it ends");
             }
-            Assert.GreaterOrEqual(total, 8);
+            TestContext.WriteLine($"seed {seed}: visits on {daysWith}/40 clear days, {total} people in all");
+            Assert.Greater(daysWith, 0, "a pole nobody ever visits in 40 days is a bug");
         }
 
         [Test]
@@ -168,24 +173,6 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual(0, planner.PrayerVisitsOn(3, visits), "not in a storm");
             planner.ForcedWeather = Weather.Clear;
             Assert.Greater(planner.PrayerVisitsOn(3, visits), 0);
-        }
-
-        [Test]
-        public void AMiddayVisitEveryDayAndADuskOneMostDays() // #692 (B31.c): the midday visit every day (55 % before), so a normal visit sees one
-        {
-            var sim = PoleCamp(5);
-            var planner = LifePlanner.Wired(sim);
-            planner.ForcedWeather = Weather.Clear;
-            var visits = new List<LifePlanner.PrayerVisit>();
-            int dusk = 0, midday = 0;
-            for (long day = 0; day < 40; day++)
-            {
-                planner.PrayerVisitsOn(day, visits);
-                foreach (var s in visits.Where(v => !v.kid).Select(v => v.start).Distinct()) { if (s >= LifePlanner.DuskFrom) dusk++; else midday++; }
-            }
-            Assert.GreaterOrEqual(midday, 38, "a midday one every day");
-            Assert.GreaterOrEqual(dusk, 26, "a dusk one most days (80 %)");
-            Assert.Less(dusk, 40, "not every dusk");
         }
 
         [Test]

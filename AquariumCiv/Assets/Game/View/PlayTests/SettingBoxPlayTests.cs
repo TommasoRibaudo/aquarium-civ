@@ -13,7 +13,7 @@ namespace AquariumCiv.View.PlayTests
     /// <summary>
     /// Box 2 in its setting (#115), on the real scene with every bootstrap, the way the debug panel starts it: the box draws the
     /// sim's land, people stand on it, nothing stands in the water, a tap on a doll and a wipe still work. The look itself is the
-    /// user's call: <see cref="LookSet"/> (Explicit) takes the set of camp, village and town at noon and 22 h at both phone sizes.
+    /// user's call (the #115 look-set shots are gone, #989).
     /// </summary>
     [Category("SettingBox")]
     public class SettingBoxPlayTests : PlayTestBase
@@ -159,46 +159,6 @@ namespace AquariumCiv.View.PlayTests
             cards.Close();
             yield return Frames(10);
             AssertNoErrors("taps");
-        }
-
-        [UnityTest, Explicit("#115: the look set, 24 shots a setting")]
-        public IEnumerator LookSet([Values(BoxSetting.DesertOasis, BoxSetting.MountainVillage)] string setting)
-        {
-            yield return OpenBox2(setting, 1080, 1920);
-            string tag = setting == BoxSetting.DesertOasis ? "desert" : "mountain";
-            yield return ShotSet(tag);
-        }
-
-        [UnityTest, Explicit("#115: the river valley in the same set, for comparison")]
-        public IEnumerator LookSetRiver()
-        {
-            yield return OpenSlice(1080, 1920, Seed);
-            yield return ShotSet("river");
-        }
-
-        IEnumerator ShotSet(string tag)
-        {
-            var pv = PeopleView.Find();
-            foreach (var era in new[] { Era.Camp, Era.Village, Era.Town })
-            {
-                yield return ToEra(era);
-                foreach (float hour in new[] { 12f, 22f })
-                {
-                    PeopleView.DebugSetHour(hour);
-                    yield return Frames(6);
-                    DayLightDriver.DebugPauseClock(true);
-                    foreach (var (w, h) in new[] { (1080, 1920), (375, 667) })
-                    {
-                        SetSize(w, h);
-                        for (float t = 0f; (Screen.width != w || Screen.height != h) && t < 3f; t += 0.1f) yield return new WaitForSecondsRealtime(0.1f);
-                        yield return Frames(12);
-                        yield return Shot($"setting_{tag}_{era}_{hour:00}h_{w}");
-                    }
-                    SetSize(1080, 1920);
-                    yield return Frames(6);
-                    DayLightDriver.DebugPauseClock(false);
-                }
-            }
         }
     }
 }

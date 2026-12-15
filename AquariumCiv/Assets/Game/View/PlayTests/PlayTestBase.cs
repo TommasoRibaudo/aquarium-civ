@@ -174,6 +174,37 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenCachedBox(key, seed, livingLand, w, h, () => GrowBox(stage, livingLand, villageYears));
         }
 
+        /// <summary>#989 (owner 2026-12-14: "tests watch, they don't force"): a box as the phone plays it, for life tests. The living land
+        /// is on, natural life is on (not <c>CampLife.OnlyCheats</c>), and the held-scene lean, the camera framing and the evening talk run as
+        /// in play. Watch it with <see cref="WatchDays"/>; assert only what a player would see. (UI and camera tests keep
+        /// <see cref="OpenSlice"/>'s still camera: they are about taps and layout, not life.)</summary>
+        protected IEnumerator OpenBoxAsPlayed(BoxStage stage, int seed = 7, int w = 1179, int h = 2556)
+        {
+            yield return OpenBox(stage, seed, livingLand: true, w, h);
+            CampLife.OnlyCheats = false;
+            HeldMomentLean.Enabled = true;
+            CampFrameView.Auto = true;
+            EveningTalkView.AutoStart = true;
+        }
+
+        /// <summary>#989: let the box live <paramref name="days"/> view days with nothing forced: the clock runs at 1x in the waking day
+        /// (7.5 to 19.5 h) and 16x at night, so a day takes about 5 real minutes. <paramref name="each"/> sees every frame (count, check);
+        /// return false from it to stop early. Nothing is cheated, staged or cleared.</summary>
+        protected static IEnumerator WatchDays(float days, Func<PeopleView, bool> each = null, float realLimit = 0f)
+        {
+            var pv = PeopleView.Find();
+            Assert.IsNotNull(pv, "the people view");
+            double end = pv.Now.Absolute + days * 24.0;
+            float t0 = Time.realtimeSinceStartup, limit = realLimit > 0f ? realLimit : days * 330f + 60f;
+            while (pv.Now.Absolute < end && Time.realtimeSinceStartup - t0 < limit)
+            {
+                pv.timeScale = pv.Now.hour >= 7.5f && pv.Now.hour < 19.5f ? 1f : 16f;
+                if (each != null && !each(pv)) break;
+                yield return null;
+            }
+            pv.timeScale = 1f;
+        }
+
         /// <summary>#753: a box made for one class. <paramref name="grow"/> runs once a run on a fresh box (seed, living land); the result
         /// is saved and cached under <paramref name="recipe"/>, and every call (the first too) loads that save exactly as the stage
         /// overload does. Use it when the shared stages don't hold what the class needs (an old camp leader, a lumbermill).</summary>

@@ -1,13 +1,14 @@
 // #692 part 5 (B40-B53): the rest of the camp in the real box.
-// - CampCampUses (category CampCamp, ~6 min): one lived-in camp (the land ready, fish and hides on the racks, puddles); each cheat in turn starts
-//   its use, and what the use leaves shows (a toy on a tent, lanterns lit, meat strips, a purple mouth, a crown, a gift, a dam, a leaf boat,
-//   the swing hung).
-// - Camp692CampShots (Explicit): phone shots (1080x1920) of each use zoomed onto it AND at the default camera, in a fresh box each, timed
-//   by the use's hit (CampLife.UntilA); they land in Temp/agent/692p5/.
+// - CampCampUses.EachUseStartsAndLeavesItsMark (category CampCamp, ~6 min): the debug panel's camp cheats, one after another in a lived-in
+//   camp (the land ready, fish and hides on the racks, puddles): each starts and its scene ends with no console error (#989: a cheat test
+//   checks only that its cheat plays; what a use leaves, a toy on a tent, a crown, a dam, is logged). The houses-only uses never play in tents.
+// - CampCampUses.ACampLivesADay (#989): a camp as played, one view day, nothing forced: the work and the meals happen, no error; the uses that
+//   came up by themselves are logged.
 using System;
 using System.Collections;
 using System.Linq;
 using AquariumCiv.GameUI;
+using AquariumCiv.Life;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,19 +20,19 @@ namespace AquariumCiv.View.PlayTests
     {
         readonly System.Collections.Generic.List<string> failed = new();
 
-        /// <summary>Starts the use (a second press when the first set its thing up), plays the whole scene, and records what did not happen
-        /// (the test fails at the end with every miss listed, so one run shows them all).</summary>
+        /// <summary>Starts the use (a second press when the first set its thing up), waits for its scene to end, and records a cheat that did not
+        /// start or a scene that never ended (the test fails at the end with every miss listed). <paramref name="left"/> is logged only (#989).</summary>
         IEnumerator Play(PeopleView pv, CampUse use, Func<string> cheat, Func<bool> left, string what, bool retry = true)
         {
             // the run takes ~10 min: keep the view in the day, or the camp goes to bed (people in tents can't be cast, a crown comes off at night)
-            if (pv.Now.hour < 9f || pv.Now.hour > 15.5f) { PeopleView.DebugSetHour(11f); yield return new WaitForSeconds(1f); }
+            if (pv.Now.hour < 9f || pv.Now.hour > 15.5f) { PeopleView.DebugSetHour(11f); yield return Frames(30); }
             int before = pv.Camp.Started.TryGetValue(use, out int n) ? n : 0;
             string r = cheat();
             Debug.Log($"[692p5 uses] {use}: {r}");
             int after = pv.Camp.Started.TryGetValue(use, out int m) ? m : 0;
             if (after == before && retry)
             {   // the cheat set its thing up first (the rack, the hides, puddles): once more
-                yield return new WaitForSeconds(2f);
+                yield return Frames(60);
                 r = cheat();
                 Debug.Log($"[692p5 uses] {use} (again): {r}");
                 after = pv.Camp.Started.TryGetValue(use, out m) ? m : 0;
@@ -40,9 +41,9 @@ namespace AquariumCiv.View.PlayTests
             var s = pv.Camp.Scenes.LastOrDefault(x => x.use == use);
             float len = s != null ? s.Length : 10f;
             float t0 = Time.time; bool done = false;
-            while (Time.time - t0 < len + 1f) { yield return null; done |= left != null && left(); }
-            Debug.Log($"[692p5 uses] {use} after {Time.time - t0:0.0} s: {pv.Camp.CampMarks()}");
-            if (left != null && !done) failed.Add($"{use}: no {what} ({pv.Camp.CampMarks()})");
+            while (Time.time - t0 < len + 15f && (s == null ? Time.time - t0 < len + 1f : pv.Camp.Scenes.Contains(s))) { yield return null; done |= left != null && left(); }
+            Debug.Log($"[692p5 uses] {use} after {Time.time - t0:0.0} s{(left != null ? $", {what}: {done}" : "")}: {pv.Camp.CampMarks()}");
+            if (s != null && pv.Camp.Scenes.Contains(s)) failed.Add($"{use}: the scene never ended ({len:0} s long)");
         }
 
         [UnityTest, Timeout(900000)]
@@ -115,96 +116,37 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[692p5 uses] misses: " + string.Join(" | ", failed));
             CloseSlice();
             Assert.IsEmpty(failed, string.Join(" | ", failed));
+            AssertNoErrors("the camp cheats");
         }
-    }
 
-    [Explicit, Category("Camp692CampShots")]
-    public class Camp692CampShots : PlayTestBase
-    {
-        /// <summary>A fresh box: a lived-in camp at <paramref name="hour"/> with the land ready (a wild tree, saplings), <paramref name="prep"/> (or
-        /// null), then the cheat. #692 p5 retakes: timed by the use itself (a cheat's walk can take 9 s): when it is <paramref name="lead"/> s before
-        /// its hit (CampScene.a) a shot zoomed onto it and one at the default camera, and <paramref name="after"/> s later one more zoomed.</summary>
-        IEnumerator Use(string name, float hour, Func<string> cheat, int kids, Func<string> prep, float lead = 0.2f, float after = 1.5f)
+        static bool WorkKind(ActivityKind k) => k >= ActivityKind.Gather && k <= ActivityKind.Prepare
+            || k is ActivityKind.SweepStep or ActivityKind.HangWashing or ActivityKind.ChopKindling or ActivityKind.MindBabies or ActivityKind.Carry or ActivityKind.FetchWater
+                or ActivityKind.FeedFire or ActivityKind.ScrapeHide or ActivityKind.HangFish or ActivityKind.TakeDownFish;
+
+        /// <summary>#989: the camp as played (living land, natural life), the land and the pond ready, one view day with nothing forced. A
+        /// player sees the work and the meals happen and nothing break; which uses came up is logged (a census), not asserted.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator ACampLivesADay()
         {
-            UseLivingLand(true);
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(1080, 1920, seed: 4242);
-            GameUiPanel.AcceptInputUnfocused(true);
-            Debug.Log("[692p5 shots] " + CampCheats.StageCamp(hour, kids));
-            yield return new WaitForSeconds(2f);
-            Debug.Log("[692p5 shots] " + CampCheats.LandReady());
-            yield return new WaitForSeconds(3f);
-            Debug.Log("[692p5 shots] " + CampCheats.LandReady());
-            if (prep != null) { Debug.Log("[692p5 shots] prep: " + prep()); yield return new WaitForSeconds(3f); }
-            yield return new WaitForSeconds(1f);
-            string r = cheat();
-            Debug.Log($"[692p5 shots] {name}: {r}");
-            var pv = PeopleView.Find();
-            var rig = Camera.main.GetComponent<BoxCamera>();
-            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-            float t0 = Time.time;
-            while (Time.time - t0 < 30f && !(pv.Camp.UntilA is float u && u <= lead)) yield return null;
-            Debug.Log($"[692p5 shots] {name}: the hit in {pv.Camp.UntilA} s, {Time.time - t0:0.0} s after the cheat");
-            yield return Zoomed(pv, rig, box, $"692p5/{name}_zoom_hit");
-            yield return Shot($"692p5/{name}_default_hit");
-            yield return new WaitForSeconds(after);
-            yield return Zoomed(pv, rig, box, $"692p5/{name}_zoom_after");
-            Debug.Log($"[692p5 shots] {name} marks: {pv.Camp.CampMarks()}");
-            Assert.Greater(pv.Camp.Started.Count, 0, name + ": a use played (" + r + ")");
+            yield return OpenBoxAsPlayed(BoxStage.Camp, 4242, 750, 1334);
+            Debug.Log("[camp day] " + CampCheats.LandReady());
+            Debug.Log("[camp day] " + CampCheats.PondReady());
+            yield return Frames(30);
+            float work = 0f, eat = 0f;
+            yield return WatchDays(1f, pv =>
+            {
+                foreach (var a in pv.Activities)
+                    if (WorkKind(a.kind)) work += Time.deltaTime;
+                    else if (a.kind == ActivityKind.Eat) eat += Time.deltaTime;
+                return true;
+            });
+            var pv2 = PeopleView.Find();
+            Debug.Log($"[camp day] {pv2.Activities.Count} people, view {pv2.Now}; person-seconds at work {work:0}, eating {eat:0}; uses: "
+                + string.Join(", ", pv2.Camp.Started.OrderBy(k => k.Key).Select(k => k.Key + " x" + k.Value)));
             CloseSlice();
+            Assert.Greater(work, 0f, "the camp's work got done (somebody worked)");
+            Assert.Greater(eat, 0f, "the camp ate");
+            AssertNoErrors("a camp's day");
         }
-
-        /// <summary>A phone shot with the camera zoomed in on the use's focus (CampLife.FocusNow), then the camera back.</summary>
-        IEnumerator Zoomed(PeopleView pv, BoxCamera rig, BoxView box, string path)
-        {
-            if (!(pv.Camp.FocusNow() is Vector2 f)) { yield return Shot(path + "_nofocus"); yield break; }
-            Vector3 tgt0 = rig.target; float z0 = rig.zoom, p0 = rig.pitch, m0 = rig.minZoom;
-            var w = box.Root.TransformPoint(new Vector3(f.x, box.SurfaceHeight(f.x, f.y) + 0.06f, f.y));
-            for (int i = 0; i < 14; i++) { rig.CancelFlight(); rig.minZoom = 0.05f; rig.target = w; rig.zoom = 0.1f; rig.pitch = 38f; rig.Apply(); yield return null; }
-            yield return Shot(path);
-            for (int i = 0; i < 4; i++) { rig.CancelFlight(); rig.target = tgt0; rig.zoom = z0; rig.pitch = p0; rig.minZoom = m0; rig.Apply(); yield return null; }
-        }
-
-        static string Rack() => CampCheats.FishStay() + "; " + EcoDebug.ShowRack(3);
-        /// <summary>Dusk for real: the first run's day hold off (it held the light at 11 h), the hour set again, the clock paused.</summary>
-        static string DuskAt(float h) { var s = FirstRunView.DebugSkipAll(); PeopleView.DebugSetHour(h); DayLightDriver.DebugPauseClock(true); return s + " | " + DayLightDriver.Status(); }
-        static string Moths() => DuskAt(19.6f);
-        static string NameStone() => CampCheats.PondReady() + " | " + DilemmaCheats.Toggle(true) + " | " + DilemmaCheats.Raise("camp_remember") + " | " + DilemmaCheats.AnswerOnCard(0);
-        static string Pond() => CampCheats.PondReady();
-        static string Reeds() => CampCheats.PondReady() + " | " + CampCheats.ReedsReady();
-
-        [UnityTest, Timeout(300000)] public IEnumerator B40a() => Use("b40a-tent-peek", 7f, CampCheats.TentPeek, 2, null, -0.8f);
-        [UnityTest, Timeout(300000)] public IEnumerator B40b() => Use("b40b-tent-toy", 11f, CampCheats.TentToy, 2, null, 0.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B41a() => Use("b41a-count-stash", 15f, CampCheats.CountStash, 2, null, 1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B41b() => Use("b41b-snack-sneak", 11f, CampCheats.SnackSneak, 2, null);
-        [UnityTest, Timeout(300000)] public IEnumerator B42a() => Use("b42a-tend-racks", 10f, CampCheats.TendRacks, 2, () => Rack() + "; " + CampCheats.HangMeat(), 2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B42b() => Use("b42b-duck-hides", 11f, CampCheats.DuckUnderHides, 2, Rack);
-        [UnityTest, Timeout(300000)] public IEnumerator B42c() => Use("b42c-count-fish", 11f, CampCheats.CountFish, 2, Rack, 1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B42d() => Use("b42d-sneak-fish", 11f, CampCheats.SneakFish, 2, Rack);
-        [UnityTest, Timeout(300000)] public IEnumerator B43b() => Use("b43b-thicket-peek", 11f, CampCheats.ThicketPeek, 2, CampCheats.ThicketReady);
-        [UnityTest, Timeout(300000)] public IEnumerator B43c() => Use("b43c-berry-wipe", 15f, CampCheats.BerryKid, 2, null);
-        [UnityTest, Timeout(300000)] public IEnumerator B44a() => Use("b44a-climb", 11f, CampCheats.ClimbTree, 2, null, -2f);
-        [UnityTest, Timeout(300000)] public IEnumerator B44b() => Use("b44b-nap", 12f, CampCheats.TreeNap, 2, null, -3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B44c() => Use("b44c-trunk-lean", 11f, CampCheats.TrunkLean, 2, null, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B45a() => Use("b45a-skip-stones", 11f, CampCheats.SkipStones, 2, Pond, -0.45f, 0.4f);
-        [UnityTest, Timeout(300000)] public IEnumerator B45b() => Use("b45b-leaf-boat", 12f, CampCheats.LeafBoat, 2, Pond, -2f, 3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B45c() => Use("b45c-feet-water", 14f, CampCheats.FeetInWater, 2, Pond, -1.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B46a() => Use("b46a-puddle-look", 11f, CampCheats.PuddleLook, 2, EcoDebug.PuddlesNow);
-        [UnityTest, Timeout(300000)] public IEnumerator B46b() => Use("b46b-puddle-race", 11f, CampCheats.PuddleRace, 3, EcoDebug.PuddlesNow, -0.1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B47a() => Use("b47a-cut-reeds", 9f, CampCheats.CutReeds, 2, Reeds, -3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B47b() => Use("b47b-reed-whistle", 11f, CampCheats.ReedWhistle, 3, Reeds, -0.5f);
-        [UnityTest, Timeout(300000)] public IEnumerator B48a() => Use("b48a-follow-stream", 11f, CampCheats.FollowStream, 3, null);
-        [UnityTest, Timeout(300000)] public IEnumerator B48b() => Use("b48b-dam", 11f, CampCheats.BuildDam, 2, null);
-        [UnityTest, Timeout(300000)] public IEnumerator B49a() => Use("b49a-hill-dusk", 17.3f, CampCheats.HillDusk, 2, () => DuskAt(17.3f));
-        [UnityTest, Timeout(300000)] public IEnumerator B49b() => Use("b49b-hill-roll", 11f, CampCheats.HillRoll, 3, null, -0.5f);
-        [UnityTest, Timeout(300000)] public IEnumerator B50a() => Use("b50a-path-race", 11f, CampCheats.PathRace, 3, null);
-        [UnityTest, Timeout(300000)] public IEnumerator B50b() => Use("b50b-path-chat", 11f, CampCheats.PathChat, 2, null, -1f);
-        [UnityTest, Timeout(300000)] public IEnumerator B51() => Use("b51-stone-gift", 8f, CampCheats.StoneGift, 2, NameStone);
-        // B40c (the doorway sit) and B52a (the lantern round) are houses-only since the #692 p5 notes: no shots in the camp
-        [UnityTest, Timeout(300000)] public IEnumerator B52b() => Use("b52b-moths", 19.6f, CampCheats.ChaseMoths, 2, Moths, -0.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B53a() => Use("b53a-pull-weed", 10f, CampCheats.PullWeed, 2, null, -0.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B53c() => Use("b53c-crown", 11f, CampCheats.Crown, 2, null, -0.5f);
-        [UnityTest, Timeout(300000)] public IEnumerator B53dHang() => Use("b53d-hang-swing", 14f, CampCheats.HangSwing, 2, null, -0.3f);
-        [UnityTest, Timeout(300000)] public IEnumerator B53dSwing() => Use("b53d-swing", 14f, CampCheats.Swing, 2, null, -1f);
     }
 }

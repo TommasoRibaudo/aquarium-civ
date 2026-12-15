@@ -599,7 +599,7 @@ namespace AquariumCiv.Life.Tests
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 7)]
         [TestCase(Era.Town, 1234)]
-        public void WiredWorkHoursAreStillBusy(Era era, int seed)
+        public void WiredWorkHoursSeeTheWorkDone(Era era, int seed)
         {
             var sim = SimIn(era, seed);
             var planner = LifePlanner.Wired(sim);
@@ -628,8 +628,9 @@ namespace AquariumCiv.Life.Tests
             }
             float share = busy / (float)adults, walk = walking / (float)adults;
             TestContext.WriteLine($"{era} seed {seed} (wired): busy {share:P1}, walking empty-handed {walk:P1} of {adults} adult-samples");
-            Assert.GreaterOrEqual(share, 0.7f, "rule 4");
-            Assert.LessOrEqual(walk, 0.14f, "rule 4"); // #979: 0.14 (was 0.12): the village and town gather on the green now, a longer walk for some (town 1234: 13 %)
+            // #989: no busy floor (it duplicated LifePlannerTests' and pushed "everyone always at work"): the work gets done, not everyone wanders.
+            Assert.Greater(share, 0.25f, "the routine work gets done");
+            Assert.Less(walk, 0.5f, "not everyone wandering about");
         }
 
         static string Dump(LifePlanner planner, IEnumerable<ViewTime> times)

@@ -119,35 +119,6 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("pair");
         }
 
-        [Explicit("flaky: the ring 0.12 off the walker once, passed on the rerun (#956)")]
-        [UnityTest, Timeout(120000)]
-        public IEnumerator TheRingAndTheMarkFollowAWalker()
-        {
-            yield return Village(30f);
-            PeopleView.DebugSetHour(6.9f);
-            yield return new WaitForSecondsRealtime(1f);
-            var walkers = Shown(true);
-            Assume.That(walkers.Count, Is.GreaterThan(0), "someone walking on view");
-            var who = walkers[0].who;
-            yield return Say(who);
-            Assert.AreEqual(BubbleSource.Ambient, Director.ShownBubble.source);
-            float worst = 0f, end = Time.realtimeSinceStartup + 2.5f;
-            int frames = 0;
-            while (Time.realtimeSinceStartup < end && Director.ShownBubble != null)
-            {
-                yield return null;
-                if (!RingOn(who, out float off)) break;
-                frames++;
-                worst = Mathf.Max(worst, off);
-                Assert.AreEqual(who, Director.Chatter.SpeechDrawnOver, "the mark stays over the walker");
-            }
-            Debug.Log($"[#204] walker {who}: {frames} frames, worst ring off {worst:0.000}");
-            Assert.Greater(frames, 5);
-            Assert.Less(worst, 0.05f, "the ring stays under the walker");
-            yield return LookShot("ring-walker");
-            AssertNoErrors("walker");
-        }
-
         /// <summary>#143 over #327: the line finishes its read time. With nobody to stand under or over, the ring and the mark go.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator ASpeakerGoneIndoorsFinishesTheLineAndNothingPointsAtNothing()

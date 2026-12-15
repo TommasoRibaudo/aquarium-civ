@@ -267,34 +267,5 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(GameHud.KitTool.None, hud.Hand, "Put away puts the tool down");
             AssertNoErrors("landscaping");
         }
-
-        /// <summary>#729 look: the thickets at n = 1, 2 and 4 after they settle (each sheds to its target a bush a season). Shots only.</summary>
-        [UnityTest, Timeout(900000), Explicit("shots")]
-        public IEnumerator Thickets_AtOneTwoAndFour_Shots()
-        {
-            yield return Living();
-            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-            Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Thicket), 0, "the first thicket");
-            Sim.DebugSkipSeasons(16); // the first fills (22)
-            box.Refresh();
-            yield return Frames(20);
-            var cam = Camera.main.GetComponent<BoxCamera>();
-            var g = Sim.EcoGround;
-            cam.FlyTo(box.transform.TransformPoint(box.land.OnGround(g.campX, g.campZ)), 0.7f);
-            yield return WaitAtMost(() => !cam.IsFlying, 8f);
-            yield return Shot($"731-th-n1-{Sim.State.eco.cBush}");
-            Sim.DebugCrowdThickets(1);
-            Sim.DebugSkipSeasons(16);
-            box.Refresh();
-            yield return Frames(20);
-            yield return Shot($"731-th-n2-{Sim.State.eco.cBush}");
-            Sim.DebugCrowdThickets(2);
-            Sim.DebugSkipSeasons(20);
-            box.Refresh();
-            yield return Frames(20);
-            yield return Shot($"731-th-n{Sim.BushThicketCount}-{Sim.State.eco.cBush}");
-            var ths = new List<(int cell, float radius, int bushes)>(); Sim.BushThickets(ths);
-            Debug.Log("[731] thickets: " + string.Join(" · ", ths.Select(t => $"{t.bushes} r {t.radius:0.00}")));
-        }
     }
 }

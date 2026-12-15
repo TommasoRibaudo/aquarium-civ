@@ -7,7 +7,7 @@ using UnityEngine;
 namespace AquariumCiv.Life.Tests
 {
     /// <summary>#692 (B31.a, B31.c): the feather pole fills up over the years (a wedding, a birth, the village each add a feather while the pole
-    /// stands; the view ties it at the next dusk, or it is tied unseen two months on), and a prayer visit can be seen every day.</summary>
+    /// stands; the view ties it at the next dusk, or it is tied unseen two months on), and the visits come now and then (#989: the every-day check went with MiddayVisitChance 0.5).</summary>
     public class PoleFeatherTests
     {
         static SimCore Eco(int seed = 5)
@@ -83,23 +83,6 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual(PoleFeatherKind.Marriage, slots[1]);
             Assert.AreEqual(PoleFeatherKind.Newborn, slots[2]);
             Assert.AreEqual(0, SimCore.PoleSlots(new List<PoleFeather> { new PoleFeather() }).Length, "an untied one isn't drawn");
-        }
-
-        [Test]
-        public void APrayerVisitIsSeenEveryDay()
-        {
-            Assert.AreEqual(1f, LifePlanner.MiddayVisitChance, "B31.c: the midday visit every day");
-            var sim = Eco(7);
-            Pole(sim);
-            var planner = LifePlanner.Wired(sim);
-            var into = new List<LifePlanner.PrayerVisit>();
-            for (long day = sim.State.month; day < sim.State.month + 10; day++)
-            {
-                planner.PrayerVisitsOn(day, into);
-                bool midday = false;
-                foreach (var v in into) if (!v.kid && v.start >= LifePlanner.MiddayFrom && v.start < LifePlanner.MiddayTo) midday = true;
-                Assert.IsTrue(midday || into.Count > 0, $"day {day}: a visit to the pole by day");
-            }
         }
     }
 }

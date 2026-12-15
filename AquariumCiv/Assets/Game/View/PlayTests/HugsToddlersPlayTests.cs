@@ -10,8 +10,8 @@ using UnityEngine.TestTools;
 
 namespace AquariumCiv.View.PlayTests
 {
-    /// <summary>The user's 2026-11-06 calls on the real Slice: hugs on (the director is there, a parent-and-kid hug plays B7's beat), a kid
-    /// tumbles in the rabbit chase (the cheat), toddlers walk after their carer (the cheat adds a two-year-old if the box has none).</summary>
+    /// <summary>The user's 2026-11-06 calls on the real Slice: hugs on, toddlers walk after their carer (both watched on a village day as
+    /// played, #989), a kid tumbles in the rabbit chase (the cheat).</summary>
     public class HugsToddlersPlayTests : PlayTestBase
     {
         const int Seed = 1234;
@@ -62,57 +62,41 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(4);
         }
 
-        [UnityTest, Timeout(120000)]
-        public IEnumerator AToddlerWalksAfterItsCarer_NotInTheirArms()
+        /// <summary>#989: a village day as played, nothing forced. Whenever a toddler walks after its carer, it is drawn and near them (a
+        /// player sees the pair together); hugs are on and how many played is logged, not asserted.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator AVillageDay_ToddlersWalkNearTheirCarer_HugsAreLogged()
         {
-            yield return Grown(hour: 10.5f, toddler: true);
-            var pv = People;
-            string said = pv.Planner.DebugToddlersToggle();
-            StringAssert.Contains("toddlers walk", said);
-            try
-            {
-                PersonActivity baby = default; bool found = false;
-                for (float h = 8.5f; h < 17.4f && !found; h += 0.4f)
-                {
-                    PeopleView.DebugSetHour(h);
-                    yield return Frames(6);
-                    foreach (var a in pv.Activities) if (a.carryOnFoot && !a.carriedBy.IsNone) { baby = a; found = true; break; }
-                }
-                if (!found) Assert.Inconclusive("no carer had free hands for a short walk on this day " + Census());
-                yield return Frames(30);
-                Assert.IsTrue(pv.TryGetDollPose(baby.who, out var pose) && !pose.hidden, "the toddler is drawn");
-                Assert.IsTrue(pv.TryGetDollPosition(baby.who, out var bp));
-                Assert.IsTrue(pv.TryGetDollPosition(baby.carriedBy, out var cp));
-                Assert.Less((bp - cp).magnitude, 0.7f, "it is near its carer");
-                var carer = pv.Activities.First(a => a.who.Key == baby.carriedBy.Key);
-                Assert.IsTrue(carer.carryOnFoot, "the carer's plan agrees");
-                StringAssert.Contains("toddling after them", pv.Planner.Describe(carer));
-                yield return Shot("toddler-walks");
-            }
-            finally { pv.Planner.SetDebugToddlers(false); }
-            AssertNoErrors("toddler");
-        }
-
-        [UnityTest, Timeout(120000)]
-        public IEnumerator HugsAreOn_AndAParentAndKidHug()
-        {
-            yield return Grown(hour: 16f, kids: 2);
+            yield return OpenBoxAsPlayed(BoxStage.Village, Seed);
             Assert.IsTrue(BeatFlags.Hugs, "hugs are on (the user, 2026-11-06)");
             Assert.IsNotNull(HugDirector.Instance, "the hug director runs on the Slice");
-            // Batch 4: at some hours a scene has the whole box cheering (seed 1234 after the skip): try the day's hours until a parent and kid are free.
-            string said = HugDirector.DebugParentKid();
-            for (float h = 8f; h < 19.5f && !said.StartsWith("hug:"); h += 1.5f)
+            var since = new System.Collections.Generic.Dictionary<int, float>();
+            var hugs = new System.Collections.Generic.HashSet<PairEvent>();
+            int toddles = 0, checkedFrames = 0;
+            string far = null;
+            yield return WatchDays(1f, pv =>
             {
-                PeopleView.DebugSetHour(h);
-                yield return Frames(20);
-                said = HugDirector.DebugParentKid();
-            }
-            if (!said.StartsWith("hug:")) Assert.Inconclusive(said + " " + Census());
-            Assert.IsTrue(PairStage.Events.Any(e => e.kind == PairKind.Hug), "a hug is staged");
-            yield return Frames(45);
-            yield return Shot("hug-parent-kid");
-            StringAssert.Contains("hugs on", HugDirector.DebugStatus());
-            AssertNoErrors("hug");
+                foreach (var e in PairStage.Events) if (e.kind == PairKind.Hug && hugs.Add(e)) Debug.Log($"[family day] hug at {pv.Now}");
+                var now = new System.Collections.Generic.HashSet<int>();
+                foreach (var a in pv.Activities)
+                {
+                    if (!a.carryOnFoot || a.carriedBy.IsNone) continue;
+                    now.Add(a.who.Key);
+                    if (!since.ContainsKey(a.who.Key)) { since[a.who.Key] = Time.realtimeSinceStartup; toddles++; Debug.Log($"[family day] {a.who} toddles after {a.carriedBy} at {pv.Now}"); }
+                    if (Time.realtimeSinceStartup - since[a.who.Key] < 2f) continue; // the first steps catch up
+                    if (!pv.TryGetDollPose(a.who, out var pose) || pose.hidden) { far ??= $"{a.who} toddles after {a.carriedBy} but isn't drawn ({pv.Now})"; continue; }
+                    if (pv.TryGetDollPosition(a.who, out var bp) && pv.TryGetDollPosition(a.carriedBy, out var cp))
+                    {
+                        checkedFrames++;
+                        if ((bp - cp).magnitude > 1f) far ??= $"{a.who} is {(bp - cp).magnitude:0.00} u from its carer {a.carriedBy} ({pv.Now})";
+                    }
+                }
+                foreach (var k in since.Keys.Where(k => !now.Contains(k)).ToList()) since.Remove(k);
+                return true;
+            });
+            Debug.Log($"[family day] census: {toddles} toddling walks ({checkedFrames} frames checked), {hugs.Count} hugs");
+            Assert.IsNull(far, "a toddling kid stays drawn by its carer");
+            AssertNoErrors("a village day");
         }
 
         [UnityTest, Timeout(120000)]
@@ -147,53 +131,6 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("tumble");
             }
             finally { GameClock.EcologyPref = prefWas; }
-        }
-
-        /// <summary>Where the play ball is on screen (pixels from the top left) and how wide it is drawn.</summary>
-        static string BallOnScreen()
-        {
-            var cam = Camera.main;
-            foreach (var r in Resources.FindObjectsOfTypeAll<MeshRenderer>())
-            {
-                if (r == null || r.name != "Play Ball" || !r.gameObject.activeInHierarchy) continue;
-                var c = cam.WorldToScreenPoint(r.bounds.center);
-                var e = cam.WorldToScreenPoint(r.bounds.center + cam.transform.right * r.bounds.extents.x);
-                return $"ball at ({c.x:0}, {cam.pixelHeight - c.y:0}) px, {2f * Vector2.Distance(c, e):0.0} px across (screen {cam.pixelWidth}x{cam.pixelHeight})";
-            }
-            return "no play ball drawn";
-        }
-
-        /// <summary>Batch 4 shots at 1179x2556, default zoom, daytime (not a check; the pictures a person judges): kids playing ball
-        /// (the ball has a 9 px floor on screen) and a toddler after its carer ("Toddlers walk: all"). Explicit.</summary>
-        [UnityTest, Explicit, Timeout(180000)]
-        public IEnumerator Batch4Shots()
-        {
-            yield return Grown(hour: 11f, kids: 3, toddler: true);
-            string ball = KidPlayDirector.Debug(PlayGame.Ball);
-            Debug.Log("[b4 shots] " + ball);
-            yield return new WaitForSecondsRealtime(4f);
-            Debug.Log("[b4 shots] " + BallOnScreen());
-            yield return Shot("b4-kids-ball");
-            yield return new WaitForSecondsRealtime(1.2f);
-            Debug.Log("[b4 shots] " + BallOnScreen());
-            yield return Shot("b4-kids-ball-2");
-            var pv = People;
-            Debug.Log("[b4 shots] " + pv.Planner.DebugToddlersToggle());
-            try
-            {
-                bool found = false;
-                for (float h = 9f; h < 17.4f && !found; h += 0.4f)
-                {
-                    PeopleView.DebugSetHour(h);
-                    yield return Frames(6);
-                    foreach (var a in pv.Activities) if (a.carryOnFoot && !a.carriedBy.IsNone) { found = true; Debug.Log($"[b4 shots] toddler {a.who} after {a.carriedBy} at {h:0.0} h"); break; }
-                }
-                yield return new WaitForSecondsRealtime(3f);
-                yield return Shot("b4-toddler-follow");
-                yield return new WaitForSecondsRealtime(1.5f);
-                yield return Shot("b4-toddler-follow-2");
-            }
-            finally { pv.Planner.SetDebugToddlers(false); }
         }
     }
 }

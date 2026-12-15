@@ -21,7 +21,7 @@ namespace AquariumCiv.Life
         /// <summary>Real seconds a beat lasts: a bicker, a chat, a wave between strangers.</summary>
         public const float BickerSeconds = 6f, ChatSeconds = 5f, WaveSeconds = 1.5f;
         /// <summary>How far (world units) someone will go out of their way to meet a friend or rival on a walk, and the share of days a pair does.</summary>
-        const float InterceptUnits = 4f, RivalDayChance = 0.34f, FriendDayChance = 0.6f;
+        const float InterceptUnits = 1f /* #989: a chance meeting, not a 4 u detour */, RivalDayChance = 0.34f, FriendDayChance = 0.6f;
         const float MinStayAfter = 0.8f, NearUnits = 0.4f, MinWalkForRunIn = 0.16f, ApartUnits = 0.17f;
         /// <summary>Walkers meeting stop where they are: closer than this, they'd stop on one spot.</summary>
         const float NotOnOneSpot = 0.1f;

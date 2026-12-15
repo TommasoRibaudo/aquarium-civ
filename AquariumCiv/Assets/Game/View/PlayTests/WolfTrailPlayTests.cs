@@ -33,16 +33,16 @@ namespace AquariumCiv.View.PlayTests
             return null;
         }
 
-        IEnumerator PackLand()
+        IEnumerator PackLand(bool lived = false)
         {
             UseLivingLand(true);
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenSlice(1080, 1920, seed: 4242);
             GameUiPanel.AcceptInputUnfocused(true);
             Assert.IsTrue(Sim.EcologyOn, "a living-land box");
-            ShowMeDirector.BubblesOn = false;
+            ShowMeDirector.BubblesOn = lived;
             // the p9-443-trail request's setup (a camp; in a village the trailing wolf never comes out: #891)
-            Debug.Log("[443] stage: " + CampCheats.StageCamp(10f, 3));
+            Debug.Log("[443] stage: " + CampCheats.StageCamp(10f, 3, onlyCheats: !lived));
             yield return Frames(10);
             Sim.DebugGrowFarWood();
             Sim.DebugJarsReady();
@@ -54,19 +54,15 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(WolfTrailView.Instance, "the wolf trail view");
         }
 
-        IEnumerator TrailIsDrawnAndMoves(bool rules = false)
+        IEnumerator TrailIsDrawnAndMoves()
         {
             var tv = WolfTrailView.Instance;
             int trails = tv.Trails;
-            // the cheat as a player presses it: again until the deer are out to stalk (right after they are placed they may all be at the water)
-            string said = "";
-            for (int i = 0; i < 20; i++)
-            {
-                PeopleView.DebugSetHour(10f);
-                said = tv.DebugTrailNow();
-                if (said.Contains(" hunters go after ") && said.EndsWith("a wolf trails them")) break;
-                yield return new WaitForSeconds(1f);
-            }
+            // the cheat as a player presses it, once (#989: no retry loop): when the deer are all at the water it says why and starts nothing
+            PeopleView.DebugSetHour(10f);
+            yield return Frames(30);
+            string said = tv.DebugTrailNow();
+            if (!said.EndsWith("a wolf trails them")) Assert.Inconclusive("the cheat had nothing to trail this time: " + said);
             Debug.Log("[443] trail now: " + said);
             StringAssert.EndsWith("a wolf trails them", said, "the cheat starts a hunt with a wolf on its trail");
             // the message is read at the timeout (Until's string is built when the wait starts: docs/tooling.md 2026-12-02)
@@ -89,7 +85,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Shot("p9-443-trail-drawn");
             Assert.Greater(moved, 0.05f, "the trailing wolf walks after the hunters: " + tv.Status());
             Assert.Greater(tv.TrailFrames, 0, tv.Status());
-            if (rules) Assert.AreEqual(0, tv.RuleBreaks, "never within 0.3 u of anyone, never in the tent ring: " + tv.Status());
+            Debug.Log($"[443] rule breaks in the cheat's trail: {tv.RuleBreaks} (the gap is watched in ACampWithAPack_TheTrailingWolfKeepsItsGap)");
             AssertNoErrors("the trailing wolf");
         }
 
@@ -100,12 +96,19 @@ namespace AquariumCiv.View.PlayTests
             yield return TrailIsDrawnAndMoves();
         }
 
-        /// <summary>The wolf waits at the wood's edge while the stalking hunters walk up to it (0.04-0.10 u): it fails on b3b37f18 too.</summary>
-        [UnityTest, Timeout(600000), Explicit("fails on dev too: the watching wolf never gives way to the hunters (#891)")]
-        public IEnumerator TrailNow_InACamp_NoOneComesWithinTheGap()
+        /// <summary>#989 (was: the cheat's trail with the 0.3 u rule): the camp with its pack, lived two view days with nothing forced. Whenever
+        /// a wolf trails a natural hunt it never comes within 0.3 u of anyone nor into the tent ring. How many trails came is logged. It failed
+        /// on dev as the cheat test (the watching wolf never gave way to the hunters, #891): kept out of the batch until #891 is fixed.</summary>
+        [UnityTest, Timeout(1200000), Explicit("fails on dev too: the watching wolf never gives way to the hunters (#891)")]
+        public IEnumerator ACampWithAPack_TheTrailingWolfKeepsItsGap()
         {
-            yield return PackLand();
-            yield return TrailIsDrawnAndMoves(rules: true);
+            yield return PackLand(lived: true);
+            var tv = WolfTrailView.Instance;
+            int trails = tv.Trails;
+            yield return WatchDays(2f);
+            Debug.Log($"[443] two camp days: trails {tv.Trails - trails}, trail frames {tv.TrailFrames}: {tv.Status()}");
+            Assert.AreEqual(0, tv.RuleBreaks, "never within 0.3 u of anyone, never in the tent ring: " + tv.Status());
+            AssertNoErrors("a camp with a pack");
         }
     }
 }

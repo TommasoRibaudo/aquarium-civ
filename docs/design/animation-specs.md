@@ -629,6 +629,8 @@ and is cut into logs that are carried off.*
 
 *There is always one story on screen to watch; a small camp is calm, a town is busy.*
 
+> **Changed 2026-12-14 (#989, owner: "calm counts").** Calm is life, not a gap to fill: sitting out, a chat, sitting together, a visit, listening, a stretch or a nap **count** as a story in view. The intervals double (40 / 30 / 20 / 12 s) and there is no floor below town size (town: 2). The director only fills a view where nobody is doing anything. The rest of this section is the original spec.
+
 **What counts as "a story in progress"**: an actor, a verb, a real target and an answer, mid-beat, inside the camera's
 view (inset 10 %), in daylight. Each counts once for its length:
 
@@ -1505,6 +1507,12 @@ approve the animations and assets"). The checklist to answer is [batch3-approval
 Every number is [est] until AnimBench and AnimLab. Calls of mine that are more than a number are marked **[est]**.
 
 ### D. Shared rules for every batch 3 spec
+
+> **Changed 2026-12-14 (#989, owner).** A life use takes only the truly free: a grown-up sitting out or stretching, a kid at play; not someone
+> chatting, visiting, listening, singing or sitting together, and not a kid walking somewhere. They must be within about 1 u of the thing.
+> After a use each person keeps to their own plan for about 75 s. At most 2 + people/8 uses play at once in the box, and at most two
+> grown-up life uses start in one dusk. **Often** means most days, not every day: a use whose cast fails tries again after 20 s, three times
+> at most in a day. Tests watch these happen (or not); they don't require them (docs/tooling.md, first rule).
 
 | | |
 |---|---|

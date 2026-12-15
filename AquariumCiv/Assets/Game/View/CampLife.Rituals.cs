@@ -235,8 +235,8 @@ namespace AquariumCiv.View
             bool Go(CampUse u, float chance)
             {
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u)) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock; return true;
+                if (TryWait(u)) return false;
+                TryMark(u); return true;
             }
             if (Go(CampUse.BoatSort, Often) && TryBoatSort(acts, time, false, boat) == null) return;
             if (Go(CampUse.BoatHouse, Sometimes) && TryBoatHouse(acts, time, false, boat, wet) == null) return; // in rain: in its lee

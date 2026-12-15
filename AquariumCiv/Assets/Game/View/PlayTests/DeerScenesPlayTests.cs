@@ -54,6 +54,8 @@ namespace AquariumCiv.View.PlayTests
 
         static Dilemma OpenStag() => Sim.State.dilemmas.LastOrDefault(d => d.defId == "small_" + LifeChoices.WhiteStag && d.state == DilemmaState.Open);
 
+        /// <summary>The dawn drink cheat plays: the does drink at first light, nobody hunts at the water, no error. The people watching
+        /// (a kid holding still, the "shh") are logged (#989).</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator Dawn_TheDoesDrink_ThePeopleWatch_AKidHoldsStill()
         {
@@ -67,9 +69,9 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => { dv.DrinkingNow(drinking); return drinking.Count > 0; }, 40f, "{ dv.DrinkingNow(drinking); return drinking.Count > 0; }");
             Assert.Greater(drinking.Count, 0, "the does drink at first light: " + dv.Status());
             yield return LookAt(drinking[0], 0.24f);
-            yield return Until(() => dsv.DawnPlaying, 15f, "dsv.DawnPlaying");
-            Debug.Log("[p9-dawn] " + dsv.Status());
-            Assert.IsTrue(dsv.DawnPlaying && dsv.DawnWatchers > 0, "the people near stop and watch: " + dsv.Status());
+            // #989 (tests watch life): who stops to watch the does is logged, not asserted (no deadline on people)
+            yield return WaitAtMost(() => dsv.DawnPlaying, 15f);
+            Debug.Log($"[p9-dawn] watchers {dsv.DawnWatchers}: " + dsv.Status());
             yield return new WaitForSecondsRealtime(DeerScenesView.ShhAt + 0.5f);
             yield return Shot("p9-dawn-1-watch");
             // nobody hunts at the water: no deer hunt plan targets a deer within 0.5 u of it

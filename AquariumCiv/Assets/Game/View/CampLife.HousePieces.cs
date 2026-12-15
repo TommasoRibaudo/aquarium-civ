@@ -285,8 +285,8 @@ namespace AquariumCiv.View
             bool winter = season == Season.Winter;
             bool town = sim.State.era == Era.Town;
             float R(HouseSite site, int salt) => BeatHash.U01((int)(now.day & 0x7fffffff), site.Id, 8690 + salt);
-            bool Ready(HouseSite site, int part, CampUse use) => !ThingBusy(HThing(site, part)) && LifeOk(use) && !(triedAt.TryGetValue(use, out float tr) && clock - tr < 3f && clock >= tr);
-            bool Mark(CampUse use) { triedAt[use] = clock; return true; }
+            bool Ready(HouseSite site, int part, CampUse use) => !ThingBusy(HThing(site, part)) && LifeOk(use) && !(TryWait(use));
+            bool Mark(CampUse use) { TryMark(use); return true; }
             foreach (var site in sites)
             {
                 var k = site.s.kind;

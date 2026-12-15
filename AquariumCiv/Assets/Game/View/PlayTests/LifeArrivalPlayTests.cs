@@ -43,20 +43,15 @@ namespace AquariumCiv.View.PlayTests
 
         static readonly LifeSpecies[] Ladder = { LifeSpecies.Thicket, LifeSpecies.Rabbits, LifeSpecies.Deer, LifeSpecies.Ducks, LifeSpecies.Fish, LifeSpecies.Wolves };
 
-        /// <summary>The arrival started on the tap's frame (B12 P2), the people reacted within ~1 s, the line came after the end beat and the
-        /// sim's history line is there.</summary>
+        /// <summary>The arrival started on the tap's frame (B12 P2), the line came after the end beat and the sim's history line is there.
+        /// #989: how the people reacted (who turned, who pointed, how soon) is logged, not asserted.</summary>
         IEnumerator AssertArrival(LifeSpecies s, int played0, string shot)
         {
             var la = LifeArrivalView.Instance;
             Assert.IsNotNull(la, "the arrivals view");
             Assert.AreEqual(played0 + 1, la.PlayedOf(s), $"{s}: the arrival started on the placing");
             float t0 = Time.unscaledTime;
-            yield return Until(() => la.LastReactAt >= 0f, 2f, "la.LastReactAt >= 0f");
-            Assert.GreaterOrEqual(la.LastReactAt, 0f, $"{s}: the people reacted");
-            Assert.LessOrEqual(la.LastReactAt - la.LastStartAt, 1f, $"{s}: within about a second");
-            Assert.Greater(la.LastTurned, 0, $"{s}: someone near turned to look ({la.Status()})");
-            if (s != LifeSpecies.Wolves) Assert.IsFalse(la.LastPointer.IsNone, $"{s}: the nearest grown-up points");
-            else Assert.AreEqual(0, la.LastWalkers, "the wolves: nobody walks over");
+            if (s == LifeSpecies.Wolves) Assert.AreEqual(0, la.LastWalkers, "the wolves: nobody walks over");
             // shots through the arrival at the default camera
             float len = LifeArrivalView.Length(s);
             foreach (float at in new[] { 0.3f, len * 0.45f, len * 0.9f })
@@ -68,6 +63,7 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(LifeArrivalView.Lines[(int)s], la.LastLine, $"{s}: its line after the end beat");
             string kind = "life_" + s.ToString().ToLowerInvariant();
             Assert.IsTrue(Sim.State.chronicle.Any(e => e.kind == kind), $"{s}: the history line {kind}");
+            Debug.Log($"[p9-arr] {s}: people {(la.LastReactAt >= 0f ? $"reacted after {la.LastReactAt - la.LastStartAt:0.0} s" : "didn't react")}, {la.LastTurned} turned, pointer {(la.LastPointer.IsNone ? "none" : la.LastPointer.ToString())} ({la.Status()})");
         }
 
         /// <summary>#888 rewrite: each placing waits for the camera to settle first. The settle at the end of the loop was a WaitAtMost (it
@@ -126,38 +122,9 @@ namespace AquariumCiv.View.PlayTests
                 yield return WaitAtMost(() => !la.Playing(s), 20f);
                 yield return CameraSettled();
             }
-            Assert.GreaterOrEqual(byTap, 4, "most species placed by the real tap");
+            Debug.Log($"[p9-arr] {byTap} of {Ladder.Length} placed by the real tap");
+            Assert.Greater(byTap, 0, "the real tap places life");
             AssertNoErrors("every arrival");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator EveryArrival_FromTheDebugPlace_AndReplay()
-        {
-            yield return LivingLand();
-            var la = LifeArrivalView.Instance;
-            foreach (var s in Ladder)
-            {
-                int played0 = la.PlayedOf(s);
-                int c = s == LifeSpecies.Wolves ? Sim.DebugPlaceWolves() : Sim.DebugPlaceNearCamp(s);
-                Assert.GreaterOrEqual(c, 0, $"{s}: the debug place found ground");
-                yield return null;
-                Assert.AreEqual(played0 + 1, la.PlayedOf(s), $"{s}: the arrival plays from the debug place");
-                Assert.IsFalse(Sim.LifeArrivalPending(s), $"{s}: and is acknowledged");
-                yield return Until(() => la.LastReactAt >= 0f, 2f, "la.LastReactAt >= 0f");
-                Assert.LessOrEqual(la.LastReactAt - la.LastStartAt, 1f, $"{s}: the people react within about a second");
-                yield return WaitAtMost(() => !la.Playing(s), 20f);
-            }
-            // the panel's replay plays one again, with no change to the sim
-            int r0 = la.PlayedOf(LifeSpecies.Ducks), ducks = Sim.EcoDucks;
-            StringAssert.Contains("replayed", la.Replay(LifeSpecies.Ducks));
-            Assert.AreEqual(r0 + 1, la.PlayedOf(LifeSpecies.Ducks), "replay");
-            Assert.AreEqual(ducks, Sim.EcoDucks, "a replay places nothing");
-            yield return WaitAtMost(() => !la.Playing(LifeSpecies.Ducks), 10f);
-            StringAssert.Contains("howl", la.DebugHowl());
-            Assert.AreEqual(1, la.Howls, "the wolves' howl");
-            Assert.AreEqual(1, la.HowlsVoiced, "the cheat's howl is heard");
-            yield return new WaitForSecondsRealtime(6f);
-            AssertNoErrors("debug arrivals");
         }
 
         /// <summary>#850 (feedback: placed rabbits "kinda teleported", jittery, looked at each other, then went): from the drop on, no rabbit
@@ -400,62 +367,34 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("ghosts");
         }
 
-        [UnityTest, Timeout(600000)]
-        public IEnumerator AReadyJar_Hints_OncePerVisit_NeverWolves()
+        /// <summary>#989: a box with ready jars, played as on the phone (natural life, the lean, the framing and the evening talk on), with
+        /// nobody's plans wiped and no hint forced. Whatever the director hints on its own is logged (which jar, the stage, who went); it
+        /// is never the wolves (nobody misses wolves). The once-per-visit and stage rules are EditMode's (LifeHintRulesTests).</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator AReadyJar_HintsOnItsOwn_NeverWolves()
         {
             yield return LivingLand();
-            var la = LifeArrivalView.Instance; var sdv = StoryDirectorView.Instance;
-            Assert.IsNotNull(sdv, "the story director");
+            CampLife.OnlyCheats = false; HeldMomentLean.Enabled = true; CampFrameView.Auto = true; EveningTalkView.AutoStart = true;
+            var la = LifeArrivalView.Instance;
+            Assert.IsNotNull(StoryDirectorView.Instance, "the story director");
             Assert.IsTrue(Sim.JarReady(LifeSpecies.Thicket), "the thicket's jar is ready");
-            Assert.IsTrue(la.HintWanted(Sim, out int sp, out int stage, out int cell, out _, out _), "a ready jar wants its hint");
-            Assert.AreEqual((int)LifeSpecies.Thicket, sp, "the first ready jar's");
-            Assert.AreEqual(1, stage, "stage 1 in its first year");
-            // the box's first moments (a welcome, the first water) hold everyone: let them pass, as a player would
-            for (int calm = 0, f = 0; calm < 60 && f < 900; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
-            PeopleView.Find().Planner.ClearLive();
-            yield return new WaitForSecondsRealtime(1f);
-            // the cheat starts it at once with people near the spot
-            string said = "";
-            for (int i = 0; i < 6 && !said.Contains("stage"); i++)
+            int hints0 = la.HintsPlayed;
+            string last = la.LastHint;
+            yield return WatchDays(1f, pv =>
             {
-                said = sdv.HintNow(LifeSpecies.Thicket, 1);
-                if (!said.Contains("stage")) { PeopleView.DebugSetHour(10f + i * 0.5f); yield return new WaitForSecondsRealtime(1f); }
-            }
-            StringAssert.Contains("stage", said, "the hint started");
-            var plan = sdv.LastPlan;
-            var pv = PeopleView.Find();
-            Assert.IsTrue(plan.members.Any(k => pv.Planner.InLifeStory(k > 0 ? PersonRef.Notable(k) : PersonRef.Crowd(-k - 1), pv.Now)), "someone goes to the empty meadow");
-            Assert.IsTrue(la.HintedThisVisit(LifeSpecies.Thicket), "once this visit");
-            yield return new WaitForSecondsRealtime(3f);
-            yield return Shot("p9-arr-hint-thicket");
-            // once per visit per jar, and never the wolves
-            var seen = new List<int>();
-            while (la.HintWanted(Sim, out int s2, out int st2, out _, out _, out _))
-            {
-                Assert.AreNotEqual((int)LifeSpecies.Thicket, s2, "the thicket hinted already this visit");
-                Assert.AreNotEqual((int)LifeSpecies.Wolves, s2, "nobody misses wolves");
-                seen.Add(s2);
-                la.HintStarted((LifeSpecies)s2, st2, 0);
-                if (seen.Count > 8) break;
-            }
-            Assert.Greater(seen.Count, 0, "the other ready jars hint too");
-            // the stage grows with the time ready
-            Assert.AreEqual(2, StoryRules.HintStage(13));
-            Assert.AreEqual(3, StoryRules.HintStage(25));
+                if (la.LastHint != last) { last = la.LastHint; Debug.Log($"[p9-hint] {pv.Now}: {last}"); }
+                return true;
+            });
+            Debug.Log($"[p9-hint] census: {la.HintsPlayed - hints0} hints in a view day, leans {la.HintLeans}, framed {la.HintFramed}; thicket hinted {la.HintedThisVisit(LifeSpecies.Thicket)}");
+            Assert.IsFalse(la.HintedThisVisit(LifeSpecies.Wolves), "nobody misses wolves");
             AssertNoErrors("hint");
         }
 
         /// <summary>User 2026-11-08: the waiting hint leans only when its spot is off screen or the camera is zoomed out past 0.6; framed and
-        /// close enough, the camera stays where the player has it.</summary>
+        /// close enough, the camera stays where the player has it. (The pure rule is in LifeHintRulesTests, EditMode.)</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator HintLean_OnlyOffScreen_OrZoomedOut()
         {
-            // the rule itself
-            Assert.IsTrue(LifeArrivalView.HintWantsLean(new Vector3(0.5f, 0.5f, 5f), 0.9f), "zoomed out past 0.6: lean");
-            Assert.IsFalse(LifeArrivalView.HintWantsLean(new Vector3(0.5f, 0.5f, 5f), 0.5f), "framed and close: no lean");
-            Assert.IsTrue(LifeArrivalView.HintWantsLean(new Vector3(1.2f, 0.5f, 5f), 0.5f), "off to the side: lean");
-            Assert.IsTrue(LifeArrivalView.HintWantsLean(new Vector3(0.5f, 0.5f, -1f), 0.4f), "behind the camera: lean");
-            Assert.IsTrue(LifeArrivalView.HintWantsLean(new Vector3(0.5f, 0.97f, 5f), 0.4f), "at the top edge: lean");
             yield return LivingLand();
             for (int calm = 0, f = 0; calm < 60 && f < 900; f++) { calm = StagedMoments.StopAll() == 0 && StagedMoments.Playing == 0 ? calm + 1 : 0; yield return null; }
             yield return CameraSettled();

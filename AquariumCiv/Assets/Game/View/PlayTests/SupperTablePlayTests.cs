@@ -1,11 +1,9 @@
 // #986 (animation-specs B93, signed off 2026-12-12): the village supper at the long table in the real box (PlayMode; the ticket tier:
 // bash Tools/run-tests.sh "playmode|AquariumCiv.View.PlayTests.SupperTablePlayTests||b93").
-// - EachCheat_PlaysItsBeat_AndEveryoneEndsFree: the cached village box, every "#979 Long table (B93)" cheat starts its scene with people
-//   in it, and once it ends nobody is left in it.
-// - PotNight_TheVillageSitsOnTheBenches: no cheat beats; tonight's pick is the pot and at 18.9 h the eaters are at the long table, the
-//   seated ones on the benches' seats (within a step), none at a fire; the stand's embers glow.
+// - PotNight_SomeEatAtTheLongTable (#989, watched): the village as played, its pick the pot, two view days: some eat at the long table;
+//   the seats, the fire and the embers are logged.
 // - TheTableIsPutAway_AndComesOutForItsCarry: owner 2026-12-13 "the table needs to be put away": on a plain day it is in (a long table
-//   the camp chose is held back); the carry-out cheat sets it at its place (the camp's long table stands at that same spot); the put-away
+//   the camp chose is held back; the village's own life on, #989); the carry-out cheat sets it at its place (the camp's long table stands at that same spot); the put-away
 //   cheat takes it in again; the stand stays out throughout.
 using System.Collections;
 using System.Collections.Generic;
@@ -35,107 +33,52 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox(BoxStage.Village);
             var sim = GameClock.Instance.Sim;
             if (!SupperTable.For(sim, out _)) Assert.Inconclusive("the village box has no room for the long table");
-            CampLife.OnlyCheats = true;
+            CampLife.OnlyCheats = false; // #989: the cheats play in a village that lives
             PeopleView.DebugSetHour(10f);
             yield return Frames(3);
         }
 
-        [UnityTest, Timeout(900000)]
-        public IEnumerator EachCheat_PlaysItsBeat_AndEveryoneEndsFree()
+        /// <summary>#989 (was: the clock jumped to 18.5 h, then "at least 3 at the table, none at a fire" within 30 s): the village as played,
+        /// its supper pick set to the pot this morning (the state, not a scene), watched two view days. Over the pot nights watched some eat at
+        /// the long table; how many, how many settle on a seat and how many eat at a fire is logged.</summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator PotNight_SomeEatAtTheLongTable()
         {
-            yield return Village();
-            var pv = PeopleView.Find(); var camp = pv.Camp;
-            var cheats = new (string name, System.Func<string> run, CampUse use)[]
-            {
-                ("supper now", CampCheats.SupperTableNow, CampUse.SupperLight),
-                ("carry it out", CampCheats.SupperCarryOut, CampUse.ChurchTableOut),
-                ("put it away", CampCheats.SupperPutAway, CampUse.SupperTableAway),
-                ("lay the bowls", CampCheats.SupperBowls, CampUse.SupperBowls),
-                ("the call and the bowls", CampCheats.SupperCallNow, CampUse.SupperBowls),
-                ("the old chat", CampCheats.SupperOldChat, CampUse.SupperOldChat),
-                // ("kids under it", ...): out for now: its scene ended in one run and not the next (#956)
-                ("a rest", CampCheats.SupperRest, CampUse.SupperRest),
-                ("warm hands", CampCheats.SupperWarm, CampUse.SupperWarm),
-                ("snowy pot night, brush it off", CampCheats.SupperSnow, CampUse.SupperSnow),
-                ("pot drum", CampCheats.SupperDrum, CampUse.SupperDrum),
-                ("rake the ash", CampCheats.SupperRake, CampUse.SupperRake),
-            };
-            var failed = new List<string>();
-            foreach (var (name, run, use) in cheats)
-            {
-                pv.Planner.ForcedWeather = null;
-                yield return Frames(2);
-                string r = run();
-                Debug.Log($"[B93] {name}: {r}");
-                var sc = camp.Scenes.LastOrDefault(s => s.use == use);
-                if (sc == null) { failed.Add($"{name}: no {use} scene ({r})"); continue; }
-                Assert.Greater(sc.Count, 0, $"{name}: someone plays it");
-                var keys = sc.keys.ToList();
-                float t0 = Time.realtimeSinceStartup;
-                while (camp.Scenes.Contains(sc) && Time.realtimeSinceStartup - t0 < 90f) yield return null;
-                if (use == CampUse.SupperBowls && name.StartsWith("the call"))
-                {
-                    yield return Until(() => camp.SupperCallsStarted > 0, 10f, "the call follows the bowls");
-                    var call = camp.Scenes.LastOrDefault(s => s.use == CampUse.SupperCall);
-                    while (call != null && camp.Scenes.Contains(call) && Time.realtimeSinceStartup - t0 < 120f) yield return null;
-                }
-                Assert.IsFalse(camp.Scenes.Contains(sc), $"{name}: the scene ends");
-                yield return Frames(3);
-                foreach (int k in keys) Assert.AreNotEqual(use.ToString(), camp.UseOf(k), $"{name}: person {k} is free after it");
-            }
-            Assert.IsEmpty(failed, string.Join("; ", failed));
-            CloseSlice();
-        }
-
-        [UnityTest, Timeout(600000)]
-        public IEnumerator PotNight_TheVillageSitsOnTheBenches()
-        {
-            yield return Village();
+            yield return OpenBoxAsPlayed(BoxStage.Village);
             var sim = GameClock.Instance.Sim;
+            if (!SupperTable.For(sim, out var t)) Assert.Inconclusive("the village box has no room for the long table");
             var pv = PeopleView.Find(); var camp = pv.Camp;
-            SupperTable.For(sim, out var t);
+            PeopleView.DebugSetHour(8f);
             sim.DebugSupper(SupperPick.Pot);
-            CampLife.OnlyCheats = false; // the table's hours: a supper begun without it stands it at once
-            PeopleView.DebugSetHour(18.5f); // just after the call (B93.c: eating from 18.45 h to 19.0-19.25 h)
-            // the plan has them seated the moment the clock jumps; the dolls still walk from where they stood: wait for the dolls on the seats
-            int Seated() => pv.Activities.Count(x => x.kind == ActivityKind.Eat && x.place.kind == PlaceKind.SupperTable && !x.moving && !x.enRoute);
-            int OnSeats()
+            int potFrames = 0, maxAtTable = 0, settled = 0, onSeat = 0, atFire = 0, tableOut = 0;
+            float maxEmbers = 0f;
+            yield return WatchDays(2f, v =>
             {
-                int n = 0;
-                foreach (var x in pv.Activities)
+                if (sim.SupperOn(sim.State.month) != SupperPick.Pot) return true;
+                int atTable = 0;
+                foreach (var a in v.Activities)
                 {
-                    if (x.kind != ActivityKind.Eat || x.place.kind != PlaceKind.SupperTable || x.moving || x.enRoute || !pv.TryGetDollPosition(x.who, out var dp)) continue;
-                    for (int i = 0; i < SupperTable.Rows(t) * 2 + 12; i++) { SupperTable.Seat(t, i, out float sx, out float sz, out _, out _, out _); if ((new Vector2(sx, sz) - dp).magnitude < 0.06f) { n++; break; } }
+                    if (a.kind != ActivityKind.Eat) continue;
+                    if (a.place.kind == PlaceKind.Fire) atFire++;
+                    if (a.place.kind != PlaceKind.SupperTable) continue;
+                    atTable++;
+                    if (a.moving || a.enRoute || !v.TryGetDollPosition(a.who, out var pos)) continue; // the doll's stand spot, not its feet
+                    settled++;
+                    for (int i = 0; i < SupperTable.Rows(t) * 2 + 12; i++)
+                    {
+                        SupperTable.Seat(t, i, out float x, out float z, out _, out _, out _);
+                        if ((new Vector2(x, z) - pos).magnitude < 0.06f) { onSeat++; break; }
+                    }
                 }
-                return n;
-            }
-            yield return WaitAtMost(() => Seated() >= 3 && OnSeats() * 10 >= Seated() * 8, 30f); // they walk in and sit
-            Assert.IsTrue(camp.SupperTableStandingNow, "the long table is out for the pot supper");
-            int atTable = 0, seated = 0, onSeat = 0, atFire = 0;
-            foreach (var a in pv.Activities)
-            {
-                if (a.kind != ActivityKind.Eat) continue;
-                if (a.place.kind == PlaceKind.Fire) atFire++;
-                if (a.place.kind != PlaceKind.SupperTable) continue;
-                atTable++;
-                if (a.moving || a.enRoute) continue;
-                seated++;
-                if (!pv.TryGetDollPosition(a.who, out var pos)) continue; // the doll's stand spot (box ground), not its feet: a sitter's feet are out in front of the bench
-                Vector2? at = pos;
-                float best = float.MaxValue;
-                for (int i = 0; i < SupperTable.Rows(t) * 2 + 12; i++)
-                {
-                    SupperTable.Seat(t, i, out float x, out float z, out _, out _, out _);
-                    best = Mathf.Min(best, (new Vector2(x, z) - at.Value).magnitude);
-                }
-                if (best < 0.06f) onSeat++;
-            }
-            Debug.Log($"[B93] pot night: {atTable} eat at the table, {seated} settled, {onSeat} on a seat, {atFire} at a fire; embers {camp.SupperEmbers:0.00}");
-            Assert.GreaterOrEqual(atTable, 3, "the village eats at the long table");
-            Assert.AreEqual(0, atFire, "nobody eats at a fire in the village");
-            Assert.Greater(seated, 0, "some have sat down");
-            Assert.GreaterOrEqual(onSeat * 10, seated * 8, "the settled eaters are on the seats");
-            Assert.Greater(camp.SupperEmbers, 0.5f, "the embers glow under the pot");
+                if (atTable > 0) { potFrames++; if (camp.SupperTableStandingNow) tableOut++; }
+                maxAtTable = Mathf.Max(maxAtTable, atTable);
+                maxEmbers = Mathf.Max(maxEmbers, camp.SupperEmbers);
+                return true;
+            });
+            Debug.Log($"[B93] pot nights watched: up to {maxAtTable} eat at the table at once over {potFrames} frames (table out in {tableOut}); " +
+                $"settled eater-frames {settled}, on a seat {onSeat}; eater-frames at a fire {atFire}; embers up to {maxEmbers:0.00}");
+            Assert.Greater(maxAtTable, 0, "some eat at the long table over the pot nights watched");
+            AssertNoErrors("pot nights");
             CloseSlice();
         }
 

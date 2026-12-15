@@ -101,8 +101,8 @@ namespace AquariumCiv.View
             // the traces go at the first dusk (unseen)
             traces.RemoveAll(t => now.day > t.day + 1 || now.day > t.day && Hour >= 18f || now.day == t.day && t.hour < 18f && Hour >= 18f);
             if (OnlyCheats || meals == null || meals.Eaters > 0 || planner == null) return;
-            if (pending == null || triedAt.TryGetValue(CampUse.HouseRoofing, out float tr) && clock - tr < 3f && clock >= tr) return;
-            triedAt[CampUse.HouseRoofing] = clock;
+            if (pending == null || TryWait(CampUse.HouseRoofing)) return;
+            TryMark(CampUse.HouseRoofing);
             string why = TryHouseUpgrade(acts, time, false);
             if (why != null) Why(CampUse.HouseRoofing, why);
         }

@@ -10,8 +10,8 @@ using UnityEngine.TestTools;
 namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
-    /// #700 (B27) on the real Slice scene (1179x2556): a path is laid over the fish rack (the cheat), "Rack moves now" sends two people, who take the
-    /// rack down, carry it and set it up again (the parts are drawn by RackMoveView, the people stand and pose by RackMovePlan/RackMoveBeats); when the
+    /// #700 (B27) on the real Slice scene (1179x2556): a path is laid over the fish rack (the cheat), and (#989: watched, not forced) at the
+    /// rack's quiet hour people take the rack down, carry it and set it up again (the parts are drawn by RackMoveView, the people stand and pose by RackMovePlan/RackMoveBeats); when the
     /// beat ends the rack stands clear of the path with its fish back on, and four holes mark the old spot. Shots in Temp/agent/700/.
     /// </summary>
     [Category("RackMovePlay")]
@@ -41,7 +41,7 @@ namespace AquariumCiv.View.PlayTests
         static Vector3 World(BoxView box, float x, float z) => box.transform.TransformPoint(box.land.OnGround(x, z));
 
         [UnityTest, Timeout(900000)]
-        public IEnumerator APathOverTheFishRack_TwoPeopleTakeItDownAndSetItUpOffThePath()
+        public IEnumerator APathOverTheFishRack_PeopleMoveItOffThePathAtAQuietHour()
         {
             UseLivingLand();
             yield return OpenSlice(1179, 2556, 4242);
@@ -56,7 +56,6 @@ namespace AquariumCiv.View.PlayTests
             yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
-            planner.ClearLive();
             Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
             Assert.AreEqual(6, sim.DebugFishOnRack(6, pv.Now.day), "six dry fish hang on the rack");
             yield return Frames(10);
@@ -75,55 +74,41 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsTrue(CampSpots.RackOnPath(fx, fz, oldAngle, FishRackSpot.Distance, FishRackSpot.HalfDepth, FishRackSpot.HalfLength, onPath), "it stands on the path");
             Assert.IsFalse(rv.Drawing, "and nobody has started");
 
-            // the cheat: two people, now
-            StringAssert.Contains("take the rack down", SimDebugPanel.DoRackMoveNow());
-            yield return Until(() => planner.RackMoveRunning, 10f, "planner.RackMoveRunning");
-            Assert.IsTrue(planner.RackMoveRunning, "a rack beat is planned: " + planner.RackMoveWhy);
+            // #989: no cheat, no crew size, no start deadline: the box lives on and the rack moves at its own quiet hour (dusk or the night)
             planner.FirePoint(out fx, out fz);
             var oldAt = World(box, fx + Mathf.Cos(oldAngle) * FishRackSpot.Distance, fz + Mathf.Sin(oldAngle) * FishRackSpot.Distance);
             Look(oldAt + Vector3.up * 0.05f, 0.26f, 42f);
-            yield return Until(() => rv.Drawing, 60f, "rv.Drawing");
-            Assert.IsTrue(rv.Drawing, "the beat plays");
-            Assert.IsFalse(fr.Visible, "the regular rack view stays away while it plays");
-            yield return Png("700_1_antic");
-            bool sawTake = false, sawCarry = false, sawPlant = false, sawRaise = false;
-            for (int i = 0; i < 9000 && planner.RackMoveRunning; i++)
+            bool sawBeat = false, regularWhileDrawn = false;
+            yield return WatchDays(1.5f, v =>
             {
-                yield return null;
-                if (!rv.Drawing) continue;
-                if (!sawTake && rv.Phase == RackPhase.PullFrames) { sawTake = true; yield return Png("700_2_frames_pulled"); }
-                if (!sawCarry && rv.Phase == RackPhase.Carry) { sawCarry = true; yield return Png("700_3_carry"); }
-                if (!sawPlant && rv.Phase == RackPhase.Plant) { sawPlant = true; yield return Png("700_4_plant"); }
-                if (!sawRaise && rv.Phase == RackPhase.Raise) { sawRaise = true; yield return Png("700_5_raise"); }
-            }
-            Assert.IsTrue(sawTake && sawCarry && sawPlant && sawRaise, $"every phase played (take {sawTake}, carry {sawCarry}, plant {sawPlant}, raise {sawRaise})");
+                if (rv.Drawing) { sawBeat = true; if (fr.Visible) regularWhileDrawn = true; }
+                return !(sawBeat && !planner.RackMoveRunning);
+            });
+            Debug.Log($"[700] census: beat seen {sawBeat}, moves started {planner.RackMovesStarted}, why '{planner.RackMoveWhy}'");
+            Assert.IsTrue(sawBeat, "the rack on the path was moved within a day and a half (its quiet hour is dusk or the night)");
+            Assert.IsFalse(regularWhileDrawn, "the regular rack view stays away while the beat draws the rack (no double rack)");
             Assert.IsFalse(planner.RackMoveRunning, "the crew are let go");
 
-            // after: off the path, the fish back on, the holes show
+            // after: off the path, its fish back on, the holes show
             yield return Frames(20);
             float newAngle = FishRackSpot.AngleFor(sim, fx, fz);
             Assert.Greater(Mathf.Abs(newAngle - oldAngle), 1e-3f, "the rack moved");
             Assert.IsFalse(CampSpots.RackOnPath(fx, fz, newAngle, FishRackSpot.Distance, FishRackSpot.HalfDepth, FishRackSpot.HalfLength, onPath), "the rack ends off the path");
             Assert.IsFalse(RackSites.Pending(sim, RackKind.Fish, out _, out _), "nothing waits to move");
-            Assert.AreEqual(6, sim.FishOnRack, "its fish are back on");
             Assert.IsTrue(fr.Visible, "the regular rack is back");
-            Assert.AreEqual(6, fr.FreshShown + fr.DryShown);
+            Assert.AreEqual(sim.FishOnRack, fr.FreshShown + fr.DryShown, "its fish are drawn back on (as many as the sim holds)");
             Assert.AreEqual(4, rv.HolesShown, "the four holes of the old spot");
             var newAt = World(box, fx + Mathf.Cos(newAngle) * FishRackSpot.Distance, fz + Mathf.Sin(newAngle) * FishRackSpot.Distance);
             Look((oldAt + newAt) * 0.5f + Vector3.up * 0.03f, 0.3f, 48f);
             yield return Frames(6);
             yield return Png("700_6_after");
-            Assert.AreEqual(1, planner.RackMovesStarted, "one beat, once");
+            Assert.AreEqual(1, planner.RackMovesStarted, "one beat for the one rack on the path");
         }
 
         // ------------------------------------------------------------ #961: a rack seen set up stays; no beat for a rack the camp has not got
 
         [UnityTest, Timeout(600000)]
         public IEnumerator ARackTheCampHasNotGot_NoBeat_AndARackPeopleSetUp_StaysDrawn() { yield return RackStays(false); }
-
-        /// <summary>The before/after shots of #961 (Temp/agent/961/): run with <c>bash Tools/shot.sh RackMovePlayTests.RackStaysShots</c>.</summary>
-        [UnityTest, Explicit("shots"), Timeout(600000)]
-        public IEnumerator RackStaysShots() { yield return RackStays(true); }
 
         IEnumerator RackStays(bool shots)
         {
@@ -149,7 +134,6 @@ namespace AquariumCiv.View.PlayTests
             yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
             PeopleView.DebugSetHour(10f);
             yield return Frames(20);
-            planner.ClearLive();
             Assert.IsTrue(planner.FirePoint(out float fx, out float fz));
 
             // the camp has no hide rack: no hide ever came in and none stood (the reported camp's state, here for the hide rack)

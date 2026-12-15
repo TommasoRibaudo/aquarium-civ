@@ -230,47 +230,5 @@ namespace AquariumCiv.Life.Tests
                 }
             }
         }
-
-        /// <summary>The top-down placement render's data (Tools: plot with the scratch script): lots, the green, the forecourt, the table and
-        /// the stand, per seed and era. Writes $SUPPER_DUMP.</summary>
-        [Explicit("dump for the placement render")]
-        [TestCase(3, Era.Village)]
-        [TestCase(7, Era.Village)]
-        [TestCase(11, Era.Village)]
-        [TestCase(3, Era.Town)]
-        [TestCase(7, Era.Town)]
-        [TestCase(11, Era.Town)]
-        public void DumpPlacement(int seed, Era era)
-        {
-            var path = Environment.GetEnvironmentVariable("SUPPER_DUMP");
-            Assume.That(path, Is.Not.Null);
-            var sim = Make(seed, era);
-            var st = sim.Settlement;
-            var sb = new System.Text.StringBuilder();
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            string F(float v) => v.ToString("0.###", inv);
-            sb.Append("{\"seed\":").Append(seed).Append(",\"era\":\"").Append(era).Append("\",\"green\":[").Append(F(st.Map.greenX)).Append(',').Append(F(st.Map.greenZ)).Append("],\"lots\":[");
-            bool first = true;
-            foreach (var l in st.Lots)
-            {
-                if (l.retired) continue;
-                if (!first) sb.Append(','); first = false;
-                sb.Append("{\"k\":\"").Append(l.kind).Append("\",\"x\":").Append(F(l.x)).Append(",\"z\":").Append(F(l.z)).Append(",\"yaw\":").Append(F(l.yaw))
-                  .Append(",\"w\":").Append(F(l.w)).Append(",\"d\":").Append(F(l.d)).Append(",\"open\":").Append(l.open ? "true" : "false").Append('}');
-            }
-            sb.Append(']');
-            if (st.ChurchForecourt is { } f) sb.Append(",\"fore\":{\"x\":").Append(F(f.x)).Append(",\"z\":").Append(F(f.z)).Append(",\"yaw\":").Append(F(f.yaw)).Append(",\"w\":").Append(F(f.w)).Append(",\"d\":").Append(F(f.d)).Append('}');
-            var blocked = new List<string>();
-            SupperTable.Debug = blocked.Add;
-            bool ok;
-            SupperTableSpot t;
-            try { ok = SupperTable.Find(st, SupperTable.LengthFor(SupperTable.Boards(sim)) + 0.0001f, out t); } finally { SupperTable.Debug = null; }
-            if (ok) sb.Append(",\"table\":{\"x\":").Append(F(t.x)).Append(",\"z\":").Append(F(t.z)).Append(",\"ax\":").Append(F(t.ax)).Append(",\"az\":").Append(F(t.az)).Append(",\"len\":").Append(F(t.len))
-                .Append(",\"sx\":").Append(F(t.standX)).Append(",\"sz\":").Append(F(t.standZ)).Append(",\"kind\":").Append(t.kind).Append('}');
-            sb.Append(",\"walk\":[");
-            for (int c = 0; c < SiteMap.N; c++) { if (c > 0) sb.Append(','); sb.Append(st.Map.Water(c) ? 2 : st.Map.lot[c] != 0 ? 1 : st.WalkCost(c) == 0 ? 3 : 0); }
-            sb.Append("]}");
-            System.IO.File.WriteAllText(System.IO.Path.Combine(path, $"{seed}-{era}.json"), sb.ToString());
-        }
     }
 }

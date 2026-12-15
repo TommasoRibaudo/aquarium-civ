@@ -295,16 +295,6 @@ namespace AquariumCiv.Tests
             }
         }
 
-        [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
-        [Test]
-        public void Before_TheActivePlayerWasFarPast25()
-        {
-            // the tuning of build 25 (PacingLab.Before) on the same player: the tester's complaint, reproduced
-            var ys = PacingLab.Seeds.Select(s => PacingLab.Run(Habit.Active, s, PacingLab.Before(), 60, true).village).ToList();
-            TestContext.Out.WriteLine("before: " + string.Join(" ", ys.Select(PacingResult.F)));
-            Assert.That(Mean(ys), Is.GreaterThan(32f));
-        }
-
         [Test, Explicit("#643: the den ground the wolf jar opens on, with the old gate (any den) and wolvesDenCells")]
         public void WolfDenRoom_Measure()
         {

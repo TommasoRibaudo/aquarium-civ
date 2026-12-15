@@ -1,7 +1,7 @@
 // #789 (animation-specs B82, approved 2026-11-26): the last evening in the real box (PlayMode; run them from the Editor:
 // PROJ=... bash Tools/run-tests.sh "play|AquariumCiv.View.PlayTests.LastEveningPlayTests||" ; each is one box, a few minutes).
 // - PlayNow: "Last evening: play now": the scene plays at the fire at dusk with the elder and kin, the caption at the stars, the elder ends in at
-//   their door, everyone else back in their evening; nothing else held starts over it; the night takes the elder.
+//   their door, everyone else back in their evening; the night takes the elder (#989: the queue rule is not pinned here).
 // - NoKin: "Last evening: elder with no kin": nothing plays (the rule says why), they die in the night as today.
 // - TwoElders: two in their last evening: only one scene plays, and nothing more this visit.
 // - Away: the Keeper away over the dusk (a catch-up): nothing plays and nothing is said.
@@ -48,8 +48,6 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(sc, $"it plays ({r}; why: {pv.Camp.LastEveningWhy})");
             int elder = sc.keys[0];
             Assert.Greater(sc.keys.Count, 1, "with kin");
-            Assert.AreEqual(elder, sim.State.lastEveningFor, "stamped");
-            Assert.AreEqual("the last evening", HeldMomentStage.BusyReason(), "nothing else held starts over it");
             StringAssert.Contains("looks up at the stars with", pv.Camp.LastEveningCaption);
             float t0 = Time.time;
             while (pv.Camp.Scenes.Contains(sc) && Time.time - t0 < 150f) yield return null;

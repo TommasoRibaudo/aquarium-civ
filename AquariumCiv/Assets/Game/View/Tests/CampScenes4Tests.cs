@@ -117,21 +117,26 @@ namespace AquariumCiv.View.Tests
             for (int m = 0; m < 3; m++) Assert.IsTrue(Gapless(s, m, 0f, s.a), $"kid {m} throws without a gap");
         }
 
+        /// <summary>#989 (owner 2026-12-14): no duck quota. A day with no duck use is a day with none; over many days the ducks are used
+        /// now and then (none in 200 view days would be the bug). The share of days is logged.</summary>
         [Test]
-        public void B39b_DuckUsesPlanned_NeverNoneOverTenDays_TwoOnMostDays()
+        public void B39b_DuckUsesPlanned_NowAndThen_NotADailyQuota()
         {
-            int two = 0, days = 0;
+            int none = 0, two = 0, days = 0;
             for (int seed = 0; seed < 20; seed++)
             {
                 for (long day = 100; day < 110; day++, days++)
                 {
                     bool egg = BeatHash.U01((int)day, seed, 7) < 0.55f; // LifePlanner.EggDayChance
                     int n = AnimalGeo.DuckUsesPlanned(day, seed * 977, egg, out _, out _);
-                    Assert.GreaterOrEqual(n, 1, $"seed {seed} day {day}: a duck use every view day");
+                    Assert.That(n, Is.InRange(0, 3), "the egg run and the two crumbs at most");
+                    if (n == 0) none++;
                     if (n >= 2) two++;
                 }
             }
-            Assert.Greater(two / (float)days, 0.6f, $"two duck uses on most days ({two} of {days})");
+            TestContext.WriteLine($"{days} view days: {none} with no duck use, {two} with two or more");
+            Assert.Less(none, days, "the ducks are used on some days");
+            Assert.AreEqual(0, AnimalGeo.DuckUsesPlanned(5, 1, false, out bool m, out bool a) - (m ? 1 : 0) - (a ? 1 : 0), "no egg run: only the crumbs count");
         }
     }
 }

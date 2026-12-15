@@ -98,6 +98,14 @@ A native dialog in the Editor blocks the main thread, so every `unity command` t
   `console clear`, rerun; if it wedges again, restart the Editor. [inherited]
 
 ### How to write a PlayMode test (2026-11-30, #821)
+**First rule (owner, 2026-12-14, #989): tests watch life, they don't force it.** "You're testing the feature, not the feature
+within the ecosystem." A test about people or animals opens `OpenBoxAsPlayed(stage, seed)` (living land, natural life,
+lean, framing and evening talk on, as on the phone) and lets it live with `WatchDays(n, each)`, asserting only what a
+player would see: nobody stuck or inside a wall, the routine work gets done, nothing magenta, no errors, and a use shows
+up *at some point* (or the test just logs that it didn't). No deadlines on people ("someone at the puddle within 20 s"),
+no busy floors, no daily quotas. A cheat test checks only that its debug-panel cheat plays. **Never change life code so
+a test or census sees something**: if life doesn't do it, that's a design question for the owner, not a test to pass.
+Models: `DogWorkShare`, `VillageWorkShare`, `CampPropWorkShare`, `LastDays`, `TownLifeWatch` (the probe, logs a town's day).
 PlayMode classes failed in batches but passed alone, and were slow. The rules (`PlayTestRulesTests` guards the numbers):
 - **Derive from `PlayTestBase`** (Assets/Game/View/PlayTests). It opens Slice the real way (`OpenSlice`), saves in a
   sandbox, checks for leaks, and puts things back after every test.

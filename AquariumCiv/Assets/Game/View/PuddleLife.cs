@@ -16,7 +16,7 @@ namespace AquariumCiv.View
     {
         public static PuddleLife Instance { get; private set; }
 
-        [Tooltip("Seconds between visits (real time).")] public float visitSeconds = 11f;
+        [Tooltip("Seconds between visits (real time).")] public float visitSeconds = 45f; // #989: was 11 s, a summons; now now and then
         BoxView box;
         float timer = 5f;
         int round;
@@ -87,7 +87,7 @@ namespace AquariumCiv.View
             if (cell < 0) return "no puddle to visit";
             var pv = PeopleView.Find();
             if (pv == null || pv.Planner == null) return "no people";
-            pv.Planner.React(KeeperGesture.Puddle, pv.Now, Place.Land(PlaceKind.Puddle, cell), default, 0.95f, 4f, 2.2f);
+            pv.Planner.React(KeeperGesture.Puddle, pv.Now, Place.Land(PlaceKind.Puddle, cell), default, 0.35f, 4f, 1.2f); // #989: some of those close by, not 95% within 2.2 u
             sim.EcoDrawPuddle(cell, 0.02f); // a little is used
             Visits++; LastCell = cell;
             if (rstate == RState.Away && sim.EcoRabbits >= 1f) SendRabbit(cell);

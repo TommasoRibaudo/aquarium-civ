@@ -192,7 +192,7 @@ namespace AquariumCiv.Life.Tests
             planner.PlanAll(new ViewTime(day, 10.9f), acts);
             var there = acts.Where(a => a.place.kind == PlaceKind.Glass && !a.moving).ToList();
             TestContext.WriteLine($"{there.Count} at the glass: {string.Join(", ", there.Select(a => $"{a.who} {a.kind}"))}");
-            Assert.That(there.Count, Is.InRange(1, LifePlanner.MaxAtGlass), "a few come, never a crowd");
+            Assert.That(there.Count, Is.InRange(0, LifePlanner.MaxAtGlass), "#989: maybe a few come (not a guarantee), never a crowd");
             Assert.IsTrue(there.All(a => a.kind == ActivityKind.GazeWary && a.facesGlass), "a step back, looking up");
             Assert.AreEqual(0, planner.GatherAtGlass(new ViewTime(day, 14f)), "at most once a view day");
             Assert.Greater(planner.GatherAtGlass(new ViewTime(day, 14f), true), 0, "the debug panel can force one");

@@ -16,7 +16,7 @@ namespace AquariumCiv.View.PlayTests
     [Category("HudTopRowPlay")]
     public class HudTopRowPlayTests : PlayTestBase
     {
-        const string Out = "F:/GameDev-wt/pt1b/AquariumCiv/Temp/agent/707/";
+        static string Out => Shots + "707/";
         static SimCore Sim => GameClock.Instance.ActiveSim;
 
         IEnumerator Snap(string name)

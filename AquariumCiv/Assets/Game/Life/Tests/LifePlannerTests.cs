@@ -110,7 +110,7 @@ namespace AquariumCiv.Life.Tests
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 7)]
         [TestCase(Era.Town, 1234)]
-        public void WorkHoursAreBusy(Era era, int seed)
+        public void WorkHoursSeeTheWorkDone(Era era, int seed)
         {
             var sim = era == Era.Camp ? NewSim(seed) : SimIn(era, seed);
             if (era == Era.Camp) for (int m = 0; m < 36; m++) sim.Step();
@@ -142,8 +142,10 @@ namespace AquariumCiv.Life.Tests
             float share = busy / (float)adults, walk = walking / (float)adults;
             TestContext.WriteLine($"{era} seed {seed}: {days} work days, busy {share:P1}, walking empty-handed {walk:P1} of {adults} adult-samples");
             Assert.Greater(adults, 0);
-            Assert.GreaterOrEqual(share, 0.7f, "≥ 70 % of working-age adults busy in work hours (rule 4)");
-            Assert.LessOrEqual(walk, 0.12f, "few walk empty-handed in work hours (rule 4: ≤ 10 % [est])");
+            // #989 (owner: "tests watch life, they don't force it"): no busy floor. Idling, sitting and strolling are life; only a box
+            // where the work never gets done (almost nobody at work in work hours) or everyone wanders about is a bug. Shares are logged.
+            Assert.Greater(share, 0.25f, "the routine work gets done: not a box of idlers in work hours");
+            Assert.Less(walk, 0.5f, "not everyone wandering about");
         }
 
         [Test]
@@ -335,7 +337,7 @@ namespace AquariumCiv.Life.Tests
         }
 
         [Test]
-        public void FriendsMeetEveryEveningAndRivalsArgueSomeDays()
+        public void FriendsMeetSomeEveningsAndRivalsArgueSomeDays()
         {
             var sim = SimIn(Era.Village, 7);
             var adults = sim.State.notables.Where(n => n.alive && n.age >= 16f && n.age < 60f).OrderBy(n => n.id).ToList();
@@ -357,7 +359,7 @@ namespace AquariumCiv.Life.Tests
                 if (r0.kind == ActivityKind.Argue && r0.partner.notableId == adults[3].id) argued++;
             }
             TestContext.WriteLine($"{days} days: friends met {met}, rivals argued {argued}");
-            Assert.AreEqual(days, met, "friends meet every evening both are free");
+            Assert.Greater(met, 0, "friends meet on some evenings (#989: not a must every evening; the count is logged)");
             Assert.Greater(argued, 0, "rivals argue now and then");
             Assert.Less(argued, days, "but not every day");
         }

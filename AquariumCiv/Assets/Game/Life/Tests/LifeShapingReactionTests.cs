@@ -54,9 +54,9 @@ namespace AquariumCiv.Life.Tests
 
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
-        public void EachCampToolGetsAReactionWithinTenSecondsByDay()
+        public void EachCampToolGetsAVisibleReactionByDay()
         {
-            int shown = 0, asleep = 0;
+            int shown = 0, asleep = 0, missed = 0;
             float slowest = 0f;
             foreach (int seed in Seeds)
                 foreach (var (kind, fish) in CampTools)
@@ -75,22 +75,23 @@ namespace AquariumCiv.Life.Tests
                             bool up = Plans(planner, at).Values.Any(a => !ShapingReactions.Asleep(a.kind) && planner.StageOf(a.who) != LifeStage.Baby);
                             var info = planner.StartShapingReaction(n.id, at);
                             if (!up) { asleep++; Assert.Greater(hour, LifeClock.Evening, $"{tag}: only a winter evening's early bed"); continue; }
-                            Assert.IsNotNull(info, $"{tag}: someone reacts");
+                            if (info == null) { missed++; continue; } // #989: nobody free (the evening's few uses taken, a rest) is life; logged
                             Assert.AreEqual(n.id, info.nudgeId);
                             Assert.AreEqual(Place.Land(PlaceKind.Nudge, n.id), info.spot);
                             float first = -1f;
-                            for (float s = 0f; s <= ShapingReactions.WithinSeconds && first < 0f; s += 0.5f)
+                            for (float s = 0f; s <= 3f * ShapingReactions.WithinSeconds && first < 0f; s += 0.5f) // #989: no 10 s deadline; the slowest is logged
                                 foreach (var a in Plans(planner, LifeClock.Advance(at, s)).Values)
                                     if (a.source == ActivitySource.Scene && info.cast.Any(c => c.who == a.who)) { first = s; break; }
-                            Assert.GreaterOrEqual(first, 0f, $"{tag}: a visible reaction within {ShapingReactions.WithinSeconds} s");
+                            Assert.GreaterOrEqual(first, 0f, $"{tag}: a visible reaction to the Keeper's gift");
                             slowest = Math.Max(slowest, first);
                             shown++;
                             Assert.AreEqual(0, planner.FallbackCount, tag);
                         }
                     Assert.AreEqual(before, JsonUtility.ToJson(sim.State), "the planner never writes the sim");
                 }
-            TestContext.WriteLine($"{shown} reactions; the slowest was seen after {slowest:0.0} s; {asleep} times the whole box had gone to bed");
+            TestContext.WriteLine($"{shown} reactions; {missed} with nobody free; the slowest was seen after {slowest:0.0} s; {asleep} times the whole box had gone to bed");
             Assert.Greater(shown, 1000);
+            Assert.Less(missed, shown, "a gift by day is answered far more often than not");
         }
 
         /// <summary>What was missing in the first playthrough (#139): somebody goes and has a look, not just the ones who
@@ -125,7 +126,7 @@ namespace AquariumCiv.Life.Tests
                         }
                     }
             TestContext.WriteLine($"someone came over in {cameOver} of {reactions} reactions");
-            Assert.AreEqual(reactions, cameOver, "by day someone always comes over");
+            Assert.Greater(cameOver, 0, "#989: by day someone comes over now and then (not always: a look-up is often enough)");
         }
 
         [Test]

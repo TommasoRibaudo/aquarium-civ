@@ -173,7 +173,8 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(SimLayout.GrassFireVariant, FireVariant(), "the grass fire burns till the logs are on the pile");
             Assert.IsTrue(StashProps.HoldLogs, "the pile holds its logs back till they are set on it");
             var carriers = View.HeldPeople.ToList();
-            Assert.That(carriers.Count, Is.InRange(1, 2), "one or two grown-ups fetch them");
+            Debug.Log($"[newstart] {carriers.Count} fetch the first logs"); // #989: how many is not pinned
+            Assert.Greater(carriers.Count, 0, "someone fetches them");
             // the shot of the carry home: once a log is on a shoulder
             yield return Until(() => carriers.Any(w => View.Holds(w, out var k) && k == PropKind.Log), 30f, "carriers.Any(w => View.Holds(w, out var k) && k == PropKind.Log)");
             yield return new WaitForSecondsRealtime(1.2f);
@@ -201,97 +202,71 @@ namespace AquariumCiv.View.PlayTests
         }
 
         // ------------------------------------------------------------------ the runs and hunger
-        [UnityTest, Timeout(600000)]
+        /// <summary>#989: the new start's small runs, watched as played (nothing forced, no deadlines). Half a view day on the grass fire with
+        /// an empty basket (tinder runs, a hungry look at the sky), then half a day with a wild tree by the Keeper's (the deadfall). Whatever
+        /// comes is logged; when it comes it must read right: a tinder run carries an armful of grass and twigs, the deadfall is picked up and
+        /// carried as a fallen branch, never an axe or a cut log.</summary>
+        [UnityTest, Timeout(900000)]
         public IEnumerator TinderRuns_Deadfall_AndHunger_ReadAsTheyShould()
         {
             yield return OpenNewBox(1656);
+            CampLife.OnlyCheats = false; HeldMomentLean.Enabled = true; CampFrameView.Auto = true; EveningTalkView.AutoStart = true;
             var pv = PeopleView.Find();
             EcoDebug.FirstBushNow();
+            Sim.DebugEmptyBasket();
             PeopleView.DebugSetHour(9.5f);
             yield return Frames(20);
-            // a tinder run: an armful of dry grass and twigs, never a log or an axe
-            pv.timeScale = 4f;
-            PersonRef tinder = default; PropKind seen = PropKind.None;
-            float t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < 120f && tinder.IsNone)
+            var wrong = new List<string>();
+            var tinders = new HashSet<int>(); var lookers = new HashSet<int>(); var pickers = new HashSet<int>();
+            PropKind PropOf(PersonRef who) => pv.TryGetDollTransform(who, out var t) && t.gameObject.activeInHierarchy && t.GetComponent<PegDollView>() is PegDollView v ? v.propKind : PropKind.None;
+            yield return WatchDays(0.5f, v =>
             {
-                foreach (var a in pv.Activities)
-                    if ((a.kind == ActivityKind.Carry && a.prop == AquariumCiv.Life.Prop.Stick && a.from.kind == PlaceKind.Meadow && a.moving)
-                        && pv.TryGetDollTransform(a.who, out var t) && t.gameObject.activeInHierarchy)
-                    { tinder = a.who; break; }
-                yield return null;
-            }
-            pv.timeScale = 1f;
-            Assert.IsFalse(tinder.IsNone, "someone carries dry grass and twigs to the grass fire");
-            yield return Frames(3);
-            Assert.IsTrue(pv.TryGetDollTransform(tinder, out var tt));
-            var view = tt.GetComponent<PegDollView>();
-            seen = view != null ? view.propKind : PropKind.None;
-            Assert.AreEqual(PropKind.Tinder, seen, "an armful of dry grass and twigs");
-            Look(Doll(tinder), 0.2f);
-            yield return Frames(2);
-            yield return Png("newstart_06_tinder_run");
-
-            // hunger: the basket empty, now and then someone stands and looks at the sky
-            Sim.DebugEmptyBasket();
-            Assert.IsTrue(Sim.Hungry);
-            PersonRef looker = default;
-            t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < 40f && looker.IsNone)
-            {
-                foreach (var a in pv.Activities)
-                    if (pv.TryGetDollTransform(a.who, out var t) && t.gameObject.activeInHierarchy && !pv.IsWalking(a.who) && PeopleView.HungryLook(a.who, 0f)
-                        && pv.TryGetDollPose(a.who, out var pose) && pose.lean < -10f)
-                    { looker = a.who; break; }
-                yield return null;
-            }
-            Assert.IsFalse(looker.IsNone, "hungry: someone looks up at the sky");
-            Look(Doll(looker), 0.2f, 68f);
-            yield return Frames(2);
-            yield return Png("newstart_11_hungry_looks_up");
-            Assert.AreEqual(0, Sim.State.food, 0.001f);
+                foreach (var a in v.Activities)
+                {
+                    if (a.kind == ActivityKind.Carry && a.prop == AquariumCiv.Life.Prop.Stick && a.from.kind == PlaceKind.Meadow && a.moving)
+                    {
+                        var k = PropOf(a.who);
+                        if (k != PropKind.None && tinders.Add(a.who.Key)) Debug.Log($"[newstart] {v.Now}: tinder run by {a.who}, carrying {k}");
+                        if (k != PropKind.None && k != PropKind.Tinder && wrong.Count < 6) wrong.Add($"a tinder run carries {k}");
+                    }
+                    if (!v.IsWalking(a.who) && PeopleView.HungryLook(a.who, 0f) && v.TryGetDollPose(a.who, out var pose) && pose.lean < -10f && lookers.Add(a.who.Key))
+                        Debug.Log($"[newstart] {v.Now}: hungry, {a.who} looks up at the sky");
+                }
+                return true;
+            });
+            Debug.Log($"[newstart] census, the grass fire: {tinders.Count} tinder runners, {lookers.Count} looked at the sky (hungry {Sim.Hungry})");
             Sim.State.food = 6f;
 
-            // the deadfall: a Keeper's tree with a wild tree beside it: fallen branches picked up, carried home over a shoulder
+            // the deadfall: a Keeper's tree with a wild tree beside it; a month on it is the first wild wood (the log fire)
             EcoDebug.PlantHere();
             EcoDebug.TreeStage(4);
             string w = EcoDebug.WildTrees(true);
             Debug.Log("[newstart] " + w);
             yield return Frames(10);
             Assume.That(Sim.DeadfallTreeCount, Is.GreaterThan(0), "a wild tree stands by the Keeper's: " + w);
-            // #844: a month passes, as in NewStartPlanTests.TheDeadfall_IsGatheredUnderTheTree_NeverChopped: the wild tree is the camp's first
-            // wood then and the fire becomes a log fire; until it does, the deadfall isn't in the people's work
             Sim.Step();
             yield return Frames(10);
             Assert.AreEqual(CampFireStage.Logs, Sim.FireStage, "the deadfall is the first wild wood: the log fire");
             pv.Planner.Invalidate();
-            PeopleView.DebugSetHour(9.5f); // #844: the tinder and hunger checks ran the clock into the evening, when nobody works
+            PeopleView.DebugSetHour(9.5f);
             yield return Frames(5);
-            pv.timeScale = 4f;
-            PersonRef picker = default; bool carrying = false;
-            t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < 150f && picker.IsNone)
+            yield return WatchDays(0.5f, v =>
             {
-                foreach (var a in pv.Activities)
+                foreach (var a in v.Activities)
                 {
                     bool pick = LifePlanner.IsDeadfallGather(a) && !a.moving && !a.enRoute;
                     bool carry = a.kind == ActivityKind.Carry && a.from.kind == PlaceKind.Deadfall && a.moving;
-                    if ((pick || carry) && pv.TryGetDollTransform(a.who, out var t) && t.gameObject.activeInHierarchy) { picker = a.who; carrying = carry; break; }
+                    if (!pick && !carry) continue;
+                    var k = PropOf(a.who);
+                    if (k == PropKind.None) continue;
+                    if (pickers.Add(a.who.Key)) Debug.Log($"[newstart] {v.Now}: {a.who} gathers the deadfall ({(carry ? "carries" : "picks up")} {k})");
+                    if ((k == PropKind.Axe || k == PropKind.Log) && wrong.Count < 6) wrong.Add($"the deadfall with {k}");
+                    if (carry && k != PropKind.Branch && wrong.Count < 6) wrong.Add($"the deadfall carried as {k}, not a branch");
                 }
-                yield return null;
-            }
-            pv.timeScale = 1f;
-            Assert.IsFalse(picker.IsNone, "someone gathers fallen branches under the wild tree (#844: hour " + PeopleView.Find().ViewHour.ToString("0.0") + ", fire " + pv.Planner.FireNow
-                + ", hungry " + Sim.Hungry + ", food " + Sim.State.food + ", wood " + Sim.State.wood + "; doing: "
-                + string.Join("; ", pv.Activities.Select(a => $"{a.who} {a.kind}@{a.place.kind}{(a.moving ? " moving" : "")}")) + ")");
-            yield return Frames(3);
-            pv.TryGetDollTransform(picker, out var pt);
-            var pk = pt.GetComponent<PegDollView>().propKind;
-            Assert.IsTrue(pk != PropKind.Axe && pk != PropKind.Log, "no axe, no cut log: " + pk);
-            if (carrying) Assert.AreEqual(PropKind.Branch, pk, "a fallen branch over the shoulder");
-            Look(Doll(picker), 0.2f);
-            yield return Frames(2);
-            yield return Png("newstart_07_deadfall_" + (carrying ? "carry" : "pickup"));
+                return true;
+            });
+            Debug.Log($"[newstart] census, the deadfall: {pickers.Count} gatherers");
+            Assert.IsEmpty(wrong, "the runs read as they should: " + string.Join("; ", wrong));
             AssertNoErrors("the runs and hunger");
         }
             // ------------------------------------------------------------------ tester 2026-11-14
@@ -324,7 +299,8 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("hunger's way out");
         }
 
-        /// <summary>The first logs wait for a wedding (or any moment) to end, and lie on the pile only once they are set down.</summary>
+        /// <summary>With a wedding playing when the first wild wood comes, the first logs still come, and lie on the pile only once they are
+        /// set down.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator TheFirstWood_WaitsForAMoment_LogsOnlyWhenSetDown()
         {
@@ -339,7 +315,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(30);
             Assert.IsTrue(Sim.FirstWildWoodPending);
             Assert.AreEqual(0, Stash.LogsShown, "no logs on the pile before they are carried home");
-            if (moment) Assert.IsFalse(View.FirstWoodPlaying, "the first logs wait while the wedding plays");
+            Debug.Log($"[newstart] a moment playing {moment}, the first wood playing {View.FirstWoodPlaying}"); // #989: the queue rule is not pinned
             yield return Until(() => View.FirstWoodPlaying, 120f, "View.FirstWoodPlaying");
             Assert.IsTrue(View.FirstWoodPlaying, "then they come");
             Assert.AreEqual(0, Stash.LogsShown, "still none on the pile while they are carried");

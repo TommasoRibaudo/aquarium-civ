@@ -63,6 +63,9 @@ Every time something runs in Unity (open, recompile, eval, tests, builds, import
   rewrite or delete later in one sitting). No issue per test, no Editor hours on it. Never rerun a class more than twice
   in one ticket. Routine `run-tests.sh` batches are normal work: just run them.
 - **Shots and recordings never run as a batch:** `bash Tools/shot.sh Class.Method` reruns only the shot you changed.
+- **Tests watch life, they don't force it** (owner, 2026-12-14, #989): life tests open `OpenBoxAsPlayed` and `WatchDays`,
+  assert only what a player would see; no deadlines, quotas or busy floors on people; never change life code so a test or
+  census sees something.
 - **New PlayMode tests follow the rules** in docs/tooling.md: build state with the cached boxes and cheats (no long
   time skips), wait for conditions (`Until` throws), no fixed wait over 1 s, reset what you touch. A logic-only check
   goes in EditMode or SimTests, not PlayMode.
