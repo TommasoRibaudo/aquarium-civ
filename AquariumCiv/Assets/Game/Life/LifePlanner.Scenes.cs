@@ -131,7 +131,8 @@ namespace AquariumCiv.Life
                 case SceneKind.RoleMoment:
                     if (isA) S(ActivityKind.Speech, 0f, 1f, sc.place);
                     else if (isB && sc.contest) { S(ActivityKind.Walk, 0f, 0.4f, p.home); S(ActivityKind.SitOut, 0.4f, 1f, p.home); } // the loser walks home alone
-                    else if ((p.n != null && p.Grown) || (p.Grown && R(p.key, sc.day, 121) < (sc.echo ? 0.15f : 0.5f))) S(ActivityKind.Listen, 0f, 1f, sc.place, Prop.None, A);
+                    else if ((p.n != null && p.Grown) || (p.Grown && R(p.key, sc.day, 121) < (sc.echo ? 0.15f : 0.5f)))
+                        S(ActivityKind.Listen, 0f, 1f + Math.Abs(Lag(p, sc.day, sc.end)) / Math.Max(0.1f, len), sc.place, Prop.None, A); // #993: the crowd drifts off, not all in one second
                     return;
                 case SceneKind.Reconcile:
                     if (isA || isB) S(sc.echo ? ActivityKind.Eat : ActivityKind.SitTogether, 0f, 1f, sc.place, Prop.None, isA ? B : A); // sharing a pot

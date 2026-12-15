@@ -368,6 +368,7 @@ namespace AquariumCiv.Life
             }
             if (bt < 24f) At(ActivityKind.Sleep, 24f, p.home);
             var list = b;
+            Unlock(p, d, list); // #993: everyone's marks a little apart, before the layers go on top
 
             // Layers, lowest first: relationships and owls colour the schedule; role beats beat it; weather; scenes beat all.
             if (p.Grown) Relationships(p, d, list);
@@ -971,7 +972,34 @@ namespace AquariumCiv.Life
                 var f = p.Adult ? FieldOf(p, d) : Place.None;
                 return f.IsNone ? VillageLunch(p, d, workSite) : f;
             }
-            return tavernB != null && R(p.key, d.day, 40) < 0.5f ? PlaceOf(tavernB) : marketB != null ? PlaceOf(marketB) : p.home;
+            return TownLunch(p, d, workSite.IsNone ? bcur : workSite, !workSite.IsNone);
+        }
+
+        /// <summary>#993: a town lunch is the nearest table from where they are, not the town's other side.</summary>
+        public const float FarLunchHours = 0.18f, NextNearestShare = 0.35f, NextNearestSlack = 0.05f;
+
+        /// <summary>#993: in a town everyone crossed to the tavern (half) or the market for lunch, wherever they worked, and back again:
+        /// the TownLifeWatch probe saw a third of the town walking at midday. Now they eat near where they are: the nearest of their home,
+        /// the tavern and the market from the work site (from where they stand without one); about one day in three the next nearest
+        /// when it is hardly further; and out at a far work site (the woods, a far field) at the site itself, the lunch brought along.</summary>
+        Place TownLunch(Person p, DayInfo d, Place from, bool atWork)
+        {
+            Place best = Place.None, second = Place.None;
+            float bw = float.MaxValue, sw = float.MaxValue;
+            void Try(Place c)
+            {
+                if (c.IsNone) return;
+                float w = from.IsNone ? 0.25f : WalkHours(from, c);
+                if (w < bw) { second = best; sw = bw; best = c; bw = w; }
+                else if (w < sw) { second = c; sw = w; }
+            }
+            Try(p.home);
+            if (tavernB != null) Try(PlaceOf(tavernB));
+            if (marketB != null) Try(PlaceOf(marketB));
+            if (best.IsNone) return p.home;
+            if (atWork && bw > FarLunchHours) return from;
+            if (!second.IsNone && sw <= bw + NextNearestSlack && R(p.key, d.day, 40) < NextNearestShare) return second;
+            return best;
         }
 
         /// <summary>#197: a village lunch away from the field. The doorstep alone put nine of fourteen people at their own doors at
@@ -1224,7 +1252,7 @@ namespace AquariumCiv.Life
             else if (p.hints.singChance > 0f && R(k, day, 52) < p.hints.singChance) free = ActivityKind.Sing;
             else if (tavernB != null && r < 0.3f) { free = ActivityKind.Drink; place = PlaceOf(tavernB); }
             else free = r < 0.7f ? ActivityKind.Chat : ActivityKind.SitOut;
-            At(free, atTable ? Math.Max(SupperEatAtLeast + 0.2f, Math.Min(home, 19.5f)) : Math.Min(home, 19.1f), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
+            At(free, atTable ? Math.Max(SupperEatAtLeast + 0.2f, Math.Min(home, 19.5f)) : Math.Min(home, 19.1f + Lag(p, day, 19.1f)), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
             At(ActivityKind.Chat, home, gather);
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
             if (d.feast && !atTable) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d); // #986: a feast night that is a pot night eats the pot at the long table
@@ -1241,7 +1269,8 @@ namespace AquariumCiv.Life
             if (f != null && f.Grown && !EveningBusy(f) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(f, d) == EveningStyle.Gather))
             {
                 bool court = p.Adult && f.Adult && p.n.partnerId < 0 && f.n.partnerId < 0 && p.age <= 50f && f.age <= 50f;
-                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
+                float pl = PairLag(p, f, d.day, 18.3f); // #993: each pair its own minute, not every pair at 18.3
+                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f + pl, 19.1f + pl, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
             }
             var rv = p.rival;
             if (rv != null && rv.Grown && !EveningBusy(rv) && R(PairKey(p, rv), d.day, 60) < 0.35f && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
@@ -1386,7 +1415,7 @@ namespace AquariumCiv.Life
             if (p == dayFireKeeper) Put(list, Mk(ActivityKind.SitOut, Math.Min(20.2f, EndOfEvening(p, d)), 23f, fire, Prop.Stick), d);
             if (p.job == CrowdServer && tavernB != null) Put(list, Mk(ActivityKind.Serve, 18f, 22f, PlaceOf(tavernB), Prop.Mug), d);
             else if (p.job == JobType.Brewer && tavernB != null) Put(list, Mk(ActivityKind.Serve, 18f, 20f, PlaceOf(tavernB), Prop.Mug), d);
-            else if (tavernB != null && !EveningBusy(p) && R(k, d.day, 70) < 0.15f) Put(list, Mk(ActivityKind.Drink, 18.3f, 21.8f, PlaceOf(tavernB), Prop.Mug), d);
+            else if (tavernB != null && !EveningBusy(p) && R(k, d.day, 70) < 0.15f) Put(list, Mk(ActivityKind.Drink, 18.3f + Lag(p, d.day, 18.3f), 21.8f, PlaceOf(tavernB), Prop.Mug), d); // #993: in one by one
             else if (p.job == JobType.Fisher && (sim == null || sim.FishingWater && !PondIce.Frozen(sim, d.day)) && R(k, d.day, 71) < 0.3f) // #618: no lantern fishing on the ice // P8: no evening fishing in a dry hollow; #421: nor before the fish
                 Put(list, Mk(ActivityKind.Fish, 19.7f, 22f, Place.Land(PlaceKind.Pond), Prop.Lantern), d);
         }

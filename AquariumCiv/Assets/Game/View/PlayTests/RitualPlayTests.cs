@@ -5,6 +5,7 @@
 //   natural uses on: under 5 % of the work minutes go to the rituals and the boat, no meal or sleep is lost.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using AquariumCiv.GameUI;
 using AquariumCiv.Life;
@@ -75,16 +76,25 @@ namespace AquariumCiv.View.PlayTests
                     int manner = which == "teller-slow" ? 0 : 1;
                     Debug.Log("[ritual] " + SliceDebugPanel.DebugStoryTonight(manner));
                     float until = (manner == 0 ? LifePlanner.TellSlowUntil : LifePlanner.TellShortUntil) - 0.05f;
-                    bool told = false; DollStyle drew = DollStyle.Stand;
+                    bool told = false; int frames = 0, telling = 0;
+                    var drewAs = new Dictionary<DollStyle, int>();
                     float t0 = Time.realtimeSinceStartup;
                     while (Time.realtimeSinceStartup - t0 < 120f && pv.Now.hour < until)
                     {
-                        if (pv.Camp.TellerNow >= 0) { told = true; drew = pv.StyleOf(pv.Camp.TellerNow); }
+                        if (pv.Camp.TellerNow >= 0)
+                        {
+                            told = true; frames++;
+                            var drew = pv.StyleOf(pv.Camp.TellerNow);
+                            if (drew == DollStyle.Tell) telling++;
+                            drewAs[drew] = drewAs.TryGetValue(drew, out int n) ? n + 1 : 1;
+                        }
                         yield return null;
                     }
-                    Debug.Log($"[ritual] {which}: {pv.Camp.TellerStatus()} drew {drew}");
+                    float share = frames > 0 ? telling / (float)frames : 0f;
+                    Debug.Log($"[ritual] {which}: {pv.Camp.TellerStatus()} drawn telling {share:P0} of {frames} frames ({string.Join(", ", drewAs.Select(kv => kv.Key + " " + kv.Value))})");
                     Assert.IsTrue(told, $"{which}: the cheat's teller told it");
-                    Assert.AreEqual(DollStyle.Tell, drew, $"{which}: the teller is drawn telling");
+                    // #993: the share of the telling, not the last frame: a passer-by's nudge (a step aside, drawn as a walk) on the last frame failed it
+                    Assert.GreaterOrEqual(share, 0.8f, $"{which}: the teller is drawn telling through the story");
                     break;
                 }
             }

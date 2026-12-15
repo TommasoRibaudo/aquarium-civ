@@ -1776,3 +1776,21 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
 - **The fix:** `run-tests.sh` now refuses any other type (`REFUSED`). If a name filter doesn't match every
   result's name, it prints `WRONG RESULTS` instead of a pass. Read the test names in `<tag>.status.json` before you trust a
   single-test pass. [verified]
+
+### 2026-12-14: how balanced is town life? (`Tools/lifewatch/report.py`, #993)
+Watch a grown town with no cheats, then turn the log into one HTML page:
+`EXPLICIT=1 PROJ=<project> bash Tools/run-tests.sh "playmode|WatchATownTwoDays||townwatch"` (about 11 min, run it in the background), then
+**copy `<project>/Temp/agent/townwatch` somewhere durable at once** (Unity clears `Temp/` when the Editor closes: one run was lost that way), then
+`python -I Tools/lifewatch/report.py <run dir> [--before <run dir>] --out <page>.html` (a `.json` of the numbers lands beside it).
+The tiles: time on the move, the biggest all-at-once switch (people changing what they do in the same real second, held moments left out),
+those switches per view day (a fifth of the town or more), time doing one thing, walks that end somewhere else. The charts: a day's mix by
+hour, everyone's day as rows, switches per second, walking by hour, a top-down map of where the day is spent, frames. Targets are estimates.
+To find what a spike is, load `report.Run(dir, label)` in Python and look at the from -> to activities in the second before it.
+**The story lenses** (`Tools/lifewatch/narrative.py`, same page): the probe also writes `people.csv` (names, stage, job, role, trait, partner /
+friend / rival), `said.csv` (every caption line with its speaker, card peeks, and the wordless chatter marks and ritual symbols as they appear),
+`moments.csv` (held moments and B11 stories starting and ending) and `chronicle.csv`. Most player text already goes through one funnel that logs
+it (`[ShowMe] line (<kind>) on the caption for <speaker>: <text>`), so the probe listens to `Application.logMessageReceived` instead of
+patching the game. The page then shows: what there is to watch and the quiet gaps, who spends time with whom (and whether the named friends
+and rivals ever meet), each life's variety and how much is a replay of yesterday, who the stories are about, and every caption with what its
+speaker was doing. `--read <fragment.html>` puts a written read under the intro.
+
