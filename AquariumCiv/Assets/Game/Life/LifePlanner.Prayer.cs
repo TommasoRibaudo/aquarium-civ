@@ -119,6 +119,9 @@ namespace AquariumCiv.Life
                 var back = BasePlaceNoLock(p, day, end);
                 float until = end + WalkHours(pole, back);
                 if (until > 23.5f) return false;
+                if (checkFree) // #993: not the one who steps out to take the washing in then (two layers once picked the same person for the same minute)
+                    foreach (var l in LaundryOn(day))
+                        if (l.takerKey == p.key && l.takeAt < until && l.TakeEnd > start) return false;
                 v = new PrayerVisit { key = p.key, kid = kid, start = start, arrive = arrive, end = end, until = until, from = from, back = back };
                 return true;
             }
