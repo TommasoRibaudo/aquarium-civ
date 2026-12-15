@@ -73,7 +73,9 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log("[441] howl: " + nv.DebugHowlNow());
             yield return Until(() => nv.Howls > howls, 15f, "the howl starts: " + nv.Status());
             Assert.IsTrue(ChatterView.Hushed, "the chatter goes off");
-            yield return Until(() => wv.Answers > answers, 60f, "the pack answers: " + wv.Status());
+            // the pack answers the kid who howls back (B-spec #441): with no kid at the fire tonight there is nothing to answer, and that's fine
+            yield return WaitAtMost(() => wv.Answers > answers, 60f);
+            if (wv.Answers == answers) Assert.AreEqual(0, nv.KidFrames, "a kid howled back and the pack never answered: " + wv.Status());
             yield return Shot("p9-441-answer");
             Debug.Log($"[441] howl census: listen frames {nv.ListenFrames}, a kid playing {nv.KidPlaying} ({nv.LastWhy}), kid frames {nv.KidFrames}, pull frames {nv.PullFrames}");
             Assert.AreEqual(0, wv.RuleBreaks, wv.Status());
