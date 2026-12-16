@@ -18,13 +18,15 @@ namespace AquariumCiv.Tests
         /// "R" differently, which made the same economy hash differently in the Editor and in Tools/SimTests.</summary>
         /// <param name="story">#1012: false leaves the story roll's dice out: the ties follow life now (work side by side), so whatever moves
         /// the jobs (the roles) moves which friendships the roll can spark; the economy and the people stay as they were.</param>
+        /// <summary>The box's economy as a hash. Without <paramref name="story"/> it leaves out the people's own story (#1012): the story
+        /// dice, who the named people are and the place's name, which friendships (made at work, among the roles) now move.</summary>
         internal static uint Economy(SimState s, bool story = true)
         {
             string fp = s.population + "|" + s.month + "|" + Bits(s.food) + "|" + Bits(s.wood) + "|" + Bits(s.mood) + "|" +
                         Bits(s.grime) + "|" + Bits(s.overgrowth) + "|" +
                         s.rng.state + "|" + s.econRng.state + "|" + (story ? s.storyRng.state.ToString() : "") + "|" + s.era + "|" + s.eraReadyMonth + "|" +
                         string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" +
-                        string.Join(",", s.notables.Select(n => n.FullName + n.trait + n.alive + Bits(n.age))) + "|" + s.settlementName;
+                        (story ? string.Join(",", s.notables.Select(n => n.FullName + n.trait + n.alive + Bits(n.age))) : "") + "|" + (story ? s.settlementName : "");
             return Fnv(fp);
         }
 
@@ -51,18 +53,18 @@ namespace AquariumCiv.Tests
             var town = NewSim(7, SweeperTests.NoSweepers()); // #60 changed the town on purpose: compared without its sweepers
             Watched(town, 150);
             Assert.AreEqual(Era.Town, town.State.era);
-            Assert.AreEqual(19034103u, Economy(camp.State), "camp"); // #715: the weather (its mood and food), the trait stories and lost in the hills left the story stream (research 21). #61: weddings of an age and shared family names move the story stream (RoleTests' pins say how)
+            Assert.AreEqual(3268562863u, Economy(camp.State), "camp"); // #715: the weather (its mood and food), the trait stories and lost in the hills left the story stream (research 21). #61: weddings of an age and shared family names move the story stream (RoleTests' pins say how)
             // #27: at the town's era moment no one is free to be captain of the watch, so a notable steps out of the crowd
             // (Yara Brook, year 30). One more notable shifts the story dice from then on, as #26's rise does; roles draw no
             // dice themselves (RoleTests.TheEconomyIsWhatItWasBeforeRoles: runs without a crowd pull keep the old hash).
-            Assert.AreEqual(2678580266u, Economy(town.State), "town"); // re-measured for the bakery (#112), #114 (the town builds a workshop, guildhall and shops by itself) and earlier for #67 + #74 + #86 + the village well built at the era change (user 2026-10-30; its building id shifts the hashed rolls): a job that opens gets a notable, craft holders shift the contests, so who steps out of the crowd (not food or wood) #148: a riser carries their crowd name; only the name text moved, dice and economy unchanged.
+            Assert.AreEqual(296189361u, Economy(town.State), "town"); // re-measured for the bakery (#112), #114 (the town builds a workshop, guildhall and shops by itself) and earlier for #67 + #74 + #86 + the village well built at the era change (user 2026-10-30; its building id shifts the hashed rolls): a job that opens gets a notable, craft holders shift the contests, so who steps out of the crowd (not food or wood) #148: a riser carries their crowd name; only the name text moved, dice and economy unchanged.
             // #60: town sweepers clear heaps and trim the weeds, so the town has less mess, a quicker work pace (more food
             // and wood, more births), and every heap they clear lets a new one draw its spot from the main stream.
             var swept = NewSim(7);
             Watched(swept, 150);
             // #86: the era moment's new lines (festival, cleared hearth, the leader vote) take ids, which seed the crowd's
             // risers, and the festival year lifts the mood; #67 fills open jobs: re-measured.
-            Assert.AreEqual(2678580266u, Economy(swept.State), "town with its sweepers (#60)"); // #148: a riser carries their crowd name; only the name text moved, dice and economy unchanged.
+            Assert.AreEqual(296189361u, Economy(swept.State), "town with its sweepers (#60)"); // #148: a riser carries their crowd name; only the name text moved, dice and economy unchanged.
         }
 
         /// <summary>Every adult has an open job of the era, children none, the retired are elders.</summary>
@@ -234,7 +236,8 @@ namespace AquariumCiv.Tests
             a.Advance(60); b.Advance(60);
             Assert.AreEqual(string.Join(",", a.State.notables.Select(n => n.job)), string.Join(",", b.State.notables.Select(n => n.job)));
 
-            // Jobs that keep getting scrambled leave the economy and every dice stream exactly as they were.
+            // Jobs that keep getting scrambled leave the economy and every dice stream exactly as they were; all but the story's (#1012: who
+            // works beside whom makes friends, and the story roll's friendships and quarrels go to the people still free for one).
             var plain = NewSim(77); var meddled = NewSim(77);
             for (int m = 0; m < 12 * 80; m++)
             {
@@ -242,7 +245,7 @@ namespace AquariumCiv.Tests
                 plain.Step(); meddled.Step();
                 if (m == 12 * 30) { plain.ForceNextEra(); meddled.ForceNextEra(); }
             }
-            Assert.AreEqual(Economy(plain.State), Economy(meddled.State));
+            Assert.AreEqual(Economy(plain.State, false), Economy(meddled.State, false));
         }
 
         [Test]

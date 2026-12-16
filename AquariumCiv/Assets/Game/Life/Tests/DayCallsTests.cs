@@ -111,7 +111,7 @@ namespace AquariumCiv.Life.Tests
                     // the evening talk at the seat runs 17.6-18.3: someone listening at its middle stays to its end, and is there for
                     // most of it (one walking in from work late hears the second half; nobody listens for a moment and goes)
                     var mid = pl.Plan(w, new ViewTime(day, 17.95f));
-                    if (mid.kind != ActivityKind.Listen || mid.moving) continue;
+                    if (mid.kind != ActivityKind.Listen || mid.moving || mid.source == ActivitySource.Scene) continue; // a scene day (a town meeting) has its own end, not the talk's
                     listeners++;
                     var a = pl.Plan(w, new ViewTime(day, 17.9f));
                     var b = pl.Plan(w, new ViewTime(day, 18.28f));

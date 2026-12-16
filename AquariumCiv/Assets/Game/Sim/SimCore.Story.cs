@@ -198,14 +198,14 @@ namespace AquariumCiv.Sim
             var couple = PickPair(r, single, CanCourt);
             if (couple.a != null) Add(1.4f, () => Wedding(couple.a, couple.b, season));
             // #1012: friendships and rivalries grow from life now (SimCore.Ties.cs); the roll stays as the spark it always was, no longer the only source.
-            var mates = PickPair(r, adults, (a, b) => a.friendId < 0 && b.friendId < 0 && a.rivalId != b.id);
+            var mates = PickPair(r, adults, (a, b) => a.friendId < 0 && b.friendId < 0 && a.rivalId != b.id && !Family(a, b)); // family are family, not "fast friends" (#1012: the ties keep them apart)
             if (mates.a != null) Add(1f, () =>
             {
                 mates.a.friendId = mates.b.id; mates.b.friendId = mates.a.id;
                 Spark(mates.a, mates.b, true);
                 Chronicle("friendship", $"{mates.a.FullName} and {mates.b.FullName} became fast friends after {Pick(r, EcologyOn && State.era == Era.Camp ? FriendReasonsCamp : FriendReasons)}.", 0.5f, mates.a.id, mates.b.id);
             });
-            var foes = PickPair(r, adults, (a, b) => a.rivalId < 0 && b.rivalId < 0 && a.friendId != b.id && a.partnerId != b.id);
+            var foes = PickPair(r, adults, (a, b) => a.rivalId < 0 && b.rivalId < 0 && a.friendId != b.id && a.partnerId != b.id && !Family(a, b));
             if (foes.a != null) Add(0.9f, () =>
             {
                 foes.a.rivalId = foes.b.id; foes.b.rivalId = foes.a.id;

@@ -1350,9 +1350,12 @@ namespace AquariumCiv.Life
             if (d.feast && !atTable) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d); // #986: a feast night that is a pot night eats the pot at the long table
         }
 
-        /// <summary>#1012: rivals cross at the gathering, once both are there (17.6): not over the day's last work (a quarrel at 17.2 cut a
-        /// gatherer's tip at the stash), and over before the evening talk (18.3).</summary>
-        public const float ArgueFrom = 17.62f, ArgueUntil = 17.97f;
+        /// <summary>Rivals cross at the fire before the evening talk (17.6).</summary>
+        public const float ArgueFrom = 17.2f, ArgueUntil = 17.55f;
+
+        /// <summary>#1012: they cross only if both are done with the day's work by then: a quarrel doesn't cut a late gatherer's last
+        /// tip at the stash; on a long day they don't meet at the fire before the talk.</summary>
+        bool RivalsCross(Person a, Person b, DayInfo d) => QuarrelDay(a, b, d.day) && ShiftOf(a, d).end <= ArgueFrom && ShiftOf(b, d).end <= ArgueFrom;
 
         /// <summary>Friends meet every evening both are free; rivals argue at most once a day, not every day; reconciled
         /// pairs and couples sit together; single friends court (rules 7, 8).</summary>
@@ -1377,11 +1380,11 @@ namespace AquariumCiv.Life
                 Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f + pl, 19.1f + pl, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
             }
             var rv = p.rival;
-            if (rv != null && rv.Grown && !EveningBusy(rv) && QuarrelDay(p, rv, d.day) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
+            if (rv != null && rv.Grown && !EveningBusy(rv) && RivalsCross(p, rv, d) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
                 Put(list, Mk(ActivityKind.Argue, ArgueFrom, ArgueUntil, gather, Prop.None, ActivitySource.Schedule, rv.who), d);
             else if (p == leader)
                 foreach (var q in people) // the leader steps between arguing rivals
-                    if (q.rival != null && q.key < q.rival.key && q != p && q.rival != p && q.Grown && q.rival.Grown && !EveningBusy(q) && !EveningBusy(q.rival) && QuarrelDay(q, q.rival, d.day))
+                    if (q.rival != null && q.key < q.rival.key && q != p && q.rival != p && q.Grown && q.rival.Grown && !EveningBusy(q) && !EveningBusy(q.rival) && RivalsCross(q, q.rival, d))
                     { Put(list, Mk(ActivityKind.Mediate, ArgueFrom + 0.05f, ArgueUntil, gather, Prop.None, ActivitySource.RoleBeat, q.who), d); break; }
             var sit = p.reconciled != null && !EveningBusy(p.reconciled) ? p.reconciled : p.partner != null && p.partner.Grown && !EveningBusy(p.partner) ? p.partner : null;
             // Only while they're still on the green: one who heads home before 19:10 doesn't walk back for a moment's sit

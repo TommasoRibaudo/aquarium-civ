@@ -115,6 +115,35 @@ namespace AquariumCiv.Sim
 
         static bool Works(Notable n) => n.alive && n.age >= 16f && !string.IsNullOrEmpty(n.job) && n.job != "elder";
 
+        void KeptUnwatched(long m)
+        {
+            foreach (var n in State.notables)
+                if (n.alive && n.bonds != null)
+                    foreach (var b in n.bonds) if (b.tie != 0 && Alive(b.otherId) != null) b.keptMonth = m;
+        }
+
+        void WorkmatesMonth(long m)
+        {
+            var workers = State.notables.Where(Works).OrderBy(n => n.id).ToList();
+            var done = new HashSet<(int, int)>();
+            foreach (var a in workers)
+            {
+                Notable mate = null; float best = float.MinValue; int gap = int.MaxValue;
+                foreach (var o in workers)
+                {
+                    if (o == a || o.job != a.job) continue;
+                    float w = Warmth(a.id, o.id);
+                    int g = o.id > a.id ? o.id - a.id : int.MaxValue / 2 + a.id - o.id; // the next one along, wrapping
+                    if (w > best + 1e-4f || Math.Abs(w - best) <= 1e-4f && g < gap) { mate = o; best = w; gap = g; }
+                }
+                if (mate == null || !done.Add((Math.Min(a.id, mate.id), Math.Max(a.id, mate.id)))) continue;
+                var x = BondOf(a, mate.id);
+                // A rival at the same work: the work doesn't mend it (it is where they clash); it only keeps it.
+                if (x != null && x.warmth < 0f) { x.keptMonth = m; var y = BondOf(mate, a.id); if (y != null) y.keptMonth = m; continue; }
+                SetWarmth(a, mate, (x?.warmth ?? 0f) + WorkWarmth, true);
+            }
+        }
+
         /// <summary>The month's ties (Step, after the deaths and the story roll): meetings and shared work warm, the rest drift, the
         /// dead are missed for a season and then let go; friendId and rivalId follow.</summary>
         void TiesStep()
@@ -122,8 +151,9 @@ namespace AquariumCiv.Sim
             SeedBonds();
             var s = State;
             long m = s.month;
-            // Met: what the view saw this month.
+            // Met: what the view saw this month (its played day: a meal, an evening, work side by side, a chat on the way).
             var met = s.metThisMonth;
+            bool watched = met.Count > 0;
             for (int i = 0; i + 1 < met.Count; i += 2)
             {
                 var a = Alive(met[i]); var b = Alive(met[i + 1]);
@@ -131,18 +161,11 @@ namespace AquariumCiv.Sim
                 SetWarmth(a, b, Warmth(a.id, b.id) + MeetWarmth, true);
             }
             met.Clear();
-            // Work side by side: the same everyday job.
-            var workers = s.notables.Where(Works).OrderBy(n => n.id).ToList();
-            for (int i = 0; i < workers.Count; i++)
-                for (int j = i + 1; j < workers.Count; j++)
-                    if (workers[i].job == workers[j].job)
-                    {
-                        var a = workers[i]; var b = workers[j];
-                        var x = BondOf(a, b.id);
-                        // A rival at the same work: the work doesn't mend it (it is where they clash); it only keeps it.
-                        if (x != null && x.warmth < 0f) { x.keptMonth = m; var y = BondOf(b, a.id); if (y != null) y.keptMonth = m; continue; }
-                        SetWarmth(a, b, (x?.warmth ?? 0f) + WorkWarmth, true);
-                    }
+            // A month nobody watched (offline, or the box closed): the sim stands in for it with what it knows. Friends and rivals went on
+            // seeing each other (the evenings, the quarrels: they fade only when life on screen stops keeping them), and the work.
+            // Side by side is one workmate, not the whole crew: each worker's own (the one they get on with best, else the next
+            // one along), so a crew of six makes a friend or two, not fifteen.
+            if (!watched) { WorkmatesMonth(m); KeptUnwatched(m); }
             foreach (var n in s.notables)
             {
                 if (!n.alive || n.bonds == null) continue;
@@ -222,10 +245,31 @@ namespace AquariumCiv.Sim
 
         /// <summary>A friendship life made is a story too (the chronicle; the narrator tells it): how they came to it, at the same work or
         /// over the evenings they kept meeting.</summary>
+        // Told in turn (#61), so a box doesn't read the same sentence twice running.
+        static readonly string[] FriendsAtWorkLines =
+        {
+            "{0} and {1} became friends, working side by side.",
+            "A season at the same work, and {0} and {1} were friends.",
+            "{0} and {1} worked together long enough to become friends.",
+        };
+        static readonly string[] FriendsMeetingLines =
+        {
+            "{0} and {1} became friends over the evenings they kept meeting.",
+            "{0} and {1} kept running into each other, and now they are friends.",
+            "Evening after evening {0} and {1} sat together. They are friends now.",
+        };
+        static readonly string[] FriendsAgainLines =
+        {
+            "{0} and {1} are friends again.",
+            "{0} and {1} found their way back to being friends.",
+        };
+
         void FriendsLine(Notable a, Notable b)
         {
-            string how = Works(a) && Works(b) && a.job == b.job ? "working side by side" : "over the evenings they kept meeting";
-            Chronicle("friendship", $"{a.FullName} and {b.FullName} became friends, {how}.", 0.45f, a.id, b.id);
+            bool work = Works(a) && Works(b) && a.job == b.job;
+            bool again = State.tieEvents.Exists(e => e.kind == "drifted" && (e.a == a.id && e.b == b.id || e.a == b.id && e.b == a.id));
+            string line = again ? Nth(FriendsAgainLines, Told("friendship", a.id)) : Nth(work ? FriendsAtWorkLines : FriendsMeetingLines, Told("friendship", a.id) + a.id);
+            Chronicle("friendship", string.Format(line, a.FullName, b.FullName), 0.45f, a.id, b.id);
         }
 
         /// <summary>friendId and rivalId follow the bonds: the friend stays while they are friends (a dead one is kept, as the late
