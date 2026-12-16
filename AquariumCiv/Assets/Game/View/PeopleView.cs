@@ -1759,6 +1759,10 @@ namespace AquariumCiv.View
             }
             // Open ground (a field, the woods, the pond): a loose spiral round the spot, facing it.
             float spread = a.place.kind is PlaceKind.Field or PlaceKind.Pasture or PlaceKind.Meadow or PlaceKind.Woods or PlaceKind.ForestEdge or PlaceKind.Bushes ? 0.2f : 0.12f;
+            // #1010 (people-and-narrator B4): each step of a task out here is the next row: a short way over and back across the
+            // ground (rows of 0.09), so the step shows as a few paces to the next spot, not a pose held for half a minute.
+            if (spread > 0.12f && a.taskStep > 0 && a.Group is ActivityGroup.Work or ActivityGroup.Chore)
+                spot += RowOver(h, a.taskStep);
             if (spread <= SlotSpots.Gap)
             {
                 // A bare doorstep: rings round the spot, nobody closer than the gap.
@@ -1770,6 +1774,16 @@ namespace AquariumCiv.View
             float ga = h + a.slot * 2.39996f;
             face = spot;
             return spot + new Vector2(Mathf.Cos(ga), Mathf.Sin(ga)) * spread * Mathf.Sqrt(a.slot);
+        }
+
+        /// <summary>#1010: the next row for step <paramref name="step"/> of a task: across the ground (the place's own heading
+        /// <paramref name="h"/>), back and forth over four rows; step 0 is where they stand now.</summary>
+        static readonly int[] RowOf = { 0, 1, 2, 1, 0, -1 };
+        public static Vector2 RowOver(float h, int step)
+        {
+            const float Row = 0.09f;
+            int k = RowOf[step % RowOf.Length]; // over two rows and back past the first
+            return new Vector2(-Mathf.Sin(h), Mathf.Cos(h)) * (k * Row);
         }
 
         static bool DoorSpotClosed(AquariumCiv.Sim.Settle.Settlement st, Vector2 q) { int c = SiteMap.CellAt(q.x, q.y); return c >= 0 && st.WalkCost(c) == 0; }

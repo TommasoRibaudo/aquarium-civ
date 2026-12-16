@@ -198,11 +198,13 @@ namespace AquariumCiv.View.Tests
             ToEra(era);
             var kind = bicker ? ActivityKind.Argue : ActivityKind.Chat;
             string said = "";
+            float forcedAt = 0f;
             // #791: a run-in never starts with someone a live scene has (a held moment can gather the whole box): an hour with two people free
             foreach (float hour in new[] { 10f, 13f, 15.5f, 17f })
             {
                 pv.SetHour(hour);
                 HeadlessBox.Wait(pv, 0.6f);
+                forcedAt = pv.Now.hour;
                 said = pv.Planner.ForceRunIn(kind, pv.Now); // PeopleView.DebugRunIn, the debug panel's cheat
                 Debug.Log($"[runin] forced at {hour:0.0}: {said}; {pv.Planner.DebugLiveScenes()}");
                 if (said.Contains("walks over")) break;
@@ -210,7 +212,8 @@ namespace AquariumCiv.View.Tests
             Debug.Log("[runin] forced " + said);
             StringAssert.Contains("walks over", said);
             var beats = pv.Planner.RunInBeatsOn(pv.Now.day);
-            var go = beats.Where(b => b.walksOver).OrderByDescending(b => b.start).First();
+            // #1010: the forced beat (it starts now), not the day's last walk-over: a natural chat later that day is not the cheat's
+            var go = beats.Where(b => b.walksOver).OrderBy(b => System.Math.Abs(b.start - forcedAt)).First();
             Assert.AreEqual(kind, go.kind);
             HeadlessBox.Wait(pv, 0.5f);
             Assert.AreEqual(kind, pv.Activities.First(a => a.who == go.with).kind, "the stopper's beat started at once");

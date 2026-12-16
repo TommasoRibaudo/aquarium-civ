@@ -201,7 +201,7 @@ namespace AquariumCiv.View
         public int LateStartsRefused { get; private set; }
 
         /// <summary>B3 tester fixes: no use starts for someone whose plan goes to sleep or to eat before it would end (the cut-off is each
-        /// person's own bedtime and meal: a kid's poke at the fire at 19.5 h held them past bed).</summary>
+        /// person's own bedtime and meal: a kid's poke at the fire at 19.5 h held them past bed; #1010: and a frail elder's stool spell).</summary>
         bool EndsInBedOrMeal(CampScene s)
         {
             if (WakesForWolves(s.use) || planner == null) return false;
@@ -216,6 +216,9 @@ namespace AquariumCiv.View
                 {
                     var p = planner.Plan(who, LifeClock.Advance(now, s.Length * scale * i / 4f));
                     if (p.kind is ActivityKind.Sleep or ActivityKind.Nap || !meal && p.kind == ActivityKind.Eat) return true;
+                    // #1010: an elder's stool in their last days is like a meal: the family comes to sit beside it (#788), so a use that would
+                    // still hold the elder then (the miller's dawn cloths: real seconds, hours of the morning) doesn't start
+                    if (p.kind == ActivityKind.SitOut && p.prop == Prop.Stool && !p.moving && planner.FrailtyOf(who) > 0f) return true;
                 }
             }
             return false;
