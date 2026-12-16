@@ -122,6 +122,9 @@ namespace AquariumCiv.Life
                 if (checkFree) // #993: not the one who steps out to take the washing in then (two layers once picked the same person for the same minute)
                     foreach (var l in LaundryOn(day))
                         if (l.takerKey == p.key && l.takeAt < until && l.TakeEnd > start) return false;
+                // #1011: nor one with a run-in on the way then (#791: a use that borrows someone's free time leaves those be; the beat comes
+                // first and the walk to the pole played as a chat)
+                if (checkFree && RunInBetween(p.who, day, start - 0.3f, until)) return false;
                 v = new PrayerVisit { key = p.key, kid = kid, start = start, arrive = arrive, end = end, until = until, from = from, back = back };
                 return true;
             }

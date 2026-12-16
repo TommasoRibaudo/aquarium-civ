@@ -16,6 +16,8 @@ DT = 0.25
 NEAR = 0.4          # box units: "within reach" (two dolls side by side, a table, a ring)
 DAY = (6.0, 20.0)   # daylight hours the shares count
 CROWD = 5           # a cluster this big is a crowd, smaller is a pair or a small group
+AUDIENCE = 1.0      # #1011: a listener's named partner is the teller across the ring (the green's ring is 0.36 u round, more with more people)
+AUDIENCE_KINDS = ('Listen', 'ListenStory')
 
 
 def read_csv(d, name):
@@ -100,7 +102,8 @@ class Lenses:
                 if r['partner']:
                     named_rows += 1
                     q = pos.get(r['partner'])
-                    near = q is not None and math.hypot(q[0] - pos[r['person']][0], q[1] - pos[r['person']][1]) < NEAR
+                    reach = AUDIENCE if r['kind'] in AUDIENCE_KINDS else NEAR
+                    near = q is not None and math.hypot(q[0] - pos[r['person']][0], q[1] - pos[r['person']][1]) < reach
                     if near and not self.walking(r): named += 1
                     if not near: named_far += 1
         self.N['together_small'] = pair / awake if awake else None
@@ -324,7 +327,7 @@ def _tiles(L):
         ('Together, small groups', pct(N.get('together_small')), 'still, within reach of 1–3 others (daylight, out of doors), by where bodies stand'),
         ('Together, crowds', pct(N.get('together_crowd')), 'still, in a cluster of 5 or more'),
         ('With their named partner', pct(N.get('with_named_near')), 'still and within reach of the person their plan says they are with'),
-        ('Named partner out of reach', pct(N.get('named_partner_far')), 'rows whose plan names a partner who is not within reach (aim: near 0)'),
+        ('Named partner out of reach', pct(N.get('named_partner_far')), 'rows whose plan names a partner who is not within reach; a listener’s is the teller, across the ring (aim: near 0)'),
         ('Work task', f"{N['work_task_median_s']:.0f} s" if N.get('work_task_median_s') else '–', 'median, a walk joined to what it leads to (aim 60–90 s)'),
         ('Lunch', f"{N['meal_median_s']:.0f} s" if N.get('meal_median_s') else '–', 'median meal (aim about 30 s)'),
         ('Blinks', pct(N.get('blinks_share')), 'steps of 3 s or less that are not a scene step'),

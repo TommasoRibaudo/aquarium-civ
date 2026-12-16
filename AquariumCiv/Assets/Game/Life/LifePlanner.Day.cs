@@ -195,13 +195,14 @@ namespace AquariumCiv.Life
         Person dayFireKeeper;
         int buildDepth;
 
-        void ClearDays() { PinSleepers(); /* #697/#696: whoever is asleep or on a walk keeps it through any replan: a sim change, a forced season, a water run, Invalidate */ prayerDay = long.MinValue; /* #566 */ runInReady = false; runInCache.Clear(); dayCache.Clear(); blockCache.Clear(); carryPlans.Clear(); fishDutiesDay = long.MinValue; dayInfo.day = long.MinValue; idleDay = long.MinValue; /* #656 */ laundryDay = long.MinValue; /* #705 */ }
+        void ClearDays() { PinSleepers(); /* #697/#696: whoever is asleep or on a walk keeps it through any replan: a sim change, a forced season, a water run, Invalidate */ prayerDay = long.MinValue; /* #566 */ runInReady = false; runInCache.Clear(); dayCache.Clear(); withCache.Clear(); /* #1011 */ blockCache.Clear(); carryPlans.Clear(); fishDutiesDay = long.MinValue; dayInfo.day = long.MinValue; idleDay = long.MinValue; /* #656 */ laundryDay = long.MinValue; /* #705 */ }
 
         void EnsureDay(long day)
         {
             if (dayInfo.day == day) return;
             if (pinDay != day) sleeperPins.Clear(); // #607: a pin lasts for the view day it was taken on
             dayCache.Clear();
+            withCache.Clear(); // #1011
             blockCache.Clear();
             carryPlans.Clear();
             var d = dayInfo;
@@ -1372,7 +1373,10 @@ namespace AquariumCiv.Life
             // Only while they're still on the green: one who heads home before 19:10 doesn't walk back for a moment's sit
             // (home, back to the green and home again in 0.05 h rushed at 7x, #109).
             float sitUntil = EndOfEvening(p, d) - 0.05f;
-            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
+            // #1011 (B6): a sit together is a meeting: both of them on the green, until the first one heads home
+            if (sit != null && StyleOf(p, d) == EveningStyle.Gather && StyleOf(sit, d) == EveningStyle.Gather) sitUntil = Math.Min(sitUntil, EndOfEvening(sit, d) - 0.05f);
+            else sit = null;
+            if (sit != null && sitUntil >= 19.15f) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
         }
 
         // ---------------------------------------------------------------- #717: tonight's story, told by the Keeper's pick

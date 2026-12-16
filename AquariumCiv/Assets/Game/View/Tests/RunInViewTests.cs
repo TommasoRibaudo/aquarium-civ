@@ -128,9 +128,9 @@ namespace AquariumCiv.View.Tests
                 Assert.IsFalse(b.Skip(2).Any(s => PeopleView.IsJump(s.step, s.dt)), "nor does the other: " + Jump(b));
                 return;
             }
-            var mid = a.Where(s => s.kind == stop.kind).ToList();
+            var mid = a.SkipWhile(s => s.kind == stop.kind && !s.enRoute).Where(s => s.kind == stop.kind).ToList(); // #1011: the beat is on their walk; a chat at home before they set off (a household's) is not it
             Assert.IsNotEmpty(mid, $"{stop.who} plays {stop.kind}");
-            Assert.IsTrue(mid.All(s => s.enRoute), "stopped on the route, not at a slot");
+            Assert.IsTrue(mid.All(s => s.enRoute), "stopped on the route, not at a slot: " + string.Join(" | ", mid.Where(s => !s.enRoute).Take(3).Select(s => $"t {s.t:0.00} {s.why} spot {s.spot}")) + $" (of {mid.Count}, first off {mid.FindIndex(s => !s.enRoute)})");
             // #791: a jump is a step further than the frame's own time explains (PeopleView.IsJump).
             Assert.IsFalse(a.Skip(2).Any(s => PeopleView.IsJump(s.step, s.dt)), "the stopper never jumps: " + Jump(a));
             Assert.IsFalse(b.Skip(2).Any(s => PeopleView.IsJump(s.step, s.dt)), "nor does the other: " + Jump(b));

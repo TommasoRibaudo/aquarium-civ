@@ -7,8 +7,8 @@ namespace AquariumCiv.Life
     /// #192: parents carry babies outside. Babies used to stay indoors until four, so a family with young children looked
     /// like it was missing them. Now a baby is out on most days for a stretch of one to three hours (about nine in ten days, between eight and half past five;
     /// the window is a hash of (baby, day): no sim dice, no sim writes), held in a carer's arms or, now and then, on their
-    /// back. The carer is a parent (a notable baby's parent, else the parent's partner; a crowd baby has two crowd adults
-    /// who take turns), whichever is free at the middle of the window; if both are busy the baby stays in that day. While the
+    /// back. The carer is a parent (a baby's parent, else the parent's partner; #1011: the crowd's babies too, from their household; one with no
+    /// household has two crowd adults who take turns), whichever is free at the middle of the window; if both are busy the baby stays in that day. While the
     /// carer is doing something with both hands (a work loop, a carry, a chore, a role's duty), asleep or in the water, they
     /// have set the baby down: the baby is out of sight for that spell and back on them after it.
     ///
@@ -49,7 +49,7 @@ namespace AquariumCiv.Life
             {
                 if (b.stage != LifeStage.Baby) continue;
                 Person first = null, second = null;
-                if (b.n != null)
+                if (b.n != null || b.parent != null) // #1011: a crowd baby has its household's parents now
                 {
                     first = b.parent;
                     second = b.parent?.partner;

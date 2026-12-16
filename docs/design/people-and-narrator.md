@@ -180,6 +180,17 @@ meetings first and fits each person's day around them, so the people really are 
 - **Passing on news** after something happens.
 - **Doing something about a trouble together.**
 
+- **Built (#1011, 2026-12-16): households and meetings.** The crowd get households on load (`CrowdHouseholds`, `LifePlanner.cs`): in
+  crowd order an adult opens a house or becomes the open house's partner, kids and elders join it; no save change, the same crowd
+  gives the same houses. "With" is now true: a plan names a partner only if that person is really there doing the same kind of thing
+  (`LifePlanner.Meetings.cs`: `TrueWith`, checked again at the moment played); if not, someone who is there is picked instead
+  (household first, then a coworker, a friend, anyone), and a meal with nobody named finds a household member at the same place. The
+  two sit on neighbouring spots (`PlanAll` slots a partner next). The evening sit and the priest's visit to the old go to where the
+  other really is. Path run-ins stay for named people; the crowd's households meet at meals and in the evening.
+  Life watch (3 town days, before → after): named partner out of reach 34% → 17%; together in small groups 34% → 39%; crowds
+  13% → 11%. Play test: a shared meal and an evening sit, the two dolls 0.20 and 0.26 apart (median). The work that takes two (the
+  saw, long loads, raising, the boat, the market) needs new animations: #1019, spec first.
+
 ## B7. Troubles, shown first (#1003)
 A trouble is a reason in B2. It changes what people do, where they go and who with.
 - **Food short.** It happens in a grown village now and then: a lean winter every few years, by the sim's own economy and

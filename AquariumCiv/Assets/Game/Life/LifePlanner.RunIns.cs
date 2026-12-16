@@ -124,8 +124,9 @@ namespace AquariumCiv.Life
                     if (ca >= RunInsPerDay || cb >= RunInsPerDay) continue;
                     ActivityKind kind;
                     float chance, secs = ChatSeconds;
-                    if (a.p.rival == b.p || b.p.rival == a.p || a.p.partner == b.p || b.p.partner == a.p || a.p.friend == b.p || b.p.friend == a.p) continue; // ties: TiePass
-                    else if (a.p.mentor == b.p || b.p.mentor == a.p || a.p.parent == b.p || b.p.parent == a.p) { kind = ActivityKind.Chat; chance = KinChance; }
+                    bool named = a.p.n != null && b.p.n != null; // #1011: crowd households meet at meals and in the evening (B6), not as chance meetings on the way
+                    if (named && (a.p.rival == b.p || b.p.rival == a.p || a.p.partner == b.p || b.p.partner == a.p || a.p.friend == b.p || b.p.friend == a.p)) continue; // ties: TiePass
+                    else if (named && (a.p.mentor == b.p || b.p.mentor == a.p || a.p.parent == b.p || b.p.parent == a.p)) { kind = ActivityKind.Chat; chance = KinChance; }
                     else
                     {
                         if (waved.Contains(a.p.key) || waved.Contains(b.p.key)) continue;
@@ -159,11 +160,11 @@ namespace AquariumCiv.Life
             for (int i = 0; i < people.Count; i++)
             {
                 var a = people[i];
-                if (!a.Grown || EveningBusy(a)) continue;
+                if (a.n == null || !a.Grown || EveningBusy(a)) continue; // #1011: the crowd's couples share a home; their meetings are the household's (B6)
                 for (int k = 0; k < 3; k++)
                 {
                     var b = k == 0 ? a.rival : k == 1 ? a.friend : a.partner;
-                    if (b == null || !b.Grown || EveningBusy(b) || b == a) continue;
+                    if (b == null || b.n == null || !b.Grown || EveningBusy(b) || b == a) continue;
                     if (a.key > b.key && (b.rival == a || b.friend == a || b.partner == a)) continue; // once per pair
                     if (R(PairKey(a, b), day, 93 + k) >= (k == 0 ? RivalDayChance : FriendDayChance)) continue;
                     if (k == 0 && R(PairKey(a, b), day, 60) < 0.35f) continue;
@@ -216,6 +217,11 @@ namespace AquariumCiv.Life
                     if (g0.src != ActivitySource.Schedule || g1.src != ActivitySource.Schedule || g0.kind == ActivityKind.Sleep || g1.kind == ActivityKind.Sleep || Carrying(g0) || Carrying(g1)) continue;
                     float tEnd = t + len;
                     if (Overlaps(goer, t0, tEnd - t0) || Overlaps(stopper, t, tEnd - t)) continue;
+                    // #1011: the goer's day goes on after the beat too: never a short stay swallowed (the stopper's rule, MinStayAfter). A crowd
+                    // couple met on the way to the pot supper and the walk back ran through the whole meal.
+                    int gi = Find(gsegs, tEnd);
+                    var gAfter = gsegs[gi].Moving || ActivityInfo.IsMove(gsegs[gi].kind) ? (gi + 1 < gsegs.Length ? gsegs[gi + 1] : gsegs[gi]) : gsegs[gi];
+                    if (gAfter.end - Math.Max(gAfter.start, tEnd) < MinStayAfter) continue;
                     if (DeerHuntDuring(goer, dayInfo.day, t0, tEnd)) continue; // #791: a hunter on the hunt never walks over (the stopper chatted to nobody)
                     PlanPos(goer, t0, out float fx, out float fz);
                     StopShort(fx, fz, ref mx, ref mz);

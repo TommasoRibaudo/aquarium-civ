@@ -209,7 +209,9 @@ namespace AquariumCiv.Life.Tests
                                 // quicker dawn hours, is set off a little earlier so it never reads as a rush (PaceNightWalks, #206). So: at
                                 // least the cap, never longer than the route at the walking pace (#862: seed 1234's plaza moved a home to 6.5 u).
                                 Assert.GreaterOrEqual(tr.end - tr.start, hours - 1e-3f, $"{who}: a long walk to work takes at least the cap");
-                                Assert.LessOrEqual(tr.end - tr.start, walked / LifePlanner.WalkSpeed + 1e-3f, $"{who}: and never longer than the route at the walking pace");
+                                // #1011: on screen, in real seconds: the dawn's view hours are shorter (#1008), so a long walk set off at dawn at
+                                // the walking pace spans more view hours than the route at the day's pace (a crowd household far out, seed 1234)
+                                Assert.LessOrEqual(LifeClock.RealSecondsBetween(tr.start, tr.end), walked / LifePlanner.RealWalkSpeed * 1.02f + 0.05f, $"{who}: and never longer than the route at the walking pace");
                             }
                             timed++;
                         }
