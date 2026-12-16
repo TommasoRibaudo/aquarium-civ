@@ -300,7 +300,7 @@ namespace AquariumCiv.Tests
         /// wedding rules (18+, at most 12 years apart, widows may remarry) and shared family names change who can marry, so
         /// the story stream picks other stories and its weather (storms, rainbows, droughts, harvests) lands elsewhere; the
         /// economy's rules are untouched and roles still draw no dice (MeddlingWithRolesLeavesTheEconomyAlone).</summary>
-        const uint PreRoles1 = 2794214161u, PreRoles1234 = 3133169219u, PreRoles77 = 2452084780u; // re-measured for #715 (the story stream lost its weather, with its mood and food, and the trait stories), earlier for the trash removal (#313: its dice left the stream), earlier for for the bakery (#112); first measured on 5d0fcf3 (before roles) with the float-bits hash; re-measured for #61 (see above), for the era-change well (its building id shifts the hashed rolls) and for the town economy (#114: workshop, guildhall, shops)
+        const uint PreRoles1 = 3469568758u, PreRoles1234 = 2921620011u, PreRoles77 = 2940147665u; // re-measured for #1012 (the story roll's friendship and rivalry became a rare spark: the story stream moved), for #715 (the story stream lost its weather, with its mood and food, and the trait stories), earlier for the trash removal (#313: its dice left the stream), earlier for for the bakery (#112); first measured on 5d0fcf3 (before roles) with the float-bits hash; re-measured for #61 (see above), for the era-change well (its building id shifts the hashed rolls) and for the town economy (#114: workshop, guildhall, shops)
 
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
@@ -313,7 +313,7 @@ namespace AquariumCiv.Tests
             // stream, the economy and the notables exactly as they were.
             var camp = NewSim(1234);
             camp.Advance(48);
-            Assert.AreEqual(19034103u, JobTests.Economy(camp.State), "camp, as before jobs and roles"); // #715: re-measured (the story stream lost its weather and trait stories)
+            Assert.AreEqual(3268562863u, JobTests.Economy(camp.State), "camp, as before jobs and roles"); // #1012: re-measured (the story roll's ties became a rare spark); #715: re-measured (the story stream lost its weather and trait stories)
             foreach (var (seed, before) in new[] { (1, PreRoles1), (1234, PreRoles1234) })
             {
                 var town = NewSim(seed, SweeperTests.NoSweepers()); // #60 changed the town on purpose: compared without its sweepers
@@ -342,7 +342,7 @@ namespace AquariumCiv.Tests
             }
             Assert.IsFalse(meddled.State.chronicle.Any(e => e.kind == "role_rise"), "nobody came from the crowd (that adds a notable)");
             Assert.AreNotEqual(RoleStories(plain.State).Count(), RoleStories(meddled.State).Count(), "the meddling did something");
-            Assert.AreEqual(JobTests.Economy(plain.State), JobTests.Economy(meddled.State), "meddled = plain");
+            Assert.AreEqual(JobTests.Economy(plain.State, false), JobTests.Economy(meddled.State, false), "meddled = plain"); // #1012: but the story roll's dice (see Economy)
 #if !UNITY_2017_1_OR_NEWER
             Assert.AreEqual(PreRoles77, JobTests.Economy(plain.State), "as before roles"); // .NET-measured pin (see TheEconomyIsWhatItWasBeforeRoles)
 #endif

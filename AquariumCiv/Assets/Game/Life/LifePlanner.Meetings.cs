@@ -111,5 +111,116 @@ namespace AquariumCiv.Life
             a.partner = w;
             if (w.IsNone && a.kind == ActivityKind.SitTogether) a.kind = ActivityKind.SitOut;
         }
+
+        // ---------------------------------------------------------------- #1012: the view writes life back to the sim
+
+        /// <summary>#1012 (B5): the named pairs who meet on this day as it plays: really together at a meal, an evening sit or a chat
+        /// (the true "with", B6), or stopped together on the way. Read only: the view reports them to the sim once a day (PeopleView), and
+        /// the sim keeps the ties; planning never writes the sim.</summary>
+        public List<(int a, int b)> MeetingsOn(long day)
+        {
+            Sync();
+            EnsureDay(day);
+            var seen = new HashSet<(int, int)>();
+            var l = new List<(int a, int b)>();
+            void Add(Person p, Person q)
+            {
+                if (p?.n == null || q?.n == null || p == q || !p.Grown || !q.Grown) return;
+                int a = Math.Min(p.n.id, q.n.id), b = Math.Max(p.n.id, q.n.id);
+                if (seen.Add((a, b))) l.Add((a, b));
+            }
+            foreach (var p in people)
+            {
+                if (p.n == null || !p.Grown) continue;
+                var segs = DayOf(p);
+                for (int i = 0; i < segs.Length; i++)
+                {
+                    var s = segs[i];
+                    if (s.Moving || ActivityInfo.IsMove(s.kind) || s.partner.IsNone) continue;
+                    var w = TrueWith(p, segs, i);
+                    if (!w.IsNone) Add(p, FindPerson(w));
+                }
+                var runs = RunInsOf(p);
+                if (runs != null)
+                    foreach (var r in runs)
+                        if (r.kind != ActivityKind.Wave && !r.partner.IsNone) Add(p, FindPerson(r.partner));
+            }
+            return l;
+        }
+
+        // ---------------------------------------------------------------- #1012: loss lasts a season (B5)
+
+        readonly Dictionary<int, AquariumCiv.Sim.Notable> missCache = new Dictionary<int, AquariumCiv.Sim.Notable>();
+
+        /// <summary>Who this person is missing (a partner, a child, a parent or a friend dead under a season ago), null if no one.</summary>
+        AquariumCiv.Sim.Notable Missing(Person p)
+        {
+            if (p?.n == null || !p.Grown) return null;
+            if (!missCache.TryGetValue(p.key, out var m)) { m = sim.MissingNow(p.n); missCache[p.key] = m; }
+            return m;
+        }
+
+        /// <summary>#1012 (B94.a): the first evening after the death and every other one of the season they go to the graves (in a camp, the
+        /// remembering place) when the evening sits start, alone, head down; family bring a flower (the Mourning scene's pose, B7.b). Then
+        /// the evening sit. (Before the evening gathered, the day's last carry left no room for it on most days.)</summary>
+        public const float GraveStay = 0.4f;
+
+        bool GraveVisitTonight(Person p, DayInfo d, out Prop flower)
+        {
+            flower = Prop.None;
+            var m = Missing(p);
+            // the day itself is the Mourning scene's; then the first evening after it and every other one (a played day is a month's sample)
+            if (m == null || EveningBusy(p) || d.day <= m.diedMonth || (d.day - m.diedMonth) % 2 == 0) return false;
+            if (m.id == p.n.partnerId || m.parentId == p.n.id || m.id == p.n.parentId) flower = Prop.Flower;
+            return true;
+        }
+
+        /// <summary>The one who comes to sit with a mourner tonight: someone of their household first, then a close friend, then a friend;
+        /// grown, on the green tonight, not missing the same person under a month ago; every other evening of the season.</summary>
+        Person ComforterOf(Person m, DayInfo d)
+        {
+            var lost = Missing(m);
+            if (lost == null || StyleOf(m, d) != EveningStyle.Gather || EveningBusy(m) || R(m.key, d.day, 1013) >= 0.5f) return null;
+            Person best = null; int rank = int.MaxValue;
+            foreach (var q in people)
+            {
+                if (q == m || q.n == null || !q.Grown || EveningBusy(q) || StyleOf(q, d) != EveningStyle.Gather) continue;
+                if (Missing(q) != null) continue; // they are missing someone themselves: they sit with their own
+                int r = Household(m, q) ? 0 : sim.Warmth(m.n.id, q.n.id) >= AquariumCiv.Sim.SimCore.CloseAt ? 1 : sim.Warmth(m.n.id, q.n.id) >= AquariumCiv.Sim.SimCore.FriendAt ? 2 : int.MaxValue;
+                if (r < rank || (r == rank && best != null && q.key < best.key)) { best = q; rank = r; }
+            }
+            return best;
+        }
+
+        /// <summary>The evening sits start at 19.1, after the talk; on a pot night at the long table, once the bowls are done.</summary>
+        float SitFrom(DayInfo d) => d.supper == AquariumCiv.Sim.SupperPick.Pot && HasSupperTable ? SupperEatUntil + 0.05f : 19.1f;
+
+        /// <summary>The evening sit of a mourner (alone at the shared spot, or with the one who comes) and of the one who comes.</summary>
+        void MissingSit(Person p, DayInfo d, List<Seg> list)
+        {
+            if (StyleOf(p, d) != EveningStyle.Gather) return;
+            float from = SitFrom(d);
+            if (Missing(p) != null)
+            {
+                if (GraveVisitTonight(p, d, out var flower))
+                {
+                    Put(list, Mk(ActivityKind.Mourn, from, from + GraveStay, remembering, flower, ActivitySource.Schedule), d);
+                    from += GraveStay;
+                }
+                var c = ComforterOf(p, d);
+                float until = EndOfEvening(p, d) - 0.05f;
+                if (c != null) until = Math.Min(until, EndOfEvening(c, d) - 0.05f);
+                if (until >= from + 0.05f) Put(list, Mk(c != null ? ActivityKind.SitTogether : ActivityKind.SitOut, from, until, SmallGroups(d), Prop.None, ActivitySource.Schedule, c != null ? c.who : PersonRef.None), d);
+                return;
+            }
+            foreach (var m in people)
+            {
+                if (m == p || m.n == null || ComforterOf(m, d) != p) continue;
+                if (GraveVisitTonight(m, d, out _)) from += GraveStay; // they come once the mourner is back from the graves
+                float until = Math.Min(EndOfEvening(p, d), EndOfEvening(m, d)) - 0.05f;
+                if (until >= from + 0.05f) Put(list, Mk(ActivityKind.SitTogether, from, until, SmallGroups(d), Prop.None, ActivitySource.Schedule, m.who), d);
+                return;
+            }
+        }
     }
 }

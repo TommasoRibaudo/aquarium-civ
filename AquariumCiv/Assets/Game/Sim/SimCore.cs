@@ -152,6 +152,7 @@ namespace AquariumCiv.Sim
             DebugDeathTonight(); // #789: a cheat's last evening dies in the night as the age roll would (nothing without a cheat)
             NarrativeChecks(winter, festivalRoll);
             StoryStep(season, winter); // draws only from its own stream (SimCore.Story.cs)
+            TiesStep(); // #1012: no dice: the month's meetings, work, clashes and losses move the ties (SimCore.Ties.cs)
             if (season == 0) RecordYear();
             EraStep(); // no dice: only marks the next era ready (SimCore.Eras.cs)
             JobsStep(); // no dice: everyday jobs follow the era and the buildings (SimCore.Jobs.cs)

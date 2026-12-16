@@ -377,7 +377,12 @@ namespace AquariumCiv.View
                 }
                 lastSimHours = sim.State.simHours;
             }
-            if (now.day > sim.State.lastViewDay) sim.State.lastViewDay = now.day;
+            if (now.day > sim.State.lastViewDay)
+            {
+                sim.State.lastViewDay = now.day;
+                // #1012 (B5): the view writes life back: the day's meetings, as played, go to the sim, which keeps the ties
+                if (planner != null) foreach (var (a, b) in planner.MeetingsOn(now.day)) sim.ReportMeeting(a, b);
+            }
             clockStarted = true;
 
             replanIn -= dt;

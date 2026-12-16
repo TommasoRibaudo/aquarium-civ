@@ -166,6 +166,22 @@ blocks cut up by fixed times.
   the only source. **The view writes life back to the sim** (new): the sim keeps the ties and the view reports the meetings.
 - **Loss.** On a death the tie becomes "missed" for about a season: the survivor visits the grave, sits alone at the shared spot,
   and someone close comes to sit with them. Then it eases and frees room for new ties. Fixes today's stuck dead friend.
+- **Built (#1012, 2026-12-16): ties grow from life, a loss lasts a season.** The sim keeps a warmth per pair (`SimCore.Ties.cs`,
+  saved): each month the view reports who really met (`LifePlanner.MeetingsOn`, the true "with" of B6 plus run-ins, sent by
+  `PeopleView` once per view day) and a meeting warms the pair; working the same job warms one workmate each in a month nobody
+  watched; a quarrel or a passed-over choice cools; a tie nobody keeps up fades after three months. Friend from 0.5, let go under
+  0.25 (no flicker in between), close from 0.75; family is always family. The story roll stays as a rare spark and now skips family.
+  friendId and rivalId follow the warmth. A death makes the tie "missed" for three months: the first evening after it and every other
+  one the survivor goes to the graves when the evening sits start (family bring a flower; before the evening gathered, the day's last
+  carry left no room on most days), then sits out at the evening sit, and every other evening someone close
+  (household first, then a close friend) comes and sits with them; then it eases, the late friend leaves the friend's place and the
+  room is free. Quarrels happen only once both rivals are done working (a quarrel no longer cuts a late gatherer's last trip).
+  New friendships made by life get their own chronicle lines, told in turn.
+  Measures: sim test (a grown box, a day a month for a year) about one friend each, two friendships made by life; ten years over
+  six seeds, 2-6 friendship lines per seed (dev: 4-5) and weddings 19 vs 18. Life watch (3 town days, before → after): ties among
+  the people 5 → 11, partners seen together 33% → 100%, friends seen together 57% (none before); the two ties at the dead are a
+  widow's late spouse and a friend still missed (the sim test checks no friend or rival is someone dead over a season). Cheats:
+  "Ties: a friend dies / make two friends / show". Grave visit and sit-with reuse existing poses (B94 in animation-specs.md).
 
 ## B6. Meetings (#999)
 A meeting has a reason, two or more people, a spot, a time, a shape (facing, side by side, a ring) and an end. The planner places

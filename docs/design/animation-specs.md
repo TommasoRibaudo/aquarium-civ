@@ -4499,3 +4499,24 @@ Every cheat flies the camera to the table and sets the hour it needs; in a camp 
    supper at the square (B83.0's town gathering place), the table carried there.
 
 **Not in this spec:** the camp's supper (unchanged), the "a basket each" supper (at home, unchanged), sound (none).
+
+## B94. Missing someone: a season after a death (#1012, 2026-12-16)
+
+**Status (2026-12-16): reuse only, no new motion.** Every beat below plays poses already signed off, so it merges on green tests and
+is shown in the build's clip (owner rule, 2026-12-15: sign-off only for new looks or animations). Spec: people-and-narrator.md §B5
+("Loss"). Code: `SimCore.MissingNow` (who), `LifePlanner.Meetings.cs` (`GraveVisit`, `ComforterOf`, `MissingSit`). Cheat: debug panel
+**Ties: a friend dies**.
+
+Who: a grown person whose partner, child, parent or friend died under a season (3 months) ago. The day of the death is B7's Mourning
+scene, as now. Then:
+
+| Beat | Who, when | What it looks like | Poses |
+|---|---|---|---|
+| B94.a At the graves | the one missing someone, the first evening after the death and every other one of the season, when the evening sits start (after the talk and supper), for about 25 minutes; then the evening sit; alone | walks to the graves beside the church (in a camp, the remembering place), stands head down; family bring a flower | R `Mourn` (B7.b), the flower when they are family |
+| B94.b Sitting alone | the same, the evenings they are on the green | sits at the spot couples and friends sit in the evening, alone, from 19:06 until they go home | R `SitOut` |
+| B94.c Someone comes to sit | someone of their household, else a close friend, else a friend, every other evening of the season | that person walks over and sits beside them (B6's side-by-side spots) until the first of them goes home | R `SitTogether` |
+
+After the season the person goes back to their own evenings, and the tie to the one who died is let go: it no longer holds the friend's
+place on the card or in the planner, so a new friendship can start.
+
+**Not in this spec:** a new grave or a stone for each death (the graves stay as drawn, B88), talking or lines (the narrator's, #1013).

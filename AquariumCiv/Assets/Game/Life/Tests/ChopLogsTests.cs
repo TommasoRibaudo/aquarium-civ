@@ -41,7 +41,10 @@ namespace AquariumCiv.Life.Tests
             for (int d = 0; d < 20; d++)
                 foreach (var who in planner.People) { planner.DaySchedule(who, d * 9, day); all.AddRange(day); }
             Assert.IsTrue(all.Any(a => a.kind == ActivityKind.Chop && a.place.kind == PlaceKind.Woods), "they chop at the woods");
-            Assert.IsTrue(all.Any(a => a.moving && a.Group == ActivityGroup.Carry && a.prop == Prop.Log && a.place == CampStash.Stand), "and a log is carried to the stash");
+            // #1012: the story stream moved and this camp has its lumber mill by now: logs go there once it stands (the stash before)
+            bool mill = all.Any(a => a.place.kind == PlaceKind.LumberMill);
+            Assert.IsTrue(all.Any(a => a.moving && a.Group == ActivityGroup.Carry && a.prop == Prop.Log && (mill ? a.place.kind == PlaceKind.LumberMill : a.place == CampStash.Stand)),
+                mill ? "and a log is carried to the mill" : "and a log is carried to the stash");
         }
     }
 }

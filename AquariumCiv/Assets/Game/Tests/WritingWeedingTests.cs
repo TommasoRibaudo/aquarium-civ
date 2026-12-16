@@ -485,8 +485,10 @@ namespace AquariumCiv.Tests
             // waits while its season lasts and is History after
             var awayHeld = away.MomentOfEntry(line.id);
             Assert.IsNotNull(awayHeld, "away: the ritual waits for the Keeper");
-            Assert.AreEqual(away.State.month - line.month <= MomentRules.RitualHoldMonths ? HeldMomentState.Waiting : HeldMomentState.Carded, awayHeld.state,
-                "it waits within its season, History after");
+            // #1012: a fuller queue may card it (QueueFull, the queue's own cap); the season rule is what this checks
+            bool inSeason = away.State.month - line.month <= MomentRules.RitualHoldMonths;
+            if (inSeason && awayHeld.state == HeldMomentState.Carded) Assert.AreEqual(MomentCardReason.QueueFull, awayHeld.cardReason, "within its season only a full queue cards it");
+            else Assert.AreEqual(inSeason ? HeldMomentState.Waiting : HeldMomentState.Carded, awayHeld.state, "it waits within its season, History after");
 
             var stale = NewSim(5, new SimConfig { dilemmas = true, moments = true });
             for (int m = 0; m < 12; m++) stale.Advance(1.0 / 12);

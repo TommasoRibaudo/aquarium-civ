@@ -197,16 +197,19 @@ namespace AquariumCiv.Sim
             var single = adults.Where(n => Alive(n.partnerId) == null && n.age >= MarryAge && n.age <= 50f).ToList();
             var couple = PickPair(r, single, CanCourt);
             if (couple.a != null) Add(1.4f, () => Wedding(couple.a, couple.b, season));
-            var mates = PickPair(r, adults, (a, b) => a.friendId < 0 && b.friendId < 0 && a.rivalId != b.id);
+            // #1012: friendships and rivalries grow from life now (SimCore.Ties.cs); the roll stays as the spark it always was, no longer the only source.
+            var mates = PickPair(r, adults, (a, b) => a.friendId < 0 && b.friendId < 0 && a.rivalId != b.id && !Family(a, b)); // family are family, not "fast friends" (#1012: the ties keep them apart)
             if (mates.a != null) Add(1f, () =>
             {
                 mates.a.friendId = mates.b.id; mates.b.friendId = mates.a.id;
+                Spark(mates.a, mates.b, true);
                 Chronicle("friendship", $"{mates.a.FullName} and {mates.b.FullName} became fast friends after {Pick(r, EcologyOn && State.era == Era.Camp ? FriendReasonsCamp : FriendReasons)}.", 0.5f, mates.a.id, mates.b.id);
             });
-            var foes = PickPair(r, adults, (a, b) => a.rivalId < 0 && b.rivalId < 0 && a.friendId != b.id && a.partnerId != b.id);
+            var foes = PickPair(r, adults, (a, b) => a.rivalId < 0 && b.rivalId < 0 && a.friendId != b.id && a.partnerId != b.id && !Family(a, b));
             if (foes.a != null) Add(0.9f, () =>
             {
                 foes.a.rivalId = foes.b.id; foes.b.rivalId = foes.a.id;
+                Spark(foes.a, foes.b, false);
                 string over = QuarrelIn(QuarrelAgain(Pick(r, Quarrels), foes.a.id, foes.b.id));
                 RememberQuarrel(foes.a.id, foes.b.id, over);
                 Chronicle("rivalry", $"{foes.a.FullName} and {foes.b.FullName} fell out over {over}. They no longer share a fire.", 0.58f, foes.a.id, foes.b.id);
@@ -216,6 +219,7 @@ namespace AquariumCiv.Sim
             {
                 var other = Alive(feuding.rivalId);
                 feuding.rivalId = other.rivalId = -1;
+                Reconciled(feuding, other); TieEvent(feuding, other, "reconciled", "dice");
                 Chronicle("reconcile", string.Format(Nth(ReconcileLines, Told("reconcile", feuding.id) + feuding.id), feuding.FullName, other.FullName, EraNoun(s.era)), 0.55f, feuding.id, other.id);
             });
             var masters = adults.Where(n => n.age >= Config.masterAge).ToList();
@@ -227,7 +231,7 @@ namespace AquariumCiv.Sim
                 Chronicle("apprentice", $"{m.FullName} took young {y.FullName} as an apprentice.", 0.5f, y.id, m.id);
             });
             var eldest = adults.OrderByDescending(n => n.age).FirstOrDefault();
-            if (eldest != null && eldest.age >= Config.eldestStoryAge && winter) Add(0.5f, () =>
+            if (eldest != null && eldest.age >= Config.eldestStoryAge && winter && KidCount >= 2) Add(0.5f, () => // the lines are about "the children" (ContentRules: two or more)
                 Chronicle("elder", string.Format(Nth(ElderLines, Told("elder", eldest.id) + eldest.id), eldest.FullName), 0.55f, eldest.id));
 
             // ---- the first loss: the Left Sandal (SimCore.Relics.cs, #74), found 20 years later. #715: no other "lost in the hills".

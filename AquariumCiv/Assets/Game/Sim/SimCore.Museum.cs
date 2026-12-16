@@ -84,6 +84,7 @@ namespace AquariumCiv.Sim
             {
                 if (gone.Contains(n.partnerId)) n.partnerId = -1;
                 if (gone.Contains(n.friendId)) n.friendId = -1;
+                n.bonds?.RemoveAll(b => gone.Contains(b.otherId)); // #1012
                 if (gone.Contains(n.rivalId)) n.rivalId = -1;
                 if (gone.Contains(n.mentorId)) n.mentorId = -1;
                 if (gone.Contains(n.parentId)) n.parentId = -1;
