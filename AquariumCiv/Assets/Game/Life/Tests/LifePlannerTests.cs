@@ -355,7 +355,7 @@ namespace AquariumCiv.Life.Tests
                 var f1 = planner.Plan(PersonRef.Notable(adults[1].id), new ViewTime(day, 18.6f));
                 if ((f0.kind == ActivityKind.Chat || f0.kind == ActivityKind.Court) && f0.partner.notableId == adults[1].id &&
                     f1.partner.notableId == adults[0].id && f0.place == f1.place) met++;
-                var r0 = planner.Plan(PersonRef.Notable(adults[2].id), new ViewTime(day, 17.4f));
+                var r0 = planner.Plan(PersonRef.Notable(adults[2].id), new ViewTime(day, LifePlanner.ArgueFrom + 0.15f));
                 if (r0.kind == ActivityKind.Argue && r0.partner.notableId == adults[3].id) argued++;
             }
             TestContext.WriteLine($"{days} days: friends met {met}, rivals argued {argued}");

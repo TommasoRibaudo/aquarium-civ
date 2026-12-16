@@ -49,7 +49,7 @@ namespace AquariumCiv.Life.Tests
                     carries++;
                     Assert.Less(i + 1, day.Count, "the day goes on after the carry");
                     var tip = day[i + 1];
-                    Assert.AreEqual(ActivityKind.TipLoad, tip.kind, $"{day[i].who} at {day[i].end:0.00}");
+                    Assert.AreEqual(ActivityKind.TipLoad, tip.kind, $"{day[i].who} at {day[i].end:0.00}: " + string.Join(" ", day.Skip(Math.Max(0, i - 1)).Take(5).Select(a => $"{a.start:0.00}-{a.end:0.00} {a.kind}{(a.moving ? ">" : "@")}{a.place}/{a.source}")));
                     Assert.AreEqual(CampStash.Stand, tip.place, "at the pile");
                     Assert.IsFalse(tip.moving, "standing still");
                     Assert.AreEqual(Prop.Basket, tip.prop, "the basket is still in the arms");

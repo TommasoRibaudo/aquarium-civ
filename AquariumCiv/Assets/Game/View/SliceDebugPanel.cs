@@ -807,6 +807,11 @@ namespace AquariumCiv.View
             if (Btn("Last evening: with a dog")) last = CampCheats.LastEveningWithDog(); // #789 a grown dog of their own first (a camp box)
             if (Btn("Last evening: two elders at once")) last = CampCheats.LastEveningTwo(); // #789 two in their last evening: only one scene
             EndRow();
+            Row(); // #1012 ties: friendships grow from life, a loss lasts a season
+            if (Btn("Ties: a friend dies")) last = TieCheats.FriendDies();
+            if (Btn("Ties: make two friends")) last = TieCheats.MakeFriends();
+            if (Btn("Ties: show")) last = TieCheats.Show();
+            EndRow();
         }
 
         void OnGUI()

@@ -176,7 +176,7 @@ namespace AquariumCiv.Sim
             var m = StoryMarks;
             if (m.markA.Count >= MaxMarkPairs) return;
             m.markA.Add(a.id); m.markB.Add(b.id);
-            if (!StoryHappened(StoryEvent.TwoMarks))
+            if (!StoryHappened(StoryEvent.TwoMarks) && !StoryFirstThisYear()) // a first-time story a game year at most: else a later couple's is the event
             {
                 StoryLine(StoryEvent.TwoMarks, $"{a.name} and {b.name} cut their marks into the Keeper's tree, side by side.", 0.65f, a.id, b.id);
                 return;

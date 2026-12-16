@@ -16,11 +16,13 @@ namespace AquariumCiv.Tests
         /// which shift ids but nothing else).</summary>
         /// <summary>A hash of everything the economy owns. Floats go in as their exact bits: Unity's Mono and .NET format
         /// "R" differently, which made the same economy hash differently in the Editor and in Tools/SimTests.</summary>
-        internal static uint Economy(SimState s)
+        /// <param name="story">#1012: false leaves the story roll's dice out: the ties follow life now (work side by side), so whatever moves
+        /// the jobs (the roles) moves which friendships the roll can spark; the economy and the people stay as they were.</param>
+        internal static uint Economy(SimState s, bool story = true)
         {
             string fp = s.population + "|" + s.month + "|" + Bits(s.food) + "|" + Bits(s.wood) + "|" + Bits(s.mood) + "|" +
                         Bits(s.grime) + "|" + Bits(s.overgrowth) + "|" +
-                        s.rng.state + "|" + s.econRng.state + "|" + s.storyRng.state + "|" + s.era + "|" + s.eraReadyMonth + "|" +
+                        s.rng.state + "|" + s.econRng.state + "|" + (story ? s.storyRng.state.ToString() : "") + "|" + s.era + "|" + s.eraReadyMonth + "|" +
                         string.Join(",", s.buildings.Select(b => b.type + b.slot)) + "|" +
                         string.Join(",", s.notables.Select(n => n.FullName + n.trait + n.alive + Bits(n.age))) + "|" + s.settlementName;
             return Fnv(fp);
