@@ -148,6 +148,14 @@ blocks cut up by fixed times.
 - Mornings: one or two chores per person, done properly.
 - A role (the priest, the lord) is one task inside a working day ("the round of the town"), not interruptions.
 - A festival or scene counts as one task.
+- **Built (#1010, 2026-12-15).** The work between two calls is one task (`WorkBlocks`, `LifePlanner.Day.cs`): one site (a job's
+  other site takes the whole task when picked; a chore day is two chores), steps of 9-18 real seconds, and a reason on its last
+  step (`TaskEnd`: the basket full, with the carry and the tip; the row done; the call; the light). On open ground each step is the
+  next row: the view moves them a short way over and back (`PeopleView.RowOver`, rows 0.09 apart). Before, a block of 1.25-2 view
+  hours drew its site, chore and carry each time, and the same loop's blocks merged into one pose of up to a minute. The role's
+  morning round (the chief's walk, the inspections) is the morning's first task, straight from the door, then work. Dawn: one job
+  per lane turn (the chore, 5-10 s, or the water), the others stay in. Measured (`TaskTests`, town / village / camp): work tasks
+  median 60 / 75 / 75 s, steps 12-13 s, blinks 2-3 %, every whole task with a reason (the rest end in a quarrel or a role's beat).
 
 ## B5. Households and friendships (#999, #1002)
 - **Households for everyone.** Every villager, background ones included, has a household: partners, kids, a home. Save data

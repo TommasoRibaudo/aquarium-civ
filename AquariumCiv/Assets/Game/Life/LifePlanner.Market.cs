@@ -55,6 +55,7 @@ namespace AquariumCiv.Life
             if (bcur != shop) Move(ActivityKind.Walk, shop, Math.Max(at, bt + WalkHours(bcur, shop)), Prop.Basket, TripType.HomeToMarket);
             At(ActivityKind.Shop, bt + ShopHours, shop, Prop.Basket, default, TripType.HomeToMarket);
             Move(ActivityKind.Carry, p.home, bt + WalkHours(shop, p.home), Prop.Basket, TripType.Home); // B84.d: the full basket home
+            EndTaskHere(TaskEnd.Full); // #1010: the shopping is a task of its own: the basket is full
             At(ActivityKind.Indoors, bt + PutAwayHours, p.home); // the goods put away: the basket comes out empty
             Move(ActivityKind.Walk, work.site, bt + WalkHours(p.home, work.site), Prop.None, TripType.HomeToWork);
             if (bt < sh.lunch - 0.05f) WorkBlocks(p, d, work, bt, sh.lunch, 11, false);
