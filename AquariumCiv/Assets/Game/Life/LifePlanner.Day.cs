@@ -1314,7 +1314,6 @@ namespace AquariumCiv.Life
             // A very tidy holder in office: the sweepers sweep the green again before the evening gathering.
             if (box.sweeperExtraBlocks >= 2 && p.job == JobType.Sweeper && !d.rest) At(ActivityKind.Sweep, 17.5f, gather, Prop.Broom);
             if (style != EveningStyle.Gather) { OtherEvening(p, d, style, home); return; }
-            if (GraveVisitTonight(p, d, out var flower)) At(ActivityKind.Mourn, GraveUntil, remembering, flower); // #1012 (B94.a): after the day's last stay, before the evening gathers
             if (!CampEveningRole(p, d)) At(ActivityKind.SitOut, 17.6f, gather, Prop.None, default, TripType.HomeToGreen); // tester run 1 #3: the fire's roles
             if (d.tellerPicked)
             {

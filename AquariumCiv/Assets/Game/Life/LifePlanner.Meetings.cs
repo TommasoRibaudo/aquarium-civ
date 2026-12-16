@@ -161,9 +161,9 @@ namespace AquariumCiv.Life
         }
 
         /// <summary>#1012 (B94.a): the first evening after the death and every other one of the season they go to the graves (in a camp, the
-        /// remembering place) before the evening gathers, alone, head down; family bring a flower (the Mourning scene's pose, B7.b).</summary>
-        /// <summary>The visit ends as the evening gathers (17.6): they walk there from wherever the day ended, after its last carry.</summary>
-        public const float GraveUntil = 17.55f;
+        /// remembering place) when the evening sits start, alone, head down; family bring a flower (the Mourning scene's pose, B7.b). Then
+        /// the evening sit. (Before the evening gathered, the day's last carry left no room for it on most days.)</summary>
+        public const float GraveStay = 0.4f;
 
         bool GraveVisitTonight(Person p, DayInfo d, out Prop flower)
         {
@@ -202,6 +202,11 @@ namespace AquariumCiv.Life
             float from = SitFrom(d);
             if (Missing(p) != null)
             {
+                if (GraveVisitTonight(p, d, out var flower))
+                {
+                    Put(list, Mk(ActivityKind.Mourn, from, from + GraveStay, remembering, flower, ActivitySource.Schedule), d);
+                    from += GraveStay;
+                }
                 var c = ComforterOf(p, d);
                 float until = EndOfEvening(p, d) - 0.05f;
                 if (c != null) until = Math.Min(until, EndOfEvening(c, d) - 0.05f);
@@ -211,6 +216,7 @@ namespace AquariumCiv.Life
             foreach (var m in people)
             {
                 if (m == p || m.n == null || ComforterOf(m, d) != p) continue;
+                if (GraveVisitTonight(m, d, out _)) from += GraveStay; // they come once the mourner is back from the graves
                 float until = Math.Min(EndOfEvening(p, d), EndOfEvening(m, d)) - 0.05f;
                 if (until >= from + 0.05f) Put(list, Mk(ActivityKind.SitTogether, from, until, SmallGroups(d), Prop.None, ActivitySource.Schedule, m.who), d);
                 return;

@@ -73,24 +73,35 @@ namespace AquariumCiv.View.PlayTests
                 case "boat-house": yield return Use(pv, CampUse.BoatHouse, CampCheats.BoatHouse, 11f); break;
                 default: // B76: the picked teller, slow or short
                 {
+                    // a tent the morning's staging started is raised first: the cheat's jump to the evening would carry it, and its builders, into the story
+                    float ts = pv.timeScale; pv.timeScale = 16f;
+                    yield return Until(() => CampView.Instance == null || CampView.Instance.RaisingsActive == 0, 120f, "the morning's tent stands");
+                    pv.timeScale = ts;
                     int manner = which == "teller-slow" ? 0 : 1;
                     Debug.Log("[ritual] " + SliceDebugPanel.DebugStoryTonight(manner));
                     float until = (manner == 0 ? LifePlanner.TellSlowUntil : LifePlanner.TellShortUntil) - 0.05f;
                     bool told = false; int frames = 0, telling = 0;
                     var drewAs = new Dictionary<DollStyle, int>();
+                    var seq = new List<DollStyle>();
                     float t0 = Time.realtimeSinceStartup;
                     while (Time.realtimeSinceStartup - t0 < 120f && pv.Now.hour < until)
                     {
+                        var drawn = pv.Camp.TellerNow >= 0 ? pv.StyleOf(pv.Camp.TellerNow) : DollStyle.Stand;
                         if (pv.Camp.TellerNow >= 0)
                         {
                             told = true; frames++;
-                            var drew = pv.StyleOf(pv.Camp.TellerNow);
+                            var drew = drawn;
+                            seq.Add(drew);
                             if (drew == DollStyle.Tell) telling++;
                             drewAs[drew] = drewAs.TryGetValue(drew, out int n) ? n + 1 : 1;
                         }
                         yield return null;
                     }
-                    float share = frames > 0 ? telling / (float)frames : 0f;
+                    // #1012: from a seat across the fire the teller first walks over to the telling spot: the share counts from there
+                    int s0 = 0, firstWalk = seq.IndexOf(DollStyle.Walk);
+                    if (firstWalk >= 0 && firstWalk < 10) { s0 = firstWalk; while (s0 < seq.Count && seq[s0] == DollStyle.Walk) s0++; }
+                    int counted = seq.Count - s0, tellingThere = seq.Skip(s0).Count(x => x == DollStyle.Tell);
+                    float share = counted > 0 ? tellingThere / (float)counted : 0f;
                     Debug.Log($"[ritual] {which}: {pv.Camp.TellerStatus()} drawn telling {share:P0} of {frames} frames ({string.Join(", ", drewAs.Select(kv => kv.Key + " " + kv.Value))})");
                     Assert.IsTrue(told, $"{which}: the cheat's teller told it");
                     // #993: the share of the telling, not the last frame: a passer-by's nudge (a step aside, drawn as a walk) on the last frame failed it

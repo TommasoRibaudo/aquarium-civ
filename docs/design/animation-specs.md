@@ -4512,7 +4512,7 @@ scene, as now. Then:
 
 | Beat | Who, when | What it looks like | Poses |
 |---|---|---|---|
-| B94.a At the graves | the one missing someone, the first evening after the death and every other one of the season, until 17:33, after the day's work and before the evening gathers; alone | walks to the graves beside the church (in a camp, the remembering place), stands head down; family bring a flower | R `Mourn` (B7.b), the flower when they are family |
+| B94.a At the graves | the one missing someone, the first evening after the death and every other one of the season, when the evening sits start (after the talk and supper), for about 25 minutes; then the evening sit; alone | walks to the graves beside the church (in a camp, the remembering place), stands head down; family bring a flower | R `Mourn` (B7.b), the flower when they are family |
 | B94.b Sitting alone | the same, the evenings they are on the green | sits at the spot couples and friends sit in the evening, alone, from 19:06 until they go home | R `SitOut` |
 | B94.c Someone comes to sit | someone of their household, else a close friend, else a friend, every other evening of the season | that person walks over and sits beside them (B6's side-by-side spots) until the first of them goes home | R `SitTogether` |
 
