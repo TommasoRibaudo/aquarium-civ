@@ -120,6 +120,9 @@ One record per day that the planner, the lines and the narrator all read, so the
 
 It is read once per day into the day info (like `d.pace`, `d.supper`, `d.season` today, `LifePlanner.Day.cs`). Work picks, use
 odds and meals read it from there. **Never** a one-off `if` inside one use.
+- **Built, first part (#1009, 2026-12-15).** `DayInfo.reasons` (`LifePlanner.Calls.cs`, `ReasonsOn(day)`): food low, hungry,
+  households and the crowded homes (5+), who has been missing someone for 3+ months, and yesterday's quarrels (the same
+  `QuarrelDay` roll the relationships use). Read once per day; nothing reads it yet: B4 to B8 do.
 
 ## B3. Shared calls (#1004)
 The only times the whole village moves together:
@@ -131,6 +134,12 @@ The only times the whole village moves together:
 Each one has a sign the player sees or hears. At a call each person finishes what they're holding, then goes, so the move spreads
 over several seconds. A big moment ends the way a crowd breaks up: the busy leave first, the family and the leader last. A speaker
 and the listeners share their start and end, so nobody listens for one second. Everything else happens on each person's own time.
+- **Built (#1009, 2026-12-15).** `DayCalls` per day (`LifePlanner.Calls.cs`): with a priest the morning bell is at 05:45 and
+  grown-ups come out over 0.6 h after it; without one, first light. The lunch bell rings in a town with a ringer (not on rest
+  days, not in the camp) at about 12:00 (each day a little apart); each worker finishes up to half an hour of work, then goes
+  to the supper table, the tavern or the gathering place, or eats at work from a basket when that's far. Listeners of a talk
+  stay to its end and arrive before it starts (late ones chat instead). A big moment ends with everyone lingering: the busy
+  1-4 s, the rest 3-8 s, its own people 8-12 s. Cheat: "Lunch bell". The lunch sign is the bell (decisions.md).
 
 ## B4. Tasks (#1005)
 A task is: go there, the steps, and a visible reason to end (the basket is full, the row is done, a call, the light). Not hour

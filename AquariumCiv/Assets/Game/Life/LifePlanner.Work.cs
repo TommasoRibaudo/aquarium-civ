@@ -512,6 +512,7 @@ namespace AquariumCiv.Life
                 {
                     var shrine = churchB != null ? PlaceOf(churchB) : seat;
                     Put(list, Mk(ActivityKind.RingBell, 5.6f, 5.9f, shrine, Prop.Bell, src), d);
+                    if (d.calls.lunchCalled) Put(list, Mk(ActivityKind.RingBell, d.calls.lunch - NoonRingHours, d.calls.lunch, shrine, Prop.Bell, src), d); // #1009: the lunch call
                     if (d.rest) Put(list, Mk(ActivityKind.Service, 8.6f, 10.5f, shrine, Prop.None, src), d);
                     else
                     {

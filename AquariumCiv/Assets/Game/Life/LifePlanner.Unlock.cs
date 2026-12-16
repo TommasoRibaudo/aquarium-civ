@@ -49,10 +49,17 @@ namespace AquariumCiv.Life
                 if (a.end - a.start < SpreadStay || stay.end - stay.start < SpreadStay || Beat(a.kind) || Beat(stay.kind)) continue; // a beat keeps its length
                 if (d.tellerPicked && (Told(a.kind) || Told(stay.kind))) continue; // #717: the story starts for everyone at once and ends on one laugh
                 float lag = Lag(p, d.day, mark);
+                // #1009: a listener and the speaker share the talk: the listener is there before it starts and stays until after it ends
+                // (each their own while before and after), never arriving late or leaving while the speaker still talks.
+                if (Told(stay.kind)) lag = -Math.Abs(lag);
+                else if (Told(a.kind)) lag = Math.Abs(lag);
+                // #1009: the lunch call: each already finishes what they hold after it (FinishThenGo); nobody sits down before the bell
+                if (d.calls.lunchCalled && stay.kind == ActivityKind.Eat && mark >= d.calls.lunch - MarkSpread && mark <= d.calls.lunch + 1f) lag = Math.Max(lag, d.calls.lunch - mark);
                 float lo = a.start + KeepStay - mark;                         // the stay before keeps its time
                 float hi = stay.end - KeepStay - (travel ? next.end : mark);  // the stay after keeps its time
                 if (lo > hi) continue;
                 lag = Math.Max(lo, Math.Min(hi, lag));
+                if ((Told(stay.kind) && lag > 0f) || (Told(a.kind) && lag < 0f)) continue; // #1009: no room: keep the talk's own mark
                 if (Math.Abs(lag) < 0.005f) continue;
                 a.end += lag; s[i] = a;
                 if (travel) { next.start += lag; next.end += lag; s[i + 1] = next; }
