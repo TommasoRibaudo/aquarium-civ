@@ -240,7 +240,7 @@ namespace AquariumCiv.View
             }
             if (live.scene != null)
             {
-                live.planner?.EndHeldMoment(live.scene);
+                live.planner?.EndHeldMoment(live.scene, letThemLeave: !early); // #1009: played out: the crowd breaks up by itself
                 if (early) Stopped++;
             }
             lives.Remove(live);

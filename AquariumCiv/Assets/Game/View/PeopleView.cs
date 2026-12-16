@@ -81,6 +81,18 @@ namespace AquariumCiv.View
             return "village time: " + p.now;
         }
 
+        /// <summary>#1009 (the panel, the walk): today a little before the lunch call's bell, to watch the ring and the town go to lunch.
+        /// A camp, a rest day or a box with nobody to ring has no call: it says so and stays.</summary>
+        public static string DebugToLunchCall()
+        {
+            var p = Find();
+            if (p == null || p.planner == null) return "no PeopleView";
+            var c = p.planner.CallsOn(p.now.day);
+            if (!c.lunchCalled) return c.ringer < 0 ? "no lunch call: nobody rings a bell (a church's priest)" : "no lunch call today (a rest day, or the camp's own lunch)";
+            string s = DebugSetHour(c.lunch - LifePlanner.NoonRingHours - 0.1f);
+            return $"lunch call at {Mathf.Floor(c.lunch):00}:{Mathf.Floor(c.lunch % 1f * 60f):00}; " + s;
+        }
+
         /// <summary>#1008 (tests, a resume): open the box again at the next frame, as if it had just been opened.</summary>
         public void OpenAgain() { clockStarted = false; replanIn = 0f; snapAll = true; }
 

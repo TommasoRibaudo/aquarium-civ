@@ -80,6 +80,17 @@ namespace AquariumCiv.Life
             if (changed) LiveChanged();
         }
 
+        /// <summary>#1009: real seconds one stays after a big moment ends [est]: someone due back at work 1-4 s; the crowd 3-8 s; the
+        /// moment's own people (a couple, parents, a chief) and whoever led it 8-12 s. Their own share each moment.</summary>
+        float LeaveSeconds(Person p, MomentRole role, DayInfo d, float endHour)
+        {
+            float r = R(p.key, d.day, 924 + (int)(endHour * 10f));
+            bool own = role is MomentRole.Couple or MomentRole.Parent or MomentRole.Chief or MomentRole.Officiant or MomentRole.Leader || p == leader;
+            if (own) return 8f + 4f * r;
+            bool busy = p.Adult && !d.rest && !string.IsNullOrEmpty(p.job) && LifeClock.IsWorkHour(endHour, d.season);
+            return busy ? 1f + 3f * r : 3f + 5f * r;
+        }
+
         /// <summary>Can a staged moment of <paramref name="seconds"/> start at <paramref name="at"/>: daytime, and over by the evening.</summary>
         public static bool HeldMomentFits(ViewTime at, float seconds)
         {
@@ -249,6 +260,7 @@ namespace AquariumCiv.Life
             if (m.kind == MomentKind.Festival) FestivalLayout.Ring = (plan.centreX, plan.centreZ, plan.ringRadius); // #770: the dressing follows the dancers
             float end = EndAfter(at, plan.Duration);
             var st = new Staging { glass = GlassPlace, spot = place, start = at.hour, end = end };
+            float leaveBy = end; // #1009: the crowd breaks up after the moment: the staging lasts until its last one has gone
             foreach (var mem in plan.members)
             {
                 if (!byKey.TryGetValue(mem.key, out var p)) continue;
@@ -265,12 +277,22 @@ namespace AquariumCiv.Life
                     list.Add(seg);
                 }
                 if (list.Count == 0) continue;
+                // #1009: the moment ends as a crowd breaks up, not in one second: each lingers a little at the place, the busy shortest,
+                // the moment's own people (the couple, the parents, the chief) and the one who led it longest.
+                float stay = LeaveSeconds(p, mem.role, dayInfo, end);
+                float gone = EndAfter(new ViewTime(at.day, end), stay);
+                if (gone > end + 1e-4f && list[list.Count - 1].end >= end - 1e-3f)
+                {
+                    list.Add(Mk(p.Grown ? ActivityKind.Chat : ActivityKind.Cheer, end, gone, place, Prop.None, ActivitySource.Scene));
+                    leaveBy = Math.Max(leaveBy, gone);
+                }
                 st.segs[p.key] = list;
                 st.roles[p.key] = mem.role is MomentRole.Couple or MomentRole.Parent or MomentRole.Chief ? RelicCast.Owner : mem.kid ? RelicCast.Kids : RelicCast.Grown;
                 st.order.Add(p.key);
             }
             if (st.segs.Count == 0) return NoHeld("nobody to play it");
-            AddLive(SceneKind.HeldMoment, at, end, st);
+            st.end = leaveBy;
+            AddLive(SceneKind.HeldMoment, at, leaveBy, st);
             var sc = new HeldMomentScene { kind = m.kind, momentId = m.id, plan = plan, day = at.day, start = at.hour, end = end, place = place };
             heldScenes.Add(sc);
             heldStaging[sc] = st;
@@ -300,12 +322,15 @@ namespace AquariumCiv.Life
             return false;
         }
 
-        /// <summary>End a staged moment now (the player left, the box changed): everyone walks back into their day from where they stand.</summary>
-        public void EndHeldMoment(HeldMomentScene sc)
+        /// <summary>End a staged moment now (the player left, the box changed): everyone walks back into their day from where they stand.
+        /// #1009: <paramref name="letThemLeave"/> (it played to its end): the moment is over, but its crowd breaks up on its own, one by one,
+        /// over the next seconds (their lingering stays in the day until it runs out).</summary>
+        public void EndHeldMoment(HeldMomentScene sc, bool letThemLeave = false)
         {
             if (sc == null) return;
             if (heldStaging.TryGetValue(sc, out var st))
             {
+                if (letThemLeave) { heldStaging.Remove(sc); heldScenes.Remove(sc); return; }
                 live.RemoveAll(s => ReferenceEquals(s.staging, st));
                 heldStaging.Remove(sc);
             }
