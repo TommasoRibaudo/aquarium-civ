@@ -139,7 +139,7 @@ namespace AquariumCiv.Life.Tests
         [TestCase(6, 5, 4)]
         [TestCase(8, 6, 4)]
         [TestCase(12, 20, 5)]
-        [TestCase(20, 50, 7)]
+        [TestCase(20, 50, 8)] // #1011: households eat together (B6), so a rest-day lunch at the fire can be three crowd households and two others: 8 of 20, not the whole camp
         public void TheCampsDayIsSpread_AndTheEveningStillGathers(int population, int maxInStepPct, int maxRestAtFire)
         {
             var (sim, planner) = Camp(population);

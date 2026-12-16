@@ -79,14 +79,31 @@ namespace AquariumCiv.Life
             EnsureDay(t.day);
             PruneLive(t);
             slotCounter.Clear();
-            for (int i = 0; i < people.Count; i++)
+            for (int i = 0; i < people.Count; i++) into.Add(PlanPerson(people[i], t));
+            // #1011 (B6): a meeting sits together: the one a still stay is with takes the next slot at that place, so the two stand side
+            // by side in the ring, at the door or on the bench (in person order they could be across the ring from each other)
+            slotted.Clear();
+            for (int i = 0; i < into.Count; i++)
             {
-                var a = PlanPerson(people[i], t);
-                slotCounter.TryGetValue(a.place, out int s);
-                a.slot = s;
-                slotCounter[a.place] = s + 1;
-                into.Add(a);
+                if (slotted.Contains(i)) continue;
+                Slot(into, i);
+                var a = into[i];
+                if (a.partner.IsNone || a.moving || !Shared(a.kind)) continue;
+                for (int j = i + 1; j < into.Count; j++)
+                    if (!slotted.Contains(j) && into[j].who == a.partner && !into[j].moving && into[j].place == a.place) { Slot(into, j); break; }
             }
+        }
+
+        readonly HashSet<int> slotted = new HashSet<int>();
+
+        void Slot(List<PersonActivity> into, int i)
+        {
+            var a = into[i];
+            slotCounter.TryGetValue(a.place, out int s);
+            a.slot = s;
+            slotCounter[a.place] = s + 1;
+            into[i] = a;
+            slotted.Add(i);
         }
 
         /// <summary>One person's activity at a view time. A person no longer in the box gets <see cref="ActivityKind.None"/>.</summary>
@@ -130,7 +147,13 @@ namespace AquariumCiv.Life
             Sync();
             EnsureDay(day);
             if (!byKey.TryGetValue(who.Key, out var p)) return 0;
-            foreach (var s in DayOf(p)) into.Add(ToActivity(p, s, new ViewTime(day, s.start)));
+            var segs = DayOf(p);
+            for (int i = 0; i < segs.Length; i++)
+            {
+                var a = ToActivity(p, segs[i], new ViewTime(day, segs[i].start));
+                WithAsPlayed(p, segs, i, segs[i].start + 0.5f * (segs[i].end - segs[i].start), ref a); // #1011
+                into.Add(a);
+            }
             return into.Count;
         }
 
@@ -207,7 +230,9 @@ namespace AquariumCiv.Life
             // 3+4. The day: this month's story scenes > role beats > the schedule, already layered.
             var segs = DayOf(p);
             int i = Find(segs, t.hour);
-            return ToActivity(p, segs[i], t);
+            var a = ToActivity(p, segs[i], t);
+            WithAsPlayed(p, segs, i, t.hour, ref a); // #1011: "with" is someone who is there
+            return a;
         }
 
         static int Find(Seg[] segs, float hour)
@@ -522,8 +547,6 @@ namespace AquariumCiv.Life
                 if (i % 4 == 3) { p.stage = i % 8 == 7 ? LifeStage.Baby : LifeStage.Kid; p.age = i % 8 == 7 ? 2f : 5f + H(p.key, 0, 5) % 10; }
                 else if (i % 12 == 5) { p.stage = LifeStage.Elder; p.age = 66f + H(p.key, 0, 5) % 12; }
                 else { p.stage = LifeStage.Adult; p.age = 18f + H(p.key, 0, 5) % 40; }
-                int hutCount = homes.Count;
-                p.home = new Place(PlaceKind.Home, hutCount > 0 ? homes[(i + family.Count) % hutCount].id : -1, -1);
                 if (p.stage == LifeStage.Adult)
                 {
                     if (nextSlot < slots.Count)
@@ -535,6 +558,7 @@ namespace AquariumCiv.Life
                 }
                 Add(p);
             }
+            CrowdHouseholds(family.Count);
             // Two-man saws: the sawyers at one mill work as a pair.
             foreach (var p in people)
                 if (p.job == CrowdSawyer && p.coworker == null)
@@ -544,6 +568,41 @@ namespace AquariumCiv.Life
             dayFireKeeper = null;
             SnapshotGlass(); // #92
         }
+
+        /// <summary>#1011 (people-and-narrator B5): households for everyone. The crowd is a count in the sim, so its households come from the
+        /// crowd's own order, the same every time the box loads: an adult opens a home, the next adult is their partner, the kids and
+        /// babies after them are theirs, an elder lives with the household before them. One home per household (the huts in turn after
+        /// the notables' families), so partners, their kids and their elder share a door. Nothing is saved: a grown box has them on load.</summary>
+        void CrowdHouseholds(int familyCount)
+        {
+            int hutCount = homes.Count, house = -1;
+            Person head = null, mate = null;
+            foreach (var p in people)
+            {
+                if (p.n != null) continue;
+                switch (p.stage)
+                {
+                    case LifeStage.Adult:
+                        if (head != null && head.Adult && mate == null) { mate = p; p.partner = head; head.partner = p; }
+                        else { head = p; mate = null; house++; }
+                        break;
+                    case LifeStage.Kid:
+                    case LifeStage.Baby:
+                        if (head == null) { house++; head = p; mate = null; } // a kid before any grown-up: a home of their own (never with nobody)
+                        else p.parent = head.Adult ? head : head.parent;
+                        break;
+                    default: // an elder: with the household before them, else a home of their own
+                        if (head == null) { house++; head = p; mate = null; }
+                        break;
+                }
+                p.home = new Place(PlaceKind.Home, hutCount > 0 ? homes[(house + familyCount) % hutCount].id : -1, -1);
+            }
+        }
+
+        /// <summary>#1011: the same household: partners, parent and child, or (the crowd, whose homes are its households) one door.</summary>
+        static bool Household(Person a, Person b) =>
+            a != null && b != null && a != b && (a.partner == b || a.parent == b || b.parent == a || (a.parent != null && a.parent == b.parent)
+                || (a.n == null && b.n == null && a.home == b.home));
 
         void Add(Person p)
         {

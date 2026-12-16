@@ -59,12 +59,19 @@ namespace AquariumCiv.Life.Tests
                         if (a.place.kind == PlaceKind.Stream && !a.moving && a.kind == ActivityKind.Gather) { atBed++; spots.Add(a.place); }
                         var k = Doing(a);
                         if (!k.HasValue) continue;
+                        // #1011 (B6): people eating together are one meal (households eat together), not one on Eat each: skip one who
+                        // eats at the same place as an earlier one when either names the other
+                        if (a.kind == ActivityKind.Eat && Enumerable.Range(0, i).Any(j =>
+                                days[j].FirstOrDefault(x => x.start <= h && h < x.end) is var m && m.kind == ActivityKind.Eat && m.place == a.place
+                                && (m.partner == grown[i] || a.partner == grown[j]))) continue;
                         count.TryGetValue(k.Value, out int n); count[k.Value] = n + 1;
                         kinds.Add(k.Value);
                     }
                     Assert.AreEqual(0, atBed, $"day {day} {h:0.00}: #656, nobody at the root bed (was: at most two)");
                     foreach (var kv in count)
-                        Assert.LessOrEqual(kv.Value * 2, grown.Count, $"day {day} {h:0.00}: {kv.Value} of {grown.Count} grown-ups all on {kv.Key}");
+                        Assert.LessOrEqual(kv.Value * 2, grown.Count, $"day {day} {h:0.00}: {kv.Value} of {grown.Count} grown-ups all on {kv.Key}: "
+                            + string.Join("; ", grown.Select((g, gi) => (g, a: days[gi].FirstOrDefault(x => x.start <= h && h < x.end))).Where(x => x.a.kind != ActivityKind.None)
+                                .Select(x => $"{x.g} {x.a.kind}@{x.a.place}{(x.a.partner.IsNone ? "" : " w " + x.a.partner)} (partner {planner.PartnerOf(x.g)})")));
                 }
             }
             TestContext.WriteLine($"seed {seed} gate {gateOpen}: {grown.Count} grown-ups, activities {string.Join(",", kinds)}, dig spots {string.Join(",", spots)}");

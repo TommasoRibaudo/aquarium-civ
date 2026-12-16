@@ -129,6 +129,7 @@ namespace AquariumCiv.Life.Tests
             sim.DebugSupper(SupperPick.Pot);
             var acts = new List<PersonActivity>();
             var walked = new HashSet<int>(); var ate = new HashSet<int>();
+            var did = new Dictionary<int, List<string>>(); // what each one did at the table (the never-ate line says why)
             int earlyEat = 0, most = 0, crowdAte = 0, crowdWalked = 0;
             for (float h = 17.0f; h < 19.8f; h += 0.05f)
             {
@@ -137,6 +138,8 @@ namespace AquariumCiv.Life.Tests
                 foreach (var a in acts)
                 {
                     if (a.place.kind != PlaceKind.SupperTable || a.place.index == 1) continue;
+                    if (!did.TryGetValue(a.who.Key, out var dl)) did[a.who.Key] = dl = new List<string>();
+                    string w = $"{a.kind}{(a.moving ? ">" : "")}"; if (dl.Count == 0 || !dl[dl.Count - 1].EndsWith(w)) dl.Add($"{h:0.00} {w}");
                     if (a.moving) { walked.Add(a.who.Key); continue; }
                     if (a.kind != ActivityKind.Eat) continue;
                     ate.Add(a.who.Key); eating++;
@@ -147,13 +150,23 @@ namespace AquariumCiv.Life.Tests
             foreach (int k in ate) if (k < 0) crowdAte++;
             foreach (int k in walked) if (k < 0) crowdWalked++;
             var never = walked.Where(k => !ate.Contains(k)).ToList();
-            TestContext.WriteLine($"seed {seed} +{moreYears} y: walked {walked.Count}, ate {ate.Count}, at 18.95 h {most} eating; never ate: {string.Join(", ", never)}");
+            TestContext.WriteLine($"seed {seed} +{moreYears} y: walked {walked.Count}, ate {ate.Count}, at 18.95 h {most} eating; never ate: {string.Join("; ", never.Select(k => k + ": " + string.Join(" ", did[k]) + " | day: " + DayLine(planner, k, sim.State.month)))}");
             Assert.That(ate.Count, Is.GreaterThan(3), "the village eats at the long table");
             Assert.That(never.Count * 10, Is.LessThanOrEqualTo(walked.Count), "who walks to the table sits down to eat there");
             Assert.That(earlyEat, Is.EqualTo(0), "nobody eats before the call");
             Assert.That(most * 100, Is.GreaterThanOrEqualTo(ate.Count * 70), "at 18.95 h most of them are eating");
             Assert.That(crowdAte, Is.GreaterThan(0), "the crowd eats at the table too");
             Assert.That(crowdAte, Is.EqualTo(crowdWalked), $"every one of the crowd who walks to the table eats there ({crowdAte}/{crowdWalked})");
+        }
+
+        static string DayLine(LifePlanner planner, int key, long day)
+        {
+            var who = planner.People.FirstOrDefault(p => p.Key == key);
+            var l = new List<PersonActivity>();
+            planner.DaySchedule(who, day, l);
+            var played = Enumerable.Range(0, 8).Select(i => 18.3f + i * 0.08f).Select(h => { var a = planner.Plan(who, new ViewTime(day, h)); return $"{h:0.00} {a.kind}{(a.moving ? ">" : "@")}{a.place}/{a.source}"; });
+            return string.Join(" ", l.Where(a => a.end > 17f).Select(a => $"{a.start:0.00}-{a.end:0.00} {a.kind}{(a.moving ? ">" : "@")}{a.place}{(a.partner.IsNone ? "" : " w " + a.partner)}"))
+                + " | played: " + string.Join(", ", played) + " | blocks: " + planner.DebugRunInTrace(who, day, 18.2f, 18.8f);
         }
 
         /// <summary>#986 (2026-12-13 Editor run: at 18.5 h a moment on the green pulled 10 of 12 walkers, most of them the crowd, off to watch):

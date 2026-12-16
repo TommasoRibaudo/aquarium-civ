@@ -87,6 +87,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayClockTests.cs" /><!-- #1008 the village keeps its own time, no day plays twice -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayCallsTests.cs" /><!-- #1009 the shared calls: lunch at the bell, listeners for the whole talk -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/TaskTests.cs" /><!-- #1010 tasks: steps of seconds, a reason to stop -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MeetingTests.cs" /><!-- #1011 households and meetings: with is someone who is there -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SmokeTanTownTests.cs" /><!-- #878 the town smokehouse and tannery: one each, the migration, the racks move -->
     <Compile Include="ApartCampGlassTests.cs" /><!-- #960 the outsiders' camp: every piece inside the glass margin, into the town era -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/RackVanishTests.cs" /><!-- #961 a rack people set up stays; no beat for a rack the camp has not got -->
