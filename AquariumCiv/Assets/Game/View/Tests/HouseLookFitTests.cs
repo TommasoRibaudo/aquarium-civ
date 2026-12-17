@@ -114,6 +114,17 @@ namespace AquariumCiv.View.Tests
         /// <summary>Owner 2026-12-11 (feedback#141): only real windows light up at night. No look of either set has a lit vent, louvre or
         /// smoke hole on its roof or high in a gable end: nothing lit on a gable end in the top 35 % of the house, and nothing lit at all
         /// on the ridge line in its top 15 %. A dormer's window on the front slope is a real window.</summary>
+        /// <summary>#1028 (feedback#139): every gable end finds its roof and is drawn up its underside. An end left waiting is never drawn
+        /// (a hole); before the fix a plain triangle left the roof lift open, a slit you saw through. HouseBench draws the other buildings.</summary>
+        [Test]
+        public void EveryGableEndMeetsItsRoof()
+        {
+            int before = Pieces.GableEndsWaiting;
+            foreach (var (set, era, look, tavern) in EveryLook())
+                Pieces.DrawHouseLook(new MeshBuilder(), set, era, look, tavern, 0.45f, 0.44f, 11);
+            Assert.AreEqual(before, Pieces.GableEndsWaiting, "gable ends drawn with no roof to meet");
+        }
+
         [Test]
         public void NoLookHasALightOnItsRoof()
         {

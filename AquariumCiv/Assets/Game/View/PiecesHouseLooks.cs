@@ -227,7 +227,7 @@ namespace AquariumCiv.View
         const int Front = 0, Back = 1, Right = 2, Left = 3;
 
         /// <summary>feedback#139: gable ends drawn but still waiting for their roof (never drawn). 0 once every building is built.</summary>
-        internal static int GableEndsWaiting => GableRoof.Waiting;
+        public static int GableEndsWaiting => GableRoof.Waiting;
 
         /// <summary>
         /// feedback#139: a gable roof's shape as both kits' <c>Gable</c> lay it, so its gable ends reach its underside. The roof is lifted
