@@ -101,6 +101,8 @@ namespace AquariumCiv.View.ShowMe
         public int entryId = -1, lineNo;
         /// <summary>For a <see cref="BubbleSource.Want"/> line: which case of what the town wants (#181).</summary>
         public WantCase wantCase;
+        /// <summary>#1013: the line said when a trouble said this visit ends.</summary>
+        public bool solved;
         /// <summary>How long it stays (real seconds, from its length).</summary>
         public float seconds;
         /// <summary>The text broken for a phone-sized bubble (<see cref="PeopleVoice.Wrap"/>).</summary>

@@ -268,6 +268,8 @@ class Lenses:
         self.N['speakers'] = len({s['who'] for s in self.said if s['channel'] == 'caption' and s['who']})
 
     # ------------------------------------------------------------------ troubles: true, said, shown
+    SOLVED = ('full bowls again', "so quiet i can't sleep", 'reaching for an elbow')
+
     def troubles(self):
         if self.sim is None: self.N['trouble_months'] = None; self.trouble_rows = []; return
         lean = [r for r in self.sim if r['foodlow'] == '1']; crowded = [r for r in self.sim if r['crowded'] == '1']
@@ -293,6 +295,41 @@ class Lenses:
                 if r['kind'] in ('Gather', 'Fish', 'Harvest', 'Stalk'): g[l] += 1
         self.N['gathering_lean'] = g[True] / n[True] if n[True] else None
         self.N['gathering_not_lean'] = g[False] / n[False] if n[False] else None
+        # #1013 (B7): said vs shown, lag, contradictions, repeats a visit. A line's trouble by its words; the solved lines are their own.
+        crowded_at = []
+        for r in self.sim: crowded_at.append((float(r['t']), r['crowded'] == '1' and r['stop'] != 'Full'))
+        def state_at(rows, t):
+            v = False
+            for t0, f in rows:
+                if t0 <= t: v = f
+            return v
+        def case(txt):
+            x = txt.lower()
+            if any(w in x for w in self.SOLVED): return 'solved'
+            if any(w in x for w in ('loaves', 'grain', 'berries', 'lean week', 'soup')): return 'lean'
+            if any(w in x for w in ('another hut', 'another house', 'another tent', 'new hut', 'new house', 'new tent', 'elbow', 'feet by now')): return 'crowded'
+            return ''
+        said_cases = [(float(s['t']), case(s['text']), float(s['hour'])) for s in want]
+        self.N['trouble_lines_lean'] = sum(c == 'lean' for _, c, _ in said_cases)
+        self.N['trouble_lines_crowded'] = sum(c == 'crowded' for _, c, _ in said_cases)
+        self.N['trouble_lines_solved'] = sum(c == 'solved' for _, c, _ in said_cases)
+        self.N['trouble_repeats_per_visit'] = max([sum(c == k for _, c, _ in said_cases) for k in ('lean', 'crowded')] + [0])
+        self.N['trouble_contradictions'] = sum(1 for t, c, _ in said_cases if (c == 'lean' and not lean_at(t)) or (c == 'crowded' and not state_at(crowded_at, t)))
+        self.N['trouble_lines_dark'] = sum(1 for _, c, h in said_cases if c in ('lean', 'crowded') and (h < 6 or h >= 21))
+        # lag: from a lean time starting to the first daylight frame someone is out gathering (real seconds)
+        onsets, was = [], False
+        for t0, f in month_at:
+            if f and not was: onsets.append(t0)
+            was = f
+        lags = []
+        for t0 in onsets:
+            for t in run.ts:
+                if t < t0 or not lean_at(t) or not (DAY[0] <= run.t_hour[t] < DAY[1]): continue
+                if any(r['kind'] == 'Gather' and self.out(r) for r in run.by_t[t]): lags.append(t - t0); break
+        self.N['trouble_lean_onsets'] = len(onsets)
+        self.N['trouble_lag_shown_s'] = min(lags) if lags else None
+        lean_said = [t for t, c, _ in said_cases if c == 'lean']
+        self.N['trouble_lag_said_s'] = min((t - t0 for t0 in onsets for t in lean_said if t >= t0), default=None)
         self.trouble_rows = self.sim
 
     # ------------------------------------------------------------------ replayed days
@@ -339,6 +376,9 @@ def _tiles(L):
         ('Said in the dark', pct(N.get('said_in_dark')), 'captions said before 6 or after 21 (aim under 5%)'),
         ('Said walking', pct(N.get('said_walking')), 'captions over a walking body (aim under 5%)'),
         ('Trouble lines', str(N.get('trouble_lines', '–')), f"want lines; {N.get('trouble_line_repeats', '–')} repeats (aim: one per trouble per visit)"),
+        ('Troubles said', f"{N.get('trouble_repeats_per_visit', '–')} a visit", f"most lines for one trouble (aim 1); {N.get('trouble_lines_lean', '–')} lean, {N.get('trouble_lines_crowded', '–')} crowded, {N.get('trouble_lines_solved', '–')} solved, {N.get('trouble_lines_dark', '–')} in the dark"),
+        ('Lines vs the box', str(N.get('trouble_contradictions', '–')), 'trouble lines said when the box is not in that trouble (aim 0)'),
+        ('Trouble lag', f"{N['trouble_lag_shown_s']:.0f} s shown, " + (f"{N['trouble_lag_said_s']:.0f} s said" if N.get('trouble_lag_said_s') is not None else 'not said') if N.get('trouble_lag_shown_s') is not None else '–', f"from a lean time starting to the first gatherer out, and to its line ({N.get('trouble_lean_onsets', '–')} lean starts)"),
         ('Replayed days', f"{N.get('replayed_days', '–')} of {N.get('midnights', '–')}", 'midnights after which the planner rebuilt the same day (aim 0)'),
         ('In frame', pct(N.get('in_frame')), 'share of the out-of-doors people the camera shows'),
     ]

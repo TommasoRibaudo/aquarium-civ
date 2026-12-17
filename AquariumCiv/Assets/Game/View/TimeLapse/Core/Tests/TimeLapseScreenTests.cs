@@ -22,7 +22,7 @@ namespace AquariumCiv.View.TimeLapseScreen.Tests
         public void Once()
         {
             var cfg = new SimConfig();
-            sim = new SimCore(cfg, SimCore.NewWorld(5, cfg)); // seed 5: no story pin right at "now" (seed 3 got one when trash left the dice, #313; seed 4 when the story roll became a rare spark, #1012)
+            sim = new SimCore(cfg, SimCore.NewWorld(7, cfg)); // seed 7: no story pin right at "now" (seed 3 got one when trash left the dice, #313; seed 4 when the story roll became a rare spark, #1012; seed 5 when poor years brought lean winters, #1013)
             for (int m = 0; m < 120 * Y; m++) { sim.Step(); if (sim.State.eraReady) sim.AdvanceEra(); }
         }
 

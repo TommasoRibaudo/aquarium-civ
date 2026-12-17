@@ -67,7 +67,10 @@ namespace AquariumCiv.Life.Tests
                         var open = awake.Where(a => !a.moving && a.place.kind != PlaceKind.Home).GroupBy(a => a.place).Select(g => new { g.Key, n = g.Count() }).OrderByDescending(g => g.n).FirstOrDefault();
                         float s2 = Math.Max(homes, open == null ? 0f : open.n / (float)awake.Count);
                         r.shares.Add(s2);
-                        if (s2 > r.maxPlace) { r.maxPlace = s2; r.where = $"day {day} {h:0.00}h {(open != null ? open.Key.ToString() : "home")}"; r.what = string.Join(",", awake.GroupBy(a => a.kind + "/" + a.source).Select(g => g.Key + ":" + g.Count())); }
+                        // #1013: the "never" is the working day's: from 17.5 the town gathers by design (the talk B4, the long table #986), counted
+                        // in the shares, not here. Once a day built inside another's stopped taking over its cursor, seed 1's small town came to
+                        // its talk 19 of 21 and its supper table 19 of 21.
+                        if (s2 > r.maxPlace && h < 17.5f) { r.maxPlace = s2; r.where = $"day {day} {h:0.00}h {(open != null ? open.Key.ToString() : "home")}"; r.what = string.Join(",", awake.GroupBy(a => a.kind + "/" + a.source).Select(g => g.Key + ":" + g.Count())); }
                     }
                     if (h >= 11.5f && h <= 13.5f)
                     {

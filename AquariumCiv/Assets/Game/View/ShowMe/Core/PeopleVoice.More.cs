@@ -173,7 +173,6 @@ namespace AquariumCiv.View.ShowMe
                     return new[]
                     {
                         "{n} more of us and we'll start on {thing}. I'm only saying.",
-                        "I've picked the spot for {thing}. We just need a few more hands.",
                         "Once there are enough of us, {thing} goes up. I can already see it.",
                     };
                 case WantCase.Crowded:
@@ -211,11 +210,25 @@ namespace AquariumCiv.View.ShowMe
             if (sim == null || sim.State.population <= 0) yield break;
             var w = sim.NextWant();
             if (w.foodLow) { var l = BuildWant(sim, WantCase.FoodLow, null, w, variantSeed); if (l != null) yield return l; }
-            if (w.crowded) { var l = BuildWant(sim, WantCase.Crowded, BuildingType.Hut, w, variantSeed); if (l != null) yield return l; }
+            if (w.crowded && w.stop != WantStop.Full) { var l = BuildWant(sim, WantCase.Crowded, BuildingType.Hut, w, variantSeed); if (l != null) yield return l; }
             if (w.building != null && w.stop == WantStop.Wood && w.building != BuildingType.Hut) { var l = BuildWant(sim, WantCase.Wood, w.building, w, variantSeed); if (l != null) yield return l; }
             if (w.building != null && w.stop == WantStop.People) { var l = BuildWant(sim, WantCase.People, w.building, w, variantSeed); if (l != null) yield return l; }
             if (!w.foodLow && !w.crowded && (w.stop == WantStop.People || w.stop == WantStop.Full || w.stop == WantStop.Nothing))
             { var l = BuildWant(sim, WantCase.Content, null, w, variantSeed); if (l != null) yield return l; }
+        }
+
+        /// <summary>#1013 (B7): the one line when a trouble said this visit ends, by someone it touched.</summary>
+        public static string SolvedLine(SimCore sim, WantCase c)
+        {
+            bool town = sim.State.era == Era.Town, tent = sim.EcologyOn && sim.State.era == Era.Camp;
+            switch (c)
+            {
+                case WantCase.FoodLow:
+                    return "Full bowls again. I'd forgotten what that felt like.";
+                case WantCase.Crowded:
+                    return town ? "A house of our own. It's so quiet I can't sleep." : tent ? "Our own tent. I keep reaching for an elbow that isn't there." : "Our own hut. It's so quiet I can't sleep.";
+            }
+            return null;
         }
 
         /// <summary>The want line for one case, only if it is true now (null otherwise): the debug panel asks for each case.</summary>
