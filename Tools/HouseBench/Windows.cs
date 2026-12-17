@@ -29,8 +29,8 @@ static class Windows
                     for (int i = 0; i < mb.verts.Count; i++)
                         if (IsWindow(mb, i))
                             for (int s = 0; s < 2; s++) { float side = s * 2 - 1; if (mb.normals[i].x * side > 0.9f && mb.verts[i].x * side > 0.1f && mb.verts[i].y > frontTop + 0.03f) glint[s]++; }
-                    bool needGlint = set == HouseSet.C && it.e == Era.Village && !it.tav;
-                    bool ok = back >= 4 && light == 0 && (!needGlint || (glint[0] >= 4 && glint[1] >= 4));
+                    // feedback#141 (#977, 2026-12-12) reversed the 2026-12-06 gable glints: only real windows light up, so none is needed
+                    bool ok = back >= 4 && light == 0;
                     if (!ok) bad++;
                     Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} {1,-5} {2:0.00}x{3:0.00}  tris {4,5}  back {5,3}  light-by-day {6}  gable glint L {7} R {8}{9}",
                         set, it.n, w, d, mb.TriangleCount, back, light, glint[0], glint[1], ok ? "" : "   <-- FAIL"));

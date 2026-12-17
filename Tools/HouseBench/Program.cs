@@ -4,6 +4,14 @@ static class Program
     static float S(float c) => c <= 0.0031308f ? c * 12.92f : 1.055f * Mathf.Pow(c, 1f / 2.4f) - 0.055f;
     static int Main(string[] a)
     {
+        int rc = Run(a);
+        // feedback#139: every gable end found its roof (an end left waiting is never drawn)
+        if (AquariumCiv.View.Pieces.GableEndsWaiting != 0) { System.Console.WriteLine($"GABLE ENDS WITHOUT A ROOF: {AquariumCiv.View.Pieces.GableEndsWaiting}"); return 1; }
+        return rc;
+    }
+
+    static int Run(string[] a)
+    {
         if (a.Length > 0 && a[0] == "fit") return Fit.Run();
         if (a.Length > 0 && a[0] == "headroom") return Headroom.Run(); // #935: the rooms the house pieces declare against the mesh
         if (a.Length > 0 && a[0] == "church") return Church.Run(a.Length > 1 ? a[1] : null); // #923: the church looks (fit, windows, anchors; PLYs)
