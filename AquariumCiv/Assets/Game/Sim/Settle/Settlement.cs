@@ -231,6 +231,13 @@ namespace AquariumCiv.Sim.Settle
             return true;
         }
 
+        bool OnYardOrCommons(float x, float z, float yaw, float w, float d)
+        {
+            SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
+            foreach (int c in tmpCells) if (Map.YardAt(c) || Map.CommonsAt(c)) return true;
+            return false;
+        }
+
         bool OnCentreCells(float x, float z, float yaw, float w, float d)
         {
             SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
@@ -259,6 +266,7 @@ namespace AquariumCiv.Sim.Settle
             {
                 if (wd > f.w + 1e-3f && !ClearOfLots(x, z, f.yaw, wd, d, Placer.Gap)) continue;
                 if (wd > f.w + 1e-3f && OnCentreCells(x, z, f.yaw, wd, d)) continue;
+                if (wd > f.w + 1e-3f && OnYardOrCommons(x, z, f.yaw, wd, d)) continue; // #1013: the widened square leaves a family's yard and the commons open, as SquareLand does
                 site.w = wd;
                 if (Claim(site, x, z, f.yaw, wd, d, door, false, needsPath: false)) { ClearWoodRound(site); return site; }
             }

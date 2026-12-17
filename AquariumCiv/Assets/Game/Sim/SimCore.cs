@@ -114,6 +114,14 @@ namespace AquariumCiv.Sim
         /// <summary>This box's month of the calendar year, 0..11 (winter 11, 0, 1; spring 2-4): SeasonCalendar, #603.</summary>
         public int CalendarMonth => SeasonCalendar.OfMonth(State.month, State.seasonShift);
 
+        /// <summary>#1013: a lean winter after a poor summer, in the town's words, told in turn.</summary>
+        static readonly string[] LeanWinterLines =
+        {
+            "A lean winter: the granaries ran low and the people tightened their belts.",
+            "A poor summer, then a thin winter: the last sacks were shared out by the spoonful.",
+            "The stores ran short before spring. Everyone ate from one pot and nobody complained much.",
+        };
+
         public void Step()
         {
             var s = State;
@@ -132,7 +140,7 @@ namespace AquariumCiv.Sim
             float surplus = (2f + pop * 0.2f + Count(BuildingType.Farm) * 3f + Count(BuildingType.Windmill) * 3f) * mult * (winter ? 0.5f : 1f) * NudgeFood;
             // #656/#677: on a new living-land box the carried basket runs down until the land gives food (never below 0, nobody starves),
             // and the wood comes only from grown wild trees (SimCore.NewStart.cs). Elsewhere both are as before.
-            s.food = BasketFood(pop) ?? Math.Clamp(s.food + subsistence + surplus - pop, 0f, FoodCap);
+            s.food = BasketFood(pop) ?? (LivesByFields ? FieldsFood(pop, winter, subsistence, surplus) : Math.Clamp(s.food + subsistence + surplus - pop, 0f, FoodCap)); // #1013: a village lives by its fields
             float woodGain = WoodIncome(pop) * mult * NudgeWood;
             s.wood = Math.Min(s.wood + woodGain, 2000f);
             NewStartStep(woodGain);
@@ -385,7 +393,7 @@ namespace AquariumCiv.Sim
             {
                 s.lastLeanYear = year;
                 Chronicle("lean_winter", EcologyOn && s.era == Era.Camp ? "A lean winter: the baskets ran low and the people tightened their belts." // #656: a camp has no granaries
-                    : "A lean winter: the granaries ran low and the people tightened their belts.", 0.5f);
+                    : Nth(LeanWinterLines, Told("lean_winter")), 0.5f); // #1013: a poor summer's winter comes now and then: told in turn
             }
             if (!winter && s.food > FoodCap * 0.9f && festivalRoll < 0.02f)
             {

@@ -84,6 +84,17 @@ namespace AquariumCiv.Life
         /// <summary>Tests and the narrator: the day's reasons.</summary>
         public DayReasons ReasonsOn(long day) { Sync(); EnsureDay(day); return dayInfo.reasons; }
 
+        /// <summary>#1013 (B7): does this person live in a crowded home (more than <see cref="CrowdedHome"/> under one roof)? The same
+        /// count as <see cref="DayReasons.crowdedHomes"/>.</summary>
+        public bool InCrowdedHome(PersonRef who)
+        {
+            Sync();
+            if (!byKey.TryGetValue(who.Key, out var p) || p.home.IsNone) return false;
+            int c = 0;
+            foreach (var q in people) if (q.home == p.home) c++;
+            return c > CrowdedHome;
+        }
+
         /// <summary>The morning bell: the middle of the bell-ringer's ring (<see cref="ActivityKind.RingBell"/> 5.6-5.9 h, B88).</summary>
         public const float MorningCall = 5.75f;
         /// <summary>People come out over this stretch after the morning call (view hours) [est].</summary>

@@ -486,7 +486,10 @@ namespace AquariumCiv.Life
                     int hf = notableById.TryGetValue(headId, out var head) && head.family != null && family.TryGetValue(head.family, out var hfi) ? hfi : fam;
                     p.home = new Place(PlaceKind.Home, homeId, hf);
                 }
-                else p.home = new Place(PlaceKind.Home, homes.Count > 0 ? homes[fam % homes.Count].id : -1, fam); // stand-in
+                else
+                {
+                    p.home = new Place(PlaceKind.Home, homes.Count > 0 ? HomeFor(fam, 1014) : -1, fam); // stand-in (#1013: a new house doesn't move them)
+                }
                 p.hints = hints.Person(n, p.role);
                 Add(p);
             }
@@ -573,6 +576,16 @@ namespace AquariumCiv.Life
         /// crowd's own order, the same every time the box loads: an adult opens a home, the next adult is their partner, the kids and
         /// babies after them are theirs, an elder lives with the household before them. One home per household (the huts in turn after
         /// the notables' families), so partners, their kids and their elder share a door. Nothing is saved: a grown box has them on load.</summary>
+        /// <summary>#1013: the home a household takes: the one that ranks it highest (a hash of the two). A new house built in the night
+        /// takes only the few households that rank it first; everyone else keeps their door (dealing the homes in turn moved them all), and a
+        /// fresh planner deals the same.</summary>
+        int HomeFor(int household, int salt)
+        {
+            int best = -1; uint top = 0;
+            foreach (var h in homes) { uint v = H(household, h.id, salt); if (best < 0 || v > top) { top = v; best = h.id; } }
+            return best;
+        }
+
         void CrowdHouseholds(int familyCount)
         {
             int hutCount = homes.Count, house = -1;
@@ -595,7 +608,7 @@ namespace AquariumCiv.Life
                         if (head == null) { house++; head = p; mate = null; }
                         break;
                 }
-                p.home = new Place(PlaceKind.Home, hutCount > 0 ? homes[(house + familyCount) % hutCount].id : -1, -1);
+                p.home = new Place(PlaceKind.Home, hutCount > 0 ? HomeFor(house + familyCount, 1013) : -1, -1);
             }
         }
 

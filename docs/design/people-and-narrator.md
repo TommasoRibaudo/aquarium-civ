@@ -219,6 +219,16 @@ A trouble is a reason in B2. It changes what people do, where they go and who wi
   for a while; plus one line when it's solved. The 300 s repeat timer (`wantRepeatSeconds`) goes. "We need more hands" goes.
 - **No cold, tools or sickness** for now.
 - **Debug panel.** Cheats to make the town lean or crowded by setting the sim state, so it can be watched.
+- **Built (#1013, 2026-12-16): food short, the lines, the full box.** Owner call: good and poor years. From the village on, food
+  comes from the fields (`SimCore.Harvest.cs`): each summer is good or poor (one in four poor, by seed), a poor summer stores
+  half, and winter eats from what was stored, so a lean month comes after a poor year and never two in a row. While lean
+  (`LeanNow`) people gather at the forest edge before evening and carry it home, market browsing ends without a buy as the
+  stalls thin (a buy needs the stall's stock), and supper is the one pot. The lines (`WorldBubbles`): a trouble line waits
+  until the box has shown it for 60 s, comes from someone living it right then (gathering, shopping or eating for food; at
+  their own crowded home for crowded), once per visit; a trouble that was said and ends gets one solved line. The 300 s
+  repeat and "more hands" are gone; a full box stops asking for a house. Crowded homes sit at the door first. Debug row
+  "Troubles: a lean winter / crowded / show". The rest of crowded per home (mending, the builder pacing the next plot, a floor
+  or a move-out when full) is split to #1022.
 
 ## B8. The narrator (#1000, #1002)
 It replaces the fixed line order (`WorldBubbles.All`) and the rotation of visible people (`ShowBubble`,

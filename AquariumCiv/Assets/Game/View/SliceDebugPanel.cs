@@ -812,6 +812,11 @@ namespace AquariumCiv.View
             if (Btn("Ties: make two friends")) last = TieCheats.MakeFriends();
             if (Btn("Ties: show")) last = TieCheats.Show();
             EndRow();
+            Row(); // #1013 troubles, shown first
+            if (Btn("Troubles: a lean winter")) last = TroubleCheats.Lean();
+            if (Btn("Troubles: crowded")) last = TroubleCheats.Crowded();
+            if (Btn("Troubles: show")) last = TroubleCheats.Show();
+            EndRow();
         }
 
         void OnGUI()

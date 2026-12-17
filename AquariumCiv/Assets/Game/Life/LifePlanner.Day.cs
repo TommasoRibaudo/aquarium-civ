@@ -69,7 +69,8 @@ namespace AquariumCiv.Life
         /// <summary>#200: the most people who sit out at their doors in a day. A whole Village sat in front of its houses each morning, facing them.</summary>
         public const int DoorSitters = 3;
 
-        /// <summary>Today's door sitters: the elders first, then by the day's hash, so the same few sit all day and it's someone else's turn tomorrow.</summary>
+        /// <summary>Today's door sitters: the elders first, then by the day's hash, so the same few sit all day and it's someone else's turn tomorrow.
+        /// #1013 (B7): after a frail elder's family, a crowded home's people first (the fullest home first): the house is too full to sit in.</summary>
         bool MaySitAtDoor(Person p, DayInfo d)
         {
             if (d.doorSittersDay != d.day)
@@ -77,10 +78,15 @@ namespace AquariumCiv.Life
                 d.doorSittersDay = d.day;
                 d.doorSitters.Clear();
                 var order = new List<Person>(people);
+                var under = new Dictionary<Place, int>();
+                foreach (var q in people) if (!q.home.IsNone) { under.TryGetValue(q.home, out int c); under[q.home] = c + 1; }
+                int Crowd(Person q) { int c = 0; return !q.home.IsNone && under.TryGetValue(q.home, out c) && c > CrowdedHome ? c : 0; }
                 order.Sort((a, b) =>
                 {
                     int frail = (b.frail > 0f).CompareTo(a.frail > 0f); // #788: a frail elder's stool spells are their family's visits
                     if (frail != 0) return frail;
+                    int full = Crowd(b).CompareTo(Crowd(a));
+                    if (full != 0) return full;
                     int old = (b.stage == LifeStage.Elder).CompareTo(a.stage == LifeStage.Elder);
                     return old != 0 ? old : H(a.key, d.day, 777).CompareTo(H(b.key, d.day, 777));
                 });
@@ -301,9 +307,10 @@ namespace AquariumCiv.Life
             if (buildDepth > 3) return new[] { new Seg { start = 0f, end = 24f, kind = ActivityKind.SitOut, place = p.home, from = p.home, chronicleId = -1 } };
             buildDepth++;
             float paceWas = walkPace;
+            var bWas = b; float btWas = bt; var curWas = bcur; // #1013: a day built inside another's (SitsStill, CopyMaster...) leaves that build's cursor alone
             walkPace = PaceFor(p); // #788: a frail elder's walks in their day take longer
             try { segs = BuildDay(p, dayInfo); }
-            finally { buildDepth--; walkPace = paceWas; }
+            finally { buildDepth--; walkPace = paceWas; b = bWas; bt = btWas; bcur = curWas; }
             KeepDoorsQuiet(p, segs);
             segs = KeepSleepersIn(p, segs);
             dayCache[p.key] = segs;
@@ -502,6 +509,8 @@ namespace AquariumCiv.Life
                     float arrive = Math.Min(start + need, s.src == ActivitySource.Schedule ? s.end - MinStay : s.start + (s.end - s.start) * 0.5f);
                     outList.Add(new Seg { start = start, end = arrive, kind = ActivityKind.Walk, place = s.place, from = cur, src = s.src, trip = TripType.Errand, chronicleId = -1, partner = PersonRef.None });
                     s.start = Math.Max(s.start, arrive);
+                    // #1009 at the real arrival: a layer before it (a scene, a beat) kept them away past the talk's first quarter: they chat at the edge
+                    if (s.kind == ActivityKind.Listen && s.src == ActivitySource.Schedule && s.start > LateToTalk + 1e-3f && s.place == SupperAt(false)) s.kind = ActivityKind.Chat;
                 }
                 if (s.start > t && outList.Count > 0 && outList[outList.Count - 1].end < s.start) { var last = outList[outList.Count - 1]; last.end = s.start; outList[outList.Count - 1] = last; }
                 if (!move) s.from = s.place;
@@ -958,6 +967,15 @@ namespace AquariumCiv.Life
                 WorkBlocks(p, d, after, bt, workEnd, 30, true);
                 if (workEnd < LifeClock.Evening - 0.01f)
                 {
+                    // #1013 (B7): a lean winter: the grown-ups go out for what the woods still give before dark, the basket home after
+                    if (d.reasons.foodLow && p.Adult)
+                    {
+                        At(ActivityKind.Gather, LifeClock.Evening - 0.5f, ForestEdge, Prop.Basket);
+                        Move(ActivityKind.Carry, p.home, LifeClock.Evening - 0.3f, Prop.Basket, TripType.Home);
+                        At(ActivityKind.SitOut, LifeClock.Evening, p.home);
+                        Evening(p, d);
+                        return;
+                    }
                     // A short winter day: home by the hearth until the evening gathering (a chore, then a sit).
                     var chore = Chore(p, d, 7);
                     At(chore, Math.Min(LifeClock.Evening - 0.4f, bt + WalkHours(bcur, p.home) + 0.6f), p.home, ChoreProp(chore), default, TripType.Home);
@@ -1277,7 +1295,7 @@ namespace AquariumCiv.Life
         (float start, float end) MorningRound(Person p, DayInfo d, float workStart)
         {
             if (p.n == null || p.role == null || !p.Grown) return (0f, 0f);
-            roundScratch.Clear();
+            var roundScratch = new List<Seg>(8); // #1013: its own list: a nested day's round can't clear it
             RoleBeats(p, d, roundScratch);
             float s0 = -1f, e0 = 0f;
             foreach (var s in roundScratch)
@@ -1288,7 +1306,6 @@ namespace AquariumCiv.Life
             }
             return s0 < 0f ? (0f, 0f) : (s0, e0);
         }
-        readonly List<Seg> roundScratch = new List<Seg>(8);
 
         /// <summary>#1010: the last thing pushed ends a task, for this reason.</summary>
         void EndTaskHere(TaskEnd why)

@@ -728,6 +728,7 @@ namespace AquariumCiv.View
             bubbles.HeldNow = StagedMoments.PlayingMoment(Sim); // t1-moments: a staged moment's own words, not the stories
             bubbles.VowsBegun = StagedMoments.VowsBegun(Sim); // #764: no "I do" before the vows
             bubbles.TellerNow = TellerNow(pv, now); // #717: the Keeper's pick telling tonight's story
+            bubbles.LivingIt = c => !TroubleSpeaker(pv, c).IsNone; // #1013: a trouble's line is said by someone on screen living it
             if (StagedMoments.SpeaksItsOwnLines(Sim) || TellerBeats.SpeaksItsOwnLines) return; // S-ritual, B76: the beats say their own lines
             var b = bubbles.Next(Time.unscaledTime, moment, visibleNotables);
             if (b == null) return;
@@ -758,8 +759,30 @@ namespace AquariumCiv.View
 
         /// <summary>#327 Option B: the people's own line on the caption at any zoom, with the speaker's name (or a crowd label), their ring
         /// and the speech mark. The caption doesn't need a doll big enough to carry a bubble, so the old "too small" gate is gone.</summary>
+        /// <summary>#1013 (B7): someone on screen living this trouble now: in a lean time gathering, at the market or eating (the pot, a
+        /// basket carried home); in a crowded home, at that home. None when nobody is.</summary>
+        PersonRef TroubleSpeaker(PeopleView pv, WantCase c)
+        {
+            if (pv?.Planner == null) return PersonRef.None;
+            bool Lives(PersonRef who)
+            {
+                if (!pv.TryGetActivityOf(who, out var a) || a.kind == ActivityKind.Sleep) return false;
+                return c == WantCase.FoodLow
+                    ? a.kind is ActivityKind.Gather or ActivityKind.Shop or ActivityKind.Eat || a.kind == ActivityKind.Carry && a.prop == Prop.Basket
+                    : c == WantCase.Crowded && pv.Planner.InCrowdedHome(who) && a.place == pv.Planner.HomeOf(who);
+            }
+            foreach (int id in visibleNotables) { var w = PersonRef.Notable(id); if (Lives(w)) return w; }
+            foreach (var w in visibleCrowd) if (Lives(w)) return w;
+            return PersonRef.None;
+        }
+
         void ShowBubble(WorldBubble b, PersonRef? over = null)
         {
+            if (over == null && b.source == BubbleSource.Want && WorldBubbles.IsTrouble(b.wantCase))
+            {
+                var t = TroubleSpeaker(PeopleView.Find(), b.wantCase);
+                if (!t.IsNone) over = t;
+            }
             var who = over ?? (b.speakerId >= 0 ? PersonRef.Notable(b.speakerId) : visibleCrowd.Count > 0 ? visibleCrowd[(BubblesShown * 7) % visibleCrowd.Count] : PersonRef.None);
             if (who.IsNone && visibleNotables.Count > 0) who = PersonRef.Notable(visibleNotables[0]);
             if (who.IsNone) return; // nobody on screen to say it (it's counted said: fine, there are more)
