@@ -12,8 +12,9 @@ namespace AquariumCiv.View.ShowMe
         public float minGapSeconds = 20f;
         /// <summary>Real seconds of quiet before the first bubble of a session (user 2026-10-30: the player settles in first).</summary>
         public float warmUpSeconds = 8f;
-        /// <summary>Real seconds before the same want line (#181) is said again.</summary>
-        public float wantRepeatSeconds = 300f;
+        /// <summary>#1013 (B7): real seconds a trouble (food short, crowded) is in the box this visit before anyone says it: the box shows it
+        /// first (people gathering, a thin stall, a full doorstep), then a line.</summary>
+        public float troubleShownSeconds = 60f;
         /// <summary>Ordinary bubbles that come between two want lines: only some of the talk is about the town.</summary>
         public int bubblesBetweenWants = 2;
         /// <summary>Real seconds before the same person speaks again.</summary>
@@ -26,6 +27,8 @@ namespace AquariumCiv.View.ShowMe
         public float storyMinSalience = 0.4f;
         /// <summary>Ordinary bubbles that come between two tree lines (#318): the tree is one topic among several.</summary>
         public int bubblesBetweenTree = 2;
+        /// <summary>#1014 (the owner, B8): a background villager says about one line in this many; the named say the rest.</summary>
+        public int linesPerCrowdLine = 3;
     }
 
     /// <summary>
@@ -45,12 +48,55 @@ namespace AquariumCiv.View.ShowMe
         /// <summary>How many lines of memory a box keeps (oldest forgotten first).</summary>
         public const int SaidKept = 400;
         /// <summary>Want lines (what the town wants, #181) can come back, but not the same one soon, and only every few bubbles.</summary>
-        readonly Dictionary<string, double> wantAt = new Dictionary<string, double>();
         readonly Dictionary<string, int> wantTold = new Dictionary<string, int>();
+        /// <summary>#1013 (B7): a want is said at most once a visit (the 300 s repeat is gone); a trouble's line waits until the box has
+        /// shown it for a while; a trouble said this visit that ends gets one line of its own.</summary>
+        readonly HashSet<WantCase> wantSaid = new HashSet<WantCase>();
+        readonly Dictionary<WantCase, double> troubleSince = new Dictionary<WantCase, double>();
+        readonly HashSet<WantCase> solvedDue = new HashSet<WantCase>(), solvedSaid = new HashSet<WantCase>();
+
+        /// <summary>#1013: is someone on screen living this trouble now (gathering in a lean week, at a crowded home)? Set by the director;
+        /// null = anyone (tests). A trouble's line waits for such a person: it is theirs to say.</summary>
+        public Func<WantCase, bool> LivingIt { get; set; }
+
+        public static bool IsTrouble(WantCase c) => c == WantCase.FoodLow || c == WantCase.Crowded;
+
+        /// <summary>The troubles true now: food short, and crowded while the town can still build (a full box stops asking).</summary>
+        bool TroubleNow(WantCase c, TownWantInfo w) => c == WantCase.FoodLow ? w.foodLow : w.crowded && w.stop != WantStop.Full;
+
+        /// <summary>Keeps when each trouble began this visit, and which said ones have ended.</summary>
+        void Observe()
+        {
+            if (sim.State.population <= 0) return;
+            var w = sim.NextWant();
+            foreach (var c in new[] { WantCase.FoodLow, WantCase.Crowded })
+            {
+                bool on = TroubleNow(c, w);
+                if (on && !troubleSince.ContainsKey(c)) { troubleSince[c] = clock; solvedDue.Remove(c); }
+                else if (!on && troubleSince.Remove(c) && wantSaid.Contains(c) && !solvedSaid.Contains(c) && !(c == WantCase.FoodLow ? w.foodLow : w.crowded)) solvedDue.Add(c); // ended, not just a full box that stopped asking
+            }
+        }
+
+        IEnumerable<WorldBubble> Solved()
+        {
+            foreach (var c in solvedDue)
+            {
+                var text = PeopleVoice.SolvedLine(sim, c);
+                if (text == null) continue;
+                var b = Make($"solved:{c}:{sim.State.month}", text, -1, BubbleSource.Want, -1, 0, PeopleVoice.SolvedWho(c));
+                b.wantCase = c; b.solved = true;
+                yield return b;
+            }
+        }
         int sinceWant;
         int sinceTree = int.MaxValue / 2;
         double clock;
         readonly Dictionary<int, double> lastBy = new Dictionary<int, double>();
+        /// <summary>#1014: when each person on screen last spoke (by <see cref="PersonRef.Key"/>), and lines since a background villager's.</summary>
+        readonly Dictionary<int, double> lastByPerson = new Dictionary<int, double>();
+        int sinceCrowd, turns;
+        /// <summary>#1014: the narrator is asking (a trait's line is then anyone's with the trait).</summary>
+        bool narrating;
         double last = double.NegativeInfinity, started = double.NaN;
 
         /// <summary>t1-moments: a staged moment is playing in the box (null = none). While it does, the people say its own few lines
@@ -76,7 +122,7 @@ namespace AquariumCiv.View.ShowMe
         public IReadOnlyCollection<string> Said => said;
 
         /// <summary>Forget what was said (a new session, the debug panel).</summary>
-        public void Reset() { said.Clear(); sim.State.saidBubbles.Clear(); wantAt.Clear(); wantTold.Clear(); sinceWant = 0; sinceTree = int.MaxValue / 2; lastBy.Clear(); last = double.NegativeInfinity; started = double.NaN; }
+        public void Reset() { said.Clear(); sim.State.saidBubbles.Clear(); wantTold.Clear(); wantSaid.Clear(); troubleSince.Clear(); solvedDue.Clear(); solvedSaid.Clear(); sinceWant = 0; sinceTree = int.MaxValue / 2; lastBy.Clear(); lastByPerson.Clear(); sinceCrowd = 0; turns = 0; last = double.NegativeInfinity; started = double.NaN; }
 
         /// <summary>The player came back to the box: a fresh warm-up before the next bubble (what was said stays said).</summary>
         public void WarmUp() => started = double.NaN;
@@ -93,6 +139,7 @@ namespace AquariumCiv.View.ShowMe
             if (quiet) return null;
             clock = now;
             if (double.IsNaN(started)) started = now; // the session starts with the first moment the people may speak
+            Observe();
             if (now - started < rules.warmUpSeconds) return null;
             double gap = now - last;
             bool momentReady = (moment != null || HeldNow != null) && gap >= rules.momentGapSeconds;
@@ -105,6 +152,75 @@ namespace AquariumCiv.View.ShowMe
                 return b;
             }
             return null;
+        }
+
+        /// <summary>
+        /// #1014 (people-and-narrator B8): the next line and who says it, from the people on screen (<paramref name="onScreen"/>). The
+        /// person first (<see cref="Narrator.Order"/>: never asleep, indoors or walking alone, at night only the watch, the tavern and
+        /// the fire; a moment's step, then together, then working, then alone), then the first line whose labels fit them (a line with a
+        /// speaker is that person's alone). Nothing fits: silence. The gaps, the warm-up and what was said are as <see cref="Next(double,string,ICollection{int},bool)"/>.
+        /// </summary>
+        public WorldBubble Next(double now, string moment, IReadOnlyList<Situation> onScreen)
+        {
+            clock = now;
+            if (double.IsNaN(started)) started = now;
+            Observe();
+            if (now - started < rules.warmUpSeconds || onScreen == null) return null;
+            double gap = now - last;
+            bool momentReady = (moment != null || HeldNow != null) && gap >= rules.momentGapSeconds;
+            if (gap < rules.minGapSeconds && !momentReady) return null;
+            var b = Pick(onScreen, moment, now, gap < rules.minGapSeconds, out var who);
+            if (b == null) return null;
+            b.speaker = who.who;
+            Mark(b, now);
+            lastByPerson[who.who.Key] = now;
+            sinceCrowd = who.Named ? sinceCrowd + 1 : 0;
+            turns++;
+            return b;
+        }
+
+        /// <summary>#1014: the line and the person for it (null: nobody on screen fits anything, so the people keep quiet).</summary>
+        WorldBubble Pick(IReadOnlyList<Situation> onScreen, string moment, double now, bool momentOnly, out Situation who)
+        {
+            who = default;
+            var people = Narrator.Order(onScreen, sinceCrowd >= rules.linesPerCrowdLine - 1, lastByPerson, now, rules.speakerGapSeconds, turns);
+            if (people.Count == 0) return null;
+            narrating = true;
+            List<WorldBubble> lines;
+            try { lines = Candidates(moment, null).Where(b => !momentOnly || b.source == BubbleSource.Moment).ToList(); }
+            finally { narrating = false; }
+            foreach (var s in people)
+                foreach (var b in lines)
+                {
+                    if (b.speakerId >= 0 ? !s.who.IsNotable || s.who.notableId != b.speakerId : false) continue;
+                    if (!b.who.Fits(s)) continue;
+                    who = s;
+                    return b;
+                }
+            return null;
+        }
+
+        /// <summary>#1014 (debug panel "force a bubble"): the narrator's next line and person now, whatever the gaps. Null: nothing fits anyone.</summary>
+        public WorldBubble Force(double now, IReadOnlyList<Situation> onScreen)
+        {
+            clock = now;
+            var b = Pick(onScreen, null, now, false, out var who);
+            if (b == null) return null;
+            b.speaker = who.who;
+            Mark(b, now);
+            lastByPerson[who.who.Key] = now;
+            return b;
+        }
+
+        /// <summary>#1014 (debug panel, tests): who on screen may speak now, best first, and the line each would get (null = none fits).</summary>
+        public List<(Situation who, WorldBubble line)> Lineup(IReadOnlyList<Situation> onScreen, string moment = null)
+        {
+            narrating = true;
+            List<WorldBubble> lines;
+            try { lines = Candidates(moment, null).ToList(); }
+            finally { narrating = false; }
+            return Narrator.Order(onScreen, true, null, clock, 0, turns)
+                .Select(s => (s, lines.FirstOrDefault(b => (b.speakerId < 0 || s.who.IsNotable && s.who.notableId == b.speakerId) && b.who.Fits(s)))).ToList();
         }
 
         /// <summary>Debug panel ("force a bubble"): the next line ignoring the gaps (still never one already said, still only
@@ -155,9 +271,10 @@ namespace AquariumCiv.View.ShowMe
 
         void Mark(WorldBubble b, double now)
         {
-            if (b.source == BubbleSource.Want)
+            if (b.source == BubbleSource.Want && b.solved) { solvedDue.Remove(b.wantCase); solvedSaid.Add(b.wantCase); sinceWant = 0; }
+            else if (b.source == BubbleSource.Want)
             {
-                wantAt[b.key] = now; sinceWant = 0;
+                wantSaid.Add(b.wantCase); sinceWant = 0;
                 wantTold[b.wantCase.ToString()] = (wantTold.TryGetValue(b.wantCase.ToString(), out var n) ? n : 0) + 1;
             }
             else
@@ -178,7 +295,12 @@ namespace AquariumCiv.View.ShowMe
             foreach (var b in All(moment))
             {
                 if (b == null || said.Contains(b.key) || !seen.Add(b.key)) continue;
-                if (b.source == BubbleSource.Want && wantAt.TryGetValue(b.key, out var wt) && clock - wt < rules.wantRepeatSeconds) continue;
+                if (b.source == BubbleSource.Want && !b.solved)
+                {
+                    if (wantSaid.Contains(b.wantCase)) continue; // once a visit
+                    if (IsTrouble(b.wantCase) && (!troubleSince.TryGetValue(b.wantCase, out var since) || clock - since < rules.troubleShownSeconds)) continue; // shown first
+                    if (IsTrouble(b.wantCase) && LivingIt != null && !LivingIt(b.wantCase)) continue; // someone living it says it
+                }
                 if (b.speakerId >= 0 && !Alive(b.speakerId)) continue;
                 if (b.speakerId >= 0 && visible != null && !visible.Contains(b.speakerId)) continue;
                 if (!PeopleVoice.Allowed(b.text, sim)) continue;
@@ -191,12 +313,12 @@ namespace AquariumCiv.View.ShowMe
         {
             if (HeldNow != null)
             {
-                var lines = PeopleVoice.MomentLines(HeldNow.kind, HeldNow.personA, HeldNow.personB,
+                var lines = PeopleVoice.MomentLinesWho(HeldNow.kind, HeldNow.personA, HeldNow.personB,
                     HeldNow.kind == MomentKind.Ritual ? sim.RitualOfEntry(HeldNow.entryId) : null, PeopleVoice.KeeperName(sim), sim.State.era); // #721, #719
                 for (int i = 0; i < lines.Count; i++)
                 {
                     if (!VowsBegun && HeldNow.kind == MomentKind.Wedding && lines[i].text == PeopleVoice.VowLine) continue; // #764: the key keeps its place
-                    yield return Make($"held:{HeldNow.id}:{i}", lines[i].text, lines[i].speaker, BubbleSource.Moment, -1, 0);
+                    yield return Make($"held:{HeldNow.id}:{i}", lines[i].text, lines[i].speaker, BubbleSource.Moment, -1, 0, lines[i].who);
                 }
                 yield break;
             }
@@ -211,8 +333,10 @@ namespace AquariumCiv.View.ShowMe
             if (!string.IsNullOrEmpty(moment) && moment != PeopleMoment.Any)
             {
                 var q = sim.Quote(moment);
-                if (q != null) yield return Make($"bank:{q.lineNo}", q.text, q.speakerId, BubbleSource.Moment, -1, q.lineNo);
+                if (q != null) yield return Make($"bank:{q.lineNo}", q.text, q.speakerId, BubbleSource.Moment, -1, q.lineNo, PeopleVoice.BankWho(q.lineNo));
             }
+            // #1013: a trouble said this visit that has ended: one line, first
+            foreach (var sb in Solved()) yield return sb;
             // What the town wants comes round every few bubbles, ahead of the stories; otherwise it waits behind them.
             bool wantsFirst = sinceWant >= rules.bubblesBetweenWants;
             if (wantsFirst) foreach (var w in Wants()) yield return w;
@@ -239,15 +363,18 @@ namespace AquariumCiv.View.ShowMe
                 if (v != null) yield return Make($"entry:{e.id}:v", v.text, v.speakerId, BubbleSource.StoryVoice, e.id, 0);
             }
             // 3. The bank's story lines in the speaker's own words.
+            // #1014: a trait's line is anyone's with the trait (the narrator picks who); the sim-only path keeps the lowest id
             foreach (var q in PeopleVoice.BankLinesNow(sim))
-                yield return Make($"bank:{q.lineNo}:me", q.text, q.speakerId, BubbleSource.BankVoice, -1, q.lineNo);
+                yield return narrating
+                    ? Make($"bank:{q.lineNo}:me", q.text, -1, BubbleSource.BankVoice, -1, q.lineNo, Who.Grown.WithTrait(sim.FindNotable(q.speakerId)?.trait))
+                    : Make($"bank:{q.lineNo}:me", q.text, q.speakerId, BubbleSource.BankVoice, -1, q.lineNo);
             foreach (var (tl, who) in PeopleVoice.TraitLinesNow(sim))
-                yield return Make($"voice:{tl.id}", tl.text, who, BubbleSource.TraitVoice, -1, 0);
+                yield return Make($"voice:{tl.id}", tl.text, narrating ? -1 : who, BubbleSource.TraitVoice, -1, 0, tl.Labels);
             if (!treeFirst) foreach (var tb in TreeBubbles()) yield return tb;
             if (!wantsFirst) foreach (var w in Wants()) yield return w;
             // 4. Any-time lines of the bank.
             var any = sim.Quote(PeopleMoment.Any);
-            if (any != null) yield return Make($"bank:{any.lineNo}", any.text, any.speakerId, BubbleSource.Ambient, -1, any.lineNo);
+            if (any != null) yield return Make($"bank:{any.lineNo}", any.text, any.speakerId, BubbleSource.Ambient, -1, any.lineNo, PeopleVoice.BankWho(any.lineNo));
         }
 
         IEnumerable<WorldBubble> Wants()
@@ -263,14 +390,14 @@ namespace AquariumCiv.View.ShowMe
 
         WorldBubble MakeWant(WantLine l)
         {
-            var b = Make($"want:{l.kind}:{l.building}:{l.variant}", l.text, -1, BubbleSource.Want, -1, 0);
+            var b = Make($"want:{l.kind}:{l.building}:{l.variant}", l.text, -1, BubbleSource.Want, -1, 0, PeopleVoice.WantWho(l.kind));
             b.wantCase = l.kind;
             return b;
         }
 
-        static WorldBubble Make(string key, string text, int speakerId, BubbleSource src, int entryId, int lineNo) => new WorldBubble
+        static WorldBubble Make(string key, string text, int speakerId, BubbleSource src, int entryId, int lineNo, Who who = null) => new WorldBubble
         {
-            key = key, text = text, speakerId = speakerId, source = src, entryId = entryId, lineNo = lineNo,
+            key = key, text = text, speakerId = speakerId, source = src, entryId = entryId, lineNo = lineNo, who = who ?? Who.Anyone,
             seconds = PeopleVoice.SecondsFor(text), lines = PeopleVoice.Wrap(text),
         };
 

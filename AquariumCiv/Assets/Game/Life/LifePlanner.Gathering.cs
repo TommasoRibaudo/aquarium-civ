@@ -36,6 +36,10 @@ namespace AquariumCiv.Life
         /// <summary>B83.0: does a church hold the big days here (a town with a church)?</summary>
         public bool ChurchDays { get { Sync(); return era == Era.Town && churchB != null; } }
 
+        /// <summary>#979 (owner 2026-12-12): where the chief meets strangers and a held moment stands: the camp's fire; from the village on
+        /// the fire has left the green, so the well (the green's middle without one).</summary>
+        Place HearthPlace => era == Era.Camp ? fire : wellB != null ? PlaceOf(wellB) : gather;
+
         /// <summary>B83.0: the church square stands (else a church day falls back to the town square; the going in stays at the door).</summary>
         public bool HasChurchSquare => ChurchDays && sim.Settlement?.ChurchSquare() != null;
 

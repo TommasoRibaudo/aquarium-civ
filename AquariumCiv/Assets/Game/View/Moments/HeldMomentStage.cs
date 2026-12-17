@@ -282,6 +282,7 @@ namespace AquariumCiv.View
             var care = CareView.Instance;
             if (care != null && care.IsWiping) return "a wipe";
             if (CampLife.LastEveningNow) return "the last evening"; // #789: nothing else starts over it
+            if (CampLife.PotSupperNow) return "the pot supper at the long table"; // #986: a moment on the green pulled the eaters off to watch; it waits for the end of supper
             return null;
         }
 

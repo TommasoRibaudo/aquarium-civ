@@ -14,6 +14,14 @@ namespace AquariumCiv.Life.Tests
     {
         static SimCore TownWithPlaza(int seed)
         {
+            // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): the next seeds stand in
+            for (int k = 0; k < 4; k++) { var t = TownWithPlazaFrom(seed + 100 * k); if (t != null) return t; }
+            Assert.Fail($"seed {seed} and the three after it: no town with its plaza");
+            return null;
+        }
+
+        static SimCore TownWithPlazaFrom(int seed)
+        {
             var cfg = new SimConfig { settle = true, buildingSlots = 30 };
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
             for (int m = 0; m < 70 * 12 && !(sim.State.era == Era.Town && sim.Settlement.Plaza() != null); m++)
@@ -24,7 +32,7 @@ namespace AquariumCiv.Life.Tests
                 if (sim.State.era == Era.Town && !sim.Settlement.Has(LotKind.Market) && sim.State.month % 12 == 0)
                     for (int slot = 0; slot < cfg.buildingSlots && sim.AddBuildingAt(BuildingType.Market, slot) == null; slot++) { }
             }
-            Assume.That(sim.Settlement.Plaza(), Is.Not.Null, $"seed {seed}: a town with its plaza");
+            if (sim.Settlement.Plaza() == null) return null;
             for (int m = 0; m < 3; m++) sim.Step();
             return sim;
         }

@@ -155,6 +155,9 @@ namespace AquariumCiv.Life
         /// <summary>#878 (B91): the town's tannery (land; index = a <see cref="SmokeTanSpots.Tan"/> spot, -1 = its door). Before it stands, the
         /// hide rack's scrape spot. Appended last.</summary>
         Tannery,
+        /// <summary>#986 (B93): the village's long table on the church forecourt (index −1: its middle, where the pot night's eaters go and
+        /// the view seats them on its benches by slot; 1: the cook's spot at the pot's cooking stand). Appended last.</summary>
+        SupperTable,
     }
 
     /// <summary>Where a person is. <see cref="buildingId"/> is the sim building (−1 for land); <see cref="index"/> is the
@@ -216,6 +219,9 @@ namespace AquariumCiv.Life
     /// <summary>The Growth Lab's wear-pass trip types (rule 3), so the paths worn are the paths walked.</summary>
     public enum TripType { None, HomeToGreen, HomeToWork, HomeToMarket, Carry, Errand, Home }
 
+    /// <summary>#1010 (people-and-narrator B4): why a task ended, a reason the player can see. Set on a task's last step.</summary>
+    public enum TaskEnd { None, Full, RowDone, Call, Light }
+
     /// <summary>What the Keeper did (life-in-the-box §8; decisions 2026-10-29: hold a finger and tap the glass).</summary>
     public enum KeeperGesture { Return, Wipe, FullClean, FlickTrash, Prune, Rain, Shape, HoldFinger, TapGlass, TapPerson, Glance, WishAnswered, Puddle,
         /// <summary>P8 #282: the first rabbit hops in; the one person it names (the target) stops and points at it.</summary>
@@ -273,6 +279,10 @@ namespace AquariumCiv.Life
         public float progress;
         /// <summary>Step of the work loop (kneel, pick, stand, move...): changes every ~quarter view hour.</summary>
         public int step;
+        /// <summary>#1010: which step of the task this is (0, 1, 2 ...): each step of field work is the next row, a short way over.</summary>
+        public int taskStep;
+        /// <summary>#1010: on a task's last step, why the task ends (the basket is full, the row is done, the call, the light).</summary>
+        public TaskEnd taskEnd;
         public ActivitySource source;
         public TripType trip;
         /// <summary>Work strokes and walks slow with the sim's pace penalty (rule 5, up to −25 %) and in fog.</summary>

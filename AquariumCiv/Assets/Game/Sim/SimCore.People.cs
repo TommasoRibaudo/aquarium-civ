@@ -286,6 +286,7 @@ namespace AquariumCiv.Sim
             foreach (var sib in SiblingsOf(n)) Add(sib, TieKind.Sibling);
             Add(FindNotable(n.friendId), TieKind.Friend);
             foreach (var o in State.notables) if (o.friendId == n.id) Add(o, TieKind.Friend);
+            foreach (var o in FriendsOf(n)) Add(o, TieKind.Friend); // #1012: a few friends, warmest first
             Add(FindNotable(n.rivalId), TieKind.Rival);
             foreach (var o in State.notables) if (o.rivalId == n.id) Add(o, TieKind.Rival);
             Add(FindNotable(n.mentorId), TieKind.Mentor);

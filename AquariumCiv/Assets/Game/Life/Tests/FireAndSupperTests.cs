@@ -5,8 +5,8 @@ using NUnit.Framework;
 
 namespace AquariumCiv.Life.Tests
 {
-    /// <summary>#588 the village keeps a stone fire pit on the green with the well a short walk away, and everything that gathers
-    /// (dance, story, supper) targets the pit; #589 the supper pick is played out that evening: the pot gathers people at the fire,
+    /// <summary>#979 (reverses #588): the village has no fire on its green; everything that gathers (dance, story, supper) is on the
+    /// green by the well; #589 the supper pick is played out that evening: the pot gathers people at the fire,
     /// the baskets send families home.</summary>
     public class FireAndSupperTests
     {
@@ -26,35 +26,29 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
+        /// <summary>#979 (owner 2026-12-12, reverses #588): the fire leaves the village green; the village gathers on the green itself, the
+        /// well a few steps off, and nobody is sent to a fire in the evening.</summary>
         [TestCase(3)]
         [TestCase(7)]
-        public void TheVillageHasAFirePit_TheWellStandsWithinSixCells_AndTheGatheringIsThePit(int seed)
+        public void TheVillageGathersOnTheGreen_ByTheWell_NotAtAFire(int seed)
         {
             var sim = Make(seed, Era.Village);
             var planner = LifePlanner.Wired(sim);
-            Assert.IsTrue(planner.Positions.TryGetPosition(new Place(PlaceKind.Fire), out float fx, out float fz), "the village has a fire place");
-            Assert.That(planner.GatherPlace.kind, Is.EqualTo(PlaceKind.Fire), "the dance, the story and supper gather at the pit");
+            Assert.That(planner.GatherPlace.kind, Is.EqualTo(PlaceKind.Green), "the dance, the story and supper gather on the green");
+            Assert.IsTrue(planner.Positions.TryGetPosition(planner.GatherPlace, out float gx, out float gz));
             var well = sim.Settlement.Lots.First(l => l.kind == AquariumCiv.Sim.Settle.LotKind.Well);
-            float d = (float)System.Math.Sqrt((well.x - fx) * (well.x - fx) + (well.z - fz) * (well.z - fz));
-            Assert.That(d, Is.LessThan(6f * AquariumCiv.Sim.Settle.SiteMap.Cell), "the well is within six cells of the pit");
-            Assert.That(d, Is.GreaterThan(0.40f), "but clear of the dance ring round the pit");
-        }
-
-        [TestCase(3)]
-        public void TheVillagesEveningCookAndGatheringTargetThePit(int seed)
-        {
-            var sim = Make(seed, Era.Village);
-            var planner = LifePlanner.Wired(sim);
+            float d = (float)System.Math.Sqrt((well.x - gx) * (well.x - gx) + (well.z - gz) * (well.z - gz));
+            Assert.That(d, Is.LessThan(6f * AquariumCiv.Sim.Settle.SiteMap.Cell), "the well is a few steps from where they gather");
             var acts = new List<PersonActivity>();
-            int atPit = 0, atWell = 0;
+            int atFire = 0, onGreen = 0;
             long day0 = sim.State.month;
             for (int i = 0; i < 12; i++)
             {
                 planner.PlanAll(new ViewTime(day0 + i, 18.6f), acts);
-                foreach (var a in acts) { if (a.place.kind == PlaceKind.Fire) atPit++; if (a.place.kind == PlaceKind.Green) atWell++; }
+                foreach (var a in acts) { if (a.place.kind == PlaceKind.Fire) atFire++; if (a.place.kind == PlaceKind.Green) onGreen++; }
             }
-            Assert.That(atPit, Is.GreaterThan(0), "evenings gather at the pit");
-            Assert.That(atWell, Is.EqualTo(0), "nobody gathers at the well any more");
+            Assert.That(onGreen, Is.GreaterThan(0), "evenings gather on the green");
+            Assert.That(atFire, Is.EqualTo(0), "nobody goes to a fire in the village");
         }
 
         static void Count(SimCore sim, int pick, out int people, out int atFire, out int eatAtFire, out int eatHome)
@@ -62,13 +56,13 @@ namespace AquariumCiv.Life.Tests
             var planner = LifePlanner.Wired(sim);
             sim.DebugSupper(pick);
             var acts = new List<PersonActivity>();
-            planner.PlanAll(new ViewTime(sim.State.month, 18.4f), acts);
+            planner.PlanAll(new ViewTime(sim.State.month, planner.HasSupperTable ? 18.95f : 18.4f), acts); // #986: at the long table they eat after the call (B93.c)
             people = 0; atFire = 0; eatAtFire = 0; eatHome = 0;
             foreach (var a in acts)
             {
                 if (a.kind == ActivityKind.Sleep) continue;
                 people++;
-                if (a.place.kind == PlaceKind.Fire) { atFire++; if (a.kind == ActivityKind.Eat) eatAtFire++; }
+                if (a.place.kind == PlaceKind.Fire || a.place.kind == PlaceKind.Green || a.place.kind == PlaceKind.SupperTable) { atFire++; if (a.kind == ActivityKind.Eat) eatAtFire++; } // #979: the village's pot is on the green; #986: at the long table
                 if (a.place.kind == PlaceKind.Home && a.kind == ActivityKind.Eat) eatHome++;
             }
         }

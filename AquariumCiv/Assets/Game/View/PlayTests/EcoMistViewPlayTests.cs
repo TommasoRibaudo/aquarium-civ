@@ -15,7 +15,7 @@ namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
     /// P8 polish #266 (view half) and #277 in the real Slice scene at a phone size: the spray and its sound, the wet area and the
-    /// little green at once, puddles after a long hold and the people who use them, and the rebuild budget of a stroke.
+    /// little green at once, puddles after a long hold (and who uses them over a watched day: logged, #989), and the rebuild budget of a stroke.
     /// </summary>
     [Category("EcoMistView")]
     public class EcoMistViewPlayTests : InputTestFixture
@@ -112,54 +112,32 @@ namespace AquariumCiv.View.PlayTests
             yield return null;
         }
 
-        /// <summary>#687 (the user, 2026-11-15: water thrown over the pond shows water hitting water): misting over the pond, the flecks land on
-        /// the water and small rings spread. Shots and frames for the user's look (Explicit).</summary>
-        [UnityTest, Explicit("Shots for the user's sign-off (#687)")]
-        public IEnumerator MistOverThePond_WaterHitsWater_Shots()
+        /// <summary>Flies to a spot by the green and holds the mister there for <paramref name="seconds"/> (a small wiggle, as a finger does).
+        /// <paramref name="during"/> sees every frame of the hold with its time.</summary>
+        IEnumerator HoldMister(BoxView box, float x, float z, float seconds, Action<float> during = null)
         {
-            yield return Open();
-            try
+            var rig0 = Camera.main.GetComponent<BoxCamera>();
+            rig0.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig0.minZoom * 1.15f, 0.25f), 0.4f);
+            for (int i = 0; i < 200 && rig0.IsFlying; i++) yield return null;
+            for (int i = 0; i < 20; i++) yield return null;
+            var at = ScreenOf(box, x, z);
+            int id = touchId++;
+            BeginTouch(id, at, queueEventOnly: true);
+            float t0 = Time.unscaledTime;
+            while (Time.unscaledTime - t0 < seconds)
             {
-                yield return Barren();
-                var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-                var mist = EcoMistView.Instance;
-                Debug.Log("[687] " + EcoDebug.WaterBreaksNow());
-                for (float t = 0f; t < 12f; t += Time.unscaledDeltaTime) yield return null; // the first water's moment plays
-                // a pond point well inside the drawn water: the drawn water's middle
-                float sx = 0f, sz = 0f; int n = 0;
-                for (int c = 0; c < Sim.Settle.SiteMap.N; c++) { float cx = Sim.Settle.SiteMap.CXc(c), cz = Sim.Settle.SiteMap.CZc(c); if (box.WaterDrawnAt(cx, cz)) { sx += cx; sz += cz; n++; } }
-                Assert.Greater(n, 10, "a pond is drawn");
-                float x = sx / n, z = sz / n;
-                if (!box.WaterDrawnAt(x, z)) for (int c = 0; c < Sim.Settle.SiteMap.N; c++) { float cx = Sim.Settle.SiteMap.CXc(c), cz = Sim.Settle.SiteMap.CZc(c); if (box.WaterDrawnAt(cx, cz)) { x = cx; z = cz; break; } }
-                var rig = Camera.main.GetComponent<BoxCamera>();
-                rig.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig.minZoom * 1.1f, 0.22f), 0.4f);
-                for (int i = 0; i < 200 && rig.IsFlying; i++) yield return null;
-                for (int i = 0; i < 20; i++) yield return null;
-                Assert.IsTrue(mist.FingerFor(x, z, out var at), "a finger whose spray lands on the pond (#963: it falls below the finger)");
-                Directory.CreateDirectory(Shots + "687/");
-                int id = touchId++;
-                BeginTouch(id, at, queueEventOnly: true);
-                float t0 = Time.unscaledTime; int f = 0; bool over = false;
-                while (Time.unscaledTime - t0 < 2.6f)
-                {
-                    MoveTouch(id, at + new Vector2(Mathf.Sin(Time.unscaledTime * 9f), 0f), delta: Vector2.zero, queueEventOnly: true);
-                    yield return null;
-                    over |= mist.OverWater;
-                    if ((f++ % 3) == 0 && Time.unscaledTime - t0 > 0.3f) ScreenCapture.CaptureScreenshot(Shots + $"687/mist_pond_{f:000}.png");
-                }
-                yield return Shot("687/mist_pond_held");
-                EndTouch(id, at, delta: Vector2.zero, queueEventOnly: true);
-                Assert.IsTrue(over, "the spray landed on the pond (OverWater)");
+                MoveTouch(id, at + new Vector2(Mathf.Sin(Time.unscaledTime * 9f), 0f), delta: Vector2.zero, queueEventOnly: true);
+                during?.Invoke(Time.unscaledTime - t0);
+                yield return null;
             }
-            finally { Close(); }
+            EndTouch(id, at, delta: Vector2.zero, queueEventOnly: true);
         }
 
-        /// <summary>#888 rewrite of the puddle part: it waited 600 frames before its own visit, and in that time PuddleLife's visits (one
-        /// every 11 s) had already taken the near grown-ups to wash, once a day (#406), so the visit it watched found nobody new. Now the
-        /// watch starts when the puddle stands, the test's visit goes out at once and is sent again every few seconds (kids stamp at every
-        /// visit), and it fails by name after 20 s. The once-a-day rule is CookWaterAndWashTests.AGrownUpWashesAtThePuddleOnceADay.</summary>
+        /// <summary>#989 split (the owner's example, "tests watch life, they don't force it"): the spray's look and sound, the wet ground and
+        /// the little green at once, a puddle after a long hold, and the drying months later. No people in it: the puddle's use by the
+        /// people is <see cref="APuddle_ThePeopleWhoUseIt_WatchedADay"/>, a logged observation (no VisitNow, no deadline).</summary>
         [UnityTest]
-        public IEnumerator Spray_Sound_WetAtOnce_ALittleGreen_ThenPuddlesAndVisitors()
+        public IEnumerator Spray_Sound_WetAtOnce_ALittleGreen_APuddle_ThenItDries()
         {
             yield return Open();
             try
@@ -172,43 +150,32 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsNotNull(mist); Assert.IsNotNull(surf, "the ground-look component is on the box");
                 var st = sim.Settlement;
                 float x = st.Map.greenX + 0.55f, z = st.Map.greenZ - 0.1f;
-                var rig0 = Camera.main.GetComponent<BoxCamera>();
-                rig0.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig0.minZoom * 1.15f, 0.25f), 0.4f);
-                for (int i = 0; i < 200 && rig0.IsFlying; i++) yield return null;
-                for (int i = 0; i < 20; i++) yield return null;
-                var at = ScreenOf(box, x, z);
                 int green0 = 0; for (int c = 0; c < Sim.Eco.EcoLand.N; c++) if (sim.EcoCoverAt(c) != Sim.Eco.EcoCover.Bare) green0++;
 
-                int id = touchId++;
-                BeginTouch(id, at, queueEventOnly: true);
-                float t0 = Time.unscaledTime;
-                bool sawWetFast = false, sawFreshFast = false;
-                float hit = -1f;
-                while (Time.unscaledTime - t0 < 0.9f)
+                bool sawWetFast = false, sawFreshFast = false, checkedMid = false, held = false, spraying = false;
+                float hit = -1f, level = 0f;
+                // keep the finger down 4.8 s in all: the reach grows with the dwell and a puddle stands
+                yield return HoldMister(box, x, z, 4.8f, t =>
                 {
-                    MoveTouch(id, at + new Vector2(Mathf.Sin(Time.unscaledTime * 9f), 0f), delta: Vector2.zero, queueEventOnly: true);
-                    if (surf.WetCells > 3 && hit < 0f) hit = Time.unscaledTime - t0;
-                    sawWetFast |= surf.WetCells > 3;
-                    sawFreshFast |= surf.FreshCells > 0 || surf.ShootCells > 0;
-                    yield return null;
-                }
-                Assert.IsTrue(mist.Misting, "held");
-                Assert.IsTrue(mist.Spraying, "droplets are flying");
+                    if (t < 0.9f)
+                    {
+                        if (surf.WetCells > 3 && hit < 0f) hit = t;
+                        sawWetFast |= surf.WetCells > 3;
+                        sawFreshFast |= surf.FreshCells > 0 || surf.ShootCells > 0;
+                    }
+                    else if (!checkedMid)
+                    {
+                        checkedMid = true; held = mist.Misting; spraying = mist.Spraying; level = mist.Sound != null ? mist.Sound.Level : 0f;
+                    }
+                });
+                Assert.IsTrue(held, "held");
+                Assert.IsTrue(spraying, "droplets are flying");
                 Assert.IsNotNull(mist.Sound);
-                Assert.That(mist.Sound.Level, Is.GreaterThan(0.5f), "the fsss is on");
+                Assert.That(level, Is.GreaterThan(0.5f), "the fsss is on");
                 Assert.IsTrue(sawWetFast, "the ground darkened within a second of the touch: " + hit);
                 Assert.IsTrue(sawFreshFast, "a little green or shoots showed at once");
                 Debug.Log($"[mistview] wet cells {surf.WetCells}, fresh {surf.FreshCells}, shoots {surf.ShootCells}, first wet after {hit:0.00}s");
-                yield return Shot("eco_view_spray_mid");
-
-                // keep the finger down 4.5 s in all: the reach grows with the dwell and a puddle stands
-                while (Time.unscaledTime - t0 < 4.8f)
-                {
-                    MoveTouch(id, at + new Vector2(Mathf.Sin(Time.unscaledTime * 9f), 0f), delta: Vector2.zero, queueEventOnly: true);
-                    yield return null;
-                }
                 Assert.That(mist.SprayRadius, Is.GreaterThan(0.95f), "a long hold reaches the full radius");
-                EndTouch(id, at, delta: Vector2.zero, queueEventOnly: true);
                 for (int i = 0; i < 6; i++) yield return null;
                 Assert.That(mist.Sound.Level, Is.LessThan(0.9f).And.GreaterThan(0f).Or.EqualTo(0f), "the sound fades, it does not cut");
                 for (int i = 0; i < 70; i++) yield return null;
@@ -223,26 +190,6 @@ namespace AquariumCiv.View.PlayTests
                 Assert.Greater(surf.PuddleCount, 0, "a long hold left a puddle");
                 Assert.That(box.AoPending, Is.EqualTo(0).After(3000, 100), "the AO the stroke skipped caught up");
 
-                // the people use the puddle: watched from now (the puddle stands), the visit sent at once and again every 4 s
-                var pl = PuddleLife.Instance;
-                Assert.IsNotNull(pl);
-                var pv = PeopleView.Find();
-                bool someone = false, shot = false;
-                string r = "";
-                float tv = 0f, nextVisit = 0f;
-                while (!someone && tv < 20f)
-                {
-                    if (tv >= nextVisit) { r = pl.VisitNow(); Debug.Log($"[mistview] visit at {tv:0.0}s: {r}"); nextVisit += 4f; }
-                    foreach (var a in pv.Activities)
-                        if ((a.kind == ActivityKind.Stomp || a.kind == ActivityKind.WashHands) && a.place.kind == PlaceKind.Puddle) { someone = true; break; }
-                    if (!shot && tv > 1.5f) { shot = true; yield return Shot("eco_view_puddle_people"); }
-                    tv += Time.unscaledDeltaTime;
-                    yield return null;
-                }
-                var kinds = new System.Text.StringBuilder(); foreach (var a in pv.Activities) kinds.Append(a.kind + "@" + a.place.kind + " ");
-                Assert.IsTrue(someone, $"someone is at the puddle within 20 s: {r} | {pv.Activities.Count} people: {kinds}");
-                yield return Shot("eco_view_puddle_people2");
-
                 // some months later: the wet area dried, the shoots grew
                 float wetNow = 0f; for (int c = 0; c < Sim.Eco.EcoLand.N; c++) wetNow += sim.EcoWetAt(c);
                 sim.DebugSkipSeasons(2);
@@ -251,6 +198,41 @@ namespace AquariumCiv.View.PlayTests
                 float wetLater = 0f; for (int c = 0; c < Sim.Eco.EcoLand.N; c++) wetLater += sim.EcoWetAt(c);
                 Assert.Less(wetLater, wetNow, "it dried");
                 yield return Shot("eco_view_months_later");
+            }
+            finally { Close(); }
+        }
+
+        /// <summary>#989 (the owner's example): a long hold leaves a puddle, then the box lives as played (1x by day, 16x at night) while the
+        /// puddle stands, at most a view day, nothing sent (no PuddleLife.VisitNow, no deadline). Who stamped or washed there is logged, not
+        /// asserted: people choose it when they are free and near.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator APuddle_ThePeopleWhoUseIt_WatchedADay()
+        {
+            yield return Open();
+            try
+            {
+                yield return Barren();
+                var sim = GameClock.Instance.Sim;
+                var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
+                var surf = EcoSurface.Instance;
+                var st = sim.Settlement;
+                yield return HoldMister(box, st.Map.greenX + 0.55f, st.Map.greenZ - 0.1f, 4.8f);
+                for (int i = 0; i < 30; i++) yield return null;
+                Assert.Greater(surf.PuddleCount, 0, "a long hold left a puddle");
+                var pv = PeopleView.Find();
+                Assert.IsNotNull(pv, "the people view");
+                var users = new HashSet<string>(); int frames = 0;
+                double end = pv.Now.Absolute + 24.0;
+                float t0 = Time.realtimeSinceStartup;
+                while (pv.Now.Absolute < end && surf.PuddleCount > 0 && Time.realtimeSinceStartup - t0 < 400f)
+                {
+                    pv.timeScale = pv.Now.hour >= 7.5f && pv.Now.hour < 19.5f ? 1f : 16f;
+                    foreach (var a in pv.Activities)
+                        if ((a.kind == ActivityKind.Stomp || a.kind == ActivityKind.WashHands) && a.place.kind == PlaceKind.Puddle) { users.Add($"{a.who.Key} {a.kind}"); frames++; }
+                    yield return null;
+                }
+                pv.timeScale = 1f;
+                Debug.Log($"[mistview] the puddle watched {Time.realtimeSinceStartup - t0:0} s to {pv.Now} (puddles now {surf.PuddleCount}): {(users.Count == 0 ? "nobody used it (logged, not a failure)" : string.Join(", ", users) + $" ({frames} frames)")}");
             }
             finally { Close(); }
         }
@@ -334,89 +316,11 @@ namespace AquariumCiv.View.PlayTests
             finally { Close(); }
         }
 
-        /// <summary>#624, the user's check: watering a field of full grass at four times of day. Each hour gets two holds on the
-        /// same spot, the old look (carry off) and the fix, with a shot of each mid-stroke and one of the field before.</summary>
-        [UnityTest]
-        public IEnumerator Stroke_FullGrass_TimesOfDay()
-        {
-            yield return Open();
-            try
-            {
-                yield return Barren();
-                var sim = GameClock.Instance.Sim;
-                var cover = sim.State.eco.cover;
-                int greened = 0;
-                for (int c = 0; c < cover.Length; c++) if ((Sim.Eco.EcoCover)cover[c] == Sim.Eco.EcoCover.Bare) { cover[c] = (byte)Sim.Eco.EcoCover.Grass; greened++; }
-                var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
-                box.Refresh();
-                for (int i = 0; i < 30 || box.ChunksWaiting > 0 && i < 200; i++) yield return null;
-                Debug.Log($"[ao624] full grass: {greened} cells greened");
-                var mist = EcoMistView.Instance;
-                mist.cheapStrokes = true;
-                var st = sim.Settlement;
-                float x = st.Map.greenX - 0.4f, z = st.Map.greenZ - 0.5f;
-                var rig = Camera.main.GetComponent<BoxCamera>();
-                rig.FlyTo(box.transform.TransformPoint(box.land.OnGround(x, z)), Mathf.Max(rig.minZoom * 2.2f, 0.45f), 0.4f);
-                for (int i = 0; i < 200 && rig.IsFlying; i++) yield return null;
-                for (int i = 0; i < 20; i++) yield return null;
-                var report = new List<string>();
-                // #278 holds the light at 11 h while the first run is on: end it for real, or every hour looks like noon.
-                for (int i = 0; i < 120 && FirstRunView.Instance != null && FirstRunView.Instance.Active; i++) { FirstRunView.DebugSkipAll(); yield return null; }
-                Assert.IsFalse(FirstRunView.Instance != null && FirstRunView.Instance.Active, "the first run is over, so the light follows the hour");
-                // The driver's bootstrap runs on the first scene load only; a test that loads the scene later adds it like the others.
-                if (DayLightDriver.Instance == null) box.gameObject.AddComponent<DayLightDriver>();
-                for (int i = 0; i < 5; i++) yield return null;
-                Assert.IsNotNull(DayLightDriver.Instance, "the day light runs, so the hours look different");
-                DayLightDriver.DebugPauseClock(true);
-                var hours = new[] { (7f, "morning"), (12.5f, "noon"), (18.5f, "dusk"), (22.5f, "night") };
-                int compared = 0;
-                foreach (var (hour, name) in hours)
-                {
-                    PeopleView.DebugSetHour(hour);
-                    for (int i = 0; i < 30; i++) yield return null;
-                    Debug.Log($"[ao624] {name}: {DayLightDriver.Status()}");
-                    yield return Shot($"ao624_grass_{name}_0still");
-                    var drift = new float[2]; var pending = new int[2];
-                    for (int pass = 0; pass < 2; pass++)
-                    {
-                        box.carryAo = pass == 1;
-                        var before = new float[BoxView.ChunkCount];
-                        for (int k = 0; k < BoxView.ChunkCount; k++) before[k] = box.ChunkAoMean(k);
-                        var at = ScreenOf(box, x, z);
-                        int id = touchId++;
-                        BeginTouch(id, at, queueEventOnly: true);
-                        float t0 = Time.unscaledTime;
-                        while (Time.unscaledTime - t0 < 2.5f)
-                        {
-                            MoveTouch(id, at + new Vector2(Mathf.Sin(Time.unscaledTime * 9f) * 30f, 0f), delta: Vector2.zero, queueEventOnly: true);
-                            yield return null;
-                        }
-                        pending[pass] = box.AoPending;
-                        for (int k = 0; k < BoxView.ChunkCount; k++) drift[pass] = Mathf.Max(drift[pass], Mathf.Abs(box.ChunkAoMean(k) - before[k]));
-                        yield return Shot($"ao624_grass_{name}_{(pass == 1 ? "2fixed" : "1old")}_midstroke");
-                        EndTouch(id, at, delta: Vector2.zero, queueEventOnly: true);
-                        for (int i = 0; i < 240 && box.AoPending > 0; i++) yield return null;
-                        for (int i = 0; i < 30; i++) yield return null;
-                        Assert.AreEqual(0, box.AoPending, $"{name}: the AO caught up after the lift");
-                    }
-                    string line = $"[ao624] {name} ({hour:0.0} h): chunks pending mid-stroke old {pending[0]} / fixed {pending[1]}, worst chunk AO change old {drift[0]:0.000} / fixed {drift[1]:0.000}";
-                    report.Add(line); Debug.Log(line);
-                    if (pending[0] > 0 && drift[0] > 0.02f)
-                    {
-                        compared++;
-                        Assert.Less(drift[1], drift[0] * 0.3f, $"{name}: with the carry the stroked chunk keeps most of its shading");
-                    }
-                }
-                File.WriteAllLines(Shots + "ao624_grass_times.txt", report);
-                Assert.Greater(compared, 0, "watering full grass rebuilt chunks mid-stroke at least once (else the check saw nothing)");
-            }
-            finally { DayLightDriver.DebugPauseClock(false); Close(); }
-        }
-
         /// <summary>The rebuild cost of a phone-like stroke: a finger dragging slowly over bare ground for six seconds, a pulse
-        /// four times a second. Measured with the old way (every dirty chunk rebuilt with AO on each refresh) and the new.</summary>
+        /// four times a second (cheap strokes: deferred AO, a chunk a frame). #989: the old "before" pass is gone (it kept the
+        /// every-chunk path alive only for a comparison); the budget is absolute.</summary>
         [UnityTest]
-        public IEnumerator Stroke_RebuildBudget_BeforeAndAfter()
+        public IEnumerator Stroke_RebuildBudget()
         {
             yield return Open();
             try
@@ -428,7 +332,7 @@ namespace AquariumCiv.View.PlayTests
                 var st = sim.Settlement;
                 var report = new List<string>();
                 double[] p99 = new double[2], max = new double[2], maxDown = new double[2], p95 = new double[2], avg = new double[2];
-                for (int pass = 0; pass < 2; pass++)
+                for (int pass = 1; pass < 2; pass++)
                 {
                     bool cheap = pass == 1;
                     mist.cheapStrokes = cheap;
@@ -463,7 +367,6 @@ namespace AquariumCiv.View.PlayTests
                 File.WriteAllLines(Shots + "stroke_budget.txt", report);
                 Assert.Less(p99[1], 9.0, "after: 99 % of frames spend no more than ~8 ms rebuilding (p99 " + p99[1].ToString("0.0") + ", worst " + max[1].ToString("0.0") + ")");
                 Assert.Less(max[1], 20.0, "and the worst single frame (a GC or a first-time cost) stays far below the old 23+ ms");
-                Assert.Less(max[1], max[0], "and it is better than before");
             }
             finally { Close(); }
         }

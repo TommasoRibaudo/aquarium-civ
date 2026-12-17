@@ -279,6 +279,8 @@ namespace AquariumCiv.Tests
             foreach (var n in sim.State.notables) if (n.parentId == lord.id) n.parentId = -1; // #715: the box's own children of the lord vary with the story stream; this test sets its own two
             var heir = sim.DebugBirth(); heir.parentId = lord.id; heir.age = 24f; heir.lifespan = 200f;
             var younger = sim.DebugBirth(); younger.parentId = lord.id; younger.age = 19f; younger.lifespan = 200f;
+            // #1012: how many young families a town has varies with the story stream too; this test makes sure of a third
+            var third = sim.DebugBirth(); third.parentId = -1; third.family = "Thirdfamily"; third.age = 21f; third.lifespan = 200f;
             Assert.IsTrue(sim.ForcePeakReady());
             Assert.IsTrue(sim.State.chronicle.Any(e => e.kind == "peak-ready"));
 

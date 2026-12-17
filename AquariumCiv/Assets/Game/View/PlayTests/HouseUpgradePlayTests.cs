@@ -5,6 +5,7 @@
 // - OffCameraTrace_Village: a home finished with no beat leaves the trace (ladder and loose material) until dusk.
 // - CatchUp_Village / _Town: R.b (tent to hut) and R.d (up a storey) play and leave the home in the box's era.
 // - StagedFirst_Village: S.a plays (the neighbours' line) and writes the era's one chronicle line.
+// #989: natural life stays on while the beats play (no CampLife.OnlyCheats) and the front-yard push-out is no longer asserted.
 using System.Collections;
 using System.Linq;
 using AquariumCiv.Game;
@@ -23,12 +24,12 @@ namespace AquariumCiv.View.PlayTests
         static CampLife Camp => PeopleView.Find().Camp;
 
         [TearDown]
-        public void Restore() { CampLife.OnlyCheats = false; DayLightDriver.DebugPauseClock(false); }
+        public void Restore() { DayLightDriver.DebugPauseClock(false); }
 
         IEnumerator Staged(BoxStage stage, HouseSet set)
         {
             yield return OpenBox(stage);
-            CampLife.OnlyCheats = true; // no other use takes the cast; the cheat's beat ignores the gates
+            // #989: natural life stays on (no CampLife.OnlyCheats): the beat plays among the village's own day
             DayLightDriver.DebugPauseClock(true);
             Debug.Log("[897] " + CampCheats.HouseSetAll(set == HouseSet.A ? 0 : 1, 2));
             Debug.Log("[897] " + CampCheats.AllHomesToLook(0));
@@ -46,17 +47,8 @@ namespace AquariumCiv.View.PlayTests
             if (!(orFirst && plan.step == RoofStep.FirstRoof)) Assert.AreEqual(want, plan.step, "the beat: " + r); // the box's era may still owe its staged first (S.a)
             var lot = Sim.Settlement.LookPending;
             Assert.IsNotNull(lot, "its home is pending while it plays");
-            if (plan.step != RoofStep.CampBand)
-            {   // 2026-12-09 retakes: once the keep-clear has grown, nobody but the cast stands in the house's front yard (they hid the ladder)
-                yield return Until(() => Camp.UpgradePlanNow(out float into, out _) == null || into > CampLife.UpgradeClearGrow + 1f, 10f, "the yard clears");
-                var pv = PeopleView.Find();
-                var root = Object.FindAnyObjectByType<BoxView>().Root; // the beat's frame is box units (TryGetDollFeet is world)
-                var yard = plan.house.Ground(0f, 0f);
-                float clearR = Mathf.Max(plan.house.w * 0.5f + 0.2f, CampLife.UpgradeClearR) - 0.02f;
-                var inYard = pv.Activities.Where(a => !scene.keys.Contains(a.who.Key) && pv.TryGetDollFeet(a.who, out var w)
-                    && (new Vector2(root.InverseTransformPoint(w).x, root.InverseTransformPoint(w).z) - yard).magnitude < clearR).Select(a => $"{a.who.Key} {a.kind}").ToList();
-                Assert.IsEmpty(inYard, "nobody outside the cast in the front yard");
-            }
+            // #989: the old "nobody outside the cast in the front yard" check is gone: it tested the camera-staging push-out
+            // (CampLife.KeepUpgradeClear), and neighbours may stand and watch a roof go on
             yield return Until(() => Camp.UpgradePlanNow(out _, out _) == null, scene.Length + 15f, $"{want} ends");
             yield return Frames(3);
             Debug.Log("[897] " + Camp.UpgradeStatus() + $"; lift {Camp.UpgradeLiftMax:0.000}");

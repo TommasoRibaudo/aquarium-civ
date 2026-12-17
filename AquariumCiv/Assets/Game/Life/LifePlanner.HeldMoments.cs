@@ -80,6 +80,17 @@ namespace AquariumCiv.Life
             if (changed) LiveChanged();
         }
 
+        /// <summary>#1009: real seconds one stays after a big moment ends [est]: someone due back at work 1-4 s; the crowd 3-8 s; the
+        /// moment's own people (a couple, parents, a chief) and whoever led it 8-12 s. Their own share each moment.</summary>
+        float LeaveSeconds(Person p, MomentRole role, DayInfo d, float endHour)
+        {
+            float r = R(p.key, d.day, 924 + (int)(endHour * 10f));
+            bool own = role is MomentRole.Couple or MomentRole.Parent or MomentRole.Chief or MomentRole.Officiant or MomentRole.Leader || p == leader;
+            if (own) return 8f + 4f * r;
+            bool busy = p.Adult && !d.rest && !string.IsNullOrEmpty(p.job) && LifeClock.IsWorkHour(endHour, d.season);
+            return busy ? 1f + 3f * r : 3f + 5f * r;
+        }
+
         /// <summary>Can a staged moment of <paramref name="seconds"/> start at <paramref name="at"/>: daytime, and over by the evening.</summary>
         public static bool HeldMomentFits(ViewTime at, float seconds)
         {
@@ -112,10 +123,12 @@ namespace AquariumCiv.Life
                 float yr = b.yaw * (float)Math.PI / 180f;
                 rects.Add((b.x, b.z, (float)Math.Cos(yr), (float)Math.Sin(yr), 0.5f * b.w + OpenGround.RingMargin, 0.5f * b.d + OpenGround.RingMargin));
             }
+            bool table = AquariumCiv.Sim.Settle.SupperTable.For(sim, out var supper); // #986: the long table and the cooking stand stand there every day
             return (x, z) =>
             {
                 int c = AquariumCiv.Sim.Settle.SiteMap.CellAt(x, z);
                 if (c >= 0 && st.WalkCost(c) == 0) return true;
+                if (table && AquariumCiv.Sim.Settle.SupperTable.Covers(supper, x, z, OpenGround.RingMargin)) return true;
                 if (c >= 0 && st.Map.lot[c] == AquariumCiv.Sim.Settle.Settlement.PlazaLotId) return true; // #861 step 1: walked across, but the market's (no festival table or dance on it)
                 foreach (var r in rects)
                 {
@@ -174,12 +187,13 @@ namespace AquariumCiv.Life
             {
                 MomentKind.Wedding => gather.IsNone ? fire : gather,
                 MomentKind.Newborn => GlassPlace,
-                _ => fire.IsNone ? gather : fire,
+                _ => era != Era.Camp && !gather.IsNone ? gather : fire.IsNone ? gather : fire, // #979: from the village on, on the green (no fire)
             };
+            var hearth = era == Era.Camp ? fire : gather; // #979: the ring's middle
             if (place.IsNone) return NoHeld("no place to hold it");
             float fx, fz;
             if (atChurch) { if (!positions.TryGetPosition(place, out fx, out fz)) return NoHeld("no church square on the land"); }
-            else if (!positions.TryGetPosition(fire, out fx, out fz) && !positions.TryGetPosition(gather, out fx, out fz)) return NoHeld("no fire on the land");
+            else if (!positions.TryGetPosition(hearth, out fx, out fz) && !positions.TryGetPosition(fire, out fx, out fz)) return NoHeld("no fire or green on the land");
             if (!positions.TryGetPosition(GlassPlace, out float gx, out float gz)) return NoHeld("no glass spot");
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
@@ -246,6 +260,7 @@ namespace AquariumCiv.Life
             if (m.kind == MomentKind.Festival) FestivalLayout.Ring = (plan.centreX, plan.centreZ, plan.ringRadius); // #770: the dressing follows the dancers
             float end = EndAfter(at, plan.Duration);
             var st = new Staging { glass = GlassPlace, spot = place, start = at.hour, end = end };
+            float leaveBy = end; // #1009: the crowd breaks up after the moment: the staging lasts until its last one has gone
             foreach (var mem in plan.members)
             {
                 if (!byKey.TryGetValue(mem.key, out var p)) continue;
@@ -262,12 +277,22 @@ namespace AquariumCiv.Life
                     list.Add(seg);
                 }
                 if (list.Count == 0) continue;
+                // #1009: the moment ends as a crowd breaks up, not in one second: each lingers a little at the place, the busy shortest,
+                // the moment's own people (the couple, the parents, the chief) and the one who led it longest.
+                float stay = LeaveSeconds(p, mem.role, dayInfo, end);
+                float gone = EndAfter(new ViewTime(at.day, end), stay);
+                if (gone > end + 1e-4f && list[list.Count - 1].end >= end - 1e-3f)
+                {
+                    list.Add(Mk(p.Grown ? ActivityKind.Chat : ActivityKind.Cheer, end, gone, place, Prop.None, ActivitySource.Scene));
+                    leaveBy = Math.Max(leaveBy, gone);
+                }
                 st.segs[p.key] = list;
                 st.roles[p.key] = mem.role is MomentRole.Couple or MomentRole.Parent or MomentRole.Chief ? RelicCast.Owner : mem.kid ? RelicCast.Kids : RelicCast.Grown;
                 st.order.Add(p.key);
             }
             if (st.segs.Count == 0) return NoHeld("nobody to play it");
-            AddLive(SceneKind.HeldMoment, at, end, st);
+            st.end = leaveBy;
+            AddLive(SceneKind.HeldMoment, at, leaveBy, st);
             var sc = new HeldMomentScene { kind = m.kind, momentId = m.id, plan = plan, day = at.day, start = at.hour, end = end, place = place };
             heldScenes.Add(sc);
             heldStaging[sc] = st;
@@ -297,12 +322,15 @@ namespace AquariumCiv.Life
             return false;
         }
 
-        /// <summary>End a staged moment now (the player left, the box changed): everyone walks back into their day from where they stand.</summary>
-        public void EndHeldMoment(HeldMomentScene sc)
+        /// <summary>End a staged moment now (the player left, the box changed): everyone walks back into their day from where they stand.
+        /// #1009: <paramref name="letThemLeave"/> (it played to its end): the moment is over, but its crowd breaks up on its own, one by one,
+        /// over the next seconds (their lingering stays in the day until it runs out).</summary>
+        public void EndHeldMoment(HeldMomentScene sc, bool letThemLeave = false)
         {
             if (sc == null) return;
             if (heldStaging.TryGetValue(sc, out var st))
             {
+                if (letThemLeave) { heldStaging.Remove(sc); heldScenes.Remove(sc); return; }
                 live.RemoveAll(s => ReferenceEquals(s.staging, st));
                 heldStaging.Remove(sc);
             }

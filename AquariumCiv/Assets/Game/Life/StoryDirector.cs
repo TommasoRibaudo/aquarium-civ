@@ -112,7 +112,9 @@ namespace AquariumCiv.Life
         /// <summary>B11's table, one value per population row (tribe 6, camp 10, village 22, town 30; <see cref="MomentRules.ByPopulation"/>):
         /// a new story about every 20 / 15 / 10 / 6 s, linear between the rows. The floor goes by the moments' rows (<see cref="MomentRules.SizeOf"/>):
         /// at least 0 / 1 / 1 / 2 in view, at most one more than that [est].</summary>
-        static readonly double[] IntervalAt = { 20, 15, 10, 6 };
+        /// <remarks>#989 (owner, 2026-12-14: "calm counts"): doubled from 20 / 15 / 10 / 6, and calm (sitting, chatting, resting) now counts as
+        /// a story, so the director only fills a view where nobody is doing anything at all.</remarks>
+        static readonly double[] IntervalAt = { 40, 30, 20, 12 };
 
         public static float IntervalSeconds(int population, StoryDensity density)
         {
@@ -121,7 +123,7 @@ namespace AquariumCiv.Life
         }
 
         public static int Floor(int population, StoryDensity density)
-            => MomentRules.SizeOf(population) switch { MomentBoxSize.Tribe => 0, MomentBoxSize.Town => 2, _ => 1 } + (density == StoryDensity.High ? 1 : 0);
+            => MomentRules.SizeOf(population) switch { MomentBoxSize.Town => 2, _ => 0 } + (density == StoryDensity.High ? 1 : 0); // #989: no floor below town size
 
         /// <summary>At most this many stories in view before the director stops adding (B11: village 1–2, town 2–3).</summary>
         public static int Cap(int population, StoryDensity density) => Floor(population, density) + 1;
@@ -201,7 +203,7 @@ namespace AquariumCiv.Life
         /// <summary>
         /// Is this activity a story in progress (an actor, a verb, a real target, an answer; B11's "counts" column)? The view adds
         /// what the planner can't see (a play group's game, a pair beat). <paramref name="id"/>: one story for everyone in it (the
-        /// three pickers at one bush count once). None: sitting, standing, a lone walk, sleep, a plain chat, a loop with no target.
+        /// three pickers at one bush count once). Calm counts too since #989 (sitting out, a chat, a visit, a nap). None: standing, a lone walk, sleep, a loop with no target.
         /// </summary>
         public static StoryKind StoryOf(in PersonActivity a, out long id)
         {
@@ -217,6 +219,11 @@ namespace AquariumCiv.Life
             if (a.moving || a.enRoute) return StoryKind.None;
             long placeHash = (long)a.place.GetHashCode() << 8;
             long PlaceId(int salt) => placeHash ^ salt;
+            // #989 (owner, 2026-12-14): calm is life, not a gap to fill. Sitting out, chatting, sitting together, a visit, listening,
+            // a stretch or a nap count as a story in view (one per place), so the director leaves a resting town alone.
+            if (a.kind is ActivityKind.SitOut or ActivityKind.Chat or ActivityKind.SitTogether or ActivityKind.Visit or ActivityKind.Listen
+                or ActivityKind.ListenStory or ActivityKind.Stretch or ActivityKind.Nap or ActivityKind.SitWithOld)
+            { id = PlaceId(9); return StoryKind.Other; }
             if (a.source == ActivitySource.Scene && a.kind is not (ActivityKind.Walk or ActivityKind.SitOut or ActivityKind.Carry))
             {
                 // A staged moment or a story scene; the director's own errands are told by their kind below.

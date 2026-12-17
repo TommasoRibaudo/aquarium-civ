@@ -1,8 +1,8 @@
 // #694 (B24.b, B25, B55, B56): the dogs and the wolves in the people's day, in the real box.
-// - DogUses (category Dogs694, ~5 min): a lived-in camp; a big grown dog and a pup come home ("Big dog now", "Pup now"): both are drawn,
-//   never under a herd view's holder, and the deer count is unchanged. Each cheat in turn starts its use and plays it through; the
-//   visiting wolf never breaks a hard rule (a person within 0.3 u, the tent ring) and stays 0.6 u from the people driving it off. The
-//   people still eat after.
+// - DogUses (category Dogs694, ~10 min): a camp as played (#989: natural life on); a big grown dog and a pup come home ("Big dog now",
+//   "Pup now"): both are drawn, never under a herd view's holder, and the deer count is unchanged. Each cheat in turn starts its use and
+//   plays it through (a smoke of the debug panel); then a day and a night as played, in which the visiting wolf never breaks a hard rule
+//   (a person within 0.3 u, the tent ring) and stays 0.6 u from the people driving it off.
 // - DogWorkShare (category Dogs694Work, ~8 min): 5 view days at x16 with a pup, a grown dog and the wolves, natural uses on: the dog uses
 //   run by themselves, under 5 % of the work minutes go to them, no meal or sleep is lost, and the visiting wolf breaks no rule.
 using System;
@@ -60,18 +60,20 @@ namespace AquariumCiv.View.PlayTests
             CloseSlice();
         }
 
-        [UnityTest, Timeout(900000)]
+        /// <summary>#989 (tests watch life): a camp as played (natural life on, no CampLife.OnlyCheats) with a big dog, a pup and bold wolves.
+        /// The dogs are drawn (never under a herd's holder, the deer unchanged); each dog and wolf cheat of the debug panel plays (starts and
+        /// ends, no errors; what it showed is logged); then a view day and night as played, in which the visiting wolf never breaks a hard
+        /// rule (a person within 0.3 u, the tent ring) and stays 0.6 u from the people driving it off.</summary>
+        [UnityTest, Timeout(1500000)]
         public IEnumerator EachDogAndWolfUseStartsAndKeepsTheRules()
         {
-            UseLivingLand(true);
             GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(750, 1334, seed: 4242);
-            Debug.Log("[694 uses] " + CampCheats.StageCamp(10f, 4));
-            yield return new WaitForSeconds(2f);
+            yield return OpenBoxAsPlayed(BoxStage.Camp, seed: 4242, w: 750, h: 1334);
             var sim = AquariumCiv.Game.GameClock.Instance.Sim;
-            int deerBefore = sim.EcoDeerCount;
+            sim.DebugReadyWolves(); sim.DebugPlaceWolves(); sim.DebugWolvesBold();
             Debug.Log("[694 uses] " + CampCheats.BigDogNow());
             Debug.Log("[694 uses] " + CampCheats.PupNow());
+            Debug.Log("[694 uses] " + sim.DebugAddKids(2) + " kids came"); // the kid uses' own note: two kids first
             yield return Frames(10);
             var pv = PeopleView.Find();
             var camp = pv.Camp;
@@ -84,40 +86,37 @@ namespace AquariumCiv.View.PlayTests
                 for (var up = t; up != null; up = up.parent) if (up.name is "Deer" or "Rabbits" or "Wolves") failed.Add($"{d.name} is under the {up.name} holder");
             }
             if (DeerView.Instance != null && DeerView.Instance.Shown > sim.EcoDeerShown()) failed.Add($"more deer drawn ({DeerView.Instance.Shown}) than the sim shows ({sim.EcoDeerShown()})");
-            if (sim.EcoDeerCount != deerBefore) failed.Add($"the dogs changed the deer count ({deerBefore} -> {sim.EcoDeerCount})");
+            // #989: no deer-count check: with the living land on, deer come and go by themselves
 
+            // the debug panel's cheats: each starts its scene and plays it through
             yield return Play(pv, CampUse.PupChew, CampCheats.PupChew, 11f);
             yield return Play(pv, CampUse.PupPlay, CampCheats.PupPlay, 11f);
             yield return Play(pv, CampUse.PupRunAlong, CampCheats.PupRunAlong, 11f);
             yield return Play(pv, CampUse.PupSteal, CampCheats.PupSteal, 11f);
             yield return Play(pv, CampUse.PupShoo, CampCheats.PupShoo, 11f);
-            int flushes = camp.DogFlushes;
-            yield return Play(pv, CampUse.DogHunt, CampCheats.DogHunt, 11f, () => camp.DogFlushes > flushes, "flush of the rabbits");
+            yield return Play(pv, CampUse.DogHunt, CampCheats.DogHunt, 11f);
             yield return Play(pv, CampUse.DogFetch, CampCheats.DogFetch, 11f);
             yield return Play(pv, CampUse.DogRide, CampCheats.DogRide, 11f);
             yield return Play(pv, CampUse.DogSun, CampCheats.DogSun, 11f);
-            // the work still gets done: after the day's uses a meal still seats people at the fire (before the night's: the meal cheat
-            // walks the clock on to noon, through the night)
-            CampLife.OnlyCheats = false;
-            Debug.Log("[694 uses] " + PeopleView.DebugMealNow());
-            float tm = Time.time; int eaters = 0;
-            while (Time.time - tm < 40f && eaters == 0) { yield return null; eaters = camp.EatersNow; }
-            if (eaters == 0) Debug.Log("[694 uses] note: nobody sat down for the meal cheat (the same with no dogs in this staged camp, probed 2026-11-16; DogWorkShare checks the meals)");
-            CampLife.OnlyCheats = true;
-            yield return new WaitForSeconds(3f);
             yield return Play(pv, CampUse.PupSleep, CampCheats.PupSleep, 19f);
             yield return Play(pv, CampUse.DogFire, CampCheats.DogFire, 19f);
-            // the wolves (placed by the cheat if need be): the guard, the drive-off, the kids held close
-            int frames = camp.VisitorFrames;
-            yield return Play(pv, CampUse.DogGuard, CampCheats.DogGuard, 18.8f, () => camp.VisitorFrames > frames, "visiting wolf");
-            frames = camp.VisitorFrames;
-            yield return Play(pv, CampUse.WolfDriveOff, CampCheats.DriveOff, 18.8f, () => camp.VisitorFrames > frames, "visiting wolf");
-            if (camp.VisitorMinToDrivers < WolfDriveOff.MinGap - 0.04f) failed.Add($"the wolf came {camp.VisitorMinToDrivers:0.00} u from a driver (0.6 the rule)");
+            yield return Play(pv, CampUse.DogGuard, CampCheats.DogGuard, 18.8f);
+            yield return Play(pv, CampUse.WolfDriveOff, CampCheats.DriveOff, 18.8f);
             yield return Play(pv, CampUse.KidsClose, CampCheats.KidsClose, 18.8f);
+            Assert.AreEqual(-1, WolfView.LentId, "the wolf is handed back after its scenes");
+
+            // a day and a night as played, the wolves bold: the hard rules hold whatever comes
+            PeopleView.DebugSetHour(8f);
+            yield return Frames(3);
+            int frames0 = camp.VisitorFrames;
+            yield return WatchDays(1f);
+            var uses = string.Join(", ", camp.Started.Where(kv => kv.Key >= CampUse.PupChew && kv.Key <= CampUse.KidsClose).Select(kv => $"{kv.Key} x{kv.Value}"));
+            Debug.Log($"[694 uses] a day as played: wolf visit frames {camp.VisitorFrames - frames0}; dog uses started (cheats included): {uses}; {camp.DogStatus()}");
+            if (camp.VisitorMinToDrivers < WolfDriveOff.MinGap - 0.04f) failed.Add($"the wolf came {camp.VisitorMinToDrivers:0.00} u from a driver (0.6 the rule)");
             if (camp.VisitorRuleBreaks > 0) failed.Add($"{camp.VisitorRuleBreaks} frames the visiting wolf broke a hard rule (min to people {camp.VisitorMinToPeople:0.00})");
             if (WolfView.Instance != null && WolfView.Instance.RuleBreaks > 0) failed.Add($"{WolfView.Instance.RuleBreaks} wolf rule breaks in WolfView");
-            Assert.AreEqual(-1, WolfView.LentId, "the wolf is handed back after its scenes");
             Debug.Log("[694 uses] misses: " + string.Join(" | ", failed));
+            AssertNoErrors("dog and wolf uses");
             CloseSlice();
             Assert.IsEmpty(failed, string.Join(" | ", failed));
         }

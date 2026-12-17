@@ -389,6 +389,8 @@ namespace AquariumCiv.View
         }
 
         /// <summary>#692 (B30.e): the cold, empty pot's inside (a flat dark disc under the rim), and the water before the food goes in (B30.a).</summary>
+        /// <summary>#986: the empty pot's look (the cold pot on the village's cooking stand).</summary>
+        public static StewLook EmptyStewLook => EmptyLook;
         static readonly StewLook EmptyLook = new StewLook { mid = new Color(0.09f, 0.07f, 0.06f), edge = new Color(0.07f, 0.05f, 0.05f), bubble = Color.black, bits = new Color[0] };
         static readonly StewLook WaterLook = new StewLook { mid = new Color(0.42f, 0.55f, 0.62f), edge = new Color(0.30f, 0.40f, 0.46f), bubble = Color.white, bits = new Color[0] };
 

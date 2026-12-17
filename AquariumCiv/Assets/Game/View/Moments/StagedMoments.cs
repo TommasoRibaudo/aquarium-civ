@@ -240,7 +240,7 @@ namespace AquariumCiv.View
             }
             if (live.scene != null)
             {
-                live.planner?.EndHeldMoment(live.scene);
+                live.planner?.EndHeldMoment(live.scene, letThemLeave: !early); // #1009: played out: the crowd breaks up by itself
                 if (early) Stopped++;
             }
             lives.Remove(live);
@@ -266,6 +266,18 @@ namespace AquariumCiv.View
                 if (l.planner.HeldMomentAt(a.who, now, out sc, out m, out index, out secs) && ReferenceEquals(sc, l.scene)) { live = l; return true; }
             }
             return false;
+        }
+
+        /// <summary>#1014 (people-and-narrator B8): the step a staged moment has <paramref name="a"/> doing now (the dance, the meal, the
+        /// watch). False when no moment has them, or the planner still walks them there.</summary>
+        public static bool StepOf(in PersonActivity a, ViewTime now, out ActivityKind kind)
+        {
+            kind = ActivityKind.None;
+            if (lives.Count == 0 || !Find(a, now, out _, out _, out var m, out int i, out _)) return false;
+            var st = m.steps[i];
+            if (st.travel && (a.moving || a.enRoute)) return false;
+            kind = st.kind;
+            return true;
         }
 
         static bool SpotHook(in PersonActivity a, ViewTime now, out float x, out float z, out Vector2? face)

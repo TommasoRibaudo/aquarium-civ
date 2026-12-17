@@ -79,9 +79,9 @@ namespace AquariumCiv.View
             try
             {
                 why = TryStory(use, m.personA, m.personB, m.cheat);
-                // #722 tester: in an ordinary box everyone may be in a camp use (the kids at play), and a story's cast never takes them from
-                // one: the story outranks the camp's everyday uses, so they end (their people go back to their plans) and it is cast again
-                if ((why != null || scenes.Count == before) && CutForCheat() > 0) why = TryStory(use, m.personA, m.personB, m.cheat);
+                // #722 tester: a story's cast never takes people from a camp use. Only a cheat's story ends the camp's uses to cast again;
+                // #989 (owner 2026-12-14): in play it waits (and after a few tries is a card), so nobody's use snaps off at once.
+                if (m.cheat && (why != null || scenes.Count == before) && CutForCheat() > 0) why = TryStory(use, m.personA, m.personB, m.cheat);
             }
             finally { forcing = false; }
             if (why != null || scenes.Count == before) { LastStoryWhy = why ?? "not cast"; return null; }
@@ -373,8 +373,8 @@ namespace AquariumCiv.View
             if (OnlyCheats || meals == null || meals.Eaters > 0 || !FruitOnTree) return;
             float h = Hour;
             if (h < 10f || h >= 16.5f || doneToday.Contains(CampUse.FruitPick) || Roll(CampUse.FruitPick) >= Sometimes || !LifeOk(CampUse.FruitPick) || ThingBusy(ThingTree)) return;
-            if (triedAt.TryGetValue(CampUse.FruitPick, out float tr) && clock - tr < 3f && clock >= tr) return;
-            triedAt[CampUse.FruitPick] = clock;
+            if (TryWait(CampUse.FruitPick)) return;
+            TryMark(CampUse.FruitPick);
             TryStory(CampUse.FruitPick, -1, -1, false);
         }
 

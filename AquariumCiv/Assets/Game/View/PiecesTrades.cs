@@ -656,12 +656,12 @@ namespace AquariumCiv.View
                 }
         }
 
-        /// <summary>A louvre on the ridge in a given roof colour (the kit's is thatch): a glow at its vent at night.</summary>
+        /// <summary>A louvre on the ridge in a given roof colour (the kit's is thatch); its vent stays dark (feedback#141).</summary>
         static void LouvreOf(HouseKit k, float x, float y, float z, Color col)
         {
             k.Box(new Vector3(x, y, z + 0.025f), new Vector3(0.06f, 0.05f, 0.05f), Palette.Timber);
             var vb = new HBody(x, y, 0.06f, 0.05f);
-            k.Lit(vb, Front, 0f, z + 0.03f, 0.04f, 0.025f, 0.004f, HHole, k.PhaseAt(0f));
+            k.FBox(vb, Front, 0f, z + 0.03f, 0.04f, 0.025f, 0.004f, HHole);
             k.Gable(x, y, z + 0.05f, 0.06f, 0.05f, 0.03f, col, oh: 0.012f, t: 0.01f);
         }
 

@@ -101,6 +101,12 @@ namespace AquariumCiv.View.ShowMe
         public int entryId = -1, lineNo;
         /// <summary>For a <see cref="BubbleSource.Want"/> line: which case of what the town wants (#181).</summary>
         public WantCase wantCase;
+        /// <summary>#1013: the line said when a trouble said this visit ends.</summary>
+        public bool solved;
+        /// <summary>#1014 (B8): who may say it (a line with a <see cref="speakerId"/> is that person's, and these labels must fit them too).</summary>
+        public Who who = Who.Anyone;
+        /// <summary>#1014: who the narrator gave it to (None from the sim-only path, where <see cref="speakerId"/> or the view picks).</summary>
+        public PersonRef speaker = PersonRef.None;
         /// <summary>How long it stays (real seconds, from its length).</summary>
         public float seconds;
         /// <summary>The text broken for a phone-sized bubble (<see cref="PeopleVoice.Wrap"/>).</summary>

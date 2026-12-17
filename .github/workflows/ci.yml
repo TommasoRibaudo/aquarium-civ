@@ -179,7 +179,7 @@ jobs:
           - group: view
             assemblies: AquariumCiv.View.Tests
           - group: rest
-            assemblies: AquariumCiv.Audio.Tests;AquariumCiv.Game.UI.Tests;AquariumCiv.Cards.Tests;AquariumCiv.Moments.Tests;AquariumCiv.Shaping.Tests;AquariumCiv.ShowMe.Tests;AquariumCiv.TimeLapseScreen.Tests;AquariumCiv.Prototypes.Shared.Tests;AquariumCiv.Spikes.Growth.Tests;AquariumCiv.View.PlayTests;AquariumCiv.Game.UI.PlayTests;AquariumCiv.Prototypes.Shared.PlayTests
+            assemblies: AquariumCiv.Audio.Tests;AquariumCiv.Game.UI.Tests;AquariumCiv.Cards.Tests;AquariumCiv.Moments.Tests;AquariumCiv.Shaping.Tests;AquariumCiv.ShowMe.Tests;AquariumCiv.TimeLapseScreen.Tests;AquariumCiv.Prototypes.Shared.Tests;AquariumCiv.Spikes.Growth.Tests;AquariumCiv.View.PlayTests;AquariumCiv.Game.UI.PlayTests
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0

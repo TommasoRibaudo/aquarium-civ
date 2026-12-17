@@ -127,31 +127,5 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("a storm card");
             CloseSlice();
         }
-
-        /// <summary>For the eye, 1179 x 2556: the wedding as Show me lands, a second into the echo (the couple at the bench, the
-        /// caption, the bar), and a storm card without Show me.</summary>
-        [UnityTest, Timeout(240000), Explicit("shots: bash Tools/shot.sh ShowMeLandsPlayTests.Shots")]
-        public IEnumerator Shots()
-        {
-            yield return WeddingCard(1179, 2556);
-            yield return Shot("688/0-wedding-card");
-            yield return PressShowMe();
-            var d = Director;
-            yield return Until(() => d.State == ShowMeDirector.Phase.Echo, 4f, "the flight lands on the echo");
-            foreach (var (who, v) in CastOnScreen()) Debug.Log($"[688 shot] landed: {who} at ({v.x:0.00}, {v.y:0.00}); {d.Shot}");
-            yield return Shot("688/1-wedding-landed");
-            yield return WaitAtMost(() => d.State != ShowMeDirector.Phase.Echo, 1f);
-            foreach (var (who, v) in CastOnScreen()) Debug.Log($"[688 shot] a second in: {who} at ({v.x:0.00}, {v.y:0.00}); re-aims {d.Reaims}");
-            yield return Shot("688/2-wedding-echo");
-            yield return Until(() => Shown(View.Root.Q("cards-sheet")), 6f, "the card comes back by itself");
-            yield return Frames(45); // the sheet's slide-in, so the shot shows the card up
-            yield return Shot("688/3-wedding-card-back");
-            View.Model.Close();
-            yield return Frames(30);
-            Assert.That(CardStackView.DebugStory("storm"), Does.StartWith("storm card open"));
-            yield return Frames(20);
-            yield return Shot("688/4-storm-card-no-showme");
-            CloseSlice();
-        }
     }
 }

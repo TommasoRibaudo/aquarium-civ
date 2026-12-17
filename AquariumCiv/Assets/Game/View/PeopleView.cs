@@ -59,6 +59,49 @@ namespace AquariumCiv.View
         public static float StepWatchOver = 0.1f;
         /// <summary>The hour the box shows, also before the first tick (<see cref="Now"/> is midnight then).</summary>
         public float ViewHour => clockStarted ? now.hour : startHour;
+
+        /// <summary>#1008: the box opens at the village's own hour (<see cref="LifeClock.VillageTime"/>), not at <see cref="startHour"/>.
+        /// Play tests turn it off in their set-up so a box opens at 09:00 as they expect; the as-played opens turn it back on.</summary>
+        public static bool OpenAtVillageTime = true;
+        /// <summary>#1008: a sim step bigger than this share of a month in one frame is a jump (a resume's catch-up, a skip), not play.</summary>
+        public const double JumpAfterDay = 0.1;
+        double lastSimHours;
+
+        /// <summary>#1008: where a box opens: the village's own time, on a day number never shown before (the save keeps the last
+        /// one, so a view that ran ahead of the sim last visit doesn't hand its day back); or the old 09:00 on the sim's month.</summary>
+        /// <summary>#1008 cheat: open the box again at the village's own hour, as a player's open does (a test box opens at 09:00).</summary>
+        public static string DebugOpenAtVillageTime()
+        {
+            var p = Find();
+            if (p == null) return "no PeopleView";
+            OpenAtVillageTime = true;
+            p.OpenAgain();
+            p.Tick(0f);
+            DayLightDriver.Instance?.Snap(p.now.hour);
+            return "village time: " + p.now;
+        }
+
+        /// <summary>#1009 (the panel, the walk): today a little before the lunch call's bell, to watch the ring and the town go to lunch.
+        /// A camp, a rest day or a box with nobody to ring has no call: it says so and stays.</summary>
+        public static string DebugToLunchCall()
+        {
+            var p = Find();
+            if (p == null || p.planner == null) return "no PeopleView";
+            var c = p.planner.CallsOn(p.now.day);
+            if (!c.lunchCalled) return c.ringer < 0 ? "no lunch call: nobody rings a bell (a church's priest)" : "no lunch call today (a rest day, or the camp's own lunch)";
+            string s = DebugSetHour(c.lunch - LifePlanner.NoonRingHours - 0.1f);
+            return $"lunch call at {Mathf.Floor(c.lunch):00}:{Mathf.Floor(c.lunch % 1f * 60f):00}; " + s;
+        }
+
+        /// <summary>#1008 (tests, a resume): open the box again at the next frame, as if it had just been opened.</summary>
+        public void OpenAgain() { clockStarted = false; replanIn = 0f; snapAll = true; }
+
+        ViewTime OpenTime(SimCore sim)
+        {
+            if (!OpenAtVillageTime) return new ViewTime(sim.State.month, startHour);
+            var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
+            return new ViewTime(System.Math.Max(v.day, sim.State.lastViewDay), v.hour);
+        }
         public LifePlanner Planner => planner;
         public IReadOnlyList<PersonActivity> Activities => acts;
         /// <summary>Average milliseconds of this component's frame work (planning + all dolls), for the perf budget (≤ 0.5 ms).</summary>
@@ -312,12 +355,34 @@ namespace AquariumCiv.View
 
             // The view day turns at midnight, not when the sim's month ticks mid-day (that swapped everyone's plan and the
             // dolls jumped, #30); a sim that jumped ahead (a catch-up, a skip) or another box is taken at once, in place.
-            float hour = clockStarted ? now.hour : startHour;
             HuntSlowMo.Tick(this, now); // #362: the "Slow-mo next hunt" cheat
-            var next = LifeClock.Advance(new ViewTime(0, hour), dt * Mathf.Max(0f, timeScale));
-            long day = clockStarted && !newSim ? LifeClock.NextViewDay(now.day, next.day, sim.State.month) : sim.State.month;
-            if (clockStarted && day != now.day && next.day == 0 && !SoftDayTurns) snapAll = true;
-            now = new ViewTime(day, next.hour);
+            if (!clockStarted || newSim)
+            {
+                // #1008: the box opens at the village's own hour (night included), on a day never played before.
+                now = OpenTime(sim);
+                lastSimHours = sim.State.simHours;
+            }
+            else
+            {
+                var next = LifeClock.Advance(new ViewTime(0, now.hour), dt * Mathf.Max(0f, timeScale));
+                long day = LifeClock.NextViewDay(now.day, next.day, sim.State.month);
+                if (day != now.day && next.day == 0 && !SoftDayTurns) snapAll = true;
+                now = new ViewTime(day, next.hour);
+                // #1008: the village lived on while the view stood still (back from the background, a time skip): the view goes
+                // to where the village's clock is, forward only (a moment that held the sim leaves the view ahead, and it stays so).
+                if (OpenAtVillageTime && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
+                {
+                    var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
+                    if (LifeClock.SecondsOf(v) > LifeClock.SecondsOf(now)) { now = v; snapAll = true; }
+                }
+                lastSimHours = sim.State.simHours;
+            }
+            if (now.day > sim.State.lastViewDay)
+            {
+                sim.State.lastViewDay = now.day;
+                // #1012 (B5): the view writes life back: the day's meetings, as played, go to the sim, which keeps the ties
+                if (planner != null) foreach (var (a, b) in planner.MeetingsOn(now.day)) sim.ReportMeeting(a, b);
+            }
             clockStarted = true;
 
             replanIn -= dt;
@@ -1171,6 +1236,7 @@ namespace AquariumCiv.View
                 PairBeats.WalkTogether(ref pose, d.mateLead, time, d.stride, PairBeats.PairSeed(a.who.Key, d.mateKey), Mathf.SmoothStep(0f, 1f, d.mateHold), d.mateLean);
             else d.mateHold = 0f;
             // #676 (tester): no opaque HitFx puff at each stir any more (it read as a lid or a dumpling at close zoom): the pot's own soft steam rises all the time
+            if (!walking && !camping && a.place.kind == PlaceKind.SupperTable && a.place.index != 1 && style is DollStyle.EatMeal or DollStyle.Sit && SupperBench(a.slot)) pose.lift += PropGeo.SeatLift(PropGeo.BenchTop); // #986: on the long table's bench
             if (d.gaze > 0f && !pose.lying) pose.lean -= GazeHeadUp * d.gaze; // #494: the head tilts up a little more toward the camera
             d.pose = pose;
             v.gameObject.SetActive(!pose.hidden);
@@ -1587,8 +1653,11 @@ namespace AquariumCiv.View
                     var front = new Vector2(-Mathf.Sin(stl.yaw * Mathf.Deg2Rad), -Mathf.Cos(stl.yaw * Mathf.Deg2Rad)); // the counter's customer side
                     if (a.kind == ActivityKind.MindStall)
                     {
+                        // #979: a plaza with fewer stall spots than stallholders: the second at a counter stands beside the first, not on them
+                        int share = Mathf.Abs(a.slot) / stalls.Count;
+                        var along = new Vector2(-front.y, front.x);
                         face = stl.at + front;
-                        return stl.at - front * MarketScenes.BehindCounter;
+                        return stl.at - front * MarketScenes.BehindCounter + along * (share == 0 ? 0f : ((share & 1) == 1 ? 0.12f : -0.12f) * ((share + 1) / 2));
                     }
                     // a shopper: before a counter (the stall for this slot), a little to one side when two share it
                     int row = Mathf.Abs(a.slot) / stalls.Count;
@@ -1618,6 +1687,19 @@ namespace AquariumCiv.View
                     float r = MournR + Mathf.Max(0, count - 6) * 0.015f;
                     face = spot - awayDir * MournGraves;
                     return spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                }
+                case PlaceKind.SupperTable when plannerSim != null && AquariumCiv.Sim.Settle.SupperTable.For(plannerSim, out var supper):
+                {
+                    // #986 (B93.c): the cook at the stand; everyone else on the benches by slot (from the head, both sides), the overflow round the foot
+                    if (a.place.index == 1)
+                    {
+                        AquariumCiv.Sim.Settle.SupperTable.CookSpot(supper, out float cx, out float cz);
+                        face = new Vector2(supper.standX, supper.standZ);
+                        return new Vector2(cx, cz);
+                    }
+                    AquariumCiv.Sim.Settle.SupperTable.Seat(supper, Mathf.Max(0, a.slot), out float sx, out float sz, out float fx, out float fz, out _);
+                    face = new Vector2(fx, fz);
+                    return new Vector2(sx, sz);
                 }
                 case PlaceKind.Fire:
                 case PlaceKind.Green:
@@ -1653,13 +1735,22 @@ namespace AquariumCiv.View
                 // At a door: a half-ring outside it, facing the building (the sawyer at the mill, the server at the tavern).
                 var centre = new Vector2(lot.x, lot.z);
                 // B86.e: a house look with an open woodpile: the chopper's block stands at the pile's end (the first at it)
-                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace))
+                if (a.place.kind == PlaceKind.Home && d.homeRank == 0 && SlotSpots.SpotFor(a.kind, a.start) == SlotSpots.HomeSpot.Block && Camp != null && Camp.HomeBlockAt(lot.x, lot.z, out var blockAt, out var blockFace)
+                    && !UnderEaves(lot, blockAt)) // #979: a block under a neighbour's eaves: the yard spot below (it pulls back) instead
                 { face = blockFace; return blockAt; }
                 var outDir = (spot - centre).sqrMagnitude > 1e-6f ? (spot - centre).normalized : Vector2.down;
                 float baseAng = Mathf.Atan2(outDir.y, outDir.x);
                 var (dx, dz) = a.place.kind == PlaceKind.Home ? SlotSpots.Home(SlotSpots.SpotFor(a.kind, a.start), d.homeRank, baseAng, BlockSide(lot, spot, baseAng)) // #200: at most two at the door, the rest in the yard
                     : SlotSpots.Door(a.slot, baseAng); // a fan outside the door, no two closer than SlotSpots.Gap
                 var at = spot + new Vector2(dx, dz);
+                // #979: a yard spot under another building (both sides of the door shut, the spot out front taken by a neighbour's barn):
+                // it comes back toward the door until it is clear (the door itself is always open ground)
+                if (a.place.kind == PlaceKind.Home && UnderEaves(lot, at))
+                    for (int k = 1; k <= 5 && UnderEaves(lot, at); k++) at = Vector2.Lerp(spot + new Vector2(dx, dz), spot, k / 5f);
+                // #986 (PeopleViewTests): a door fan's spot on closed ground (a neighbour's lot, the market plaza beside the tavern): the nearest
+                // open spot round the door, an arm's gap from the fan's other spots
+                else if (a.place.kind != PlaceKind.Home && a.slot > 0 && plannerSim?.Settlement is AquariumCiv.Sim.Settle.Settlement sst && DoorSpotClosed(sst, at))
+                    at = OpenDoorSpot(sst, a.place, spot, baseAng, a.slot, at);
                 // #200: at home they look out over the town. Facing their own wall, a sitter or a chopper looks as if they're building it.
                 face = a.place.kind == PlaceKind.Home ? at + (at - centre).normalized : centre;
                 return at;
@@ -1673,6 +1764,10 @@ namespace AquariumCiv.View
             }
             // Open ground (a field, the woods, the pond): a loose spiral round the spot, facing it.
             float spread = a.place.kind is PlaceKind.Field or PlaceKind.Pasture or PlaceKind.Meadow or PlaceKind.Woods or PlaceKind.ForestEdge or PlaceKind.Bushes ? 0.2f : 0.12f;
+            // #1010 (people-and-narrator B4): each step of a task out here is the next row: a short way over and back across the
+            // ground (rows of 0.09), so the step shows as a few paces to the next spot, not a pose held for half a minute.
+            if (spread > 0.12f && a.taskStep > 0 && a.Group is ActivityGroup.Work or ActivityGroup.Chore)
+                spot += RowOver(h, a.taskStep);
             if (spread <= SlotSpots.Gap)
             {
                 // A bare doorstep: rings round the spot, nobody closer than the gap.
@@ -1685,6 +1780,48 @@ namespace AquariumCiv.View
             face = spot;
             return spot + new Vector2(Mathf.Cos(ga), Mathf.Sin(ga)) * spread * Mathf.Sqrt(a.slot);
         }
+
+        /// <summary>#1010: the next row for step <paramref name="step"/> of a task: across the ground (the place's own heading
+        /// <paramref name="h"/>), back and forth over four rows; step 0 is where they stand now.</summary>
+        static readonly int[] RowOf = { 0, 1, 2, 1, 0, -1 };
+        public static Vector2 RowOver(float h, int step)
+        {
+            const float Row = 0.09f;
+            int k = RowOf[step % RowOf.Length]; // over two rows and back past the first
+            return new Vector2(-Mathf.Sin(h), Mathf.Cos(h)) * (k * Row);
+        }
+
+        static bool DoorSpotClosed(AquariumCiv.Sim.Settle.Settlement st, Vector2 q) { int c = SiteMap.CellAt(q.x, q.y); return c >= 0 && st.WalkCost(c) == 0; }
+
+        /// <summary>#986: for door fan slot <paramref name="slot"/> whose own spot is on closed ground: the first open spot (from the fan's own radius
+        /// outward, from its own angle round both ways) at least <see cref="SlotSpots.Gap"/> × 0.8 from every other slot's fan spot at that place.</summary>
+        Vector2 OpenDoorSpot(AquariumCiv.Sim.Settle.Settlement st, Place place, Vector2 spot, float baseAng, int slot, Vector2 fallback)
+        {
+            countAt.TryGetValue(place, out int n);
+            n = Mathf.Max(n, slot + 1);
+            var own = fallback - spot;
+            float r0 = Mathf.Max(SlotSpots.Gap, own.magnitude), a0 = Mathf.Atan2(own.y, own.x);
+            for (int ring = 0; ring < 3; ring++)
+                for (int k = 0; k <= 12; k++)
+                    foreach (int sgn in k == 0 ? new[] { 1 } : new[] { 1, -1 })
+                    {
+                        float ang = a0 + sgn * k * (Mathf.PI / 12f), r = r0 + ring * SlotSpots.Gap;
+                        var q = spot + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                        if (DoorSpotClosed(st, q)) continue;
+                        bool near = false;
+                        for (int j = 0; j < n && !near; j++)
+                        {
+                            if (j == slot) continue;
+                            var (jx, jz) = SlotSpots.Door(j, baseAng);
+                            near = (spot + new Vector2(jx, jz) - q).magnitude < SlotSpots.Gap * 0.8f;
+                        }
+                        if (!near) return q;
+                    }
+            return fallback;
+        }
+
+        /// <summary>#986: does supper slot <paramref name="slot"/> sit on a bench of the long table (false: the overflow, on the ground round its foot)?</summary>
+        bool SupperBench(int slot) => plannerSim != null && AquariumCiv.Sim.Settle.SupperTable.For(plannerSim, out var t) && Mathf.Max(0, slot) < AquariumCiv.Sim.Settle.SupperTable.Rows(t) * 2;
 
         /// <summary>#150: carriers in one row round the pile before the next stands behind it.</summary>
         const int StashFan = 7;
@@ -2467,7 +2604,7 @@ namespace AquariumCiv.View
         /// <summary>Sets this view's hour (0–24) on the sim's current month.</summary>
         public string SetHour(float hour)
         {
-            now = new ViewTime(plannerSim != null ? plannerSim.State.month : now.day, Mathf.Repeat(hour, 24f)); // a jump: today's month
+            now = new ViewTime(TodayFor(plannerSim, now, clockStarted), Mathf.Repeat(hour, 24f)); // a jump within today (#1008: never back to a day already played)
             clockStarted = true;
             replanIn = 0f;
             Tick(0f);
@@ -2482,13 +2619,28 @@ namespace AquariumCiv.View
         {
             var p = Find();
             if (p == null) return;
-            p.now = new ViewTime(p.plannerSim != null ? p.plannerSim.State.month : p.now.day, Mathf.Repeat(hour, 24f));
+            p.now = new ViewTime(TodayFor(p.plannerSim, p.now, p.clockStarted), Mathf.Repeat(hour, 24f));
             p.clockStarted = true;
             p.replanIn = 0f;
         }
 
+        /// <summary>#1008: the day an hour jump lands on: today, or the sim's month if that is further on (a skip). Before it had
+        /// the sim's month always, and a view ahead of the sim went back to a day it had played.</summary>
+        static long TodayFor(SimCore sim, ViewTime now, bool started)
+        {
+            long month = sim != null ? sim.State.month : now.day;
+            return started ? System.Math.Max(now.day, month) : month;
+        }
+
         /// <summary>Debug: jump the view clock on by <paramref name="hours"/> view hours.</summary>
-        public static string DebugSkipHours(float hours) { var p = Find(); return p == null ? "no PeopleView" : DebugSetHour(p.now.hour + hours); }
+        public static string DebugSkipHours(float hours)
+        {
+            var p = Find();
+            if (p == null) return "no PeopleView";
+            var t = p.now.AddHours(Mathf.Max(0f, hours)); // past midnight: tomorrow, not today's early hours again (#1008)
+            p.now = new ViewTime(t.day, p.now.hour);
+            return DebugSetHour(t.hour);
+        }
 
         // ---- #365 B9 cheats: one block ----
         /// <summary>Debug (#365): the midday meal now: the clock to 12.05 h, everyone walks to eat (at the fire in the camp: the bowls go round, then they eat, then they lean back full).</summary>

@@ -14,7 +14,7 @@ namespace AquariumCiv.View.PlayTests
 {
     /// <summary>
     /// #495: the fisher stands on dry ground at the edge of the water that is drawn, as the pond grows step by step (the "Pond +1 step"
-    /// cheat), and nobody fishes while there is no open water.
+    /// cheat), and nobody fishes while there is no open water. #989: the fishers come by themselves; whoever comes is judged.
     /// </summary>
     [Category("Fishing")]
     public class FisherShorePlayTests : PlayTestBase
@@ -79,11 +79,13 @@ namespace AquariumCiv.View.PlayTests
             return feet.Count;
         }
 
-        [UnityTest, Timeout(900000)]
+        /// <summary>#989 (tests watch life): the pond grows in four steps (the "Pond +1 step" cheat: the land, not the people) and each step
+        /// lives a quarter of a view day as played, nothing forced (no DebugBiteNow, no ClearLive). Whichever fishers come are judged: on dry
+        /// ground (a spearer wades by design), within 0.3 u of the water, facing it. How many came at each step is logged.</summary>
+        [UnityTest, Timeout(1200000)]
         public IEnumerator TheFisherFollowsTheGrowingPond_OnDryGround_AndNoneWithoutWater()
         {
-            UseLivingLand();
-            yield return OpenSlice(seed: 4242);
+            yield return OpenBoxAsPlayed(BoxStage.Fresh, seed: 4242);
             Assert.IsTrue(Sim.EcologyOn, "a living-land box");
             var pv = PeopleView.Find();
             var feet = new List<Vector2>();
@@ -96,54 +98,49 @@ namespace AquariumCiv.View.PlayTests
             StringAssert.Contains("broke the surface", EcoDebug.WaterBreaksNow());
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Ducks), 0, "the ducks placed");
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Fish), 0, "the fish placed");
-            yield return WaitAtMost(() => LifeArrivalView.Instance == null || !LifeArrivalView.Instance.AnyPlaying, 20f);
-            PeopleView.DebugSetHour(10f);
-            // the first-water moment sends everyone to look ("Inspect") for ~40 s and outranks the cheat's fishers (fb5 pass: all five Inspect at 10.4 h)
-            yield return WaitAtMost(() => FirstWaterView.Instance == null || !FirstWaterView.Instance.Playing, 90f);
-            PeopleView.DebugSetHour(10f);
             Assert.IsTrue(Sim.FishingWater);
 
             int prev = 0, checks = 0;
+            var bad = new List<string>(); var seen = new List<string>();
             for (int step = 0; step < 4; step++)
             {
                 if (step > 0) StringAssert.Contains("pond grew", EcoDebug.PondStep());
                 yield return Frames(20);
-                pv.Planner.ClearLive();
-                FishingView.DebugBiteNow(); // sends fishers if none are free
-                int steady = 0;
-                // somebody stands fishing, 10 frames running (they settle on their spots); #867: a fisher may come from the far woods (3.6 u,
-                // ~15 s), so the wait is on the condition, up to 40 s (it was 900 frames)
-                for (float waited = 0f; waited < 40f && steady < 10; waited += Time.unscaledDeltaTime)
+                int steady = 0, judged = 0, most = 0, frame = 0, st = step;
+                yield return WatchDays(0.25f, v =>
                 {
-                    yield return null;
-                    steady = Fishers(pv, feet) > 0 && feet.TrueForAll(f => NearestWater(Sim, f.x, f.y) <= 0.3f) ? steady + 1 : 0;
-                }
-                var doing = string.Join(" ", System.Linq.Enumerable.Select(pv.Activities, q => q.kind.ToString() + (q.moving ? ">" : "") + (q.enRoute ? "r" : "")));
-                var settled = new List<Vector2>(feet); // the feet that stood fishing steadily: a fisher who starts this very frame may still be walking over
-                Assert.Greater(Fishers(pv, feet), 0, "step " + step + ": somebody fishes (" + Sim.EcoPondCells + " cells; hour " + pv.Now.hour.ToString("0.0") + "; FishingWater " + Sim.FishingWater + "; doing: " + doing + ")");
-                // #858 (feedback: a fisher faced away from the pond): every fisher on the shore faces the water (within 90 degrees of it)
-                foreach (var a in pv.Activities)
-                {
-                    if (a.kind != ActivityKind.Fish || a.moving || a.enRoute || pv.IsWalking(a.who) || !pv.TryGetDollPosition(a.who, out var at) || !pv.TryGetDollFacing(a.who, out var fwd)) continue;
-                    if (NearestWater(Sim, at.x, at.y) > 0.3f) continue; // still on the way over: only a fisher on the shore is judged
-                    var toWater = NearestWaterPoint(Sim, at.x, at.y) - at;
-                    if (toWater.sqrMagnitude < 1e-6f) continue;
-                    float ang = Vector2.Angle(fwd, toWater);
-                    Assert.Less(ang, 90f, $"step {step}: {a.who} fishing at ({at.x:0.00},{at.y:0.00}) faces {ang:0} degrees off the water ({DebugFacingOf(pv, a.who)})");
-                }
-                foreach (var f in settled)
-                {
-                    // #429 (B16.b): a camp spearer wades knee-deep into the shallows by design (SpearFishingView.WadeStand, 0.14 u out), and
-                    // walks out of them when the next block is the line: the dry-ground rule is the line fisher's, standing at the line
-                    if (!InTheShallowsAt(pv, f)) Assert.IsFalse(PondShore.IsWet(Sim, f.x, f.y), $"step {step}: the fisher at ({f.x:0.00},{f.y:0.00}) stands on dry ground ({WhoStandsAt(pv, f)})");
-                    Assert.LessOrEqual(NearestWater(Sim, f.x, f.y), 0.3f, $"step {step}: within 0.3 u of open water ({WhoStandsAt(pv, f)}; pond cells {Sim.EcoPondCells})"); // #867
-                    checks++;
-                }
+                    int n = Fishers(v, feet);
+                    most = Mathf.Max(most, n);
+                    // a fisher settles on their spot over a few frames: judge the ones that stood fishing 10 frames running, every 30th frame
+                    steady = n > 0 && feet.TrueForAll(f => NearestWater(Sim, f.x, f.y) <= 0.3f) ? steady + 1 : 0;
+                    if (steady < 10 || ++frame % 30 != 0) return true;
+                    foreach (var f in feet)
+                    {
+                        // #429 (B16.b): a camp spearer wades knee-deep into the shallows by design (SpearFishingView.WadeStand)
+                        if (!InTheShallowsAt(v, f) && PondShore.IsWet(Sim, f.x, f.y) && bad.Count < 8) bad.Add($"step {st}: wet feet at ({f.x:0.00},{f.y:0.00}) ({WhoStandsAt(v, f)})");
+                        judged++;
+                    }
+                    // #858 (feedback: a fisher faced away from the pond): every fisher on the shore faces the water (within 90 degrees of it)
+                    foreach (var a in v.Activities)
+                    {
+                        if (a.kind != ActivityKind.Fish || a.moving || a.enRoute || v.IsWalking(a.who) || !v.TryGetDollPosition(a.who, out var at) || !v.TryGetDollFacing(a.who, out var fwd)) continue;
+                        if (NearestWater(Sim, at.x, at.y) > 0.3f) continue; // still on the way over: only a fisher on the shore is judged
+                        var toWater = NearestWaterPoint(Sim, at.x, at.y) - at;
+                        if (toWater.sqrMagnitude < 1e-6f) continue;
+                        float ang = Vector2.Angle(fwd, toWater);
+                        if (ang >= 90f && bad.Count < 8) bad.Add($"step {st}: {a.who} at ({at.x:0.00},{at.y:0.00}) faces {ang:0} degrees off the water ({DebugFacingOf(v, a.who)})");
+                    }
+                    return true;
+                });
+                seen.Add($"step {step}: {Sim.EcoPondCells} cells, most fishers at once {most}, judged {judged}");
+                checks += judged;
                 Assert.GreaterOrEqual(Sim.EcoPondCells, prev, "the pond never shrinks");
                 prev = Sim.EcoPondCells;
-                yield return Shot($"fisher_shore_{step}");
+                if (most > 0) yield return Shot($"fisher_shore_{step}");
             }
-            Assert.Greater(checks, 0);
+            Debug.Log("[fisher shore] " + string.Join(" | ", seen));
+            Assert.IsEmpty(bad, string.Join(" | ", bad));
+            Assert.Greater(checks, 0, "the camp fished its pond at some point (the routine food work): " + string.Join(" | ", seen));
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
     }

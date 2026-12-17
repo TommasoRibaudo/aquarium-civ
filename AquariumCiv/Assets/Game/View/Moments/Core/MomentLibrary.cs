@@ -110,9 +110,8 @@ namespace AquariumCiv.View.Moments
             cheer.camera.Add(Key(1.5f, MomentAnchor.Hearth, 28f, 26f, 0.6f)); // everyone faces the glass: close enough to see them cheer
             b.Add(cheer);
 
-            var tool = Beat("tool", 53f, BeatAction.ToolUnlock);
-            tool.param = "channel"; tool.line = "Drag from the water"; tool.audio = "chime";
-            b.Add(tool);
+            // #973: no tool step. The canal was the shaping tray's channel; the Kit has no canal yet, so its hint pointed at nothing.
+            // When the Keeper's canal lands in the Kit it brings its own unlock beat.
 
             var festival = Beat("festival", 58f, BeatAction.FestivalStart);
             festival.freeCamera = true; festival.hold = 7f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)
@@ -177,9 +176,7 @@ namespace AquariumCiv.View.Moments
             cheer.camera.Add(Key(1.5f, MomentAnchor.Square, 28f, 26f, 0.6f)); // the crowd cheering on the square
             b.Add(cheer);
 
-            var tool = Beat("tool", 82f, BeatAction.ToolUnlock);
-            tool.param = "outcrop"; tool.line = "Press and hold on a hill"; tool.audio = "chime";
-            b.Add(tool);
+            // #973: no tool step (the outcrop was the shaping tray's; the Kit has none).
 
             var festival = Beat("festival", 88f, BeatAction.FestivalStart);
             festival.freeCamera = true; festival.hold = 7f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)

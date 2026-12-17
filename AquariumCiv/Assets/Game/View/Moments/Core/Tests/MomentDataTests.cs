@@ -24,11 +24,11 @@ namespace AquariumCiv.View.Moments.Tests
             var v = MomentLibrary.CampToVillage();
             Assert.AreEqual(46f, v.Beat("cheer").start);
             Assert.AreEqual(20f, v.Beat("wave").start);
-            Assert.AreEqual("channel", v.Beat("tool").param);
+            Assert.IsFalse(v.beats.Any(b => b.Has(BeatAction.ToolUnlock)), "#973: no tool the Kit lacks");
             var t = MomentLibrary.VillageToTown();
             Assert.AreEqual(75f, t.Beat("cheer").start);
             Assert.AreEqual(35f, t.Beat("wave").start);
-            Assert.AreEqual("outcrop", t.Beat("tool").param);
+            Assert.IsFalse(t.beats.Any(b => b.Has(BeatAction.ToolUnlock)), "#973: no tool the Kit lacks");
         }
 
         [Test]

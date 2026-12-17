@@ -235,3 +235,11 @@ Verdicts from the `OpenQuestionsSignOff` play test, one run per section.
 | 30. #652 the gatherers' place word | Playtest 1 / Look | signed off |  | 08:03:34 |
 | 31. #654 the Settings sliders | Playtest 1 / Look | signed off |  | 08:03:48 |
 | 32. #657 grass tufts up close | Playtest 1 / Look | signed off |  | 08:03:52 |
+
+## Run 2026-12-15 15:20
+
+| Stop | Section | Verdict | Note | Time |
+|---|---|---|---|---|
+| 1. #1008 the village keeps its own time | People and narrator, build 2: the day clock / Look | signed off |  | 15:22:09 |
+| 2. #1008 tomorrow is not today | People and narrator, build 2: the day clock / Look | signed off |  | 15:23:00 |
+| 3. Build 2 (#1016) | People and narrator, build 2: the day clock / Decisions needed | ★ Merge it and start build 3 (the day's reasons and shared calls) |  | 15:23:14 |

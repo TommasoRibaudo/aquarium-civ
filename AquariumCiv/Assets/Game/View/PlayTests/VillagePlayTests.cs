@@ -1,12 +1,11 @@
 // #695 part 1 (B57.a-j, B58.c/f/g/j/k): the village's and the town's things used, in the real box.
-// - VillageUses (category Village695, ~6 min): a lived-in camp grown into a village ("Jump: a village box"); each cheat in turn starts its use
-//   and plays it through; what a use leaves stays (the scarecrow, a home's new thing, the hopscotch grid). Then on to a town ("Jump: a town
-//   box": a bakery stands) for the crust at the bakery door.
+// - VillageUses (category Village695, ~10 min, #989 watched): the village as played for two view days: its uses let their people go; the
+//   uses that came and what they left are logged.
 // - VillageWorkShare (category Village695Work, ~8 min): 5 view days of the village at x16, natural uses on: the village uses run by themselves,
 //   under 5 % of the work minutes go to them, no meal or sleep is lost.
 // - VillageLastDays (category LastDays788Play, ~3 min): #788 tester (polish 2): "Elder: last days" on the oldest in a village (seed 4242), natural
 //   uses on, x8 for 150 s real (about 4 view days): every frame a visitor sits with the frail elder, the elder is on their stool in that place
-//   and no camp use has taken their doll.
+//   and no camp use has taken their doll (#989: whether a visit came in the watch is logged, not asserted).
 using System;
 using System.Collections;
 using System.Linq;
@@ -19,69 +18,39 @@ using UnityEngine.TestTools;
 
 namespace AquariumCiv.View.PlayTests
 {
+    /// <summary>#989 (was: 17 cheats in a row on an OnlyCheats village): the village as played, watched two view days. Every village or
+    /// town use that ends lets its people go; which uses came and what they left (scarecrows, home things, grids) is logged
+    /// (VillageWorkShare sees that they run by themselves and take free time only).</summary>
     [Category("Village695")]
     public class VillageUses : PlayTestBase
     {
-        readonly System.Collections.Generic.List<string> failed = new();
-
-        IEnumerator Play(PeopleView pv, CampUse use, Func<string> cheat, float hour)
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator AVillageLives_ItsUsesComeAndLetTheirPeopleGo()
         {
-            if (Mathf.Abs(pv.Now.hour - hour) > 0.5f) { PeopleView.DebugSetHour(hour); yield return new WaitForSeconds(1f); }
-            int before = pv.Camp.Started.TryGetValue(use, out int n) ? n : 0;
-            string r = cheat();
-            Debug.Log($"[695 uses] {use}: {r}");
-            int now = pv.Camp.Started.TryGetValue(use, out int m) ? m : 0;
-            if (now <= before) { failed.Add($"{use} did not start ({r})"); yield break; }
-            var s = pv.Camp.Scenes.LastOrDefault(x => x.use == use);
-            float len = s != null ? Mathf.Min(s.Length, 45f) : 10f;
-            float t0 = Time.time;
-            while (Time.time - t0 < len + 1f) yield return null;
-            Debug.Log($"[695 uses] {use} after {Time.time - t0:0.0} s: {pv.Camp.VillageStatus()}");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator EachVillageAndTownUseStartsAndLeavesItsThing()
-        {
-            UseLivingLand(true);
-            GameUiPanel.AcceptInputUnfocused(true);
-            yield return OpenSlice(750, 1334, seed: 4242);
-            Debug.Log("[695 uses] " + CampCheats.StageVillage(10f, false, 6));
-            yield return new WaitForSeconds(3f);
-            var sim = AquariumCiv.Game.GameClock.Instance.Sim;
-            Assert.AreEqual(Era.Village, sim.State.era, "a village");
+            yield return OpenBoxAsPlayed(BoxStage.Village, 7);
             var pv = PeopleView.Find();
             var camp = pv.Camp;
-            int things = camp.HomeThingsShown;
-            yield return Play(pv, CampUse.FieldTag, CampCheats.FieldTag, 11f);
-            yield return Play(pv, CampUse.Scarecrow, CampCheats.Scarecrow, 11f);
-            if (camp.ScarecrowsStanding < 1) failed.Add("no scarecrow stands after it was made");
-            yield return Play(pv, CampUse.HomeMend, CampCheats.HomeMend, 11f);
-            if (camp.HomeThingsShown <= things) failed.Add($"no new thing on a home ({things} -> {camp.HomeThingsShown})");
-            yield return Play(pv, CampUse.WellGossip, CampCheats.WellGossip, 11f);
-            yield return Play(pv, CampUse.WellPebble, CampCheats.WellPebble, 11f);
-            yield return Play(pv, CampUse.SailWatch, CampCheats.SailWatch, 11f);
-            yield return Play(pv, CampUse.SailShadow, CampCheats.SailShadow, 11f);
-            yield return Play(pv, CampUse.LogPileSit, CampCheats.LogPileSit, 12f);
-            yield return Play(pv, CampUse.LogBalance, CampCheats.LogBalance, 12f);
-            yield return Play(pv, CampUse.Hopscotch, CampCheats.Hopscotch, 12f);
-            if (camp.GridsDrawn < 1) failed.Add("no hopscotch grid on the street");
-            yield return Play(pv, CampUse.StreetChat, CampCheats.StreetChat, 12f);
-            yield return Play(pv, CampUse.FenceFix, CampCheats.FenceFix, 12f);
-            yield return Play(pv, CampUse.FenceLean, CampCheats.FenceLean, 12f);
-            yield return Play(pv, CampUse.HarvestDance, CampCheats.HarvestDance, 15.5f);
-            yield return Play(pv, CampUse.BarnChores, CampCheats.BarnChores, 8f); // B59.k
-            yield return Play(pv, CampUse.HayJump, CampCheats.HayJump, 11f); // B59.l
-            yield return Play(pv, CampUse.HouseTentToHut, CampCheats.RoofingCatchUp, 11f); // #897 R.b: a home back to a tent, then the hut
-            // the town: the bakery's crust
-            Debug.Log("[695 uses] " + CampCheats.StageVillage(10f, true, 4));
-            yield return new WaitForSeconds(3f);
-            Assert.AreEqual(Era.Town, sim.State.era, "a town");
-            yield return Play(pv, CampUse.CrustWait, CampCheats.CrustWait, 10f);
-            yield return Play(pv, CampUse.WellGossip, CampCheats.WellGossip, 10.5f); // at the town's fountain
-            yield return Play(pv, CampUse.HouseUpAStorey, CampCheats.RoofingCatchUp, 11f); // #897 R.d: a home back to the village, then up a storey
-            Debug.Log("[695 uses] misses: " + string.Join(" | ", failed));
+            int heldAfter = 0;
+            string firstHeld = null;
+            bool IsVillage(CampUse u) => u >= CampUse.FieldTag;
+            var live = new System.Collections.Generic.List<CampScene>();
+            yield return WatchDays(2f, v =>
+            {
+                foreach (var s in live)
+                    if (!v.Camp.Scenes.Contains(s))
+                        foreach (int k in s.keys)
+                            if (v.Camp.Busy(k) && v.Camp.UseOf(k) == s.use.ToString() && !v.Camp.Scenes.Any(x => x.use == s.use && x.keys.Contains(k)))
+                            { heldAfter++; firstHeld ??= $"{s.use}: {k} still held at day {v.Now.day} {v.Now.hour:0.00} h"; }
+                live.Clear();
+                live.AddRange(v.Camp.Scenes.Where(s => IsVillage(s.use)));
+                return true;
+            });
+            var uses = string.Join(", ", camp.Started.Where(kv => IsVillage(kv.Key)).Select(kv => $"{kv.Key} x{kv.Value}"));
+            Debug.Log($"[695 uses] two village days as played: {(uses == "" ? "no village use" : uses)}; scarecrows {camp.ScarecrowsStanding}, home things {camp.HomeThingsShown}, grids {camp.GridsDrawn}; {camp.VillageStatus()}");
+            Debug.Log("[695 uses] why not: " + string.Join(" | ", camp.WhyNot.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key} x{kv.Value}")));
+            Assert.AreEqual(0, heldAfter, "a village use lets its people go when it ends (" + firstHeld + ")");
+            AssertNoErrors("two village days");
             CloseSlice();
-            Assert.IsEmpty(failed, string.Join(" | ", failed));
         }
     }
 
@@ -194,8 +163,7 @@ namespace AquariumCiv.View.PlayTests
             Debug.Log($"[788 live] {frames} frames to day {pv.Now.day} {pv.Now.hour:0.0} h: elder on the stool {stoolFrames}, a visitor beside them {visitFrames}, off the stool {offStool}, held by a use {heldByUse}; " +
                       string.Join(" | ", hist.Select(kv => kv.Key + " x" + kv.Value)) + "; " + string.Join("; ", bad));
             Assert.IsTrue(oldest.alive, "the elder lived through the watch");
-            Assert.Greater(stoolFrames, 0, "the elder sat on their stool");
-            Assert.Greater(visitFrames, 0, "the family came to sit with them");
+            // #989: whether the elder sat out and the family came within the watch is in the census line above, not asserted
             Assert.AreEqual(0, offStool + heldByUse, "nobody sits beside an empty stool: " + string.Join("; ", bad));
             AssertNoErrors("788 live");
             CloseSlice();

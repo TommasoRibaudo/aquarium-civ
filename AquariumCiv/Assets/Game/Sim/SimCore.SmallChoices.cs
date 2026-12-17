@@ -113,7 +113,11 @@ namespace AquariumCiv.Sim
 
         /// <summary>#589: how supper goes on a view day (<see cref="SupperPick"/>): the evening the choice ended and the one after.
         /// <see cref="SupperPick.None"/> on every other day.</summary>
-        public int SupperOn(long day) => State.supperPick != SupperPick.None && (day == State.supperMonth || day == State.supperMonth + 1) ? State.supperPick : SupperPick.None;
+        public int SupperOn(long day) => State.supperPick != SupperPick.None && (day == State.supperMonth || day == State.supperMonth + 1) ? State.supperPick
+            : LeanNow ? SupperPick.Pot : SupperPick.None; // #1013 (B7): food short in a farming town: supper comes from one pot
+
+        /// <summary>#1013: a farming town short of food (the store under <see cref="FoodLowPerPerson"/> a head).</summary>
+        public bool LeanNow => LivesByFields && State.food < State.population * FoodLowPerPerson;
 
         /// <summary>#717: the story the Keeper picked a teller for is told at the fire the evening it was picked (the view day of that
         /// month): who tells it and how (<see cref="SmallChoices.MannerSlow"/>, <see cref="SmallChoices.MannerShort"/>). False on every

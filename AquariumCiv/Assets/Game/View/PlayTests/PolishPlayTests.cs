@@ -77,53 +77,65 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("pill and stalls");
         }
 
-        /// <summary>#197, for the eye and the numbers: nobody piles up or stands in a wall at village midday, work day and rest day.</summary>
-        [UnityTest, Timeout(120000), Category("Midday")]
+        /// <summary>#197: nobody stands in a wall at village midday. #989: the village played as on the phone, watched from 11.5 to 13.5 h;
+        /// a person drawn inside a building's walls for 2 s fails; the biggest group and the close pairs are logged.</summary>
+        [UnityTest, Timeout(300000), Category("Midday")]
         public IEnumerator VillageMiddayByTheNumbers([Values(1234, 7531)] int seed)
         {
-            yield return OpenSlice(seed: seed);
+            yield return OpenBoxAsPlayed(BoxStage.Village, seed);
             ShowMeDirector.BubblesOn = false;
-            MomentPlayer.DebugGrowVillage(14f);
-            yield return Frames(3);
-            Sim.CleanAll();
-            var pv = PeopleView.Find();
-            var cam = Camera.main.GetComponent<BoxCamera>();
-            cam.EaseTo(Vector3.zero + Vector3.up * 1f, cam.yaw, 45f, 0.6f, 0.05f);
-            if (LifeClock.IsRestDay(Sim.State.month)) Sim.State.month++;
-            PeopleView.DebugSetHour(12.5f);
-            yield return new WaitForSecondsRealtime(0.7f);
-            Audit(pv, seed, "work day 12.5");
-            yield return Shot($"bundle3-197-{seed}-workday");
-            while (!LifeClock.IsRestDay(Sim.State.month)) Sim.State.month++; // the view's day is the month
-            Sim.CleanAll();
-            PeopleView.DebugSetHour(12.9f);
-            yield return new WaitForSecondsRealtime(0.7f);
-            Audit(pv, seed, $"rest day {LifeClock.IsRestDay(pv.Now.day)} 12.9");
-            yield return Shot($"bundle3-197-{seed}-restday");
+            PeopleView.DebugSetHour(11.5f);
+            yield return Frames(5);
+            var inside = new System.Collections.Generic.Dictionary<string, float>();
+            string walled = null; int crowd = 0; bool shot = false;
+            yield return WatchDays(2f / 24f, pv =>
+            {
+                var (c, walls) = Audit(pv);
+                crowd = Mathf.Max(crowd, c);
+                float t = Time.realtimeSinceStartup;
+                foreach (var k in inside.Keys.Where(k => !walls.ContainsKey(k)).ToList()) inside.Remove(k);
+                foreach (var kv in walls)
+                {
+                    if (!inside.ContainsKey(kv.Key)) inside[kv.Key] = t;
+                    else if (walled == null && t - inside[kv.Key] > 2f) walled = $"{pv.Now}: {kv.Value}";
+                }
+                if (!shot && pv.Now.hour >= 12.5f) { shot = true; ScreenCapture.CaptureScreenshot(Shots + $"bundle3-197-{seed}-midday.png"); }
+                return true;
+            });
+            Debug.Log($"[midday] seed {seed}: biggest group within 0.3 u = {crowd}");
+            Assert.IsNull(walled, "someone stands inside a building's walls");
             AssertNoErrors("midday");
         }
 
-        static void Audit(PeopleView pv, int seed, string when)
+        /// <summary>Lots whose core is a closed building (open lots: the camp, the well, the market's stalls, the yards and fields are walked on).</summary>
+        static readonly System.Collections.Generic.HashSet<AquariumCiv.Sim.Settle.LotKind> Walled = new()
+        {
+            AquariumCiv.Sim.Settle.LotKind.Hut, AquariumCiv.Sim.Settle.LotKind.Windmill, AquariumCiv.Sim.Settle.LotKind.Tavern, AquariumCiv.Sim.Settle.LotKind.Church,
+            AquariumCiv.Sim.Settle.LotKind.Watermill, AquariumCiv.Sim.Settle.LotKind.Smithy, AquariumCiv.Sim.Settle.LotKind.Dyer, AquariumCiv.Sim.Settle.LotKind.Cottage,
+            AquariumCiv.Sim.Settle.LotKind.Shop, AquariumCiv.Sim.Settle.LotKind.Workshop, AquariumCiv.Sim.Settle.LotKind.Guildhall, AquariumCiv.Sim.Settle.LotKind.Outbuilding,
+            AquariumCiv.Sim.Settle.LotKind.Kiln, AquariumCiv.Sim.Settle.LotKind.Bakery,
+        };
+
+        /// <summary>The biggest group within 0.3 u, and who is drawn inside a building's walls (its core: 30 % of the lot each way).</summary>
+        static (int crowd, System.Collections.Generic.Dictionary<string, string> walls) Audit(PeopleView pv)
         {
             var at = new System.Collections.Generic.List<(string who, string what, Vector2 p)>();
             foreach (var a in pv.Activities)
-                if (pv.TryGetDollPosition(a.who, out var p) && pv.TryGetDollFeet(a.who, out _)) at.Add((a.who.ToString(), pv.Describe(a), p));
-            int crowd = 0, close = 0, inWall = 0;
-            var wall = new System.Text.StringBuilder();
+                if (pv.TryGetDollPosition(a.who, out var p) && pv.TryGetDollFeet(a.who, out _) && pv.TryGetDollTop(a.who, out _)) at.Add((a.who.ToString(), pv.Describe(a), p));
+            int crowd = 0;
+            var walls = new System.Collections.Generic.Dictionary<string, string>();
+            var lots = Sim.Settlement.Lots.Where(l => !l.retired && l.buildingId > 0 && Walled.Contains(l.kind)).ToList();
             foreach (var a in at)
             {
-                int near = at.Count(b => (b.p - a.p).magnitude < 0.3f);
-                crowd = Mathf.Max(crowd, near);
-                foreach (var b in at) if (string.CompareOrdinal(a.who, b.who) < 0 && (b.p - a.p).magnitude < 0.07f) close++;
-                foreach (var l in Sim.Settlement.Lots.Where(l => !l.retired && l.buildingId > 0 && l.kind != AquariumCiv.Sim.Settle.LotKind.Farm && l.kind != AquariumCiv.Sim.Settle.LotKind.Pasture && l.kind != AquariumCiv.Sim.Settle.LotKind.Orchard))
+                crowd = Mathf.Max(crowd, at.Count(b => (b.p - a.p).magnitude < 0.3f));
+                foreach (var l in lots)
                 {
                     float r = l.yaw * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
                     float dx = a.p.x - l.x, dz = a.p.y - l.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
-                    if (Mathf.Abs(lx) < l.w * 0.3f && Mathf.Abs(lz) < l.d * 0.3f) { inWall++; wall.Append($" [{a.who} {a.what} in {l.kind}]"); }
+                    if (Mathf.Abs(lx) < l.w * 0.3f && Mathf.Abs(lz) < l.d * 0.3f) walls[a.who] = $"{a.who} {a.what} in {l.kind}";
                 }
             }
-            string doing = string.Join(", ", at.GroupBy(a => a.what.Split(' ')[0]).OrderByDescending(g => g.Count()).Take(8).Select(g => $"{g.Key} {g.Count()}"));
-            Debug.Log($"[midday] seed {seed} {when} day {pv.Now.day}: {at.Count} shown, biggest group within 0.3 = {crowd}, pairs under 0.07 = {close}, in a wall = {inWall}{wall}; {doing}");
+            return (crowd, walls);
         }
 
         [UnityTest, Timeout(120000)]

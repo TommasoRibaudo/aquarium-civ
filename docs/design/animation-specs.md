@@ -629,6 +629,8 @@ and is cut into logs that are carried off.*
 
 *There is always one story on screen to watch; a small camp is calm, a town is busy.*
 
+> **Changed 2026-12-14 (#989, owner: "calm counts").** Calm is life, not a gap to fill: sitting out, a chat, sitting together, a visit, listening, a stretch or a nap **count** as a story in view. The intervals double (40 / 30 / 20 / 12 s) and there is no floor below town size (town: 2). The director only fills a view where nobody is doing anything. The rest of this section is the original spec.
+
 **What counts as "a story in progress"**: an actor, a verb, a real target and an answer, mid-beat, inside the camera's
 view (inset 10 %), in daylight. Each counts once for its length:
 
@@ -1505,6 +1507,12 @@ approve the animations and assets"). The checklist to answer is [batch3-approval
 Every number is [est] until AnimBench and AnimLab. Calls of mine that are more than a number are marked **[est]**.
 
 ### D. Shared rules for every batch 3 spec
+
+> **Changed 2026-12-14 (#989, owner).** A life use takes only the truly free: a grown-up sitting out or stretching, a kid at play; not someone
+> chatting, visiting, listening, singing or sitting together, and not a kid walking somewhere. They must be within about 1 u of the thing.
+> After a use each person keeps to their own plan for about 75 s. At most 2 + people/8 uses play at once in the box, and at most two
+> grown-up life uses start in one dusk. **Often** means most days, not every day: a use whose cast fails tries again after 20 s, three times
+> at most in a day. Tests watch these happen (or not); they don't require them (docs/tooling.md, first rule).
 
 | | |
 |---|---|
@@ -2973,7 +2981,7 @@ come out in front of it, the people go in, wait at its door and dance outside.
 The rituals keep their beats (B72–B75, built); what changes is **where they start and end**:
 | Ritual | At the church |
 |---|---|
-| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
+| The feast (B74) | the long table stands on the forecourt, its long side to the camera, the dressed door behind it. **#986 (B93, owner 2026-12-13, reversing 2026-12-12's Q2): the long table is carried out for the feast and the pot supper and put away after, in a village and a town alike; where the supper table has its place (B93.0) the setting up below carries it there (from the church, or with no church yet from the nearest barn or house), and the putting away is this setting up backwards (`ChurchScenes.TableAway`, clip `986-table-away`).** Its beats unchanged, plus **setting up** before beat 1: four grown-ups carry the table out in two halves (B27's pair carry), set them end to end (`Squash`, `hit`), and the benches after (one doll each); the kids carry the bowls. After the song: **dancing outside** (the ring dance, `RingBeat`, on the forecourt, 8 s) while two clear the table |
 | The offering (B75) | starts at the church: B83.b's going in (short: 6 s), then the priest comes out first with the basket and the town walks behind to the Keeper's tree (as built) |
 | The berrying, the woodpile | as built; their end at the long table (when the town keeps the feast) is at the church's table |
 | Waiting outside | while the first ones are inside, those who came late or have small kids **wait outside**: they stand in a loose row by the door (0.1 u apart), shift their weight (P6 out of step), a baby on a hip, a kid swinging on a parent's hand; they go in at the next stream, or the ones inside come out to them |
@@ -4323,3 +4331,192 @@ colours → A in set C colours → B …) so every option can be judged with eve
 
 **Not in this spec:** the port to `Pieces`, the placement rules in `Sim/Settle` (research 25 §5: the smokehouse by the fishers' shore and a
 little apart from the homes; the tannery at the town's edge by the water, far from the well and the square), the save migration, sound.
+
+---
+
+## B92. The village fair dance: small rings and couples (#979, 2026-12-12)
+
+*From the village on, nobody dances one big ring round a fire any more: the green and the plaza in front of the church door fill
+with a little fair, small rings and couples dancing to the same tune, a few people clapping at the edge.* Owner, 2026-12-12
+(research 39 §4). The camp keeps B2.e's big ring round its fire.
+
+| | |
+|---|---|
+| Who | the dancers split into **couples** (2) and **small rings** (3 to 5), alternating couple, ring, couple...: 7 → couple, ring of 4, watcher; 8 → couple, ring of 4, couple; a leftover 1 becomes a **watcher**, a leftover 3 a ring of 3. In the game the planner puts partners together and the kids in a ring of their own |
+| Where | the groups spread from the middle outwards on a sunflower spiral, 0.6 u apart, so no two touch; the watchers stand on the outside, facing the middle |
+| The tune | one 0.5 s beat for everyone (one tune), 24 beats of dancing, then all stop and clap together (`Cheer`, 1.5 s, the end beat), then again |
+| Small ring | B2.e's ring at r = 0.17 + 0.02 × (n − 3) u: hands joined (arms out, z ∓95), a hop on each beat, turns 40°/s and reverses every 4 beats; **each ring steps in with arms up on its own bar** (each ring 4 beats after the one before), so the rings never all do the same thing at once |
+| Couple | face to face, right hands joined (right arms x 70), turning round each other (orbit r 0.08 u, 90°/s, a small hop 0.015 u); every 8 beats they **step apart** to orbit r 0.13 and back (2 beats, arms out to the joined hand); every 16 beats **a twirl** (each couple's figures 4 beats after the one before): the orbit stops, the lead lifts the joined hand high (right arm x 160) and the other turns once under it (360° in 2 beats) |
+| Watcher | stands at the edge facing the middle, claps on every other beat (`Cheer` arms, small), and cheers with the rest at the end |
+| 3-s read | "a village fair: people dancing in little groups and pairs" |
+| Cheat | **"Fair dance now"** (the village's dance at the plaza in front of the church door, else the green) |
+| Replaces | B2.e's big ring for `Dance` in a village or a town (weddings' and feasts' dancing, the festival); the camp keeps B2.e |
+| Clips | `979-fair-dance` (8 dancers: 2 couples, a ring of 4) and `979-fair-dance-7` (a couple, a ring of 4, a watcher). **Approved** by the owner, 2026-12-12 ("perfect for the dance"); AnimLab look check once it is wired into the village |
+
+## B93. The village supper at the long table, the pot on its cooking stand (#986, #979 follow-up, 2026-12-12)
+
+**Status (2026-12-12): signed off by the owner** ("Clips are good, go with your picks": the four clips approved, every ★ answer in B93.12
+taken). Clips `979-stand-light`, `979-lay-bowls`, `979-ladle-call`, `979-table-snow` (the poses: `View/Beats/SupperTableScenes.cs`).
+**Changed 2026-12-13 (owner: the table needs to be put away):** Q2 reversed. The table is out only for the pot supper and the feasts,
+carried out before by B83.c's carry-out and put away after by the same carry backwards (new clip `986-table-away`, **signed off by
+the owner 2026-12-13**: putting the table away is fine); the stand and the pot stay out (Q1, Q3 unchanged), with the embers, the rake, warm hands and the drum. The table's
+own uses happen only while it is out (B93.d), and the snow sweep moves to a snowy pot night (B93.e).
+Was: spec only. Every number is [est] until AnimLab. Order (CLAUDE.md animation rule): this spec → owner sign-off → AnimBench until the motion is liked → one AnimLab
+render per approved clip → merge. Sources: research 39 §4 (the fire's uses, signed off 2026-12-12: "the big-pot supper → the long
+table on the new plaza part, with the pot on its own small cooking stand"); #979 as merged to dev via #985 (no fire on the village
+green; the cook stirs at home; the pot supper is eaten on the green for now); B30 (the stew pot's day), B9 (meals), B54.r/s (the
+long table), B74 (the feast at the long table), B83.c (the table on the church square), B92 (the fair dance on the forecourt).
+
+**Today (dev, 133b7e79):** on a "one big pot" night (#589, `SupperPick.Pot`) everyone eats on the green at `gather`, but there is
+no pot to see: `MealDirector` draws its pot only beside a camp fire, `CampLife.Props`'s `BigPotAt` is camp only, and the village
+cook (`LifePlanner.Work.cs`, `CrowdCook`) stirs at `p.home` all day. A pot supper with no pot and no table reads as a crowd
+standing on the grass.
+
+### The one thing, in a sentence
+On a big-pot night in a village or a town, the pot simmers on its cooking stand on the church's forecourt, the kids lay the bowls
+along the long table, the cook bangs the ladle on the pot and everyone sits down both sides and passes the bowls along.
+
+### B93.0 Where the table and the stand stand (rules, not a beat)
+| | |
+|---|---|
+| Where | on the **church forecourt** (`Settlement.ChurchForecourt`: the strip from the church door to the green's rim, kept from the founding, so it is there **before the church is built** too), or on the church square it becomes once the church stands (`ChurchSquareLotId`, up to 1.1 u wide where the ground is free) |
+| The door lane | a lane 0.15 u wide from the church door (or the kept ground's door spot) straight to the green's rim stays clear: the table stands beside it, never across it, so the church days, the wedding rows (B83.d) and the walk in and out keep their way |
+| The table | the long table of B74 (one table: the feast's table is this table), **out only for the pot supper and the feasts** (owner 2026-12-13; see "The table's hours" below), its long side along the forecourt's long side, as near the camera's side of the lane as fits [est]. 0.44 u plus B74's boards, up to 0.92 u, 0.1 u wide, a bench along each side (0.04 u wide, 0.05 u off the table) |
+| The stand | the cooking stand at the table's **head** (the end toward the green), 0.12 u off it: three iron legs 0.14 u high over a ring of five stones (r 0.06 u), the pot hung under the apex (the pot is B30's, R, the same size) |
+| Fit | if the forecourt is too short for the table along it (the shortest kept forecourt is 0.22 u deep), the table turns to lie across the forecourt's green end, the lane still open past its foot; if even that doesn't fit, it stands on the green's rim beside the forecourt [est]. **Old centres** (a box founded before #979, no kept ground): on the old church square if there is one, else on the green beside the well, clear of the well's ring |
+| Look first | the build starts with top-down renders over the reported seed and two others (table, stand, lane, the well's ring), signed off before any clip or test batch |
+| The table's hours (owner 2026-12-13) | **carried out** by four grown-ups and two kids (B83.c's setting up, `ChurchScenes.TableOut`, R) at 16.6–17.9 h on a pot day and 9–10.5 h on a feast day, from where it is kept: the church (its door) or, with no church yet, the nearest barn, house or hall; **put away** after (B83.c backwards, `ChurchScenes.TableAway`, N: the benches in one each, then the halves in their pairs, the inner one leading through the door) from 19.8 h once nobody sits at it, else the next morning 7–10 h, else it is simply in by mid-morning. A supper or a feast that starts without it stands it at once (as the church's dressing). A long table the camp chose is this table: it stands at this place while the table is out and is in otherwise |
+| Camp | unchanged: the camp keeps its pot by the fire (B30) and its bowls round the fire (B9). The table and the stand come with the village (the day the fire leaves the green) |
+
+### B93.1 Rules for every use here
+- **Life, not staging.** No camera, caption, card or text: the beats play for the people the plan already sends there.
+- **The pot lives on the stand** from the village on (★ Q1): cold and empty with the ladle leaning on it (B30.e's look) when no meal
+  is on, so B30.a–e and the big pot's uses (B54.h, B54.i) all play at the stand as they play beside the camp fire.
+- **The embers** under the pot glow only while it cooks (from the fill to the end of the supper), then die over one game hour
+  [est]: a small glow and a thin smoke, no flames higher than the stones. **The green still has no fire** (#979): this is a pot's
+  ember ring, not a gathering fire; nobody sits round it.
+- **The table is out only for the pot supper and the feasts** (owner 2026-12-13, Q2 reversed), the benches with it; otherwise the
+  forecourt has only the stand on it. On a snowy pot night snow settles on the table set out for it and is brushed off before the
+  bowls (B93.e).
+- **The plain supper stays at home** ("a basket each" and the ordinary evenings): the table is only the big-pot supper's place,
+  plus its own life uses below.
+- **Kids stay safe:** never inside the stone ring, never under the stand; a kid at the pot is B30.c's peek (on tiptoe beside it, the
+  cook there).
+
+### B93.a The pot night: fill, light, stir (work)
+| | |
+|---|---|
+| Who · where · when | the cook (`CrowdCook`) and one helper, on a big-pot day; the fill at 15–16 h (B30.a's hours) |
+| Beats | **1 Water** from the well (on the green, a short walk): B30.a's bucket tip, at the stand. **2 Food** from the stash: B30.a's basket tip. **3 Light**: the cook kneels at the stone ring, pushes an armful of sticks under the pot (`ChoreBeats.Feed`, R), blows twice (lean 40, head down, 0.3 s each, a `Sparks` puff the second time) and the embers glow. **4 Stir**: B9.d's stir and taste at the stand (R: `MealDirector`'s stir, steam at each stir, a taste every fourth), the cook between the stand and its home's other chores until supper (the day's work at home stays as #979 built it) |
+| 3-s read | "they are cooking supper outside today" |
+
+### B93.b Laying the bowls (life, the kids' job)
+| | |
+|---|---|
+| Who · where · when | 1–2 kids, at 18.0–18.2 h on a pot night (before the kids' play at 18.2) |
+| Beats | a kid takes the bowl stack from beside the stand (B30.e's stack) in both arms (arms x 88, in), walks to the head seat of its side, turns to the table and **side-steps** seat to seat along the bench (0.45 s a step, still facing the table); at each seat **both hands, the stack in them, reach out over the bench** to the table top (x 88 → 105, a lean 12, 0.36 s) and the top bowl `Pop`s onto the seat (a kid's shoulder is at the table top's height, so the reach is forward, not down). With two kids, one a side, the second 0.7 s later; then round the table's foot and a wave (the end beat). Approved clip `979-lay-bowls` |
+| 3-s read | "the table is being laid" |
+
+### B93.c The call and the supper (work and life)
+| | |
+|---|---|
+| Who · where · when | everyone on the pot night, from 18.4 h: they wait on the green (the kids play) until the call, walk in at 18.45 h, eat until 19.0–19.25 h (bedtime permitting), then the song and the talk at the table until 19.2–19.5 h, then back to the green (`LifePlanner.SupperCallHour`, `SupperEatUntil`). (2026-12-13 Editor run: #589's eating *ended* at 18.6 h, before anyone had walked in, so after the call they stood at the seats and nobody ate; a feast night that is a pot night eats at the table too, not on the green). The supper holds the box from 18.0 to 19.5 h (`LifePlanner.PotSupperOn`): a held moment, a story or a hug neither starts in it nor runs into it, and waits for the end of supper (`HeldMomentStage.BusyReason`; a moment on the green at 18.5 h had pulled the walkers off to watch) |
+| Beats | **1 The call**: the cook bangs the ladle on the pot's rim three times (arm x 150 → 95, the contact at the rim, `hit`, the pot `Jolt`s 0.01 u, 0.3 s a bang), then lifts it high (x 160); people within 1.5 u turn to the stand (`LookUp`'s head turn, 0.4 s) and walk in. **2 Sit**: B74 beat 3 (from the head down, 0.07 u apart, both sides, kids beside their parents). **3 Ladle**: B30.b at the stand; the first bowl to the eldest (B74 beat 4). **4 Down the sides**: B54.r's bowls passed hand to hand down both benches (B9.b along a line). **5 Eat**: B9.a, out of step. **6 Song**: on the nights #589 already rolls a song (35 %), B74's sway down the benches (`SongSway`, R). **7 End**: they stand from the foot end; a kid stacks the bowls at the stand (B30.e); the cook scrapes the pot (B30.e's scrape); the old one sometimes stays and naps on the bench (B54.s) |
+| Too many for the benches | B74's rule: the last kids sit on the ground at the table's foot; grown-ups past the seats stand at the stand's side with their bowls, or sit on the forecourt's benches (B83's benches on the church square's rim) [est]. No second table on an ordinary pot night (B54.r's `CarryTables` stays the feast's) |
+| 3-s read | "the whole village eating together at one long table" |
+
+### B93.d The table while it is out (life and work)
+Owner 2026-12-13: these happen only while the table is out (a feast day from the morning's carry-out, a pot evening between the
+carry-out and the bowls); the sort is not built.
+| Use | Who · when | Beats | Reuse |
+|---|---|---|---|
+| **The old at the table** (L) | 2 old ones, warm afternoons (14–17 h), **sometimes** | they sit across from each other at the table's foot and chat (seated `Chat`, R); now and then one taps the table to make a point (arm x 70, `hit`, 2 taps) | R seated `Chat`, the bench sit (#693) |
+| **Kids under the table** (L) | 2 kids, any dry afternoon, **sometimes** | B54.s's crawl end to end and out laughing, or a kids' house under it (B77.b's knock-and-peek, R) | R B54.s, B77.b |
+| **Sort the basket at the table** (W) | a gatherer back with a full `Basket`, mornings, **sometimes** | sets it on the table end (`Squash`), sorts (`Prepare`, 4 s), carries it on to the stash | R `Prepare`, `Basket` (the camp's sort, `CampHandWork`) |
+| **A rest on the bench** (L) | a grown-up walking past alone, **sometimes**, at most one at a time | sits on the bench's end facing the green (`SitOut`, 6–10 s), looks out, goes on | R `SitOut` |
+
+### B93.e The stand and the table in the cold (life and work)
+| Use | Who · when | Beats | Reuse |
+|---|---|---|---|
+| **Warm hands at the embers** (L) | 2–3 grown-ups after a winter pot supper, while the embers still glow | stand round the stone ring, standing, B29.a's warm hands (arms out, the rub, the breath), go home one by one | R B29.a (standing, not seated) |
+| **Drum on the cold pot** (L) | kids, winter days or snow, **sometimes** | B54.i's pot drum (`TryPotDrum`), at the stand | R |
+| **Brush the snow off** (W) | a grown-up on a **snowy pot night**, after the snow has settled on the table set out for supper and before the bowls (owner 2026-12-13: the table is no longer out overnight) | sweeps the table top with the forearm (arm x 80, z ∓50, three sweeps, 1.2 s; `Dust` in snow white), then the near bench, and sits a moment | R `Sweep`'s arm, `Dust`. N the forearm sweep |
+| **Rake the ash** (W) | the cook, the morning after a pot night, **sometimes** | kneels at the stone ring and rakes the ash out with a stick (`Sweep` with `Stick`, 1.5 s, a grey `Dust` puff) | R |
+
+### B93.8 Spots and pieces (what the sim and the view need)
+- **Sim / Life (pure, offline):** a table spot and a stand spot from the forecourt (a new `Settlement.SupperTable(out table, out
+  stand)` [est name], following B93.0's fit and the old-centre fallbacks); the bench seats (B74's head-down order). The pot night's
+  eaters go to the seats instead of `gather` (`LifePlanner.Day.cs`, the #589 pot branch, grown-ups and kids); `CrowdCook` on a pot
+  night works at the stand from the fill to the end of the supper (`LifePlanner.Work.cs`), at home on the other days, as now.
+- **View:** `MealDirector` draws its pot at the stand from the village on (as `BigPotAt` does for the camp's big pot), hot on a pot
+  night, B30.e's cold look otherwise; the stand (three legs and the stone ring, built in code) and the ember glow; the long table is
+  B74's mesh (R+) standing every day; snow on it as on the other props.
+- **No new save data** (the spots come from the kept ground, which is saved, #979 settle v6).
+
+### B93.9 How often
+| Use | How often | Seen in a 10–15 min visit |
+|---|---|---|
+| a–c the pot night | each "one big pot" pick (#589: tonight and tomorrow) | when the Keeper picked the pot |
+| d the old at the table | 1 warm afternoon in 3 | sometimes |
+| d kids under it / a rest on the bench / the sort | sometimes each | usually one of them |
+| e warm hands, pot drum, snow, ash | winter / the morning after | in winter, often |
+
+### B93.10 Debug cheats (a new "#979 Long table (B93)" row in `View/SliceDebugPanel.cs`, beside "Fair dance now")
+Every cheat flies the camera to the table and sets the hour it needs; in a camp it says "needs a village".
+- **"Village supper at the long table now"** (sets tonight's pick to the pot, `DebugSupper(SupperPick.Pot)`, and plays a → c from
+  the fill), **"Long table: the call and the bowls now"** (skips to c), **"Long table: kids lay the bowls"**, **"Long table: the old
+  chat"**, **"Long table: kids under it"**, **"Cooking stand: warm hands"**, **"Long table: brush the snow off"**,
+  **"Long table: show the spot"** (outlines the table, the stand, the benches and the door lane). The existing "Long table meal now"
+  (B54.r) and "Kids peek in the pot" / "Someone sniffs the pot" (B30) play at the table and the stand in a village.
+
+### B93.11 Reuse, new, AnimBench, tests
+- **Reused:** B30.a–e, B9.a/b/d, B29.a, B54.h, B54.i's pot drum, B54.r, B54.s, B74 beats 3, 4, 9, 10 (the sit, the first bowl, the sway, the
+  end), B77.b, `ChoreBeats.Feed`, `Prepare`, `SitOut`, seated `Chat`, `LookUp`, `Dust`, `Sparks`, `Steam`.
+- **New, motion (AnimBench first):** the blow on the embers (a.3); the bowls laid along the table (b); the ladle banged on the pot
+  (c.1); the forearm sweep of the snow (e).
+- **New, look (view only):** the cooking stand and its stone ring, the ember glow; the long table standing every day on the forecourt.
+- **Clips:** `979-supper-table` (c: the call, the sit, the bowls down both sides, the eat, the end; 10 eaters), `979-lay-bowls` (b),
+  `979-stand-light` (a.3 and the stir), `979-table-snow` (e's sweep). Each asserts motion: the ladle meets the rim on each bang;
+  every bowl `Pop`s at a seat before anyone sits; a bowl reaches each seat down the line.
+- **Tests (when built):** pure (SimTests/EditMode, several seeds, the reported seed among them): the table, its benches and the
+  stand never on a lot, a footprint, a yard, a path's edge, the well's ring or the door lane; old centres fall back as B93.0 says.
+  Life: on a pot night in a village every eater's supper spot is a seat or the overflow, none at `gather`; the cook is at the
+  stand from the fill to the end; a camp is unchanged (`FireAndSupperTests`). PlayMode (the cached village box): each cheat plays
+  its beat and its people end free; the slice smoke.
+
+### B93.12 Open questions for the owner (★ = recommended; **all four ★ taken, owner 2026-12-12**)
+1. **Where the pot lives:** ★ on the stand all the time (cold between suppers, B30.e's look; every pot use plays there, as at the
+   camp fire); or at the cook's home, carried out to the stand on a pot night and back after (B30.a's two-person lift; the stand
+   stands empty between).
+2. **The table every day or only on the night:** (**reversed 2026-12-13: only for the pot supper and the feasts, put away after**) ★ out every day (the feast's table is this table; it gets its board a year on the
+   forecourt, and the old, the kids and the sort use it on other days; B83.c's carry-out is then only for a town's second table);
+   or trestles and boards stacked against the church wall, set up by four grown-ups for each pot night and feast (B83.c's carry,
+   more work seen, the forecourt clear for the fair dance and the wedding rows on other days).
+3. **The embers:** ★ a small glow and a thin smoke under the pot while it cooks (the stand reads as cooking); or no fire at all, the
+   pot carried out already hot from the cook's hearth (keeps "no fire on the green" to the letter, but a cold stand under a
+   steaming pot is odd).
+4. **The town:** ★ the same as the village (the forecourt is paved into the town's centre, the table on it); or the town's pot
+   supper at the square (B83.0's town gathering place), the table carried there.
+
+**Not in this spec:** the camp's supper (unchanged), the "a basket each" supper (at home, unchanged), sound (none).
+
+## B94. Missing someone: a season after a death (#1012, 2026-12-16)
+
+**Status (2026-12-16): reuse only, no new motion.** Every beat below plays poses already signed off, so it merges on green tests and
+is shown in the build's clip (owner rule, 2026-12-15: sign-off only for new looks or animations). Spec: people-and-narrator.md §B5
+("Loss"). Code: `SimCore.MissingNow` (who), `LifePlanner.Meetings.cs` (`GraveVisit`, `ComforterOf`, `MissingSit`). Cheat: debug panel
+**Ties: a friend dies**.
+
+Who: a grown person whose partner, child, parent or friend died under a season (3 months) ago. The day of the death is B7's Mourning
+scene, as now. Then:
+
+| Beat | Who, when | What it looks like | Poses |
+|---|---|---|---|
+| B94.a At the graves | the one missing someone, the first evening after the death and every other one of the season, when the evening sits start (after the talk and supper), for about 25 minutes; then the evening sit; alone | walks to the graves beside the church (in a camp, the remembering place), stands head down; family bring a flower | R `Mourn` (B7.b), the flower when they are family |
+| B94.b Sitting alone | the same, the evenings they are on the green | sits at the spot couples and friends sit in the evening, alone, from 19:06 until they go home | R `SitOut` |
+| B94.c Someone comes to sit | someone of their household, else a close friend, else a friend, every other evening of the season | that person walks over and sits beside them (B6's side-by-side spots) until the first of them goes home | R `SitTogether` |
+
+After the season the person goes back to their own evenings, and the tie to the one who died is let go: it no longer holds the friend's
+place on the card or in the planner, so a new friendship can start.
+
+**Not in this spec:** a new grave or a stone for each death (the graves stay as drawn, B88), talking or lines (the narrator's, #1013).

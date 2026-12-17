@@ -18,7 +18,7 @@ namespace AquariumCiv.Life
         public const float PraySeconds = 5.5f;
         /// <summary>The midday visit starts between these hours (on <see cref="MiddayVisitChance"/> of the days); the dusk one between the dusk hours.</summary>
         public const float MiddayFrom = 9f, MiddayTo = 14.5f, DuskFrom = 17f, DuskTo = 18.4f;
-        public const float MiddayVisitChance = 1f /* #692 (B31.c): every day, so a normal visit sees one */, DuskVisitChance = 0.8f, TwoPrayChance = 0.5f, KidTagChance = 0.5f;
+        public const float MiddayVisitChance = 0.5f /* #989 (owner 2026-12-14): about every other day; was 1 (#692) "so a normal visit sees one" */, DuskVisitChance = 0.8f, TwoPrayChance = 0.5f, KidTagChance = 0.5f;
 
         /// <summary>One person's visit: leaves at <see cref="start"/>, stands at the pole from <see cref="arrive"/> to <see cref="end"/>, is back where the day had them at <see cref="until"/> (view hours of the visit's day).</summary>
         public struct PrayerVisit
@@ -119,6 +119,12 @@ namespace AquariumCiv.Life
                 var back = BasePlaceNoLock(p, day, end);
                 float until = end + WalkHours(pole, back);
                 if (until > 23.5f) return false;
+                if (checkFree) // #993: not the one who steps out to take the washing in then (two layers once picked the same person for the same minute)
+                    foreach (var l in LaundryOn(day))
+                        if (l.takerKey == p.key && l.takeAt < until && l.TakeEnd > start) return false;
+                // #1011: nor one with a run-in on the way then (#791: a use that borrows someone's free time leaves those be; the beat comes
+                // first and the walk to the pole played as a chat)
+                if (checkFree && RunInBetween(p.who, day, start - 0.3f, until)) return false;
                 v = new PrayerVisit { key = p.key, kid = kid, start = start, arrive = arrive, end = end, until = until, from = from, back = back };
                 return true;
             }

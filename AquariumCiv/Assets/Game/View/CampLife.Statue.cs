@@ -149,8 +149,8 @@ namespace AquariumCiv.View
         {
             if (doneToday.Contains(u) || !LifeOk(u) || ThingBusy(ThingStatue)) return false;
             if (Roll(u) >= chance) { Why(u, "not today's roll"); return false; }
-            if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-            triedAt[u] = clock; return true;
+            if (TryWait(u)) return false;
+            TryMark(u); return true;
         }
 
         /// <summary>A kid of 5 or more (a notable's age is known; a crowd kid counts).</summary>

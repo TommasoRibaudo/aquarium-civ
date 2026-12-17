@@ -286,6 +286,13 @@ namespace AquariumCiv.Life
                     SmokeTanSpots.ToBox(l.x, l.z, l.yaw, l.w, l.d, sp.x, sp.z, out x, out z);
                     return true;
                 }
+                case PlaceKind.SupperTable: // #986 (B93): the long table's middle, or the cook's spot at the stand; no table: the green
+                {
+                    if (!SupperTable.For(sim, out var t)) { x = st.GreenX; z = st.GreenZ; return true; }
+                    if (p.index == 1) { SupperTable.CookSpot(t, out x, out z); return true; }
+                    x = t.x; z = t.z;
+                    return true;
+                }
                 case PlaceKind.Weir: // #432: the bank beside it (the lot's door) or the trap in the water; before it stands, the pond's shore
                 {
                     var l = st.Weir();

@@ -272,8 +272,31 @@ namespace AquariumCiv.Sim
         public bool chosenByKeeper; // #371: a choice the Keeper answered (or let the people decide) set this person's fate (a seat, a home here); the card says so
         public bool namedByKeeper; // #372: the Keeper picked this person's name (a small choice); the person card shows it (C4)
         public string job = "";  // everyday job (JobType; SimCore.Jobs.cs): "" as a child, "elder" when retired
+        public List<Bond> bonds = new List<Bond>(); // #1012: how warm this person is to each other notable they know (SimCore.Ties.cs); old saves: seeded from friendId/rivalId
 
         public string FullName => $"{name} {family}";
+    }
+
+    /// <summary>#1012 (spec B5): one person's tie to another, as warmth: up with meetings and work side by side, down with clashes,
+    /// back toward nothing when nobody keeps it up. A friend is warm, a rival cold; the same on both sides.</summary>
+    [Serializable]
+    public class Bond
+    {
+        public int otherId;
+        public float warmth;            // -1 (bitter) .. 1 (close); a friend from FriendAt, a rival from -FriendAt (SimCore.Ties.cs)
+        public long keptMonth = -1;     // the last month they met or worked side by side
+        public long missedFrom = -1;    // the other died: the month the missing began (a season of it), -1 = not missed
+        public int tie;                 // 1 friends, -1 rivals, 0 neither (with the warmth's hysteresis: FriendAt to become, LetGoAt to stop)
+    }
+
+    /// <summary>#1012: a tie made, broken or missed, and why (life, a dice spark, a loss): the life watch counts them.</summary>
+    [Serializable]
+    public class TieEvent
+    {
+        public long month;
+        public int a, b;
+        public string kind;             // friends, drifted, rivals, reconciled, missed, eased
+        public string why;              // life (meetings, work, a clash), dice (the story roll's spark), loss
     }
 
     [Serializable]
@@ -337,6 +360,7 @@ namespace AquariumCiv.Sim
     {
         public int seed;
         public double simHours;     // total simulated real-hours since the world began
+        public long lastViewDay = -1; // #1008: the last view day the box showed (the view writes it), so a reopen never plays it again
         public long month;          // game months stepped
         public int population;
         public float food, wood, mood;
@@ -355,6 +379,9 @@ namespace AquariumCiv.Sim
         /// <summary>Story events and nudge answers draw only from here, so they never shift the economy's dice.</summary>
         public SimRandom storyRng;
         public List<string> storyFlags = new();
+        public bool bondsSeeded;                        // #1012: old saves' friendId/rivalId became bonds once
+        public List<int> metThisMonth = new();          // #1012: pairs the view saw meet this month (a, b, a, b ...): applied at the month's step
+        public List<TieEvent> tieEvents = new();        // #1012: the last ties made, broken or missed (capped)
         /// <summary>Keys of the bubbles the people have said, oldest first, kept with the box so a line isn't repeated in the next
         /// session (#120). View bookkeeping only: nothing in the sim reads it, no dice.</summary>
         public List<string> saidBubbles = new();

@@ -11,10 +11,20 @@ namespace AquariumCiv.View.Tests
         static readonly Vector2 A = new(0f, 0f), B = new(0.5f, 0f);
 
         [Test]
-        public void ThePickPutsKidsOnTheIce_WhenTheIceIsThere()
+        public void ThePickPutsKidsOnTheIce_MostTimesTheIceIsThere()
         {
-            Assert.AreEqual(PlayGame.IceSlide, PlayGroups.Pick(5, 3, PlaySites.Ice | PlaySites.Snow, null));
-            Assert.AreEqual(PlayGame.IceSlide, PlayGroups.Pick(5, 2, PlaySites.Ice, null));
+            // #989: the ice is the game PlayGroups.SiteGameShare of the time (was always); otherwise the group plays something else
+            int ice = 0, n = 0;
+            for (int seed = 0; seed < 200; seed++)
+                for (int size = 2; size <= 4; size++)
+                {
+                    n++;
+                    var g = PlayGroups.Pick(seed, size, PlaySites.Ice | PlaySites.Snow, null);
+                    if (g == PlayGame.IceSlide) ice++;
+                    else Assert.IsTrue(PlayGroups.Fits(g, size), $"{g} for {size}");
+                }
+            TestContext.WriteLine($"ice slide {ice} of {n}");
+            Assert.That(ice / (float)n, Is.InRange(PlayGroups.SiteGameShare - 0.15f, PlayGroups.SiteGameShare + 0.15f), "the ice is the game most times");
             Assert.IsFalse(PlayGroups.Fits(PlayGame.IceSlide, 1), "a slide needs someone to watch");
             Assert.IsNull(KidGame.Create(PlayGame.IceSlide, 1, 0f, Three, A, null), "no ice site: no slide");
             Assert.IsNotNull(KidGame.Create(PlayGame.IceSlide, 1, 0f, Three, A, new PlaySite { ice = true, slideA = A, slideB = B }));

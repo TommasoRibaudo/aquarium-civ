@@ -166,7 +166,7 @@ namespace AquariumCiv.Sim
         float? BasketFood(int pop)
         {
             if (!NewStartOn) return null;
-            if (LandGivesFood)
+            if (LandGivesFood || State.era >= Era.Village) // #1013: a village has fields (a staged town that never saw a bush ran down its basket for good)
             {
                 if (NewStart.landFoodMonth < 0) NewStart.landFoodMonth = State.month;
                 return null;

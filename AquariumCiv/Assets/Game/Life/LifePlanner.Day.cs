@@ -30,6 +30,8 @@ namespace AquariumCiv.Life
             /// <summary>#92: facing the front glass; walking there carrying <see cref="prop"/> (a staged beat). (#718: the knocks' count went with the tap-back.)</summary>
             public bool faces, carries;
             public bool hasPoint; public float mx, mz; // #197: an intercept
+            /// <summary>#1010: the step of the task (the next row) and, on its last step, why the task ends.</summary>
+            public int taskStep; public TaskEnd taskEnd;
             public bool Moving => ActivityInfo.IsMove(kind) && from != place && !from.IsNone;
         }
 
@@ -44,6 +46,11 @@ namespace AquariumCiv.Life
             public int supper;
             public int rainNudgeId = -1;
             public float pace = 1f;
+            /// <summary>#1009: the day's shared calls (people-and-narrator §B3), read once with the rest of the day's reasons.</summary>
+            public DayCalls calls;
+            /// <summary>#1009: the day's reasons (§B2): the stock, the homes, who misses someone, yesterday's quarrels. Read once here;
+            /// the planner, the lines and the narrator read it from here, never an <c>if</c> inside one use.</summary>
+            public DayReasons reasons;
             public readonly List<Scene> scenes = new List<Scene>();
             public Person teller;
             /// <summary>#717: tonight's teller is the Keeper's pick (<see cref="SimCore.StoryTellerOn"/>), and how they tell it.</summary>
@@ -62,7 +69,8 @@ namespace AquariumCiv.Life
         /// <summary>#200: the most people who sit out at their doors in a day. A whole Village sat in front of its houses each morning, facing them.</summary>
         public const int DoorSitters = 3;
 
-        /// <summary>Today's door sitters: the elders first, then by the day's hash, so the same few sit all day and it's someone else's turn tomorrow.</summary>
+        /// <summary>Today's door sitters: the elders first, then by the day's hash, so the same few sit all day and it's someone else's turn tomorrow.
+        /// #1013 (B7): after a frail elder's family, a crowded home's people first (the fullest home first): the house is too full to sit in.</summary>
         bool MaySitAtDoor(Person p, DayInfo d)
         {
             if (d.doorSittersDay != d.day)
@@ -70,10 +78,15 @@ namespace AquariumCiv.Life
                 d.doorSittersDay = d.day;
                 d.doorSitters.Clear();
                 var order = new List<Person>(people);
+                var under = new Dictionary<Place, int>();
+                foreach (var q in people) if (!q.home.IsNone) { under.TryGetValue(q.home, out int c); under[q.home] = c + 1; }
+                int Crowd(Person q) { int c = 0; return !q.home.IsNone && under.TryGetValue(q.home, out c) && c > CrowdedHome ? c : 0; }
                 order.Sort((a, b) =>
                 {
                     int frail = (b.frail > 0f).CompareTo(a.frail > 0f); // #788: a frail elder's stool spells are their family's visits
                     if (frail != 0) return frail;
+                    int full = Crowd(b).CompareTo(Crowd(a));
+                    if (full != 0) return full;
                     int old = (b.stage == LifeStage.Elder).CompareTo(a.stage == LifeStage.Elder);
                     return old != 0 ? old : H(a.key, d.day, 777).CompareTo(H(b.key, d.day, 777));
                 });
@@ -188,13 +201,15 @@ namespace AquariumCiv.Life
         Person dayFireKeeper;
         int buildDepth;
 
-        void ClearDays() { PinSleepers(); /* #697/#696: whoever is asleep or on a walk keeps it through any replan: a sim change, a forced season, a water run, Invalidate */ prayerDay = long.MinValue; /* #566 */ runInReady = false; runInCache.Clear(); dayCache.Clear(); blockCache.Clear(); carryPlans.Clear(); fishDutiesDay = long.MinValue; dayInfo.day = long.MinValue; idleDay = long.MinValue; /* #656 */ laundryDay = long.MinValue; /* #705 */ }
+        void ClearDays() { PinSleepers(); /* #697/#696: whoever is asleep or on a walk keeps it through any replan: a sim change, a forced season, a water run, Invalidate */ prayerDay = long.MinValue; /* #566 */ runInReady = false; runInCache.Clear(); dayCache.Clear(); withCache.Clear(); /* #1011 */ missCache.Clear(); /* #1012 */ blockCache.Clear(); carryPlans.Clear(); fishDutiesDay = long.MinValue; dayInfo.day = long.MinValue; idleDay = long.MinValue; /* #656 */ laundryDay = long.MinValue; /* #705 */ }
 
         void EnsureDay(long day)
         {
             if (dayInfo.day == day) return;
             if (pinDay != day) sleeperPins.Clear(); // #607: a pin lasts for the view day it was taken on
             dayCache.Clear();
+            withCache.Clear(); // #1011
+            missCache.Clear(); // #1012
             blockCache.Clear();
             carryPlans.Clear();
             var d = dayInfo;
@@ -241,6 +256,8 @@ namespace AquariumCiv.Life
             d.supper = sim.SupperOn(day);
             d.announce = box.announceChance > 0f && R(1, day, 912) < box.announceChance;
             d.pace = (1f - sim.OutputPenalty) * (d.weather == Weather.Fog ? 0.8f : 1f);
+            d.calls = CallsOf(d);
+            d.reasons = ReasonsOf(d);
 
             // The storyteller: in winter the eldest tells the founding story (eldestStoryAge); otherwise an elder by turns.
             d.teller = null;
@@ -290,9 +307,10 @@ namespace AquariumCiv.Life
             if (buildDepth > 3) return new[] { new Seg { start = 0f, end = 24f, kind = ActivityKind.SitOut, place = p.home, from = p.home, chronicleId = -1 } };
             buildDepth++;
             float paceWas = walkPace;
+            var bWas = b; float btWas = bt; var curWas = bcur; // #1013: a day built inside another's (SitsStill, CopyMaster...) leaves that build's cursor alone
             walkPace = PaceFor(p); // #788: a frail elder's walks in their day take longer
             try { segs = BuildDay(p, dayInfo); }
-            finally { buildDepth--; walkPace = paceWas; }
+            finally { buildDepth--; walkPace = paceWas; b = bWas; bt = btWas; bcur = curWas; }
             KeepDoorsQuiet(p, segs);
             segs = KeepSleepersIn(p, segs);
             dayCache[p.key] = segs;
@@ -368,6 +386,7 @@ namespace AquariumCiv.Life
             }
             if (bt < 24f) At(ActivityKind.Sleep, 24f, p.home);
             var list = b;
+            Unlock(p, d, list); // #993: everyone's marks a little apart, before the layers go on top
 
             // Layers, lowest first: relationships and owls colour the schedule; role beats beat it; weather; scenes beat all.
             if (p.Grown) Relationships(p, d, list);
@@ -490,6 +509,8 @@ namespace AquariumCiv.Life
                     float arrive = Math.Min(start + need, s.src == ActivitySource.Schedule ? s.end - MinStay : s.start + (s.end - s.start) * 0.5f);
                     outList.Add(new Seg { start = start, end = arrive, kind = ActivityKind.Walk, place = s.place, from = cur, src = s.src, trip = TripType.Errand, chronicleId = -1, partner = PersonRef.None });
                     s.start = Math.Max(s.start, arrive);
+                    // #1009 at the real arrival: a layer before it (a scene, a beat) kept them away past the talk's first quarter: they chat at the edge
+                    if (s.kind == ActivityKind.Listen && s.src == ActivitySource.Schedule && s.start > LateToTalk + 1e-3f && s.place == SupperAt(false)) s.kind = ActivityKind.Chat;
                 }
                 if (s.start > t && outList.Count > 0 && outList[outList.Count - 1].end < s.start) { var last = outList[outList.Count - 1]; last.end = s.start; outList[outList.Count - 1] = last; }
                 if (!move) s.from = s.place;
@@ -537,14 +558,14 @@ namespace AquariumCiv.Life
                 outList[i - 1] = m;
                 outList.RemoveAt(i);
             }
-            // Merge neighbours that are the same thing (two work blocks of the same loop read as one).
+            // Merge neighbours that are the same thing (two work blocks of the same loop read as one); #1010: two steps of a task stay two (the next row).
             for (int i = outList.Count - 1; i > 0; i--)
             {
                 var a = outList[i - 1];
                 var c = outList[i];
                 if (a.kind != c.kind || a.place != c.place || a.from != c.from || a.prop != c.prop || a.partner != c.partner || a.src != c.src ||
-                    a.chronicleId != c.chronicleId || a.copies != c.copies || a.faces != c.faces || ActivityInfo.IsMove(a.kind)) continue;
-                a.end = c.end;
+                    a.chronicleId != c.chronicleId || a.copies != c.copies || a.faces != c.faces || a.taskStep != c.taskStep || ActivityInfo.IsMove(a.kind)) continue;
+                a.end = c.end; if (c.taskEnd != TaskEnd.None) a.taskEnd = c.taskEnd;
                 outList[i - 1] = a;
                 outList.RemoveAt(i);
             }
@@ -687,8 +708,9 @@ namespace AquariumCiv.Life
         void BabyDay(Person p, DayInfo d)
         {
             var carer = p.parent ?? (p.n == null ? null : p.partner);
-            At(ActivityKind.Sleep, 6.5f, p.home);
-            At(ActivityKind.Toddle, 19f, p.home, Prop.None, Ref(carer));
+            // #1008: a little drift every day, as for everyone (waking and bedtime); what a baby does moves with its household (#1011).
+            At(ActivityKind.Sleep, 6.2f + R(p.key, d.day, 1) * 0.6f, p.home);
+            At(ActivityKind.Toddle, 18.7f + R(p.key, d.day, 2) * 0.6f, p.home, Prop.None, Ref(carer));
         }
 
         void KidDay(Person p, DayInfo d)
@@ -707,10 +729,11 @@ namespace AquariumCiv.Life
                 At(PlayKind(p, d, 10), 10f, PlayPlace(p, d, 10, near: true), PlayProp(p, d, 10));
                 if (d.teller != null && d.teller != p && d.teller.stage == LifeStage.Elder) At(ActivityKind.ListenStory, 11f, gather, Prop.None, Ref(d.teller));
                 var snack = KidBerryPlace(p, d);
-                if (!snack.IsNone) At(ActivityKind.Eat, 12f, snack, Prop.None); // P8 #288: a few berries straight from the bush
-                else At(PlayKind(p, d, 11), 12f, PlayPlace(p, d, 11, near: false), PlayProp(p, d, 11));
+                float call = KidLunch(p, d); // #1009: the lunch call, when there is one: a game is dropped quickly
+                if (!snack.IsNone) At(ActivityKind.Eat, call, snack, Prop.None); // P8 #288: a few berries straight from the bush
+                else At(PlayKind(p, d, 11), call, PlayPlace(p, d, 11, near: false), PlayProp(p, d, 11));
             }
-            float lunchEnd = 12.5f + R(k, day, 83) * 0.7f; // #197: kids do not all sit down at once
+            float lunchEnd = (d.calls.lunchCalled ? d.calls.lunch : 12f) + 0.5f + R(k, day, 83) * 0.7f; // #197: kids do not all sit down at once
             // Midday (village on): carry the meal basket out to a parent in the field.
             var parentField = p.parent != null && p.parent.Adult && era != Era.Camp && !d.rest ? FieldOf(p.parent, d) : Place.None;
             if (!parentField.IsNone)
@@ -739,8 +762,9 @@ namespace AquariumCiv.Life
             }
             if (d.supper == SupperPick.Pot)
             {
-                At(ActivityKind.Play, 18.2f, gather, Prop.Ball, default, TripType.HomeToGreen);
-                At(ActivityKind.Eat, Math.Max(home, 18.9f), gather, Prop.None, p.parent != null ? Ref(p.parent) : default);
+                bool table = HasSupperTable; // #986 (B93.c): at the long table they play on until the call, then eat
+                At(ActivityKind.Play, table ? SupperCallHour : 18.2f, gather, Prop.Ball, default, TripType.HomeToGreen);
+                At(ActivityKind.Eat, Math.Max(home, table ? SupperEatAtLeast : 18.9f), SupperAt(true), Prop.None, p.parent != null ? Ref(p.parent) : default); // #986: at the long table
                 At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
                 return;
             }
@@ -839,7 +863,12 @@ namespace AquariumCiv.Life
             At(ActivityKind.SitOut, TellFrom, gather, Prop.Stool, default, TripType.HomeToGreen);
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
-            else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), gather);
+            else if (d.supper == SupperPick.Pot && HasSupperTable) // #986 (B93.c): the old wait on the green for the call, then eat at the table
+            {
+                At(ActivityKind.SitOut, SupperCallHour, gather, Prop.Stool);
+                At(ActivityKind.Eat, Math.Max(SupperEatAtLeast, Math.Min(home, SupperEatUntil)), SupperTablePlace);
+            }
+            else At(d.supper == SupperPick.Pot ? ActivityKind.Eat : d.teller == p ? ActivityKind.StoryTell : ActivityKind.SitOut, Math.Min(home, 19.1f), d.supper == SupperPick.Pot ? SupperAt(true) : gather); // #986
             At(ActivityKind.SitOut, home, d.tellerPicked ? gather : SmallGroups(d)); // #861: the old on the grass edge some warm evenings
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
         }
@@ -853,7 +882,8 @@ namespace AquariumCiv.Life
             var work = WorkOf(p, d, morning: true);
             bool rest = d.rest && !work.keepsRestDay;
             var sh = ShiftOf(p, d);
-            At(ActivityKind.Sleep, (rest ? 6f : 5f) + R(k, day, 1) * 0.6f + (rest ? 0f : Math.Max(0f, sh.start - LifeClock.WorkStart - 0.3f)), p.home);
+            // #1009: the day starts at the morning call (the bell, or first light): each wakes over the stretch after it, a late starter later.
+            At(ActivityKind.Sleep, (rest ? 6f : d.calls.bell) + R(k, day, 1) * (rest ? 0.6f : ComeOutHours) + (rest ? 0f : Math.Max(0f, sh.start - LifeClock.WorkStart - 0.3f)), p.home);
             // #208: three of one home stretched at the door together at 05:54 (the Town's worst knot): the lane's first turn stretches
             // outside, the rest inside.
             At(DawnTurn(p, d, 3).rank == 0 ? ActivityKind.Stretch : ActivityKind.Indoors, bt + 0.2f, p.home);
@@ -862,13 +892,15 @@ namespace AquariumCiv.Life
             else
             {
                 // Dawn: water from the well or the stream, a chore at the door, then off to work.
-                if (!work.fetchFirst && (R(k, day, 2) < 0.3f || forcedWater.Contains(k))) // #360: the cheat sends some on top of the dice; #405: the cook draws on the way to work instead
+                bool drewWater = !work.fetchFirst && (R(k, day, 2) < 0.3f || forcedWater.Contains(k));
+                if (drewWater) // #360: the cheat sends some on top of the dice; #405: the cook draws on the way to work instead
                 {
                     var water = WaterPlace; // P8 (#267): the pond once it has water, else the wet low ground
                     // #152: empty on the way out and while they draw; full only once it's drawn.
                     Move(ActivityKind.Walk, water, bt + WalkHours(p.home, water), Prop.EmptyBucket, TripType.HomeToGreen);
                     At(ActivityKind.FetchWater, bt + 0.35f, water, Prop.EmptyBucket); // #360: 3.5 s at dawn: kneel, dip, hold, lift (was 0.2 h = 2 s)
                     Move(ActivityKind.FetchWater, p.home, bt + WalkHours(water, p.home), Prop.Buckets, TripType.Home);
+                    EndTaskHere(TaskEnd.Full); // #1010: the buckets are full
                 }
                 if (work.sweeps && box.sweeperExtraBlocks > 0)
                 {
@@ -886,24 +918,45 @@ namespace AquariumCiv.Life
                     // #208 (2026-11-07): still 4 at the camp's tent (3 chopping kindling) and 7 at two facing village homes, as housemates
                     // drew their chore and start on their own dice. Now the home's working adults take turns: each its own slot of the
                     // stretch and its own chore (DawnTurn), the chore shortened when the slots are tight, so a home has about one out at a time.
-                    float choreEnd = Math.Min(6.6f + (sh.start - LifeClock.WorkStart), sh.start - 0.4f);
-                    float choreUntil = HomeChoreTurn(p, d, choreEnd - 1f, choreEnd, 3); // one shared hour for the home's turns
                     if (TakesDownFish(p, d, work)) work.takeDownFirst = true; // #543: the dry fish come down first thing
                     float walk = work.fetchFirst ? FetchFirstHours(p.home, work) : work.takeDownFirst ? TakeDownFirstHours(p.home, work) : WalkHours(p.home, work.site);
+                    float leave = sh.start - walk;
+                    // #1010 (B4): dawn is 20 real seconds: the turns of 3-5 s each (water, a chore, in, out) were the morning's five things
+                    // in twenty seconds. Now the lane's first turn does the one chore, from the stretch until they leave (5-10 s), and the
+                    // others stay in (#208: still about one out at a time); one who drew water has done the dawn's job.
+                    float choreUntil = bt;
+                    var turn = DawnTurn(p, d, 3);
+                    if (!drewWater && turn.rank == 0 && turn.chore != ActivityKind.Indoors && leave - 0.05f - bt >= LifeClock.ViewHoursFor(bt, DawnChoreSecondsMin))
+                    {
+                        At(turn.chore, Math.Min(leave - 0.05f, bt + LifeClock.ViewHoursFor(bt, DawnChoreSecondsMax)), p.home, ChoreProp(turn.chore));
+                        EndTaskHere(TaskEnd.RowDone);
+                        choreUntil = bt;
+                    }
                     // #208 phase B: in the Editor the lane still knotted (worst 8 -> 10 in the Village), as the short chore was
                     // followed by sitting out at the door until work. After the chore they go back in, and step out only just before leaving.
-                    float leave = sh.start - walk;
                     if (leave - 0.12f > choreUntil + 0.05f) At(ActivityKind.Indoors, leave - 0.12f, p.home);
                     At(ActivityKind.SitOut, leave, p.home);
                 }
-                if (work.fetchFirst) FetchFirst(work); // #405: the well, then the stash by the fire, then the pot
-                else if (work.takeDownFirst) TakeDownFirst(); // #543
-                // The walk to work takes as long as the route does: a late start (the water came first) arrives late.
-                if (bcur != work.site || !work.fetchFirst) Move(ActivityKind.Walk, work.site, Math.Max(sh.start, bt + WalkHours(bcur, work.site)), Prop.None, TripType.HomeToWork);
+                float workFrom = sh.start;
+                var round = MorningRound(p, d, sh.start);
+                if (round.end > 0f)
+                {
+                    // #1010 (B4): the role's round of the town is the morning's first task: from the door straight to it (its own layer
+                    // walks them there), then to work, instead of a few seconds of work cut off by it.
+                    At(ActivityKind.SitOut, round.end, bcur);
+                    workFrom = round.end;
+                }
+                else
+                {
+                    if (work.fetchFirst) FetchFirst(work); // #405: the well, then the stash by the fire, then the pot
+                    else if (work.takeDownFirst) TakeDownFirst(); // #543
+                    // The walk to work takes as long as the route does: a late start (the water came first) arrives late.
+                    if (bcur != work.site || !work.fetchFirst) Move(ActivityKind.Walk, work.site, Math.Max(sh.start, bt + WalkHours(bcur, work.site)), Prop.None, TripType.HomeToWork);
+                }
 
                 if (p.mentor != null) CopyMaster(p, 7f, 9f); // a young apprentice still learns from the master first
-                if (!(MorningShopper(p, d, work) && MorningWithShopping(p, d, work, sh))) // #862 (B84.1): the home's morning shopper
-                    WorkBlocks(p, d, work, sh.start, sh.lunch, 10, false);
+                if (!(round.end <= 0f && MorningShopper(p, d, work) && MorningWithShopping(p, d, work, sh))) // #862 (B84.1): the home's morning shopper
+                    WorkBlocks(p, d, work, workFrom, sh.lunch, 10, false);
                 bool nap = p.hints.napChance > 0f && R(k, day, 4) < p.hints.napChance; // the lazy, after lunch
                 // After lunch they walk to the afternoon's work: a role holder's morning duty (the master builder at the
                 // mill) may differ from the job they go back to (sweeping the streets, #109).
@@ -914,9 +967,19 @@ namespace AquariumCiv.Life
                 WorkBlocks(p, d, after, bt, workEnd, 30, true);
                 if (workEnd < LifeClock.Evening - 0.01f)
                 {
+                    // #1013 (B7): a lean winter: the grown-ups go out for what the woods still give before dark, the basket home after
+                    if (d.reasons.foodLow && p.Adult)
+                    {
+                        At(ActivityKind.Gather, LifeClock.Evening - 0.5f, ForestEdge, Prop.Basket);
+                        Move(ActivityKind.Carry, p.home, LifeClock.Evening - 0.3f, Prop.Basket, TripType.Home);
+                        At(ActivityKind.SitOut, LifeClock.Evening, p.home);
+                        Evening(p, d);
+                        return;
+                    }
                     // A short winter day: home by the hearth until the evening gathering (a chore, then a sit).
                     var chore = Chore(p, d, 7);
                     At(chore, Math.Min(LifeClock.Evening - 0.4f, bt + WalkHours(bcur, p.home) + 0.6f), p.home, ChoreProp(chore), default, TripType.Home);
+                    if (b.Count > 0 && b[b.Count - 1].kind == chore && chore != ActivityKind.Indoors) EndTaskHere(TaskEnd.Light); // #1010: the light goes
                     At(ActivityKind.SitOut, LifeClock.Evening, p.home);
                 }
             }
@@ -947,7 +1010,8 @@ namespace AquariumCiv.Life
             // they got there late (a 0.2 h walk back across the town rushed at 2x, #109).
             float back = !napAfter && meal != work.site ? WalkHours(meal, work.site) : 0f;
             float arrive = bt + (meal != bcur ? WalkHours(bcur, meal) : 0f);
-            At(ActivityKind.Eat, Math.Min(sh.back - 0.2f, Math.Max(sh.back - back, arrive + 0.3f)), meal, Prop.None, Ref(with));
+            // #1009: out at a far work site after the call, the lunch they brought from home
+            At(ActivityKind.Eat, Math.Min(sh.back - 0.2f, Math.Max(sh.back - back, arrive + 0.3f)), meal, d.calls.lunchCalled && meal == work.site ? Prop.Basket : Prop.None, Ref(with));
             if (napAfter) return; // off to the green for a nap instead of back to work
             if (meal != work.site) { if (bcur != work.site) Move(ActivityKind.Walk, work.site, Math.Max(sh.back, bt + WalkHours(bcur, work.site)), Prop.None, TripType.HomeToWork); }
             else if (CampSpread && !work.chores && work.loop != ActivityKind.Inspect) At(work.loop, sh.back, meal, work.tool); // tester run 1 #3: the camp's work goes on over the meal (the cook at the pot, the picker at the bush)
@@ -960,12 +1024,40 @@ namespace AquariumCiv.Life
         {
             if (p.partner != null && p.partner.key < p.key && p.partner.Grown) p = p.partner;
             if (era == Era.Camp) return workSite == fire ? fire : CampMealPlace(p, d, workSite); // tester run 1 #3: meals in shifts and places
+            if (d.calls.lunchCalled) return CalledLunchPlace(workSite); // #1009
             if (era == Era.Village)
             {
                 var f = p.Adult ? FieldOf(p, d) : Place.None;
                 return f.IsNone ? VillageLunch(p, d, workSite) : f;
             }
-            return tavernB != null && R(p.key, d.day, 40) < 0.5f ? PlaceOf(tavernB) : marketB != null ? PlaceOf(marketB) : p.home;
+            return TownLunch(p, d, workSite.IsNone ? bcur : workSite, !workSite.IsNone);
+        }
+
+        /// <summary>#993: a town lunch is the nearest table from where they are, not the town's other side.</summary>
+        public const float FarLunchHours = 0.18f, NextNearestShare = 0.35f, NextNearestSlack = 0.05f;
+
+        /// <summary>#993: in a town everyone crossed to the tavern (half) or the market for lunch, wherever they worked, and back again:
+        /// the TownLifeWatch probe saw a third of the town walking at midday. Now they eat near where they are: the nearest of their home,
+        /// the tavern and the market from the work site (from where they stand without one); about one day in three the next nearest
+        /// when it is hardly further; and out at a far work site (the woods, a far field) at the site itself, the lunch brought along.</summary>
+        Place TownLunch(Person p, DayInfo d, Place from, bool atWork)
+        {
+            Place best = Place.None, second = Place.None;
+            float bw = float.MaxValue, sw = float.MaxValue;
+            void Try(Place c)
+            {
+                if (c.IsNone) return;
+                float w = from.IsNone ? 0.25f : WalkHours(from, c);
+                if (w < bw) { second = best; sw = bw; best = c; bw = w; }
+                else if (w < sw) { second = c; sw = w; }
+            }
+            Try(p.home);
+            if (tavernB != null) Try(PlaceOf(tavernB));
+            if (marketB != null) Try(PlaceOf(marketB));
+            if (best.IsNone) return p.home;
+            if (atWork && bw > FarLunchHours) return from;
+            if (!second.IsNone && sw <= bw + NextNearestSlack && R(p.key, d.day, 40) < NextNearestShare) return second;
+            return best;
         }
 
         /// <summary>#197: a village lunch away from the field. The doorstep alone put nine of fourteen people at their own doors at
@@ -1075,6 +1167,7 @@ namespace AquariumCiv.Life
                 until = Math.Min(end, start + len);
             }
             At(kind, until, p.home, ChoreProp(kind));
+            if (b.Count > 0 && b[b.Count - 1].kind == kind && kind != ActivityKind.Indoors) EndTaskHere(TaskEnd.RowDone); // #1010: a chore at the door, done
             return until;
         }
 
@@ -1128,55 +1221,103 @@ namespace AquariumCiv.Life
             return h;
         }
 
-        /// <summary>Work hours in blocks of 1.25–2 view hours (20–40 real s, rule 5): a work loop at the site, or a carry
-        /// of the goods to where they go (Banished's busy signal). The day's last block carries the goods to the store.</summary>
+        /// <summary>Real seconds of one step of a task (#1010, B4: 8-20 s).</summary>
+        public const float StepSecondsMin = 9f, StepSecondsMax = 18f;
+        /// <summary>#1010: the dawn chore, the one thing before work: at least this long, or none.</summary>
+        public const float DawnChoreSecondsMin = 4.5f, DawnChoreSecondsMax = 10f;
+
+        /// <summary>#1010 (people-and-narrator B4): the work between two calls is one task: go there, then steps of 9-18 real seconds (on
+        /// open ground each step is the next row, a short way over), and a reason to stop the player can see: the basket is full (the
+        /// carry to the store ends it), the lunch call, or the light at the end of the day. It replaces the blocks of 1.25-2 view hours,
+        /// each a dice roll of site, chore and carry, that made a morning five or seven things in twenty seconds. One task, one site:
+        /// a job's other site (the alt) takes the whole task when it's picked; a chore day is two chores, done properly.</summary>
         void WorkBlocks(Person p, DayInfo d, Work work, float from, float to, int salt, bool lastCarries)
         {
             int k = p.key;
             long day = d.day;
             float t = Math.Max(from, bt);
-            int i = 0;
-            while (t < to - 0.01f)
+            if (t >= to - 0.01f) return;
+            bool alt = work.altShare > 0f && R(k, day, salt + 100) < work.altShare;
+            var site = alt ? work.altSite : work.site;
+            var loop = alt ? work.altLoop : work.loop;
+            var tool = alt ? work.altTool : work.tool;
+            ActivityKind choreA = loop, choreB = loop;
+            if (work.chores)
             {
-                float len = 1.25f + (H(k, day, salt + i) % 4) * 0.25f;
-                float end = Math.Min(to, t + len);
-                if (to - end < 0.75f) end = to;
-                bool alt = work.altShare > 0f && R(k, day, salt + 100 + i) < work.altShare;
-                var site = alt ? work.altSite : work.site;
-                var loop = alt ? work.altLoop : work.loop;
-                var tool = alt ? work.altTool : work.tool;
-                if (work.chores) { loop = Chore(p, d, salt + i); tool = ChoreProp(loop); if (loop == ActivityKind.SitOut) { loop = ActivityKind.SweepStep; tool = Prop.Broom; } }
-                bool carry = work.load != Prop.None && (i > 0 || from > LifeClock.WorkStart) && R(k, day, salt + 200 + i) < work.carryShare;
-                if (lastCarries && end >= to && work.load != Prop.None) carry = true;
-                float tip = TipHours(work, end); // #361: a basket is tipped onto the stash pile at the end of the carry; its time comes out of the work loop, not the blocks after
-                if (carry && (work.dest != site || !work.fetchFrom.IsNone))
-                {
-                    // #30: only when the walk back to the site and the carry both fit the block; a squeezed walk back ran
-                    // at several times the walking pace (the merchant's cart loop). Else this block is the work loop.
-                    var src0 = work.fetchFrom.IsNone ? site : work.fetchFrom;
-                    float fits = (bcur != site ? WalkHours(bcur, site) : 0f) + 0.1f + Math.Max(0.35f, WalkHours(src0, work.dest)) + tip +
-                                 (work.fetchFrom.IsNone ? 0f : WalkHours(site, src0));
-                    if (end - t < fits) carry = false;
-                }
-                if (carry && (work.dest != site || !work.fetchFrom.IsNone))
-                {
-                    var src = work.fetchFrom.IsNone ? site : work.fetchFrom;
-                    var dst = work.dest;
-                    float cd = Math.Max(0.35f, WalkHours(src, dst));
-                    float workUntil = Math.Max(t, end - cd - tip - (work.fetchFrom.IsNone ? 0f : WalkHours(site, src)));
-                    if (workUntil > t + 0.1f) At(loop, workUntil, site, tool);
-                    // #152: off to the water with the empty bucket; any other fetch goes empty-handed.
-                    if (src != bcur) Move(ActivityKind.Walk, src, Math.Min(end - 0.2f, bt + WalkHours(bcur, src)), work.load == Prop.Buckets ? Prop.EmptyBucket : Prop.None, TripType.Errand);
-                    Move(work.carryKind, dst, end - tip, work.load, TripType.Carry);
-                    if (tip > 0f && bcur == dst && bt >= end - tip - 1e-3f) // #361: stand at the pile and tip the basket onto it
-                    {
-                        Push(work.load == Prop.FishBasket ? ActivityKind.HangFish : ActivityKind.TipLoad, bt, end, dst, dst, work.load, PersonRef.None, TripType.None, still: true);
-                        bt = end;
-                    }
-                }
-                else At(loop, end, site, tool, Ref(work.with));
-                t = end; i++;
+                choreA = ChoreOrSweep(p, d, salt); choreB = ChoreOrSweep(p, d, salt + 1);
             }
+            // The basket is full: the task ends with the carry to the store (always the day's last, as before; a morning one on the
+            // old odds of a carry in one of its blocks).
+            bool carry = work.load != Prop.None && (lastCarries || R(k, day, salt + 200) < 1f - (1f - work.carryShare) * (1f - work.carryShare));
+            float tip = TipHours(work, to);
+            var src = work.fetchFrom.IsNone ? site : work.fetchFrom;
+            var dst = work.dest;
+            float carryHours = 0f;
+            if (carry && (dst != site || !work.fetchFrom.IsNone))
+            {
+                carryHours = Math.Max(0.35f, WalkHours(src, dst)) + tip + (work.fetchFrom.IsNone ? 0f : WalkHours(site, src));
+                // #30: only when the carry fits after a step of work; else the task is the work alone
+                if (to - t < carryHours + (bcur != site ? WalkHours(bcur, site) : 0f) + LifeClock.ViewHoursFor(t, StepSecondsMin)) { carry = false; carryHours = 0f; }
+            }
+            else carry = false;
+            float workTo = to - carryHours;
+            TaskEnd why = carry ? TaskEnd.Full : lastCarries ? TaskEnd.Light : d.calls.lunchCalled ? TaskEnd.Call : TaskEnd.RowDone;
+            int i = 0;
+            while (t < workTo - 0.01f)
+            {
+                float secs = StepSecondsMin + R(k, day, salt + 300 + i) * (StepSecondsMax - StepSecondsMin);
+                float end = Math.Min(workTo, t + LifeClock.ViewHoursFor(t, secs));
+                if (workTo - end < LifeClock.ViewHoursFor(end, StepSecondsMin * 0.8f)) end = workTo; // no blink at the end: the last step takes the rest
+                var kind = work.chores ? (t < (from + workTo) * 0.5f ? choreA : choreB) : loop;
+                var prop = !work.chores ? tool : kind == ActivityKind.SweepStep ? Prop.Broom : ChoreProp(kind);
+                int n = b.Count;
+                At(kind, end, site, prop, Ref(work.with));
+                if (b.Count > n) { var s = b[b.Count - 1]; s.taskStep = i; s.taskEnd = !carry && end >= workTo - 1e-3f ? why : TaskEnd.None; b[b.Count - 1] = s; }
+                t = Math.Max(end, bt); i++;
+            }
+            if (carry)
+            {
+                // #152: off to the water with the empty bucket; any other fetch goes empty-handed.
+                if (src != bcur) Move(ActivityKind.Walk, src, Math.Min(to - 0.2f, bt + WalkHours(bcur, src)), work.load == Prop.Buckets ? Prop.EmptyBucket : Prop.None, TripType.Errand);
+                Move(work.carryKind, dst, to - tip, work.load, TripType.Carry);
+                if (b.Count > 0 && b[b.Count - 1].kind == work.carryKind) EndTaskHere(TaskEnd.Full);
+                if (tip > 0f && bcur == dst && bt >= to - tip - 1e-3f) // #361: stand at the pile and tip the basket onto it
+                {
+                    Push(work.load == Prop.FishBasket ? ActivityKind.HangFish : ActivityKind.TipLoad, bt, to, dst, dst, work.load, PersonRef.None, TripType.None, still: true);
+                    EndTaskHere(TaskEnd.Full); // the tip ends it: the basket was full
+                    bt = to;
+                }
+            }
+        }
+
+        /// <summary>#1010 (B4): the role's morning round (the chief's walk, the headman's fields, the lord's and the guildmaster's
+        /// inspections), when it starts within the first working hour: its span, from its role beats; (0, 0) when there is none.</summary>
+        (float start, float end) MorningRound(Person p, DayInfo d, float workStart)
+        {
+            if (p.n == null || p.role == null || !p.Grown) return (0f, 0f);
+            var roundScratch = new List<Seg>(8); // #1013: its own list: a nested day's round can't clear it
+            RoleBeats(p, d, roundScratch);
+            float s0 = -1f, e0 = 0f;
+            foreach (var s in roundScratch)
+            {
+                if (s.kind != ActivityKind.WalkRound && s.kind != ActivityKind.Inspect) continue;
+                if (s0 < 0f) { if (s.start > workStart + 1f || s.end <= workStart - 0.5f) continue; s0 = s.start; e0 = s.end; }
+                else if (s.start <= e0 + 0.3f) e0 = Math.Max(e0, s.end);
+            }
+            return s0 < 0f ? (0f, 0f) : (s0, e0);
+        }
+
+        /// <summary>#1010: the last thing pushed ends a task, for this reason.</summary>
+        void EndTaskHere(TaskEnd why)
+        {
+            if (b.Count == 0) return;
+            var s = b[b.Count - 1]; s.taskEnd = why; b[b.Count - 1] = s;
+        }
+
+        ActivityKind ChoreOrSweep(Person p, DayInfo d, int salt)
+        {
+            var c = Chore(p, d, salt);
+            return c == ActivityKind.SitOut ? ActivityKind.SweepStep : c;
         }
 
         // ---------------------------------------------------------------- evening and night
@@ -1203,46 +1344,72 @@ namespace AquariumCiv.Life
                 return;
             }
             bool pot = d.supper == SupperPick.Pot;
-            At(pot ? ActivityKind.Eat : leader != null && leader != p ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, gather, Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire
+            bool atTable = pot && HasSupperTable;
+            if (atTable) // #986 (B93.c): the bowls are laid at 18.0 and the cook calls at 18.4: they wait on the green, then eat at the table
+            {
+                At(ActivityKind.Chat, SupperCallHour, gather);
+                At(ActivityKind.Eat, Math.Max(SupperEatAtLeast, Math.Min(home, SupperEatUntil)), SupperTablePlace);
+            }
+            // #1009: one who reaches the talk after its first quarter doesn't stand in for the end of it: they chat at the edge instead
+            else At(pot ? ActivityKind.Eat : leader != null && leader != p && bt + WalkHours(bcur, SupperAt(false)) <= LateToTalk ? ActivityKind.Listen : ActivityKind.Chat, pot ? 18.6f : 18.3f, SupperAt(pot), Prop.None, pot ? default : Ref(leader)); // #589: the big pot, bowls round the fire; #986: at the long table from the village on
             ActivityKind free;
-            var place = gather;
+            var place = SupperAt(pot); // #986: the song and the talk after the pot supper stay at the table
             float r = R(k, day, 51);
             if (pot && R(k, day, 590) < 0.35f) free = ActivityKind.Sing; // #589: a song over the pot
             else if (pot) { free = r < 0.7f ? ActivityKind.Chat : ActivityKind.SitOut; }
             else if (p.hints.singChance > 0f && R(k, day, 52) < p.hints.singChance) free = ActivityKind.Sing;
             else if (tavernB != null && r < 0.3f) { free = ActivityKind.Drink; place = PlaceOf(tavernB); }
             else free = r < 0.7f ? ActivityKind.Chat : ActivityKind.SitOut;
-            At(free, Math.Min(home, 19.1f), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
+            At(free, atTable ? Math.Max(SupperEatAtLeast + 0.2f, Math.Min(home, 19.5f)) : Math.Min(home, 19.1f + Lag(p, day, 19.1f)), place, free == ActivityKind.Drink ? Prop.Mug : Prop.None);
             At(ActivityKind.Chat, home, gather);
             At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
-            if (d.feast) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d);
+            if (d.feast && !atTable) Put(b, Mk(ActivityKind.Eat, 17.6f, 19.2f, gather, Prop.None, ActivitySource.RoleBeat), d); // #986: a feast night that is a pot night eats the pot at the long table
         }
+
+        /// <summary>Rivals cross at the fire before the evening talk (17.6).</summary>
+        public const float ArgueFrom = 17.2f, ArgueUntil = 17.55f;
+
+        /// <summary>#1012: they cross only if both are done with the day's work by then: a quarrel doesn't cut a late gatherer's last
+        /// tip at the stash; on a long day they don't meet at the fire before the talk.</summary>
+        bool RivalsCross(Person a, Person b, DayInfo d) => QuarrelDay(a, b, d.day) && ShiftOf(a, d).end <= ArgueFrom && ShiftOf(b, d).end <= ArgueFrom;
 
         /// <summary>Friends meet every evening both are free; rivals argue at most once a day, not every day; reconciled
         /// pairs and couples sit together; single friends court (rules 7, 8).</summary>
         void Relationships(Person p, DayInfo d, List<Seg> list)
         {
             if (d.tellerPicked) return; // #717: tonight everyone at the fire listens to the Keeper's pick
+            // #1012 (B94): a season of missing someone: the evening is the missing sit (alone, or with the one who comes), nothing else
+            if (Missing(p) != null && !EveningBusy(p)) { MissingSit(p, d, list); return; }
+            TiesEvening(p, d, list);
+            MissingSit(p, d, list); // the one who comes to sit with a mourner: last, over their own evening
+        }
+
+        void TiesEvening(Person p, DayInfo d, List<Seg> list)
+        {
             if (EveningBusy(p)) return;
             if (d.supper == SupperPick.Pot || (d.supper == SupperPick.Baskets && StyleOf(p, d) != EveningStyle.Gather)) return; // #589: everyone eats together / the family eats at home
             var f = p.friend;
             if (f != null && f.Grown && !EveningBusy(f) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(f, d) == EveningStyle.Gather))
             {
                 bool court = p.Adult && f.Adult && p.n.partnerId < 0 && f.n.partnerId < 0 && p.age <= 50f && f.age <= 50f;
-                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f, 19.1f, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
+                float pl = Math.Abs(PairLag(p, f, d.day, 18.3f)); // #993: each pair its own minute, not every pair at 18.3; #1009: after the evening talk, never in it
+                Put(list, Mk(court ? ActivityKind.Court : ActivityKind.Chat, 18.3f + pl, 19.1f + pl, SmallGroups(d), court ? Prop.Flower : Prop.None, ActivitySource.Schedule, f.who), d); // #861: the chatting pairs on the grass edge some warm evenings
             }
             var rv = p.rival;
-            if (rv != null && rv.Grown && !EveningBusy(rv) && R(PairKey(p, rv), d.day, 60) < 0.35f && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
-                Put(list, Mk(ActivityKind.Argue, 17.2f, 17.55f, gather, Prop.None, ActivitySource.Schedule, rv.who), d);
+            if (rv != null && rv.Grown && !EveningBusy(rv) && RivalsCross(p, rv, d) && (StyleOf(p, d) == EveningStyle.Gather || StyleOf(rv, d) == EveningStyle.Gather))
+                Put(list, Mk(ActivityKind.Argue, ArgueFrom, ArgueUntil, gather, Prop.None, ActivitySource.Schedule, rv.who), d);
             else if (p == leader)
                 foreach (var q in people) // the leader steps between arguing rivals
-                    if (q.rival != null && q.key < q.rival.key && q != p && q.rival != p && q.Grown && q.rival.Grown && !EveningBusy(q) && !EveningBusy(q.rival) && R(PairKey(q, q.rival), d.day, 60) < 0.35f)
-                    { Put(list, Mk(ActivityKind.Mediate, 17.25f, 17.55f, gather, Prop.None, ActivitySource.RoleBeat, q.who), d); break; }
+                    if (q.rival != null && q.key < q.rival.key && q != p && q.rival != p && q.Grown && q.rival.Grown && !EveningBusy(q) && !EveningBusy(q.rival) && RivalsCross(q, q.rival, d))
+                    { Put(list, Mk(ActivityKind.Mediate, ArgueFrom + 0.05f, ArgueUntil, gather, Prop.None, ActivitySource.RoleBeat, q.who), d); break; }
             var sit = p.reconciled != null && !EveningBusy(p.reconciled) ? p.reconciled : p.partner != null && p.partner.Grown && !EveningBusy(p.partner) ? p.partner : null;
             // Only while they're still on the green: one who heads home before 19:10 doesn't walk back for a moment's sit
             // (home, back to the green and home again in 0.05 h rushed at 7x, #109).
             float sitUntil = EndOfEvening(p, d) - 0.05f;
-            if (sit != null && sitUntil >= 19.15f && StyleOf(p, d) == EveningStyle.Gather) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
+            // #1011 (B6): a sit together is a meeting: both of them on the green, until the first one heads home
+            if (sit != null && StyleOf(p, d) == EveningStyle.Gather && StyleOf(sit, d) == EveningStyle.Gather) sitUntil = Math.Min(sitUntil, EndOfEvening(sit, d) - 0.05f);
+            else sit = null;
+            if (sit != null && sitUntil >= 19.15f) Put(list, Mk(ActivityKind.SitTogether, 19.1f, sitUntil, SmallGroups(d), Prop.None, ActivitySource.Schedule, sit.who), d);
         }
 
         // ---------------------------------------------------------------- #717: tonight's story, told by the Keeper's pick
@@ -1283,7 +1450,7 @@ namespace AquariumCiv.Life
             sf = Math.Min(1f, sf);
             int lk = p.partner != null && p.partner.Adult ? PairKey(p, p.partner) : p.key; // a couple eats together
             var s = new Shift { start = LifeClock.WorkStart + sf * 0.9f };
-            s.lunch = 11.5f + 0.5f * sf + 0.65f * R(lk, d.day, 81);
+            s.lunch = d.calls.lunchCalled ? FinishThenGo(p, d, s.start, d.calls.lunch) : 11.5f + 0.5f * sf + 0.65f * R(lk, d.day, 81);
             s.back = s.lunch + 0.6f + 0.4f * R(lk, d.day, 82);
             s.end = Math.Max(s.back + 1.2f, LifeClock.AfternoonEnd(d.season) + (sf - 0.5f) * 0.9f);
             if (CampSpread) CampShift(ref s, p, d); // tester run 1 #3
@@ -1310,6 +1477,7 @@ namespace AquariumCiv.Life
         EveningStyle StyleOf(Person p, DayInfo d)
         {
             if (d.tellerPicked && d.teller == p) return EveningStyle.Gather; // #717: the Keeper's pick tells the story at the fire
+            if (!EveningBusy(p) && Missing(p) != null) return EveningStyle.Gather; // #1012 (B94): a season of missing someone: out where they used to sit
             // #589: supper played out. One big pot: everyone sits down at the fire. A basket each: families eat at home, and only the leader
             // and a few (about one in eight, by the pair's roll) linger at the fire.
             if (d.supper != SupperPick.None && p.Grown && !EveningBusy(p))
@@ -1374,7 +1542,7 @@ namespace AquariumCiv.Life
             if (p == dayFireKeeper) Put(list, Mk(ActivityKind.SitOut, Math.Min(20.2f, EndOfEvening(p, d)), 23f, fire, Prop.Stick), d);
             if (p.job == CrowdServer && tavernB != null) Put(list, Mk(ActivityKind.Serve, 18f, 22f, PlaceOf(tavernB), Prop.Mug), d);
             else if (p.job == JobType.Brewer && tavernB != null) Put(list, Mk(ActivityKind.Serve, 18f, 20f, PlaceOf(tavernB), Prop.Mug), d);
-            else if (tavernB != null && !EveningBusy(p) && R(k, d.day, 70) < 0.15f) Put(list, Mk(ActivityKind.Drink, 18.3f, 21.8f, PlaceOf(tavernB), Prop.Mug), d);
+            else if (tavernB != null && !EveningBusy(p) && R(k, d.day, 70) < 0.15f) Put(list, Mk(ActivityKind.Drink, 18.3f + WalkHours(gather, PlaceOf(tavernB)) + Math.Abs(Lag(p, d.day, 18.3f)), 21.8f, PlaceOf(tavernB), Prop.Mug), d); // #993: in one by one; #1009: after the evening talk and the walk over, never out of it
             else if (p.job == JobType.Fisher && (sim == null || sim.FishingWater && !PondIce.Frozen(sim, d.day)) && R(k, d.day, 71) < 0.3f) // #618: no lantern fishing on the ice // P8: no evening fishing in a dry hollow; #421: nor before the fish
                 Put(list, Mk(ActivityKind.Fish, 19.7f, 22f, Place.Land(PlaceKind.Pond), Prop.Lantern), d);
         }

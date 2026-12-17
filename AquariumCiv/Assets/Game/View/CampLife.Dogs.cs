@@ -186,8 +186,8 @@ namespace AquariumCiv.View
             bool Go(CampUse u, float chance)
             {
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u)) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock; return true;
+                if (TryWait(u)) return false;
+                TryMark(u); return true;
             }
             // the wolves near the camp at night: the guard or the drive-off, at most once a night; the kids held close
             if (sim.WolvesPlaced && meals.HasFire && (h >= 19f || h < 5f) && !WolfScenePlaying())

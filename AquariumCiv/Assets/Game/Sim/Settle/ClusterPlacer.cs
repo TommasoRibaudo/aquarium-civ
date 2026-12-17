@@ -200,6 +200,7 @@ namespace AquariumCiv.Sim.Settle
         string HomeRoom(Candidate c)
         {
             if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
+            if (w.OnChurchGround(c.x, c.z, c.yaw, c.w, c.d)) return "church"; // #979: the church's kept ground (else Claim refuses the best and no other is tried)
             foreach (var o in w.Lots)
             {
                 if (!SquareFrontage.IsBuilding(o)) continue;
@@ -313,7 +314,7 @@ namespace AquariumCiv.Sim.Settle
                 var map = w.Map;
                 for (int cell = 0; cell < SiteMap.N; cell++)
                 {
-                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell) || map.centreCell[cell]) continue; // #418: no yard on the thicket; #861 step 2b: nor the town centre
+                    if (map.Water(cell) || map.lot[cell] != 0 || map.Reserved(cell) || map.centreCell[cell] || w.ChurchGroundCell(cell)) continue; // #418: no yard on the thicket; #861 step 2b: nor the town centre; #979: nor the church's kept ground
                     float d = Terrain.Dist(SiteMap.CXc(cell), SiteMap.CZc(cell), k.x, k.z);
                     if (d < k.r * 0.8f) map.Set(cell, SiteMap.FYard, true);
                     else if (d < k.r + RingExtra && map.ring[cell] == 0) map.ring[cell] = k.id;
@@ -583,6 +584,7 @@ namespace AquariumCiv.Sim.Settle
                 }
             float gapCluster = strict ? ClusterGap : RelaxedGap, gapOther = strict ? OtherGap : RelaxedGap;
             if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
+            if (w.OnChurchGround(c.x, c.z, c.yaw, c.w, c.d)) return "church"; // #979: the church's kept ground (else Claim refuses the best and no other is tried)
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;
@@ -601,6 +603,9 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>A family's barn, byre or shed across the yard from its homes (the open point "families stop at
         /// ~2 homes": with the outbuilding each family reads as a farmstead of 3–5). No path: it opens onto the yard.
         /// False when nothing fits (the family just has no barn).</summary>
+        /// <summary>Probes only: each outbuilding candidate's verdict.</summary>
+        public static Action<string> DebugOutbuilding;
+
         public bool PlaceOutbuilding(Yard k, Lot site, bool far = false)
         {
             var map = w.Map;
@@ -625,6 +630,7 @@ namespace AquariumCiv.Sim.Settle
                 float off = k.r + ext + setback + step * FarStep, x = k.x + ux * off, z = k.z + uz * off;
                 var c = new Candidate { x = x, z = z, yaw = yaw, w = site.w, d = site.d, yard = k.id, source = 12 };
                 c.reject = OutbuildingCheck(k, c, spec);
+                DebugOutbuilding?.Invoke(c.reject ?? "ok");
                 if (c.reject != null) continue;
                 float sl = 0f;
                 SiteMap.RectCells(c.x, c.z, c.yaw, c.w, c.d, 0f, cells);
@@ -667,6 +673,7 @@ namespace AquariumCiv.Sim.Settle
             if (SiteMap.PointRectDist(k.x, k.z, c.x, c.z, c.yaw, c.w, c.d) < k.r * 0.85f) return "yard";
             if (!w.ClearOfSquareMouths(c.x, c.z, c.yaw, c.w, c.d)) return "mouth"; // #861 step 2
             if (w.OnFirstWellSpot(c.x, c.z, c.yaw, c.w, c.d, Placer.Gap)) return "well"; // #919
+            if (w.OnChurchGround(c.x, c.z, c.yaw, c.w, c.d)) return "church"; // #979: the church's kept ground (else Claim refuses the best and no other is tried)
             foreach (var o in w.Lots)
             {
                 if (o.open || o.retired) continue;

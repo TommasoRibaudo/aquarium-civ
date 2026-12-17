@@ -677,6 +677,109 @@ namespace AquariumCiv.View
             return s;
         }
 
+        /// <summary>#986 (B93, owner 2026-12-13 "the table needs to be put away"): B83.c's carry-out played backwards, so the long table is
+        /// out only for the pot supper and the feasts. The four walk to the benches and carry them in one each (back to the door, in), come
+        /// out again, and lift the halves in their pairs (the second pair 1.6 s after the first); each half goes in through the door lengthwise,
+        /// the pair's inner one first. Then all four come out and go. Fx: HalfLift (value 0 / 1, member the outer carrier) at the lift,
+        /// HalfDown (same value) as the half goes in at the door. <see cref="CampScene.a"/>: the first lift (the table is gone from its place:
+        /// half 1 lies there alone until <see cref="CampScene.b"/>, its lift); <see cref="CampScene.c"/>: the last one out of the door.
+        /// <paramref name="use"/>: the scene's use (the supper table's own, <see cref="CampUse.SupperTableAway"/>).</summary>
+        public static CampScene TableAway(int a1, int a2, int b1, int b2, Vector2 door, Vector2 front, Vector2 tableMid, Vector2 tableAlong, float tableLen, float time, IReadOnlyList<Vector2> grownAt, CampUse use)
+        {
+            front = Unit(front, Vector2.down);
+            tableAlong = Unit(tableAlong, Side(front));
+            var across = new Vector2(-tableAlong.y, tableAlong.x);
+            if (Vector2.Dot(across, front) < 0f) across = -across; // the far side is toward the door (as the carry-out)
+            var s = new CampScene(use, time, tableMid) { holdFocus = true, p0 = tableMid, p1 = tableAlong, d = tableLen };
+            var who = new[] { a1, a2, b1, b2 };
+            var m = new int[4];
+            for (int i = 0; i < 4; i++) m[i] = s.Add(who[i]);
+            var step = door + front * 0.06f;
+            float half = tableLen * 0.5f;
+            var inside = new Vector2[4];
+            for (int i = 0; i < 4; i++) inside[i] = door - front * (ChurchGeo.Inside + 0.012f * i);
+            // 1 the benches: each walks to one (two near, two far), stoops, lifts it into the arms and carries it in
+            float t = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                var from = grownAt != null && i < grownAt.Count ? grownAt[i] : tableMid + across * ((i < 2 ? -1f : 1f) * 0.3f);
+                var bench = tableMid + tableAlong * ((i % 2 == 0 ? -1f : 1f) * half * 0.5f) + across * (i < 2 ? -1f : 1f) * 0.14f;
+                var stand = bench + across * (i < 2 ? -1f : 1f) * 0.035f;
+                float go = i * 0.5f;
+                float w = WalkTime(from, stand, Walk);
+                if (go > 0f) s.Part(m[i], 0f, go, from, tableMid, DollStyle.Stand);
+                Go(s, m[i], go, w, stand, bench, Walk);
+                float o = go + w;
+                s.Part(m[i], o, o + 0.6f, stand, bench, DollStyle.Stand, HalfDownPose);
+                o += 0.6f;
+                float wb = WalkTime(stand, step, Walk * 0.9f);
+                var c = s.Part(m[i], o, o + wb, step, door, DollStyle.Stand, ArmsCarryPose, PropKind.Log, Walk * 0.9f); c.slot = PropSlot.Arms; c.poseWalking = true;
+                o += wb;
+                s.Part(m[i], o, o + 0.6f, inside[i], door - front, DollStyle.Hidden, null, PropKind.None, Snap);
+                o += 0.6f;
+                t = Mathf.Max(t, o);
+            }
+            // 2 the halves: out again in their pairs, the outer one to the table's end, the inner one beside the joint (as they set it down)
+            float lift0 = float.MaxValue, lift1 = 0f, lastIn = 0f;
+            for (int k = 0; k < 2; k++)
+            {
+                int f = 2 * k, r = 2 * k + 1;
+                float t0 = t + k * 1.6f;
+                HoldHidden(s, m[f], FirstHidden(s, m[f]) + 0.6f, t0, inside[f], door);
+                HoldHidden(s, m[r], FirstHidden(s, m[r]) + 0.6f, t0, inside[r], door);
+                var halfMid = tableMid + tableAlong * (k == 0 ? -1f : 1f) * half * 0.5f;
+                var endF = halfMid + tableAlong * (k == 0 ? -1f : 1f) * (half * 0.5f + 0.04f);
+                var endR = halfMid - tableAlong * (k == 0 ? -1f : 1f) * (half * 0.5f - 0.02f) + across * (k == 0 ? -1f : 1f) * 0.05f;
+                float wf = WalkTime(step, endF, Walk), wr = WalkTime(step, endR, Walk);
+                Go(s, m[f], t0, wf, endF, endR, Walk);
+                Go(s, m[r], t0 + 0.3f, wr, endR, endF, Walk);
+                float at = t0 + Mathf.Max(wf, wr + 0.3f);
+                if (wf < at - t0) s.Part(m[f], t0 + wf, at, endF, endR, DollStyle.Stand);
+                if (wr + 0.3f < at - t0) s.Part(m[r], t0 + 0.3f + wr, at, endR, endF, DollStyle.Stand);
+                // stoop and lift together (the hit at the lift)
+                s.Part(m[f], at, at + 0.6f, endF, endR, DollStyle.Stand, HalfDownPose); s.Part(m[r], at, at + 0.6f, endR, endF, DollStyle.Stand, HalfDownPose);
+                Do(s, at + 0.3f, ChurchFx.HalfLift, halfMid, 0.07f, m[f], k);
+                lift0 = Mathf.Min(lift0, at + 0.3f); lift1 = Mathf.Max(lift1, at + 0.3f);
+                at += 0.6f;
+                // carried to the door, the inner one leading, the half lengthwise between them; the inner one in first, the outer one after
+                var dir = Unit(halfMid - door, front);
+                var outF = step + dir * (half * 0.5f + 0.06f);
+                float w = WalkTime(endR, step, Walk * 0.8f) + 0.3f;
+                var cr = s.Part(m[r], at, at + w, step, outF, DollStyle.Stand, HalfCarryPose, PropKind.None, (endR - step).magnitude / Mathf.Max(0.3f, w - 0.25f)); cr.poseWalking = true;
+                var cf = s.Part(m[f], at, at + w, outF, step, DollStyle.Stand, HalfCarryPose, PropKind.None, (endF - outF).magnitude / Mathf.Max(0.3f, w - 0.25f)); cf.poseWalking = true;
+                at += w;
+                s.Part(m[r], at, at + 0.4f, inside[r], door - front, DollStyle.Hidden, null, PropKind.None, Snap);
+                s.Part(m[f], at, at + 0.4f, step, door, DollStyle.Stand, HalfCarryPose, PropKind.None, Snap);
+                at += 0.4f;
+                Do(s, at, ChurchFx.HalfDown, door, 0f, m[f], k);
+                s.Part(m[f], at, at + 0.5f, inside[f], door - front, DollStyle.Hidden, null, PropKind.None, Snap);
+                s.Part(m[r], at, at + 0.5f, inside[r], door - front, DollStyle.Hidden, null, PropKind.None, Snap);
+                lastIn = Mathf.Max(lastIn, at + 0.5f);
+            }
+            s.a = lift0; s.b = lift1;
+            // 3 out of the door again, a step aside each, and off
+            for (int i = 0; i < 4; i++)
+            {
+                float o = lastIn + 0.4f + i * 0.35f;
+                HoldHidden(s, m[i], PosAtHiddenEnd(s, m[i], lastIn), o, inside[i], door);
+                var off = step + front * 0.12f + Side(front) * ((i - 1.5f) * 0.08f);
+                s.Part(m[i], o, o + 0.3f, step, door + front, DollStyle.Stand, null, PropKind.None, Snap);
+                Go(s, m[i], o + 0.3f, WalkTime(step, off, Walk), off, off + front, Walk);
+                s.Part(m[i], o + 0.3f + WalkTime(step, off, Walk), o + 1.3f + WalkTime(step, off, Walk), off, off + front, DollStyle.Stand);
+                s.c = Mathf.Max(s.c, o + 0.3f);
+            }
+            FillGaps(s);
+            return s;
+        }
+
+        /// <summary>The end of member <paramref name="m"/>'s last part that ends by <paramref name="u"/> (where a hold may start).</summary>
+        static float PosAtHiddenEnd(CampScene s, int m, float u)
+        {
+            float end = 0f;
+            foreach (var p in s.parts[m]) if (p.to <= u + 1e-3f) end = Mathf.Max(end, p.to);
+            return end;
+        }
+
         /// <summary>Where member <paramref name="m"/> stands at scene second <paramref name="u"/> (the last part begun).</summary>
         public static Vector2 PosAt(CampScene s, int m, float u)
         {

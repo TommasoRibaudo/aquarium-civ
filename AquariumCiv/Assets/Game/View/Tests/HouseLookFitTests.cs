@@ -111,26 +111,32 @@ namespace AquariumCiv.View.Tests
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 
-        /// <summary>Owner 2026-12-06: set C's village longhouse (and the turf hut) shows a warm glint high in both gable ends at night: a
-        /// small vent, a window face (dark by day, lit at night), above the front's door and window.</summary>
+        /// <summary>Owner 2026-12-11 (feedback#141): only real windows light up at night. No look of either set has a lit vent, louvre or
+        /// smoke hole on its roof or high in a gable end: nothing lit on a gable end in the top 35 % of the house, and nothing lit at all
+        /// on the ridge line in its top 15 %. A dormer's window on the front slope is a real window.</summary>
         [Test]
-        public void TheSetCLonghouseHasALitGableGlint()
+        public void NoLookHasALightOnItsRoof()
         {
-            foreach (int look in new[] { 0, 1 })
+            var fails = new List<string>();
+            foreach (var (set, era, look, tavern) in EveryLook())
             {
                 var mb = new MeshBuilder();
-                Pieces.DrawHouseLook(mb, HouseSet.C, Era.Village, look, false, 0.41f, 0.46f, 11);
-                float frontTop = 0f;
+                Pieces.DrawHouseLook(mb, set, era, look, tavern, 0.45f, 0.44f, 11);
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int i = 0; i < mb.VertexCount; i++) { lo = Mathf.Min(lo, mb.verts[i].y); hi = Mathf.Max(hi, mb.verts[i].y); }
+                float h = hi - lo;
+                int bad = 0;
                 for (int i = 0; i < mb.VertexCount; i++)
-                    if (IsWindow(mb, i) && mb.verts[i].z < -0.46f * 0.25f && mb.normals[i].z < -0.9f) frontTop = Mathf.Max(frontTop, mb.verts[i].y);
-                foreach (int side in new[] { -1, 1 })
                 {
-                    int glint = 0;
-                    for (int i = 0; i < mb.VertexCount; i++)
-                        if (IsWindow(mb, i) && mb.normals[i].x * side > 0.9f && mb.verts[i].x * side > 0.1f && mb.verts[i].y > frontTop + 0.03f) glint++;
-                    Assert.GreaterOrEqual(glint, 4, $"set C village look {look}: a lit vent high in the {(side > 0 ? "right" : "left")} gable end");
+                    if (!IsWindow(mb, i)) continue;
+                    float t = (mb.verts[i].y - lo) / h;
+                    bool onAGableEnd = Mathf.Abs(mb.normals[i].x) > 0.9f && Mathf.Abs(mb.verts[i].x) > 0.12f; // not a dormer pane's edge
+                    bool onTheRidge = t > 0.85f && Mathf.Abs(mb.verts[i].z) < 0.06f; // the ridge runs along x over z = 0 (a dormer sits forward)
+                    if (onTheRidge || (t > 0.65f && onAGableEnd)) bad++;
                 }
+                if (bad > 0) fails.Add($"set {set} {era} {(tavern ? "tavern" : "look " + look)}: {bad} lit vertices on the roof or high in a gable");
             }
+            Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 
         /// <summary>#896 (decisions 2026-12-04, "dark by day, lit at night") for every look of both sets, the back windows and gable vents

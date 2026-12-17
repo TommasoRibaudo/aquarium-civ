@@ -251,8 +251,27 @@ namespace AquariumCiv.View
             if (Btn("Kids play: chase rabbits")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.ChaseRabbits);
             if (Btn("Toddle")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.Toddle);
             if (Btn("Dance ring now")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.DanceRing);
+            if (Btn("Fair dance now")) last = KidPlayDirector.Debug(AquariumCiv.Life.PlayGame.FairDance); // #979 (B92): couples and small rings, a clapper
             if (Btn("Ball at the glass")) last = KidPlayDirector.DebugBallAtGlass(); // #772: a missed throw bounces off the pane
             if (Btn("Two kids play")) last = KidPlayDirector.DebugTwo(); // fb4 #541
+            EndRow();
+            Row(); // #979 Long table (B93, #986): the village supper at the long table, the pot on its cooking stand, and their life
+            GUILayout.Label("#979 Long table (B93)");
+            if (Btn("Village supper at the long table now")) last = CampCheats.SupperTableNow();
+            if (Btn("Long table: the call and the bowls now")) last = CampCheats.SupperCallNow();
+            if (Btn("Long table: carry it out")) last = CampCheats.SupperCarryOut();
+            if (Btn("Long table: put it away")) last = CampCheats.SupperPutAway();
+            if (Btn("Long table: kids lay the bowls")) last = CampCheats.SupperBowls();
+            if (Btn("Long table: the old chat (sets it out)")) last = CampCheats.SupperOldChat();
+            if (Btn("Long table: kids under it (sets it out)")) last = CampCheats.SupperUnder();
+            if (Btn("Long table: a rest on the bench (sets it out)")) last = CampCheats.SupperRest();
+            EndRow();
+            Row();
+            if (Btn("Cooking stand: warm hands")) last = CampCheats.SupperWarm();
+            if (Btn("Long table: snowy pot night, brush it off")) last = CampCheats.SupperSnow();
+            if (Btn("Cooking stand: pot drum")) last = CampCheats.SupperDrum();
+            if (Btn("Cooking stand: rake the ash")) last = CampCheats.SupperRake();
+            if (Btn("Long table: show the spot")) last = CampCheats.SupperShowSpot();
             EndRow();
             Row(); // #365 B9 meals and the fire
             if (Btn("Meal now")) last = PeopleView.DebugMealNow();
@@ -788,6 +807,20 @@ namespace AquariumCiv.View
             if (Btn("Last evening: with a dog")) last = CampCheats.LastEveningWithDog(); // #789 a grown dog of their own first (a camp box)
             if (Btn("Last evening: two elders at once")) last = CampCheats.LastEveningTwo(); // #789 two in their last evening: only one scene
             EndRow();
+            Row(); // #1012 ties: friendships grow from life, a loss lasts a season
+            if (Btn("Ties: a friend dies")) last = TieCheats.FriendDies();
+            if (Btn("Ties: make two friends")) last = TieCheats.MakeFriends();
+            if (Btn("Ties: show")) last = TieCheats.Show();
+            EndRow();
+            Row(); // #1013 troubles, shown first
+            if (Btn("Troubles: a lean winter")) last = TroubleCheats.Lean();
+            if (Btn("Troubles: crowded")) last = TroubleCheats.Crowded();
+            if (Btn("Troubles: show")) last = TroubleCheats.Show();
+            EndRow();
+            Row(); // #1014 the narrator: the person first, then a line that fits
+            if (Btn("Narrator: who may speak")) last = ShowMeDirector.DebugLineup();
+            if (Btn("Narrator: a line now")) last = ShowMeDirector.DebugBubble();
+            EndRow();
         }
 
         void OnGUI()
@@ -1067,6 +1100,8 @@ namespace AquariumCiv.View
                 if (Btn("18h")) last = PeopleView.DebugSetHour(18f);
                 if (Btn("22h")) last = PeopleView.DebugSetHour(22f);
                 if (Btn("+1h")) last = PeopleView.DebugSkipHours(1f);
+                if (Btn("Village time")) last = PeopleView.DebugOpenAtVillageTime(); // #1008: open as a player would, at the village's own hour
+                if (Btn("Lunch bell")) last = PeopleView.DebugToLunchCall(); // #1009: just before the lunch call's ring
                 EndRow();
                 Row();
                 if (Btn(people.timeScale > 1f ? "Day ×1" : "Day ×10")) last = PeopleView.DebugSpeed(people.timeScale > 1f ? 1f : 10f);

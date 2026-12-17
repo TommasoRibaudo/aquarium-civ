@@ -19,6 +19,7 @@
     <!-- #88: the moment director's pure core (beats as data, rail, hurry, waiting state) and its tests -->
     <Compile Include="../../AquariumCiv/Assets/Game/View/Moments/Core/**/*.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SimCoreTests.cs" />
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/HarvestYearTests.cs" /><!-- #1013 good and poor years -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SeasonCalendarFixture.cs" /><!-- #603: sim tests keep the old calendar -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/StoryAndNudgeTests.cs" />
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/OfflineCatchUpTests.cs" />
@@ -40,6 +41,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareNetworkTests.cs" /><!-- #861 step 1: the squares join the road network -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareCentreTests.cs" /><!-- #861 step 2b: nearby squares and the free ground between them as one town centre -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/SquareFrontageTests.cs" /><!-- #861 step 2: buildings line the squares, road mouths open (branch to compare) -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/ChurchByGreenTests.cs" /><!-- #979: the church beside the green -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/TownhouseTests.cs" /><!-- #861 step 2b: young households move out to terraced townhouses on the church square (branch to compare) -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/HouseLookTests.cs" /><!-- #893 house looks: sets, the upgrade rule, the era change, the save -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PensTests.cs" /><!-- #431 the duck pen and the fish pond -->
@@ -83,6 +85,11 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/CampSpreadTests.cs" /><!-- #521 the first camp days spread out -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/BrewDaysTests.cs" /><!-- B86.c brew day once a season, the bush browns -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayClockTests.cs" /><!-- #1008 the village keeps its own time, no day plays twice -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayCallsTests.cs" /><!-- #1009 the shared calls: lunch at the bell, listeners for the whole talk -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/TaskTests.cs" /><!-- #1010 tasks: steps of seconds, a reason to stop -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MeetingTests.cs" /><!-- #1011 households and meetings: with is someone who is there -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/TieTests.cs" /><!-- #1012 ties grow from life, a loss lasts a season -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SmokeTanTownTests.cs" /><!-- #878 the town smokehouse and tannery: one each, the migration, the racks move -->
     <Compile Include="ApartCampGlassTests.cs" /><!-- #960 the outsiders' camp: every piece inside the glass margin, into the town era -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/RackVanishTests.cs" /><!-- #961 a rack people set up stays; no beat for a rack the camp has not got -->
@@ -155,10 +162,7 @@
     <Compile Include="PacingLabTests.cs" /><!-- #569: the pacing lab on the real sim -->
     <Compile Include="AnimalCapsLabTests.cs" /><!-- #710: every kind under its cap; the census table -->
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
-    <Compile Include="BarnLab.cs" /><!-- #791: how often a village has no barn -->
-    <Compile Include="ChurchSquareProbe.cs" /><!-- #861: [Explicit] a church town dumped for the square-look renders -->
     <Compile Include="StallHomeProbe.cs" /><!-- tester 2026-12-04: [Explicit] a town stall by a home -->
-    <Compile Include="BakeryProbe.cs" /><!-- tester 2026-12-07: [Explicit] who holds the baker job in a staged living-land town and in the old slice -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

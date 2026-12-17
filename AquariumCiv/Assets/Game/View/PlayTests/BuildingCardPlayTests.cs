@@ -202,31 +202,5 @@ namespace AquariumCiv.View.PlayTests
             Cards.Close();
             AssertNoErrors("builder link");
         }
-
-        [UnityTest, Timeout(120000)]
-        public IEnumerator CampAndTownShots()
-        {
-            yield return OpenSlice(seed: Seed);
-            ShowMeDirector.BubblesOn = false;
-            SimLayoutSource.DebugSkipYears(6f);
-            yield return null;
-            Sim.CleanAll();
-            Assert.That(PersonCardView.DebugBuildingCard(), Does.StartWith("building"));
-            yield return new WaitForSecondsRealtime(0.5f);
-            yield return Shot("bundle2-188-camp");
-            Cards.CloseBuilding();
-            MomentPlayer.DebugGrowVillage(20f);
-            yield return Frames(3);
-            Sim.ForceNextEra();
-            yield return Frames(3);
-            SimLayoutSource.DebugSkipYears(10f);
-            yield return Frames(3);
-            Sim.CleanAll();
-            var tavern = Sim.State.buildings.FirstOrDefault(b => b.type == BuildingType.Tavern) ?? Sim.State.buildings.Last();
-            Assert.IsTrue(Cards.OpenBuilding(tavern.id));
-            yield return new WaitForSecondsRealtime(0.5f);
-            yield return Shot("bundle2-188-town");
-            AssertNoErrors("shots");
-        }
     }
 }

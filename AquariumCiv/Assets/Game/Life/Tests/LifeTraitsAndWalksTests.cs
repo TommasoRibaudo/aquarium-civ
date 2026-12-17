@@ -211,7 +211,9 @@ namespace AquariumCiv.Life.Tests
             TestContext.WriteLine($"{era} seed {seed}: {who} walking {walk.from} -> {walk.place}, called to a chat at {a.place} at {mid:0.000} ({a.kind}); " +
                                   $"largest step {jump:0.000} at {at:0.000} over {samples} samples");
             Assert.LessOrEqual(jump, MaxStep, "never more than one cell per step into the scene and back into the day");
-            Assert.AreEqual(ActivityKind.Chat, planner.Plan(who, new ViewTime(day, mid + 0.4f)).kind, "they chat once they get there");
+            bool chats = false; // #979: wherever the walk took them, they reach the chat inside the scene's half hour (the new centre moved the walks)
+            for (float t = mid + 0.05f; t < mid + 0.5f && !chats; t += 0.02f) chats = planner.Plan(who, new ViewTime(day, t)).kind == ActivityKind.Chat;
+            Assert.IsTrue(chats, "they chat once they get there");
         }
 
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it

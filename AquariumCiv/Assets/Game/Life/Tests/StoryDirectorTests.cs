@@ -4,8 +4,10 @@ using NUnit.Framework;
 
 namespace AquariumCiv.Life.Tests
 {
-    /// <summary>#367 B11: the background-life director's decision (Life/StoryDirector.cs), pure: a story always in view, as busy as the
-    /// population says, never people who are busy, never the same kind twice running, nothing at night, its own seeded stream.</summary>
+    /// <summary>#367 B11: the background-life director's decision (Life/StoryDirector.cs), pure: as busy as the population says, never
+    /// people who are busy, never the same kind twice running, nothing at night, its own seeded stream. #989: calm counts as a story,
+    /// the intervals doubled, no floor below a town; "the view is never quiet for long" is gone (a quiet view is life). The tests that
+    /// need the first look to start one use a town (floor 2).</summary>
     public class StoryDirectorTests
     {
         // ---------------------------------------------------------------- a little box
@@ -62,7 +64,7 @@ namespace AquariumCiv.Life.Tests
         public void NothingInView_StartsOne_NearTheFocus()
         {
             var d = new StoryDirector(1);
-            var w = World(8, 0f);
+            var w = World(30, 0f);
             var plan = d.Step(w, Yes);
             Assert.IsNotNull(plan, d.LastWhy);
             Assert.AreEqual(StoryKind.ChaseRabbits, plan.kind, "B11's order: the kids chase the rabbits first");
@@ -74,10 +76,10 @@ namespace AquariumCiv.Life.Tests
         public void SomethingInView_Waits_UntilTheIntervalIsUp()
         {
             var d = new StoryDirector(1);
-            Assert.IsNotNull(d.Step(World(8, 0f), Yes));
-            var w = World(8, 3f); w.storiesInView = 1; w.kindsInView.Add(StoryKind.ChaseRabbits);
-            Assert.IsNull(d.Step(w, Yes), "a camp's floor is 1 and one is in view: wait");
-            w = World(8, 6f); w.storiesInView = 1;
+            Assert.IsNotNull(d.Step(World(30, 0f), Yes));
+            var w = World(30, 3f); w.storiesInView = 2; w.kindsInView.Add(StoryKind.ChaseRabbits);
+            Assert.IsNull(d.Step(w, Yes), "a town's floor is 2 and two are in view: wait");
+            w = World(30, 6f); w.storiesInView = 2;
             Assert.IsNull(d.Step(w, Yes), "still under the interval");
             // A tribe (floor 0): none in view, but only just quiet.
             var tribe = new StoryDirector(2);
@@ -86,7 +88,7 @@ namespace AquariumCiv.Life.Tests
             tw = World(4, 3f);
             Assert.IsNull(tribe.Step(tw, Yes), "a tribe waits for a quiet stretch before it starts one");
             StoryPlan late = null;
-            for (float t = 6f; t < 40f && late == null; t += 3f) late = tribe.Step(World(4, t), Yes);
+            for (float t = 6f; t < 60f && late == null; t += 3f) late = tribe.Step(World(4, t), Yes);
             Assert.IsNotNull(late, "none for a while: one starts");
         }
 
@@ -126,14 +128,15 @@ namespace AquariumCiv.Life.Tests
         [Test]
         public void Density_ScalesWithPopulation_LikeTheMomentDirector()
         {
-            Assert.AreEqual(20f, StoryRules.IntervalSeconds(4, StoryDensity.Normal), 1e-4f);
-            Assert.AreEqual(20f, StoryRules.IntervalSeconds(6, StoryDensity.Normal), 1e-4f);
-            Assert.AreEqual(15f, StoryRules.IntervalSeconds(10, StoryDensity.Normal), 1e-4f);
-            Assert.AreEqual(10f, StoryRules.IntervalSeconds(22, StoryDensity.Normal), 1e-4f);
-            Assert.AreEqual(6f, StoryRules.IntervalSeconds(40, StoryDensity.Normal), 1e-4f);
-            Assert.AreEqual(12.5f, StoryRules.IntervalSeconds(16, StoryDensity.Normal), 1e-4f, "linear between the rows");
-            Assert.AreEqual(3f, StoryRules.IntervalSeconds(40, StoryDensity.High), 1e-4f, "high = twice the rate");
-            Assert.AreEqual(new[] { 0, 1, 1, 2 }, new[] { StoryRules.Floor(5, StoryDensity.Normal), StoryRules.Floor(8, StoryDensity.Normal), StoryRules.Floor(15, StoryDensity.Normal), StoryRules.Floor(30, StoryDensity.Normal) });
+            // #989: doubled from 20 / 15 / 10 / 6; no floor below a town.
+            Assert.AreEqual(40f, StoryRules.IntervalSeconds(4, StoryDensity.Normal), 1e-4f);
+            Assert.AreEqual(40f, StoryRules.IntervalSeconds(6, StoryDensity.Normal), 1e-4f);
+            Assert.AreEqual(30f, StoryRules.IntervalSeconds(10, StoryDensity.Normal), 1e-4f);
+            Assert.AreEqual(20f, StoryRules.IntervalSeconds(22, StoryDensity.Normal), 1e-4f);
+            Assert.AreEqual(12f, StoryRules.IntervalSeconds(40, StoryDensity.Normal), 1e-4f);
+            Assert.AreEqual(25f, StoryRules.IntervalSeconds(16, StoryDensity.Normal), 1e-4f, "linear between the rows");
+            Assert.AreEqual(6f, StoryRules.IntervalSeconds(40, StoryDensity.High), 1e-4f, "high = twice the rate");
+            Assert.AreEqual(new[] { 0, 0, 0, 2 }, new[] { StoryRules.Floor(5, StoryDensity.Normal), StoryRules.Floor(8, StoryDensity.Normal), StoryRules.Floor(15, StoryDensity.Normal), StoryRules.Floor(30, StoryDensity.Normal) });
             Assert.AreEqual(3, StoryRules.Cap(30, StoryDensity.Normal), "a town: 2-3 in view");
             // The same curve as the moments: busier together.
             for (int pop = 1; pop < 40; pop++)
@@ -146,18 +149,18 @@ namespace AquariumCiv.Life.Tests
             Assert.Greater(Run(30, 600f, density: StoryDensity.High).starts.Count, town.starts.Count, "high starts more");
         }
 
-        [TestCase(5, 20f)]
-        [TestCase(8, 15f)]
-        [TestCase(15, 10f)]
-        [TestCase(30, 6f)]
-        public void TheView_IsNeverQuietForLong(int pop, float most)
+        /// <summary>#989: calm (sitting out, a chat, a visit, a stretch, a nap) is a story in view, so the director leaves a resting view
+        /// alone. "The view is never quiet for long" was dropped: a quiet view is life, not a gap to fill.</summary>
+        [Test]
+        public void Calm_CountsAsAStoryInView()
         {
-            for (int seed = 1; seed <= 5; seed++)
+            foreach (var k in new[] { ActivityKind.SitOut, ActivityKind.Chat, ActivityKind.SitTogether, ActivityKind.Visit, ActivityKind.Listen,
+                                      ActivityKind.ListenStory, ActivityKind.Stretch, ActivityKind.Nap, ActivityKind.SitWithOld })
             {
-                var r = Run(pop, 600f, seed);
-                Assert.Less(r.longest, most, $"pop {pop} seed {seed}: the longest stretch with no story in view");
-                if (pop >= 7) Assert.Less(r.quiet / 9.5f, most, $"pop {pop} seed {seed}: quiet seconds per minute");
+                var a = new PersonActivity { kind = k, source = ActivitySource.Schedule, place = Place.Land(PlaceKind.Meadow), chronicleId = -1 };
+                Assert.AreNotEqual(StoryKind.None, StoryRules.StoryOf(a, out _), k.ToString());
             }
+            foreach (int pop in new[] { 5, 8, 15, 30 }) { var r = Run(pop, 600f); TestContext.WriteLine($"pop {pop}: {r.starts.Count} starts in 10 min, longest quiet {r.longest:0.0} s"); }
         }
 
         [Test]
@@ -185,11 +188,11 @@ namespace AquariumCiv.Life.Tests
 
             // Someone whose idle stretch ends in 5 s (work, a meal) isn't borrowed for a 20 s errand.
             var d = new StoryDirector(3);
-            var w = World(8, 0f, kids: 0, adults: 1, free: 5f);
+            var w = World(30, 0f, kids: 0, adults: 1, free: 5f);
             w.rabbits = false; w.splash = false;
             Assert.IsNull(d.Step(w, Yes), "the only grown-up goes back to work soon");
             var d2 = new StoryDirector(3);
-            var w2 = World(8, 0f, kids: 0, adults: 1, free: 30f);
+            var w2 = World(30, 0f, kids: 0, adults: 1, free: 30f);
             var p = d2.Step(w2, Yes);
             Assert.IsNotNull(p, d2.LastWhy);
             Assert.AreEqual(StoryKind.WaterRun, p.kind);
@@ -213,7 +216,7 @@ namespace AquariumCiv.Life.Tests
                     }
                 }
             var d = new StoryDirector(4);
-            var w = World(8, 0f); w.kindsInView.Add(StoryKind.ChaseRabbits); w.kindsInView.Add(StoryKind.Ball);
+            var w = World(30, 0f); w.kindsInView.Add(StoryKind.ChaseRabbits); w.kindsInView.Add(StoryKind.Ball);
             var p = d.Step(w, Yes);
             Assert.AreEqual(StoryKind.Tag, p.kind, "the chase and a ball game are in view already");
         }
@@ -239,7 +242,7 @@ namespace AquariumCiv.Life.Tests
 
             // No water run after the morning, even in daylight.
             d = new StoryDirector(6);
-            w = World(8, 0f, kids: 0, adults: 1); w.waterHours = false;
+            w = World(30, 0f, kids: 0, adults: 1); w.waterHours = false;
             p = d.Step(w, Yes);
             Assert.AreEqual(StoryKind.Pick, p.kind, "the afternoon: a pick, not a water run");
         }
@@ -248,7 +251,7 @@ namespace AquariumCiv.Life.Tests
         public void AViewThatCantStartIt_FallsThroughToTheNextKind()
         {
             var d = new StoryDirector(7);
-            var p = d.Step(World(8, 0f), x => x.kind != StoryKind.ChaseRabbits && x.kind != StoryKind.Ball);
+            var p = d.Step(World(30, 0f), x => x.kind != StoryKind.ChaseRabbits && x.kind != StoryKind.Ball);
             Assert.AreEqual(StoryKind.Tag, p.kind);
             Assert.AreEqual(StoryKind.Tag, d.LastKind);
             Assert.AreEqual(1, d.Started);
@@ -264,7 +267,7 @@ namespace AquariumCiv.Life.Tests
             for (int seed = 0; seed < 12; seed++)
             {
                 var d = new StoryDirector(seed);
-                var w = World(8, 0f, kids: 6); w.rabbits = false;
+                var w = World(30, 0f, kids: 6); w.rabbits = false;
                 var p = d.Step(w, Yes);
                 members.Add(string.Join(",", p.members));
             }

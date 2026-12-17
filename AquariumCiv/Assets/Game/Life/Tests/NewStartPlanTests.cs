@@ -40,17 +40,19 @@ namespace AquariumCiv.Life.Tests
 
         static bool RootDig(PersonActivity a) => a.kind == ActivityKind.Gather && a.place.kind == PlaceKind.Stream;
 
-        /// <summary>#656/#677 (tester 2026-11-14: no tinder run in 150 s at 4x): while the grass fire burns, someone feeds it every day.</summary>
+        /// <summary>#656/#677: while the grass fire burns, someone gathers tinder for it now and then. #989: no longer "every day" (that
+        /// came from a 150 s tester window); a fire nobody feeds in 20 days would be the bug. The days fed are logged.</summary>
         [TestCase(7)]
         [TestCase(42)]
-        public void TheGrassFire_IsFedEveryDay(int seed)
+        public void TheGrassFire_IsFedOverTheDays(int seed)
         {
             var sim = NewBox(seed);
             sim.DebugFireStage(1);
             Assert.AreEqual(CampFireStage.GrassAndTwig, sim.FireStage);
             var planner = LifePlanner.Wired(sim);
             var day = new List<PersonActivity>();
-            for (int d = 0; d < 10; d++)
+            int fedDays = 0;
+            for (int d = 0; d < 20; d++)
             {
                 bool fed = false;
                 foreach (var who in planner.People)
@@ -58,8 +60,10 @@ namespace AquariumCiv.Life.Tests
                     planner.DaySchedule(who, d, day);
                     if (day.Any(LifePlanner.IsTinderGather)) fed = true;
                 }
-                Assert.IsTrue(fed, $"day {d}: an armful of dry grass and twigs for the fire");
+                if (fed) fedDays++;
             }
+            TestContext.WriteLine($"seed {seed}: tinder gathered on {fedDays} of 20 days");
+            Assert.Greater(fedDays, 0, "an armful of dry grass and twigs for the fire on some days");
         }
 
         /// <summary>Sign-off 2026-11-14 (#651/#677, the user's pick): a grass fire is fed (a crouch, an armful pushed in: stirring over

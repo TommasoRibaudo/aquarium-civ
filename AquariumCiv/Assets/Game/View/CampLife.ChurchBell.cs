@@ -21,7 +21,7 @@ namespace AquariumCiv.View
         /// <summary>#926: the box's church rings by its rope (a town look): PeopleView draws no hand bell for RingBell then (the keeper stands at
         /// the church before and after the beat).</summary>
         public static bool BellByRope { get; private set; }
-        long bellRopeDay = long.MinValue;
+        long bellRopeDay = long.MinValue, bellNoonDay = long.MinValue; // #1009: the dawn ring and the lunch call's ring, once each a day
         /// <summary>The cheat's kid: null the dawn's roll, true / false forced.</summary>
         static bool? bellCheatKid;
 
@@ -50,13 +50,16 @@ namespace AquariumCiv.View
         void StepChurchBell(IReadOnlyList<PersonActivity> acts, float time)
         {
             BellByRope = sim?.Settlement != null && BellRopeNow(out _);
-            if (!BellByRope || OnlyCheats || bellRopeDay == now.day || ThingBusy(ThingChurchBell)) return;
+            if (!BellByRope || OnlyCheats || ThingBusy(ThingChurchBell)) return;
             float h = Hour;
-            if (h < BellRopeFrom || h >= BellRopeTo) return;
+            // #1009: the lunch call is the same ring a little before noon (the keeper's second RingBell slot); no kid along then
+            var calls = planner.CallsOn(now.day);
+            bool noon = calls.lunchCalled && h >= calls.lunch - LifePlanner.NoonRingHours && h < calls.lunch;
+            if (noon ? bellNoonDay == now.day : bellRopeDay == now.day || h < BellRopeFrom || h >= BellRopeTo) return;
             int k = BellKeeper(acts, out var doing, out _);
             if (k == Nobody || doing != ActivityKind.RingBell || byKey.ContainsKey(k)) return;
-            bellRopeDay = now.day;
-            Tried(CampUse.ChurchBellRope, StartBellRope(acts, k, time, null));
+            if (noon) bellNoonDay = now.day; else bellRopeDay = now.day;
+            Tried(CampUse.ChurchBellRope, StartBellRope(acts, k, time, noon ? false : (bool?)null));
         }
 
         /// <summary>Is today a kid's dawn (★ Q5: 1 in 3, dry, spring or summer)?</summary>
@@ -105,7 +108,7 @@ namespace AquariumCiv.View
             var u = ChurchBellScenes.BellRope(keeper, at, rope, after, kid, kidAt, time, kid != Nobody ? kidAt : (Vector2?)null);
             AddHouse(u, ThingChurchBell);
             if (!scenes.Contains(u.scene)) return "refused (bedtime or a meal)";
-            bellRopeDay = now.day;
+            if (Hour < 9f) bellRopeDay = now.day; else bellNoonDay = now.day;
             return null;
         }
 
@@ -127,7 +130,7 @@ namespace AquariumCiv.View
         public string BellRopeStatus()
         {
             if (!BellRopeNow(out var rope)) return "no rope";
-            return $"{rope.look}: by rope {BellByRope}, playing {ThingBusy(ThingChurchBell)}, rang day {bellRopeDay} (today {now.day})";
+            return $"{rope.look}: by rope {BellByRope}, playing {ThingBusy(ThingChurchBell)}, rang day {bellRopeDay}, at noon {bellNoonDay} (today {now.day})";
         }
 
         internal static void CheatBellKid(bool kid) => bellCheatKid = kid;

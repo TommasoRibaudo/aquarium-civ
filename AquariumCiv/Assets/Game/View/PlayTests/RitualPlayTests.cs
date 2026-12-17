@@ -1,11 +1,11 @@
 // S-ritual (B72-B77) in the real scene:
-// - RitualScenes (category Ritual721, ~6 min): a lived-in camp; each ritual's cheat plays its own staged plan (not the festival's stand-in),
-//   through to the end, says its beats' lines, and leaves what it leaves (purple hands, the table's board, the basket full at the Keeper's
-//   tree; the spring empty basket and its run); the boat's two uses; the picked teller tells slow and short from behind the fire.
+// - RitualScenes (category Ritual721): one case per debug-panel cheat (#989): each ritual's cheat plays its own staged plan (not the
+//   festival's stand-in) and ends; the spring empty basket's run, the boat's two uses and the picked teller (slow, short) start and end.
 // - RitualWorkShare (category RitualWork, ~8 min): 5 view days from late summer at x16 with the rituals kept and the boat by the fire,
 //   natural uses on: under 5 % of the work minutes go to the rituals and the boat, no meal or sleep is lost.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using AquariumCiv.GameUI;
 using AquariumCiv.Life;
@@ -16,106 +16,100 @@ using UnityEngine.TestTools;
 
 namespace AquariumCiv.View.PlayTests
 {
+    /// <summary>#989: each ritual / boat / teller cheat of the debug panel plays and ends, one case at a time, in a camp where natural life
+    /// runs (no OnlyCheats, no added grown-ups, the evening talk as in play). Only "the cheat plays" is asserted; the beats themselves are
+    /// signed off in AnimLab, and what life does around them is logged.</summary>
     [Category("Ritual721")]
     public class RitualScenes : PlayTestBase
     {
-        readonly System.Collections.Generic.List<string> failed = new();
-
         IEnumerator Ritual(PeopleView pv, string ritual, Func<string> cheat, string what)
         {
-            var sim = AquariumCiv.Game.GameClock.Instance.Sim;
             StagedMoments.StopAll();
-            yield return new WaitForSeconds(0.5f);
-            if (pv.Now.hour < 8f || pv.Now.hour > 11.5f) { PeopleView.DebugSetHour(9f); yield return new WaitForSeconds(1f); }
-            int lines = StagedMoments.LinesSaid;
+            yield return Frames(30);
+            if (pv.Now.hour < 8f || pv.Now.hour > 11.5f) { PeopleView.DebugSetHour(9f); yield return Frames(30); }
             string r = cheat();
             Debug.Log($"[ritual] {what}: {r}");
             var sc = StagedMoments.LastScene;
-            if (sc == null || sc.kind != MomentKind.Ritual) { failed.Add($"{what}: no ritual staged ({r})"); yield break; }
-            if (sc.plan.RitualStaged != ritual) { failed.Add($"{what}: the festival's stand-in played ({MomentStagePlan.LastWhyNot})"); yield break; }
-            float t0 = Time.time, len = sc.plan.Duration;
-            bool purple = false, boardSeen = false;
-            while (Time.time - t0 < len + 2f && StagedMoments.Playing > 0)
-            {
-                if (ritual == RitualKind.Berrying && pv.Camp.Worn5Now > 0) purple = true;
-                if (ritual == RitualKind.Feast && PropLook(sim, ConsequenceKind.LongTable) > 0) boardSeen = true;
-                yield return null;
-            }
-            if (StagedMoments.Playing > 0) failed.Add($"{what}: still playing after {len:0} s");
-            if (StagedMoments.LinesSaid <= lines) failed.Add($"{what}: no beat's line was said");
-            if (ritual == RitualKind.Berrying && !purple) failed.Add("berrying: no purple hands");
-            if (ritual == RitualKind.Feast && !boardSeen) failed.Add("feast: the table did not grow a board");
-            if (ritual == RitualKind.Offering && sim.KeeperTreeGrown && PropLook(sim, ConsequenceKind.OfferingBasket) != 1) failed.Add("offering: the basket at the tree is not full");
-            Debug.Log($"[ritual] {what} over after {Time.time - t0:0.0} s; {StagedMoments.DebugStatus()}");
-        }
-
-        static int PropLook(SimCore sim, string kind)
-        {
-            var p = sim.State.consequenceProps.Find(x => x.kind == kind);
-            return p == null ? -1 : ConsequencePropsView.LookOf(p.id);
+            Assert.IsNotNull(sc, $"{what}: the cheat staged a scene ({r})");
+            Assert.AreEqual(MomentKind.Ritual, sc.kind, $"{what}: a ritual is staged ({r})");
+            Assert.AreEqual(ritual, sc.plan.RitualStaged, $"{what}: its own plan, not the festival's stand-in ({MomentStagePlan.LastWhyNot})");
+            yield return Until(() => StagedMoments.Playing == 0, sc.plan.Duration + 30f, $"{what} ends");
+            Debug.Log($"[ritual] {what} over; {StagedMoments.DebugStatus()}");
         }
 
         IEnumerator Use(PeopleView pv, CampUse use, Func<string> cheat, float hour)
         {
-            if (Mathf.Abs(pv.Now.hour - hour) > 0.5f) { PeopleView.DebugSetHour(hour); yield return new WaitForSeconds(1f); }
+            if (Mathf.Abs(pv.Now.hour - hour) > 0.5f) { PeopleView.DebugSetHour(hour); yield return Frames(30); }
             int before = pv.Camp.Started.TryGetValue(use, out int n) ? n : 0;
             string r = cheat();
             Debug.Log($"[ritual] {use}: {r}");
             int now = pv.Camp.Started.TryGetValue(use, out int m) ? m : 0;
-            if (now <= before) { failed.Add($"{use} did not start ({r})"); yield break; }
+            Assert.Greater(now, before, $"{use} started ({r})");
             var s = pv.Camp.Scenes.LastOrDefault(x => x.use == use);
-            float len = s != null ? Mathf.Min(s.Length, 45f) : 10f, t0 = Time.time;
-            while (Time.time - t0 < len + 1f) yield return null;
+            if (s != null) yield return Until(() => !pv.Camp.Scenes.Contains(s), s.Length + 30f, $"{use} ends");
         }
 
-        [UnityTest, Timeout(900000)]
-        public IEnumerator EachRitualPlaysItsOwnBeats_TheBoatsUses_TheTeller()
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheCheatPlaysAndEnds([Values("berrying", "woodpile", "feast", "offering", "offering-empty", "boat-sort", "boat-house", "teller-slow", "teller-short")] string which)
         {
             UseLivingLand(true);
             GameUiPanel.AcceptInputUnfocused(true);
             yield return OpenSlice(750, 1334, seed: 4242);
-            EveningTalkView.AutoStart = false; // a long session's close would hold the later rituals back ("the evening talk")
-            Debug.Log("[ritual] " + CampCheats.StageCamp(9f, 4));
+            Debug.Log("[ritual] " + CampCheats.StageCamp(9f, 4, onlyCheats: false));
             Debug.Log("[ritual] " + ConsequenceCheats.PlaceEvery());
             Debug.Log("[ritual] " + EcoDebug.AddBushes(6));
-            Debug.Log("[ritual] grown-ups +" + AquariumCiv.Game.GameClock.Instance.Sim.DebugAddKids(3, 22f)); // a fuller camp: the log line needs free grown-ups
             Debug.Log("[ritual] " + CampCheats.GrowTree());
-            yield return new WaitForSeconds(3f);
+            if (which == "boat-house") Debug.Log("[ritual] " + AquariumCiv.Game.GameClock.Instance.Sim.DebugAddKids(2) + " kids came"); // the cheat's own note: two kids first
+            yield return Frames(60);
             var pv = PeopleView.Find();
-            var sim = AquariumCiv.Game.GameClock.Instance.Sim;
-            yield return Ritual(pv, RitualKind.Berrying, () => StagedMoments.DebugPlayRitualNow(RitualKind.Berrying), "berrying");
-            yield return Ritual(pv, RitualKind.Woodpile, StagedMoments.DebugLogLineDrop, "the log line (a log dropped)");
-            yield return Ritual(pv, RitualKind.Feast, StagedMoments.DebugFeastBoard, "the long table (a board added)");
-            yield return Ritual(pv, RitualKind.Offering, () => StagedMoments.DebugPlayRitualNow(RitualKind.Offering), "the offering to the Keeper's tree");
-            // B75.b: the spring line, the empty basket
-            string empty = StagedMoments.DebugOfferingEmpty();
-            Debug.Log("[ritual] " + empty);
-            if (!pv.Camp.Started.ContainsKey(CampUse.OfferingEmpty)) failed.Add("the empty basket's run did not start: " + empty);
-            else { var s = pv.Camp.Scenes.LastOrDefault(x => x.use == CampUse.OfferingEmpty); float t0 = Time.time; while (s != null && Time.time - t0 < s.Length + 1f) yield return null; }
-            var ob = sim.State.consequenceProps.Find(x => x.kind == ConsequenceKind.OfferingBasket);
-            if (ob != null && ConsequencePropsView.LookOf(ob.id) != ConsequenceMeshes.OfferingEmpty) failed.Add($"the basket is not back at the tree, empty (look {ConsequencePropsView.LookOf(ob.id)})");
-            // B77
-            yield return Use(pv, CampUse.BoatSort, CampCheats.BoatSort, 11f);
-            yield return Use(pv, CampUse.BoatHouse, CampCheats.BoatHouse, 11f);
-            // B76: the picked teller, slow then short
-            foreach (int manner in new[] { 0, 1 })
+            switch (which)
             {
-                Debug.Log("[ritual] " + SliceDebugPanel.DebugStoryTonight(manner));
-                float t0 = Time.time; bool told = false; DollStyle drew = DollStyle.Stand;
-                while (Time.time - t0 < 60f && pv.Now.hour < (manner == 0 ? LifePlanner.TellSlowUntil : LifePlanner.TellShortUntil) - 0.05f)
+                case "berrying": yield return Ritual(pv, RitualKind.Berrying, () => StagedMoments.DebugPlayRitualNow(RitualKind.Berrying), "berrying"); break;
+                case "woodpile": yield return Ritual(pv, RitualKind.Woodpile, StagedMoments.DebugLogLineDrop, "the log line (a log dropped)"); break;
+                case "feast": yield return Ritual(pv, RitualKind.Feast, StagedMoments.DebugFeastBoard, "the long table (a board added)"); break;
+                case "offering": yield return Ritual(pv, RitualKind.Offering, () => StagedMoments.DebugPlayRitualNow(RitualKind.Offering), "the offering to the Keeper's tree"); break;
+                case "offering-empty": yield return Use(pv, CampUse.OfferingEmpty, StagedMoments.DebugOfferingEmpty, pv.Now.hour); break; // B75.b: the spring line, the empty basket
+                case "boat-sort": yield return Use(pv, CampUse.BoatSort, CampCheats.BoatSort, 11f); break; // B77
+                case "boat-house": yield return Use(pv, CampUse.BoatHouse, CampCheats.BoatHouse, 11f); break;
+                default: // B76: the picked teller, slow or short
                 {
-                    if (pv.Camp.TellerNow >= 0) { told = true; drew = pv.StyleOf(pv.Camp.TellerNow); }
-                    yield return null;
+                    // a tent the morning's staging started is raised first: the cheat's jump to the evening would carry it, and its builders, into the story
+                    float ts = pv.timeScale; pv.timeScale = 16f;
+                    yield return Until(() => CampView.Instance == null || CampView.Instance.RaisingsActive == 0, 120f, "the morning's tent stands");
+                    pv.timeScale = ts;
+                    int manner = which == "teller-slow" ? 0 : 1;
+                    Debug.Log("[ritual] " + SliceDebugPanel.DebugStoryTonight(manner));
+                    float until = (manner == 0 ? LifePlanner.TellSlowUntil : LifePlanner.TellShortUntil) - 0.05f;
+                    bool told = false; int frames = 0, telling = 0;
+                    var drewAs = new Dictionary<DollStyle, int>();
+                    var seq = new List<DollStyle>();
+                    float t0 = Time.realtimeSinceStartup;
+                    while (Time.realtimeSinceStartup - t0 < 120f && pv.Now.hour < until)
+                    {
+                        var drawn = pv.Camp.TellerNow >= 0 ? pv.StyleOf(pv.Camp.TellerNow) : DollStyle.Stand;
+                        if (pv.Camp.TellerNow >= 0)
+                        {
+                            told = true; frames++;
+                            var drew = drawn;
+                            seq.Add(drew);
+                            if (drew == DollStyle.Tell) telling++;
+                            drewAs[drew] = drewAs.TryGetValue(drew, out int n) ? n + 1 : 1;
+                        }
+                        yield return null;
+                    }
+                    // #1012: from a seat across the fire the teller first walks over to the telling spot: the share counts from there
+                    int s0 = 0, firstWalk = seq.IndexOf(DollStyle.Walk);
+                    if (firstWalk >= 0 && firstWalk < 10) { s0 = firstWalk; while (s0 < seq.Count && seq[s0] == DollStyle.Walk) s0++; }
+                    int counted = seq.Count - s0, tellingThere = seq.Skip(s0).Count(x => x == DollStyle.Tell);
+                    float share = counted > 0 ? tellingThere / (float)counted : 0f;
+                    Debug.Log($"[ritual] {which}: {pv.Camp.TellerStatus()} drawn telling {share:P0} of {frames} frames ({string.Join(", ", drewAs.Select(kv => kv.Key + " " + kv.Value))})");
+                    Assert.IsTrue(told, $"{which}: the cheat's teller told it");
+                    // #993: the share of the telling, not the last frame: a passer-by's nudge (a step aside, drawn as a walk) on the last frame failed it
+                    Assert.GreaterOrEqual(share, 0.8f, $"{which}: the teller is drawn telling through the story");
+                    break;
                 }
-                Debug.Log($"[ritual] teller {manner}: {pv.Camp.TellerStatus()} drew {drew}");
-                if (!told) failed.Add($"teller {(manner == 0 ? "slow" : "short")}: nobody told it");
-                else if (drew != DollStyle.Tell) failed.Add($"teller {(manner == 0 ? "slow" : "short")}: drawn {drew}, not Tell");
-                PeopleView.DebugSetHour(9f); yield return new WaitForSeconds(1f);
             }
-            Debug.Log("[ritual] misses: " + string.Join(" | ", failed));
-            EveningTalkView.AutoStart = true;
             CloseSlice();
-            Assert.IsEmpty(failed, string.Join(" | ", failed));
         }
     }
 

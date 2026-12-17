@@ -16,8 +16,18 @@ namespace AquariumCiv.View
     {
         /// <summary>B11: the same life use never twice within this many seconds.</summary>
         public const float SameUseGap = 30f, SniffGap = 20f;
-        /// <summary>How far a free person may be from the thing to be borrowed for it (box units).</summary>
-        public const float BorrowReach = 2.5f;
+        /// <summary>How far a free person may be from the thing to be borrowed for it (box units). #989: 2.5 → 1 u, "they were nearby",
+        /// not someone across half the box setting off for it.</summary>
+        public const float BorrowReach = 1f;
+        /// <summary>#989 (owner 2026-12-14): after a life use a person keeps to their own plan this long (real s) before another use may take them.</summary>
+        public const float RestAfterUse = 75f;
+        /// <summary>#989: at most this many grown-up life uses start in one dusk (17 to <see cref="LastStart"/>).</summary>
+        public const int DuskGrownUses = 2;
+        /// <summary>#989: a use whose cast failed tries again after this long (real s), at most <see cref="TriesInARow"/> times in a row a day.</summary>
+        public const float RetrySeconds = 20f;
+        public const int TriesInARow = 3;
+        /// <summary>#989: at most this many camp uses play at once in the box (2 + a person in 8).</summary>
+        public static int LiveUseCap(int people) => 2 + people / 8;
 
         readonly PeopleView pv;
         readonly List<CampScene> scenes = new();
@@ -25,7 +35,13 @@ namespace AquariumCiv.View
         readonly Dictionary<int, float> nextWarm = new();
         readonly HashSet<CampUse> doneToday = new();
         readonly Dictionary<CampUse, float> lastAt = new();
+        readonly Dictionary<int, float> restUntil = new();
+        readonly Dictionary<CampUse, int> triesInARow = new();
+        int duskGrownToday, peopleNow;
         long today = long.MinValue;
+        /// <summary>#989 tests: starts the live-use cap, the dusk limit refused.</summary>
+        public int CapRefused { get; private set; }
+        public int DuskRefused { get; private set; }
         float fxDone = float.NaN, lastWarm = -99f;
         int dipVersionSeen = -1;
         SimCore sim; LifePlanner planner; MealDirector meals; ViewTime now; float clock;
@@ -88,8 +104,8 @@ namespace AquariumCiv.View
 
         public void Reset()
         {
-            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetWolves(); ResetPenWolves(); ResetBerries(); ResetDucks();
-            fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
+            scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); restUntil.Clear(); triesInARow.Clear(); duskGrownToday = 0; ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetWolves(); ResetPenWolves(); ResetBerries(); ResetDucks();
+            PotSupperNow = false; fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
         }
 
         // ================================================================== the cue PeopleView asks for
@@ -106,17 +122,23 @@ namespace AquariumCiv.View
         public bool Cued(int key) => byKey.TryGetValue(key, out var s) && s.TryPart(key, clock, out _, out _);
 
         // ================================================================== once a frame, before the dolls
+        /// <summary>#986: the village is at its pot supper at the long table (or a moment started now would run into it): the held moments,
+        /// the stories and the hugs wait for it to end (<see cref="HeldMomentStage.BusyReason"/>).</summary>
+        public static bool PotSupperNow { get; private set; }
+
         public void Step(SimCore sim, LifePlanner planner, IReadOnlyList<PersonActivity> acts, ViewTime now, float time, MealDirector meals)
         {
             this.sim = sim; this.planner = planner; this.meals = meals; this.now = now; clock = time;
             RunLater();
-            if (now.day != today) { today = now.day; doneToday.Clear(); }
+            if (now.day != today) { today = now.day; doneToday.Clear(); triesInARow.Clear(); duskGrownToday = 0; }
+            peopleNow = acts.Count;
             for (int i = scenes.Count - 1; i >= 0; i--) if (time > scenes[i].End + 0.2f) scenes.RemoveAt(i);
             Index();
             if (planner != null) CutForMealsAndBed(acts); // B3 tester fixes: every use, as #695's village uses
             if (sim != null && planner != null) StepProps(acts, time); // #693: the choices' things (every era)
             if (sim != null && planner != null) StepRituals(acts, time); // S-ritual: the offering basket's look, the table's boards, purple hands, the boat
             StepTeller(acts); // B76: the Keeper's pick tells tonight's story
+            PotSupperNow = sim != null && planner != null && planner.PotSupperOn(now, LifePlanner.RitualSeconds); // #986: nothing staged starts over the pot supper (HeldMomentStage.BusyReason)
             if (sim != null && planner != null && sim.State.era != Era.Camp) StepVillage(acts, time); // #695: the village's and the town's things
             if (sim != null && planner != null) StepUpgrades(acts, time); // #897: the pending home's pile, its beat, the traces (every era)
             if (sim != null && planner != null) StepStories(acts, time); // #722: the story events' things (the fruit, the marks, the second stone), every era
@@ -179,7 +201,7 @@ namespace AquariumCiv.View
         public int LateStartsRefused { get; private set; }
 
         /// <summary>B3 tester fixes: no use starts for someone whose plan goes to sleep or to eat before it would end (the cut-off is each
-        /// person's own bedtime and meal: a kid's poke at the fire at 19.5 h held them past bed).</summary>
+        /// person's own bedtime and meal: a kid's poke at the fire at 19.5 h held them past bed; #1010: and a frail elder's stool spell).</summary>
         bool EndsInBedOrMeal(CampScene s)
         {
             if (WakesForWolves(s.use) || planner == null) return false;
@@ -194,6 +216,9 @@ namespace AquariumCiv.View
                 {
                     var p = planner.Plan(who, LifeClock.Advance(now, s.Length * scale * i / 4f));
                     if (p.kind is ActivityKind.Sleep or ActivityKind.Nap || !meal && p.kind == ActivityKind.Eat) return true;
+                    // #1010: an elder's stool in their last days is like a meal: the family comes to sit beside it (#788), so a use that would
+                    // still hold the elder then (the miller's dawn cloths: real seconds, hours of the morning) doesn't start
+                    if (p.kind == ActivityKind.SitOut && p.prop == Prop.Stool && !p.moving && planner.FrailtyOf(who) > 0f) return true;
                 }
             }
             return false;
@@ -203,6 +228,16 @@ namespace AquariumCiv.View
         {
             if (s == null) return;
             if (!forcing && !OnlyCheats && EndsInBedOrMeal(s)) { LateStartsRefused++; Why(s.use, "would run into bedtime or a meal"); return; } // B3 tester fixes
+            bool natural = !forcing && !OnlyCheats;
+            bool dusk = now.hour >= 17f && now.hour < LastStart;
+            bool grown = false;
+            if (planner != null) foreach (int k in s.keys) if (planner.StageOf(KeyRef(k)) is LifeStage.Adult or LifeStage.Elder) { grown = true; break; }
+            if (natural)
+            {
+                // #989 (owner 2026-12-14): a box-wide cap on uses at once, and at most two grown-up life uses a dusk
+                if (scenes.Count >= LiveUseCap(peopleNow)) { CapRefused++; Why(s.use, $"{scenes.Count} uses already playing (cap {LiveUseCap(peopleNow)})"); return; }
+                if (dusk && grown && duskGrownToday >= DuskGrownUses) { DuskRefused++; Why(s.use, "two grown-up uses this dusk already"); return; }
+            }
             // a person in two scenes: the new one wins (a cheat); the old one plays on without them
             foreach (int k in s.keys)
                 if (byKey.TryGetValue(k, out var old) && old != s) { int m = old.IndexOf(k); if (m >= 0) old.parts[m].Clear(); }
@@ -211,6 +246,9 @@ namespace AquariumCiv.View
             foreach (var e in s.pairs) PairStage.Add(e); // #692 part 2: the hug at the end of a quiet visit
             Started[s.use] = Started.TryGetValue(s.use, out int n) ? n + 1 : 1;
             lastAt[s.use] = clock;
+            triesInARow.Remove(s.use);
+            if (natural && dusk && grown) duskGrownToday++;
+            foreach (int k in s.keys) restUntil[k] = Mathf.Max(clock, s.End) + RestAfterUse; // #989: each person rests after a use
             Index();
         }
 
@@ -222,8 +260,21 @@ namespace AquariumCiv.View
         float Hour => now.hour;
 
         // ================================================================== who is free (D rules: free time only)
-        static bool FreeKind(ActivityKind k) => k is ActivityKind.SitOut or ActivityKind.Chat or ActivityKind.ListenStory or ActivityKind.Listen or ActivityKind.Sing
-            or ActivityKind.SitTogether or ActivityKind.Visit or ActivityKind.Play;
+        /// <summary>#989 (owner 2026-12-14): only the truly free: sitting out, a stretch, or a kid at play. Not a chat, a visit, listening, singing
+        /// or sitting together: those are already life, and a use that takes them breaks it up.</summary>
+        static bool FreeKind(ActivityKind k) => k is ActivityKind.SitOut or ActivityKind.Stretch or ActivityKind.Play;
+
+        /// <summary>#989: a failed try waits <see cref="RetrySeconds"/>, and a use gives up for the day after <see cref="TriesInARow"/> tries in a
+        /// row that started nothing ("Often" means most days, not every day as soon as someone is near). True: wait.</summary>
+        bool TryWait(CampUse u)
+        {
+            if (forcing) return false;
+            if (triesInARow.TryGetValue(u, out int n) && n >= TriesInARow) return true;
+            return triedAt.TryGetValue(u, out float tr) && clock - tr < RetrySeconds && clock >= tr;
+        }
+
+        /// <summary>#989: a try is made now (see <see cref="TryWait"/>).</summary>
+        void TryMark(CampUse u) { triedAt[u] = clock; if (!forcing) triesInARow[u] = (triesInARow.TryGetValue(u, out int n) ? n : 0) + 1; }
 
         /// <summary>#791: view hours ahead a run-in keeps someone from being borrowed (a use holds them about this long; BarnChores held a stopper through her beat).</summary>
         const float RunInLookAhead = 1.5f;
@@ -232,12 +283,16 @@ namespace AquariumCiv.View
         {
             if (a.moving || a.enRoute || a.hunt != HuntPhase.None || a.tent != TentPhase.None || !FreeKind(a.kind)) return false;
             if (byKey.ContainsKey(a.who.Key) || meals.PokingNow(a.who.Key) || PairStage.TryCue(a.who.Key, time, out _, out _)) return false;
+            if (restUntil.TryGetValue(a.who.Key, out float rest) && clock < rest) return false; // #989: resting after a use
             if (PeopleView.StagedSpot != null && PeopleView.StagedSpot(a, now, out _, out _, out _)) return false;
             if (PeopleView.LifeSpot != null && PeopleView.LifeSpot(a, now, out _, out _, out _)) return false;
             if (PeopleView.StartHook != null && PeopleView.StartHook(a, out _)) return false; // a new-start scene has them
             if (planner != null && planner.RunInBetween(a.who, now.day, now.hour, now.hour + RunInLookAhead)) return false; // #791: about to meet someone on the way
             return true;
         }
+
+        /// <summary>The person behind a scene key (default when they're not drawn).</summary>
+        PersonRef KeyRef(int key) { foreach (var a in pv.Activities) if (a.who.Key == key) return a.who; return default; }
 
         bool IsKid(in PersonActivity a) => planner.StageOf(a.who) == LifeStage.Kid;
         bool IsGrown(in PersonActivity a) => planner.StageOf(a.who) is LifeStage.Adult or LifeStage.Elder;

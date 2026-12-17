@@ -1,0 +1,730 @@
+{
+  "name": "979-table-snow",
+  "notes": "B93.e (#986): the morning after a snow night the first grown-up out comes to the long table and brushes the snow off its top with the forearm (arm x 80 swept across z -50 <-> 50, three sweeps in 1.2 s, leaning over the bench; a white puff flies off at the end of each sweep and the patch is gone), then the near bench lower down (lean 40), steps along and does the other half, and sits on the cleared bench a moment. Spec sign-off only.",
+  "duration": 13.637,
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.05,
+      -0.12
+    ],
+    "span": 1.2,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "from": 0.2,
+    "to": 13.337,
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [
+    {
+      "id": "table",
+      "kind": "box",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.24,
+      "yaw": 180,
+      "state": {
+        "w": 0.44,
+        "d": 0.1,
+        "h0": 0.096,
+        "h": 0.11,
+        "col": 4
+      }
+    },
+    {
+      "id": "leg0",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg1",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        -0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": -0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg2",
+      "kind": "rod",
+      "pos": [
+        -0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "leg3",
+      "kind": "rod",
+      "pos": [
+        0.2,
+        0,
+        0.04
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": 0.2,
+        "ty": 0.096,
+        "tz": 0.04,
+        "wd": 0.012,
+        "col": 2
+      }
+    },
+    {
+      "id": "bench_near",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        -0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "bench_far",
+      "kind": "bench",
+      "pos": [
+        0,
+        0.069,
+        0.09
+      ],
+      "radius": 0.035,
+      "size": [
+        0.44,
+        0.04
+      ]
+    },
+    {
+      "id": "standleg0",
+      "kind": "rod",
+      "pos": [
+        -0.34,
+        0,
+        0.075
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg1",
+      "kind": "rod",
+      "pos": [
+        -0.405,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "standleg2",
+      "kind": "rod",
+      "pos": [
+        -0.275,
+        0,
+        -0.038
+      ],
+      "radius": 0.01,
+      "state": {
+        "tx": -0.34,
+        "ty": 0.17,
+        "tz": 0.0,
+        "wd": 0.008,
+        "col": 3
+      }
+    },
+    {
+      "id": "pot",
+      "kind": "pot",
+      "pos": [
+        -0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "snow_a",
+      "kind": "box",
+      "pos": [
+        -0.165,
+        0,
+        0
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.105,
+        "d": 0.09,
+        "h0": 0.11,
+        "h": 0.118,
+        "col": 7
+      },
+      "hideAt": 8.107
+    },
+    {
+      "id": "snow_b",
+      "kind": "box",
+      "pos": [
+        -0.055,
+        0,
+        0
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.105,
+        "d": 0.09,
+        "h0": 0.11,
+        "h": 0.118,
+        "col": 7
+      },
+      "hideAt": 7.307
+    },
+    {
+      "id": "snow_c",
+      "kind": "box",
+      "pos": [
+        0.055,
+        0,
+        0
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.105,
+        "d": 0.09,
+        "h0": 0.11,
+        "h": 0.118,
+        "col": 7
+      },
+      "hideAt": 4.107
+    },
+    {
+      "id": "snow_d",
+      "kind": "box",
+      "pos": [
+        0.165,
+        0,
+        0
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.105,
+        "d": 0.09,
+        "h0": 0.11,
+        "h": 0.118,
+        "col": 7
+      },
+      "hideAt": 3.307
+    },
+    {
+      "id": "snowb_l",
+      "kind": "box",
+      "pos": [
+        -0.11,
+        0,
+        -0.09
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.2,
+        "d": 0.04,
+        "h0": 0.07500000000000001,
+        "h": 0.081,
+        "col": 7
+      },
+      "hideAt": 9.307
+    },
+    {
+      "id": "snowb_r",
+      "kind": "box",
+      "pos": [
+        0.11,
+        0,
+        -0.09
+      ],
+      "radius": 0.05,
+      "yaw": 180,
+      "state": {
+        "w": 0.2,
+        "d": 0.04,
+        "h0": 0.07500000000000001,
+        "h": 0.081,
+        "col": 7
+      },
+      "hideAt": 5.307
+    },
+    {
+      "id": "area_R",
+      "kind": "spot",
+      "pos": [
+        0.11,
+        0.11,
+        -0.03
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "barea_R",
+      "kind": "spot",
+      "pos": [
+        0.11,
+        0.075,
+        -0.09
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "area_L",
+      "kind": "spot",
+      "pos": [
+        -0.11,
+        0.11,
+        -0.03
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "barea_L",
+      "kind": "spot",
+      "pos": [
+        -0.11,
+        0.075,
+        -0.09
+      ],
+      "radius": 0.06,
+      "state": {
+        "jolt": 1
+      }
+    },
+    {
+      "id": "puff0",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 3.257,
+      "hideAt": 3.757,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff1",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 3.657,
+      "hideAt": 4.157,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff2",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 4.057,
+      "hideAt": 4.557,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff3",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 4.857,
+      "hideAt": 5.357,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff4",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 5.257,
+      "hideAt": 5.757,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff5",
+      "kind": "puff",
+      "pos": [
+        0.14,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 5.657,
+      "hideAt": 6.157,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff6",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 7.257,
+      "hideAt": 7.757,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff7",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 7.657,
+      "hideAt": 8.157,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff8",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.13,
+        0.06
+      ],
+      "radius": 0.02,
+      "showAt": 8.057,
+      "hideAt": 8.557,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff9",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 8.857,
+      "hideAt": 9.357,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff10",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 9.257,
+      "hideAt": 9.757,
+      "state": {
+        "fx": 0
+      }
+    },
+    {
+      "id": "puff11",
+      "kind": "puff",
+      "pos": [
+        -0.08,
+        0.09,
+        -0.16
+      ],
+      "radius": 0.02,
+      "showAt": 9.657,
+      "hideAt": 10.157,
+      "state": {
+        "fx": 0
+      }
+    }
+  ],
+  "dolls": [
+    {
+      "id": "sweeper",
+      "seed": 9891,
+      "role": "first one out",
+      "timeline": [
+        {
+          "t": 0,
+          "dur": 2.637,
+          "from": [
+            0.55,
+            -0.6
+          ],
+          "to": [
+            0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 2.637,
+          "dur": 0.3,
+          "pos": [
+            0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            0.11,
+            1
+          ]
+        },
+        {
+          "t": 2.937,
+          "dur": 1.6,
+          "pos": [
+            0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            0.11,
+            1
+          ],
+          "pose": "SnowSweep",
+          "label": "SnowSweep",
+          "target": "area_R"
+        },
+        {
+          "t": 4.537,
+          "dur": 1.3,
+          "pos": [
+            0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            0.11,
+            1
+          ],
+          "pose": "BenchSweep",
+          "label": "BenchSweep",
+          "target": "barea_R"
+        },
+        {
+          "t": 5.837,
+          "dur": 0.9,
+          "from": [
+            0.11,
+            -0.145
+          ],
+          "to": [
+            -0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "label": "step along"
+        },
+        {
+          "t": 6.737,
+          "dur": 0.2,
+          "pos": [
+            -0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            -0.11,
+            1
+          ]
+        },
+        {
+          "t": 6.937,
+          "dur": 1.6,
+          "pos": [
+            -0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            -0.11,
+            1
+          ],
+          "pose": "SnowSweep",
+          "label": "SnowSweep",
+          "target": "area_L"
+        },
+        {
+          "t": 8.537,
+          "dur": 1.3,
+          "pos": [
+            -0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            -0.11,
+            1
+          ],
+          "pose": "BenchSweep",
+          "label": "BenchSweep",
+          "target": "barea_L"
+        },
+        {
+          "t": 9.837,
+          "dur": 0.4,
+          "pos": [
+            -0.11,
+            -0.145
+          ],
+          "style": "Stand",
+          "face": [
+            -0.11,
+            -2
+          ]
+        },
+        {
+          "t": 10.237,
+          "dur": 0.3,
+          "from": [
+            -0.11,
+            -0.145
+          ],
+          "to": [
+            -0.11,
+            -0.09
+          ],
+          "style": "Stand",
+          "label": "walk"
+        },
+        {
+          "t": 10.537,
+          "dur": 0.2,
+          "pos": [
+            -0.11,
+            -0.09
+          ],
+          "style": "Sit",
+          "face": [
+            -0.11,
+            -2
+          ],
+          "pose": "BenchSitDown",
+          "label": "BenchSitDown"
+        },
+        {
+          "t": 10.737,
+          "dur": 2.6,
+          "pos": [
+            -0.11,
+            -0.09
+          ],
+          "style": "Sit",
+          "face": [
+            -0.11,
+            -2
+          ],
+          "pose": "BenchNod",
+          "endBeat": true,
+          "label": "sit a moment"
+        }
+      ]
+    }
+  ]
+}

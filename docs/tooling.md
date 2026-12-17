@@ -98,6 +98,14 @@ A native dialog in the Editor blocks the main thread, so every `unity command` t
   `console clear`, rerun; if it wedges again, restart the Editor. [inherited]
 
 ### How to write a PlayMode test (2026-11-30, #821)
+**First rule (owner, 2026-12-14, #989): tests watch life, they don't force it.** "You're testing the feature, not the feature
+within the ecosystem." A test about people or animals opens `OpenBoxAsPlayed(stage, seed)` (living land, natural life,
+lean, framing and evening talk on, as on the phone) and lets it live with `WatchDays(n, each)`, asserting only what a
+player would see: nobody stuck or inside a wall, the routine work gets done, nothing magenta, no errors, and a use shows
+up *at some point* (or the test just logs that it didn't). No deadlines on people ("someone at the puddle within 20 s"),
+no busy floors, no daily quotas. A cheat test checks only that its debug-panel cheat plays. **Never change life code so
+a test or census sees something**: if life doesn't do it, that's a design question for the owner, not a test to pass.
+Models: `DogWorkShare`, `VillageWorkShare`, `CampPropWorkShare`, `LastDays`, `TownLifeWatch` (the probe, logs a town's day).
 PlayMode classes failed in batches but passed alone, and were slow. The rules (`PlayTestRulesTests` guards the numbers):
 - **Derive from `PlayTestBase`** (Assets/Game/View/PlayTests). It opens Slice the real way (`OpenSlice`), saves in a
   sandbox, checks for leaks, and puts things back after every test.
@@ -1746,3 +1754,67 @@ previous run in the Editor (a HouseLookShots shot) as "1 passed". The spec is `p
   `Physics.Raycast` misses every building. Pass `1 << BoxView.AoLayer` (CampCheats' fly-in yaw picker does). [verified]
 - **An offline living-land town (`SimTests`) does no work until the camp gate is open:** `sim.ForceNextEra()` from a new ecology world
   leaves `BeforeCamp` true, so everyone does the tribe's work (nothing). Set `sim.State.eco.campGateMonth = 0` first (StageCamp opens it). [verified]
+
+### 2026-12-11 · #972/#973: two Editors at once (main + worktree), and how the second one died unseen
+- **Two Editors side by side work** (main `F:/GameDev` + `F:/GameDev-wt/972`, Library seeded by robocopy, 2.4 GB in ~2 min):
+  every call must name its project (`--project-path`, or `PROJ` / `EDITOR_LOG` / `LOCK` / `UNITY_PROJECT_PATH` for the
+  scripts). Heavy batches still take turns: the machine, not Unity, is the limit. [verified]
+- **The worktree Editor quit while idle** (~15:00) while the other session ran `restart-editor.sh` for the main Editor,
+  which was already dead. Likely cause: the quit `eval` reached the only Editor left. Not confirmed. Before restarting
+  while a second Editor is open, check that `unity status --project-path <yours>` lists your own Editor.
+- **`editor-health.sh` doesn't notice a dead Editor:** it only reads the log (`EDITOR_LOG`), so it passed on a log that
+  had already stopped, and `run-tests.sh` then waited out READY_WAIT_S on each of 17 batches (85 min, all SKIPPED).
+  Run `unity status --project-path <yours>` right before a batch. A short `READY_WAIT_S=180` limits the damage. [verified]
+- **A Monitor that greps the Editor log for `Crash` fires on startup:** the log prints `StartBugReporterOnCrash`. Match
+  `Crash!!!` or the stack header instead. [verified]
+
+### 2026-12-13 · run-tests.sh: a bad filter type reported the last run's results as its own
+- **`"playmode|Class.Method|test|tag"` ran nothing:** `test` is not a filter type, and the summary printed the previous run's
+  results (two smoke tests) as `tag`'s. Two "passes alone" checks for #979/#986 were really stale results, and one test was
+  quarantined on that false premise. The only filter types are `testName` (the default: leave the field empty), `assembly`
+  and `category`. One test: `"playmode|Class.Method||tag"`.
+- **The fix:** `run-tests.sh` now refuses any other type (`REFUSED`). If a name filter doesn't match every
+  result's name, it prints `WRONG RESULTS` instead of a pass. Read the test names in `<tag>.status.json` before you trust a
+  single-test pass. [verified]
+
+### 2026-12-14: how balanced is town life? (`Tools/lifewatch/report.py`, #993)
+Watch a grown town with no cheats, then turn the log into one HTML page:
+`EXPLICIT=1 PROJ=<project> bash Tools/run-tests.sh "playmode|WatchATownTwoDays||townwatch"` (about 11 min, run it in the background), then
+**copy `<project>/Temp/agent/townwatch` somewhere durable at once** (Unity clears `Temp/` when the Editor closes: one run was lost that way), then
+`python -I Tools/lifewatch/report.py <run dir> [--before <run dir>] --out <page>.html` (a `.json` of the numbers lands beside it).
+The tiles: time on the move, the biggest all-at-once switch (people changing what they do in the same real second, held moments left out),
+those switches per view day (a fifth of the town or more), time doing one thing, walks that end somewhere else. The charts: a day's mix by
+hour, everyone's day as rows, switches per second, walking by hour, a top-down map of where the day is spent, frames. Targets are estimates.
+To find what a spike is, load `report.Run(dir, label)` in Python and look at the from -> to activities in the second before it.
+**The story lenses** (`Tools/lifewatch/narrative.py`, same page): the probe also writes `people.csv` (names, stage, job, role, trait, partner /
+friend / rival), `said.csv` (every caption line with its speaker, card peeks, and the wordless chatter marks and ritual symbols as they appear),
+`moments.csv` (held moments and B11 stories starting and ending) and `chronicle.csv`. Most player text already goes through one funnel that logs
+it (`[ShowMe] line (<kind>) on the caption for <speaker>: <text>`), so the probe listens to `Application.logMessageReceived` instead of
+patching the game. The page then shows: what there is to watch and the quiet gaps, who spends time with whom (and whether the named friends
+and rivals ever meet), each life's variety and how much is a replay of yesterday, who the stories are about, and every caption with what its
+speaker was doing. `--read <fragment.html>` puts a written read under the intro.
+
+### 2026-12-15: count what the eye sees, not the plan (`Tools/lifewatch/lenses.py`, #1007)
+
+The plan's activity flips before the body does: 12 of the "14 at once" at 11:49 in the #993 watch were plans that had changed while the
+bodies still walked for ~6 s. And the old `moment` column was 0 in every row, because it read `MomentPlayer.Playing` (story cards), which
+held moments never set. The probe (`TownLifeWatch.WatchATownThreeDaysAsPlayed`) now writes, per row, `walking` (`PeopleView.IsWalking`),
+`drawn` (`StyleOf`, the pose) and `inframe` (the camera's viewport); the moment flag also reads `sim.PlayingMoments()`; `sim.csv` logs the
+sim each month (food, cap, wood, housing, foodLow/crowded, the next want, homes and the fullest); `people_start.csv`/`people_end.csv` the ties
+and homes. It opens `OpenBoxAsPlayed` and **advances the sim half a month first**: a grown cached box opens on a month boundary, so its first
+view day is played twice (#1001) and a watch from there over-counts replay. Three view days (960 s).
+`lenses.py` adds a section to the report: together by where bodies stand (small groups vs crowds, the named partner in reach or not),
+tasks as a viewer reads them (a walk joins what it leads to) with what came next, the biggest switches by the body against a random-timing
+floor (each change moved within its own hour, median of 40 draws), crowd break-up after a big moment, ties seen, the right mouth (a keyword
+placeholder until lines carry labels, #1014), troubles true/said/shown from `sim.csv`, replayed days, and the share in frame. Older runs
+fall back to the plan and say so.
+
+
+### 2026-12-17: offline compile and C# version (#1014)
+- `Tools/offline-csc.py` reports stale errors from an assembly it didn't rebuild: list every assembly the changed one references
+  (for View work: `AquariumCiv.Sim AquariumCiv.Life AquariumCiv.ShowMe AquariumCiv.View`, plus a test assembly to check tests).
+- Unity's C# is 9: no `with` expressions on structs (records only). Use a helper with named optional arguments instead.
+- A `sim-tests.sh` started detached with `( ... &)` outlives its shell and keeps `testhost` holding `SimTests.dll`; the next build then
+  fails with MSB3027. Run it with `run_in_background` instead; stop the leftover `testhost` by its process id.
+- The lifewatch's "right mouth" now reads the labels each caption carries (`[ShowMe] line (...) on the caption for X [labels]`); a
+  staged moment's step (a dance, a wave) does not count as walking.

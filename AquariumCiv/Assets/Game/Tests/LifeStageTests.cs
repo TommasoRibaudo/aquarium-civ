@@ -70,11 +70,11 @@ namespace AquariumCiv.Tests
         public void TheEldestTellsTheFoundingStoryOnlyWhenOldEnough()
         {
             float storyAge = new SimConfig().eldestStoryAge;
-            var young = WithPeople(3, storyAge - 1f, 40f, 30f);
+            var young = WithPeople(3, storyAge - 1f, 40f, 30f, 8f, 6f); // #1012: two kids to tell it to (the lines are about "the children")
             young.State.month = 12 * 50; // winter
             Assert.IsEmpty(ForceStories(young, 300, "elder"), "a year short is not old enough");
 
-            var old = WithPeople(3, storyAge + 5f, 40f, 30f);
+            var old = WithPeople(3, storyAge + 5f, 40f, 30f, 8f, 6f);
             old.State.month = 12 * 50;
             var told = ForceStories(old, 300, "elder");
             Assert.IsNotEmpty(told);

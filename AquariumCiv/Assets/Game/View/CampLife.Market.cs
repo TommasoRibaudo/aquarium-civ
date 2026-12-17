@@ -53,7 +53,8 @@ namespace AquariumCiv.View
         int HolderAt(IReadOnlyList<PersonActivity> acts, int stall, int n)
         {
             foreach (var a in acts)
-                if (a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza && !a.moving && StallOf(a, n) == stall && !byKey.ContainsKey(a.who.Key) && At(a.who.Key).HasValue) return a.who.Key;
+                if (a.kind == ActivityKind.MindStall && a.place.kind == PlaceKind.Plaza && !a.moving && StallOf(a, n) == stall && Mathf.Abs(a.slot) < n // #979: the stall's own holder, not a second one sharing it (a plaza with fewer stalls than holders)
+                    && !byKey.ContainsKey(a.who.Key) && At(a.who.Key).HasValue) return a.who.Key;
             return Nobody;
         }
 
@@ -180,7 +181,9 @@ namespace AquariumCiv.View
             var s = MarketScenes.Browse(shopper, at, picks, holders, hAt, time);
             Add(Thing(s, ThingStallBase + first));
             if (s != null) foreach (int i in pickedAt) browsing.Add((s, i));
-            buyNext[shopper] = last;
+            // #1013 (B7): they buy if the stall has food for the basket: a thin stall (a lean winter) more often sends them home with nothing
+            var st = TownStalls.StockFor(sim, last, n);
+            if (Hash(now.day, shopper, 5) < Mathf.Max(st.produce, st.bread) / (float)TownStalls.MaxLevel) buyNext[shopper] = last;
             return null;
         }
 

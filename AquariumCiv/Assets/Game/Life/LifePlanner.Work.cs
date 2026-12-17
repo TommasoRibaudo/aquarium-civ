@@ -389,7 +389,11 @@ namespace AquariumCiv.Life
                 // ---- crowd slot jobs
                 case CrowdCook:
                     if (FireNow == CampFireStage.None) return CampOtherWork(p, d); // #656: no fire yet, no pot over it
-                    w = CookAtFire();
+                    // #979 (owner 2026-12-12): the village has no fire on its green: the cook stirs the pot at home (the hearth indoors)
+                    w = era == Era.Camp || p.home.IsNone ? CookAtFire() : W(p.home, ActivityKind.Cook, Prop.Stick, Prop.Buckets, p.home, 0.2f);
+                    // #986 (B93.a): on a big-pot day the pot cooks on its stand at the long table: the cook stirs there, between its home's chores
+                    if (era != Era.Camp && d.supper == SupperPick.Pot && HasSupperTable)
+                        w = Alt(W(SupperStandPlace, ActivityKind.Cook, Prop.Stick, Prop.Buckets, SupperStandPlace, 0.2f), p.home, ActivityKind.Cook, Prop.Stick, 0.3f);
                     w.keepsRestDay = true;
                     if (!HasRealWater) return w; // verify run 2026-11-07: a living-land box with no well, pond or puddle has nothing to draw; the cook doesn't dip into dry grass
                     w = Fetch(w, WaterPlace);
@@ -508,12 +512,15 @@ namespace AquariumCiv.Life
                 {
                     var shrine = churchB != null ? PlaceOf(churchB) : seat;
                     Put(list, Mk(ActivityKind.RingBell, 5.6f, 5.9f, shrine, Prop.Bell, src), d);
+                    if (d.calls.lunchCalled) Put(list, Mk(ActivityKind.RingBell, d.calls.lunch - NoonRingHours, d.calls.lunch, shrine, Prop.Bell, src), d); // #1009: the lunch call
                     if (d.rest) Put(list, Mk(ActivityKind.Service, 8.6f, 10.5f, shrine, Prop.None, src), d);
                     else
                     {
                         Person old = null;
                         foreach (var q in people) if (q.stage == LifeStage.Elder && q != p && q.frail <= 0f) { old = q; if (R(q.key, d.day, 90) < 0.5f) break; }
-                        if (old != null) Put(list, Mk(ActivityKind.SitWithOld, 9f, 10f, gather, Prop.None, src, old.who), d); // #788: a frail elder sits at their own door (their family comes there), not at the gather
+                        // #1011 (B6): the visit is a meeting: the priest goes to where the old one sits from nine to ten (the gather was a
+                        // label: the old one was mostly elsewhere); none if they're walking or busy then
+                        if (old != null && SitsStill(old, 9f, 10f, out var oldAt)) Put(list, Mk(ActivityKind.SitWithOld, 9f, 10f, oldAt, Prop.None, src, old.who), d); // #788: a frail elder sits at their own door (their family comes there)
                         if (d.season == Season.Autumn && farms.Count > 0)
                             Put(list, Mk(ActivityKind.Bless, 15f, 15.6f, PlaceOf(farms[(int)(H(p.key, d.day, 91) % (uint)farms.Count)]), Prop.None, src), d);
                         if (R(p.key, d.day, 92) < 1f / 6f + p.hints.hillChance)

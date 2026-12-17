@@ -209,7 +209,9 @@ namespace AquariumCiv.Life.Tests
                                 // quicker dawn hours, is set off a little earlier so it never reads as a rush (PaceNightWalks, #206). So: at
                                 // least the cap, never longer than the route at the walking pace (#862: seed 1234's plaza moved a home to 6.5 u).
                                 Assert.GreaterOrEqual(tr.end - tr.start, hours - 1e-3f, $"{who}: a long walk to work takes at least the cap");
-                                Assert.LessOrEqual(tr.end - tr.start, walked / LifePlanner.WalkSpeed + 1e-3f, $"{who}: and never longer than the route at the walking pace");
+                                // #1011: on screen, in real seconds: the dawn's view hours are shorter (#1008), so a long walk set off at dawn at
+                                // the walking pace spans more view hours than the route at the day's pace (a crowd household far out, seed 1234)
+                                Assert.LessOrEqual(LifeClock.RealSecondsBetween(tr.start, tr.end), walked / LifePlanner.RealWalkSpeed * 1.02f + 0.05f, $"{who}: and never longer than the route at the walking pace");
                             }
                             timed++;
                         }
@@ -275,9 +277,9 @@ namespace AquariumCiv.Life.Tests
         {
             Assert.AreEqual(40, LifeClock.NextViewDay(40, 0, 41), "the month ticked mid-day: the view keeps its day");
             Assert.AreEqual(41, LifeClock.NextViewDay(40, 1, 41), "midnight: the new month's day");
-            Assert.AreEqual(41, LifeClock.NextViewDay(41, 1, 41), "the view clock ran faster than the sim: the day comes round again");
+            Assert.AreEqual(42, LifeClock.NextViewDay(41, 1, 41), "#1008: the view clock ran faster than the sim: the next day, never the same one again");
             Assert.AreEqual(45, LifeClock.NextViewDay(40, 0, 45), "a catch-up or a skip: straight to the sim's month");
-            Assert.AreEqual(3, LifeClock.NextViewDay(40, 0, 3), "another box: its own month");
+            Assert.AreEqual(40, LifeClock.NextViewDay(40, 0, 3), "#1008: never back (another box opens afresh in PeopleView)");
         }
 
         [Test]
@@ -599,7 +601,7 @@ namespace AquariumCiv.Life.Tests
         [TestCase(Era.Village, 7)]
         [TestCase(Era.Town, 7)]
         [TestCase(Era.Town, 1234)]
-        public void WiredWorkHoursAreStillBusy(Era era, int seed)
+        public void WiredWorkHoursSeeTheWorkDone(Era era, int seed)
         {
             var sim = SimIn(era, seed);
             var planner = LifePlanner.Wired(sim);
@@ -628,8 +630,9 @@ namespace AquariumCiv.Life.Tests
             }
             float share = busy / (float)adults, walk = walking / (float)adults;
             TestContext.WriteLine($"{era} seed {seed} (wired): busy {share:P1}, walking empty-handed {walk:P1} of {adults} adult-samples");
-            Assert.GreaterOrEqual(share, 0.7f, "rule 4");
-            Assert.LessOrEqual(walk, 0.12f, "rule 4");
+            // #989: no busy floor (it duplicated LifePlannerTests' and pushed "everyone always at work"): the work gets done, not everyone wanders.
+            Assert.Greater(share, 0.25f, "the routine work gets done");
+            Assert.Less(walk, 0.5f, "not everyone wandering about");
         }
 
         static string Dump(LifePlanner planner, IEnumerable<ViewTime> times)

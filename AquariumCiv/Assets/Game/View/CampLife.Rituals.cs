@@ -47,6 +47,12 @@ namespace AquariumCiv.View
                 sp.boards = TableBoards(s, false); sp.tableLen = TableLength(sp.boards);
                 if (ritual == RitualKind.Offering) { var st0 = cdoor + cfront * 0.15f; sp.hasStash = true; sp.stashX = st0.x; sp.stashZ = st0.y; }
             }
+            // #986 (B93): from the village on the feast's table is the long table at its place on the forecourt (carried out for the feast, owner 2026-12-13)
+            if (SupperTableNow(out var supper))
+            {
+                sp.hasTable = true; sp.tableX = supper.x; sp.tableZ = supper.z; sp.tableAX = supper.ax; sp.tableAZ = supper.az;
+                sp.boards = TableBoards(s, false); sp.tableLen = TableLength(sp.boards);
+            }
             switch (ritual)
             {
                 case RitualKind.Berrying:
@@ -229,8 +235,8 @@ namespace AquariumCiv.View
             bool Go(CampUse u, float chance)
             {
                 if (doneToday.Contains(u) || Roll(u) >= chance || !LifeOk(u)) return false;
-                if (triedAt.TryGetValue(u, out float tr) && clock - tr < 3f && clock >= tr) return false;
-                triedAt[u] = clock; return true;
+                if (TryWait(u)) return false;
+                TryMark(u); return true;
             }
             if (Go(CampUse.BoatSort, Often) && TryBoatSort(acts, time, false, boat) == null) return;
             if (Go(CampUse.BoatHouse, Sometimes) && TryBoatHouse(acts, time, false, boat, wet) == null) return; // in rain: in its lee

@@ -122,9 +122,9 @@ namespace AquariumCiv.Life
                     if (asker != null) Behind(st, asker, c, t, -ChoiceScenes.AskerOffering, used);
                     break;
                 }
-                default: // strangers: the chief at the fire, the travellers at the box's edge
+                default: // strangers: the chief at the fire (#979: the well from the village on), the travellers at the box's edge
                 {
-                    var anchor = IsValidPlace(fire) ? fire : gather;
+                    var anchor = IsValidPlace(HearthPlace) ? HearthPlace : gather;
                     if (!Pos(anchor, out var c)) return NoChoice("no position for " + anchor.kind + (IsValidPlace(anchor) ? "" : " (not a valid place)"));
                     var edge = ChoiceScenes.EdgePoint(c, r, hx, hz, out _, cz);
                     // #231: when one option keeps them apart in the box, they wait towards the home they would make (far woods, far shore).

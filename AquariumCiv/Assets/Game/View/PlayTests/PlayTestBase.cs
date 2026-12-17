@@ -82,6 +82,7 @@ namespace AquariumCiv.View.PlayTests
         /// <paramref name="seed"/> pins the world so a failure replays (0 = a random box).</summary>
         protected IEnumerator OpenSlice(int w = 1179, int h = 2556, int seed = 0, bool freshSave = true, bool skipFirstRun = true, bool bootstraps = true)
         {
+            PeopleView.OpenAtVillageTime = false; // #1008: a test box opens at 09:00, as the tests expect; OpenBoxAsPlayed turns it back on
             LogAssert.ignoreFailingMessages = true;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             GameUiPanel.AcceptInputUnfocused(true); // UI Toolkit drops taps while the Editor is behind another window
@@ -172,6 +173,39 @@ namespace AquariumCiv.View.PlayTests
             if (stage == BoxStage.Fresh || (stage == BoxStage.Camp && !livingLand)) { yield return OpenSlice(w, h, seed); yield break; }
             string key = $"{stage}/{seed}/{(livingLand ? "living" : "old")}/{(stage == BoxStage.Village ? villageYears : 14f):0.##}";
             yield return OpenCachedBox(key, seed, livingLand, w, h, () => GrowBox(stage, livingLand, villageYears));
+        }
+
+        /// <summary>#989 (owner 2026-12-14: "tests watch, they don't force"): a box as the phone plays it, for life tests. The living land
+        /// is on, natural life is on (not <c>CampLife.OnlyCheats</c>), and the held-scene lean, the camera framing and the evening talk run as
+        /// in play. Watch it with <see cref="WatchDays"/>; assert only what a player would see. (UI and camera tests keep
+        /// <see cref="OpenSlice"/>'s still camera: they are about taps and layout, not life.)</summary>
+        protected IEnumerator OpenBoxAsPlayed(BoxStage stage, int seed = 7, int w = 1179, int h = 2556)
+        {
+            yield return OpenBox(stage, seed, livingLand: true, w, h);
+            PeopleView.OpenAtVillageTime = true; // #1008: the village's own hour, as a player opens it (OpenSlice set 09:00 for the rest)
+            PeopleView.Find()?.OpenAgain();
+            CampLife.OnlyCheats = false;
+            HeldMomentLean.Enabled = true;
+            CampFrameView.Auto = true;
+            EveningTalkView.AutoStart = true;
+        }
+
+        /// <summary>#989: let the box live <paramref name="days"/> view days with nothing forced: the clock runs at 1x in the waking day
+        /// (7.5 to 19.5 h) and 16x at night, so a day takes about 5 real minutes. <paramref name="each"/> sees every frame (count, check);
+        /// return false from it to stop early. Nothing is cheated, staged or cleared.</summary>
+        protected static IEnumerator WatchDays(float days, Func<PeopleView, bool> each = null, float realLimit = 0f)
+        {
+            var pv = PeopleView.Find();
+            Assert.IsNotNull(pv, "the people view");
+            double end = pv.Now.Absolute + days * 24.0;
+            float t0 = Time.realtimeSinceStartup, limit = realLimit > 0f ? realLimit : days * 330f + 60f;
+            while (pv.Now.Absolute < end && Time.realtimeSinceStartup - t0 < limit)
+            {
+                pv.timeScale = pv.Now.hour >= 7.5f && pv.Now.hour < 19.5f ? 1f : 16f;
+                if (each != null && !each(pv)) break;
+                yield return null;
+            }
+            pv.timeScale = 1f;
         }
 
         /// <summary>#753: a box made for one class. <paramref name="grow"/> runs once a run on a fresh box (seed, living land); the result

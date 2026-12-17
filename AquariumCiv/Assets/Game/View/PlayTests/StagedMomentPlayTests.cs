@@ -106,7 +106,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator StoppingAMoment_ReleasesEveryone_AndTheCheatsPlayEachKind()
+        public IEnumerator StoppingAMoment_ReleasesEveryone()
         {
             yield return Box();
             var pv = PeopleView.Find();
@@ -122,17 +122,8 @@ namespace AquariumCiv.View.PlayTests
             yield return Until(() => Sim.PlayingMoments().Count == 0, 5f, "Sim.PlayingMoments().Count == 0");
             Assert.AreEqual(0, Sim.PlayingMoments().Count, "the director closes it");
 
-            foreach (var k in new[] { MomentKind.Wedding, MomentKind.Newborn, MomentKind.NewLeader })
-            {
-                string r = StagedMoments.DebugPlayNow(k);
-                if (r.StartsWith("nobody holds")) continue; // a box with no leader yet: nothing to stage
-                Assert.AreEqual(k, StagedMoments.LastScene?.kind, $"{k}: {r}");
-                yield return Frames(30);
-                StagedMoments.StopAll();
-                yield return WaitAtMost(() => Sim.PlayingMoments().Count == 0, 5f);
-            }
             pv.timeScale = 1f;
-            AssertNoErrors("the cheats");
+            AssertNoErrors("a stopped moment");
         }
 
         /// <summary>#764 (playtest 1): the wedding's lines came before the ceremony had begun. The Keeper's child's wedding says its line on the

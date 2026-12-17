@@ -73,6 +73,7 @@ namespace AquariumCiv.View
         public void Sync(SimCore sim, float dt)
         {
             if (box == null || sim == null) return;
+            Rematerial();
             // weeds: a tossed patch leaves its index free for the next one; fewer wanted drops the highest index
             float og = sim.State.overgrowth;
             int want = og < 0.03f ? 0 : Mathf.Clamp(Mathf.CeilToInt(og * MaxWeeds - 1e-3f), 1, MaxWeeds);
@@ -175,6 +176,19 @@ namespace AquariumCiv.View
                 float a = kv.Key * 2.1f + 0.6f;
                 var p = new Vector2(tree.x + Mathf.Cos(a) * TreeWeedRing, tree.z + Mathf.Sin(a) * TreeWeedRing);
                 kv.Value.t.localPosition = Ground(p);
+            }
+        }
+
+        /// <summary>#984: a box rebuild (the town turn) destroys the built material and makes a new one; a weed kept over it drew with the dead
+        /// one, magenta (as WindView's mills, 2026-12-10). Every piece takes the box's current material.</summary>
+        void Rematerial()
+        {
+            Material built = null, solid = null;
+            foreach (var p in all)
+            {
+                if (p.t == null || !(p.t.GetComponent<MeshRenderer>() is MeshRenderer r)) continue;
+                var want = p.weed ? (built ??= box.BuiltMaterial) : (solid ??= box.SolidMaterial);
+                if (r.sharedMaterial != want) r.sharedMaterial = want;
             }
         }
 

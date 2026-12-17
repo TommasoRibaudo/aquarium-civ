@@ -106,6 +106,7 @@ namespace AquariumCiv.View
             // B83.a: a big day at the church dresses it (the morning's beat when the day was known; at once when it starts unannounced)
             if (ChurchDayOn() && !ChurchDressed && Hour >= 6f) DressedDay = now.day;
             // B83.c: the feast's long table stands on the church square: the fire's table is held back while it does
+            if (SupperTableNow(out _)) { tableHeldFor = -1; return; } // #986: the long table's place and hours are the supper table's (CampLife.SupperTable)
             bool has = PropOf(ConsequenceKind.LongTable, out var table);
             if (tableHeldFor >= 0 && (!has || table.id != tableHeldFor || !ChurchTableShown())) { ConsequencePropsView.HeldBack.Remove((int)tableHeldFor); tableHeldFor = -1; }
             if (has && ChurchTableShown()) { ConsequencePropsView.HeldBack.Add(table.id); tableHeldFor = table.id; }
@@ -240,7 +241,7 @@ namespace AquariumCiv.View
             }
 
             // B83.c: the long table on the church square (its long side across the church's front)
-            if (ChurchTableShown() && ChurchSquareNow(out var sq, out _, out var f2))
+            if (ChurchTableShown() && !SupperTableNow(out _) /* #986: the supper table is the feast's */ && ChurchSquareNow(out var sq, out _, out var f2))
             {
                 var mid = new Vector2(sq.x, sq.z) + f2 * ChurchTableOut;
                 var acrossT = new Vector2(-f2.y, f2.x);

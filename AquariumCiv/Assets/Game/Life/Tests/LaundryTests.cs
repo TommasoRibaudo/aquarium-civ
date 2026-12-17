@@ -184,7 +184,8 @@ namespace AquariumCiv.Life.Tests
                     if (l.start < 10f)
                     {
                         Assert.GreaterOrEqual(l.start, 5f, "the dawn chore starts after waking");
-                        Assert.LessOrEqual(l.leave, 8.6f, $"day {day}: the chore ends inside the dawn window");
+                        // #1010/#1011: the dawn chore runs until they leave for work (a far household leaves later): dawn ends at 9 (SlotSpots)
+                        Assert.LessOrEqual(l.leave, SlotSpots.DawnEnds, $"day {day}: the chore ends inside the dawn window");
                     }
                     Assert.LessOrEqual(l.leave, Laundry.Latest, "she leaves by 17:00");
                     Assert.LessOrEqual(l.fadeAt, Laundry.Latest + 1e-4f, "never past 17:00");

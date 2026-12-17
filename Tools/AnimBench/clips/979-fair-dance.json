@@ -1,0 +1,80 @@
+{
+  "name": "979-fair-dance",
+  "notes": "#979 B92 the village fair dance: eight dancers split into a couple, a ring of 4 and a couple, spread on a sunflower spiral 0.55 u apart, one 0.5 s tune. The ring turns 40 deg/s, reverses every 4 beats and steps in with arms up on its own bar; the couples turn round each other with right hands joined, step apart every 8 beats and twirl under the arm every 16. After 24 beats everyone claps (the end beat).",
+  "duration": 13.45,
+  "fps": 30,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.15,
+      -0.1
+    ],
+    "span": 1.7
+  },
+  "sheet": {
+    "from": 0,
+    "to": 13.45,
+    "frames": 24,
+    "columns": 6
+  },
+  "expect": {
+    "neighbourRadius": 0.6
+  },
+  "play": {
+    "game": "FairDance",
+    "members": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+    ],
+    "center": [
+      0.0,
+      0.0
+    ],
+    "seed": 31
+  },
+  "objects": [],
+  "dolls": [
+    {
+      "id": "a",
+      "seed": 601
+    },
+    {
+      "id": "b",
+      "seed": 602
+    },
+    {
+      "id": "c",
+      "kid": true,
+      "seed": 603
+    },
+    {
+      "id": "d",
+      "kid": true,
+      "seed": 604
+    },
+    {
+      "id": "e",
+      "kid": true,
+      "seed": 605
+    },
+    {
+      "id": "f",
+      "kid": true,
+      "seed": 606
+    },
+    {
+      "id": "g",
+      "seed": 607
+    },
+    {
+      "id": "h",
+      "seed": 608
+    }
+  ]
+}

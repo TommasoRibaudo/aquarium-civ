@@ -679,12 +679,14 @@ namespace AquariumCiv.Sim
             if (proud && free && DilemmaRoll(40, d.id, d.month) < 0.6f)
             {
                 other.rivalId = chosen.id; chosen.rivalId = other.id;
+                Clash(other, chosen); Spark(other, chosen, false); // #1012: passed over
                 Chronicle("rivalry", $"{other.FullName} could not forgive being passed over for {chosen.FullName}. They have been rivals since.", 0.7f, other.id, chosen.id);
                 return;
             }
             if (other.friendId < 0 && chosen.friendId < 0 && other.rivalId != chosen.id && other.partnerId != chosen.id)
             {
                 other.friendId = chosen.id; chosen.friendId = other.id;
+                Spark(other, chosen, true);
                 Chronicle("friendship", $"{other.FullName} took it well, and wished {chosen.FullName} luck. They became fast friends over it.", 0.6f, other.id, chosen.id);
                 return;
             }

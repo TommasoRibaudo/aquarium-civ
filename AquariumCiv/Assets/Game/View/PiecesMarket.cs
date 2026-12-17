@@ -234,8 +234,8 @@ namespace AquariumCiv.View
                 k.Box(V(x, y, z + 0.008f), S(0.032f, 0.032f, 0.008f), Palette.Iron);
             }
 
-            /// <summary>A small vent high in a gable end: dark by day, lit at night (owner 2026-12-06, the C longhouse's gable glint).</summary>
-            void VentGlint(HBody gb, int f, float v, float w, float h) => k.Lit(gb, f, 0f, v, w, h, 0.006f, Palette.ShutterHole, p0 + 0.17f, 0.002f);
+            /// <summary>A small vent high in a gable end, always dark (owner 2026-12-11, feedback#141: only real windows light up).</summary>
+            void VentGlint(HBody gb, int f, float v, float w, float h) => k.FBox(gb, f, 0f, v, w, h, 0.006f, Palette.ShutterHole, 0f, 0.002f); // dark, never lit (feedback#141)
 
             /// <summary>A shutter-board front (the medieval shop and market booth): the lower shutter folded down onto two legs is the counter
             /// (its top at 0.1), the upper one propped up as a little awning. yf = the front face; the counter reaches drop in front of it.</summary>

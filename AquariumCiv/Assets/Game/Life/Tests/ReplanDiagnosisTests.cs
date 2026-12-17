@@ -7,7 +7,8 @@ using NUnit.Framework;
 namespace AquariumCiv.Life.Tests
 {
     /// <summary>#697/#696: the replan log on a long camp session. Counts walks dropped half way (a reversal), the ones who got up and went
-    /// back to bed, and how many people a replan puts doing something else at the very instant it lands.</summary>
+    /// back to bed, and how many people a replan puts doing something else at the very instant it lands. Only the session helper is left
+    /// (ReplanKeepsPlansTests asserts on it); the print-only diagnosis tests went in #989.</summary>
     public class ReplanDiagnosisTests
     {
         internal static void Fire(SimCore sim, LifePlanner planner, string trigger) => ReplanKeepsPlansTests.Fire(sim, planner, trigger);
@@ -78,99 +79,6 @@ namespace AquariumCiv.Life.Tests
                 }
             ses.hist = string.Join(",", hist.Select(kv => kv.Key + ":" + kv.Value));
             return ses;
-        }
-
-        /// <summary>People whose activity at one instant is different just after a trigger fires than just before it.</summary>
-        static int Changed(SimCore sim, LifePlanner planner, string trigger, long day, float hour, List<string> why)
-        {
-            var before = new List<PersonActivity>(); var after = new List<PersonActivity>();
-            var t = new ViewTime(day, hour);
-            planner.PlanAll(t, before);
-            Fire(sim, planner, trigger);
-            planner.PlanAll(t, after);
-            int n = 0;
-            foreach (var a in after)
-            {
-                var b = before.Find(x => x.who.Key == a.who.Key);
-                if (b.who.Key != a.who.Key) continue;
-                if (Sig(b) != Sig(a) && !(b.kind == ActivityKind.Sleep && !b.moving && a.kind == ActivityKind.Sleep && !a.moving)) { n++; why.Add($"{a.who.Key}: {Sig(b)} -> {Sig(a)}"); }
-            }
-            return n;
-        }
-
-        /// <summary>Which triggers put several people on something else at the instant they land, and when (a diagnosis, no assertion).</summary>
-        [Test, Explicit("diagnosis: prints, asserts nothing")]
-        public void Trigger_sweep()
-        {
-            foreach (bool keep in new[] { false, true })
-                foreach (var trig in LifePlanner.ReplanTriggers)
-                {
-                    int worst = 0, total = 0; float at = 0;
-                    for (float h = 5.0f; h < 24f; h += 0.5f)
-                    {
-                        var (sim, planner) = CampRhythmTests.Camp(8, 7);
-                        planner.KeepEveryone = keep;
-                        long day = trig == "supper" ? sim.State.month : sim.State.month + 2;
-                        int n = Changed(sim, planner, trig, day, h, new List<string>());
-                        total += n;
-                        if (n > worst) { worst = n; at = h; }
-                    }
-                    TestContext.WriteLine($"keepEveryone={keep} {trig}: worst {worst} at {at:0.0}, total {total}");
-                }
-        }
-
-        /// <summary>A Keeper gesture's reaction is on (the people walk to the finger), and a replan lands a moment into it.</summary>
-        internal static (int reversals, int jumps, string first) ReactionThenReplan(string trigger, KeeperGesture g, float hour, bool keep, int pop = 8)
-        {
-            var (sim, planner) = CampRhythmTests.Camp(pop, 7);
-            planner.KeepEveryone = keep;
-            long day = sim.State.month + 1;
-            var acts = new List<PersonActivity>(); var prev = new Dictionary<int, PersonActivity>();
-            int rev = 0; string first = null;
-            planner.PlanAll(new ViewTime(day, hour - 0.1f), acts);
-            planner.React(g, new ViewTime(day, hour));
-            bool fired = false;
-            for (float h = hour; h < hour + 0.5f; h += 0.01f)
-            {
-                if (!fired && h >= hour + 0.03f) { fired = true; Fire(sim, planner, trigger); }
-                planner.PlanAll(new ViewTime(day, h), acts);
-                foreach (var a in acts)
-                {
-                    if (prev.TryGetValue(a.who.Key, out var b) && b.moving && !b.enRoute && b.end > h + 1e-3f && !(a.moving && a.place == b.place) && !a.enRoute)
-                    { rev++; first ??= $"{a.who.Key} at {h:0.00}: {b.kind}>{b.place.kind} -> {a.kind}{(a.moving ? '>' : '=')}{a.place.kind}"; }
-                    prev[a.who.Key] = a;
-                }
-            }
-            return (rev, 0, first);
-        }
-
-        [Test, Explicit("diagnosis: prints, asserts nothing")]
-        public void Reaction_probe()
-        {
-            foreach (bool keep in new[] { false, true })
-                foreach (var g in new[] { KeeperGesture.Return, KeeperGesture.Wipe, KeeperGesture.Rain })
-                    foreach (var trig in new[] { "month", "chronicle", "nudge", "supper" })
-                    {
-                        int tot = 0; string first = null;
-                        foreach (float hour in new[] { 7.3f, 9.4f, 12.2f, 15.1f, 17.4f })
-                        {
-                            var r = ReactionThenReplan(trig, g, hour, keep);
-                            tot += r.reversals; first ??= r.first;
-                        }
-                        TestContext.WriteLine($"keep={keep} {g} + {trig}: reversals {tot} {first}");
-                    }
-        }
-
-        [Test, Explicit("diagnosis: prints, asserts nothing")]
-        public void Natural_long()
-        {
-            foreach (bool keep in new[] { false, true })
-                foreach (int seed in new[] { 3, 5, 13 })
-                {
-                    var r = Natural(seed, 120, keep);
-                    TestContext.WriteLine($"keepEveryone={keep} seed {seed}: {r.replans} replans, worst {r.worst}, 3+ changed {r.mass}, reversals at a replan {r.reversals}, mass frames {r.massReversals}, other reversals {r.otherReversals}, risers {r.risers}, histogram {r.hist}");
-                    foreach (var l in r.lines.Take(8)) TestContext.WriteLine("  " + l);
-                }
         }
     }
 }

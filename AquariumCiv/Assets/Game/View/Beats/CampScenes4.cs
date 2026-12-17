@@ -26,13 +26,12 @@ namespace AquariumCiv.View
         public const float AfternoonCrumbs = 0.5f;
 
         /// <summary>B39.b [est]: the duck uses planned on a view day with ducks in the box: the egg run when one is planned that day (B15.a), the
-        /// morning crumbs often, the afternoon crumbs sometimes; a day with none of those still gets the morning crumbs, so a duck use is
-        /// never missing. Pure: the director and the rate test both use it.</summary>
+        /// morning crumbs often, the afternoon crumbs sometimes. Pure: the director and the rate test both use it.</summary>
         public static int DuckUsesPlanned(long day, int seed, bool eggRun, out bool morning, out bool afternoon)
         {
             morning = BeatHash.U01((int)(day & 0x7fffffff), 1, 6950 + (seed & 0xffff)) < CampLife.Often;
             afternoon = BeatHash.U01((int)(day & 0x7fffffff), 2, 6950 + (seed & 0xffff)) < AfternoonCrumbs;
-            if (!eggRun && !morning && !afternoon) morning = true;
+            // #989 (owner 2026-12-14): a day with none is a day with none (the "never missing" fallback was a rate test's quota)
             return (eggRun ? 1 : 0) + (morning ? 1 : 0) + (afternoon ? 1 : 0);
         }
     }
