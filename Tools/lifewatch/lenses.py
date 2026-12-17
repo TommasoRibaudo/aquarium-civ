@@ -285,7 +285,7 @@ class Lenses:
             lab = self.label_fit(s.get('labels', ''), r, h)
             fits = None if kw is None and lab is None else (kw is not False) and (lab is not False)
             rows.append({'text': s['text'], 'kind': s.get('line_kind', ''), 'doing': r.get('step') or r['kind'], 'place': r['place'], 'dark': h < 6 or h >= 21,
-                         'walking': self.walking(r), 'subject': subj[0] if subj else (s.get('labels') or ''), 'fits': fits,
+                         'walking': self.walking(r) and not r.get('step'), 'subject': subj[0] if subj else (s.get('labels') or ''), 'fits': fits,
                          'dance': 'doing:Dance' in (s.get('labels') or '') or 'dance' in txt or 'round again' in txt,
                          'named': not s['who'].startswith('-')})
         self.mouth_rows = rows

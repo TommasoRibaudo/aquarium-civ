@@ -247,6 +247,16 @@ It replaces the fixed line order (`WorldBubbles.All`) and the rotation of visibl
 5. **Scenes are situations with steps.** Festival lines are labelled with their step (dance, eat, listen) and fall to the dancers
    and eaters. There is no festival special case.
 6. Captions with no speaker (story scenes) stay the narrator's own voice.
+- **Built (#1014, 2026-12-16): the person first, then the line.** `Narrator` (`View/ShowMe/Core/Narrator.cs`) holds the rules and
+  `WorldBubbles.Next(now, moment, situations)` uses them; the director builds a `Situation` for everyone drawn on screen (a staged
+  moment's step through `StagedMoments.StepOf`; together = their activity's partner or someone awake and still within a chat
+  group's reach; kin = partner, parent, child, the same home, a friend). Every line carries a `Who`: festival and wedding lines
+  their step (dance, eat) or any member of the moment; trait lines the trait plus what the line is about (the fire, the market,
+  the night watch, farm work); want lines the trouble (B7); the bank's merchant line the market. The fixed line order stays as
+  each person's preference among the lines that fit them; the rotation of visible people is gone. The sim-only path (tests, no
+  situations) keeps the old picker. The priest's line about the priest is the crowd's now. The chat marks keep the same rules
+  (nobody asleep or indoors; at night only the watch, the tavern and the fire). Debug row "Narrator: who may speak / a line now".
+  The lifewatch logs each line's labels and each person's step; "Right mouth" checks the labels and the keywords.
 
 ## B9. Measuring (build step 1, no behaviour change)
 The watch tool (`TownLifeWatch`, `Tools/lifewatch/`) must count what the eye sees before any step can be judged:
