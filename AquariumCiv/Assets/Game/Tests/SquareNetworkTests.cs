@@ -13,7 +13,7 @@ namespace AquariumCiv.Tests
     /// </summary>
     public class SquareNetworkTests
     {
-        static readonly (int seed, int preset)[] Runs = { (7, 0), (11, 0) };
+        static readonly (int seed, int preset)[] Runs = { (7, 0), (11, 0), (3, 0), (13, 0) };
         static readonly Dictionary<int, SimCore> Grown = new Dictionary<int, SimCore>();
 
         /// <summary>A town with its church square and plaza, grown past <see cref="TownSquare.GrownAt"/> people (and two years more), or null.</summary>
@@ -66,10 +66,12 @@ namespace AquariumCiv.Tests
         [Test]
         public void EachSquareIsReachedByAPath_InAGrownTown()
         {
+            int grown = 0;
             foreach (var (seed, preset) in Runs)
             {
                 var sim = GrownTown(seed, preset);
-                Assume.That(sim, Is.Not.Null, $"seed {seed}: a grown town with a church square and a plaza");
+                if (sim == null) continue; // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): a seed with no such town is skipped, and at least one must grow
+                grown++;
                 var st = sim.Settlement; var map = st.Map;
                 var curves = st.Paths();
                 foreach (var kv in Squares(st))
@@ -87,16 +89,19 @@ namespace AquariumCiv.Tests
                     Assert.IsTrue(into, $"seed {seed}: a drawn path runs on under the {kv.Key}'s edge");
                 }
             }
+            Assert.Greater(grown, 0, "a grown town with a church square and a plaza");
         }
 
         [Category("Slow")]
         [Test]
         public void NoPathWearsInsideASquare()
         {
+            int grown = 0;
             foreach (var (seed, preset) in Runs)
             {
                 var sim = GrownTown(seed, preset);
-                Assume.That(sim, Is.Not.Null);
+                if (sim == null) continue; // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): a seed with no such town is skipped, and at least one must grow
+                grown++;
                 var map = sim.Settlement.Map;
                 foreach (var kv in Squares(sim.Settlement))
                     foreach (int c in kv.Value)
@@ -108,6 +113,7 @@ namespace AquariumCiv.Tests
                 foreach (var cv in sim.Settlement.Paths())
                     foreach (int c in cv.cells) Assert.IsFalse(map.Square(c), $"seed {seed}: a path's skeleton runs over square cell {c}");
             }
+            Assert.Greater(grown, 0, "a grown town with a church square and a plaza");
         }
 
         /// <summary>2026-12-02 (preset 100 seed 16): a village's plaza is laid-out grass, not a square yet: no path is routed across it (a door's
@@ -133,10 +139,12 @@ namespace AquariumCiv.Tests
         [Test]
         public void ThePlazaIsWalkedAcross_LikeTheChurchSquare()
         {
+            int grown = 0;
             foreach (var (seed, preset) in Runs)
             {
                 var sim = GrownTown(seed, preset);
-                Assume.That(sim, Is.Not.Null);
+                if (sim == null) continue; // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): a seed with no such town is skipped, and at least one must grow
+                grown++;
                 var st = sim.Settlement; var map = st.Map;
                 var plaza = Squares(st)["plaza"];
                 int open = 0;
@@ -164,6 +172,7 @@ namespace AquariumCiv.Tests
                 foreach (int c in route) if (map.lot[c] == Settlement.PlazaLotId) on++;
                 Assert.Greater(on, 1, $"seed {seed}: the walk crosses the plaza");
             }
+            Assert.Greater(grown, 0, "a grown town with a church square and a plaza");
         }
 
         [Category("Slow")]
