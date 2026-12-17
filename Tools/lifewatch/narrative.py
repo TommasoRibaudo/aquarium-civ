@@ -38,7 +38,8 @@ class Narrative:
             for r in all_said:
                 r['line_kind'] = ''
                 if r['channel'] == 'caption':
-                    sp, _, lk = r['who'].partition('|'); r['line_kind'] = lk; r['who'] = self.key_of(sp)
+                    sp, _, rest = r['who'].partition('|'); lk, _, labels = rest.partition('|')
+                    r['line_kind'] = lk; r['labels'] = labels; r['who'] = self.key_of(sp)  # #1014: the line's own labels
             self.marks_over = [r for r in all_said if r['channel'] in ('mark', 'symbol')]
             self.said = [r for r in all_said if r['channel'] in READ_CHANNELS]
         self.moments = read_csv(d, 'moments.csv')

@@ -217,6 +217,8 @@ namespace AquariumCiv.View
             {
                 var a = acts[i];
                 if (a.moving || a.kind == ActivityKind.Sleep || a.kind == ActivityKind.None || a.kind == ActivityKind.Pray || pv.IsWalking(a.who)) continue; // fb4 #566: prayers don't sing
+                // #1014 (B8 step 4): the marks keep the narrator's rules: nobody asleep or indoors, and at night only the watch, the tavern and the fire
+                if (Narrator.Silent(new Situation { who = a.who, kind = a.kind, place = a.place.kind, hour = pv.Now.hour, together = true, indoors = a.kind == ActivityKind.Indoors }) != null) continue;
                 if (!pv.TryGetDollTop(a.who, out var top) || !pv.TryGetDollPosition(a.who, out var at)) continue;
                 standing.Add((a.who, at, a.kind, OnScreen(top)));
             }

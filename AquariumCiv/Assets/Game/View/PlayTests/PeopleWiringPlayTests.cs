@@ -217,8 +217,11 @@ namespace AquariumCiv.View.PlayTests
         {
             yield return Grown();
             var sm = ShowMeDirector.Instance;
-            string said = ShowMeDirector.DebugBubble();
-            StringAssert.StartsWith("line", said);
+            // #1014: the narrator is quiet while everyone walks to the morning's work: wait for someone it lets speak
+            string said = "";
+            for (float t0 = Time.realtimeSinceStartup; !(said = ShowMeDirector.DebugBubble()).StartsWith("line") && Time.realtimeSinceStartup - t0 < 20f;)
+                yield return new WaitForSecondsRealtime(0.5f);
+            StringAssert.StartsWith("line", said, ShowMeDirector.DebugLineup());
             yield return Frames(4);
             var b = sm.ShownBubble;
             Assert.IsNotNull(b);
@@ -247,7 +250,7 @@ namespace AquariumCiv.View.PlayTests
             for (int i = 0; i < 40 && !(sawLong && sawShort); i++)
             {
                 string said = ShowMeDirector.DebugBubble();
-                if (!said.StartsWith("line")) continue;
+                if (!said.StartsWith("line")) { yield return new WaitForSecondsRealtime(0.5f); continue; } // #1014: silence while nobody fits: look again
                 yield return Frames(2);
                 Assert.IsTrue(sm.CaptionUp, said);
                 Assert.IsNotNull(sm.ShownBubble, said);

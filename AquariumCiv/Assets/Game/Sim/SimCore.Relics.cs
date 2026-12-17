@@ -474,7 +474,7 @@ namespace AquariumCiv.Sim
             Q(27, 2, 'L', "kid", PeopleMoment.Away, "We played Keeper all week. {kid} was the hand."), // #719 [est]: a living child, else not said
             Q(28, 0, '-', "owner", PeopleMoment.Found, "Lost something? Ask the window."),
             Q(29, 3, 'E', "scholar", PeopleMoment.Glass, "The wall is not sky. It is a thing. Things can be measured."),
-            Q(30, 3, 'E', "priest", PeopleMoment.Evening, "The scholars want to measure the Keeper. The priest wants them to ask first."),
+            Q(30, 3, 'E', "crowd", PeopleMoment.Evening, "The scholars want to measure the Keeper. The priest wants them to ask first."), // #1014 (B8): about the priest, so someone else says it
             Q(31, 3, 'E', "merchant", PeopleMoment.Any, "If the Keeper ever comes down, the first stall is mine."),
             C(35, 3, 'L', "the clever", PeopleMoment.Any, "{0} invented a mirror for signalling the Keeper."),
             C(36, 3, 'L', "the clever", PeopleMoment.Any, "{0} worked out how to tell the time from the glass's shadow."),

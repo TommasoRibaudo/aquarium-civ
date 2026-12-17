@@ -245,6 +245,28 @@ class Lenses:
         (('thank you for the fire',), lambda r: r['source'] == 'Scene', 'the fire'),
     )
 
+    PHASES = ((5, 'Night'), (7, 'Dawn'), (12, 'Morning'), (13, 'Midday'), (17, 'Afternoon'), (20, 'Evening'), (24, 'Night'))
+
+    @classmethod
+    def phase(cls, h):
+        return next(name for end, name in cls.PHASES if h < end)
+
+    def label_fit(self, labels, r, h):
+        """#1014: the line's own labels the log can check (what they do or the moment's step, where, the moment, the time of day,
+        the trouble), true of the speaker as logged; None when it has none of them."""
+        doing = r.get('step') or r['kind']
+        checks = []
+        for part in (labels or '').split():
+            key, _, val = part.partition(':')
+            vals = val.split('|')
+            if key == 'doing': checks.append(doing in vals)
+            elif key == 'at': checks.append(r['place'] in vals)
+            elif key == 'scene': checks.append(bool(r.get('step')) or r['source'] == 'Scene')
+            elif key == 'when': checks.append(self.phase(h) in vals)
+            elif key == 'trouble' and val == 'FoodLow': checks.append(r['kind'] in ('Gather', 'Shop', 'Eat', 'Carry'))
+            elif key == 'trouble' and val == 'Crowded': checks.append(r['place'] == 'Home')
+        return all(checks) if checks else None
+
     def mouth(self):
         if not self.said: self.N['mouth_fit'] = None; self.mouth_rows = []; return
         run = self.run; idx = {}
@@ -258,14 +280,27 @@ class Lenses:
             if r is None: continue
             h = float(s['hour']); txt = s['text'].lower()
             subj = next(((lab, fit) for words, fit, lab in self.SUBJECTS if any(w in txt for w in words)), None)
-            rows.append({'text': s['text'], 'kind': s.get('line_kind', ''), 'doing': r['kind'], 'place': r['place'], 'dark': h < 6 or h >= 21,
-                         'walking': self.walking(r), 'subject': subj[0] if subj else '', 'fits': subj[1](r) if subj else None})
+            # #1014: strict fit: the keyword subject (the independent check) and the line's own labels must both hold where they exist
+            kw = subj[1](r) if subj else None
+            lab = self.label_fit(s.get('labels', ''), r, h)
+            fits = None if kw is None and lab is None else (kw is not False) and (lab is not False)
+            rows.append({'text': s['text'], 'kind': s.get('line_kind', ''), 'doing': r.get('step') or r['kind'], 'place': r['place'], 'dark': h < 6 or h >= 21,
+                         'walking': self.walking(r) and not r.get('step'), 'subject': subj[0] if subj else (s.get('labels') or ''), 'fits': fits,
+                         'dance': 'doing:Dance' in (s.get('labels') or '') or 'dance' in txt or 'round again' in txt,
+                         'named': not s['who'].startswith('-')})
         self.mouth_rows = rows
         sub = [r for r in rows if r['fits'] is not None]
         self.N['mouth_fit'] = sum(r['fits'] for r in sub) / len(sub) if sub else None
+        dance = [r for r in rows if r['dance']]
+        self.N['festival_from_dancers'] = sum(r['doing'] == 'Dance' for r in dance) / len(dance) if dance else None
+        caps = sorted(float(s['t']) for s in self.said if s['channel'] == 'caption')
+        if run.ts:
+            mins = int((run.ts[-1] - run.ts[0]) // 60)
+            self.N['minutes_without_a_line'] = sum(1 for m in range(mins) if not any(run.ts[0] + 60 * m <= c < run.ts[0] + 60 * (m + 1) for c in caps))
         self.N['said_in_dark'] = sum(r['dark'] for r in rows) / len(rows) if rows else None
         self.N['said_walking'] = sum(r['walking'] for r in rows) / len(rows) if rows else None
         self.N['speakers'] = len({s['who'] for s in self.said if s['channel'] == 'caption' and s['who']})
+        self.N['named_speakers'] = len({s['who'] for s in self.said if s['channel'] == 'caption' and s['who'] and not s['who'].startswith('-')})
 
     # ------------------------------------------------------------------ troubles: true, said, shown
     SOLVED = ('full bowls again', "so quiet i can't sleep", 'reaching for an elbow')
@@ -372,7 +407,9 @@ def _tiles(L):
         ('Crowd break-up', f"{N['breakup_s']:.1f} s" if N.get('breakup_s') is not None else '–', 'from the first to the last of a big moment\'s crowd leaving (aim: several seconds, not 0)'),
         ('Ties seen', f"{N.get('ties_seen', '–')} of {N.get('ties', '–')}" if N.get('ties') is not None else '–', 'family, friend and rival pairs together 10 s or more'),
         ('Ties to the dead', str(N.get('ties_at_the_dead', '–')), 'ties that point at someone no longer in the box'),
-        ('Right mouth', pct(N.get('mouth_fit')), 'lines with a subject said by someone doing it (keyword placeholder until lines carry labels)'),
+        ('Right mouth', pct(N.get('mouth_fit')), 'lines with a subject said by someone doing it: the line\'s own labels (#1014) and its keywords (aim 80%)'),
+        ('Dance lines by dancers', pct(N.get('festival_from_dancers')), 'lines about the dance said by someone dancing (aim 100%)'),
+        ('Minutes with no line', N.get('minutes_without_a_line'), 'whole minutes of the watch with no caption line'),
         ('Said in the dark', pct(N.get('said_in_dark')), 'captions said before 6 or after 21 (aim under 5%)'),
         ('Said walking', pct(N.get('said_walking')), 'captions over a walking body (aim under 5%)'),
         ('Trouble lines', str(N.get('trouble_lines', '–')), f"want lines; {N.get('trouble_line_repeats', '–')} repeats (aim: one per trouble per visit)"),

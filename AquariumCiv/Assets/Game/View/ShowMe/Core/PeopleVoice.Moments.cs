@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using AquariumCiv.Life;
 using AquariumCiv.Sim;
 
 namespace AquariumCiv.View.ShowMe
@@ -36,9 +38,18 @@ namespace AquariumCiv.View.ShowMe
         /// chief; a ritual's leader). Deterministic order; the caller says each at most once a moment. #721: a ritual's lines are its
         /// own (<paramref name="ritual"/>, <see cref="RitualKind"/>); <paramref name="keeper"/> is how the stage names the Keeper.
         /// All ritual lines are [est] until the user signs them off.</summary>
-        public static List<(string text, int speaker)> MomentLines(MomentKind kind, int a, int b, string ritual = null, string keeper = "the Keeper", Era era = Era.Camp)
+        public static List<(string text, int speaker)> MomentLines(MomentKind kind, int a, int b, string ritual = null, string keeper = "the Keeper", Era era = Era.Camp) =>
+            MomentLinesWho(kind, a, b, ritual, keeper, era).Select(x => (x.text, x.speaker)).ToList();
+
+        /// <summary>#1014 (B8 step 5): the moment's lines with who says each: every one is a member of the moment's; a line of a step (the
+        /// dance, the meal) falls to the ones doing that step. A scene is a situation with steps: there is no festival special case.</summary>
+        static readonly Who InScene = new Who { scene = true };
+        static readonly Who Dancing = new Who { scene = true, doing = new[] { ActivityKind.Dance } };
+        static readonly Who Eating = new Who { scene = true, doing = new[] { ActivityKind.Eat } };
+
+        public static List<(string text, int speaker, Who who)> MomentLinesWho(MomentKind kind, int a, int b, string ritual = null, string keeper = "the Keeper", Era era = Era.Camp)
         {
-            var l = new List<(string, int)>();
+            var l = new MomentList();
             switch (kind)
             {
                 case MomentKind.Ritual:
@@ -58,7 +69,7 @@ namespace AquariumCiv.View.ShowMe
                         case RitualKind.Feast:
                             l.Add(("Budge up, there's room.", -1));
                             l.Add(("One more seat this year.", -1));
-                            l.Add(("Who made this? It's good.", -1));
+                            l.Add(("Who made this? It's good.", -1), Eating);
                             break;
                         case RitualKind.Offering:
                             if (a >= 0) l.Add(($"Gently. It's for {keeper}.", a));
@@ -67,12 +78,12 @@ namespace AquariumCiv.View.ShowMe
                     }
                     break;
                 case MomentKind.Festival:
-                    l.Add(("Save me a dance!", -1));
-                    l.Add(("There's plenty. Eat up!", -1));
-                    l.Add((era == Era.Camp ? "Pass the berries, please." : "Pass the bread, please.", -1)); // #719 [est]: the camp has no bread
+                    l.Add(("Save me a dance!", -1), Dancing);
+                    l.Add(("There's plenty. Eat up!", -1), Eating);
+                    l.Add((era == Era.Camp ? "Pass the berries, please." : "Pass the bread, please.", -1), Eating); // #719 [est]: the camp has no bread
                     l.Add(("Thank you for the fire.", -1));
-                    l.Add(("This stew is the best yet.", -1));
-                    l.Add(("Round again! Round again!", -1));
+                    l.Add(("This stew is the best yet.", -1), Eating);
+                    l.Add(("Round again! Round again!", -1), Dancing);
                     break;
                 case MomentKind.Wedding:
                     if (a >= 0) l.Add((VowLine, a));
@@ -80,7 +91,7 @@ namespace AquariumCiv.View.ShowMe
                     if (b >= 0) l.Add(("My hands are shaking. Hold them.", b));
                     l.Add(("Look at the two of them!", -1));
                     l.Add(("What a lovely arch.", -1));
-                    l.Add(("Dance with us!", -1));
+                    l.Add(("Dance with us!", -1), Dancing);
                     break;
                 case MomentKind.Newborn:
                     if (b >= 0) l.Add(("Look at that face. Look!", b));
@@ -95,7 +106,14 @@ namespace AquariumCiv.View.ShowMe
                     l.Add(("A good seat. Wear it well.", -1));
                     break;
             }
-            return l;
+            return l.items;
+        }
+
+        /// <summary>#1014: the moment's lines as they are added: a line with no step is any member's.</summary>
+        sealed class MomentList
+        {
+            public readonly List<(string text, int speaker, Who who)> items = new();
+            public void Add((string text, int speaker) l, Who who = null) => items.Add((l.text, l.speaker, who ?? InScene));
         }
 
         /// <summary>#719: the leader the era has (camp: chief, village: headman, town: lord).</summary>

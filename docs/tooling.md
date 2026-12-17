@@ -1809,3 +1809,12 @@ floor (each change moved within its own hour, median of 40 draws), crowd break-u
 placeholder until lines carry labels, #1014), troubles true/said/shown from `sim.csv`, replayed days, and the share in frame. Older runs
 fall back to the plan and say so.
 
+
+### 2026-12-17: offline compile and C# version (#1014)
+- `Tools/offline-csc.py` reports stale errors from an assembly it didn't rebuild: list every assembly the changed one references
+  (for View work: `AquariumCiv.Sim AquariumCiv.Life AquariumCiv.ShowMe AquariumCiv.View`, plus a test assembly to check tests).
+- Unity's C# is 9: no `with` expressions on structs (records only). Use a helper with named optional arguments instead.
+- A `sim-tests.sh` started detached with `( ... &)` outlives its shell and keeps `testhost` holding `SimTests.dll`; the next build then
+  fails with MSB3027. Run it with `run_in_background` instead; stop the leftover `testhost` by its process id.
+- The lifewatch's "right mouth" now reads the labels each caption carries (`[ShowMe] line (...) on the caption for X [labels]`); a
+  staged moment's step (a dance, a wave) does not count as walking.

@@ -1,6 +1,7 @@
 using AquariumCiv.Audio;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using AquariumCiv.Game;
 using AquariumCiv.GameUI;
 using AquariumCiv.Life;
@@ -555,7 +556,7 @@ namespace AquariumCiv.View
             captionUntil = Time.unscaledTime + seconds;
             GlassMotion.Show(captionEl, GlassMotion.CaptionOff, null, GlassMotion.CaptionInMs);
             CaptionShown?.Invoke(); // polish night 1: whoever shares the top lane steps aside in this same frame, before the first layout
-            Debug.Log($"[ShowMe] line ({kind}) on the caption for {speaker}: {text}");
+            Debug.Log($"[ShowMe] line ({kind}) on the caption for {speaker}{(lineLabels != null ? " [" + lineLabels + "]" : "")}: {text}"); // #1014: the line's labels, for the lifewatch
             return true;
         }
 
@@ -604,6 +605,8 @@ namespace AquariumCiv.View
         public string ShownCaption => captionUntil > 0f ? LastLine : null;
         /// <summary>The "who" line of the last line said (a name, a crowd label or null), and its kind (tests).</summary>
         public string LastWho { get; private set; }
+        /// <summary>#1014 (tests, films): who says the line on the caption now.</summary>
+        public PersonRef LastSpeaker => lineWho;
         public LineKind LastKind { get; private set; }
         /// <summary>Who says the line up now (None with none up, tests).</summary>
         public PersonRef LineSpeaker => Speaking;
@@ -728,11 +731,80 @@ namespace AquariumCiv.View
             bubbles.HeldNow = StagedMoments.PlayingMoment(Sim); // t1-moments: a staged moment's own words, not the stories
             bubbles.VowsBegun = StagedMoments.VowsBegun(Sim); // #764: no "I do" before the vows
             bubbles.TellerNow = TellerNow(pv, now); // #717: the Keeper's pick telling tonight's story
-            bubbles.LivingIt = c => !TroubleSpeaker(pv, c).IsNone; // #1013: a trouble's line is said by someone on screen living it
             if (StagedMoments.SpeaksItsOwnLines(Sim) || TellerBeats.SpeaksItsOwnLines) return; // S-ritual, B76: the beats say their own lines
-            var b = bubbles.Next(Time.unscaledTime, moment, visibleNotables);
+            Situations(pv, cam, onScreen);
+            var b = bubbles.Next(Time.unscaledTime, moment, onScreen); // #1014 (B8): the narrator picks the person, then a line that fits them
             if (b == null) return;
             ShowBubble(b);
+        }
+
+        readonly List<Situation> onScreen = new();
+        /// <summary>#1014: the labels of the ambient line being shown (the caption's log line carries them; null for scene lines).</summary>
+        string lineLabels;
+        readonly List<(PersonRef who, Vector2 at)> stillNow = new();
+
+        /// <summary>
+        /// #1014 (people-and-narrator B8 step 1): everyone drawn on screen as the narrator sees them: their activity (a staged moment's step
+        /// when one has them), place, whether they walk, whether someone awake and still stands with them (within a chat group's reach,
+        /// <see cref="ChatterView.GroupRadius"/>) and whether that is their partner, family or friend, the hour, their age, job, role and
+        /// trait, and the troubles touching them (B7). The same screen area as <see cref="Visible"/>.
+        /// </summary>
+        void Situations(PeopleView pv, Camera cam, List<Situation> into)
+        {
+            into.Clear(); stillNow.Clear();
+            var planner = pv.Planner; var sim = Sim;
+            if (planner == null || sim == null) return;
+            var now = pv.Now;
+            int pinned = sim.Pinned != null ? sim.Pinned.id : -1;
+            bool lean = sim.LeanNow;
+            var acts = pv.Activities;
+            foreach (var a in acts)
+                if (a.kind is not (ActivityKind.None or ActivityKind.Sleep or ActivityKind.Indoors) && !a.moving && !pv.IsWalking(a.who) && pv.TryGetDollPosition(a.who, out var p))
+                    stillNow.Add((a.who, p));
+            foreach (var a in acts)
+            {
+                if (!pv.TryGetDollTop(a.who, out var top)) continue;
+                var v = cam.WorldToViewportPoint(top);
+                if (v.z <= 0f || v.x < 0.12f || v.x > 0.88f || v.y < 0.42f || v.y > 0.88f) continue; // over the card's half: not there
+                bool scene = StagedMoments.StepOf(a, now, out var step);
+                var s = new Situation
+                {
+                    who = a.who, kind = scene ? step : a.kind, place = a.place.kind, hour = now.hour, inScene = scene,
+                    walking = a.moving || pv.IsWalking(a.who), indoors = a.kind == ActivityKind.Indoors,
+                    pinned = a.who.IsNotable && a.who.notableId == pinned,
+                    age = planner.StageOf(a.who) switch { LifeStage.Baby or LifeStage.Kid => AgeBand.Child, LifeStage.Elder => AgeBand.Elder, _ => AgeBand.Adult },
+                    job = planner.JobOf(a.who),
+                };
+                var n = a.who.IsNotable ? sim.FindNotable(a.who.notableId) : null;
+                if (n != null) { s.trait = n.trait; s.role = sim.RoleOf(n); if (!string.IsNullOrEmpty(n.job)) s.job = n.job; }
+                // with whom: their activity's partner, or someone awake and still within a chat group's reach (they talk, not think)
+                var partner = a.partner;
+                bool near = false, kin = !partner.IsNone && Kin(planner, n, a.who, partner);
+                if (!s.walking && pv.TryGetDollPosition(a.who, out var me))
+                    foreach (var o in stillNow)
+                        if (o.who != a.who && (o.at - me).sqrMagnitude < ChatterView.GroupRadius * ChatterView.GroupRadius)
+                        { near = true; if (!kin && Kin(planner, n, a.who, o.who)) kin = true; }
+                s.together = !partner.IsNone || near;
+                s.withKin = kin;
+                s.livingFoodShort = lean && (a.kind is ActivityKind.Gather or ActivityKind.Shop or ActivityKind.Eat || a.kind == ActivityKind.Carry && a.prop == Prop.Basket);
+                s.livingCrowded = planner.InCrowdedHome(a.who) && a.place == planner.HomeOf(a.who);
+                into.Add(s);
+            }
+        }
+
+        /// <summary>#1014: is <paramref name="other"/> their partner, family (a parent, a child, the same home) or a friend?</summary>
+        static bool Kin(LifePlanner planner, Notable n, PersonRef who, PersonRef other)
+        {
+            if (planner.PartnerOf(who) == other || planner.ParentOf(who) == other || planner.ParentOf(other) == who) return true;
+            var home = planner.HomeOf(who);
+            if (home.kind == PlaceKind.Home && home == planner.HomeOf(other)) return true;
+            if (n != null && other.IsNotable)
+            {
+                int o = other.notableId;
+                if (n.partnerId == o || n.parentId == o || n.friendId == o || n.mentorId == o) return true;
+                foreach (var b in n.bonds) if (b.otherId == o && b.tie > 0) return true; // #1012: a friendship grown from life
+            }
+            return false;
         }
 
         /// <summary>#717: the notable telling the Keeper's picked story at this moment (-1 = none).</summary>
@@ -783,11 +855,15 @@ namespace AquariumCiv.View
                 var t = TroubleSpeaker(PeopleView.Find(), b.wantCase);
                 if (!t.IsNone) over = t;
             }
+            if (over == null && !b.speaker.IsNone) over = b.speaker; // #1014: the narrator's pick
             var who = over ?? (b.speakerId >= 0 ? PersonRef.Notable(b.speakerId) : visibleCrowd.Count > 0 ? visibleCrowd[(BubblesShown * 7) % visibleCrowd.Count] : PersonRef.None);
             if (who.IsNone && visibleNotables.Count > 0) who = PersonRef.Notable(visibleNotables[0]);
             if (who.IsNone) return; // nobody on screen to say it (it's counted said: fine, there are more)
             var kind = b.source == BubbleSource.Want ? LineKind.Want : b.source == BubbleSource.Tree ? LineKind.Tree : LineKind.Ambient;
-            if (!ShowLine(b.text, who, b.seconds, WorldVoice, kind)) return;
+            lineLabels = b.who.ToString();
+            bool shown;
+            try { shown = ShowLine(b.text, who, b.seconds, WorldVoice, kind); } finally { lineLabels = null; }
+            if (!shown) return;
             bubble = b;
             LastBubble = b;
             BubblesShown++;
@@ -863,11 +939,26 @@ namespace AquariumCiv.View
             string quiet = d.QuietReason();
             if (quiet != null && quiet != "a sheet is open") return "quiet: " + quiet;
             d.EndLine();
-            d.Visible(pv, cam);
-            var b = d.bubbles.Force(Time.unscaledTime, null, d.visibleNotables);
-            if (b == null) return "nothing left to say";
+            d.Situations(pv, cam, d.onScreen);
+            var b = d.bubbles.Force(Time.unscaledTime, d.onScreen); // #1014: the narrator's pick, whatever the gaps
+            if (b == null) return "nothing fits anyone on screen (silence)";
             d.ShowBubble(b);
             return d.ShownBubble != null ? "line: " + b : "nobody on screen to say: " + b.text;
+        }
+
+        /// <summary>#1014 (debug panel "Narrator: who may speak"): everyone on screen, who may speak and why not, and the line each would get.</summary>
+        public static string DebugLineup()
+        {
+            var d = Instance;
+            if (d == null) return "no ShowMeDirector";
+            d.Bind();
+            var pv = PeopleView.Find(); var cam = Camera.main;
+            if (pv == null || cam == null || d.bubbles == null) return "no people";
+            d.Situations(pv, cam, d.onScreen);
+            var sb = new System.Text.StringBuilder($"{d.onScreen.Count} on screen at {pv.Now.hour:0.0}");
+            foreach (var s in d.onScreen.Where(x => Narrator.Silent(x) != null).Take(6)) sb.Append($"\n  quiet ({Narrator.Silent(s)}): {s}");
+            foreach (var (s, l) in d.bubbles.Lineup(d.onScreen).Take(8)) sb.Append($"\n  {Narrator.Score(s)} {s} -> {(l != null ? l.text : "nothing fits")}");
+            return sb.ToString();
         }
 
         /// <summary>Debug (#204, #327): this line by this person now, as an ordinary ambient line (on the caption, with their ring and speech mark).</summary>

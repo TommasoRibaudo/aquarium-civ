@@ -817,6 +817,10 @@ namespace AquariumCiv.View
             if (Btn("Troubles: crowded")) last = TroubleCheats.Crowded();
             if (Btn("Troubles: show")) last = TroubleCheats.Show();
             EndRow();
+            Row(); // #1014 the narrator: the person first, then a line that fits
+            if (Btn("Narrator: who may speak")) last = ShowMeDirector.DebugLineup();
+            if (Btn("Narrator: a line now")) last = ShowMeDirector.DebugBubble();
+            EndRow();
         }
 
         void OnGUI()
