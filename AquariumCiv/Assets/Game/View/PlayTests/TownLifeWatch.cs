@@ -66,7 +66,7 @@ namespace AquariumCiv.View.PlayTests
             }
             var mp = Object.FindAnyObjectByType<MomentPlayer>();
             var who = new List<PersonRef>(); var xs = new List<float>(); var zs = new List<float>();
-            var log = new StringBuilder("t,day,hour,person,kind,place,moving,source,partner,x,z,moment,walking,drawn,inframe\n");
+            var log = new StringBuilder("t,day,hour,person,kind,place,moving,source,partner,x,z,moment,walking,drawn,inframe,step\n");
             var simLog = new StringBuilder("t,day,hour,month,population,housing,food,foodcap,wood,mood,foodlow,crowded,want,stop,homes,fullest\n");
             long lastMonth = -1;
             var boxView = Object.FindAnyObjectByType<BoxView>();
@@ -92,7 +92,10 @@ namespace AquariumCiv.View.PlayTests
                     int k0 = msg.IndexOf('(') + 1, k1 = msg.IndexOf(')', k0), c = msg.IndexOf(": ", k1);
                     string kind = k1 > k0 ? msg.Substring(k0, k1 - k0) : "", rest = c > 0 ? msg.Substring(c + 2) : msg;
                     string speaker = c > 0 && msg.IndexOf(" for ", k1) is int f && f > 0 && f < c ? msg.Substring(f + 5, c - f - 5) : "";
-                    said.Append(Stamp()).Append(",caption,").Append(Csv(speaker + "|" + kind)).Append(',').Append(Csv(rest)).Append('\n');
+                    string labels = ""; // #1014: "notable 5 [doing:Dance scene]": the line's labels after the speaker
+                    int lb = speaker.IndexOf(" [");
+                    if (lb >= 0) { labels = speaker.Substring(lb + 2).TrimEnd(']'); speaker = speaker.Substring(0, lb); }
+                    said.Append(Stamp()).Append(",caption,").Append(Csv(speaker + "|" + kind + "|" + labels)).Append(',').Append(Csv(rest)).Append('\n');
                 }
                 else if (msg.StartsWith("[Choice]") || msg.StartsWith("[HeldMomentStage]") || msg.StartsWith("[Moment]") || msg.StartsWith("[StoryMoment]"))
                     said.Append(Stamp()).Append(",line,,").Append(Csv(msg)).Append('\n');
@@ -174,9 +177,10 @@ namespace AquariumCiv.View.PlayTests
                                 var vp = camera.WorldToViewportPoint(boxView.transform.TransformPoint(boxView.land.OnGround(xs[i], zs[i])));
                                 inFrame = vp.z > 0f && vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f ? "1" : "0";
                             }
-                            log.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14}\n", t, pv.Now.day - day0, pv.Now.hour, a.who.Key, a.kind, a.place.kind,
+                            string step = StagedMoments.StepOf(a, pv.Now, out var sk) ? sk.ToString() : ""; // #1014: a staged moment's step (the dance, the meal)
+                            log.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15}\n", t, pv.Now.day - day0, pv.Now.hour, a.who.Key, a.kind, a.place.kind,
                                 a.moving ? 1 : 0, a.source, a.partner.Equals(PersonRef.None) ? "" : a.partner.Key.ToString(), x, z, moment ? 1 : 0,
-                                i >= 0 ? (pv.IsWalking(a.who) ? "1" : "0") : "", i >= 0 ? pv.StyleOf(a.who.Key).ToString() : "", inFrame));
+                                i >= 0 ? (pv.IsWalking(a.who) ? "1" : "0") : "", i >= 0 ? pv.StyleOf(a.who.Key).ToString() : "", inFrame, step));
                         }
                         foreach (var kv in pv.Camp.Started)
                             if (!seen.TryGetValue(kv.Key, out int n) || n != kv.Value) { seen[kv.Key] = kv.Value; scenes.Append(string.Format(Inv, "{0:0.00},{1},{2:0.00},{3},{4}\n", t, pv.Now.day - day0, pv.Now.hour, kv.Key, kv.Value)); }
