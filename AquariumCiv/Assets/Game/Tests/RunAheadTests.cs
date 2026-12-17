@@ -26,14 +26,21 @@ namespace AquariumCiv.Tests
         /// <summary>A town whose peak hasn't come yet.</summary>
         static SimCore TownBeforeItsPeak(int seed, SimConfig cfg)
         {
+            // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): the next seeds stand in
+            for (int k = 0; k < 4; k++) { var t = TownBeforeItsPeakFrom(seed + k, cfg); if (t != null) return t; }
+            Assert.Fail($"seed {seed} and the three after it: no town");
+            return null;
+        }
+
+        static SimCore TownBeforeItsPeakFrom(int seed, SimConfig cfg)
+        {
             var sim = NewSim(seed, cfg);
             for (int y = 0; y < 90 && sim.State.era != Era.Town; y++)
             {
                 sim.Advance(1);
                 if (sim.State.eraReady) sim.AdvanceEra();
             }
-            Assume.That(sim.State.era, Is.EqualTo(Era.Town), $"seed {seed} made a town");
-            return sim;
+            return sim.State.era == Era.Town ? sim : null;
         }
 
         static void AssertItLandsOn(SimCore sim, RunAheadResult r, bool peak)

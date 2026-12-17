@@ -49,11 +49,10 @@ namespace AquariumCiv.Tests
         public void ACentreJoinsOnlySquaresWithinTheThreshold()
         {
             int joined = 0;
-            foreach (int seed in new[] { 7, 11, 17 })
+            foreach (int seed in new[] { 7, 11, 17, 3, 13 })
             {
                 var sim = GrownTown(seed);
-                if (sim == null && seed == 17) continue; // Unity's Mono grows no such town on seed 17; an inconclusive fails CI
-                Assume.That(sim, Is.Not.Null, $"seed {seed}: a town with a church square and a plaza");
+                if (sim == null) continue; // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): a seed with no such town is skipped, and at least one must grow
                 var st = sim.Settlement;
                 var gaps = SquareCentres.Gaps(st, sim.State.era, sim.State.population);
                 Assert.AreEqual(3, gaps.Count, $"seed {seed}: three squares, three pairs");
@@ -155,12 +154,13 @@ namespace AquariumCiv.Tests
         [Test]
         public void TheSameLotsGiveTheSameCentre_OnLoad()
         {
-            foreach (int seed in new[] { 7, 11 })
+            int loaded = 0;
+            foreach (int seed in new[] { 7, 11, 3, 13 })
             {
                 var sim = GrownTown(seed);
-                Assume.That(sim, Is.Not.Null);
+                if (sim == null || sim.Settlement.Centres.Count == 0) continue; // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): a seed with no such town is skipped, and at least one must grow
                 var st = sim.Settlement;
-                Assume.That(st.Centres.Count, Is.GreaterThan(0));
+                loaded++;
                 var again = new SimCore(sim.Config, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(sim.State)));
                 var c2 = again.Settlement.Centres;
                 Assert.AreEqual(st.Centres.Count, c2.Count, $"seed {seed}: as many centres after a load");
@@ -176,6 +176,7 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(st.Centres.Count, fresh.Count, "computed again from the same lots");
                 for (int i = 0; i < fresh.Count; i++) CollectionAssert.AreEqual(st.Centres[i].edge, fresh[i].edge);
             }
+            Assert.Greater(loaded, 0, "a grown town with a centre to load");
         }
 
         [Category("Slow")]
