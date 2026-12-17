@@ -226,6 +226,74 @@ namespace AquariumCiv.View
 
         const int Front = 0, Back = 1, Right = 2, Left = 3;
 
+        /// <summary>feedback#139: gable ends drawn but still waiting for their roof (never drawn). 0 once every building is built.</summary>
+        internal static int GableEndsWaiting => GableRoof.Waiting;
+
+        /// <summary>
+        /// feedback#139: a gable roof's shape as both kits' <c>Gable</c> lay it, so its gable ends reach its underside. The roof is lifted
+        /// by its thickness plus its slope over 2 cm (the roof lift rule, docs/tooling.md 2026-12-04), and a plain triangle from the wall
+        /// top left that lift open: you saw through the house between the gable and the roof. <see cref="Outline"/> follows the underside
+        /// (bulge, sag and upturned ends included) and tucks <see cref="Tuck"/> of the roof's thickness up into the slab.
+        /// </summary>
+        readonly struct GableRoof
+        {
+            readonly float cx, cy, z0, w, ox, hd, h, oh, t, sag, bulge, upends;
+            readonly int nseg, nx;
+
+            /// <summary>How far into the slab an end reaches, as a part of its thickness: hides the slab's non-planar quads, never pokes
+            /// through its top.</summary>
+            public const float Tuck = 0.35f;
+
+            /// <summary>Gable ends drawn but still waiting for their roof (both kits; 0 once every building is drawn: HouseBench and
+            /// HouseLookFitTests check it).</summary>
+            public static int Waiting;
+
+            public GableRoof(float cx, float cy, float z0, float w, float ox, float d, float h, float oh, float t, float sag, float bulge, int nseg, int nx, float upends)
+            {
+                this.cx = cx; this.cy = cy; this.z0 = z0; this.w = w; this.ox = ox; hd = d / 2f; this.h = h; this.oh = oh; this.t = t;
+                this.sag = sag; this.bulge = bulge; this.nseg = Mathf.Max(1, nseg); this.nx = Mathf.Max(1, nx); this.upends = upends;
+            }
+
+            /// <summary>The gable ends drawn with the same middle, wall top, depth and height belong to this roof.</summary>
+            public bool Fits(float x, float y, float z, float d, float hh)
+                => Mathf.Abs(x - cx) < 1e-4f && Mathf.Abs(y - cy) < 1e-4f && Mathf.Abs(z - z0) < 1e-4f && Mathf.Abs(d / 2f - hd) < 1e-4f && Mathf.Abs(hh - h) < 1e-4f;
+
+            /// <summary>The slab's top on row <paramref name="i"/> (0 the eave, nseg the ridge) at x: Gable's grid point formula, linear
+            /// between its columns (as its faces are).</summary>
+            float Top(int i, float x)
+            {
+                float zl = z0 + t + h * 0.02f / hd, ez = zl - h * oh / hd, u = i / (float)nseg;
+                float f = Mathf.Clamp01((x - (cx - w / 2f - ox)) / (w + 2f * ox)) * nx;
+                int j = Mathf.Min(nx - 1, (int)f);
+                return Mathf.Lerp(Z(j, u, ez, zl), Z(j + 1, u, ez, zl), f - j);
+            }
+
+            float Z(int j, float u, float ez, float zl)
+            {
+                float fj = j / (float)nx, e = 2f * fj - 1f;
+                return ez + (zl + h - ez) * u + bulge * Mathf.Sin(Mathf.PI * u) - sag * Mathf.Sin(Mathf.PI * fj) * u + upends * e * e * (0.3f + 0.7f * u);
+            }
+
+            /// <summary>The gable at x, in (y, z) from the front wall's foot, up the underside over the ridge, to the back wall's foot.</summary>
+            public List<Vector2> Outline(float x)
+            {
+                var o = new List<Vector2>();
+                float tk = t * Tuck, uw = oh / (hd + oh) * nseg; // the wall line's row (fractional)
+                int iw = Mathf.Min(nseg - 1, (int)uw);
+                float zw = Mathf.Lerp(Top(iw, x), Top(iw + 1, x), uw - iw) - t + tk;
+                var up = new List<Vector2>();
+                for (int i = iw + 1; i < nseg; i++) up.Add(new Vector2((hd + oh) * (1f - i / (float)nseg), Top(i, x) - t + tk));
+                o.Add(new Vector2(cy - hd, z0));
+                o.Add(new Vector2(cy - hd, zw));
+                foreach (var p in up) o.Add(new Vector2(cy - p.x, p.y));
+                o.Add(new Vector2(cy, Top(nseg, x) - t + tk));
+                for (int i = up.Count - 1; i >= 0; i--) o.Add(new Vector2(cy + up[i].x, up[i].y));
+                o.Add(new Vector2(cy + hd, zw));
+                o.Add(new Vector2(cy + hd, z0));
+                return o;
+            }
+        }
+
         /// <summary>houses.py's PLAIN style (the one set A uses).</summary>
         const float SWonk = 0.5f, SSag = 0.004f, SBulge = 0.012f, STrim = 0.022f;
 
@@ -436,6 +504,7 @@ namespace AquariumCiv.View
                 Color? rim = null, float sag = 0f, float bulge = 0f, int nseg = 1, int nx = 1, Color[] bands = null, float upends = 0f)
             {
                 float ox = ohx ?? oh, hd = d / 2f;
+                Roofed(new GableRoof(cx, cy, z0, w, ox, d, h, oh, t, sag, bulge, nseg, nx, upends));
                 z0 += t + h * 0.02f / hd;
                 float ez = z0 - h * oh / hd;
                 for (int sd = -1; sd <= 1; sd += 2)
@@ -454,14 +523,35 @@ namespace AquariumCiv.View
                 }
             }
 
+            // feedback#139: gable ends wait for their roof (most builders draw them first) and follow its underside
+            readonly List<GableRoof> roofs = new();
+            readonly List<(float cx, float cy, float z0, float d, float h, System.Action<GableRoof> draw)> ends = new();
+
+            void Roofed(GableRoof r)
+            {
+                roofs.Add(r);
+                for (int i = ends.Count - 1; i >= 0; i--)
+                    if (r.Fits(ends[i].cx, ends[i].cy, ends[i].z0, ends[i].d, ends[i].h)) { var e = ends[i]; ends.RemoveAt(i); GableRoof.Waiting--; e.draw(r); }
+            }
+
+            /// <summary>The two gable walls under a <see cref="Gable"/> with the same middle, wall top, depth and height, drawn up to
+            /// its underside (feedback#139) once that roof is drawn (before or after this call).</summary>
             public void GableEnds(float cx, float cy, float z0, float w, float d, float h, Color col, float inset = 0f)
             {
-                var inside = new Vector3(cx, cy, z0 + h * 0.3f);
-                for (int sx = -1; sx <= 1; sx += 2)
+                void Draw(GableRoof r)
                 {
-                    float x = cx + sx * (w / 2f - inset);
-                    Face(col, inside, new Vector3(x, cy - d / 2f, z0), new Vector3(x, cy, z0 + h), new Vector3(x, cy + d / 2f, z0));
+                    var inside = new Vector3(cx, cy, z0 + h * 0.3f);
+                    for (int sx = -1; sx <= 1; sx += 2)
+                    {
+                        float x = cx + sx * (w / 2f - inset);
+                        var o = r.Outline(x);
+                        var p = new Vector3[o.Count];
+                        for (int i = 0; i < o.Count; i++) p[i] = new Vector3(x, o[i].x, o[i].y);
+                        Poly(col, inside, p, p.Length);
+                    }
                 }
+                foreach (var r in roofs) if (r.Fits(cx, cy, z0, d, h)) { Draw(r); return; }
+                ends.Add((cx, cy, z0, d, h, Draw)); GableRoof.Waiting++;
             }
 
             /// <summary>houses.py's hip: four thick faces to a short ridge; <paramref name="smoke"/>: the smoke hole under each hip's apex.
