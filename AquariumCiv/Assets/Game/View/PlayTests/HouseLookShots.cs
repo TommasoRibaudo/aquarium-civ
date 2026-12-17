@@ -123,6 +123,31 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(900000)]
         public IEnumerator FrontsTown() { yield return Fronts(BoxStage.Town, "town"); }
 
+        /// <summary>#1028 (feedback#139): each look's gable end at noon, close and low, where the roof meets the gable (a see-through
+        /// slit before the fix).</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Gables()
+        {
+            foreach (var (stage, name) in new[] { (BoxStage.Village, "village"), (BoxStage.Town, "town") })
+            {
+                yield return OpenBox(stage);
+                DayLightDriver.DebugPauseClock(true);
+                PeopleView.DebugSetHour(12f);
+                var lots = Sim.Settlement.Lots.Where(l => !l.retired && l.lookMonth >= 0 && Encyclopedia.IsHome(l.kind)).ToList();
+                foreach (var set in new[] { HouseSet.A, HouseSet.C })
+                {
+                    yield return SetLean(set);
+                    foreach (var l in lots) Sim.DebugSetHouseSet(l.id, set);
+                    for (int look = 0; look <= 1; look++)
+                    {
+                        CampCheats.AllHomesToLook(look);
+                        yield return null;
+                        yield return Front($"{Dir}gable-{name}-{set}{look}", NearGreen(), 0.2f, 22f, 110f);
+                    }
+                }
+            }
+        }
+
         IEnumerator Fronts(BoxStage stage, string name)
         {
             yield return OpenBox(stage);
@@ -166,7 +191,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         /// <summary>A close shot of <paramref name="at"/>'s front (its local -z, where the door is), from a little to the side.</summary>
-        IEnumerator Front(string name, PieceData at, float zoom, float pitch = 30f)
+        IEnumerator Front(string name, PieceData at, float zoom, float pitch = 30f, float turn = 20f)
         {
             var box = Box;
             var rig = Camera.main.GetComponent<BoxCamera>();
@@ -174,7 +199,7 @@ namespace AquariumCiv.View.PlayTests
             var keep = (rig.target, rig.zoom, rig.minZoom, rig.yaw, rig.pitch, rig.minYaw, rig.maxYaw);
             rig.minZoom = 0.1f; rig.minYaw = -360f; rig.maxYaw = 360f; // the player's turn is -30..55: a shot may look from any side
             rig.target = box.transform.TransformPoint(new Vector3(at.x, box.land.Height(at.x, at.z) + 0.12f, at.z));
-            rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + 20f); rig.pitch = pitch;
+            rig.yaw = Mathf.DeltaAngle(0f, box.transform.eulerAngles.y + at.yaw + turn); rig.pitch = pitch;
             rig.zoom = zoom; rig.Apply();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot(name);
