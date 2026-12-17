@@ -238,11 +238,17 @@ namespace AquariumCiv.Tests
             Placer.OldCentre = true;
             try {
             var cfg = GameBox();
-            var sim = new SimCore(cfg, SimCore.NewWorld(4242, cfg));
-            bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = false;
-            try { for (int m = 0; m < 46 * 12; m++) Month(sim); }
-            finally { Settlement.TownhousesEnabled = was; }
-            Assume.That(sim.Settlement.ChurchSquare() != null, "a church square by year 46");
+            SimCore sim = null;
+            // Unity's Mono grows a different town from some seeds than dotnet does (an inconclusive fails CI): the next seeds stand in
+            foreach (int seed in new[] { 4242, 7, 11, 3 })
+            {
+                sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                bool was = Settlement.TownhousesEnabled; Settlement.TownhousesEnabled = false;
+                try { for (int m = 0; m < 46 * 12; m++) Month(sim); }
+                finally { Settlement.TownhousesEnabled = was; }
+                if (sim.Settlement.ChurchSquare() != null) break;
+            }
+            Assert.IsNotNull(sim.Settlement.ChurchSquare(), "a church square by year 46 (seed 4242 or one after)");
             string json = JsonUtility.ToJson(sim.State);
             json = System.Text.RegularExpressions.Regex.Replace(json, ",?\\s*\"moves\"\\s*:\\s*\\[\\s*\\]", "");
             StringAssert.DoesNotContain("\"moves\"", json, "an old save has no moves list");
