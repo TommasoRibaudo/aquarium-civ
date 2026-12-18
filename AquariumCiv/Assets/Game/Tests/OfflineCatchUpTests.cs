@@ -82,7 +82,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual(JsonUtility.ToJson(b.State), JsonUtility.ToJson(a.State));
         }
 
-        [Test]
+        [Test, Explicit("flaky: a wall-clock budget (1000 ms); the 0.4.5 release CI took 1164 and 1462 ms on two runners while offline it is 0.26 s on main and dev alike, and the whole Unity sim job ran twice as long as 0.4.4's (#888)")]
         public void AWeekAwayStaysFast()
         {
             var sim = NewSim();
