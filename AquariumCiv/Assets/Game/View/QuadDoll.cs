@@ -6,7 +6,9 @@ namespace AquariumCiv.View
     /// <summary>The four-legged looks P0 names (animation-specs P0, #425): a parameter set on <see cref="QuadLook"/> each.</summary>
     public enum QuadKind { None, Stag, Doe, Wolf, Fawn, Pup, Dog, WhiteStag, WhiteWolf,
         /// <summary>2026-11-16 "Bring a pen back": the pond family's goat (in its pen only; no herd, cap or hunt).</summary>
-        Goat }
+        Goat,
+        /// <summary>#1034 (B95.a): the nanny's kid, beside her in the pen: small, long-legged, round-headed, no horns or beard; stays a kid.</summary>
+        GoatKid }
 
     /// <summary>
     /// P0 (#425): the parameters of the one procedural quadruped. Deer, wolves and dogs are parameter sets on it (research 19 §11): size,
@@ -75,6 +77,13 @@ namespace AquariumCiv.View
                     l.earSize = 0.016f; l.earDroop = 0.55f; l.tailLen = 0.018f; l.tailCurl = 0.8f; l.tailHang = 10f;
                     l.coat = new Color(0.93f, 0.91f, 0.86f); l.belly = new Color(0.97f, 0.96f, 0.93f); l.saddle = l.coat;
                     l.patch = 0.6f; l.patchCol = new Color(0.52f, 0.34f, 0.2f); l.eye = new Color(0.62f, 0.48f, 0.12f);
+                    break;
+                case QuadKind.GoatKid: // #1034 B95.a [est]: ~0.55 the nanny, long legs and a round head, a paler coat with one brown patch
+                    l.shoulder = 0.05f; l.bodyLen = 0.064f; l.legShare = 0.62f; l.fullness = 0.12f;
+                    l.neckLen = 0.02f; l.neckRise = 42f; l.headLen = 0.031f; l.muzzle = 0.68f; l.headRound = 1.35f;
+                    l.earSize = 0.013f; l.earDroop = 0.6f; l.tailLen = 0.012f; l.tailCurl = 0.9f; l.tailHang = 10f;
+                    l.coat = new Color(0.95f, 0.93f, 0.88f); l.belly = new Color(0.98f, 0.97f, 0.95f); l.saddle = l.coat;
+                    l.patch = 0.45f; l.patchCol = new Color(0.62f, 0.43f, 0.27f); l.eye = new Color(0.62f, 0.48f, 0.12f);
                     break;
                 default: // the wolf (and the dog's generation 0)
                     l.shoulder = 0.10f; l.bodyLen = 0.16f; l.legShare = 0.56f;
@@ -146,6 +155,9 @@ namespace AquariumCiv.View
         public float tail, wag;
         /// <summary>The bound / gallop: how far (radians) the hind pair lags the front pair (0: they stretch and gather together, the deer's leap).</summary>
         public float lead;
+        /// <summary>#1034 (B95.c): 0..1 reared up on the hind legs (the kid at the rail): the body tips back about the hips by
+        /// <see cref="QuadDoll.RearPitch"/>, the hind legs stay planted, the front legs fold up.</summary>
+        public float rear;
         /// <summary>#504 ears (degrees): each ear's flick out and down (0 at rest), and both ears' swivel (+ forward, - back).</summary>
         public float earL, earR, earSwivel;
         public float scale;
@@ -310,6 +322,51 @@ namespace AquariumCiv.View
             p.phase = float.NaN; p.lie = 1f; p.curl = 1f;
             p.lift = Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2f / 3f)) * 0.004f;
             p.neck = 25f; p.head = 15f; p.headYaw = 70f; p.tail = 0f;
+        }
+
+        /// <summary>#1034 B95.a: the kid's stiff-legged hop on the spot: all four feet off together (0.03 u, 0.35 s), legs straight, the
+        /// head up and the tail up; <paramref name="since"/> from the hop's start, nothing after 0.35 s.</summary>
+        public static void KidHop(ref QuadPose p, float since)
+        {
+            if (since < 0f || since > HopSeconds) return;
+            float u = since / HopSeconds, k = Mathf.Sin(u * Mathf.PI);
+            p.phase = float.NaN; p.lift = 0.03f * k;
+            p.bodyPitch = -6f * Mathf.Cos(u * Mathf.PI); // nose up off the ground, nose down to land
+            p.neck = -12f * k; p.head = -6f * k; p.tail = 40f * k; p.earL = 20f * k; p.earR = 20f * k;
+        }
+        public const float HopSeconds = 0.35f;
+
+        /// <summary>#1034 B95.a: the kid suckling under its mother's flank: neck down and the head tipped up under her, small pushes every
+        /// 0.8 s, the tail flicking at 4 Hz. Eases in over 0.4 s.</summary>
+        public static void Suckle(ref QuadPose p, float t, float since)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(since / 0.4f));
+            float push = Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2.5f)) * k;
+            p.phase = float.NaN;
+            p.neck = 40f * k - 6f * push; p.head = -30f * k; p.bodyPitch = 4f * k;
+            p.wag = Mathf.Sin(t * Mathf.PI * 8f) * 25f * k; p.tail = 30f * k;
+        }
+
+        /// <summary>#1034 B95.c: up on the hind legs with the front feet on the rail (0.35 s up), reaching with the head (small nibbles),
+        /// held <paramref name="hold"/> s, then down (0.3 s).</summary>
+        public static void RearUp(ref QuadPose p, float since, float hold = 1.2f)
+        {
+            p.phase = float.NaN;
+            float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(since / 0.35f)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((since - 0.35f - hold) / 0.3f)));
+            p.rear = up;
+            p.neck = -8f * up; p.head = 12f * up + Mathf.Sin(since * Mathf.PI * 5f) * 5f * up; p.tail = 30f * up;
+        }
+
+        /// <summary>#1034 B95.b: the nanny standing still while she is milked: chewing (a small 2.6 Hz bob), now and then an ear flick and
+        /// the tail; the head turns a little toward the milker's side (<paramref name="toward"/>, degrees).</summary>
+        public static void StandChew(ref QuadPose p, float t, float toward = 0f)
+        {
+            p.phase = float.NaN;
+            float c = Mathf.Repeat(t, 5f);
+            p.neck = 6f; p.head = 4f + Mathf.Sin(t * Mathf.PI * 2f * 2.6f) * 2.5f;
+            p.headYaw = Mathf.Clamp(toward, -40f, 40f) * 0.5f;
+            p.earR = c >= 1.2f && c < 1.5f ? 30f * Mathf.Sin((c - 1.2f) / 0.3f * Mathf.PI) : 0f;
+            p.tail = c >= 3.4f && c < 3.9f ? 20f * Mathf.Sin((c - 3.4f) / 0.5f * Mathf.PI) : 0f;
         }
 
         /// <summary>Head down 0.3 s, three quick nods, head up (2 s in all); the arrival's air sniff when <paramref name="air"/>.</summary>
@@ -716,6 +773,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Puts the doll in a pose (parent-local).</summary>
+        /// <summary>#1034: how far a reared goat's body tips back (degrees) at <see cref="QuadPose.rear"/> 1.</summary>
+        public const float RearPitch = 42f;
+
         public void Apply(in QuadPose p)
         {
             var t = go.transform;
@@ -729,8 +789,12 @@ namespace AquariumCiv.View
             // the body: lowered by lying and sitting, pitched by the bow and the sit, lifted by the bob or a leap
             float y = leg * (1f - 0.82f * down) - p.sit * leg * 0.35f - p.bow * leg * 0.2f + p.lift;
             if (moving && p.gait >= 1.5f) y -= leg * 0.2f * Mathf.Max(0f, -Mathf.Sin(p.phase)); // gathered: the angled legs reach less far down
-            body.localPosition = new Vector3(0f, y, 0f);
-            body.localRotation = Quaternion.Euler(p.bodyPitch - p.sit * 34f + p.bow * 20f, p.curl * 0f, p.roll);
+            // #1034: reared up, the body turns about the hips (half a body behind its middle): its middle rises and comes back
+            float rp = RearPitch * p.rear * Mathf.Deg2Rad;
+            y += Mathf.Sin(rp) * look.bodyLen * 0.5f;
+            float back = (1f - Mathf.Cos(rp)) * look.bodyLen * 0.5f;
+            body.localPosition = new Vector3(0f, y, -back);
+            body.localRotation = Quaternion.Euler(p.bodyPitch - p.sit * 34f + p.bow * 20f - RearPitch * p.rear, p.curl * 0f, p.roll);
             // the standing hind leg's bends (thigh forward, shin back, cannon down) fade out as the legs fold
             float bend = 1f - Mathf.Clamp01(down + p.sit + p.bow);
             for (int i = 0; i < 4; i++)
@@ -762,6 +826,9 @@ namespace AquariumCiv.View
                     }
                 }
                 float fold = front ? down * 88f + p.bow * 55f + p.sit * 34f : down * -96f + p.sit * SitThigh;
+                // #1034 reared: the hind legs turn back to the ground (against the body's tip); the front legs reach forward and fold
+                fold += front ? (RearPitch - 55f) * p.rear : RearPitch * p.rear;
+                if (front) lower += 80f * p.rear;
                 if (!front) { upper += Thigh * bend; mid += Stifle * bend + p.sit * SitStifle; lower += HockJ * bend + p.sit * SitHock; }
                 float splay = front && p.bodyPitch > 3f && !moving ? -p.bodyPitch * 1.2f : 0f; // front legs splay a little to reach down
                 legs[i].localRotation = Quaternion.Euler(upper + fold + splay, 0f, front ? 0f : p.curl * (i % 2 == 0 ? 20f : -20f));
