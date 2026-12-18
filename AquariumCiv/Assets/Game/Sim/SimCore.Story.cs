@@ -185,6 +185,7 @@ namespace AquariumCiv.Sim
             if (winter && !s.storyFlags.Contains(FlagSnow) && year >= 2 && r.Chance(0.25f))
                 FirstSnowLine();
 
+            Courtship(r, season);
             if (!r.Chance(Config.storyChancePerMonth)) return;
 
             var options = new List<(float w, Action run)>();
@@ -275,6 +276,44 @@ namespace AquariumCiv.Sim
         }
 
         public const float MarryAge = 18f;
+
+        /// <summary>#1033: the monthly chance that two singles who may marry (<see cref="CanCourt"/>, of an age to wed) do: while
+        /// such a pair is free, a wedding comes about once in three years [est]. Since a child is born only to a wedded couple,
+        /// couples form from life too, not only from the story roll (whose wedding stays as it was).</summary>
+        public const float CourtshipPerMonth = 1f / 12f;
+
+        /// <summary>#1033: singles find each other. Every pair of living singles of an age to wed (18 to 50) who <see cref="CanCourt"/>,
+        /// in id order; at <see cref="CourtshipPerMonth"/> one of them, picked on the story stream, weds. With no such pair, a single
+        /// of an age to have children (20 to 40) weds someone from the crowd, who steps out of it as a named person
+        /// (<see cref="FromTheCrowd"/>, its own dice), if the crowd has someone and the era has room for another named grown-up with one place still free:
+        /// the village has few named people, mostly one family name or far apart in age, and the crowd lives right beside them.</summary>
+        void Courtship(SimRandom r, int season)
+        {
+            var single = State.notables.Where(n => n.alive && Alive(n.partnerId) == null && n.age >= MarryAge && n.age <= 50f)
+                .OrderBy(n => n.id).ToList();
+            if (single.Count == 0) return;
+            var pairs = new List<(Notable a, Notable b)>();
+            for (int i = 0; i < single.Count; i++)
+                for (int j = i + 1; j < single.Count; j++)
+                    if (CanCourt(single[i], single[j])) pairs.Add((single[i], single[j]));
+            var lonely = pairs.Count > 0 ? null : single.Where(n => n.age >= ParentMinAge && n.age <= ParentMaxAge).ToList();
+            if (pairs.Count == 0 && (lonely.Count == 0 || CrowdCount == 0 || AdultNotables + (Config.marriedBirths ? 0 : 1) >= NotablesWanted.max)) return; // without married births the spouse never takes the era's last grown-up place (that pauses every birth)
+            if (!r.Chance(CourtshipPerMonth)) return;
+            if (pairs.Count > 0)
+            {
+                var (a, b) = pairs[r.Range(0, pairs.Count)];
+                Wedding(a, b, season);
+                return;
+            }
+            var one = lonely[r.Range(0, lonely.Count)];
+            var mate = FromTheCrowd();
+            if (mate == null) return;
+            // of an age with them (within six years, never under 18) and of another family: the crowd's own, not theirs
+            mate.age = Math.Max(MarryAge, Math.Min(50f, one.age + (mate.age - 32.5f) * 0.8f));
+            for (int k = 1; k < NameData.Families.Length && (mate.family == one.family || Kin(one, mate)); k++)
+                mate.family = NameData.Families[(Array.IndexOf(NameData.Families, mate.family) + 1) % NameData.Families.Length];
+            Wedding(one, mate, season);
+        }
 
         void Wedding(Notable a, Notable b, int season)
         {

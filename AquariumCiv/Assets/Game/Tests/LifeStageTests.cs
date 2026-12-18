@@ -92,13 +92,22 @@ namespace AquariumCiv.Tests
         public void ParenthoodAgeIsUnchanged()
         {
             // Three people (inside the camp's band, so nobody new rises and births have room) over ten years.
-            var over = WithPeople(11, 41f, 45f, 50f);
+            // #1033: a child is born only to a wedded couple, so the first two of each are wed
+            var over = Wed(WithPeople(11, 41f, 45f, 50f));
             over.Advance(10);
             Assert.IsFalse(over.State.chronicle.Any(e => e.kind == "birth"), "no children after 40");
 
-            var parents = WithPeople(11, 20f, 22f, 25f);
+            var parents = Wed(WithPeople(11, 20f, 22f, 25f));
             parents.Advance(10);
             Assert.IsTrue(parents.State.chronicle.Any(e => e.kind == "birth"), "children from 20 to 40");
+        }
+
+        /// <summary>#1033: the first two people are wed (a child needs a wedded couple).</summary>
+        static SimCore Wed(SimCore sim)
+        {
+            var n = sim.State.notables;
+            n[0].partnerId = n[1].id; n[1].partnerId = n[0].id;
+            return sim;
         }
 
         [Test]

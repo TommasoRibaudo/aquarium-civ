@@ -205,6 +205,8 @@ namespace AquariumCiv.Sim
                         if (k < 0 || Math.Abs(n.bonds[i].warmth) < Math.Abs(n.bonds[k].warmth)) k = i;
                     }
                     if (k < 0) break;
+                    var gone = FindNotable(n.bonds[k].otherId);
+                    gone?.bonds?.RemoveAll(x => x.otherId == n.id); // #1033: a tie is the same both ways, so it goes on both sides
                     n.bonds.RemoveAt(k);
                 }
             }
