@@ -1818,3 +1818,18 @@ fall back to the plan and say so.
   fails with MSB3027. Run it with `run_in_background` instead; stop the leftover `testhost` by its process id.
 - The lifewatch's "right mouth" now reads the labels each caption carries (`[ShowMe] line (...) on the caption for X [labels]`); a
   staged moment's step (a dance, a wave) does not count as walking.
+
+### 2026-12-18: the nightly baseline kept dead failures and skipped three classes (`Tools/test-baseline.py`)
+- **Dead failures stayed.** `latest.json` kept a test's last result until that test ran again, and a renamed, deleted or `[Explicit]`
+  test never runs again. So a replaced test's old failure stayed in `report.md` for good (#981: `EcoMistViewPlayTests` had replaced
+  its puddle test with two passing ones on 2026-12-14; the retired `EcoPhonePlaythrough` still showed "failing" from 2026-12-04).
+  Fix: each result is stamped with the run that covered it (`run`). After a run, `prune` drops that run's tests that it no longer
+  returned. Before the PlayMode pass, rows of PlayMode classes that are gone or all `[Explicit]` are dropped. Older rows without a
+  stamp are matched by class (PlayMode) or by the `sim:` prefix.
+- **Three classes never ran.** `playmode_classes()` cut a class's body at the next `class` word. So a nested helper above the tests
+  (`SettingsPlayTests.FakePhone`, `PersonCardPlayTests.DollStepWatch`, `ShowMePlayTests.JumpAudit`) left the class with "no tests". The
+  nightly ran the helpers as filters instead (0 tests, about 40 s each). Fix: `class_body` reads to the class's own closing brace.
+  After the fix, 150 classes: those three are added, and 5 helpers are dropped (also `StoryEventShots.BodyWatch` and the Explicit
+  `OpenQuestionsSignOff.Results`). Their first night may show failures nobody has seen yet.
+- A dry run against a copy of `latest.json` shows what a change drops: load the script with `importlib`, set `tb.WT` to the
+  worktree, and call `playmode_classes()`.

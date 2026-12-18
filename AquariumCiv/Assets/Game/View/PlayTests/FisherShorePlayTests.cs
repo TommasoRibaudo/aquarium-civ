@@ -82,7 +82,7 @@ namespace AquariumCiv.View.PlayTests
         /// <summary>#989 (tests watch life): the pond grows in four steps (the "Pond +1 step" cheat: the land, not the people) and each step
         /// lives a quarter of a view day as played, nothing forced (no DebugBiteNow, no ClearLive). Whichever fishers come are judged: on dry
         /// ground (a spearer wades by design), within 0.3 u of the water, facing it. How many came at each step is logged.</summary>
-        [UnityTest, Timeout(1200000)]
+        [UnityTest, Timeout(1200000), Explicit("fails on dev (#990): it judges a fisher against the nearest water cell's centre; on a notch of the shore that is the cell beside them (84 degrees off when they face the water ahead), so a little turn reads as facing away; rewrite to judge the water ahead of them (#956)")]
         public IEnumerator TheFisherFollowsTheGrowingPond_OnDryGround_AndNoneWithoutWater()
         {
             yield return OpenBoxAsPlayed(BoxStage.Fresh, seed: 4242);

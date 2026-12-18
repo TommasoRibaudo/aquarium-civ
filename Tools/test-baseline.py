@@ -94,9 +94,11 @@ def checkout():
     return sh(f"git -C {WT} rev-parse HEAD")[1].strip()
 
 
-def record(b, name, status, dur, commit, cls, message=""):
+def record(b, name, status, dur, commit, cls, message="", run=None):
     t = b["tests"].setdefault(name, {})
     t.update(status=status, duration=round(float(dur or 0), 2), date=f"{datetime.date.today()}", commit=commit[:10], cls=cls)
+    if run:
+        t["run"] = run  # the run that covers it: a later run of the same key that no longer has it drops it (prune)
     if status == "Failed":
         t["message"] = " ".join((message or "").split())[:400]  # why it failed, for the report and the issue
     else:
@@ -117,7 +119,7 @@ def run_sim(b, commit):
         return
     ns = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
     defs = {d.get("id"): d.find(ns + "TestMethod") for d in r.iter(ns + "UnitTest")}
-    n = 0
+    n, seen = 0, set()
     for u in r.iter(ns + "UnitTestResult"):
         m = defs.get(u.get("testId"))
         if m is None:
@@ -127,9 +129,12 @@ def run_sim(b, commit):
         cls = m.get("className")
         msg = u.find(f"{ns}Output/{ns}ErrorInfo/{ns}Message")
         record(b, f"sim:{cls}.{u.get('testName')}", st, int(h) * 3600 + int(mi) * 60 + float(s), commit, "sim:" + cls.split(".")[-1],
-               msg.text if msg is not None else "")
+               msg.text if msg is not None else "", run="sim")
+        seen.add(f"sim:{cls}.{u.get('testName')}")
         n += 1
     log(f"sim: {n} results, exit {rc}")
+    if n:
+        prune(b, "sim", seen, legacy=lambda name, t: name.startswith("sim:"))
 
 
 def editmode_assemblies():
@@ -150,6 +155,24 @@ def strip_comments(src):
     return COMMENTS_AND_STRINGS.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), src)
 
 
+def class_body(src, at):
+    """The class's text from its declaration (at) to its own closing brace (src has comments and strings blanked, so braces count).
+    It used to stop at the next `class` word: SettingsPlayTests declares a FakePhone above its tests, read as no tests, and never ran
+    in the baseline after 2026-12-04."""
+    i = src.find("{", at)
+    if i < 0:
+        return src[at:]
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[at:j]
+    return src[at:]
+
+
 def playmode_classes():
     """Classes with at least one non-[Explicit] test, in the PlayMode assemblies (folders named PlayTests)."""
     out = set()
@@ -159,9 +182,7 @@ def playmode_classes():
             attrs, cls = m.group(1), m.group(2)
             if "abstract" in src[m.start():m.end()] or re.search(r"\bExplicit\b", attrs):
                 continue
-            body = src[m.end():]
-            nxt = re.search(r"\n(?:\s*\[[^\]]*\]\s*)*\s*(?:public|internal)?\s*(?:sealed\s+|static\s+)*(?:partial\s+)?class\s+\w+", body)
-            body = body[: nxt.start()] if nxt else body
+            body = class_body(src, m.end())  # to its own closing brace: a nested helper class above the tests used to end it there
             tests = re.findall(r"((?:\[[^\]]*\]\s*)+)\s*public\s+(?:IEnumerator|void|System\.Collections\.IEnumerator)\s+\w+", body)
             if any(re.search(r"\b(UnityTest|Test|TestCase)\b", a) and not re.search(r"\bExplicit\b", a) for a in tests):
                 out.add(cls)
@@ -194,6 +215,18 @@ def editor(action):
 def gh(args):
     p = subprocess.run(["gh"] + args, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def prune(b, run, seen, legacy=None):
+    """Drops the tests a finished run no longer has (renamed, deleted or made [Explicit]). Without it a test's last failure stayed in
+    the report for good: EcoMistViewPlayTests' replaced puddle test and the retired EcoPhonePlaythrough were still 'failing' on
+    2026-12-18, days after they were gone (#981). `legacy(name, t)` picks the old entries recorded before runs were stamped."""
+    gone = [n for n, t in b["tests"].items() if n not in seen
+            and (t.get("run") == run or (t.get("run") is None and legacy is not None and legacy(n, t)))]
+    for n in gone:
+        del b["tests"][n]
+    if gone:
+        log(f"{run}: dropped {len(gone)} test(s) no longer run: " + ", ".join(n.split(".")[-1] for n in gone[:10]))
 
 
 def file_issues(b, commit):
@@ -288,6 +321,13 @@ def main():
             work = [("editmode", asm, "assembly", asm.split(".")[-2].lower() + "-em", f"asm:{asm}") for asm in editmode_assemblies()]
             last = b.setdefault("classes", {})
             pcs = sorted(playmode_classes(), key=lambda c: last.get(c, {}).get("date", ""))
+            # a PlayMode class that is gone or all [Explicit] never runs again: its old results leave the baseline (#981)
+            live = set(pcs)
+            gone = [n for n, t in b["tests"].items() if ".PlayTests." in n and t.get("cls") not in live]
+            for n in gone:
+                del b["tests"][n]
+            if gone:
+                log(f"dropped {len(gone)} test(s) of PlayMode classes no longer run: " + ", ".join(sorted({n.split('.')[-2] for n in gone})))
             work += [("playmode", c, "", "pm-" + c, c) for c in pcs]
             for mode, flt, ftype, tag, key in work:
                 if time.time() > deadline:
@@ -306,10 +346,14 @@ def main():
                     if rc == 3:  # stalled: restart before the next class
                         editor("open")
                     continue
+                seen = set()
                 for t in r.get("results", []):
                     full = t.get("FullName", "")
                     cls = full.split("(")[0].split(".")[-2] if "." in full else key  # a partial filter can catch other classes
-                    record(b, full, t.get("Status"), t.get("Duration"), commit, cls, t.get("Message", ""))
+                    record(b, full, t.get("Status"), t.get("Duration"), commit, cls, t.get("Message", ""), run=key)
+                    seen.add(full)
+                if seen:
+                    prune(b, key, seen, legacy=(lambda name, t, c=flt: t.get("cls") == c) if mode == "playmode" else None)
                 s = r.get("summary", {})
                 last[key] = {"date": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "secs": round(took),
                              "passed": s.get("passed"), "failed": s.get("failed")}
