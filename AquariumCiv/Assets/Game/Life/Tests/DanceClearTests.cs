@@ -62,8 +62,11 @@ namespace AquariumCiv.Life.Tests
             var m = sim.DebugQueueMoment(kind);
             if (m == null) { Assert.Fail($"{what}: no {kind} could be queued"); return; }
             var planner = LifePlanner.Wired(sim);
-            var at = new ViewTime(sim.State.month, 10f);
-            var sc = planner.StageHeldMoment(m, at);
+            // the ring is what's checked, not the hour: the first of a few daytime hours the people can be there (#1033: a couple
+            // at work out of the box at 10:00 isn't here; at noon they are)
+            HeldMomentScene sc = null;
+            foreach (float h in new[] { 10f, 12f, 15f, 8f, 17f })
+                if ((sc = planner.StageHeldMoment(m, new ViewTime(sim.State.month, h))) != null) break;
             Assert.IsNotNull(sc, $"{what}: {planner.LastHeldWhyNot}");
             var plan = sc.plan;
             var blocked = LifePlanner.FootprintBlocked(sim);

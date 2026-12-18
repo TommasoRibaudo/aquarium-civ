@@ -233,6 +233,7 @@ namespace AquariumCiv.Tests
                 if (n.parentId == lord.id || (lord.parentId >= 0 && n.parentId == lord.parentId) || n.id == lord.parentId) n.parentId = -2;
                 if (n.family == lord.family) n.family = "Nobody";
             }
+            lord.parentId = -2; // #1033: the lord's own parent may still be alive (a couple's child)
             Assert.IsNull(sim.Heir(lord).heir);
             var cousin = FreeAdult(sim, lord);
             cousin.parentId = -2;
@@ -300,7 +301,7 @@ namespace AquariumCiv.Tests
         /// wedding rules (18+, at most 12 years apart, widows may remarry) and shared family names change who can marry, so
         /// the story stream picks other stories and its weather (storms, rainbows, droughts, harvests) lands elsewhere; the
         /// economy's rules are untouched and roles still draw no dice (MeddlingWithRolesLeavesTheEconomyAlone).</summary>
-        const uint PreRoles1 = 336332551u, PreRoles1234 = 514408543u, PreRoles77 = 3712874145u; // re-measured for #1012 (the story roll's friendship and rivalry became a rare spark: the story stream moved), for #715 (the story stream lost its weather, with its mood and food, and the trait stories), earlier for the trash removal (#313: its dice left the stream), earlier for for the bakery (#112); first measured on 5d0fcf3 (before roles) with the float-bits hash; re-measured for #61 (see above), for the era-change well (its building id shifts the hashed rolls) and for the town economy (#114: workshop, guildhall, shops)
+        const uint PreRoles1 = 3574820184u, PreRoles3 = 253825016u, PreRoles77 = 2279152403u; // re-measured for #1033 (the second town is seed 3: seed 1234 now has a captain step out of the crowd at year 85; births only to wedded couples, on their own dice; courtship; the yearly rise off the stream), for #1012 (the story roll's friendship and rivalry became a rare spark: the story stream moved), for #715 (the story stream lost its weather, with its mood and food, and the trait stories), earlier for the trash removal (#313: its dice left the stream), earlier for for the bakery (#112); first measured on 5d0fcf3 (before roles) with the float-bits hash; re-measured for #61 (see above), for the era-change well (its building id shifts the hashed rolls) and for the town economy (#114: workshop, guildhall, shops)
 
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
@@ -313,8 +314,8 @@ namespace AquariumCiv.Tests
             // stream, the economy and the notables exactly as they were.
             var camp = NewSim(1234);
             camp.Advance(48);
-            Assert.AreEqual(3268562863u, JobTests.Economy(camp.State), "camp, as before jobs and roles"); // #1012: re-measured (the story roll's ties became a rare spark); #715: re-measured (the story stream lost its weather and trait stories)
-            foreach (var (seed, before) in new[] { (1, PreRoles1), (1234, PreRoles1234) })
+            Assert.AreEqual(2176293976u, JobTests.Economy(camp.State), "camp, as before jobs and roles"); // #1012: re-measured (the story roll's ties became a rare spark); #715: re-measured (the story stream lost its weather and trait stories)
+            foreach (var (seed, before) in new[] { (1, PreRoles1), (3, PreRoles3) })
             {
                 var town = NewSim(seed, SweeperTests.NoSweepers()); // #60 changed the town on purpose: compared without its sweepers
                 foreach (var _ in Months(town, 120)) { }

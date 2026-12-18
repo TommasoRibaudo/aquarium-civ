@@ -330,6 +330,14 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual("Piers", hud.PinChipText);
             Assert.AreEqual(GameUiPanel.PinBottom, H - pin.worldBound.yMax, 1f, "pin lane");
             Assert.IsFalse(root.Q("hud-bottom").Contains(pin), "apart from the tools");
+            // #1032 (feedback: the chips sat on the tools' bar): the box shows between the chips and the top of the tools' glass ledge
+            var ledge = root.Q("hud-ledge");
+            Assert.GreaterOrEqual(ledge.worldBound.yMin - pin.worldBound.yMax, 22f, $"8 pt of box over the ledge: chip {pin.worldBound}, ledge {ledge.worldBound}");
+            hud.ForceStories = true;
+            yield return Frames(3);
+            Assert.GreaterOrEqual(ledge.worldBound.yMin - root.Q("hud-history-dot").worldBound.yMax, 22f, "Stories too");
+            yield return Shot("1032-chips-over-tools");
+            hud.ForceStories = false;
             hud.SetPinChip(null, null);
             yield return null;
 

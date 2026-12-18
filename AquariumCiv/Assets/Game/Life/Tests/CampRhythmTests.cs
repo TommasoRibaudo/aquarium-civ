@@ -22,7 +22,7 @@ namespace AquariumCiv.Life.Tests
         /// people (the crowd fills up past the notables).</summary>
         internal static (SimCore sim, LifePlanner planner) Camp(int population, int seed = 7)
         {
-            var cfg = new SimConfig { ecology = true };
+            var cfg = new SimConfig { ecology = true, marriedBirths = true }; // #1033: as the game (GameClock), now that only couples have children
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
             sim.DebugOpenCampGate();
             for (int i = 0; i < 12; i++) { var s = Spots[i % Spots.Length]; sim.DebugMistBig(sim.EcoGround.campX + s.dx, sim.EcoGround.campZ + s.dz); sim.Advance(1.0 / 12); }

@@ -76,7 +76,7 @@ namespace AquariumCiv.Tests
         [TestCase(1234)]
         public void FamiliesCarryOnAcrossGenerations(int seed)
         {
-            var sim = NewSim(seed);
+            var sim = NewSim(seed, new SimConfig { marriedBirths = true }); // #1033: as the game (GameClock), now that only couples have children
             var c = sim.Config;
             var maxAdults = new Dictionary<Era, int>();
             var maxAlive = new Dictionary<Era, int>();
@@ -159,6 +159,7 @@ namespace AquariumCiv.Tests
                     "no births to the unwed while the adults are at the max");
 
             var room = WithPeople(11, 25f, 25f, 25f); // three adults: room for children, up to max + familyRoom in all
+            room.State.notables[0].partnerId = room.State.notables[1].id; room.State.notables[1].partnerId = room.State.notables[0].id; // #1033: a child needs a wedded couple
             room.Advance(15);
             int cap = room.Config.campNotables.max + room.Config.familyRoom;
             Assert.AreEqual(cap, Alive(room), "children fill the family room");
@@ -202,27 +203,32 @@ namespace AquariumCiv.Tests
             Assert.LessOrEqual(Alive(sim), sim.Config.villageNotables.max + sim.Config.familyRoom);
         }
 
-        /// <summary>Families with fewer children come first: a childless parent and one with two children, room for one
-        /// more child. Over 60 seeds the childless parent should get it clearly more often.</summary>
+        /// <summary>Families with fewer children come first: a childless couple and a couple with a child, room for one more
+        /// child. Over 120 seeds the childless couple should get it clearly more often. #1033: couples, not single parents (a
+        /// child is born only to a wedded couple); four adults is the camp's max, so the married births' room is the brake.</summary>
         [Category("Slow")] // #819: over 0.5 s in dotnet SimTests; the fast tier skips it, CI and the nightly run keep it
         [Test]
         public void ParentsWithFewerChildrenComeFirst()
         {
             int toChildless = 0, toBig = 0;
-            for (int seed = 1; seed <= 60; seed++)
+            for (int seed = 1; seed <= 120; seed++) // #1033: 120 (the couple's hashed dice; 60 sat on the line)
             {
-                var sim = WithPeople(seed, 25f, 25f, 60f, 5f, 6f); // adults 3 (< max 4), alive 5 (< max + room 6): one birth
+                var sim = WithPeople(seed, 25f, 25f, 25f, 25f, 5f); // adults 4 (the max), alive 5 (< max + room 6): one married birth
+                sim.Config.marriedBirths = true;
                 var s = sim.State;
-                int big = s.notables[0].id, childless = s.notables[1].id;
-                s.notables[3].parentId = big; s.notables[4].parentId = big;
+                var n = s.notables;
+                n[0].partnerId = n[1].id; n[1].partnerId = n[0].id;
+                n[2].partnerId = n[3].id; n[3].partnerId = n[2].id;
+                int big = n[0].id, childless = n[2].id;
+                n[4].parentId = big;
                 for (int y = 0; y < 10 && !s.chronicle.Any(e => e.kind == "birth"); y++) sim.Advance(1);
                 var birth = s.chronicle.FirstOrDefault(e => e.kind == "birth");
                 if (birth == null) continue;
-                int parent = s.notables.First(n => n.id == birth.notableId).parentId;
-                if (parent == childless) toChildless++;
-                else if (parent == big) toBig++;
+                int parent = s.notables.First(c => c.id == birth.notableId).parentId;
+                if (parent == childless || parent == n[3].id) toChildless++;
+                else if (parent == big || parent == n[1].id) toBig++;
             }
-            TestContext.WriteLine($"first child: to the childless parent {toChildless}, to the parent of two {toBig}");
+            TestContext.WriteLine($"first child: to the childless couple {toChildless}, to the couple with a child {toBig}");
             Assert.Greater(toChildless, toBig * 2);
         }
     }

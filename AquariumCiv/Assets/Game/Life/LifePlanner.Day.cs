@@ -502,16 +502,20 @@ namespace AquariumCiv.Life
                     // stay a layer left too short to walk to and still be there a moment (the last minutes of chopping in the
                     // woods after a beat at the fields) is skipped: the next thing sets off from here (#109). A beat or a
                     // scene keeps its place: the walk to it takes half of it at most, and PaceNightWalks has it set off earlier.
+                    // #1036: a duty at a set time (the bell rung for the lunch call) sets off early enough to be there when it starts:
+                    // the walk may take all but a moment of the stay before it (from the far tannery it arrived for the ring's last minutes).
+                    bool onTime = s.src != ActivitySource.Schedule && AtSetTime(s.kind);
                     float need = WalkHours(cur, s.place);
-                    float start = SetOffEarlier(outList, cur, s.start, need, false, false);
+                    float start = SetOffEarlier(outList, cur, s.start, need, false, onTime, onTime);
                     if (s.src == ActivitySource.Schedule && need > s.end - start - MinStay && i + 1 < list.Count) continue;
-                    start = SetOffEarlier(outList, cur, s.start, need, true, false);
+                    start = SetOffEarlier(outList, cur, s.start, need, true, onTime, onTime);
                     float arrive = Math.Min(start + need, s.src == ActivitySource.Schedule ? s.end - MinStay : s.start + (s.end - s.start) * 0.5f);
                     outList.Add(new Seg { start = start, end = arrive, kind = ActivityKind.Walk, place = s.place, from = cur, src = s.src, trip = TripType.Errand, chronicleId = -1, partner = PersonRef.None });
                     s.start = Math.Max(s.start, arrive);
-                    // #1009 at the real arrival: a layer before it (a scene, a beat) kept them away past the talk's first quarter: they chat at the edge
-                    if (s.kind == ActivityKind.Listen && s.src == ActivitySource.Schedule && s.start > LateToTalk + 1e-3f && s.place == SupperAt(false)) s.kind = ActivityKind.Chat;
                 }
+                // #1009 at the real arrival: a layer before it (a scene, a beat) kept them away past the talk's first quarter: they chat at
+                // the edge. #1036: whichever walk brought them (a walk a chat on the way cut arrives late too, eating into the talk).
+                if (s.kind == ActivityKind.Listen && s.src == ActivitySource.Schedule && s.start > LateToTalk + 1e-3f && s.place == SupperAt(false)) s.kind = ActivityKind.Chat;
                 if (s.start > t && outList.Count > 0 && outList[outList.Count - 1].end < s.start) { var last = outList[outList.Count - 1]; last.end = s.start; outList[outList.Count - 1] = last; }
                 if (!move) s.from = s.place;
                 outList.Add(s);
@@ -570,6 +574,12 @@ namespace AquariumCiv.Life
                 outList.RemoveAt(i);
             }
             PaceNightWalks(outList);
+            // #1036: the passes above can still move an arrival (a walk run on, a night walk paced): one who reaches the evening talk
+            // past its first quarter chats at the edge (#1009), never listens from the middle
+            var talk = SupperAt(false);
+            for (int i = 0; i < outList.Count; i++)
+                if (outList[i].kind == ActivityKind.Listen && outList[i].src == ActivitySource.Schedule && outList[i].start > LateToTalk + 1e-3f && outList[i].place == talk)
+                { var c = outList[i]; c.kind = ActivityKind.Chat; outList[i] = c; }
             return outList.ToArray();
         }
 
@@ -603,7 +613,7 @@ namespace AquariumCiv.Life
         /// <paramref name="eat"/>, at most half of the plain stays at <paramref name="cur"/> just before it (beats and scenes
         /// keep their time). With <paramref name="commit"/> what came before ends where the walk sets off (cut short, or
         /// stretched over the rest of the gap).</summary>
-        static float SetOffEarlier(List<Seg> outList, Place cur, float start, float gain, bool commit, bool eat = true)
+        static float SetOffEarlier(List<Seg> outList, Place cur, float start, float gain, bool commit, bool eat = true, bool whole = false)
         {
             if (outList.Count == 0) return start;
             float free = Math.Min(start, outList[outList.Count - 1].end);
@@ -612,7 +622,9 @@ namespace AquariumCiv.Life
             if (eat && gain > 0f && s0 <= free + 1e-5f)
             {
                 while (first > 0 && !outList[first - 1].Moving && outList[first - 1].place == cur && outList[first - 1].src == ActivitySource.Schedule) first--;
-                if (first < outList.Count) s0 = Math.Min(free, Math.Max(start - gain, outList[first].start + (free - outList[first].start) * 0.5f));
+                // at most half the stays before it; #1036: all but a moment of them (<paramref name="whole"/>) for a duty at a set time
+                float keep = whole ? Math.Min(MinStay, (free - outList[Math.Min(first, outList.Count - 1)].start) * 0.5f) : 0f;
+                if (first < outList.Count) s0 = Math.Min(free, Math.Max(start - gain, whole ? outList[first].start + keep : outList[first].start + (free - outList[first].start) * 0.5f));
             }
             if (!commit) return s0;
             while (outList.Count > first + 1 && first < outList.Count && outList[outList.Count - 1].start >= s0) outList.RemoveAt(outList.Count - 1);
@@ -621,6 +633,10 @@ namespace AquariumCiv.Life
             outList[outList.Count - 1] = last;
             return s0;
         }
+
+        /// <summary>#1036: a duty that starts at a set time, which the walk there must not make late: the bell (the morning one, the
+        /// lunch call's).</summary>
+        static bool AtSetTime(ActivityKind k) => k == ActivityKind.RingBell;
 
         /// <summary>The end of the stay at <paramref name="j"/> with the pieces after it at the same place (a stay a layer
         /// split, the storm's shelter in one piece per hour of the plain day).</summary>

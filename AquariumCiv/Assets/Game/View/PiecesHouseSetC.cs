@@ -313,6 +313,7 @@ namespace AquariumCiv.View
             {
                 if (ohx < 0f) ohx = oh;
                 float hd = d / 2f;
+                Roofed(new GableRoof(gx, gy, z0, w, ohx, d, h, oh, t, sag, bulge, nseg, nx, upends));
                 z0 += t + h * 0.02f / hd;
                 float ez = z0 - h * oh / hd;
                 for (int sd = -1; sd <= 1; sd += 2)
@@ -335,14 +336,35 @@ namespace AquariumCiv.View
             /// <summary>The top of a <see cref="Gable"/>'s ridge (its middle, no bulge).</summary>
             static float RidgeTop(float z0, float d, float h, float t) => z0 + t + h * 0.02f / (d / 2f) + h;
 
+            // feedback#139: gable ends wait for their roof (every builder draws them first) and follow its underside
+            readonly List<GableRoof> roofs = new();
+            readonly List<(float gx, float gy, float z0, float d, float h, System.Action<GableRoof> draw)> ends = new();
+
+            void Roofed(GableRoof r)
+            {
+                roofs.Add(r);
+                for (int i = ends.Count - 1; i >= 0; i--)
+                    if (r.Fits(ends[i].gx, ends[i].gy, ends[i].z0, ends[i].d, ends[i].h)) { var e = ends[i]; ends.RemoveAt(i); GableRoof.Waiting--; e.draw(r); }
+            }
+
+            /// <summary>The two gable walls under a <see cref="Gable"/> with the same middle, wall top, depth and height, drawn up to its
+            /// underside (feedback#139) once that roof is drawn (before or after this call).</summary>
             void GableEnds(float gx, float gy, float z0, float w, float d, float h, Color col)
             {
-                var inside = new Vector3(gx, gy, z0 + h / 3f);
-                for (int sx = -1; sx <= 1; sx += 2)
+                void Draw(GableRoof r)
                 {
-                    float x = gx + sx * w / 2f;
-                    Face(col, inside, new Vector3(x, gy - d / 2f, z0), new Vector3(x, gy, z0 + h), new Vector3(x, gy + d / 2f, z0));
+                    var inside = new Vector3(gx, gy, z0 + h / 3f);
+                    for (int sx = -1; sx <= 1; sx += 2)
+                    {
+                        float x = gx + sx * w / 2f;
+                        var o = r.Outline(x);
+                        var p = new Vector3[o.Count];
+                        for (int i = 0; i < o.Count; i++) p[i] = new Vector3(x, o[i].x, o[i].y);
+                        Face(p, col, inside);
+                    }
                 }
+                foreach (var r in roofs) if (r.Fits(gx, gy, z0, d, h)) { Draw(r); return; }
+                ends.Add((gx, gy, z0, d, h, Draw)); GableRoof.Waiting++;
             }
 
             // ---------------- walls, openings, trims ----------------

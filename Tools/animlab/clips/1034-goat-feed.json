@@ -1,0 +1,28 @@
+{
+ "name": "1034-goat-feed",
+ "notes": "B95.c: a kid carries greens to the rail and drops them over; both goats come; the goat kid rears up on the rail and is pushed down gently.",
+ "animlab": {
+  "issue": "#1034"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(11.0f, 4);",
+   "return AquariumCiv.View.CampCheats.GoatPen(true);",
+   "return \"waiting for the pen\";",
+   "return \"waiting for the pen\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.GoatFeed());"
+  ],
+  "warm": 0.5,
+  "seconds": 15,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.6,
+  "closeSpan": 0.8,
+  "yaw": 28,
+  "pitch": 35,
+  "lead": 1.0
+ }
+}

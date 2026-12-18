@@ -1,0 +1,29 @@
+{
+ "name": "1034-goat-in",
+ "notes": "B95.d: back in: a kid pulls the stake and leads the nanny back to the gap and lets her in; the goat kid follows.",
+ "animlab": {
+  "issue": "#1034"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(11.0f, 4);",
+   "return AquariumCiv.View.CampCheats.GoatPen(true);",
+   "return \"waiting for the pen\";",
+   "return \"waiting for the pen\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f);",
+   "return AquariumCiv.View.CampCheats.GoatKidChase();",
+   "return AquariumCiv.View.CampCheats.Later(12.0f, () => AquariumCiv.View.CampCheats.GoatsIn());"
+  ],
+  "warm": 11.0,
+  "seconds": 17,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.6,
+  "closeSpan": 0.8,
+  "yaw": 28,
+  "pitch": 35,
+  "lead": 1.0
+ }
+}

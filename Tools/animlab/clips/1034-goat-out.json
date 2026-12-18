@@ -1,0 +1,28 @@
+{
+ "name": "1034-goat-out",
+ "notes": "B95.d: a kid ties the rope on at the gap and leads the nanny out to a stake (the goat kid trots loose behind), taps the stake in three times and ties her.",
+ "animlab": {
+  "issue": "#1034"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(11.0f, 4);",
+   "return AquariumCiv.View.CampCheats.GoatPen(true);",
+   "return \"waiting for the pen\";",
+   "return \"waiting for the pen\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.GoatsOut());"
+  ],
+  "warm": 0.5,
+  "seconds": 18,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.6,
+  "closeSpan": 0.8,
+  "yaw": 28,
+  "pitch": 35,
+  "lead": 1.0
+ }
+}

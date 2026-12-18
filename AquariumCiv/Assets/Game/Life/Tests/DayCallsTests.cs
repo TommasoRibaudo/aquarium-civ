@@ -50,7 +50,11 @@ namespace AquariumCiv.Life.Tests
                 Assert.AreEqual(LifePlanner.LunchCall, call.lunch, LifePlanner.LunchCallDrift / 2f + 1e-3f, "about noon");
                 var ringer = pl.People.First(w => w.Key == call.ringer);
                 var a = pl.Plan(ringer, new ViewTime(day, call.lunch - LifePlanner.NoonRingHours * 0.5f));
-                if (a.kind == ActivityKind.RingBell) rung++;
+                if (a.kind == ActivityKind.RingBell) { rung++; continue; }
+                var sb = new System.Text.StringBuilder();
+                ActivityKind last = (ActivityKind)(-1);
+                for (float h = 10.5f; h < 12.6f; h += 0.02f) { var x = pl.Plan(ringer, new ViewTime(day, h)); if (x.kind != last) { sb.Append($" {h:0.00} {x.kind}{(x.moving ? "~" : "")}@{x.place.kind}/{x.source}"); last = x.kind; } }
+                TestContext.WriteLine($"LATE day {day} #{ringer.Key} call {call.lunch:0.00}:{sb}");
             }
             Assert.GreaterOrEqual(rung, 5, "the bell is the lunch call's sign");
         }
@@ -120,7 +124,7 @@ namespace AquariumCiv.Life.Tests
                         short_++;
                         var sb = new System.Text.StringBuilder();
                         ActivityKind last = (ActivityKind)(-1);
-                        for (float h = 17.3f; h < 18.6f; h += 0.02f) { var x = pl.Plan(w, new ViewTime(day, h)); if (x.kind != last) { sb.Append($" {h:0.00} {x.kind}{(x.moving ? "~" : "")}"); last = x.kind; } }
+                        for (float h = 17.3f; h < 18.6f; h += 0.02f) { var x = pl.Plan(w, new ViewTime(day, h)); if (x.kind != last) { sb.Append($" {h:0.00} {x.kind}{(x.moving ? "~" : "")}@{x.place.kind}/{x.source}"); last = x.kind; } }
                         TestContext.WriteLine($"day {day} #{w.Key} {pl.StageOf(w)}:{sb}");
                     }
                 }
