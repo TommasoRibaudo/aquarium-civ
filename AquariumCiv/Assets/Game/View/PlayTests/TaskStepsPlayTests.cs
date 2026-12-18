@@ -29,12 +29,9 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             PeopleView.DebugSetHour(7.6f);
             yield return Frames(10);
-            // #1043: a scene due on the stage (a wedding on the green, since couples court: #1033) takes the village for a minute; let it
-            // play out, then watch the morning's work from the same hour
-            yield return Frames(60);
-            yield return WaitAtMost(() => !NewStartView.StageBusy(GameClock.Instance.ActiveSim), 120f);
-            PeopleView.DebugSetHour(7.6f);
-            yield return Frames(10);
+            // #1043: a gathering due on the green (since couples court, #1033, a wedding can fall on this morning) pulls its folk in within a
+            // second: let it form, then follow someone it left at work
+            yield return WaitAtMost(() => pv.Activities.Any(x => x.source == ActivitySource.Scene), 2f);
             PersonRef who = PersonRef.None;
             yield return Until(() =>
             {
