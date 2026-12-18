@@ -56,16 +56,16 @@ namespace AquariumCiv.Tests
             sim.Advance(48);
             Assert.AreEqual(Era.Camp, sim.State.era);
             Assert.IsTrue(sim.State.eraReady, "the camp waits at the village threshold");
-            Assert.AreEqual(151267867u, Fingerprint(sim.State), "slice world fingerprint"); // #1012: the story roll's friendship and rivalry are a rare spark and life makes the ties (the story stream moved; the two marks wait for a year with no other first);  #788/#790: the glance line "is slowing down" joins the chronicle once per elder, in its own id range (text only, no dice drawn, shared ids unchanged); #722 (3.3): the first snow says the spec's line with a kid (text only, the dice as before); #716: office and role lines (text only); #715: the weather and trait stories left the story stream; #82fix: quarrels gated on the box (text only); #67: job_fill lines; #74: the first "lost" story is the Left Sandal's (text only)
+            Assert.AreEqual(198903084u, Fingerprint(sim.State), "slice world fingerprint"); // #1033: only a wedded couple has children (a couple's own dice, off the economy's stream), singles court, a crowd spouse; the yearly rise's dice moved off the stream too. #1012: the story roll's friendship and rivalry are a rare spark and life makes the ties (the story stream moved; the two marks wait for a year with no other first);  #788/#790: the glance line "is slowing down" joins the chronicle once per elder, in its own id range (text only, no dice drawn, shared ids unchanged); #722 (3.3): the first snow says the spec's line with a kid (text only, the dice as before); #716: office and role lines (text only); #715: the weather and trait stories left the story stream; #82fix: quarrels gated on the box (text only); #67: job_fill lines; #74: the first "lost" story is the Left Sandal's (text only)
             var noRelics = NewSim(1234, new SimConfig { historyPruneYears = 0 });
             noRelics.RelicsOn = false;
             noRelics.Advance(48);
-            Assert.AreEqual(151267867u, Fingerprint(noRelics.State), "the same world without #74's relics: only the text moved");
+            Assert.AreEqual(198903084u, Fingerprint(noRelics.State), "the same world without #74's relics: only the text moved");
             var before = NewSim(1234, new SimConfig { historyPruneYears = 0 });
             before.CardsOn = false;
             before.RelicsOn = false;
             before.Advance(48);
-            Assert.AreEqual(151267867u, Fingerprint(before.State), "the same world with #59's text swaps off"); // #715: the swapped lines (trait stand-ins, the strange light) are gone, so the same as with them on
+            Assert.AreEqual(198903084u, Fingerprint(before.State), "the same world with #59's text swaps off"); // #715: the swapped lines (trait stand-ins, the strange light) are gone, so the same as with them on
         }
 
         [Test]

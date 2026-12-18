@@ -14,7 +14,7 @@ namespace AquariumCiv.Tests
     {
         static SimCore NewBox(int seed = 7)
         {
-            var cfg = new SimConfig { ecology = true };
+            var cfg = new SimConfig { ecology = true, marriedBirths = true }; // #1033: as the game (GameClock), now that only couples have children
             return new SimCore(cfg, SimCore.NewWorld(seed, cfg));
         }
 

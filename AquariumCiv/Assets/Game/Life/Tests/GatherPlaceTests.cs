@@ -195,7 +195,11 @@ namespace AquariumCiv.Life.Tests
             var m = sim.DebugQueueMoment(MomentKind.Wedding);
             Assume.That(m, Is.Not.Null, "a couple to marry");
             var planner = LifePlanner.Wired(sim);
-            var sc = planner.StageHeldMoment(m, new ViewTime(sim.State.month, 10f));
+            // the square is what's checked, not the hour: the first daytime hour the couple can be there (#1033: a couple at work
+            // out of the box at 10:00 isn't here; after work they are)
+            HeldMomentScene sc = null;
+            foreach (float h in new[] { 10f, 12f, 15f, 8f, 17f })
+                if ((sc = planner.StageHeldMoment(m, new ViewTime(sim.State.month, h))) != null) break;
             Assert.IsNotNull(sc, planner.LastHeldWhyNot);
             var plan = sc.plan;
             float d = (float)Math.Sqrt((plan.centreX - sq.x) * (plan.centreX - sq.x) + (plan.centreZ - sq.z) * (plan.centreZ - sq.z));

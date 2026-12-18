@@ -281,6 +281,20 @@ namespace AquariumCiv.Sim
 
         public const float AdultAge = 16f, ParentMinAge = 20f, ParentMaxAge = 40f;
         const float BirthChance = 0.12f;
+        /// <summary>#1033: a couple's dice for this year's birth roll and the baby's name: from the seed, the couple and the month,
+        /// drawing from no stream (as <see cref="FromTheCrowd"/> does).</summary>
+        SimRandom BirthDice(int a, int b)
+        {
+            uint h = (uint)State.seed * 0x9E3779B1u ^ (uint)Math.Min(a, b) * 0x85EBCA77u ^ (uint)Math.Max(a, b) * 0x27D4EB2Fu ^ (uint)State.month * 0xC2B2AE3Du ^ 0xB127E5u;
+            // murmur3's finalizer: one xorshift step from a plain product leaves neighbouring years' first draws alike
+            h ^= h >> 16; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u; h ^= h >> 16;
+            return new SimRandom { state = h == 0 ? 0x9E3779B9u : h };
+        }
+
+        /// <summary>#1033: a couple's yearly chance of a child (split by the children they have). It keeps the old pace of births
+        /// (each grown-up of 20 to 40 rolled 0.12 alone): 0.45 gives 174 births over 8 seeds and 150 years against 198 before; a higher
+        /// chance adds almost none, the family room being the brake [est, Tools/SimTests/FamilyProbe.cs].</summary>
+        const float CoupleBirthChance = 0.45f;
 
         /// <summary>Living notables of 16 and over: the ones the era's band counts.</summary>
         public int AdultNotables => State.notables.Count(n => n.alive && n.age >= AdultAge);
@@ -304,7 +318,6 @@ namespace AquariumCiv.Sim
         void YearlyNotables()
         {
             var s = State;
-            var rng = s.rng;
             var band = NotablesWanted;
             foreach (var n in s.notables.Where(n => n.alive).ToList())
             {
@@ -320,23 +333,34 @@ namespace AquariumCiv.Sim
                 }
                 else NoteSlowing(n); // #790: the glance line, once, as an elder enters their last days
             }
-            // Births: a notable's child is a notable from birth and grows up one (never back into the crowd). Families
-            // with fewer children come first: parents try in order of children born (then id, so it stays deterministic),
-            // and each child already born lowers the chance of another, so the room goes round and more lines carry on.
-            var parents = s.notables.Where(n => n.alive && n.age >= ParentMinAge && n.age <= ParentMaxAge)
-                .Select(n => (n, kids: s.notables.Count(c => c.parentId == n.id)))
-                .OrderBy(x => x.kids).ThenBy(x => x.n.id).ToList();
-            foreach (var (p, kids) in parents)
+            // Births: a notable's child is a notable from birth and grows up one (never back into the crowd). #1033 (feedback: kids
+            // with one parent in the family tree, generation after generation): a child is born only to a wedded couple, both
+            // alive, so every child has two parents in the book. A couple rolls once a year, at the chance its two partners had
+            // between them when each rolled alone (CoupleBirthChance), so a couple is as fertile as before; a single grown-up
+            // has no child. Families with fewer children come first: couples try in order of children born (then id, so it
+            // stays deterministic), and each child already born lowers the chance of another, so the room goes round and more
+            // lines carry on.
+            var couples = new List<(Notable p, Notable q, int kids)>();
+            foreach (var n in s.notables)
             {
-                if (!RoomForABirth && !(Config.marriedBirths && Alive(p.partnerId) != null && RoomForAMarriedBirth)) continue;
-                if (!rng.Chance(BirthChance / (1 + kids))) continue;
+                if (!n.alive || n.age < ParentMinAge || n.age > ParentMaxAge) continue;
+                var q = Alive(n.partnerId);
+                if (q == null || q.age < AdultAge) continue;
+                bool qMayLead = q.age >= ParentMinAge && q.age <= ParentMaxAge;
+                if (qMayLead && q.id < n.id) continue; // the couple once, led by the lower id when both are of an age
+                couples.Add((n, q, s.notables.Count(c => c.parentId == n.id || c.parentId == q.id)));
+            }
+            foreach (var (p, partner, kids) in couples.OrderBy(x => x.kids).ThenBy(x => x.p.id))
+            {
+                if (!RoomForABirth && !(Config.marriedBirths && RoomForAMarriedBirth)) continue;
+                // #1033: a couple's own dice (the couple, the year), off the economy's stream: who weds comes from the story's
+                // dice and the Keeper's role choices, so drawing births from the economy's stream would let those move the economy
+                var dice = BirthDice(p.id, partner.id);
+                if (!dice.Chance(CoupleBirthChance / (1 + kids))) continue;
                 // A couple's children share one family name, whichever of them is born to it (#61: full siblings came out
                 // Gale and Hearth); the line names both parents.
-                var partner = Alive(p.partnerId);
-                var child = AddNotable(0f, p.id, HouseOf(p));
-                Chronicle("birth", partner != null
-                    ? $"{child.FullName} was born to {p.FullName} and {partner.FullName}."
-                    : $"{child.FullName} was born to {p.FullName}.", 0.6f, child.id);
+                var child = AddNotable(0f, p.id, HouseOf(p), dice);
+                Chronicle("birth", $"{child.FullName} was born to {p.FullName} and {partner.FullName}.", 0.6f, child.id);
             }
             // Below the era's band (adults), one notable a year comes out of the crowd: after a death someone rises to
             // take their place; when a new era wants more people than the last one did, a newcomer arrives. Not while the
@@ -344,7 +368,8 @@ namespace AquariumCiv.Sim
             int adults = AdultNotables;
             if (adults < band.min && s.notables.Count(n => n.alive) < band.max + Config.familyRoom)
             {
-                var n = AddNotable(rng.Range(18f, 30f), -1, null);
+                var dice = BirthDice(-1, -1); // #1033: off the economy's stream too: whether someone rises now hangs on who wed (the story's dice)
+                var n = AddNotable(dice.Range(18f, 30f), -1, null, dice);
                 bool growing = s.era > Era.Camp && adults >= Config.NotablesIn(s.era - 1).min;
                 if (growing) Chronicle("newcomer", $"A newcomer, {n.FullName}, {n.trait}, joined the {EraNoun(s.era)}.", 0.55f, n.id);
                 else
@@ -467,10 +492,12 @@ namespace AquariumCiv.Sim
             return b;
         }
 
-        Notable AddNotable(float age, int parentId, string family)
+        Notable AddNotable(float age, int parentId, string family) => AddNotable(age, parentId, family, State.rng);
+
+        /// <summary><see cref="AddNotable(float, int, string)"/> drawing the name, trait and lifespan from <paramref name="rng"/>.</summary>
+        Notable AddNotable(float age, int parentId, string family, SimRandom rng)
         {
             var s = State;
-            var rng = s.rng;
             var n = new Notable
             {
                 id = s.NextId(), name = rng.Pick(NameData.Given), family = family ?? rng.Pick(NameData.Families),

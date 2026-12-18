@@ -41,7 +41,7 @@ namespace AquariumCiv.Life.Tests
         /// year <paramref name="years"/>. Seeds 3, 9, 19, 23, 24 and 42 had no hunter at year 29 before the fix (the sweep over seeds 1-60 in the issue repro).</summary>
         internal static SimCore Camp(int seed, int years = 29)
         {
-            var cfg = new SimConfig { ecology = true };
+            var cfg = new SimConfig { ecology = true, marriedBirths = true }; // #1033: as the game (GameClock), now that only couples have children
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
             sim.DebugOpenCampGate();
             for (int y = 0; y < years; y++)

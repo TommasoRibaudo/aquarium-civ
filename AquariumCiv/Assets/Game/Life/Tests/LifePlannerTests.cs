@@ -303,7 +303,10 @@ namespace AquariumCiv.Life.Tests
             Assume.That(lord, Is.Not.Null, "the town has a lord");
             var who = PersonRef.Notable(lord.id);
             long day = sim.State.month;
-            while (planner.IsRestDay(day) || planner.WeatherOn(day) != Weather.Clear || HasScene(planner, day)) { sim.Step(); day = sim.State.month; }
+            // a clear working day with no scene, and someone grown free to listen (#1033: the order of the interrupts is what's
+            // checked, not who turns up on a given evening)
+            bool AnyListener(long d) => planner.People.Any(p => p != who && planner.StageOf(p) == LifeStage.Adult && planner.Plan(p, new ViewTime(d, 17.9f)).kind == ActivityKind.Listen);
+            while (planner.IsRestDay(day) || planner.WeatherOn(day) != Weather.Clear || HasScene(planner, day) || !AnyListener(day)) { sim.Step(); day = sim.State.month; }
 
             var t = new ViewTime(day, 17.9f);
             var role = planner.Plan(who, t);
