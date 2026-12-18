@@ -105,6 +105,7 @@ namespace AquariumCiv.Life
                     if (DeerHuntDuring(p, day, s.start, s.end)) continue; // #791: the hunt is their day then, the walk never plays
                     var next = segs[i + 1]; // the very next piece must be a stay of its own (not another move), so a beat only ever delays an arrival
                     if (next.Moving || ActivityInfo.IsMove(next.kind) || next.end - next.start < MinStayAfter || next.place != s.place) continue;
+                    if (AtSetTimeStay(next)) continue; // #1036: never late for the talk or the bell (a 5 s chat at the evening's pace is 0.3 h)
                     runWalks.Add(new WalkRef { p = p, s = s, poly = RouteBetween(s.from, s.place) });
                 }
             }
@@ -160,11 +161,13 @@ namespace AquariumCiv.Life
             for (int i = 0; i < people.Count; i++)
             {
                 var a = people[i];
-                if (a.n == null || !a.Grown || EveningBusy(a)) continue; // #1011: the crowd's couples share a home; their meetings are the household's (B6)
+                // #1011: the crowd's couples share a home; their meetings are the household's (B6). #1036: the evening's innkeeper or
+                // captain meets on the day's walks like anyone (the seed-7 town's two rival pairs each had one and never bickered).
+                if (a.n == null || !a.Grown) continue;
                 for (int k = 0; k < 3; k++)
                 {
                     var b = k == 0 ? a.rival : k == 1 ? a.friend : a.partner;
-                    if (b == null || b.n == null || !b.Grown || EveningBusy(b) || b == a) continue;
+                    if (b == null || b.n == null || !b.Grown || b == a) continue;
                     if (a.key > b.key && (b.rival == a || b.friend == a || b.partner == a)) continue; // once per pair
                     if (R(PairKey(a, b), day, 93 + k) >= (k == 0 ? RivalDayChance : FriendDayChance)) continue;
                     if (k == 0 && R(PairKey(a, b), day, 60) < 0.35f) continue;
@@ -180,6 +183,8 @@ namespace AquariumCiv.Life
                 }
             }
         }
+        /// <summary>#1036: a stay at a set time a beat must not delay: the evening talk or a service (Listen), the bell.</summary>
+        static bool AtSetTimeStay(Seg s) => s.kind == ActivityKind.Listen || AtSetTime(s.kind);
         bool Carrying(Seg s) => ActivityInfo.IsMove(s.kind) && s.prop != Prop.None;
 
         /// <summary><paramref name="stopper"/> stops on one of their walks; <paramref name="goer"/> comes over from where they are.</summary>
@@ -222,6 +227,7 @@ namespace AquariumCiv.Life
                     int gi = Find(gsegs, tEnd);
                     var gAfter = gsegs[gi].Moving || ActivityInfo.IsMove(gsegs[gi].kind) ? (gi + 1 < gsegs.Length ? gsegs[gi + 1] : gsegs[gi]) : gsegs[gi];
                     if (gAfter.end - Math.Max(gAfter.start, tEnd) < MinStayAfter) continue;
+                    if (AtSetTimeStay(gAfter)) continue; // #1036: the goer is not made late for the talk or the bell either
                     if (DeerHuntDuring(goer, dayInfo.day, t0, tEnd)) continue; // #791: a hunter on the hunt never walks over (the stopper chatted to nobody)
                     PlanPos(goer, t0, out float fx, out float fz);
                     StopShort(fx, fz, ref mx, ref mz);
