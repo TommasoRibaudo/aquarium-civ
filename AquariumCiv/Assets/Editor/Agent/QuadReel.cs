@@ -196,13 +196,13 @@ namespace AquariumCiv.EditorTools
                 case "goat-kid-follow": // the nanny walks a pen-sized loop; the kid keeps within a body length, a hop at 2.2 s and 5.8 s
                     c.dur = 8f; c.span = 0.6f; c.sideSpan = 0.5f;
                     {
-                        const float R = 0.07f, W = 0.4f; // the loop's radius and the nanny's angular speed (rad/s): 0.028 u/s
+                        const float R = 0.09f, W = 0.33f; // the loop's radius and the nanny's angular speed (rad/s): 0.03 u/s
                         Vector3 On(float a) => new Vector3(Mathf.Cos(a) * R, 0f, Mathf.Sin(a) * R);
                         float Dir(float a) => 90f - (a + Mathf.PI * 0.5f) * Mathf.Rad2Deg; // the loop's tangent (yaw 0 = +z)
                         float A(float t) => t < 1f || t > 7f ? Mathf.Clamp(t - 1f, 0f, 6f) * W : (t - 1f) * W;
                         c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.Goat, 7), at = t => On(A(t)), yaw = t => Dir(A(t)),
                             pose = (ref QuadPose p, float t) => { if (t >= 1f && t <= 7f) QuadMotion.Walk(ref p, t); } });
-                        c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.GoatKid, 7), at = t => On(A(t) - 0.9f) * 1.25f, yaw = t => Dir(A(t) - 0.9f),
+                        c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.GoatKid, 7), at = t => On(A(t) - 1.5f) * 1.55f, yaw = t => Dir(A(t) - 1.5f),
                             pose = (ref QuadPose p, float t) =>
                             {
                                 if (t >= 1.3f && t <= 7.3f) QuadMotion.Walk(ref p, t * 1.35f);
@@ -210,13 +210,13 @@ namespace AquariumCiv.EditorTools
                             } });
                     }
                     break;
-                case "goat-kid-suckle": // the nanny grazes; the kid noses in under her flank and suckles, then backs out and hops
+                case "goat-kid-suckle": // the nanny stands chewing; the kid comes in from behind along her side, its head under her belly in front of the hind legs, suckles, backs out and hops
                     c.dur = 7f; c.span = 0.45f; c.sideSpan = 0.4f;
                     c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.Goat, 7), at = Still(0f, 0f), yaw = Yaw(90f),
                         pose = (ref QuadPose p, float t) => QuadMotion.StandChew(ref p, t, -20f) });
                     c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.GoatKid, 7),
-                        at = t => new Vector3(Mathf.Lerp(-0.07f, 0.0f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.3f) / 1.2f)) - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 5.3f) / 0.6f))), 0f, -0.045f),
-                        yaw = Yaw(80f),
+                        at = t => new Vector3(Mathf.Lerp(-0.13f, -0.02f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.3f) / 1.2f)) - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 5.3f) / 0.6f))), 0f, -0.035f),
+                        yaw = Yaw(90f),
                         pose = (ref QuadPose p, float t) =>
                         {
                             if (t > 0.3f && t < 1.5f) QuadMotion.Walk(ref p, t * 1.35f);
@@ -227,9 +227,9 @@ namespace AquariumCiv.EditorTools
                     break;
                 case "goat-rear-up": // the kid at the rail: up on its hind legs reaching for the greens, down, up again; the nanny eats beside it
                     c.dur = 6f; c.span = 0.45f; c.sideSpan = 0.4f;
-                    c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.GoatKid, 7), at = Still(0f, 0f), yaw = Yaw(180f),
+                    c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.GoatKid, 7), at = Still(0f, -0.06f), yaw = Yaw(90f),
                         pose = (ref QuadPose p, float t) => { if (t >= 0.5f && t < 3f) QuadMotion.RearUp(ref p, t - 0.5f, 1.5f); else if (t >= 3.6f) QuadMotion.RearUp(ref p, t - 3.6f, 1.2f); } });
-                    c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.Goat, 7), at = Still(0.12f, 0.03f), yaw = Yaw(190f),
+                    c.actors.Add(new Actor { look = QuadLook.Of(QuadKind.Goat, 7), at = Still(-0.02f, 0.08f), yaw = Yaw(90f),
                         pose = (ref QuadPose p, float t) => QuadMotion.Graze(ref p, t, t + 1f, 0, 38f) });
                     break;
                 case "goat-milk-stand": // the nanny stands still and chews while she is milked (the milker kneels at her near side)

@@ -79,7 +79,7 @@ namespace AquariumCiv.View
                     l.patch = 0.6f; l.patchCol = new Color(0.52f, 0.34f, 0.2f); l.eye = new Color(0.62f, 0.48f, 0.12f);
                     break;
                 case QuadKind.GoatKid: // #1034 B95.a [est]: ~0.55 the nanny, long legs and a round head, a paler coat with one brown patch
-                    l.shoulder = 0.05f; l.bodyLen = 0.064f; l.legShare = 0.62f; l.fullness = 0.12f;
+                    l.shoulder = 0.052f; l.bodyLen = 0.056f; l.legShare = 0.6f; l.fullness = 0.3f;
                     l.neckLen = 0.02f; l.neckRise = 42f; l.headLen = 0.031f; l.muzzle = 0.68f; l.headRound = 1.35f;
                     l.earSize = 0.013f; l.earDroop = 0.6f; l.tailLen = 0.012f; l.tailCurl = 0.9f; l.tailHang = 10f;
                     l.coat = new Color(0.95f, 0.93f, 0.88f); l.belly = new Color(0.98f, 0.97f, 0.95f); l.saddle = l.coat;
