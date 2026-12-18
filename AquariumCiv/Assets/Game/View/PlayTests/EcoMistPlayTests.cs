@@ -151,7 +151,8 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(mist.Aim(at, out var landsAt, out _), "the finger aims at the land");
                 Assert.That(Vector2.Distance(new Vector2(mist.LastMist.x, mist.LastMist.z), new Vector2(landsAt.x, landsAt.z)), Is.LessThan(0.25f), "where the spray lands");
                 var lastOnScreen = Camera.main.WorldToScreenPoint(box.transform.TransformPoint(mist.LastMist));
-                Assert.That(at.y - lastOnScreen.y, Is.GreaterThan(0.05f * Screen.height), $"the spray lands below the finger on screen ({at} vs {lastOnScreen})");
+                // #1050: by the zoom's share (6% close in down to 1.5% zoomed out), half of it at least (the glass and slopes cut some)
+                Assert.That(at.y - lastOnScreen.y, Is.GreaterThan(0.5f * mist.FallShare * Screen.height), $"the spray lands below the finger on screen ({at} vs {lastOnScreen}, share {mist.FallShare:P1})");
                 Assert.That(sim.EcoBareShare, Is.LessThan(bare0), "the ground greened at once");
                 Assert.That(sim.EcoMilestoneMonth(AquariumCiv.Sim.Eco.EcoMilestones.FirstGreen), Is.GreaterThanOrEqualTo(0), "the first green");
                 Assert.That(mist.Reactions, Is.GreaterThan(0), "the people were asked to react");

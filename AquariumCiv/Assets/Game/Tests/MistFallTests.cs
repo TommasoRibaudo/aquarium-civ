@@ -22,18 +22,38 @@ namespace AquariumCiv.Tests
         [Test]
         public void HeightFor_IsClamped_FarAndNear()
         {
-            Assert.AreEqual(MistFall.MaxHeight, MistFall.HeightFor(46f, Fov, Down(34f)), 1e-5f, "the full box view: the most, under the rim");
+            Assert.AreEqual(MistFall.MaxHeight, MistFall.HeightFor(46f, Fov, Down(34f), MistFall.NearShare * 2f), 1e-5f, "a long fall far off: the most, under the rim");
             Assert.AreEqual(MistFall.MinHeight, MistFall.HeightFor(4f, Fov, Down(20f)), 1e-5f, "close in: the least");
             Assert.AreEqual(MistFall.MaxHeight, MistFall.HeightFor(10f, Fov, 1f), 1e-5f, "straight down: the most");
             Assert.Less(MistFall.MaxHeight, 1.95f, "the nozzle stays under the glass rim (GlassTop - G)");
         }
 
         [Test]
-        public void HeightFor_FullBoxView_StillFallsAFewPercentOfTheScreen()
+        public void ShareForZoom_SixPercentCloseIn_DownToOneAndAHalfFarOut()
         {
-            // zoom 1 on a 750x1334 phone: about 46 u from the box at 34 degrees
-            float share = MistFall.ShareOf(MistFall.HeightFor(46f, Fov, Down(34f)), 46f, Fov, Down(34f));
-            Assert.That(share, Is.GreaterThan(0.06f), "the fall is still clear of the fingertip at the full box view");
+            // #1050 (owner, 2026-12-18): 6% at the nearest zoom, 1-2% at the farthest, only shrinking in between
+            Assert.AreEqual(0.06f, MistFall.ShareForZoom(MistFall.ZoomNear), 1e-6f);
+            Assert.That(MistFall.ShareForZoom(MistFall.ZoomFar), Is.InRange(0.01f, 0.02f));
+            Assert.AreEqual(0.06f, MistFall.ShareForZoom(0.05f), 1e-6f, "past the ends: held");
+            float last = 1f;
+            for (float z = MistFall.ZoomNear; z <= MistFall.ZoomFar + 1e-4f; z += 0.05f)
+            {
+                float sh = MistFall.ShareForZoom(z);
+                Assert.LessOrEqual(sh, last + 1e-6f, $"the fall never grows as the camera pulls back (zoom {z:0.00})");
+                last = sh;
+            }
+            Assert.AreEqual(1f, MistFall.ReachForZoom(MistFall.ZoomNear), 1e-6f, "close in the reach is the plain one");
+            Assert.Greater(MistFall.ReachForZoom(MistFall.ZoomFar), 1.5f, "zoomed out the mist covers much more");
+        }
+
+        [Test]
+        public void HeightFor_FullBoxView_SpansTheZoomsShare()
+        {
+            // zoom 1 on a 750x1334 phone: about 46 u from the box at 34 degrees; the far fall is no longer held up by the floor
+            float share = MistFall.ShareOf(MistFall.HeightFor(46f, Fov, Down(34f), MistFall.ShareForZoom(1f)), 46f, Fov, Down(34f));
+            Assert.AreEqual(MistFall.ShareForZoom(1f), share, 1e-4f);
+            float far = MistFall.ShareOf(MistFall.HeightFor(60f, Fov, Down(34f), MistFall.FarShare), 60f, Fov, Down(34f));
+            Assert.AreEqual(MistFall.FarShare, far, 1e-4f, "the farthest zoom's 1.5% is not held up by MinHeight");
         }
 
         [Test]
