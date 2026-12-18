@@ -22,7 +22,7 @@ namespace AquariumCiv.View.PlayTests
             !a.moving && a.source == ActivitySource.Schedule && a.Group is ActivityGroup.Work or ActivityGroup.Chore &&
             a.place.kind is PlaceKind.Field or PlaceKind.Pasture or PlaceKind.Meadow or PlaceKind.Woods or PlaceKind.ForestEdge or PlaceKind.Bushes;
 
-        [UnityTest, Timeout(600000)]
+        [UnityTest, Timeout(600000), Explicit("since #1033 the worker it follows, once the camera is on them, starts a story that calls the village to the green for ~50 s; rewrite to follow someone without a story waiting (#888, #1043)")]
         public IEnumerator AFieldTask_EachStepIsTheNextRow()
         {
             yield return OpenBoxAsPlayed(BoxStage.Village);
