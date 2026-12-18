@@ -13,9 +13,12 @@ namespace AquariumCiv.GameUI
         public const float ReferenceWidth = 1080f;
         /// <summary>
         /// The lanes, up from the bottom edge (spec §1, panel units; 1 pt = 2.75). One piece per lane, so nothing collides: tools or
-        /// banner at 30 pt, pin and Stories at 96, toast at 146, prompts at 204. A home bar taller than 30 pt lifts them all.
+        /// banner at 30 pt, pin and Stories at 107, toast at 154, prompts at 204. A home bar taller than 30 pt lifts them all.
+        /// #1032 (feedback: no gap between the chips and the tools): the pin lane was 264, the very top of the tools' glass ledge
+        /// (82.5 + 154 + 27.5), so the chips sat on its brass line; #851's 294 in Glass.uss never applied (GameHud sets the lane inline).
+        /// Now 11 pt of box show between them, and the peek (the pin's lane) and the toast (8 pt over the chips) move up with it.
         /// </summary>
-        public const float ToolsBottom = 82.5f, PinBottom = 264f, PeekBottom = 269.5f, ToastBottom = 401.5f, PromptBottom = 561f;
+        public const float ToolsBottom = 82.5f, PinBottom = 294f, PeekBottom = 299.5f, ToastBottom = 423.5f, PromptBottom = 561f;
         /// <summary>The toast's lane while a tool is in hand: 8 pt over the strip at two lines of hint. The pin lane is free then.</summary>
         public const float ToastOverStrip = 292f;
         /// <summary>The toast sits this far above a sheet when one is up (8 pt).</summary>

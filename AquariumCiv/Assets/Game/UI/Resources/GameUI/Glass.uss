@@ -754,7 +754,7 @@
 }
 .hud-ledge--away { display: none; }
 
-.hud-pins { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 294px; /* #851: a clear gap over the tools' lip and shadow (was 264) */ height: var(--drawn); flex-direction: row; align-items: center; }
+.hud-pins { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 294px; /* #851, #1032: a clear gap over the tools' ledge; GameHud sets the real lane from GameUiPanel.PinBottom */ height: var(--drawn); flex-direction: row; align-items: center; }
 
 /* camera mode's way back */
 .kg-way-back {
