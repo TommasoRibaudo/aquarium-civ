@@ -100,8 +100,7 @@ namespace AquariumCiv.View
             s.Part(m, 0f, t, gapOut, gapIn, DollStyle.Stand, null, PropKind.Bucket, Walk);
             float w = WalkTime(gapOut, gapIn, 0.15f); // in through the gap, careful
             s.Part(m, t, t + w, gapIn, goatAt, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w;
-            w = WalkTime(gapIn, kneel, 0.15f);
-            s.Part(m, t, t + w, kneel, goatAt, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w;
+            if (Vector2.Distance(gapIn, kneel) > 0.01f) { w = WalkTime(gapIn, kneel, 0.15f); s.Part(m, t, t + w, kneel, goatAt, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w; }
             s.a = t + 0.4f;
             s.Part(m, t, t + 2.4f, kneel, goatAt, DollStyle.Stand, MilkPose, PropKind.Bucket); t += 2.4f;
             s.c = t + 0.1f;
@@ -109,8 +108,7 @@ namespace AquariumCiv.View
             s.Part(m, t, t + 2.4f, kneel, goatAt, DollStyle.Stand, MilkOnPose, PropKind.Bucket); t += 2.4f;
             s.b = t;
             s.Part(m, t, t + 0.8f, kneel, goatAt, DollStyle.Stand, MilkUpPose, PropKind.Bucket); t += 0.8f;
-            w = WalkTime(kneel, gapIn, 0.15f);
-            s.Part(m, t, t + w, gapIn, gapOut, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w;
+            if (Vector2.Distance(gapIn, kneel) > 0.01f) { w = WalkTime(kneel, gapIn, 0.15f); s.Part(m, t, t + w, gapIn, gapOut, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w; }
             w = WalkTime(gapIn, gapOut, 0.15f);
             s.Part(m, t, t + w, gapOut, gapOut + toCam, DollStyle.Stand, null, PropKind.Bucket, 0.15f); t += w;
             s.Part(m, t, t + 1.2f, gapOut + toCam * 0.25f, gapOut + toCam, DollStyle.Stand, null, PropKind.Bucket, Walk); // home, the pail level
@@ -204,13 +202,13 @@ namespace AquariumCiv.View
             away = Unit(away, Vector2.right); toCam = Unit(toCam, Vector2.down);
             var s = new CampScene(CampUse.GoatKidChase, t0, goatKid) { holdFocus = true };
             var side = new Vector2(-away.y, away.x);
-            s.p0 = goatKid + away * 0.16f;
+            s.p0 = goatKid + away * 0.24f; // the dolls are big beside it: room to be seen
             float t = 0f;
             for (int i = 0; i < 2; i++)
             {
                 int m = s.Add(i == 0 ? kidA : kidB);
                 var from = i == 0 ? atA : atB;
-                var near = goatKid + toCam * 0.09f + side * (i == 0 ? 0.05f : -0.05f);
+                var near = goatKid + toCam * 0.15f + side * (i == 0 ? 0.07f : -0.07f);
                 float w = WalkTime(from, near, KidWalk);
                 s.Part(m, 0f, w, near, goatKid, DollStyle.Stand, null, PropKind.None, KidWalk);
                 t = Mathf.Max(t, w);
@@ -221,7 +219,7 @@ namespace AquariumCiv.View
             s.a = t;
             for (int m = 0; m < 2; m++)
             {
-                var chase = s.p0 + toCam * 0.08f + side * (m == 0 ? 0.04f : -0.04f);
+                var chase = s.p0 + toCam * 0.14f + side * (m == 0 ? 0.06f : -0.06f);
                 float w = Mathf.Max(0.6f, WalkTime(s.parts[m][0].pos, chase, KidRun));
                 var p = s.Part(m, t + 0.2f, t + 0.2f + w, chase, s.p0, DollStyle.Stand, null, PropKind.None, KidRun); p.run = true;
                 s.Part(m, t + 0.2f + w, t + 2f + w, chase, s.p0, DollStyle.Laugh);

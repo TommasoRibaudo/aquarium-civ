@@ -1,0 +1,28 @@
+{
+ "name": "1034-goat-milk",
+ "notes": "B95.b: a grown-up of the family walks over with the pail, steps in through the gap, kneels at the nanny's flank and milks; the goat kid pushes in and is moved aside; up and home with the pail.",
+ "animlab": {
+  "issue": "#1034"
+ },
+ "live": {
+  "seed": 4242,
+  "ecology": 1,
+  "setup": [
+   "AquariumCiv.View.HitFx.MinPixels = 0f; AquariumCiv.View.HitFx.MinPuffPixels = 0f; AquariumCiv.View.KidPlayDirector.BallMinPixels = 0f; return AquariumCiv.View.CampCheats.StageCamp(11.0f, 4);",
+   "return AquariumCiv.View.CampCheats.GoatPen(true);",
+   "return \"waiting for the pen\";",
+   "return \"waiting for the pen\";",
+   "return AquariumCiv.View.PeopleView.DebugSetHour(11.0f);",
+   "return AquariumCiv.View.CampCheats.Later(2.0f, () => AquariumCiv.View.CampCheats.GoatMilk());"
+  ],
+  "warm": 0.5,
+  "seconds": 22,
+  "fps": 30,
+  "follow": "camp",
+  "span": 1.6,
+  "closeSpan": 0.8,
+  "yaw": 28,
+  "pitch": 35,
+  "lead": 1.0
+ }
+}

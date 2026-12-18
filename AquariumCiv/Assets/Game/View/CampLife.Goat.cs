@@ -155,9 +155,10 @@ namespace AquariumCiv.View
             if (goatsOut) return "the goats are out grazing ('Goats back in' first)";
             int who = PenFolk(acts, p.at, force, false);
             if (who == Nobody) return "no grown-up free";
-            var toCam = ToCam(p.at);
-            var goatAt = InPen(p, p.at, CampScenes6.PenHalf - 0.09f);
-            return Start(GoatScenes.Milk(who, At(who).Value, GapOut(p), GapIn(p), goatAt, new Vector2(-toCam.y, toCam.x), toCam, time), p, CampUse.GoatMilk);
+            // the pen is small (owner): she kneels in the gap's opening, the nanny side-on just inside it
+            var outw = PenOut(p); var kneel = PenGapAt(p) - outw * 0.02f;
+            var goatAt = kneel - outw * 0.07f;
+            return Start(GoatScenes.Milk(who, At(who).Value, GapOut(p), kneel, goatAt, outw, ToCam(p.at), time), p, CampUse.GoatMilk);
         }
 
         string TryGoatFeed(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p)
@@ -304,7 +305,7 @@ namespace AquariumCiv.View
                 walk = 0.18f; face = leaderAt;
             }
             else if (lead != null && lead.use == CampUse.GoatLeadOut && tl(lead) < lead.a) { want = gapIn; face = PenGapAt(pen); } // she waits by the gap for the rope
-            else if (milk != null) { want = milk.p0; face = milk.p0 + toCam; chew = tl(milk) >= milk.a - 0.5f && tl(milk) < milk.b + 0.6f; }
+            else if (milk != null) { var fl = milk.p1 - milk.p0; want = milk.p0; face = milk.p0 + new Vector2(-fl.y, fl.x); chew = tl(milk) >= milk.a - 0.5f && tl(milk) < milk.b + 0.6f; }
             else if (feed != null && tl(feed) >= feed.a - 0.4f) { want = feed.p0 + (feed.p0 - feed.focus).normalized * 0.05f; face = feed.p0; eat = tl(feed) >= feed.a + 0.6f; walk = 0.09f; }
             else if (pet != null) { want = pet.p0; face = pet.focus; }
             else if (mend != null && !goatsOut) { want = PenPoint(pen, -inner, -inner); face = mend.focus; }
