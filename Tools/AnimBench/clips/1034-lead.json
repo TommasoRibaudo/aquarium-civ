@@ -1,0 +1,145 @@
+{
+ "name": "1034-lead",
+ "notes": "#1034 B95.d: a kid leads the nanny out on a rope (LeadPose: the near arm back and low, a tug and a glance back every 1.6 s) to a stake on the grass, taps the stake in (StakeTap: the mend's three taps) and leaves her grazing.",
+ "duration": 11.0,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.25,
+   -0.15
+  ],
+  "span": 1.2
+ },
+ "sheet": {
+  "from": 0.5,
+  "to": 9.5,
+  "frames": 24,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react"
+ ],
+ "objects": [
+  {
+   "id": "pen",
+   "kind": "mark",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.1
+  },
+  {
+   "id": "stake",
+   "kind": "mark",
+   "pos": [
+    0.55,
+    0.061,
+    -0.3
+   ],
+   "radius": 0.01
+  }
+ ],
+ "dolls": [
+  {
+   "id": "leader",
+   "kid": true,
+   "seed": 2286,
+   "role": "leader",
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 0.6,
+     "pos": [
+      0.0,
+      -0.12
+     ],
+     "style": "Stand",
+     "face": [
+      1.0,
+      -0.6
+     ],
+     "label": "rope in hand"
+    },
+    {
+     "t": 0.6,
+     "dur": 4.4,
+     "from": [
+      0.0,
+      -0.12
+     ],
+     "to": [
+      0.43,
+      -0.348
+     ],
+     "style": "Stand",
+     "pose": "Lead",
+     "label": "Lead"
+    },
+    {
+     "t": 5.0,
+     "dur": 0.4,
+     "pos": [
+      0.43,
+      -0.348
+     ],
+     "style": "Stand",
+     "face": [
+      1.0,
+      0.0
+     ],
+     "pose": "BerryRabbit.Kneel"
+    },
+    {
+     "t": 5.4,
+     "dur": 1.8,
+     "pos": [
+      0.43,
+      -0.348
+     ],
+     "style": "Stand",
+     "face": [
+      1.0,
+      0.0
+     ],
+     "prop": "Hammer",
+     "pose": "StakeTap",
+     "target": "stake",
+     "label": "StakeTap"
+    },
+    {
+     "t": 7.2,
+     "dur": 0.6,
+     "pos": [
+      0.43,
+      -0.348
+     ],
+     "style": "Stand",
+     "face": [
+      1.0,
+      0.0
+     ],
+     "pose": "BerryRabbit.StandUp",
+     "endBeat": true
+    },
+    {
+     "t": 7.8,
+     "dur": 3.2,
+     "from": [
+      0.43,
+      -0.348
+     ],
+     "to": [
+      0.0,
+      -0.7
+     ],
+     "style": "Stand",
+     "label": "off"
+    }
+   ]
+  }
+ ]
+}

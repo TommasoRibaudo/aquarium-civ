@@ -1,0 +1,151 @@
+{
+ "name": "1034-feed",
+ "notes": "#1034 B95.c: a kid of the family carries an armful of greens to the rail and lifts it over (FeedOverRailPose: arms up to x 105, open, down); the goats come to it (the goats in AnimLab).",
+ "duration": 7.0,
+ "fps": 30,
+ "warmup": 0.5,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.0,
+   -0.1
+  ],
+  "span": 0.9
+ },
+ "sheet": {
+  "from": 1.5,
+  "to": 5.5,
+  "frames": 24,
+  "columns": 6
+ },
+ "knownGaps": [
+  "react"
+ ],
+ "objects": [
+  {
+   "id": "rail",
+   "kind": "mark",
+   "pos": [
+    0.0,
+    0.06,
+    -0.1
+   ],
+   "radius": 0.01
+  },
+  {
+   "id": "nanny",
+   "kind": "goat",
+   "pos": [
+    0.0,
+    0.04
+   ],
+   "radius": 0.05
+  },
+  {
+   "id": "greens",
+   "kind": "bundle",
+   "pos": [
+    0.0,
+    0.0,
+    -0.03
+   ],
+   "arc": {
+    "from": "feeder.hand",
+    "to": [
+     0.0,
+     0.01,
+     -0.04
+    ],
+    "t0": 2.9,
+    "t1": 3.25,
+    "height": 0.02,
+    "heldBefore": true
+   },
+   "showAt": 2.3,
+   "radius": 0.02
+  }
+ ],
+ "dolls": [
+  {
+   "id": "feeder",
+   "kid": true,
+   "seed": 7322,
+   "role": "feeder",
+   "timeline": [
+    {
+     "t": 0,
+     "dur": 2.0,
+     "from": [
+      -0.4,
+      -0.5
+     ],
+     "to": [
+      0.0,
+      -0.17
+     ],
+     "style": "Stand",
+     "prop": "Bundle",
+     "label": "carry the greens"
+    },
+    {
+     "t": 2.0,
+     "dur": 0.3,
+     "pos": [
+      0.0,
+      -0.17
+     ],
+     "style": "Stand",
+     "prop": "Bundle",
+     "face": "rail"
+    },
+    {
+     "t": 2.3,
+     "dur": 1.6,
+     "pos": [
+      0.0,
+      -0.17
+     ],
+     "style": "Stand",
+     "face": "rail",
+     "pose": "FeedOverRail",
+     "label": "FeedOverRail"
+    },
+    {
+     "t": 3.9,
+     "dur": 1.4,
+     "pos": [
+      0.0,
+      -0.17
+     ],
+     "style": "Stand",
+     "face": "nanny",
+     "endBeat": true,
+     "label": "watch them eat"
+    },
+    {
+     "t": 5.3,
+     "dur": 1.7,
+     "from": [
+      0.0,
+      -0.17
+     ],
+     "to": [
+      -0.3,
+      -0.45
+     ],
+     "style": "Stand",
+     "label": "off"
+    }
+   ]
+  }
+ ],
+ "expect": {
+  "arcs": [
+   {
+    "kind": "bundle",
+    "by": "feeder",
+    "target": "nanny"
+   }
+  ]
+ }
+}
