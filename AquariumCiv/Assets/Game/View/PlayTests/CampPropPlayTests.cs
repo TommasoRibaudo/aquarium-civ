@@ -111,8 +111,23 @@ namespace AquariumCiv.View.PlayTests
                 yield return Play(pv, CampUse.PenMend, CampCheats.PenMend, null, () => look(pen) == 1, "the corner mended");
                 yield return Play(pv, CampUse.PenRails, CampCheats.PenRails, null, null, "");
                 yield return Play(pv, CampUse.PenPet, CampCheats.PenPet, null, null, "");
+                // #1034 (B95): the nanny's kid beside her, and the family's care
+                if (!sim.PenKid || !camp.GoatKidDrawn) failed.Add("the goat kid is not drawn beside its mother");
+                else if (Vector2.Distance(camp.GoatKidAt, camp.GoatAt) > 0.2f) failed.Add($"the goat kid is {Vector2.Distance(camp.GoatKidAt, camp.GoatAt):0.00} u from its mother");
+                if (camp.GoatKidTransform != null && camp.GoatTransform != null && camp.GoatKidTransform.parent != camp.GoatTransform.parent) failed.Add("the goat kid is not drawn beside the goat");
+                yield return Play(pv, CampUse.GoatMilk, CampCheats.GoatMilk, null, null, "");
+                int rears = camp.GoatKidRears;
+                yield return Play(pv, CampUse.GoatFeed, CampCheats.GoatFeed, null, null, "");
+                if (camp.GoatKidRears <= rears) failed.Add("the goat kid never reared up on the rail at the feeding");
+                bool roped = false;
+                yield return Play(pv, CampUse.GoatLeadOut, CampCheats.GoatsOut, () => roped |= camp.GoatRopeDrawn, () => camp.GoatsOut && Vector2.Distance(camp.GoatAt, camp.GoatStake) < 0.12f, "led out on the rope to the stake");
+                if (!roped) failed.Add("no rope drawn while she was led out");
+                int hops = camp.GoatKidHops;
+                yield return Play(pv, CampUse.GoatKidChase, CampCheats.GoatKidChase, null, null, "");
+                if (camp.GoatKidHops <= hops) failed.Add("the goat kid never hopped away from the kids");
+                yield return Play(pv, CampUse.GoatLeadIn, CampCheats.GoatsIn, null, () => !camp.GoatsOut, "back in the pen");
             }
-            if (pv.Camp.Scenes.Count(s => s.use >= CampUse.WoodStack && s.use <= CampUse.PenPet) > 0) yield return new WaitForSeconds(2f);
+            if (pv.Camp.Scenes.Count(s => s.use >= CampUse.WoodStack && s.use <= CampUse.GoatKidChase) > 0) yield return new WaitForSeconds(2f);
             // (#989: the "a supper seats someone within 40 s" check went: meals are CampPropWorkShare's, over whole days)
             Debug.Log("[693 uses] misses: " + string.Join(" | ", failed));
             CloseSlice();

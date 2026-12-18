@@ -525,11 +525,18 @@ namespace AquariumCiv.View
             if (Btn("Kids measure their height")) last = CampCheats.PostMeasure(); // #693 B54.zz (notes)
             EndRow();
             Row(); // #693 goat pen (2026-11-16 "Bring a pen back")
-            if (Btn("Goat pen with its goat")) last = CampCheats.GoatPen(); // stands every choice's thing, the pen and its goat among them
+            if (Btn("Goat pen with its goats")) last = CampCheats.GoatPen(); // stands every choice's thing, the pen and its goat among them
             if (Btn("Goat: gnaw the corner")) last = CampCheats.GoatNibble();
             if (Btn("Mend the goat pen")) last = CampCheats.PenMend(); // #693 B54.v
             if (Btn("Kids at the goat pen")) last = CampCheats.PenRails(); // #693 B54.w
             if (Btn("Kid pets the goat")) last = CampCheats.PenPet(); // B58.d at the pen
+            EndRow();
+            Row(); // #1034 (B95.5): the nanny and her kid tended
+            if (Btn("Milk the goat")) last = CampCheats.GoatMilk(); // B95.b
+            if (Btn("Feed the goats")) last = CampCheats.GoatFeed(); // B95.c
+            if (Btn("Goats out to graze")) last = CampCheats.GoatsOut(); // B95.d
+            if (Btn("Goats back in")) last = CampCheats.GoatsIn(); // B95.d
+            if (Btn("Kids chase the goat kid")) last = CampCheats.GoatKidChase(); // B95.e
             EndRow();
             // #694 dogs and wolves in the people's day (B24.b, B25, B55, B56); "Pup now" / "Grown dog now" first. "Lost pup now" is in the sim panel.
             Row(); // #694

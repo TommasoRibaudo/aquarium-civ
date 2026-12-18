@@ -160,6 +160,8 @@ namespace AquariumCiv.Sim
                 });
             }
             foreach (var pen in pens) { pen.id = s.consequenceProps.Max(x => x.id) + 1; s.consequenceProps.Add(pen); }
+            // #1034: an old save's pen holds the nanny alone: her kid comes the next spring, quietly (no line)
+            foreach (var p in s.consequenceProps) if (p.kind == ConsequenceKind.GoatPen && p.placed && p.kidMonth < 0) p.kidMonth = NextSpring(s.month);
         }
 
         /// <summary>True when a custom set by an answer is on the box ("burial:stone").</summary>

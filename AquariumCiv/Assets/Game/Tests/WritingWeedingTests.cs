@@ -81,7 +81,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual("their boat, upside down by the fire", KeeperChoices.PropName(ConsequenceKind.ShoreBoat));
             for (int m = 0; m < 12; m++) back.Step();
             Assert.IsTrue(pen.placed, "the pen is placed within the year");
-            Assert.AreEqual(1, back.PenGoats);
+            Assert.AreEqual(2, back.PenGoats, "#1034: the pen placed after the load comes with the nanny and her kid");
             CollectionAssert.DoesNotContain(ConsequenceKind.All, ConsequenceKind.LegacyGoatFence);
             // loading again adds no second pen
             var again = new SimCore(new SimConfig { dilemmas = true }, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(back.State)));

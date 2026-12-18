@@ -4520,3 +4520,60 @@ After the season the person goes back to their own evenings, and the tie to the 
 place on the card or in the planner, so a new friendship can start.
 
 **Not in this spec:** a new grave or a stone for each death (the graves stay as drawn, B88), talking or lines (the narrator's, #1013).
+
+## B95. The goat pen holds a nanny and her kid, and the family tend them (#1034, 2026-12-17)
+
+**Status (2026-12-18): spec; the four questions answered by the owner (B95.7). People's motions signed off (owner 2026-12-18, "Looks good": AnimBench clips 1034-milk, 1034-feed, 1034-lead; `View/Beats/GoatScenes.cs`). The goats' motions signed off too (owner 2026-12-18, "Looks good, build it": QuadReel clips goat-kid-look, goat-kid-follow, goat-kid-suckle, goat-rear-up, goat-milk-stand, goat-tether-graze). Built 2026-12-18: `View/Beats/GoatScenes.cs` (the scenes), `View/CampLife.Goat.cs` (the goats, the rope and stake, when each beat happens), `SimCore.PenKid` / `ConsequenceProp.kidMonth`; cheats as B95.5.** Owner's pick on #1034: B (a nanny goat and her kid) with A's care (the
+family seen tending them). The pen keeps its size (owner: it is small, and that is fine). Replaces "one goat" in B54 (Q7, 2026-11-15):
+both goats stay outside the animal budget and are never hunted. Sim: `ConsequenceKind.GoatPen`, `SimCore.PenGoat`. View:
+`View/CampLife.Goat.cs` (`QuadDoll`, `QuadKind.Goat`). Who tends them: the pond family who brought them ("a home here",
+`village_hill_family`); when none of them is free, a free grown-up as now (B54.v).
+
+### B95.1 Rules for every beat here
+- The goats are the family's: care is done by that family first, the kids' jobs by their kids.
+- Inside the pen there is room for two goats and one person at a time (the pen is small): a grown-up goes in only to milk; the rest is done
+  over the rail or outside it.
+- Nothing here wakes anyone or holds a call (bell, supper): it fits into free time and the morning chores.
+- The goats mostly stay in the pen and are fed over the rail; they go out to graze only now and then (owner), never in winter.
+
+### B95.2 The beats
+
+| Beat | Who, when | What it looks like | Poses |
+|---|---|---|---|
+| B95.a The kid (look and idle) | always, beside the nanny | a goat at 0.55 the nanny's size [est], lighter coat, no horns or beard, a short upright tail; keeps within a body length of her, turns when she turns; now and then (every ~25 s [est]) a stiff-legged hop on the spot (all four feet off, 0.03 u, 0.35 s); sometimes (one rest in three) noses under her flank to suckle, tail flicking | **N** the kid's look (QuadDoll Goat, scaled, horns/beard off); **N** follow; **N** the hop; **N** the suckle (head low under the flank, tail flick 4 Hz) |
+| B95.b Milking at dawn (work) | a grown-up of the family, most dawns, after waking and before the morning work, ~1 view hour [est] | walks over with a pail, steps in through the gap, kneels at the nanny's side and milks (hands alternate, 2 per second, ~6 s); the nanny stands chewing; the kid pushes in once and is moved aside with a hand; the grown-up walks home carrying the pail level | R `Bucket` (carry), R `Kneel`; **N** milking hands (alternate pull, 2 Hz); **N** the nanny's still stand (chewing) |
+| B95.c Feeding over the rail (work) | a kid of the family (else a grown-up), late afternoon on days the goats stay in (rain, winter) | carries an armful of greens or hay to the rail, drops it over; both goats come; the nanny eats, the kid goat rears up with its front feet on the rail to reach the arms, and is pushed down gently | R `Bundle` (carry), R `TipBasket` (the drop); **N** the goat's rear-up on the rail (front feet up, 1.2 s) |
+| B95.d Out to graze and back (work, the kids' job) | a kid of the family, **now and then** (owner, B95.7: the goats mostly stay in), spring to autumn on dry days: out in the morning, back in the late afternoon | the kid leads the nanny on a rope to a stake on the grass a short way off (within 0.6 u of the pen [est]); the goat kid trots loose behind her; the kid taps the stake in (3 taps) and ties her; the pen stands empty until the evening, when the kid leads her back in the same way | R `Hammer` (small, 3 taps); **N** leading on a rope (one arm back, rope drawn between hand and the goat's neck, the goat follows at 0.6 the walk pace); **N** the nanny grazing on the tether (head down, small steps round the stake) |
+| B95.e Kids and the goat kid (life) | the family's or any kids, **sometimes**, while the goats graze out (B95.d) | two kids crouch near the goat kid; it hops sideways away (B95.a's hop) and they chase it a few steps, laugh, and it comes back to its mother | R `Run`, R `Laugh`, R `Squash` (crouch) |
+| B54.v, B54.w, B58.d (already built) | as now | the rail mended; kids on the rails and through the gap; a kid pets a goat over the rail (now either goat; the kid goat butts like the nanny) | as built |
+
+### B95.3 Spots and pieces
+- The stake spot: on grass, outside the pen, on the camera side, not on a path or a lot; the pen's own `PropSpot` gives it.
+- A pail (small wooden bucket, reuse the `Bucket` mesh at 0.7) and a rope (a thin line drawn between the hand and the goat while leading
+  or tethered).
+- The sim stores nothing new beyond the kid's presence: `PenGoat` becomes the pen's goats (nanny and kid). Old saves with one goat get the
+  kid the next spring (no line in the history) [est].
+
+### B95.4 How often
+Milking: most dawns. Feeding: days the goats stay in (most days). Grazing out and back: **sometimes**, dry days from spring to autumn (owner, B95.7). Kids and the goat kid:
+**sometimes** (as B54.w). The existing pen uses keep their rates.
+
+### B95.5 Debug cheats (the goat pen's row in `View/SliceDebugPanel.cs`)
+"Goat pen with its goats" (the existing cheat, now nanny and kid), "Milk the goat", "Feed the goats", "Goats out to graze",
+"Goats back in", "Kids chase the goat kid".
+
+### B95.6 Reuse, new, AnimBench, tests
+- New motion: the kid's look, follow, hop and suckle (B95.a); the nanny's still stand and rear-up (B95.b, c); milking hands (B95.b);
+  leading on a rope and grazing on the tether (B95.d).
+- People's new motion (milking hands, leading) is stepped in AnimBench first; the goats' motion in QuadReel (`QuadMotion` poses are code).
+  Then one AnimLab clip per beat for the sign-off: `Tools/animlab/clips/1034-*.json`.
+- Tests: a SimTests check that both goats stay outside the budget and are never hunted, and the old-save kid; Life tests that watch a
+  grown box with the pen and see each care beat happen (no forcing).
+
+### B95.7 Open questions for the owner (★ = recommended; **answered 2026-12-17: ★ for 1, 2 and 4; 3: now and then**)
+1. **Does the kid grow up?** ★ No: it stays a kid (the pen is too small for a third goat, and there is never a herd). Or it grows over a
+   few years and a new kid comes.
+2. **Who milks?** ★ A grown-up of the family, most dawns. Or anyone free.
+3. **Grazing out:** ★ every dry day from spring to autumn, tethered near the pen. Or only now and then, and the goats mostly stay in.
+4. **An old box with one goat:** ★ the kid appears the next spring, quietly. Or it appears with a short history line ("a kid was born in
+   the goat pen").
