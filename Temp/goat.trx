@@ -1,0 +1,352 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="58a68f15-834b-4d43-86b3-64371bfc309d" name="User@DESKTOP-LARL7D6 2026-12-18 00:24:13" runUser="DESKTOP-LARL7D6\User" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-18T00:24:13.3768522-06:00" queuing="2026-12-18T00:24:13.3768526-06:00" start="2026-12-18T00:24:11.5320232-06:00" finish="2026-12-18T00:24:20.4966527-06:00" />
+  <TestSettings name="default" id="d92aff3b-3cef-49a7-8496-9b30b5c21cb0">
+    <Deployment runDeploymentRoot="User_DESKTOP-LARL7D6_2026-12-18_00_24_13" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="89751cbc-d4b4-449f-a763-550b3903aa8f" testId="b5a138aa-82ec-8c72-d9bf-50088a5d0412" testName="TheOwnShoreAnswerLeavesNoPenAndNoGoat" computerName="DESKTOP-LARL7D6" duration="00:00:00.0547300" startTime="2026-12-18T00:24:14.0797097-06:00" endTime="2026-12-18T00:24:14.1344388-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="89751cbc-d4b4-449f-a763-550b3903aa8f" />
+    <UnitTestResult executionId="fd16effa-1c5f-4124-8597-69a6cf85e9d1" testId="c433cdd2-fea2-2975-1a0b-083540b37a7e" testName="TheMeetingsByTheWellAreNeverToldWithoutAWell" computerName="DESKTOP-LARL7D6" duration="00:00:00.0929320" startTime="2026-12-18T00:24:18.8281438-06:00" endTime="2026-12-18T00:24:18.9210751-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fd16effa-1c5f-4124-8597-69a6cf85e9d1" />
+    <UnitTestResult executionId="f601f509-8ee8-48d6-be11-e54a4752dcd1" testId="d41eed39-1700-5472-2e27-b3ebd353e28c" testName="AnOldSaveWithALeanAGoatPenAndTheOldCallbackIdsStillLoads" computerName="DESKTOP-LARL7D6" duration="00:00:00.0244190" startTime="2026-12-18T00:24:14.5899200-06:00" endTime="2026-12-18T00:24:14.6143383-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f601f509-8ee8-48d6-be11-e54a4752dcd1" />
+    <UnitTestResult executionId="328964fc-73f5-4538-b2ff-7cbfc9ea7925" testId="57bb4afe-cdc0-7dff-e28b-3896aa9d3679" testName="ARitualSurvivesASaveAndAnEraChange_AndALapseStartsIt" computerName="DESKTOP-LARL7D6" duration="00:00:00.0876120" startTime="2026-12-18T00:24:14.6348206-06:00" endTime="2026-12-18T00:24:14.7224320-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="328964fc-73f5-4538-b2ff-7cbfc9ea7925" />
+    <UnitTestResult executionId="93700204-7c1e-42a9-aa4b-def3872353a5" testId="0258feb5-de42-14ef-ec12-8196e19654fa" testName="EveryThingStandsWithThePenOnBothLands" computerName="DESKTOP-LARL7D6" duration="00:00:00.2325230" startTime="2026-12-18T00:24:13.7012739-06:00" endTime="2026-12-18T00:24:13.9337962-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="93700204-7c1e-42a9-aa4b-def3872353a5" />
+    <UnitTestResult executionId="29eb01cb-bd9a-4916-a088-dd030ab93b4d" testId="629ad808-9210-4900-0900-d450e173c3c2" testName="TheStoryStreamTellsNoneOfTheDroppedKinds_A100YearRun" computerName="DESKTOP-LARL7D6" duration="00:00:01.2213980" startTime="2026-12-18T00:24:18.9221872-06:00" endTime="2026-12-18T00:24:20.1435847-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29eb01cb-bd9a-4916-a088-dd030ab93b4d" />
+    <UnitTestResult executionId="65e1ef54-5a02-4712-8e88-e74a847e9f53" testId="04fc5c62-30b7-e8bd-5e83-08f3b80483fb" testName="NoSliceOfLifeTeaser_AndTheRivalryTeaserSaysAgainOnlyOnARepeat" computerName="DESKTOP-LARL7D6" duration="00:00:00.0731130" startTime="2026-12-18T00:24:18.5819529-06:00" endTime="2026-12-18T00:24:18.6550656-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="65e1ef54-5a02-4712-8e88-e74a847e9f53" />
+    <UnitTestResult executionId="4ae880f2-2896-42fc-89d3-cb83c5c78bb2" testId="3f72f98f-f46c-8c68-ffa5-55e52b40e5b8" testName="EveryOptionOfEveryChoiceHasAProp" computerName="DESKTOP-LARL7D6" duration="00:00:00.0014030" startTime="2026-12-18T00:24:13.6676846-06:00" endTime="2026-12-18T00:24:13.6690870-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4ae880f2-2896-42fc-89d3-cb83c5c78bb2" />
+    <UnitTestResult executionId="bd9554d8-9f3f-4763-956d-935a02d1cdae" testId="d52edb27-6909-8f08-a9ec-c35fc099538d" testName="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,0,&quot;feast&quot;)" computerName="DESKTOP-LARL7D6" duration="00:00:00.1010780" startTime="2026-12-18T00:24:14.7802231-06:00" endTime="2026-12-18T00:24:14.8812925-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd9554d8-9f3f-4763-956d-935a02d1cdae" />
+    <UnitTestResult executionId="ebe957c0-f982-407b-bc42-784a573e1013" testId="b708eb4f-62b0-9b99-5f1d-ac7085aaff5d" testName="ALapsedChoiceLeavesItsThingToo" computerName="DESKTOP-LARL7D6" duration="00:00:00.0178350" startTime="2026-12-18T00:24:12.8768486-06:00" endTime="2026-12-18T00:24:12.8946832-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ebe957c0-f982-407b-bc42-784a573e1013" />
+    <UnitTestResult executionId="8c9909ce-f2f7-4a59-890b-2483ce8eca6a" testId="5c98616c-356f-d7e9-3db5-60b04942cb6c" testName="ThePersonCardSaysChosenByTheKeeperOnlyForTheKeepersPick" computerName="DESKTOP-LARL7D6" duration="00:00:00.0805660" startTime="2026-12-18T00:24:14.1344712-06:00" endTime="2026-12-18T00:24:14.2150367-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8c9909ce-f2f7-4a59-890b-2483ce8eca6a" />
+    <UnitTestResult executionId="68a0de8b-b210-4b09-9422-673cec4c15f3" testId="8ad54f92-688a-6bac-51c2-ccc334b691a9" testName="LetThemDecideLeavesTheDefaultOptionsThing" computerName="DESKTOP-LARL7D6" duration="00:00:00.0183350" startTime="2026-12-18T00:24:13.9338250-06:00" endTime="2026-12-18T00:24:13.9521599-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="68a0de8b-b210-4b09-9422-673cec4c15f3" />
+    <UnitTestResult executionId="56c17ea2-6ff1-439f-a1cb-b04a26ef98e1" testId="10fe1055-f187-0c96-f668-5750b62fc6b8" testName="TheGoatsChewedCornerIsToldOnlyWithThePen" computerName="DESKTOP-LARL7D6" duration="00:00:00.1087740" startTime="2026-12-18T00:24:13.9708907-06:00" endTime="2026-12-18T00:24:14.0796641-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="56c17ea2-6ff1-439f-a1cb-b04a26ef98e1" />
+    <UnitTestResult executionId="857b0ac6-baf7-4167-88ae-d0e991dfcb0c" testId="a5fba8ff-b8b5-a541-92ec-e0aba8b5e42a" testName="DeeperBox_KeepsTheDensity" computerName="DESKTOP-LARL7D6" duration="00:00:00.0070390" startTime="2026-12-18T00:24:12.1077436-06:00" endTime="2026-12-18T00:24:12.1147408-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="857b0ac6-baf7-4167-88ae-d0e991dfcb0c" />
+    <UnitTestResult executionId="8865cc29-474e-43b4-acee-0991574b6aab" testId="4f200efe-a43c-f895-a58d-81619096496c" testName="AnOldSavesCampWinter_OpenLapsesOnLoad_AnsweredGetsTheOtherRitualToo" computerName="DESKTOP-LARL7D6" duration="00:00:00.0485369" startTime="2026-12-18T00:24:14.5413532-06:00" endTime="2026-12-18T00:24:14.5898904-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8865cc29-474e-43b4-acee-0991574b6aab" />
+    <UnitTestResult executionId="107648d7-6b70-4fad-abce-2df180577128" testId="4e652d4b-80e4-a10f-ec7b-ba1bd4e6e271" testName="AnOldSaveWithDroppedStoryKindsLoadsAndKeepsThem" computerName="DESKTOP-LARL7D6" duration="00:00:00.0204220" startTime="2026-12-18T00:24:14.6143682-06:00" endTime="2026-12-18T00:24:14.6347901-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="107648d7-6b70-4fad-abce-2df180577128" />
+    <UnitTestResult executionId="1b6fbb78-a188-4d07-b24d-eb4579e78250" testId="50e0d42c-d5af-fd29-a5f1-a41bc13e4d7f" testName="TheDeeperLand_Draws25" computerName="DESKTOP-LARL7D6" duration="00:00:00.0014400" startTime="2026-12-18T00:24:12.1169008-06:00" endTime="2026-12-18T00:24:12.1183404-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1b6fbb78-a188-4d07-b24d-eb4579e78250" />
+    <UnitTestResult executionId="b89ef204-814e-472f-b5d6-f6a764626e34" testId="4437e323-0010-c7b0-0b66-e4246399552b" testName="EveryRealOptionsPropCanBePlacedInOneBox" computerName="DESKTOP-LARL7D6" duration="00:00:00.0321330" startTime="2026-12-18T00:24:13.6691071-06:00" endTime="2026-12-18T00:24:13.7012398-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b89ef204-814e-472f-b5d6-f6a764626e34" />
+    <UnitTestResult executionId="a4bea66b-8d2d-41cf-a928-86786b648c15" testId="225a2374-5304-d33d-9921-001c2140baaa" testName="ACampGrumpPutsTheFireLowNotTheLamps" computerName="DESKTOP-LARL7D6" duration="00:00:00.0570090" startTime="2026-12-18T00:24:14.4091680-06:00" endTime="2026-12-18T00:24:14.4661766-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a4bea66b-8d2d-41cf-a928-86786b648c15" />
+    <UnitTestResult executionId="cb3a619a-368e-480d-8ee3-465a7b0f2cd6" testId="b1e154f8-642e-7a81-42ba-c1bb8a0d6dab" testName="AWatchedRitualIsAHeldMoment_AwayItIsItsLine" computerName="DESKTOP-LARL7D6" duration="00:00:00.0576880" startTime="2026-12-18T00:24:14.7224623-06:00" endTime="2026-12-18T00:24:14.7801497-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cb3a619a-368e-480d-8ee3-465a7b0f2cd6" />
+    <UnitTestResult executionId="4d2e68e5-5d8e-4084-bfbf-672b5e6e5832" testId="fbf8b43d-f807-48c0-6528-699a847ab01d" testName="TheCardAlsoSaysNamedByTheKeeper" computerName="DESKTOP-LARL7D6" duration="00:00:00.0186690" startTime="2026-12-18T00:24:13.9521917-06:00" endTime="2026-12-18T00:24:13.9708599-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4d2e68e5-5d8e-4084-bfbf-672b5e6e5832" />
+    <UnitTestResult executionId="cf14fe1a-6f65-4a94-a065-a41712a863ab" testId="31d22f64-d179-79c7-774e-f77d9509dd8e" testName="ThePensGoatTakesNoSlotAndChangesNoHerd" computerName="DESKTOP-LARL7D6" duration="00:00:00.3856319" startTime="2026-12-18T00:24:12.1183577-06:00" endTime="2026-12-18T00:24:12.5039892-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cf14fe1a-6f65-4a94-a065-a41712a863ab" />
+    <UnitTestResult executionId="81fc47c8-b399-4326-8299-4e973549713a" testId="aaec9f1b-f066-4856-9130-82af2e73836d" testName="TheDreamersWalkNeedsTheKeepersTree_TheLoudToastNeedsDucks" computerName="DESKTOP-LARL7D6" duration="00:00:00.0947740" startTime="2026-12-18T00:24:18.6836871-06:00" endTime="2026-12-18T00:24:18.7784610-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="81fc47c8-b399-4326-8299-4e973549713a" />
+    <UnitTestResult executionId="921f80b8-fb68-40a2-ad4b-65e6fb2a81f0" testId="2875f461-cb94-c37f-bcd0-9f75a6f1352c" testName="NobodyInAnAskComesFromOutsideTheBox" computerName="DESKTOP-LARL7D6" duration="00:00:00.0015320" startTime="2026-12-18T00:24:15.0541142-06:00" endTime="2026-12-18T00:24:15.0556459-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="921f80b8-fb68-40a2-ad4b-65e6fb2a81f0" />
+    <UnitTestResult executionId="9736922e-30c8-4327-a0cd-ce1d87d9772d" testId="9023d251-a557-16d6-64e4-e9cfd1e5de45" testName="NoGoatsPiesOrSackRacesInTheStoryText" computerName="DESKTOP-LARL7D6" duration="00:00:00.6368090" startTime="2026-12-18T00:24:15.1995691-06:00" endTime="2026-12-18T00:24:15.8363781-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9736922e-30c8-4327-a0cd-ce1d87d9772d" />
+    <UnitTestResult executionId="3bc0c81c-7ac4-4d29-9d65-792df4217226" testId="69f4a610-8657-4185-aa23-49db05fc4382" testName="AnAnsweredChoiceLeavesItsThingWithinAYearAtAnOpenSpot" computerName="DESKTOP-LARL7D6" duration="00:00:00.5255460" startTime="2026-12-18T00:24:12.8947188-06:00" endTime="2026-12-18T00:24:13.4202641-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3bc0c81c-7ac4-4d29-9d65-792df4217226" />
+    <UnitTestResult executionId="aa8a6996-fc1f-4898-b746-3c6f8e91d29e" testId="a31e5c15-077a-0f80-1a50-1cd99005a526" testName="TheTownGrowsTheRituals_AndTheOfferingBasketIsEmptyInSpring" computerName="DESKTOP-LARL7D6" duration="00:00:00.0495410" startTime="2026-12-18T00:24:20.1436096-06:00" endTime="2026-12-18T00:24:20.1931505-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa8a6996-fc1f-4898-b746-3c6f8e91d29e" />
+    <UnitTestResult executionId="d1bbe566-41f7-42f8-a0d3-812bbb9f654d" testId="0ee82515-5e2f-85fb-2e72-0936b553e8c5" testName="NoOfficeOrRoleLineNamesAThingTheBoxNeverHas" computerName="DESKTOP-LARL7D6" duration="00:00:00.0183200" startTime="2026-12-18T00:24:17.1720875-06:00" endTime="2026-12-18T00:24:17.1904074-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1bbe566-41f7-42f8-a0d3-812bbb9f654d" />
+    <UnitTestResult executionId="8ecf7c43-99cc-4da4-8527-30f0746fb076" testId="5ff0d822-8f3a-611d-f022-d15142cb83e6" testName="EveryDrawnCap_IsReadFromTheTable" computerName="DESKTOP-LARL7D6" duration="00:00:00.0006570" startTime="2026-12-18T00:24:12.1162168-06:00" endTime="2026-12-18T00:24:12.1168732-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8ecf7c43-99cc-4da4-8527-30f0746fb076" />
+    <UnitTestResult executionId="6af8607d-798d-4702-8a65-b35d4cf77d08" testId="cc47c9b5-fd86-729c-0d3b-310523f91398" testName="ThePlacementIsDeterministic" computerName="DESKTOP-LARL7D6" duration="00:00:00.0375540" startTime="2026-12-18T00:24:14.2150737-06:00" endTime="2026-12-18T00:24:14.2526275-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6af8607d-798d-4702-8a65-b35d4cf77d08" />
+    <UnitTestResult executionId="8b1a26fc-f8b4-4473-a4c4-f52da8a5e325" testId="0189dcd1-20ce-e8a7-4f2c-f8e27bd12b39" testName="TheWinterRitualsNeedTheStoriesSwitch" computerName="DESKTOP-LARL7D6" duration="00:00:00.0214780" startTime="2026-12-18T00:24:20.2984967-06:00" endTime="2026-12-18T00:24:20.3199742-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8b1a26fc-f8b4-4473-a4c4-f52da8a5e325" />
+    <UnitTestResult executionId="1c58f0ee-a015-4fa6-b84a-92debdc01524" testId="16ca0c44-6d66-0154-6a1b-fd0a52e4d50a" testName="VillageSpringNamesTwoYoungPeopleAndTheAnswerIsAboutThem" computerName="DESKTOP-LARL7D6" duration="00:00:00.1081150" startTime="2026-12-18T00:24:20.3396415-06:00" endTime="2026-12-18T00:24:20.4477562-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1c58f0ee-a015-4fa6-b84a-92debdc01524" />
+    <UnitTestResult executionId="f26b3a43-5310-450b-a31d-2b9a05e1df5d" testId="3200f918-41f5-0352-3e09-6fd408820c5c" testName="TheBasketStackIsGone_FromEveryChoiceAndFromAnOldSave" computerName="DESKTOP-LARL7D6" duration="00:00:00.0201250" startTime="2026-12-18T00:24:18.6551006-06:00" endTime="2026-12-18T00:24:18.6752258-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f26b3a43-5310-450b-a31d-2b9a05e1df5d" />
+    <UnitTestResult executionId="b1d78dbd-80d6-46d7-9da3-9de38791e83f" testId="d8330178-ffac-17b0-c904-d49b302aabbd" testName="ABoatOnlySaveGetsItsGoatPenOnLoad" computerName="DESKTOP-LARL7D6" duration="00:00:00.1173420" startTime="2026-12-18T00:24:14.2917829-06:00" endTime="2026-12-18T00:24:14.4091248-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b1d78dbd-80d6-46d7-9da3-9de38791e83f" />
+    <UnitTestResult executionId="95da6c59-8391-40b3-a593-6a8547e235b5" testId="9265ee9c-bd91-0f66-c929-3f09a74ead86" testName="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;berrying&quot;)" computerName="DESKTOP-LARL7D6" duration="00:00:00.0370200" startTime="2026-12-18T00:24:14.9762579-06:00" endTime="2026-12-18T00:24:15.0132767-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95da6c59-8391-40b3-a593-6a8547e235b5" />
+    <UnitTestResult executionId="187bfb69-ed25-4308-aedb-081cd9f5e763" testId="64b99894-bc34-562d-e496-cfe7e1f5d828" testName="TheWinterRitualsWaitForTheFirstWildWoodOnALivingLand_AndTheCutChoiceIsNeverAsked" computerName="DESKTOP-LARL7D6" duration="00:00:00.0196120" startTime="2026-12-18T00:24:20.3200047-06:00" endTime="2026-12-18T00:24:20.3396166-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="187bfb69-ed25-4308-aedb-081cd9f5e763" />
+    <UnitTestResult executionId="a2bc0285-7924-4e3a-a99b-7ee15dccd90f" testId="0f4e283d-a275-e76d-4cfb-337cb358261e" testName="ACampWorrierRingsTheFireWithStones" computerName="DESKTOP-LARL7D6" duration="00:00:00.0534600" startTime="2026-12-18T00:24:14.4878541-06:00" endTime="2026-12-18T00:24:14.5413142-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a2bc0285-7924-4e3a-a99b-7ee15dccd90f" />
+    <UnitTestResult executionId="f453059e-bf44-48e4-bbd1-b5de9cfbda67" testId="1cfd7eb2-ccc0-181a-4b57-01219ba129dd" testName="TheWhiteStagLetThemDecideIsTheChiefsTrait" computerName="DESKTOP-LARL7D6" duration="00:00:00.1052930" startTime="2026-12-18T00:24:20.1931770-06:00" endTime="2026-12-18T00:24:20.2984693-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f453059e-bf44-48e4-bbd1-b5de9cfbda67" />
+    <UnitTestResult executionId="553fcb2e-5d77-4a7b-86b3-fbb5c30f56f0" testId="96adaac1-2688-5e31-2d6c-8ce66e0f4d62" testName="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,1,&quot;offering&quot;)" computerName="DESKTOP-LARL7D6" duration="00:00:00.0948130" startTime="2026-12-18T00:24:14.8813648-06:00" endTime="2026-12-18T00:24:14.9761773-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="553fcb2e-5d77-4a7b-86b3-fbb5c30f56f0" />
+    <UnitTestResult executionId="ae014cfa-1e6d-4e60-ba99-3e5eecdba3ab" testId="48bb0d10-93f7-98ba-f854-1332c7d7b696" testName="ACallbackIsAMomentNotACardUntilItBecomesOne" computerName="DESKTOP-LARL7D6" duration="00:00:00.0787140" startTime="2026-12-18T00:24:12.5056882-06:00" endTime="2026-12-18T00:24:12.5844026-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ae014cfa-1e6d-4e60-ba99-3e5eecdba3ab" />
+    <UnitTestResult executionId="5255c64a-708b-4a24-b448-2360f91e438f" testId="5010491c-cace-6423-cc45-6f141dca1c52" testName="TheDebugCheatPlaysEachRitualNow" computerName="DESKTOP-LARL7D6" duration="00:00:00.0084080" startTime="2026-12-18T00:24:18.6752516-06:00" endTime="2026-12-18T00:24:18.6836593-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5255c64a-708b-4a24-b448-2360f91e438f" />
+    <UnitTestResult executionId="63f4395c-73eb-4582-8340-10863fe75229" testId="a6bca9bf-aa84-6a40-f442-5e85342b86de" testName="NoOptionHasALean_EachDilemmaBothWaysMakesTheSameFoodAndWood" computerName="DESKTOP-LARL7D6" duration="00:00:01.1750770" startTime="2026-12-18T00:24:17.1904398-06:00" endTime="2026-12-18T00:24:18.3655161-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="63f4395c-73eb-4582-8340-10863fe75229" />
+    <UnitTestResult executionId="3141fbd5-207e-45cd-a459-9477cf25c769" testId="1f205b6e-6355-bb5c-36e1-557aadc241e9" testName="AHomeHereLeavesTheBoatAndAGoatPenBesideItWithOneGoat" computerName="DESKTOP-LARL7D6" duration="00:00:00.2923870" startTime="2026-12-18T00:24:12.5844312-06:00" endTime="2026-12-18T00:24:12.8768178-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3141fbd5-207e-45cd-a459-9477cf25c769" />
+    <UnitTestResult executionId="8d017a34-2e09-4680-870a-73c22f4959f0" testId="de1606d6-939e-5a2f-19ce-f5ef8a7a1104" testName="TheFeastCallbackCountsTheSeats" computerName="DESKTOP-LARL7D6" duration="00:00:00.0496280" startTime="2026-12-18T00:24:18.7784905-06:00" endTime="2026-12-18T00:24:18.8281182-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8d017a34-2e09-4680-870a-73c22f4959f0" />
+    <UnitTestResult executionId="23bb053e-d0c8-494f-a8a4-fef56f46c75e" testId="a6e3852f-1747-f0e0-d5b8-06b804487657" testName="AnOldBoxsGoatGetsHerKidQuietlyNextSpring" computerName="DESKTOP-LARL7D6" duration="00:00:00.2472960" startTime="2026-12-18T00:24:13.4202993-06:00" endTime="2026-12-18T00:24:13.6675947-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23bb053e-d0c8-494f-a8a4-fef56f46c75e">
+      <Output>
+        <ErrorInfo>
+          <Message>  Expected: less than or equal to 1&#xD;
+  But was:  2&#xD;
+</Message>
+          <StackTrace>   at AquariumCiv.Tests.ConsequencePropTests.AnOldBoxsGoatGetsHerKidQuietlyNextSpring() in F:\GameDev-wt\1034-goat-kid\AquariumCiv\Assets\Game\Tests\ConsequencePropTests.cs:line 300&#xD;
+
+1)    at AquariumCiv.Tests.ConsequencePropTests.AnOldBoxsGoatGetsHerKidQuietlyNextSpring() in F:\GameDev-wt\1034-goat-kid\AquariumCiv\Assets\Game\Tests\ConsequencePropTests.cs:line 300&#xD;
+
+</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="98d7fc22-e708-40c8-b2cb-b940505598f4" testId="32a9faee-d1b2-d838-aabe-bd0b1c270249" testName="ThePropsPersistInTheSave" computerName="DESKTOP-LARL7D6" duration="00:00:00.0389290" startTime="2026-12-18T00:24:14.2526594-06:00" endTime="2026-12-18T00:24:14.2915879-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98d7fc22-e708-40c8-b2cb-b940505598f4" />
+    <UnitTestResult executionId="3c2e416d-595a-4a8b-90cb-5f32e7b4ad1f" testId="5a4a44a5-3eb6-7d61-a5c7-52084424fc04" testName="TheRenamedCallbackIdsAndTheGoatOnlyWithItsPen" computerName="DESKTOP-LARL7D6" duration="00:00:00.0010630" startTime="2026-12-18T00:24:18.9211050-06:00" endTime="2026-12-18T00:24:18.9221679-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3c2e416d-595a-4a8b-90cb-5f32e7b4ad1f" />
+    <UnitTestResult executionId="dc18f5c2-28c3-4ab1-9e9c-c3252c30e2cf" testId="f08c0350-cf7a-511a-3254-0d9154fa2351" testName="NoSkyCrumbNoLensNoTapBackNoGiftTeaser_TheDollHoldsTheCloth" computerName="DESKTOP-LARL7D6" duration="00:00:00.2163630" startTime="2026-12-18T00:24:18.3655601-06:00" endTime="2026-12-18T00:24:18.5819232-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dc18f5c2-28c3-4ab1-9e9c-c3252c30e2cf" />
+    <UnitTestResult executionId="dabf2954-3cbc-46c7-a8e5-33057605851b" testId="c957cfd4-531d-0a55-0428-6ba40e1bb0c1" testName="ACampTinkererHasNoDeviceLine_TheWeathervaneIsTownOnly" computerName="DESKTOP-LARL7D6" duration="00:00:00.0216150" startTime="2026-12-18T00:24:14.4662087-06:00" endTime="2026-12-18T00:24:14.4878229-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dabf2954-3cbc-46c7-a8e5-33057605851b" />
+    <UnitTestResult executionId="72377a26-620d-4ff4-8444-4fdd10a8ec59" testId="a7703737-3efd-e0b7-6411-b04c33dc208a" testName="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;woodpile&quot;)" computerName="DESKTOP-LARL7D6" duration="00:00:00.0407510" startTime="2026-12-18T00:24:15.0133124-06:00" endTime="2026-12-18T00:24:15.0540633-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="72377a26-620d-4ff4-8444-4fdd10a8ec59" />
+    <UnitTestResult executionId="c2b70a96-4eb5-4a23-8c4c-ee6ad8f39625" testId="f498a760-6788-31b4-79cc-f01a23fc714b" testName="NoLineOnEitherLandSaysAGoatOrAPatchedPhrase" computerName="DESKTOP-LARL7D6" duration="00:00:01.3356360" startTime="2026-12-18T00:24:15.8364079-06:00" endTime="2026-12-18T00:24:17.1720435-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c2b70a96-4eb5-4a23-8c4c-ee6ad8f39625" />
+    <UnitTestResult executionId="a78f68b7-8cd8-4ad9-8db2-e337e31f6069" testId="223eb621-7672-afc4-b5b4-7d412e6ecb39" testName="NobodyMakesAWish_AndAnOldSavesOpenWishStillCloses" computerName="DESKTOP-LARL7D6" duration="00:00:00.1438690" startTime="2026-12-18T00:24:15.0556658-06:00" endTime="2026-12-18T00:24:15.1995347-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a78f68b7-8cd8-4ad9-8db2-e337e31f6069" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="AWatchedRitualIsAHeldMoment_AwayItIsItsLine" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="b1e154f8-642e-7a81-42ba-c1bb8a0d6dab">
+      <Execution id="cb3a619a-368e-480d-8ee3-465a7b0f2cd6" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="AWatchedRitualIsAHeldMoment_AwayItIsItsLine" />
+    </UnitTest>
+    <UnitTest name="ACampGrumpPutsTheFireLowNotTheLamps" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="225a2374-5304-d33d-9921-001c2140baaa">
+      <Execution id="a4bea66b-8d2d-41cf-a928-86786b648c15" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="ACampGrumpPutsTheFireLowNotTheLamps" />
+    </UnitTest>
+    <UnitTest name="TheWhiteStagLetThemDecideIsTheChiefsTrait" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="1cfd7eb2-ccc0-181a-4b57-01219ba129dd">
+      <Execution id="f453059e-bf44-48e4-bbd1-b5de9cfbda67" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheWhiteStagLetThemDecideIsTheChiefsTrait" />
+    </UnitTest>
+    <UnitTest name="EveryThingStandsWithThePenOnBothLands" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="0258feb5-de42-14ef-ec12-8196e19654fa">
+      <Execution id="93700204-7c1e-42a9-aa4b-def3872353a5" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="EveryThingStandsWithThePenOnBothLands" />
+    </UnitTest>
+    <UnitTest name="TheRenamedCallbackIdsAndTheGoatOnlyWithItsPen" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="5a4a44a5-3eb6-7d61-a5c7-52084424fc04">
+      <Execution id="3c2e416d-595a-4a8b-90cb-5f32e7b4ad1f" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheRenamedCallbackIdsAndTheGoatOnlyWithItsPen" />
+    </UnitTest>
+    <UnitTest name="AnOldSavesCampWinter_OpenLapsesOnLoad_AnsweredGetsTheOtherRitualToo" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="4f200efe-a43c-f895-a58d-81619096496c">
+      <Execution id="8865cc29-474e-43b4-acee-0991574b6aab" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="AnOldSavesCampWinter_OpenLapsesOnLoad_AnsweredGetsTheOtherRitualToo" />
+    </UnitTest>
+    <UnitTest name="TheMeetingsByTheWellAreNeverToldWithoutAWell" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="c433cdd2-fea2-2975-1a0b-083540b37a7e">
+      <Execution id="fd16effa-1c5f-4124-8597-69a6cf85e9d1" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheMeetingsByTheWellAreNeverToldWithoutAWell" />
+    </UnitTest>
+    <UnitTest name="AnAnsweredChoiceLeavesItsThingWithinAYearAtAnOpenSpot" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="69f4a610-8657-4185-aa23-49db05fc4382">
+      <Execution id="3bc0c81c-7ac4-4d29-9d65-792df4217226" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="AnAnsweredChoiceLeavesItsThingWithinAYearAtAnOpenSpot" />
+    </UnitTest>
+    <UnitTest name="TheFeastCallbackCountsTheSeats" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="de1606d6-939e-5a2f-19ce-f5ef8a7a1104">
+      <Execution id="8d017a34-2e09-4680-870a-73c22f4959f0" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheFeastCallbackCountsTheSeats" />
+    </UnitTest>
+    <UnitTest name="TheDebugCheatPlaysEachRitualNow" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="5010491c-cace-6423-cc45-6f141dca1c52">
+      <Execution id="5255c64a-708b-4a24-b448-2360f91e438f" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheDebugCheatPlaysEachRitualNow" />
+    </UnitTest>
+    <UnitTest name="ALapsedChoiceLeavesItsThingToo" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="b708eb4f-62b0-9b99-5f1d-ac7085aaff5d">
+      <Execution id="ebe957c0-f982-407b-bc42-784a573e1013" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="ALapsedChoiceLeavesItsThingToo" />
+    </UnitTest>
+    <UnitTest name="NobodyInAnAskComesFromOutsideTheBox" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="2875f461-cb94-c37f-bcd0-9f75a6f1352c">
+      <Execution id="921f80b8-fb68-40a2-ad4b-65e6fb2a81f0" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NobodyInAnAskComesFromOutsideTheBox" />
+    </UnitTest>
+    <UnitTest name="ACampTinkererHasNoDeviceLine_TheWeathervaneIsTownOnly" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="c957cfd4-531d-0a55-0428-6ba40e1bb0c1">
+      <Execution id="dabf2954-3cbc-46c7-a8e5-33057605851b" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="ACampTinkererHasNoDeviceLine_TheWeathervaneIsTownOnly" />
+    </UnitTest>
+    <UnitTest name="NobodyMakesAWish_AndAnOldSavesOpenWishStillCloses" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="223eb621-7672-afc4-b5b4-7d412e6ecb39">
+      <Execution id="a78f68b7-8cd8-4ad9-8db2-e337e31f6069" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NobodyMakesAWish_AndAnOldSavesOpenWishStillCloses" />
+    </UnitTest>
+    <UnitTest name="ThePlacementIsDeterministic" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="cc47c9b5-fd86-729c-0d3b-310523f91398">
+      <Execution id="6af8607d-798d-4702-8a65-b35d4cf77d08" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="ThePlacementIsDeterministic" />
+    </UnitTest>
+    <UnitTest name="TheGoatsChewedCornerIsToldOnlyWithThePen" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="10fe1055-f187-0c96-f668-5750b62fc6b8">
+      <Execution id="56c17ea2-6ff1-439f-a1cb-b04a26ef98e1" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="TheGoatsChewedCornerIsToldOnlyWithThePen" />
+    </UnitTest>
+    <UnitTest name="TheStoryStreamTellsNoneOfTheDroppedKinds_A100YearRun" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="629ad808-9210-4900-0900-d450e173c3c2">
+      <Execution id="29eb01cb-bd9a-4916-a088-dd030ab93b4d" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheStoryStreamTellsNoneOfTheDroppedKinds_A100YearRun" />
+    </UnitTest>
+    <UnitTest name="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,0,&quot;feast&quot;)" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="d52edb27-6909-8f08-a9ec-c35fc099538d">
+      <Execution id="bd9554d8-9f3f-4763-956d-935a02d1cdae" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,0,&quot;feast&quot;)" />
+    </UnitTest>
+    <UnitTest name="TheDeeperLand_Draws25" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="50e0d42c-d5af-fd29-a5f1-a41bc13e4d7f">
+      <Execution id="1b6fbb78-a188-4d07-b24d-eb4579e78250" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.AnimalBudgetTests" name="TheDeeperLand_Draws25" />
+    </UnitTest>
+    <UnitTest name="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,1,&quot;offering&quot;)" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="96adaac1-2688-5e31-2d6c-8ce66e0f4d62">
+      <Execution id="553fcb2e-5d77-4a7b-86b3-fbb5c30f56f0" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="EachAnswerBringsItsRitualBackEveryYearInItsSeason_WithANamedLeader(&quot;village_harvest&quot;,1,&quot;offering&quot;)" />
+    </UnitTest>
+    <UnitTest name="DeeperBox_KeepsTheDensity" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="a5fba8ff-b8b5-a541-92ec-e0aba8b5e42a">
+      <Execution id="857b0ac6-baf7-4167-88ae-d0e991dfcb0c" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.AnimalBudgetTests" name="DeeperBox_KeepsTheDensity" />
+    </UnitTest>
+    <UnitTest name="ACallbackIsAMomentNotACardUntilItBecomesOne" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="48bb0d10-93f7-98ba-f854-1332c7d7b696">
+      <Execution id="ae014cfa-1e6d-4e60-ba99-3e5eecdba3ab" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="ACallbackIsAMomentNotACardUntilItBecomesOne" />
+    </UnitTest>
+    <UnitTest name="NoSliceOfLifeTeaser_AndTheRivalryTeaserSaysAgainOnlyOnARepeat" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="04fc5c62-30b7-e8bd-5e83-08f3b80483fb">
+      <Execution id="65e1ef54-5a02-4712-8e88-e74a847e9f53" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoSliceOfLifeTeaser_AndTheRivalryTeaserSaysAgainOnlyOnARepeat" />
+    </UnitTest>
+    <UnitTest name="TheDreamersWalkNeedsTheKeepersTree_TheLoudToastNeedsDucks" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="aaec9f1b-f066-4856-9130-82af2e73836d">
+      <Execution id="81fc47c8-b399-4326-8299-4e973549713a" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheDreamersWalkNeedsTheKeepersTree_TheLoudToastNeedsDucks" />
+    </UnitTest>
+    <UnitTest name="AnOldSaveWithALeanAGoatPenAndTheOldCallbackIdsStillLoads" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="d41eed39-1700-5472-2e27-b3ebd353e28c">
+      <Execution id="f601f509-8ee8-48d6-be11-e54a4752dcd1" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="AnOldSaveWithALeanAGoatPenAndTheOldCallbackIdsStillLoads" />
+    </UnitTest>
+    <UnitTest name="EveryOptionOfEveryChoiceHasAProp" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="3f72f98f-f46c-8c68-ffa5-55e52b40e5b8">
+      <Execution id="4ae880f2-2896-42fc-89d3-cb83c5c78bb2" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="EveryOptionOfEveryChoiceHasAProp" />
+    </UnitTest>
+    <UnitTest name="AnOldSaveWithDroppedStoryKindsLoadsAndKeepsThem" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="4e652d4b-80e4-a10f-ec7b-ba1bd4e6e271">
+      <Execution id="107648d7-6b70-4fad-abce-2df180577128" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="AnOldSaveWithDroppedStoryKindsLoadsAndKeepsThem" />
+    </UnitTest>
+    <UnitTest name="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;woodpile&quot;)" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="a7703737-3efd-e0b7-6411-b04c33dc208a">
+      <Execution id="72377a26-620d-4ff4-8444-4fdd10a8ec59" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;woodpile&quot;)" />
+    </UnitTest>
+    <UnitTest name="ABoatOnlySaveGetsItsGoatPenOnLoad" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="d8330178-ffac-17b0-c904-d49b302aabbd">
+      <Execution id="b1d78dbd-80d6-46d7-9da3-9de38791e83f" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="ABoatOnlySaveGetsItsGoatPenOnLoad" />
+    </UnitTest>
+    <UnitTest name="TheCardAlsoSaysNamedByTheKeeper" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="fbf8b43d-f807-48c0-6528-699a847ab01d">
+      <Execution id="4d2e68e5-5d8e-4084-bfbf-672b5e6e5832" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="TheCardAlsoSaysNamedByTheKeeper" />
+    </UnitTest>
+    <UnitTest name="TheOwnShoreAnswerLeavesNoPenAndNoGoat" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="b5a138aa-82ec-8c72-d9bf-50088a5d0412">
+      <Execution id="89751cbc-d4b4-449f-a763-550b3903aa8f" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="TheOwnShoreAnswerLeavesNoPenAndNoGoat" />
+    </UnitTest>
+    <UnitTest name="NoLineOnEitherLandSaysAGoatOrAPatchedPhrase" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="f498a760-6788-31b4-79cc-f01a23fc714b">
+      <Execution id="c2b70a96-4eb5-4a23-8c4c-ee6ad8f39625" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoLineOnEitherLandSaysAGoatOrAPatchedPhrase" />
+    </UnitTest>
+    <UnitTest name="ThePensGoatTakesNoSlotAndChangesNoHerd" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="31d22f64-d179-79c7-774e-f77d9509dd8e">
+      <Execution id="cf14fe1a-6f65-4a94-a065-a41712a863ab" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.AnimalBudgetTests" name="ThePensGoatTakesNoSlotAndChangesNoHerd" />
+    </UnitTest>
+    <UnitTest name="ARitualSurvivesASaveAndAnEraChange_AndALapseStartsIt" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="57bb4afe-cdc0-7dff-e28b-3896aa9d3679">
+      <Execution id="328964fc-73f5-4538-b2ff-7cbfc9ea7925" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="ARitualSurvivesASaveAndAnEraChange_AndALapseStartsIt" />
+    </UnitTest>
+    <UnitTest name="NoOptionHasALean_EachDilemmaBothWaysMakesTheSameFoodAndWood" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="a6bca9bf-aa84-6a40-f442-5e85342b86de">
+      <Execution id="63f4395c-73eb-4582-8340-10863fe75229" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoOptionHasALean_EachDilemmaBothWaysMakesTheSameFoodAndWood" />
+    </UnitTest>
+    <UnitTest name="NoGoatsPiesOrSackRacesInTheStoryText" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="9023d251-a557-16d6-64e4-e9cfd1e5de45">
+      <Execution id="9736922e-30c8-4327-a0cd-ce1d87d9772d" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoGoatsPiesOrSackRacesInTheStoryText" />
+    </UnitTest>
+    <UnitTest name="EveryRealOptionsPropCanBePlacedInOneBox" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="4437e323-0010-c7b0-0b66-e4246399552b">
+      <Execution id="b89ef204-814e-472f-b5d6-f6a764626e34" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="EveryRealOptionsPropCanBePlacedInOneBox" />
+    </UnitTest>
+    <UnitTest name="VillageSpringNamesTwoYoungPeopleAndTheAnswerIsAboutThem" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="16ca0c44-6d66-0154-6a1b-fd0a52e4d50a">
+      <Execution id="1c58f0ee-a015-4fa6-b84a-92debdc01524" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="VillageSpringNamesTwoYoungPeopleAndTheAnswerIsAboutThem" />
+    </UnitTest>
+    <UnitTest name="TheWinterRitualsNeedTheStoriesSwitch" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="0189dcd1-20ce-e8a7-4f2c-f8e27bd12b39">
+      <Execution id="8b1a26fc-f8b4-4473-a4c4-f52da8a5e325" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheWinterRitualsNeedTheStoriesSwitch" />
+    </UnitTest>
+    <UnitTest name="LetThemDecideLeavesTheDefaultOptionsThing" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="8ad54f92-688a-6bac-51c2-ccc334b691a9">
+      <Execution id="68a0de8b-b210-4b09-9422-673cec4c15f3" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="LetThemDecideLeavesTheDefaultOptionsThing" />
+    </UnitTest>
+    <UnitTest name="TheWinterRitualsWaitForTheFirstWildWoodOnALivingLand_AndTheCutChoiceIsNeverAsked" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="64b99894-bc34-562d-e496-cfe7e1f5d828">
+      <Execution id="187bfb69-ed25-4308-aedb-081cd9f5e763" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheWinterRitualsWaitForTheFirstWildWoodOnALivingLand_AndTheCutChoiceIsNeverAsked" />
+    </UnitTest>
+    <UnitTest name="TheTownGrowsTheRituals_AndTheOfferingBasketIsEmptyInSpring" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="a31e5c15-077a-0f80-1a50-1cd99005a526">
+      <Execution id="aa8a6996-fc1f-4898-b746-3c6f8e91d29e" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheTownGrowsTheRituals_AndTheOfferingBasketIsEmptyInSpring" />
+    </UnitTest>
+    <UnitTest name="NoSkyCrumbNoLensNoTapBackNoGiftTeaser_TheDollHoldsTheCloth" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="f08c0350-cf7a-511a-3254-0d9154fa2351">
+      <Execution id="dc18f5c2-28c3-4ab1-9e9c-c3252c30e2cf" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoSkyCrumbNoLensNoTapBackNoGiftTeaser_TheDollHoldsTheCloth" />
+    </UnitTest>
+    <UnitTest name="EveryDrawnCap_IsReadFromTheTable" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="5ff0d822-8f3a-611d-f022-d15142cb83e6">
+      <Execution id="8ecf7c43-99cc-4da4-8527-30f0746fb076" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.AnimalBudgetTests" name="EveryDrawnCap_IsReadFromTheTable" />
+    </UnitTest>
+    <UnitTest name="TheBasketStackIsGone_FromEveryChoiceAndFromAnOldSave" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="3200f918-41f5-0352-3e09-6fd408820c5c">
+      <Execution id="f26b3a43-5310-450b-a31d-2b9a05e1df5d" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="TheBasketStackIsGone_FromEveryChoiceAndFromAnOldSave" />
+    </UnitTest>
+    <UnitTest name="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;berrying&quot;)" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="9265ee9c-bd91-0f66-c929-3f09a74ead86">
+      <Execution id="95da6c59-8391-40b3-a593-6a8547e235b5" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="EachWinterRitualComesBackEveryYearInItsSeason_WithANamedLeader(&quot;berrying&quot;)" />
+    </UnitTest>
+    <UnitTest name="ThePropsPersistInTheSave" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="32a9faee-d1b2-d838-aabe-bd0b1c270249">
+      <Execution id="98d7fc22-e708-40c8-b2cb-b940505598f4" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="ThePropsPersistInTheSave" />
+    </UnitTest>
+    <UnitTest name="ThePersonCardSaysChosenByTheKeeperOnlyForTheKeepersPick" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="5c98616c-356f-d7e9-3db5-60b04942cb6c">
+      <Execution id="8c9909ce-f2f7-4a59-890b-2483ce8eca6a" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="ThePersonCardSaysChosenByTheKeeperOnlyForTheKeepersPick" />
+    </UnitTest>
+    <UnitTest name="NoOfficeOrRoleLineNamesAThingTheBoxNeverHas" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="0ee82515-5e2f-85fb-2e72-0936b553e8c5">
+      <Execution id="d1bbe566-41f7-42f8-a0d3-812bbb9f654d" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="NoOfficeOrRoleLineNamesAThingTheBoxNeverHas" />
+    </UnitTest>
+    <UnitTest name="AHomeHereLeavesTheBoatAndAGoatPenBesideItWithOneGoat" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="1f205b6e-6355-bb5c-36e1-557aadc241e9">
+      <Execution id="3141fbd5-207e-45cd-a459-9477cf25c769" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="AHomeHereLeavesTheBoatAndAGoatPenBesideItWithOneGoat" />
+    </UnitTest>
+    <UnitTest name="ACampWorrierRingsTheFireWithStones" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="0f4e283d-a275-e76d-4cfb-337cb358261e">
+      <Execution id="a2bc0285-7924-4e3a-a99b-7ee15dccd90f" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.WritingWeedingTests" name="ACampWorrierRingsTheFireWithStones" />
+    </UnitTest>
+    <UnitTest name="AnOldBoxsGoatGetsHerKidQuietlyNextSpring" storage="f:\gamedev-wt\1034-goat-kid\tools\simtests\bin\debug\net8.0\simtests.dll" id="a6e3852f-1747-f0e0-d5b8-06b804487657">
+      <Execution id="23bb053e-d0c8-494f-a8a4-fef56f46c75e" />
+      <TestMethod codeBase="F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="AquariumCiv.Tests.ConsequencePropTests" name="AnOldBoxsGoatGetsHerKidQuietlyNextSpring" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="b5a138aa-82ec-8c72-d9bf-50088a5d0412" executionId="89751cbc-d4b4-449f-a763-550b3903aa8f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c433cdd2-fea2-2975-1a0b-083540b37a7e" executionId="fd16effa-1c5f-4124-8597-69a6cf85e9d1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d41eed39-1700-5472-2e27-b3ebd353e28c" executionId="f601f509-8ee8-48d6-be11-e54a4752dcd1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="57bb4afe-cdc0-7dff-e28b-3896aa9d3679" executionId="328964fc-73f5-4538-b2ff-7cbfc9ea7925" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0258feb5-de42-14ef-ec12-8196e19654fa" executionId="93700204-7c1e-42a9-aa4b-def3872353a5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="629ad808-9210-4900-0900-d450e173c3c2" executionId="29eb01cb-bd9a-4916-a088-dd030ab93b4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="04fc5c62-30b7-e8bd-5e83-08f3b80483fb" executionId="65e1ef54-5a02-4712-8e88-e74a847e9f53" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3f72f98f-f46c-8c68-ffa5-55e52b40e5b8" executionId="4ae880f2-2896-42fc-89d3-cb83c5c78bb2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d52edb27-6909-8f08-a9ec-c35fc099538d" executionId="bd9554d8-9f3f-4763-956d-935a02d1cdae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b708eb4f-62b0-9b99-5f1d-ac7085aaff5d" executionId="ebe957c0-f982-407b-bc42-784a573e1013" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5c98616c-356f-d7e9-3db5-60b04942cb6c" executionId="8c9909ce-f2f7-4a59-890b-2483ce8eca6a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8ad54f92-688a-6bac-51c2-ccc334b691a9" executionId="68a0de8b-b210-4b09-9422-673cec4c15f3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10fe1055-f187-0c96-f668-5750b62fc6b8" executionId="56c17ea2-6ff1-439f-a1cb-b04a26ef98e1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a5fba8ff-b8b5-a541-92ec-e0aba8b5e42a" executionId="857b0ac6-baf7-4167-88ae-d0e991dfcb0c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4f200efe-a43c-f895-a58d-81619096496c" executionId="8865cc29-474e-43b4-acee-0991574b6aab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4e652d4b-80e4-a10f-ec7b-ba1bd4e6e271" executionId="107648d7-6b70-4fad-abce-2df180577128" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="50e0d42c-d5af-fd29-a5f1-a41bc13e4d7f" executionId="1b6fbb78-a188-4d07-b24d-eb4579e78250" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4437e323-0010-c7b0-0b66-e4246399552b" executionId="b89ef204-814e-472f-b5d6-f6a764626e34" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="225a2374-5304-d33d-9921-001c2140baaa" executionId="a4bea66b-8d2d-41cf-a928-86786b648c15" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b1e154f8-642e-7a81-42ba-c1bb8a0d6dab" executionId="cb3a619a-368e-480d-8ee3-465a7b0f2cd6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fbf8b43d-f807-48c0-6528-699a847ab01d" executionId="4d2e68e5-5d8e-4084-bfbf-672b5e6e5832" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="31d22f64-d179-79c7-774e-f77d9509dd8e" executionId="cf14fe1a-6f65-4a94-a065-a41712a863ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aaec9f1b-f066-4856-9130-82af2e73836d" executionId="81fc47c8-b399-4326-8299-4e973549713a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2875f461-cb94-c37f-bcd0-9f75a6f1352c" executionId="921f80b8-fb68-40a2-ad4b-65e6fb2a81f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9023d251-a557-16d6-64e4-e9cfd1e5de45" executionId="9736922e-30c8-4327-a0cd-ce1d87d9772d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69f4a610-8657-4185-aa23-49db05fc4382" executionId="3bc0c81c-7ac4-4d29-9d65-792df4217226" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a31e5c15-077a-0f80-1a50-1cd99005a526" executionId="aa8a6996-fc1f-4898-b746-3c6f8e91d29e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ee82515-5e2f-85fb-2e72-0936b553e8c5" executionId="d1bbe566-41f7-42f8-a0d3-812bbb9f654d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5ff0d822-8f3a-611d-f022-d15142cb83e6" executionId="8ecf7c43-99cc-4da4-8527-30f0746fb076" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cc47c9b5-fd86-729c-0d3b-310523f91398" executionId="6af8607d-798d-4702-8a65-b35d4cf77d08" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0189dcd1-20ce-e8a7-4f2c-f8e27bd12b39" executionId="8b1a26fc-f8b4-4473-a4c4-f52da8a5e325" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="16ca0c44-6d66-0154-6a1b-fd0a52e4d50a" executionId="1c58f0ee-a015-4fa6-b84a-92debdc01524" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3200f918-41f5-0352-3e09-6fd408820c5c" executionId="f26b3a43-5310-450b-a31d-2b9a05e1df5d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d8330178-ffac-17b0-c904-d49b302aabbd" executionId="b1d78dbd-80d6-46d7-9da3-9de38791e83f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9265ee9c-bd91-0f66-c929-3f09a74ead86" executionId="95da6c59-8391-40b3-a593-6a8547e235b5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="64b99894-bc34-562d-e496-cfe7e1f5d828" executionId="187bfb69-ed25-4308-aedb-081cd9f5e763" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0f4e283d-a275-e76d-4cfb-337cb358261e" executionId="a2bc0285-7924-4e3a-a99b-7ee15dccd90f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1cfd7eb2-ccc0-181a-4b57-01219ba129dd" executionId="f453059e-bf44-48e4-bbd1-b5de9cfbda67" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="96adaac1-2688-5e31-2d6c-8ce66e0f4d62" executionId="553fcb2e-5d77-4a7b-86b3-fbb5c30f56f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48bb0d10-93f7-98ba-f854-1332c7d7b696" executionId="ae014cfa-1e6d-4e60-ba99-3e5eecdba3ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5010491c-cace-6423-cc45-6f141dca1c52" executionId="5255c64a-708b-4a24-b448-2360f91e438f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a6bca9bf-aa84-6a40-f442-5e85342b86de" executionId="63f4395c-73eb-4582-8340-10863fe75229" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1f205b6e-6355-bb5c-36e1-557aadc241e9" executionId="3141fbd5-207e-45cd-a459-9477cf25c769" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="de1606d6-939e-5a2f-19ce-f5ef8a7a1104" executionId="8d017a34-2e09-4680-870a-73c22f4959f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a6e3852f-1747-f0e0-d5b8-06b804487657" executionId="23bb053e-d0c8-494f-a8a4-fef56f46c75e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="32a9faee-d1b2-d838-aabe-bd0b1c270249" executionId="98d7fc22-e708-40c8-b2cb-b940505598f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5a4a44a5-3eb6-7d61-a5c7-52084424fc04" executionId="3c2e416d-595a-4a8b-90cb-5f32e7b4ad1f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f08c0350-cf7a-511a-3254-0d9154fa2351" executionId="dc18f5c2-28c3-4ab1-9e9c-c3252c30e2cf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c957cfd4-531d-0a55-0428-6ba40e1bb0c1" executionId="dabf2954-3cbc-46c7-a8e5-33057605851b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7703737-3efd-e0b7-6411-b04c33dc208a" executionId="72377a26-620d-4ff4-8444-4fdd10a8ec59" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f498a760-6788-31b4-79cc-f01a23fc714b" executionId="c2b70a96-4eb5-4a23-8c4c-ee6ad8f39625" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="223eb621-7672-afc4-b5b4-7d412e6ecb39" executionId="a78f68b7-8cd8-4ad9-8db2-e337e31f6069" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="52" executed="52" passed="51" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>NUnit Adapter 4.6.0.0: Test execution started&#xD;
+Running selected tests in F:\GameDev-wt\1034-goat-kid\Tools\SimTests\bin\Debug\net8.0\SimTests.dll&#xD;
+   NUnit3TestExecutor discovered 52 of 52 NUnit test cases using Current Discovery mode, Non-Explicit run&#xD;
+NUnit Adapter 4.6.0.0: Test execution complete&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

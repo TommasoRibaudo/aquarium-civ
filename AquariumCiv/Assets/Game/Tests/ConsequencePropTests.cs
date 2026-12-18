@@ -249,7 +249,8 @@ namespace AquariumCiv.Tests
                 Assert.AreSame(boat, sim.ConsequencePropFor(d.id, option), "the boat is still the option's first thing");
                 Assert.IsTrue(boat.placed && pen.placed, "both stand at once (the fire is always there)");
                 Assert.IsTrue(sim.HasGoatPen && sim.PenGoat);
-                Assert.AreEqual(1, sim.PenGoats, "one goat");
+                Assert.AreEqual(2, sim.PenGoats, "#1034: the nanny and her kid");
+                Assert.IsTrue(sim.PenKid);
                 Assert.AreEqual(PropAnchor.Fire, pen.anchor);
                 Assert.That(pen.yaw == 0 || pen.yaw == 90, "square to the box's lines");
                 // near the fire, out past the pot and the seats
@@ -275,6 +276,33 @@ namespace AquariumCiv.Tests
         }
 
         static float Dist(float ax, float az, float bx, float bz) => (float)System.Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+
+        /// <summary>#1034 (B95.7, owner: quietly next spring): a box saved with its pen and one goat loads with the nanny alone; her kid is
+        /// there from the next first month of spring, with no line in the history. The kid stays a kid: never a third goat.</summary>
+        [Test]
+        public void AnOldBoxsGoatGetsHerKidQuietlyNextSpring()
+        {
+            int option = HomeHere;
+            foreach (var sim in PondFamilyRaised(2))
+            {
+                Assert.IsTrue(sim.AnswerDilemma(sim.OpenDilemma.id, option, DilemmaPath.Card));
+                Assert.AreEqual(2, sim.PenGoats);
+                sim.GoatPenProp.kidMonth = -1; // saved before #1034: the field is missing
+                var json = JsonUtility.ToJson(sim.State).Replace("\"kidMonth\":-1,", "");
+                var back = new SimCore(new SimConfig { dilemmas = true }, JsonUtility.FromJson<SimState>(json));
+                var pen = back.GoatPenProp;
+                Assert.Greater(pen.kidMonth, back.State.month, "her kid comes later");
+                Assert.AreEqual(2, SeasonCalendar.OfMonth(pen.kidMonth, back.State.seasonShift), "on the first month of spring");
+                Assert.LessOrEqual(pen.kidMonth - back.State.month, 12);
+                Assert.AreEqual(1, back.PenGoats, "the nanny alone until then");
+                Assert.IsFalse(back.PenKid);
+                int lines = back.State.chronicle.Count;
+                while (back.State.month < pen.kidMonth) { Assert.AreEqual(1, back.PenGoats, "the nanny alone till spring"); back.Step(); }
+                Assert.AreEqual(2, back.PenGoats, "the kid is there in spring");
+                for (int m = 0; m < 36; m++) { back.Step(); Assert.AreEqual(2, back.PenGoats, "never a third goat"); }
+                Assert.IsFalse(back.State.chronicle.Skip(lines).Any(e => e.text.Contains("kid") && e.text.Contains("goat")), "no line about it");
+            }
+        }
 
         [Test]
         public void TheOwnShoreAnswerLeavesNoPenAndNoGoat()

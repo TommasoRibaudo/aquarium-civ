@@ -159,6 +159,9 @@ namespace AquariumCiv.Sim
         public string buildingType = "";    // else the first standing building of this type (PropAnchor.Building)
         public long dueMonth;               // the choice ended this month; it must stand within PropWithinMonths
         public long placedMonth = -1;
+        /// <summary>#1034 (B95): the goat pen's kid is there from this month (beside the nanny). A new pen sets it when placed (both goats come
+        /// with the family); an old save's pen (-1) gets its next first month of spring on load (EnsureDilemmaState): the kid comes quietly.</summary>
+        public long kidMonth = -1;
         public bool keeper;                 // the Keeper's choice (answered or "let them decide"), not the people's
         public int treeCell = -1;           // #635 (PropAnchor.Tree): the grown tree it hangs on (an eco cell); -1 = it stands on its own
     }
@@ -199,8 +202,21 @@ namespace AquariumCiv.Sim
         /// <see cref="GoatPenProp"/>'s x, z, yaw). The goat is in no herd, cap, budget, food or hunting list (Q7): it lives only in the pen.</summary>
         public bool PenGoat => GoatPenProp?.placed ?? false;
 
-        /// <summary>How many goats the pen holds: one, or none without a placed pen. Never grows.</summary>
-        public int PenGoats => PenGoat ? 1 : 0;
+        /// <summary>#1034 (B95): the nanny's kid is in the pen beside her (from <see cref="ConsequenceProp.kidMonth"/>). It stays a kid: the
+        /// pen never holds a third goat. Like the nanny it is in no herd, cap, budget, food or hunting list.</summary>
+        public bool PenKid => PenGoat && (GoatPenProp.kidMonth < 0 || State.month >= GoatPenProp.kidMonth); // -1: a pen stood by a cheat (a save's is set on load)
+
+        /// <summary>How many goats the pen holds: the nanny and her kid (#1034), the nanny alone in an old box until its next spring, or none
+        /// without a placed pen. Never grows past two.</summary>
+        public int PenGoats => PenGoat ? (PenKid ? 2 : 1) : 0;
+
+        /// <summary>#1034: the first month of spring after <paramref name="month"/> (an old save's kid comes then).</summary>
+        long NextSpring(long month)
+        {
+            long m = month + 1;
+            while (SeasonCalendar.OfMonth(m, State.seasonShift) != 2) m++;
+            return m;
+        }
 
         /// <summary>The option made a thing (and its second thing, <see cref="DilemmaOptionDef.prop2"/>): queue them (placed now if
         /// the anchor is there, else on a later month, within the year).</summary>
@@ -352,6 +368,7 @@ namespace AquariumCiv.Sim
             if (p.kind == ConsequenceKind.ShoreBoat || p.kind == ConsequenceKind.GoatPen) p.yaw = p.yaw < 180 ? 0 : 90; // #714 round 2: lined up with the box's lines, never a random yaw
             p.placed = true;
             p.placedMonth = State.month;
+            if (p.kind == ConsequenceKind.GoatPen && p.kidMonth < 0) p.kidMonth = State.month; // #1034: the nanny and her kid come together
         }
 
         /// <summary>#714 round 2: the extra room the boat keeps from every other thing (it is 0.4 u long; the stew pot must never hide it).</summary>

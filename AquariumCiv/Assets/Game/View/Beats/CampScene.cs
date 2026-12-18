@@ -209,6 +209,17 @@ namespace AquariumCiv.View
         PenRails,
         /// <summary>B58.d at the pen: a kid pets the goat over the rail; it butts gently.</summary>
         PenPet,
+        // #1034 (B95): the nanny and her kid tended (View/Beats/GoatScenes.cs)
+        /// <summary>B95.b: a grown-up of the family milks the nanny at dawn.</summary>
+        GoatMilk,
+        /// <summary>B95.c: greens dropped over the rail; the goat kid rears up on it.</summary>
+        GoatFeed,
+        /// <summary>B95.d: a kid leads the nanny out to a stake to graze (the goat kid follows).</summary>
+        GoatLeadOut,
+        /// <summary>B95.d: and back into the pen in the late afternoon.</summary>
+        GoatLeadIn,
+        /// <summary>B95.e: two kids chase the goat kid a few steps while the goats graze out.</summary>
+        GoatKidChase,
         // #694 dogs and wolves in the people's day (View/Beats/DogScenes.cs, View/CampLife.Dogs.cs)
         /// <summary>B24.b: the pup chews a hide by its keeper.</summary>
         PupChew,

@@ -4523,7 +4523,7 @@ place on the card or in the planner, so a new friendship can start.
 
 ## B95. The goat pen holds a nanny and her kid, and the family tend them (#1034, 2026-12-17)
 
-**Status (2026-12-18): spec; the four questions answered by the owner (B95.7). People's motions signed off (owner 2026-12-18, "Looks good": AnimBench clips 1034-milk, 1034-feed, 1034-lead; `View/Beats/GoatScenes.cs`). The goats' motions wait for their AnimLab clips.** Owner's pick on #1034: B (a nanny goat and her kid) with A's care (the
+**Status (2026-12-18): spec; the four questions answered by the owner (B95.7). People's motions signed off (owner 2026-12-18, "Looks good": AnimBench clips 1034-milk, 1034-feed, 1034-lead; `View/Beats/GoatScenes.cs`). The goats' motions signed off too (owner 2026-12-18, "Looks good, build it": QuadReel clips goat-kid-look, goat-kid-follow, goat-kid-suckle, goat-rear-up, goat-milk-stand, goat-tether-graze). Built 2026-12-18: `View/Beats/GoatScenes.cs` (the scenes), `View/CampLife.Goat.cs` (the goats, the rope and stake, when each beat happens), `SimCore.PenKid` / `ConsequenceProp.kidMonth`; cheats as B95.5.** Owner's pick on #1034: B (a nanny goat and her kid) with A's care (the
 family seen tending them). The pen keeps its size (owner: it is small, and that is fine). Replaces "one goat" in B54 (Q7, 2026-11-15):
 both goats stay outside the animal budget and are never hunted. Sim: `ConsequenceKind.GoatPen`, `SimCore.PenGoat`. View:
 `View/CampLife.Goat.cs` (`QuadDoll`, `QuadKind.Goat`). Who tends them: the pond family who brought them ("a home here",

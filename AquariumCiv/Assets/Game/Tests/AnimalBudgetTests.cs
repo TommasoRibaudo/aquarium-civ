@@ -57,7 +57,7 @@ namespace AquariumCiv.Tests
             with.State.consequenceProps.Add(new ConsequenceProp { id = 1, dilemmaId = 1, option = 0, kind = ConsequenceKind.GoatPen, anchor = PropAnchor.Fire, dueMonth = with.State.month });
             with.Step(); without.Step();
             Assert.IsTrue(with.PenGoat, "the pen stands with its goat");
-            Assert.AreEqual(1, with.PenGoats);
+            Assert.AreEqual(2, with.PenGoats, "#1034: the nanny and her kid");
             Assert.AreEqual(0, without.PenGoats);
             for (int m = 0; m < 36; m++)
             {

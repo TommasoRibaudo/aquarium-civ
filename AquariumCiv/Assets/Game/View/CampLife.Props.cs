@@ -19,7 +19,7 @@ namespace AquariumCiv.View
     public sealed partial class CampLife
     {
         const int ThingPropBase = 60000;
-        static bool IsPropUse(CampUse u) => u >= CampUse.WoodStack && u <= CampUse.PenPet; // #967: B54.a (the basket stack) is cut // #694: the dogs' uses come after
+        static bool IsPropUse(CampUse u) => u >= CampUse.WoodStack && u <= CampUse.GoatKidChase; // #1034: the goats' care after the pen's uses // #967: B54.a (the basket stack) is cut // #694: the dogs' uses come after
 
         /// <summary>A choice's thing as drawn now: its id, kind, spot (box x, z), yaw and transform.</summary>
         struct PropSpot { public int id; public string kind; public Vector2 at; public float yaw; public Transform t; public int personId; public bool onTree; }
@@ -848,7 +848,7 @@ namespace AquariumCiv.View
             CampUse.OfferingFill or CampUse.OfferingWait => ConsequenceKind.OfferingBasket,
             CampUse.CrateFish or CampUse.CrateWave => ConsequenceKind.FishCrate,
             CampUse.PostCarve or CampUse.PostMeasure => ConsequenceKind.NamePeg,
-            CampUse.PenMend or CampUse.PenRails or CampUse.PenPet => ConsequenceKind.GoatPen,
+            CampUse.PenMend or CampUse.PenRails or CampUse.PenPet or CampUse.GoatMilk or CampUse.GoatFeed or CampUse.GoatLeadOut or CampUse.GoatLeadIn or CampUse.GoatKidChase => ConsequenceKind.GoatPen,
             _ => "",
         };
 
