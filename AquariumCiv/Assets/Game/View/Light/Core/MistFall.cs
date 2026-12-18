@@ -10,11 +10,29 @@ namespace AquariumCiv.Lighting
     /// </summary>
     public static class MistFall
     {
-        /// <summary>The fall spans about this share of the screen height, whatever the zoom: clear of the fingertip. [est]</summary>
-        public const float ScreenShare = 0.09f;
+        /// <summary>#1050 (owner, 2026-12-18): the fall spans this share of the screen height at the nearest zoom (detail: the fall shows)
+        /// and at the farthest (the water lands about under the finger, so the whole box can be aimed at). Was 9% at every zoom.</summary>
+        public const float NearShare = 0.06f, FarShare = 0.015f;
+        /// <summary>The share at the full box view (zoom 1), for the tests that keep the old call.</summary>
+        public static float ScreenShare => ShareForZoom(1f);
         /// <summary>The nozzle's height over the land, at least and at most (box units). The most stays under the glass rim
-        /// (Land.GlassTop - Land.G = 1.95); the least is the old nozzle's 0.5 less a little, close in. [est]</summary>
-        public const float MinHeight = 0.4f, MaxHeight = 1.6f;
+        /// (Land.GlassTop - Land.G = 1.95); the least only keeps a drop's fall from being nothing (#1050: was 0.4, which held the
+        /// far fall well above the owner's 1-2%). [est]</summary>
+        public const float MinHeight = 0.05f, MaxHeight = 1.6f;
+        /// <summary>The camera's zoom range (CameraReach.MinZoom..MaxZoom, copied: this file builds outside Unity): 1 = the whole box.</summary>
+        public const float ZoomNear = 0.2f, ZoomFar = 1.3f;
+
+        /// <summary>0 at the nearest zoom, 1 at the farthest.</summary>
+        public static float Far01(float zoom) => Clamp((zoom - ZoomNear) / (ZoomFar - ZoomNear), 0f, 1f);
+
+        /// <summary>#1050: the fall's share of the screen height at this camera zoom: <see cref="NearShare"/> close in, easing down to
+        /// <see cref="FarShare"/> as the camera pulls back (straight in the zoom, which goes with the camera's distance).</summary>
+        public static float ShareForZoom(float zoom) => NearShare + (FarShare - NearShare) * Far01(zoom);
+
+        /// <summary>#1050: how much wider the mist reaches at this zoom than close in: 1 at the nearest, <see cref="FarReach"/> at the
+        /// farthest, so zoomed out a few sweeps water the box. [est]</summary>
+        public static float ReachForZoom(float zoom) => 1f + (FarReach - 1f) * Far01(zoom);
+        public const float FarReach = 1.8f;
         /// <summary>The old nozzle height (EcoMistView.NozzleHeight) the droplets' speeds and streaks were tuned for.</summary>
         public const float BaseHeight = 0.5f;
 
@@ -23,8 +41,9 @@ namespace AquariumCiv.Lighting
         /// <summary>The nozzle height whose fall spans <paramref name="share"/> of the screen height: a drop of height h at distance
         /// <paramref name="distance"/> from the camera, seen along a ray that points down by <paramref name="rayDown"/> (minus the ray
         /// direction's y, 0..1), spans h cos(p) / (2 d tan(fov / 2)) of the screen. Clamped to <see cref="MinHeight"/>..<see cref="MaxHeight"/>.</summary>
-        public static float HeightFor(float distance, float fovDeg, float rayDown, float share = ScreenShare)
+        public static float HeightFor(float distance, float fovDeg, float rayDown, float share = -1f)
         {
+            if (share < 0f) share = ScreenShare;
             float cosP = (float)Math.Sqrt(Math.Max(0f, 1f - rayDown * rayDown));
             if (cosP < 0.05f) return MaxHeight; // looking straight down: a fall shows no length, take the most
             float h = share * 2f * distance * (float)Math.Tan(fovDeg * 0.5f * Math.PI / 180.0) / cosP;

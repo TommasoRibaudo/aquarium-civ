@@ -157,12 +157,22 @@ namespace AquariumCiv.Sim.Eco
         /// <summary>The mister: wets a spot (green follows at once), the air, and some of it soaks to the water table.
         /// Fills <paramref name="greened"/> with the cells that turned to grass.</summary>
         public void Mist(float x, float z, float amount, long month, List<int> greened, float holdAmount = -1f)
+            => MistStroke(x, z, x, z, amount, month, greened, holdAmount);
+
+        /// <summary>#1050: the mister along a stroke, from (<paramref name="x0"/>, <paramref name="z0"/>) to (<paramref name="x"/>, <paramref name="z"/>):
+        /// every cell is misted by its distance to the segment, so a drag wets one unbroken band where the finger passed instead of a string
+        /// of round patches (a point is a segment of no length: the old round mist). <paramref name="reach"/> (1 or more) widens the wet band
+        /// (zoomed out: owner, 2026-12-18) with the same water spread thinner; what greens, sprouts and puddles keeps the plain reach.</summary>
+        public void MistStroke(float x0, float z0, float x, float z, float amount, long month, List<int> greened, float holdAmount = -1f, float reach = 1f)
         {
             EnsureLayers();
             float rAmt = holdAmount >= 0f ? Math.Max(amount, holdAmount) : amount; // the reach and the puddles go by the hold, the wetting by this pulse
             float r = MistRadius(rAmt);
-            int i0 = Math.Max(0, (int)((x - r - SiteMap.X0) / SiteMap.Cell)), i1 = Math.Min(SiteMap.NX - 1, (int)((x + r - SiteMap.X0) / SiteMap.Cell));
-            int j0 = Math.Max(0, (int)((z - r - SiteMap.Z0) / SiteMap.Cell)), j1 = Math.Min(SiteMap.NZ - 1, (int)((z + r - SiteMap.Z0) / SiteMap.Cell));
+            if (!(reach >= 1f)) reach = 1f;
+            float rw = r * reach; // the wet band's half width
+            float sx = x - x0, sz = z - z0, sl2 = sx * sx + sz * sz;
+            int i0 = Math.Max(0, (int)((Math.Min(x0, x) - rw - SiteMap.X0) / SiteMap.Cell)), i1 = Math.Min(SiteMap.NX - 1, (int)((Math.Max(x0, x) + rw - SiteMap.X0) / SiteMap.Cell));
+            int j0 = Math.Max(0, (int)((Math.Min(z0, z) - rw - SiteMap.Z0) / SiteMap.Cell)), j1 = Math.Min(SiteMap.NZ - 1, (int)((Math.Max(z0, z) + rw - SiteMap.Z0) / SiteMap.Cell));
             int nearGreen = 0;
             var bare = new List<(float d, int c)>();
             bool pond = t.pondAnswers && st.pondLevel > -999f;
@@ -172,19 +182,23 @@ namespace AquariumCiv.Sim.Eco
                 for (int i = i0; i <= i1; i++)
                 {
                     int c = SiteMap.Index(i, j);
-                    float d = Terrain.Dist(SiteMap.CX(i), SiteMap.CZ(j), x, z);
-                    if (d > r) continue;
-                    float f = 1f - d / r;
-                    st.moisture[c] = MathF.Min(1f, st.moisture[c] + t.mistWet * amount * f);
+                    float cx = SiteMap.CX(i), cz = SiteMap.CZ(j);
+                    float u = sl2 > 1e-8f ? Terrain.Clamp01(((cx - x0) * sx + (cz - z0) * sz) / sl2) : 1f; // the nearest point of the stroke
+                    float d = Terrain.Dist(cx, cz, x0 + sx * u, z0 + sz * u);
+                    if (d > rw) continue;
+                    float fw = 1f - d / rw; // the wet band, wide
+                    st.moisture[c] = MathF.Min(1f, st.moisture[c] + t.mistWet * amount * fw / reach);
                     if (pond)
                     {
-                        wAll += f;
-                        if (Cv(c) == EcoCover.Water) wFed += f;
-                        else if (land.InBasin(c)) { wFed += f; shore.Add(c); } // the hollow's ground drains to its pond
+                        wAll += fw;
+                        if (Cv(c) == EcoCover.Water) wFed += fw;
+                        else if (land.InBasin(c)) { wFed += fw; shore.Add(c); } // the hollow's ground drains to its pond
                     }
                     if (Cv(c) == EcoCover.Water) continue;
-                    st.watered[c] = MathF.Max(st.watered[c], t.wateredAt * MathF.Sqrt(f) * Terrain.Clamp01(0.5f + amount * 0.5f)); // #569: the ground remembers
-                    st.wet[c] = MathF.Min(1f, MathF.Max(st.wet[c], t.mistShow * MathF.Sqrt(f) * Terrain.Clamp01(0.5f + amount * 0.5f)));
+                    st.watered[c] = MathF.Max(st.watered[c], t.wateredAt * MathF.Sqrt(fw) * Terrain.Clamp01(0.5f + amount * 0.5f)); // #569: the ground remembers
+                    st.wet[c] = MathF.Min(1f, MathF.Max(st.wet[c], t.mistShow * MathF.Sqrt(fw) * Terrain.Clamp01(0.5f + amount * 0.5f)));
+                    if (d > r) continue; // past the plain reach: wet only
+                    float f = 1f - d / r;
                     float soak = rAmt * f - t.puddleAt;
                     if (soak > 0f && land.slope[c] <= t.puddleMaxSlope && !land.yard[c])
                         st.puddle[c] = MathF.Min(1f, st.puddle[c] + soak * t.puddleGain);
