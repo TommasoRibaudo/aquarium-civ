@@ -40,12 +40,14 @@ namespace AquariumCiv.View.PlayTests
             var log = new List<string>();
             float watch = 0f, changeAt = -1f; Vector2 atChange = default; ActivityKind kindAt = default;
             TaskEnd lastWhy = TaskEnd.None;
+            int seenStep = -2; ActivityKind seenKind = default; var seen = new List<string>();
             while (watch < 75f)
             {
                 var a = pv.Activities.FirstOrDefault(x => x.who.Key == who.Key);
                 if (pv.TryGetDollTransform(who, out var tr)) { Rig.CancelFlight(); Rig.zoom = 0.45f; Rig.target = tr.position; Rig.Apply(); }
                 pv.TryGetDollPosition(who, out var pos);
                 if (a.taskEnd != TaskEnd.None) lastWhy = a.taskEnd;
+                if (a.taskStep != seenStep || a.kind != seenKind) { seenStep = a.taskStep; seenKind = a.kind; seen.Add($"{watch:0.0}s [{a.taskStep}] {a.kind} {a.source} {a.place.kind}{(a.moving ? " moving" : "")}"); } // #1043: what they did between the logged steps
                 if (OutInTheField(a) && a.taskStep != lastStep)
                 {
                     if (lastStep >= 0 && a.taskStep > lastStep) { changes++; changeAt = watch; atChange = pos; kindAt = a.kind; }
@@ -65,7 +67,7 @@ namespace AquariumCiv.View.PlayTests
                 if (!OutInTheField(a) && lastStep >= 0 && a.kind != ActivityKind.None && changes >= 2 && changeAt < 0f) break; // the task is over
             }
             Debug.Log("[#1010] " + string.Join("\n", log) + $"\nlast reason seen: {lastWhy}");
-            Assert.GreaterOrEqual(changes, 2, "the task has steps (seconds each), not one long pose: " + string.Join(" | ", log));
+            Assert.GreaterOrEqual(changes, 2, "the task has steps (seconds each), not one long pose: " + string.Join(" | ", log) + " || all they did: " + string.Join(" | ", seen));
             Assert.GreaterOrEqual(moved, changes - 1, "each new step out in the field is the next row: they walk a short way over: " + string.Join(" | ", log));
         }
 

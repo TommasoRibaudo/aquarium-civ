@@ -173,6 +173,8 @@ namespace AquariumCiv.View.PlayTests
             // ---- the first wild wood (cheat for the jump): the beat, then the log fire
             string r = NewStartView.DebugFirstWildWoodNow();
             Debug.Log("[newstart] " + r);
+            // #1041: a scene on the stage (a wedding, since couples court: #1033) holds the first logs back until it ends, as in the game
+            yield return WaitAtMost(() => !NewStartView.StageBusy(Sim), 120f);
             yield return Until(() => View.FirstWoodPlaying, 6f, "View.FirstWoodPlaying");
             Assert.IsTrue(View.FirstWoodPlaying, "the first logs come home");
             yield return WaitAtMost(() => !View.FirstWoodPlaying, 45f);

@@ -214,7 +214,9 @@ namespace AquariumCiv.View
         }
 
         /// <summary>Any other moment or beat has the stage (a wedding, a staged moment, a placed-life arrival, Show me): the first logs wait.</summary>
-        static bool StageBusy(SimCore sim)
+        /// <summary>A scene on the stage (a moment, a staged scene such as a wedding, a show-me) holds the opening's beats back until it ends.
+        /// Public for the tests that wait it out (#1041: a wedding fell on the first logs once couples court, #1033).</summary>
+        public static bool StageBusy(SimCore sim)
         {
             var mp = MomentPlayer.Instance;
             if (mp != null && mp.Playing) return true;
