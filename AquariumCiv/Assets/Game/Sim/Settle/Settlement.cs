@@ -51,6 +51,7 @@ namespace AquariumCiv.Sim.Settle
         SettleState St => core.State.settle;
         public int Seed => S.seed;
         public Era Era => S.era;
+        public int Population => S.population; // #1057
         public long Month => S.month;
         public List<Lot> Lots => St.lots;
         public List<Yard> Yards => St.yards;
@@ -179,6 +180,9 @@ namespace AquariumCiv.Sim.Settle
         /// front of the door is taken (the church day then falls back to the town square).</summary>
         /// <summary>#979: the church's forecourt, from its door to the green's rim (null: the box keeps the old rule).</summary>
         public Candidate ChurchForecourt => placer.Forecourt;
+        /// <summary>#1057: the room kept for the market hall and its stalls' ground (null if none is kept).</summary>
+        public Candidate MarketGround => placer.MarketGround;
+        public Candidate MarketStallGround => placer.MarketStallGround;
         /// <summary>#979: the ground kept beside the green for the church (null: the old rule).</summary>
         public Candidate ChurchGround => placer.ChurchGround;
         /// <summary>#979: the church stands, or will, beside the green (no church square of its own).</summary>
@@ -898,6 +902,7 @@ namespace AquariumCiv.Sim.Settle
                 site.d = Encyclopedia.ChurchLotOldD0 + (Encyclopedia.ChurchLotOldD1 - Encyclopedia.ChurchLotOldD0) * Terrain.Hash3(Seed, id, 12);
                 ok = cluster.Place(site, answer);
             }
+            if (ok) placer.AfterLot(kind); // #1057
             return ok ? site : null;
         }
 

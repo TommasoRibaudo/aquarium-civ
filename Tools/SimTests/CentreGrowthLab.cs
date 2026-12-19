@@ -33,7 +33,7 @@ namespace AquariumCiv.Tests
             foreach (int seed in Seeds)
             {
                 var churchLog = new List<string>();
-                Placer.DebugChurch = msg => { if (churchLog.Count < 12 && !msg.StartsWith("plaza refused")) churchLog.Add(msg.Length > 160 ? msg.Substring(0, 160) : msg); };
+                Placer.DebugChurch = msg => { if (churchLog.Count < 40 && !msg.StartsWith("plaza refused") && (churchLog.Count == 0 || churchLog[churchLog.Count - 1] != (msg.Length > 160 ? msg.Substring(0, 160) : msg))) churchLog.Add(msg.Length > 160 ? msg.Substring(0, 160) : msg); };
                 var cfg = new SimConfig { ecology = true, settle = true, moments = true };
                 var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
                 sim.DebugPlaceNearCamp(LifeSpecies.Thicket); sim.DebugPlaceNearCamp(LifeSpecies.Rabbits);

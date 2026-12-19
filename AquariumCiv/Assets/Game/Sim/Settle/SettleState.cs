@@ -207,6 +207,10 @@ namespace AquariumCiv.Sim.Settle
         public int churchGround;
         /// <summary>#979: the kept church ground: middle, yaw (its door faces the green's middle), width, depth.</summary>
         public float cgX, cgZ, cgYaw, cgW, cgD;
+        /// <summary>#1057 prototype: room kept on the green's rim for the market hall (its stalls' ground between it and the green), once
+        /// homes leave little room there; till the hall stands it is green.</summary>
+        public bool mgKept;
+        public float mgX, mgZ, mgYaw, mgW, mgD;
 
         // ---- #893 (#686): house looks (Settlement.HouseLooks.cs) ----
         /// <summary>The founders' lean: the house set most homes of this box are built in (<see cref="HouseSet"/> as an int), fixed when

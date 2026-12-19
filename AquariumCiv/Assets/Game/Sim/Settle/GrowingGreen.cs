@@ -82,6 +82,10 @@ namespace AquariumCiv.Sim.Settle
                 if (Terrain.Dist(x, z, gx, gz) * (1f + SlopeCost * map.slope[c]) <= ReachAt(x, z)) return true;
                 int lot = map.st.lot[c];
                 if (lot != 0 && Settlement.IsSquareLot(lot)) return true; // the church's and the market's squares on the rim
+                foreach (var k in st.KeptChurchGround()) if (SiteMap.RectGap(k.x, k.z, k.yaw, k.w, k.d, x, z, 0f, 0.001f, 0.001f) < 0.02f) return true; // room kept for the church: green till it comes
+                if (st.ChurchForecourt is { } f && st.Church() == null && SiteMap.RectGap(f.x, f.z, f.yaw, f.w, f.d, x, z, 0f, 0.001f, 0.001f) < 0.02f) return true;
+                if (!st.Has(LotKind.Market) && st.MarketGround is { } mg && SiteMap.RectGap(mg.x, mg.z, mg.yaw, mg.w, mg.d, x, z, 0f, 0.001f, 0.001f) < 0.02f) return true; // the hall's room, green till it comes
+                if (!st.Has(LotKind.Plaza) && st.MarketStallGround is { } ms && SiteMap.RectGap(ms.x, ms.z, ms.yaw, ms.w, ms.d, x, z, 0f, 0.001f, 0.001f) < 0.02f) return true;
                 foreach (var q in squares) if (SiteMap.RectGap(q.x, q.z, q.yaw, q.w, q.d, x, z, 0f, 0.001f, 0.001f) < 0.08f) return true; // and a hand round them
                 return false;
             }
