@@ -75,7 +75,9 @@ namespace AquariumCiv.Life.Tests
             Assert.Greater(plan.ringKeys.Count, 0, $"{what}: a ring dances");
             // Every dancer's place on the ring, turning, stepped in and out: the ring's samples, never inside a footprint.
             int hits = OpenGround.RingHits(plan.centreX, plan.centreZ, plan.ringRadius, blocked);
-            Assert.AreEqual(0, hits, $"{what}: the {kind} ring at ({plan.centreX:0.00},{plan.centreZ:0.00}) r {plan.ringRadius:0.00} meets {hits} footprint points");
+            var st = sim.Settlement; var ch = st.Church(); var csq = st.ChurchSquare();
+            Assert.AreEqual(0, hits, $"{what}: the {kind} ring at ({plan.centreX:0.00},{plan.centreZ:0.00}) r {plan.ringRadius:0.00} meets {hits} footprint points"
+                + $" (green ({st.GreenX:0.00},{st.GreenZ:0.00}), church {(ch == null ? "none" : $"({ch.x:0.00},{ch.z:0.00})")}, square {(csq == null ? "none" : $"({csq.x:0.00},{csq.z:0.00}) {csq.w:0.00}x{csq.d:0.00}")}, ground {sim.State.settle.churchGround})");
             for (int i = 0; i < plan.ringKeys.Count; i++)
                 for (float turn = 0f; turn < 360f; turn += 15f)
                 {

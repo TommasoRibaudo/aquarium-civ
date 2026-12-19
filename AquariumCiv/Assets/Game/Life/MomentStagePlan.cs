@@ -366,6 +366,11 @@ namespace AquariumCiv.Life
             if (geo.blocked != null && OpenGround.RingHits(x, z, R, geo.blocked) > 0)
             {
                 var rc = OpenGround.RingFit(x, z, R, Math.Max(0.3f, 0.7f * R), geo.blocked, RingOk, 2.2f, Gx, Gz);
+                if (OpenGround.RingHits(rc.x, rc.z, rc.r, geo.blocked) > 0) // #1057: a grown town's green is busy (hall, stalls, table): a smaller ring, farther
+                {
+                    var rc2 = OpenGround.RingFit(x, z, R, 0.22f, geo.blocked, RingOk, 3f, Gx, Gz);
+                    if (OpenGround.RingHits(rc2.x, rc2.z, rc2.r, geo.blocked) < OpenGround.RingHits(rc.x, rc.z, rc.r, geo.blocked)) rc = rc2;
+                }
                 x = rc.x; z = rc.z; R = rc.r;
             }
         }
