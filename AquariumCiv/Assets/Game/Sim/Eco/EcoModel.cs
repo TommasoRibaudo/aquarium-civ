@@ -143,7 +143,7 @@ namespace AquariumCiv.Sim.Eco
             Thickets();
             Succession(s);
             GrowTree(s, month);
-            Birds(s);
+            SeedsFall(s);
             Animals(month);
             PlacedSeason(s, month); // #420, #421: the deer, the ducks and the fish the Keeper placed
             FadeWatered(); // #569
@@ -732,18 +732,12 @@ namespace AquariumCiv.Sim.Eco
             st.cover[c] = (byte)(st.treeStage >= 4 ? EcoCover.Tree : st.treeStage >= 2 ? EcoCover.Young : EcoCover.Seedling);
         }
 
-        // ---------------------------------------------------------------- birds spread the forest
-        void Birds(int s)
+        // ---------------------------------------------------------------- the forest thickens where it stands
+        /// <summary>#1056 (owner, 2026-12-19): a grown tree's seeds fall beside it, within <see cref="EcoTuning.seedReach"/> cells, so a wood
+        /// thickens where the Keeper planted and creeps out only slowly. No bird carries a seed across the box any more, and no stray seed
+        /// lands from outside: every tree in the box comes from the Keeper's seeds and the trees they grew.</summary>
+        void SeedsFall(int s)
         {
-            // A rare seed dropped by a passing bird: how a box with no Keeper still gets its first tree.
-            if (s == 0 && st.campGateMonth >= 0 && BushFrac >= t.wildSeedAfterBush && Chance(20, 0) < t.wildSeedChance)
-            {
-                for (int k = 0; k < 8; k++) // it lands somewhere it can take
-                {
-                    int c = (int)(Chance(21, 0, k) * EcoLand.N) % EcoLand.N;
-                    if (TakesSeed(c, Chance(26, 0, k))) { st.cover[c] = (byte)EcoCover.Seedling; st.wildSeeds++; break; }
-                }
-            }
             if (s != 0 && s != 2) return; // spring and autumn
             grownList.Clear();
             for (int c = 0; c < EcoLand.N; c++) if (Cv(c) == EcoCover.Tree) grownList.Add(c);
@@ -752,7 +746,7 @@ namespace AquariumCiv.Sim.Eco
             for (int k = 0; k < seeds; k++)
             {
                 int src = grownList[(int)(Chance(22, k) * grownList.Count) % grownList.Count];
-                // Most seeds fall near the tree, a few far (jays cache at the wood's edge): r = reach * u^falloff.
+                // #1056: the seed falls under or just past the crown (most close in): r = reach * u^falloff.
                 float ang = Chance(23, k) * MathF.PI * 2f, rr = t.seedReach * MathF.Pow(Chance(24, k), t.seedFalloff);
                 int di = (int)MathF.Round(MathF.Cos(ang) * rr), dj = (int)MathF.Round(MathF.Sin(ang) * rr);
                 int i = SiteMap.I(src) + di, j = SiteMap.J(src) + dj;
@@ -762,7 +756,7 @@ namespace AquariumCiv.Sim.Eco
             }
         }
 
-        /// <summary>Jays cache in open ground and at edges; bushes shelter the seedling (not in a thicket's heart); never in the flood line or the yard.</summary>
+        // A seed takes in open ground; bushes shelter the seedling (not in a thicket's heart); never in the flood line or the yard.
         /// <summary>#769: cells no tree seeds on (the church's lot and margin). SimCore sets it from the settlement. Null = none.</summary>
         public Func<int, bool> NoWood;
 

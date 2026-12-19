@@ -36,7 +36,7 @@ namespace AquariumCiv.Tests
         {
             readonly bool care, places;
             readonly Func<LifeSpecies, bool> which;
-            int spotsMisted;
+            int spotsMisted, seedsPlanted;
             /// <param name="places">#419: false = a Keeper who tends the land but never opens the jar (nothing is ever placed).</param>
             /// <param name="which">#421: the species this Keeper places (null = every ready jar).</param>
             public Keeper(bool care, bool places = true, Func<LifeSpecies, bool> which = null) { this.care = care; this.places = places; this.which = which; }
@@ -69,6 +69,13 @@ namespace AquariumCiv.Tests
                 if (tc >= 0 && e.treeStage < 4) { mists.Add((SiteMap.CXc(tc), SiteMap.CZc(tc))); spots--; }
                 for (int k = 0; k < spots; k++) { mists.Add(MistSpot(sim, land, k)); spotsMisted++; }
                 if (plant.HasValue) sim.PlantTree(plant.Value.x, plant.Value.z);
+                // #1056: no bird carries a seed across the box, so the wood is where the Keeper plants: every earned seed goes round the Keeper's tree
+                for (int k = 0; e.treeCell >= 0 && sim.SeedsInPouch > 0 && k < 8; k++)
+                {
+                    float a = seedsPlanted * 2.4f, r = 0.2f + 0.03f * seedsPlanted;
+                    if (sim.PlantTree(SiteMap.CXc(e.treeCell) + MathF.Cos(a) * r, SiteMap.CZc(e.treeCell) + MathF.Sin(a) * r)) seedsPlanted++;
+                    else break;
+                }
                 foreach (var m in mists) sim.Mist(m.x, m.z, 2f);
                 sim.CleanGrime(1f);
                 sim.Prune(1f);
