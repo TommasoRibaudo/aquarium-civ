@@ -10,18 +10,36 @@ namespace AquariumCiv.Life.Tests
     /// <summary>polish-p9 Pass 5 (#441, live Pass 4: village seed 4242, "White wolf now" at 17.4): 20 people not in the scene stood under 0.45 u
     /// from the fire every frame (tavern drinkers, a kid at play, a kindling chopper, walkers into the fire place), and the cast came to 0.33 u on
     /// a walk leg. The box built as the live one; while the scene plays the planner's point for everyone is off the fire
-    /// (<see cref="LifePlanner.SceneFireKeep"/>: the cast 0.39, the rest 0.45, opening out from the fire's keep over 0.6 s).</summary>
+    /// (<see cref="LifePlanner.SceneFireKeep"/>: the cast 0.39, the rest 0.45, opening out from the fire's keep over 0.6 s).
+    /// #1056: the box plants its own wood now (no stray seed from outside) and seed 4245 grows the village with a tavern that 4242 did.</summary>
     public class WhiteWolfFireKeepTests
     {
+        /// <summary>#1056: no stray seed falls from outside any more, so the box's wood is the Keeper's: the tree near the camp, then every
+        /// earned seed round it, as a player plants them.</summary>
+        static void Plant(SimCore sim)
+        {
+            var e = sim.State.eco; var land = sim.EcoGround;
+            for (int k = 0; e.treeCell < 0 && sim.CanPlantTree && k < 12; k++)
+            {
+                float a = k / 12f * 6.2832f;
+                if (sim.PlantTree(land.campX + 0.9f * (float)System.Math.Cos(a), land.campZ + 0.9f * (float)System.Math.Sin(a))) break;
+            }
+            for (int k = 0; e.treeCell >= 0 && sim.SeedsInPouch > 0 && k < 8; k++)
+            {
+                int n = e.seedSteps - sim.SeedsInPouch; float a = n * 2.4f, r = 0.2f + 0.03f * n;
+                if (!sim.PlantTree(SiteMap.CXc(e.treeCell) + r * (float)System.Math.Cos(a), SiteMap.CZc(e.treeCell) + r * (float)System.Math.Sin(a))) break;
+            }
+        }
+
         internal static SimCore WolfVillage(int seed, out HeldMoment moment)
         {
             var cfg = new SimConfig { ecology = true, settle = true, moments = true };
             var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
             sim.DebugPlaceNearCamp(LifeSpecies.Thicket); sim.DebugPlaceNearCamp(LifeSpecies.Rabbits);
-            for (int m = 0; m < 120 * 12 && sim.State.era < Era.Village; m++) { sim.Step(); if (sim.State.eraReady) sim.AdvanceEra(); }
+            for (int m = 0; m < 120 * 12 && sim.State.era < Era.Village; m++) { Plant(sim); sim.Step(); if (sim.State.eraReady) sim.AdvanceEra(); }
             if (sim.State.era < Era.Village) Assert.IsTrue(sim.ForceNextEra(), "a village");
             // grown as the live one: a tavern by the fire and a full crowd
-            for (int m = 0; m < 80 * 12 && (sim.Settlement.Standing().All(l => l.kind != LotKind.Tavern) || sim.State.notables.Count(n => n.alive) < 12) && sim.State.era == Era.Village; m++) sim.Step();
+            for (int m = 0; m < 80 * 12 && (sim.Settlement.Standing().All(l => l.kind != LotKind.Tavern) || sim.State.notables.Count(n => n.alive) < 12) && sim.State.era == Era.Village; m++) { Plant(sim); sim.Step(); }
             sim.DebugPlaceNearCamp(LifeSpecies.Thicket); sim.DebugPlaceNearCamp(LifeSpecies.Rabbits);
             sim.DebugReadyWolves();
             Assert.GreaterOrEqual(sim.DebugPlaceWolves(), 0, "wolves placed");
@@ -37,7 +55,7 @@ namespace AquariumCiv.Life.Tests
         [Test]
         public void WhileTheWhiteWolfPlays_NobodyOutsideItNearTheFire_TheCastOffItOnEveryLeg()
         {
-            var sim = WolfVillage(4242, out var moment);
+            var sim = WolfVillage(4245, out var moment);
             var planner = LifePlanner.Wired(sim);
             var at = new ViewTime(sim.State.month, 17.4f);
             var sc = planner.StageHeldMoment(moment, at);

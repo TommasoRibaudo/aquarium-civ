@@ -15,7 +15,7 @@ Related: #663 (free bushes, same bush question), #330 (what the tweezers tend in
 |---|---|---|
 | Thicket | Exactly one, placed once, never reopens. A disc (`thicketRadius` 0.45 u, ragged edge) fills from 3 founders to `thicketBushes` 22, a bush a season (+ a few when misted, #605). None grow outside it. It chokes tree seedlings (`thicketChoke` 0.6). The rabbits keep out of it, and the settlement planner treats it like water. | `EcoModel.Jar.cs` `Place`, `EcoModel.Thickets.cs`, `LifeJar.Restocks` |
 | Keeper's tree | One seed, one tree (`st.treeCell`, `Plant` refuses a second). | `EcoModel.cs` `Plant` |
-| Other trees | Wild only: birds drop seeds, Seedling → Young → Tree on per-cell hash dice. The mister helps growth (`watered`). | `EcoModel.cs` (`treeRate`, `seedlingRate`, `seedsPerBird`, `wildSeedChance`) |
+| Other trees | Wild only: a grown tree's seeds fall beside it (#1056, `seedReach` 2), Seedling → Young → Tree on per-cell hash dice. The mister helps growth (`watered`). | `EcoModel.cs` (`treeRate`, `seedlingRate`, `seedsPerBird`, `seedReach`) |
 | Pluck | Tweezers take a wild Seedling/Young cell (`CanPluckSapling`), never the Keeper's tree, a grown tree, or a forest heart (3+ grown trees beside). Nothing plucks a bush or a grown tree. | `EcoModel.Overgrowth.cs` |
 | Representation | Forest trees and bushes are one cell of `EcoCover` each, baked into the ecology mesh. They are not objects, so anything per tree needs a pick rule. | `BoxView.Eco.cs` |
 | The village gate | Camp started + 20 pond cells + **10 grown trees** + ducks placed + fish placed. | `EcoModel.cs` `Gates` |
