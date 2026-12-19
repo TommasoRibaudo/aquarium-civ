@@ -149,7 +149,12 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#862 (B84.0): the market plaza, beside the market hall, when the hall gets its lot (also the migration of an older
         /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
         /// the green's rim and the planner shops there).</summary>
-        public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+        public Lot EnsurePlaza()
+        {
+            var p = WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+            if (p != null && Placer.GrowingCentre) { RefreshSquares(); ReconnectCutOff(); } // #1057: it lies in front of the hall's door: walked at once
+            return p;
+        }
 
         // ---------------- #878 (B91): the town's smokehouse and tannery ----------------
         /// <summary>#878 (decisions.md 2026-12-09, owner: "one of each per town"): does this box want its <paramref name="kind"/>
@@ -350,12 +355,13 @@ namespace AquariumCiv.Sim.Settle
             Array.Clear(sq, 0, sq.Length);
             Array.Clear(Map.stalls, 0, SiteMap.N);
             bool town = S.era == Era.Town;
-            var plaza = town ? Plaza() : null;
+            bool plazaWalked = town || Placer.GrowingCentre; // #1057: the stall square lies in front of the hall's door from the day it is laid
+            var plaza = plazaWalked ? Plaza() : null;
             for (int c = 0; c < SiteMap.N; c++)
             {
                 int id = Map.lot[c];
-                if (id == ChurchSquareLotId || (town && id == PlazaLotId)) sq[c] = true;
-                if (plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
+                if (id == ChurchSquareLotId || (plazaWalked && id == PlazaLotId)) sq[c] = true;
+                if (town && plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
             }
             if (town)
             {
@@ -858,7 +864,7 @@ namespace AquariumCiv.Sim.Settle
             if (lot == null) return false;
             ClearWoodRound(lot);
             if (lot.kind == LotKind.Church) { EnsureChurchSquare(); if (placer.ByGreen) ReconnectCutOff(); } // #861 (B83.0): the church's square comes with it
-            if (lot.kind == LotKind.Market && Placer.GrowingCentre) ReconnectCutOff(); // #1057: the hall on its kept room may stand on a path
+            if (lot.kind == LotKind.Market && Placer.GrowingCentre) ReconnectCutOff(); // #1057: the hall on its kept room may stand where a path ran
             if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;

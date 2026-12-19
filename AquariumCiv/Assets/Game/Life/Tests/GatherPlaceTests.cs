@@ -204,7 +204,12 @@ namespace AquariumCiv.Life.Tests
             var plan = sc.plan;
             float d = (float)Math.Sqrt((plan.centreX - sq.x) * (plan.centreX - sq.x) + (plan.centreZ - sq.z) * (plan.centreZ - sq.z));
             TestContext.WriteLine($"seed {seed}: the wedding ring at ({plan.centreX:0.00},{plan.centreZ:0.00}) r {plan.ringRadius:0.00}, {d:0.00} from the church square's middle");
-            Assert.Less(d, 0.6f, "the wedding is held at the church square");
+            if (AquariumCiv.Sim.Settle.Placer.GrowingCentre && sim.Settlement.ChurchByGreen)
+            {   // #1057: the church on the green's rim has a small forecourt that opens onto the green: the ring dances on the green before it
+                // (a crowded green, the camp's old hearth, the well, the plaza and the supper table on it, sends it to the nearest clear ground)
+                Assert.Less(d, 1.6f, "the wedding is held before the church");
+            }
+            else Assert.Less(d, 0.6f, "the wedding is held at the church square");
             var blocked = LifePlanner.FootprintBlocked(sim);
             Assert.AreEqual(0, OpenGround.RingHits(plan.centreX, plan.centreZ, plan.ringRadius, blocked), "the ring is clear of every lot (DanceClear)");
             // the ring's middle is on the church square (walked ground), and the ring no wider than the square

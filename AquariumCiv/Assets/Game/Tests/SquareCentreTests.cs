@@ -200,7 +200,7 @@ namespace AquariumCiv.Tests
                     for (int i = before; i < st.Lots.Count; i++)
                     {
                         var l = st.Lots[i];
-                        if (l.open) continue;
+                        if (l.open || OnItsKeptRoom(sim, l)) continue;
                         foreach (var ce in held)
                         {
                             foreach (int c in ce.cells) Assert.AreNotEqual(l.id, st.Map.lot[c], $"seed {seed} month {sim.State.month}: lot {l.id} ({l.kind}) laid on centre cell {c}");
@@ -210,6 +210,18 @@ namespace AquariumCiv.Tests
                 }
             }
             Assert.Greater(watched, 12, "centres stood for a while in some of the towns");
+        }
+
+        /// <summary>#1057: the room the village kept for its church and its hall is theirs even once the grown centre takes it in.</summary>
+        static bool OnItsKeptRoom(SimCore sim, Lot l)
+        {
+            var s = sim.State.settle;
+            if (!Placer.GrowingCentre) return false;
+            if (l.kind == LotKind.Church && s.churchGround == SettleState.ChurchGroundKept) return Terrain.Dist(l.x, l.z, s.cgX, s.cgZ) < 0.05f;
+            if (l.kind == LotKind.ChurchSquare && s.churchGround == SettleState.ChurchGroundKept) // its forecourt opens onto the green (not trimmed off it)
+                return sim.Settlement.Church() is { } ch && Terrain.Dist(ch.x, ch.z, s.cgX, s.cgZ) < 0.05f;
+            if (l.kind == LotKind.Market && s.mgKept) return Terrain.Dist(l.x, l.z, s.mgX, s.mgZ) < 0.05f;
+            return false;
         }
 
         [Category("Slow")]

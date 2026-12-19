@@ -192,9 +192,24 @@ namespace AquariumCiv.Sim.Settle
             if (!found && Placer.GrowingCentre)
             {   // #1057 D: anywhere out on the grown green (it reaches well past the old circle), nearest the church's side first
                 var g = GrowingGreen.Of(st);
+                var nearGreen = new bool[SiteMap.N]; // the grown green and the free ground just past its edge (a crowded town's green is full)
                 for (int c = 0; c < SiteMap.N; c++)
                 {
                     if (!g.open[c]) continue;
+                    nearGreen[c] = true;
+                    int ci = SiteMap.I(c), cj = SiteMap.J(c), rr = (int)MathF.Ceiling(0.35f / SiteMap.Cell);
+                    for (int dj = -rr; dj <= rr; dj++)
+                        for (int di = -rr; di <= rr; di++)
+                        {
+                            int ni = ci + di, nj = cj + dj;
+                            if (ni < 0 || nj < 0 || ni >= SiteMap.NX || nj >= SiteMap.NZ || di * di + dj * dj > rr * rr) continue;
+                            int n = SiteMap.Index(ni, nj);
+                            if (map.lot[n] == 0 && !map.Water(n)) nearGreen[n] = true;
+                        }
+                }
+                for (int c = 0; c < SiteMap.N; c++)
+                {
+                    if (!nearGreen[c]) continue;
                     float tx = SiteMap.CXc(c), tz = SiteMap.CZc(c);
                     for (int k = 0; k < 8; k++)
                     {

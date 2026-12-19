@@ -49,25 +49,54 @@ namespace AquariumCiv.Sim.Settle
             int n = TownSquare.OutlineSteps;
             var raw = new float[n];
             var map = st.Map; float gx = map.greenX, gz = map.greenZ;
+            var lots = new System.Collections.Generic.List<Lot>();
+            foreach (var l in st.Lots)
+                if (!l.retired && !l.open && l.kind != LotKind.Camp && !Settlement.IsSquareLot(l.id)) lots.Add(l);
+            bool OnLot(float x, float z)
+            {
+                foreach (var l in lots)
+                {
+                    float yaw = l.yaw * (MathF.PI / 180f), cs = MathF.Cos(yaw), sn = MathF.Sin(yaw), dx = x - l.x, dz = z - l.z;
+                    if (MathF.Abs(dx * cs - dz * sn) < l.w * 0.5f + TownSquare.LotGap && MathF.Abs(dx * sn + dz * cs) < l.d * 0.5f + TownSquare.LotGap) return true;
+                }
+                return false;
+            }
+            var stopped = new bool[n];
             for (int k = 0; k < n; k++)
             {
-                float a = k * 2f * MathF.PI / n, ca = MathF.Cos(a), sa = MathF.Sin(a), last = SiteMap.Cell;
+                float a = k * 2f * MathF.PI / n, ca = MathF.Cos(a), sa = MathF.Sin(a), last = SiteMap.Cell, cellEnd = 0f;
+                bool hitLot = false;
                 for (float d = 0.01f; d < 2.5f; d += 0.01f)
                 {
-                    int c = SiteMap.CellAt(gx + ca * d, gz + sa * d);
-                    if (c < 0 || !s.open[c]) break;
+                    float x = gx + ca * d, z = gz + sa * d;
+                    if (OnLot(x, z)) { hitLot = true; break; }
+                    int c = SiteMap.CellAt(x, z);
+                    if (c < 0 || !s.open[c]) { cellEnd = d - 0.01f + SiteMap.Cell * 0.5f; break; }
                     last = d;
                 }
-                raw[k] = last + SiteMap.Cell * 0.5f;
+                // a ray that leaves the open cells runs on to the cell's edge (half a cell), unless a lot stops it first
+                if (!hitLot && cellEnd > last)
+                    for (float d = last + 0.01f; d <= cellEnd; d += 0.01f) { if (OnLot(gx + ca * d, gz + sa * d)) { hitLot = true; break; } last = d; }
+                raw[k] = last; stopped[k] = hitLot;
             }
             var t = (float[])raw.Clone();
-            for (int pass = 0; pass < 3; pass++)
+            for (int pass = 0; pass < 4; pass++)
             {
                 var o = (float[])t.Clone();
                 for (int k = 0; k < n; k++) t[k] = (o[(k + n - 1) % n] + 2f * o[k] + o[(k + 1) % n]) * 0.25f;
             }
             var r = new float[n];
-            for (int k = 0; k < n; k++) r[k] = Math.Min(t[k], raw[k]);
+            for (int k = 0; k < n; k++) r[k] = Math.Min(t[k], raw[k] + (stopped[k] ? 0f : TownSquare.SmoothOver));
+            // as TownSquare's outline (#919): ease the edge in where a neighbour stops short, so it never steps (only ever in)
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                for (int k = 0; k < n; k++)
+                {
+                    float lim = Math.Min(r[(k + n - 1) % n], r[(k + 1) % n]) + TownSquare.MaxStep;
+                    if (r[k] > lim + 1e-5f) { r[k] = lim; moved = true; }
+                }
+            }
             return r;
         }
 

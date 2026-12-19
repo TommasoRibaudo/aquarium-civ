@@ -134,6 +134,9 @@ namespace AquariumCiv.Life
         /// <summary>#861 (B83.d): the moment is held on the church square (its middle is fireX, fireZ): the vow and the dance ring stay on it,
         /// the ring no wider than <see cref="squareR"/>.</summary>
         public bool onSquare; public float squareR;
+        /// <summary>#1057: a church on the green's rim: whether a point is on the grown green (where the dance goes when the forecourt is too
+        /// small); null otherwise.</summary>
+        public Func<float, float, bool> onGreen;
         /// <summary>#861 (owner 2026-12-02): the church square's furniture (null: none): the ring steps aside from it a little, never off the square.</summary>
         public Func<float, float, bool> furniture;
         /// <summary>#441 (B21.d): the high ground at the wood's edge where the white wolf stands (box x, z); none: the white wolf can't be staged.</summary>
@@ -318,8 +321,13 @@ namespace AquariumCiv.Life
                     var near = OpenGround.RingFit(x, z, R, 0.25f, geo.blocked, RingOk, 0.2f, Gx, Gz);
                     var sq = OpenGround.RingHits(near.x, near.z, near.r, geo.blocked) == 0 ? near
                         : OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
-                    if (OpenGround.RingHits(sq.x, sq.z, sq.r, geo.blocked) > 0) // #1057: a church on the green's rim has a small square: out onto the green
-                        sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 2.2f, Gx, Gz);
+                    if (OpenGround.RingHits(sq.x, sq.z, sq.r, geo.blocked) > 0)
+                    {   // #1057: a church on the green's rim has a small forecourt: out onto the green before it (anywhere near, if the green is full)
+                        var g = geo.onGreen;
+                        var on = g == null ? sq : OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, (a, b) => RingOk(a, b) && g(a, b), 2.2f, Gx, Gz);
+                        sq = g != null && OpenGround.RingHits(on.x, on.z, on.r, geo.blocked) == 0 ? on
+                           : OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 2.2f, Gx, Gz);
+                    }
                     x = sq.x; z = sq.z; R = sq.r;
                 }
                 if (geo.furniture != null)

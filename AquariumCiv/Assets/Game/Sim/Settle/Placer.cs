@@ -52,10 +52,11 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#979 (research 39 §4, owner 2026-12-12): tests only: true places this box's church the old way (#861: where a church
         /// square of its own fits), for before/after comparisons. A box keeps the rule it was founded with (<see cref="SettleState.churchGround"/>).</summary>
         public static bool OldCentre;
-        /// <summary>#1057 prototype (owner 2026-12-19, off by default; the lab turns it on): one centre that grows. The church takes the green's
+        /// <summary>#1057 (owner 2026-12-19, on in the game): one centre that grows. The church takes the green's
         /// rim when it is built (no ground held for it from the founding), or the end of a short lane whose strip to the green stays open; the
         /// market hall takes the rim the same way and its stalls stand between its door and the green. See <see cref="GrowingGreen"/>.</summary>
-        public static bool GrowingCentre = true; // #1057: on in the game (owner 2026-12-19); tests of the old rules turn it off
+        public static bool GrowingCentre { get => growingCentre && !OldCentre; set => growingCentre = value; } // #1057: on in the game (owner 2026-12-19); tests of the old rules turn it off (OldCentre, the rule before #979, turns it off too)
+        static bool growingCentre = true;
         /// <summary>#1057 [est]: the depths from the green's rim a church door may stand back (past 0.55 u it reads as a lane), and the
         /// score each 0.1 u of lane costs (the nearest free spot on the rim wins).</summary>
         static readonly float[] LaneDepths = { 0.22f, 0.32f, 0.42f, 0.55f, 0.7f, 0.85f, 1.0f, 1.2f, 1.4f, 1.6f };
