@@ -270,7 +270,7 @@ namespace AquariumCiv.Tests
                     {
                         var cells = new List<int>();
                         SiteMap.RectCells(l.x, l.z, l.yaw, l.w, l.d, 0f, cells);
-                        foreach (int c in cells) Assert.IsFalse(sim.Settlement.Map.CommonsAt(c) || sim.Settlement.Map.YardAt(c), $"lot {l.id} on a commons or yard");
+                        foreach (int c in cells) Assert.IsFalse(sim.Settlement.Map.CommonsAt(c) || sim.Settlement.Map.YardAt(c), $"lot {l.id} ({l.kind}) on a commons or yard");
                     }
             }
         }

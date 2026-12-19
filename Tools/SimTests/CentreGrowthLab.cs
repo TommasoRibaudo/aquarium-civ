@@ -68,8 +68,55 @@ namespace AquariumCiv.Tests
                 TestContext.Progress.WriteLine($"{(growing ? "after " : "before")} seed {seed}: {shot} stages, village at y{villageAt / 12f:0.0}, town at y{townAt / 12f:0.0}, pop {sim.State.population}");
             }
             }
-            finally { Placer.GrowingCentre = false; }
+            finally { Placer.GrowingCentre = true; } // the game's default
             }
+        }
+
+        /// <summary>The supper-table tests' box (default config), dumped for Tools/centre-plan.py.</summary>
+        [Test]
+        public void TableBoxDump()
+        {
+            string root = Environment.GetEnvironmentVariable("CENTRE_DUMP");
+            Assert.IsFalse(string.IsNullOrEmpty(root), "set CENTRE_DUMP");
+            foreach (var era in new[] { Era.Village, Era.Town })
+            {
+                var cfg = new SimConfig();
+                var sim = new SimCore(cfg, SimCore.NewWorld(7, cfg));
+                for (int m = 0; m < 120 * 12 && sim.State.era < era; m++) { sim.Step(); if (sim.State.eraReady) sim.AdvanceEra(); }
+                for (int m = 0; m < 24; m++) sim.Step();
+                var tlog = new List<string>(); SupperTable.Debug = tlog.Add;
+                bool ok; try { ok = SupperTable.For(sim, out _); } finally { SupperTable.Debug = null; }
+                var stt = sim.Settlement; var fc = stt.ChurchForecourt;
+                TestContext.Progress.WriteLine($"{era}: table {ok}; green ({stt.Map.greenX:0.00},{stt.Map.greenZ:0.00}); forecourt {(fc == null ? "-" : $"({fc.x:0.00},{fc.z:0.00})")}; ground {sim.State.settle.churchGround}");
+                foreach (var l in tlog.Where(l => l.StartsWith("2") || l.StartsWith("3")).Take(12)) TestContext.Progress.WriteLine("   " + l);
+                foreach (var d in new[] { "before", "after" })
+                {
+                    Directory.CreateDirectory(Path.Combine(root, d));
+                    File.WriteAllText(Path.Combine(root, d, $"7-{(era == Era.Village ? 0 : 1)}.json"), Json(sim, 7, era.ToString(), 2f));
+                }
+            }
+        }
+
+        /// <summary>The church tests' box (no top-ups): where its church goes and why.</summary>
+        [TestCase(7), TestCase(11), TestCase(23), TestCase(4242)]
+        public void ChurchProbe(int seed)
+        {
+            var log = new List<string>();
+            Placer.DebugChurch = msg => { if (log.Count < 30 && !msg.StartsWith("plaza") && !msg.StartsWith("Plaza") && !msg.StartsWith("market rim")) log.Add(msg.Length > 200 ? msg.Substring(0, 200) : msg); };
+            try
+            {
+                var cfg = new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
+                var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                for (int m = 0; m < 130 * 12 && sim.Settlement.Church() == null; m++)
+                {
+                    sim.Step(); sim.State.simHours = sim.State.month * sim.Config.StepHours;
+                    if (sim.State.eraReady) sim.AdvanceEra();
+                }
+                var ch = sim.Settlement.Church();
+                TestContext.Progress.WriteLine($"seed {seed}: church {(ch == null ? "none" : $"({ch.x:0.00},{ch.z:0.00})")} y{sim.State.month / 12f:0.0} era {sim.State.era} pop {sim.State.population} ground {sim.State.settle.churchGround}");
+                foreach (var l in log) TestContext.Progress.WriteLine("   " + l);
+            }
+            finally { Placer.DebugChurch = null; }
         }
 
         /// <summary>The player's planting (#1056): the Keeper's tree near the camp, then every earned seed round it.</summary>

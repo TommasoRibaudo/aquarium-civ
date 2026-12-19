@@ -65,7 +65,7 @@ def plan(js):
     if js.get('growing') and 'middle' in js:
         mx, mz, mr = js['middle']; a, b = px(mx, mz); rr = mr / cell * S
         d.ellipse([a - rr, b - rr, a + rr, b + rr], outline=(40, 40, 40), width=2)
-    if 'forecourt' in js and not js.get('growing'):
+    if 'forecourt' in js:
         fc = js['forecourt']
         d.polygon([px(*p) for p in rect_pts(fc['x'], fc['z'], fc['yaw'], fc['w'], fc['d'])], outline=(120, 60, 160), width=3)
     for l in js['lots']:

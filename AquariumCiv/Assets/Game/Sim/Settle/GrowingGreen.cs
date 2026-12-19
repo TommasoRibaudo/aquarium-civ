@@ -17,7 +17,7 @@ namespace AquariumCiv.Sim.Settle
         /// with the people), the town's centre.</summary>
         public const float CampR0 = 0.25f, CampPerHead = 0.008f, CampMax = 0.38f;
         public const float VillageR0 = SiteMap.GreenR, VillagePerHead = 0.02f, VillageMax = 0.7f;
-        public const float TownR0 = 0.6f, TownPerHead = 0.01f, TownMax = 0.85f;
+        public const float TownR0 = 0.75f, TownPerHead = 0.01f, TownMax = 1.0f;
         /// <summary>[est] the free middle's radius (nothing stands there: no stall, no bench, no well).</summary>
         public const float MiddleR = 0.18f;
         /// <summary>[est] the steepest ground it takes in; how close a cell's middle may come to a building.</summary>
@@ -36,6 +36,50 @@ namespace AquariumCiv.Sim.Settle
             public readonly int[] depth = new int[SiteMap.N];
             public float reach, middleX, middleZ, middleR;
             public int cells, pavedCells;
+        }
+
+        /// <summary>The settlement's centre now: its era, people and town years (Sim.State.eraStartMonth).</summary>
+        public static Shape Of(Settlement st) => st.GrownCentre();
+
+        /// <summary>The open ground as one smooth outline round the green's middle (radii at <see cref="TownSquare.OutlineSteps"/> even
+        /// angles, as <see cref="TownSquare.Outline"/>): a ray runs while it is on open ground, then the radii are smoothed and never past
+        /// a building. Pure; the view draws the green (and the town's cobbles) from it.</summary>
+        public static float[] Outline(Settlement st, Shape s)
+        {
+            int n = TownSquare.OutlineSteps;
+            var raw = new float[n];
+            var map = st.Map; float gx = map.greenX, gz = map.greenZ;
+            for (int k = 0; k < n; k++)
+            {
+                float a = k * 2f * MathF.PI / n, ca = MathF.Cos(a), sa = MathF.Sin(a), last = SiteMap.Cell;
+                for (float d = 0.01f; d < 2.5f; d += 0.01f)
+                {
+                    int c = SiteMap.CellAt(gx + ca * d, gz + sa * d);
+                    if (c < 0 || !s.open[c]) break;
+                    last = d;
+                }
+                raw[k] = last + SiteMap.Cell * 0.5f;
+            }
+            var t = (float[])raw.Clone();
+            for (int pass = 0; pass < 3; pass++)
+            {
+                var o = (float[])t.Clone();
+                for (int k = 0; k < n; k++) t[k] = (o[(k + n - 1) % n] + 2f * o[k] + o[(k + 1) % n]) * 0.25f;
+            }
+            var r = new float[n];
+            for (int k = 0; k < n; k++) r[k] = Math.Min(t[k], raw[k]);
+            return r;
+        }
+
+        /// <summary>The unpaved middle of a town's centre (the cobbles have not reached it): its middle and radius (0: all paved).</summary>
+        public static float GrassMiddle(Shape s, out float x, out float z)
+        {
+            x = s.middleX; z = s.middleZ;
+            int c = SiteMap.CellAt(x, z);
+            if (c < 0 || s.paved[c]) return 0f;
+            int deepest = s.depth[c], paved = 0;
+            for (int k = 0; k < SiteMap.N; k++) if (s.paved[k] && s.depth[k] > paved) paved = s.depth[k];
+            return Math.Max(0f, (deepest - paved) * SiteMap.Cell);
         }
 
         public static float Reach(Era era, int population)

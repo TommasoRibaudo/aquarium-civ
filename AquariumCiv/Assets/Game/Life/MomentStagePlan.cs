@@ -318,6 +318,8 @@ namespace AquariumCiv.Life
                     var near = OpenGround.RingFit(x, z, R, 0.25f, geo.blocked, RingOk, 0.2f, Gx, Gz);
                     var sq = OpenGround.RingHits(near.x, near.z, near.r, geo.blocked) == 0 ? near
                         : OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 1.2f, Gx, Gz);
+                    if (OpenGround.RingHits(sq.x, sq.z, sq.r, geo.blocked) > 0) // #1057: a church on the green's rim has a small square: out onto the green
+                        sq = OpenGround.RingFit(x, z, R, Math.Max(0.25f, 0.7f * R), geo.blocked, RingOk, 2.2f, Gx, Gz);
                     x = sq.x; z = sq.z; R = sq.r;
                 }
                 if (geo.furniture != null)

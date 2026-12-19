@@ -339,7 +339,10 @@ namespace AquariumCiv.View
             }
             else
             {
-                L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green); // #861 (B83.0): a town's green centre is its paved square
+                if (AquariumCiv.Sim.Settle.Placer.GrowingCentre && st != null && replay == null && greenEra == Era.Village)
+                    L.OutlineClearing(green, AquariumCiv.Sim.Settle.GrowingGreen.Outline(st, AquariumCiv.Sim.Settle.GrowingGreen.Of(st)), ClearingKind.Green); // #1057: the green as it has grown
+                else
+                    L.Clearing(green, SiteMap.GreenR + 0.04f, greenEra == Era.Town ? ClearingKind.Cobble : ClearingKind.Green); // #861 (B83.0): a town's green centre is its paved square
                 if (greenEra == Era.Town && replay == null) TownSquarePaving(L, sim);
                 // #588: the village keeps the old fire as a stone fire pit on the green (the dance, the story and supper gather there).
                 // #979 (owner 2026-12-12, reverses #588): the fire leaves the village green; the village gathers on the green itself, by the well
@@ -694,6 +697,16 @@ namespace AquariumCiv.View
             {
                 sq.hole = new Vector2(sx, sz);
                 sq.holeR = StatueSpot.Footprint * 0.7071f + 0.03f; // the plinth and a hand round it
+            }
+            else if (AquariumCiv.Sim.Settle.Placer.GrowingCentre)
+            {   // #1057: the cobbles creep in from the edge over the town's years; the middle they have not reached is still grass
+                var g = AquariumCiv.Sim.Settle.GrowingGreen.Of(st);
+                float r = AquariumCiv.Sim.Settle.GrowingGreen.GrassMiddle(g, out float mx, out float mz);
+                if (r > 0.04f)
+                {
+                    sq.hole = new Vector2(mx, mz); sq.holeR = r;
+                    L.Clearing(sq.hole, r + 0.02f, ClearingKind.Green);
+                }
             }
         }
 

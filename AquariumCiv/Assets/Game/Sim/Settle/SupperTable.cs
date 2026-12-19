@@ -76,7 +76,8 @@ namespace AquariumCiv.Sim.Settle
             spot = default;
             if (st == null || st.Map == null) return false;
             var sq = st.ChurchSquare(); var ch = st.Church();
-            int key = HashCode.Combine(st.Lots.Count, sq != null ? sq.id * 31 + (int)(sq.w * 100f) + (int)(sq.d * 1000f) : 0, ch != null ? ch.id : 0, (int)(len * 1000f), st.State.churchGround);
+            int key = HashCode.Combine(st.Lots.Count, sq != null ? sq.id * 31 + (int)(sq.w * 100f) + (int)(sq.d * 1000f) : 0, ch != null ? ch.id : 0, (int)(len * 1000f), st.State.churchGround,
+                Placer.GrowingCentre ? st.Population : 0); // #1057: the grown green moves with the people
             lock (cache)
                 if (cache.TryGetValue(st, out var c) && c.key == key) { spot = c.spot; return c.ok; }
             bool ok = Place(st, len, out spot);
@@ -118,6 +119,9 @@ namespace AquariumCiv.Sim.Settle
             x = t.standX + dx / n * CookOff; z = t.standZ + dz / n * CookOff;
         }
 
+        static readonly float[] RimRadii = { SiteMap.GreenR - 0.12f, SiteMap.GreenR - 0.18f, SiteMap.GreenR - 0.06f, SiteMap.GreenR + 0.05f };
+        /// <summary>#1057: the green has grown past its old circle: the table may stand out on it too (the walkable test keeps it on open ground).</summary>
+        static readonly float[] GrownRadii = { SiteMap.GreenR - 0.12f, SiteMap.GreenR - 0.18f, SiteMap.GreenR - 0.06f, SiteMap.GreenR + 0.05f, SiteMap.GreenR + 0.15f, SiteMap.GreenR + 0.25f };
         // ================================================================== placing
         static bool Place(Settlement st, float len, out SupperTableSpot result)
         {
@@ -133,7 +137,8 @@ namespace AquariumCiv.Sim.Settle
             }
             else { fx = 0f; fz = -1f; cx = map.greenX; cz = map.greenZ; hw = hd = 0f; frame = false; }
             float ux = -fz, uz = fx; // across the forecourt
-            var lane = frame ? (cx - fx * hd, cz - fz * hd, cx + fx * (hd + 0.25f), cz + fz * (hd + 0.25f)) : default;
+            float past = Placer.GrowingCentre ? 0.05f : 0.25f; // #1057: on the grown green people walk every way; the lane is the forecourt's
+            var lane = frame ? (cx - fx * hd, cz - fz * hd, cx + fx * (hd + past), cz + fz * (hd + past)) : default;
             var furniture = new List<SquareSpot>(); SquareFurniture.Of(st, furniture);
             var rects = new List<(float x, float z, float c, float s, float hw, float hd, LotKind k)>();
             foreach (var l in st.Lots)
@@ -176,7 +181,7 @@ namespace AquariumCiv.Sim.Settle
                 {
                     if (k == 0 && sgn < 0) continue;
                     float a = baseA + sgn * k * 5f * (MathF.PI / 180f);
-                    foreach (float rr in new[] { SiteMap.GreenR - 0.12f, SiteMap.GreenR - 0.18f, SiteMap.GreenR - 0.06f, SiteMap.GreenR + 0.05f })
+                    foreach (float rr in Placer.GrowingCentre ? GrownRadii : RimRadii)
                         foreach (int dir in new[] { sgn, -sgn })
                         {
                             float tx = map.greenX + MathF.Cos(a) * rr, tz = map.greenZ + MathF.Sin(a) * rr;
@@ -184,6 +189,21 @@ namespace AquariumCiv.Sim.Settle
                             Try(tx, tz, tax, taz, frame ? GreenRim : OnGreen, 2f + k * 0.05f + (dir == sgn ? 0f : 0.1f) + Math.Abs(rr - (SiteMap.GreenR - 0.12f)) * 2f);
                         }
                 }
+            if (!found && Placer.GrowingCentre)
+            {   // #1057 D: anywhere out on the grown green (it reaches well past the old circle), nearest the church's side first
+                var g = GrowingGreen.Of(st);
+                for (int c = 0; c < SiteMap.N; c++)
+                {
+                    if (!g.open[c]) continue;
+                    float tx = SiteMap.CXc(c), tz = SiteMap.CZc(c);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * MathF.PI / 8f;
+                        Try(tx, tz, MathF.Cos(a), MathF.Sin(a), OnGreen, 4f + Terrain.Dist(tx, tz, cx, cz));
+                        Try(tx, tz, -MathF.Cos(a), -MathF.Sin(a), OnGreen, 4.05f + Terrain.Dist(tx, tz, cx, cz));
+                    }
+                }
+            }
             result = best;
             return found;
         }

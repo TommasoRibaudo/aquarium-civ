@@ -30,6 +30,19 @@ namespace AquariumCiv.Sim
         public static void GrownCells(Settlement st, int population, (float x, float z)? statue, List<int> into)
         {
             into.Clear();
+            if (st != null && Settle.Placer.GrowingCentre)
+            {   // #1057: the town's centre is the grown green (all of it walked; the cobbles creep in on the view's side)
+                if (st.Era < Era.Town) return;
+                var g = Settle.GrowingGreen.Of(st);
+                float sr = StatueSpot.Footprint * 0.5f * 1.4143f + StatueSpot.Clear;
+                for (int c = 0; c < SiteMap.N; c++)
+                {
+                    if (!g.open[c] || st.Map.Green(c) || st.Map.lot[c] != 0) continue;
+                    if (statue.HasValue && Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), statue.Value.x, statue.Value.z) < sr + SiteMap.Cell * 0.5f) continue;
+                    into.Add(c);
+                }
+                return;
+            }
             if (st == null || !Grown(population)) return;
             var map = st.Map;
             float gx = map.greenX, gz = map.greenZ;
@@ -80,6 +93,7 @@ namespace AquariumCiv.Sim
             float baseR = SiteMap.GreenR + GreenPaveOut;
             for (int k = 0; k < OutlineSteps; k++) r[k] = baseR;
             if (st == null) return r;
+            if (Settle.Placer.GrowingCentre) return Settle.GrowingGreen.Outline(st, Settle.GrowingGreen.Of(st)); // #1057
             var cells = new List<int>();
             GrownCells(st, population, null, cells);
             var grown = new HashSet<int>(cells);
