@@ -58,10 +58,21 @@ namespace AquariumCiv.Life
             foreach (var q in people)
             {
                 if (q.stage == LifeStage.Baby || q.home.IsNone || !Laundry.CanHang(d.season, d.weather)) continue;
+                float runStart = -1f, runEnd = -1f;
                 foreach (var s in DayOf(q))
                 {
-                    if (s.kind != ActivityKind.HangWashing || s.place != q.home || s.end - s.start < 0.1f || s.end > Laundry.Latest) continue;
-                    raw.Add((q.home, s.start, s.end, Laundry.ClothsFor(LifeClock.RealSecondsBetween(s.start, s.end)), q.key));
+                    if (s.kind != ActivityKind.HangWashing || s.place != q.home || s.end > Laundry.Latest) { Flush(); continue; }
+                    // #1052: one chore cut into back-to-back pieces (a crowd member's long dawn) is one line, not a line per piece end to end
+                    if (runStart >= 0f && s.start <= runEnd + 0.01f) { runEnd = s.end; continue; }
+                    Flush();
+                    runStart = s.start; runEnd = s.end;
+                }
+                Flush();
+                void Flush()
+                {
+                    if (runStart >= 0f && runEnd - runStart >= 0.1f)
+                        raw.Add((q.home, runStart, runEnd, Laundry.ClothsFor(LifeClock.RealSecondsBetween(runStart, runEnd)), q.key));
+                    runStart = runEnd = -1f;
                 }
             }
             bool debugToday = debugLaundryOn && debugLaundryDay == day && byKey.TryGetValue(debugLaundryKey, out var dq) && !dq.home.IsNone;
@@ -73,9 +84,12 @@ namespace AquariumCiv.Life
             var merged = new List<(Place home, float start, float leave, int cloths, List<int> doers, int ordinal)>();
             foreach (var r in raw)
             {
-                int ord = 0;
-                foreach (var m in merged) if (m.home == r.home && r.start <= Laundry.TakeInAt(m.leave) + 0.001f) ord++;
-                merged.Add((r.home, r.start, r.leave, Math.Min(r.cloths, Laundry.CapacityFor(GrownAt(r.home))), new List<int> { r.doer }, ord));
+                int ord = 0, up = 0;
+                foreach (var m in merged) if (m.home == r.home && r.start <= Laundry.FadeAt(m.leave) + Laundry.TakeInHours + 0.001f) { ord++; up += m.cloths; } // up until the latest it could still hang (a late take-in, or the fade)
+                // #1052: the cord holds the home's washing, not one load per chore: a second load while the first still hangs takes what room is
+                // left (one cloth at least, so the doer has something to pin)
+                int room = Math.Max(1, Laundry.CapacityFor(GrownAt(r.home)) - up);
+                merged.Add((r.home, r.start, r.leave, Math.Min(r.cloths, room), new List<int> { r.doer }, ord));
             }
             foreach (var m in merged)
             {

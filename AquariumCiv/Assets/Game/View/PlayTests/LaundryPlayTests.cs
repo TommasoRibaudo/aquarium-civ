@@ -59,6 +59,36 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
 
+        /// <summary>#1052 (feedback: a camp's cord held ten cloths and more): a camp as played, on a dry summer morning, once its washing is up.
+        /// One load on the cord (a big home's five at most), and the shot shows it (Temp/agent/1052/camp_line.png).</summary>
+        [UnityTest, Timeout(900000), Explicit("shot, #1052 (the rule itself: LaundryTests.ACampsCordHoldsOneLoad)")]
+        public IEnumerator ACampsWashingIsOneLoad_Shot()
+        {
+            yield return OpenBoxAsPlayed(BoxStage.Camp);
+            var pv = PeopleView.Find();
+            var planner = pv.Planner;
+            planner.ForcedSeason = Season.Summer; planner.ForcedWeather = Weather.Clear;
+            bool shot = false;
+            for (int i = 0; i < 10 && !shot; i++)
+            {
+                var lines = planner.LaundryOn(pv.Now.day);
+                if (lines.Count == 0) { PeopleView.DebugSkipHours(24f); yield return Frames(5); continue; }
+                var first = lines[0];
+                PeopleView.DebugSetHour(first.leave + 0.15f);
+                yield return Frames(30);
+                int onCord = 0;
+                foreach (var l in planner.LaundryOn(pv.Now.day))
+                    if (l.home == first.home && pv.Now.hour >= l.start && pv.Now.hour < (l.Taken ? l.TakeEnd : l.fadeAt)) onCord += l.cloths;
+                Debug.Log($"[laundry] #1052 camp day {pv.Now.day} {pv.Now.hour:0.00}: {onCord} cloths on {first.home}'s cord, {pv.Washing.Visible} lines drawn");
+                Assert.LessOrEqual(onCord, Laundry.BigCapacity, "one load on a home's cord");
+                yield return Shot("1052/camp_line");
+                shot = true;
+            }
+            Assert.IsTrue(shot, "no washing in ten dry summer days");
+            planner.ForcedSeason = null; planner.ForcedWeather = null;
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+        }
+
         static bool MomentPlayerIdle() { var src = SimLayoutSource.Find(); return (MomentPlayer.Instance == null || !MomentPlayer.Instance.Playing) && (src == null || (!src.MomentLook && !src.WaveRunning)); }
 
         [UnityTest, Timeout(900000)]

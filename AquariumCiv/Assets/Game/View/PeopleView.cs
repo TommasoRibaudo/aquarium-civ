@@ -641,10 +641,12 @@ namespace AquariumCiv.View
             for (int i = 0; i < lines.Count; i++)
             {
                 var l = lines[i];
-                bool mine = a.kind == ActivityKind.HangWashing ? l.home == a.place && Mathf.Abs(l.start - a.start) < 0.02f : l.home == a.place && Mathf.Abs(l.takeAt - a.start) < 0.02f;
+                // #1052: a chore cut into back-to-back pieces is one line from its first piece: any piece inside the line's chore is hers
+                bool mine = a.kind == ActivityKind.HangWashing ? l.home == a.place && a.start >= l.start - 0.02f && a.start < l.leave - 0.01f : l.home == a.place && Mathf.Abs(l.takeAt - a.start) < 0.02f;
                 if (!mine || !LineAnchorFor(l.home, l.ordinal, l.cloths, out var an)) continue;
                 cloths = l.cloths;
-                float since = a.end > a.start ? LifeClock.RealSecondsBetween(a.start, Mathf.Clamp(now.hour, a.start, a.end)) : 0f;
+                float from = a.kind == ActivityKind.HangWashing ? l.start : a.start, to = a.kind == ActivityKind.HangWashing ? l.leave : a.end;
+                float since = to > from ? LifeClock.RealSecondsBetween(from, Mathf.Clamp(now.hour, from, to)) : 0f;
                 float along;
                 if (a.kind == ActivityKind.HangWashing)
                 {

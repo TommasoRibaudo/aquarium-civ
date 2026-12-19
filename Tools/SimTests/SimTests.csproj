@@ -164,6 +164,7 @@
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
     <Compile Include="StallHomeProbe.cs" /><!-- tester 2026-12-04: [Explicit] a town stall by a home -->
     <Compile Include="FamilyProbe.cs" />
+    <Compile Include="WashingProbe.cs" /><!-- #1052: [Explicit] cloths on one cord at once -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->
