@@ -44,7 +44,7 @@ glass-voice stages: a little scared in the camp, curious in the village, studyin
 | 2 | **Meadows and bunnies** ~~(arrive)~~ → **placed**, see [placed-life.md](placed-life.md) | Keep misting, here and there | Meadow spreads; rabbit tracks first, then **rabbits** arrive with enough grass | They hunt; hides become **new tents** (none are built before this) | **Camp starts here, officially** (an era moment, small) |
 | 3 | **Bushes** ~~(appear)~~ → **one placed thicket**, see [placed-life.md](placed-life.md) | (nothing new) | Bushes appear in the meadow over time | **Gatherers** (berries) | Camp |
 | 4 | **The one seed** | **Plant** the seed (once); care for it (§4) | Seed → sprout → sapling → young → grown, through seasons | Watch it; later they carry water to it | Camp |
-| 5 | **The forest** | (nothing new; keep tending) | Birds spread its seeds; wild trees grow without care | **Woodcutters**, more gathering (mushrooms, nuts) | Camp |
+| 5 | **The forest** | (nothing new; keep tending) | Its seeds fall beside it and the wood thickens there (#1056: no birds carry them); wild trees grow without care | **Woodcutters**, more gathering (mushrooms, nuts) | Camp |
 | 6 | **The water rises** (ducks and fish now **placed**, see [placed-life.md](placed-life.md)) | **Keep misting** the box; wipe the droplets that bead on the glass | The **water table** rises, visible in the soil cross-section; it **breaks the surface in the lowlands** as a pond, then reeds, frogs, ducks | **Fishers**; nobody ever built in the lowlands (§5.3) | Camp → ready |
 | 7 | **Village** | Watch the era moment | Fields on the moist flats | Farmers, huts of wood | **Village** |
 | 8 | **The canal** | **Dig** a line from the pond with the stick | Water fills it; the land along it greens and grows richer | A **mill** on the canal; fields along it do better | Village |
@@ -205,7 +205,7 @@ slower without you, and grime and droplets cap as mess does today (48 h).
 | Thing | Where it comes from | You see | If left | Era |
 |---|---|---|---|---|
 | **Weeds round the young tree** | The meadow | Tall grass at its foot | Its growth slows | Camp |
-| **The forest's edge** | Birds keep spreading seeds | Saplings creeping into paths, yards and the meadow | It takes the meadow and pinches paths; the people work round it (never a building lost) | Camp → |
+| **The forest's edge** | The wood's own seeds creep out at its edge (#1056) | Saplings creeping into paths, yards and the meadow | It takes the meadow and pinches paths; the people work round it (never a building lost) | Camp → |
 | **Weeds in the fields** | Fertile, watered farmland | Weeds among the crops | The harvest pace drops a little (today's −25 % max, capped) | Village → |
 
 #685 (research 33, option A): the creeping vine (#314) and the never-built "vines on roofs" are gone; what creeps in is the
