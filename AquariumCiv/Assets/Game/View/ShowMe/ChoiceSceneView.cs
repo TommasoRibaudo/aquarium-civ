@@ -593,14 +593,14 @@ namespace AquariumCiv.View
                 var d = Sim?.FindDilemma(Stage.dilemmaId);
                 if (d != null && d.askerId >= 0) who = PersonRef.Notable(d.askerId);
             }
-            sm.SayLine(question, who, ChoiceScenes.WaitSeconds);
+            sm.SayChoice(question, who, ChoiceScenes.WaitSeconds); // #1054: it holds the caption while the choice waits
         }
 
         void Unsay()
         {
             if (!said) return;
             said = false;
-            ShowMeDirector.Instance?.ClearLine();
+            ShowMeDirector.Instance?.ClearChoice();
         }
 
         static Vector2 Middle(ChoiceStage st) => new((st.sides[0].x + st.sides[1].x) * 0.5f, (st.sides[0].z + st.sides[1].z) * 0.5f);
