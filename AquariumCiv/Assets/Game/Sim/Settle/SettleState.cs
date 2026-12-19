@@ -199,7 +199,7 @@ namespace AquariumCiv.Sim.Settle
         public List<MoveOut> moves = new List<MoveOut>();
 
         // ---- #979 (research 39 §4): the church beside the green ----
-        public const int ChurchGroundUnchosen = 0, ChurchGroundKept = 1, ChurchGroundNone = 2;
+        public const int ChurchGroundUnchosen = 0, ChurchGroundKept = 1, ChurchGroundNone = 2, ChurchGroundRim = 3; // #1057: Rim = the church joins the green when it is built (no ground held for it)
         /// <summary>#979: <see cref="ChurchGroundKept"/>: ground beside the green is kept for the church from the founding (its footprint
         /// below, its forecourt from the door to the green's rim): every other lot keeps off it, the church takes it, and the market plaza
         /// lies against the green too. <see cref="ChurchGroundNone"/>: the old rule (#861: the church where a square of its own fits).

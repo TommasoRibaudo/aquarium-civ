@@ -970,7 +970,7 @@ namespace AquariumCiv.Sim.Settle
             if (FirstOutbuilding() == 0) Outbuildings(true);
             // #979: still none, and the ground kept for a church not yet built is in the way: the barn wins (the owner's rule), the box
             // gives the ground back and its church goes where today's rule puts it (rare: a village staged full at once, seeds 4230, 4236)
-            if (FirstOutbuilding() == 0 && placer.ByGreen && Church() == null)
+            if (FirstOutbuilding() == 0 && St.churchGround == SettleState.ChurchGroundKept && Church() == null) // #1057: a rim box holds no ground to give back
             {
                 St.churchGround = SettleState.ChurchGroundNone;
                 Outbuildings(false);
