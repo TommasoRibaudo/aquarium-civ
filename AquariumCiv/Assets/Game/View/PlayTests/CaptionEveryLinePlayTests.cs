@@ -140,6 +140,34 @@ namespace AquariumCiv.View.PlayTests
             AssertNoErrors("waiting line");
         }
 
+        /// <summary>#1054 (playtest note: the first water's line pushed the travellers' question off 2 s after it went up): a choice's
+        /// question holds the caption; another scene's line (said the way the first water says it) waits behind it, and the question
+        /// stays. A choice's new question still replaces it, and once the choice clears the caption is free.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AChoicesQuestionHoldsTheCaption()
+        {
+            yield return Village();
+            var who = Named();
+            Assume.That(who.IsNone, Is.False, "a named person on view");
+            const string Q = "They're lost near the woods. Can they stay?";
+            Director.SayChoice(Q, who, 30f);
+            yield return Frames(3);
+            Assert.AreEqual(Q, Director.ShownCaption, "the question is up");
+            Assert.IsTrue(Director.ChoiceAskUp);
+            Assert.IsFalse(Director.Say("Water in the low place.", who, 4.5f, LineKind.Ask), "another scene's line doesn't push it off");
+            Assert.AreEqual(1, Director.WaitingLines, "it waits its turn");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.AreEqual(Q, Director.ShownCaption, "the question stays");
+            const string Q2 = "Who goes to fetch them?";
+            Director.SayChoice(Q2, who, 30f);
+            yield return Frames(2);
+            Assert.AreEqual(Q2, Director.ShownCaption, "a choice's new question replaces the old one");
+            Director.ClearChoice();
+            yield return Until(() => Director.ShownCaption == "Water in the low place.", 3f, "the waiting line is said once the choice clears");
+            Assert.IsFalse(Director.ChoiceAskUp);
+            AssertNoErrors("choice holds");
+        }
+
         /// <summary>Stacking, the way the first run asks for the word (a Line-rank voice asked every frame): it waits while a caption is up,
         /// and a scene's line waits while it holds the word. One message on screen at a time.</summary>
         [UnityTest, Timeout(120000)]
