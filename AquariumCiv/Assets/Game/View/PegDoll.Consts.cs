@@ -31,8 +31,8 @@ namespace AquariumCiv.View
         /// rule at every door and roofed spot): the size a doll drawn at <paramref name="drawnScale"/> (its scale x the zoom's) is drawn at so its
         /// dressed top stays under <paramref name="fit"/> (box units over its feet: a lintel or a roof less <see cref="HeadRoom"/>), never under
         /// <see cref="MinFitSize"/> unless <paramref name="deep"/> (a keeper inside a shop's opening, B90). 1 with no fit (0) or when it fits already.</summary>
-        public static float SizeToFit(float fit, float drawnScale, bool deep = false) =>
-            fit <= 0f || drawnScale <= 0f ? 1f : Mathf.Clamp(fit / (DressedTop * drawnScale), deep ? 0f : MinFitSize, 1f);
+        public static float SizeToFit(float fit, float drawnScale, bool deep = false, float top = 0f) =>
+            fit <= 0f || drawnScale <= 0f ? 1f : Mathf.Clamp(fit / ((top > 0f ? top : DressedTop) * drawnScale), deep ? 0f : MinFitSize, 1f);
         /// <summary>How fast a drawn size changes in view (size a second: a keeper's 1 → 0.6 takes 0.4 s, no pop).</summary>
         public const float SizePerSecond = 1f;
         /// <summary>One frame of the drawn size easing to <paramref name="target"/>; out of view (hidden, or the first frame) it is there at once.</summary>

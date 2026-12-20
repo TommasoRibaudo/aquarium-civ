@@ -127,6 +127,16 @@ Left to fix:
 4. **The miller.** The white cap is too close to the farmers' straw hats at phone size. ★ A flour sack carried on one
    shoulder during office time, and flour-white sleeves · a bigger, whiter cap · keep it as drawn.
 
+## Built (#1069, 2026-12-20)
+
+`PegDoll.Office.cs`: `Look.office` from the role (`PegDoll.OfficeOf`), the office's headwear and body pieces in `PegDoll.Body`, the
+miller's white sleeves, the fit-under top per look (`DressedTopOf`). In office time (a role beat, or the role's own work: the mill,
+the site, the big stall, the court) an empty hand holds the office's thing (`OfficeProp`). Debug panel: "Office looks: dress
+notables" (the grown-up notables in the ten offices in turn), "hold things" (the office's thing whenever the hand is empty),
+"clear". Shots: `OfficeLookShots.Lineup` (the ten side by side on a town green), `OfficeLookShots.Town7`.
+Two departures from the mock: the priest's book is left out (it would be part of the body and float while the arm swings),
+and the master builder carries the mallet without the plank (one hand). The miller's sack rides on the shoulder in office time.
+
 ## What building it takes (once signed off)
 
 - `PegDoll.Look` gets an `office` field. `PegDoll.Body` builds the office's head and body pieces in place of the plain

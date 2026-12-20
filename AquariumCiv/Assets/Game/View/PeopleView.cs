@@ -736,6 +736,7 @@ namespace AquariumCiv.View
                 if (a.who.IsNotable) notables.TryGetValue(a.who.notableId, out n);
                 string role = n != null ? sim.RoleOf(n) : null;
                 bool kid = stage == LifeStage.Kid || stage == LifeStage.Baby;
+                if (n != null && !kid && DressAs.TryGetValue(n.id, out var dressed)) role = PegDoll.RoleOf(dressed); // #1069 cheat
                 var look = LookOf(a.who, n, role, camp, kid);
                 uint sig = LookSig(look, kid);
                 if (!dolls.TryGetValue(key, out var d)) { d = new Doll { phase = Hash01(key, 5) * 37f }; dolls[key] = d; }
@@ -1082,6 +1083,8 @@ namespace AquariumCiv.View
 
             // Props.
             var (kind, slot) = PropOf(a.prop, a.PropSlot, a.kind, a.water);
+            // #1069 (office-looks.md): in office time (a role beat, or the role's own work) an empty hand holds the office's thing
+            if (kind == PropKind.None && v != null && v.look.office != Office.None && !hidden && (OfficeThingsAlways || OfficeTime(a))) (kind, slot) = PegDoll.OfficeProp(v.look.office);
             if (a.kind == ActivityKind.RingBell && CampLife.BellByRope && !camping) { kind = PropKind.None; if (style == DollStyle.Bell) style = DollStyle.Stand; } // #926 (B88.c): a town church rings by its rope (the beat), never the hand bell
             style = DollMotion.ToolStyle(style, a.kind, kind); // #401: weeding with a hoe is the hoe's swing
             // #360: the bucket comes up full at the start of the lift (the plan's block keeps the empty one until it walks home).
@@ -1246,7 +1249,7 @@ namespace AquariumCiv.View
             v.gameObject.SetActive(!pose.hidden);
             // B90 fix (owner 2026-12-07): a camp use's part may fit the doll under a lintel; the size eases while seen, is there at once while hidden
             // #935: and the shared fit-under rule: under a door or a roof of the scene's place (CampRoof) the doll is fitted to it where it stands
-            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep) : 1f, pose.hidden || d.wasHidden, dt);
+            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep, PegDoll.DressedTopOf(v.look)) : 1f, pose.hidden || d.wasHidden, dt);
             bool struck = d.hitEdge.Step(pose.hidden ? 0f : pose.hit); // #355
             if (pose.hidden) return;
             v.SetBaby(!a.carrying.IsNone && !a.carryOnFoot, a.carryOnBack);
@@ -2108,6 +2111,29 @@ namespace AquariumCiv.View
         // ---------------- looks ----------------
         static int Seed(PersonRef who) => who.IsNotable ? 40000 + who.notableId * 13 : 9000 + who.crowdIndex;
 
+        /// <summary>#1069 cheat "Office looks: dress notables": notable id → the office's look they wear (the role itself is unchanged).</summary>
+        public static readonly Dictionary<int, Office> DressAs = new();
+        /// <summary>#1069 cheat "Office looks: hold things": office-holders hold their office's thing whenever their hand is empty.</summary>
+        public static bool OfficeThingsAlways;
+
+        /// <summary>#1069 cheat: the living grown-up notables, nearest to the box's middle first, dressed in the offices in turn
+        /// (chief, headman, lord, priest, miller, innkeeper, guildmaster, master builder, merchant, captain) to compare them side by side.</summary>
+        public string DressNotablesInOffices()
+        {
+            DressAs.Clear();
+            var ids = new List<int>();
+            foreach (var kv in notables) if (kv.Value.alive && kv.Value.age >= 16f) ids.Add(kv.Key);
+            ids.Sort();
+            int o = 1;
+            foreach (int id in ids) { if (o > (int)Office.Captain) break; DressAs[id] = (Office)o++; }
+            return $"office looks: {DressAs.Count} notables dressed";
+        }
+
+        /// <summary>#1069: office time: a role beat (the round, the court, the bell, the night watch) or the role's own work (the mill, the
+        /// site, the big stall), when the office-holder carries the office's thing.</summary>
+        static bool OfficeTime(in PersonActivity a) =>
+            a.source == ActivitySource.RoleBeat || a.kind is ActivityKind.Haggle or ActivityKind.Direct or ActivityKind.Inspect or ActivityKind.MillWork or ActivityKind.HoldCourt;
+
         static PegDoll.Look LookOf(PersonRef who, Notable n, string role, bool camp, bool kid)
         {
             var look = PegDoll.PickLook(Seed(who), camp, kid, -1);
@@ -2115,6 +2141,13 @@ namespace AquariumCiv.View
             {
                 look.role = true;
                 look.accent = Palette.RoleAccent(role);
+                if (!kid)
+                {
+                    // #1069 (office-looks.md): the office's own silhouette; no straw hat over it
+                    look.office = PegDoll.OfficeOf(role);
+                    look.tunic = PegDoll.OfficeTunic(look.office, look.tunic);
+                    if (look.office != Office.None && look.hairStyle == 3) look.hairStyle = 0;
+                }
             }
             else if (n != null && !kid)
                 look.accent = Palette.Accents[(n.id * 7 + 3) % Palette.Accents.Length]; // a notable's thin sash (camp: headband)
@@ -2129,7 +2162,7 @@ namespace AquariumCiv.View
             {
                 uint h = 2166136261u;
                 void Add(uint v) { h = (h ^ v) * 16777619u; }
-                Add(kid ? 1u : 0u); Add(l.camp ? 1u : 0u); Add(l.role ? 1u : 0u);
+                Add(kid ? 1u : 0u); Add(l.camp ? 1u : 0u); Add(l.role ? 1u : 0u); Add((uint)l.office);
                 Add((uint)Mathf.RoundToInt(l.accent.r * 255f)); Add((uint)Mathf.RoundToInt(l.accent.g * 255f)); Add((uint)Mathf.RoundToInt(l.accent.b * 255f)); Add((uint)Mathf.RoundToInt(l.accent.a * 255f));
                 return h;
             }
@@ -2266,7 +2299,7 @@ namespace AquariumCiv.View
             return n;
         }
         internal BoxView BoxForPlay => Box; // #359
-        internal PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
+        public PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
         /// <summary>#692: where a person's doll is drawn now (box x, z), if it is on view.</summary>
         /// <summary>#441: the way a placed doll faces now (degrees, before its pose's own turn); null when it isn't drawn.</summary>
         internal float? DrawnYaw(int key) => dolls.TryGetValue(key, out var d) && d.placed ? d.yaw : (float?)null;
