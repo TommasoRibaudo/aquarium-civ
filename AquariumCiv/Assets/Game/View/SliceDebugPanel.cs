@@ -678,6 +678,11 @@ namespace AquariumCiv.View
             if (Btn("Church square now")) last = CampCheats.ChurchSquareNow(); // #861 B83.0: an old box's church gets its square
             if (Btn("Move a young household to the square now")) last = StoryDirectorView.MoveOutNow(); // #861 step 2b: a house on the church square, the things carried over
             EndRow();
+            Row(); // #1069 office looks (office-looks.md)
+            if (Btn("Office looks: dress notables")) { var pv = PeopleView.Find(); last = pv != null ? pv.DressNotablesInOffices() : "no people view"; }
+            if (Btn("Office looks: hold things")) { PeopleView.OfficeThingsAlways = !PeopleView.OfficeThingsAlways; last = "office things always: " + PeopleView.OfficeThingsAlways; }
+            if (Btn("Office looks: clear")) { PeopleView.DressAs.Clear(); PeopleView.OfficeThingsAlways = false; last = "office looks: cleared"; }
+            EndRow();
             Row(); // #861 the church day
             if (Btn("Church: dress it now")) last = CampCheats.ChurchDressNow(); // #861 B83.a
             if (Btn("Church: undress")) last = CampCheats.ChurchUndress(); // #861 B83.a (the next morning's taking down)

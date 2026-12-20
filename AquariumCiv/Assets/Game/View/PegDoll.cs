@@ -27,6 +27,8 @@ namespace AquariumCiv.View
             /// <summary>A role holder (notable-roles §6): a wide sash and a headband in the role's colour, in every era, so
             /// the chief or the miller can be spotted at the default zoom.</summary>
             public bool role;
+            /// <summary>#1069: the office's own look (office-looks.md); None for a plain role sash or no role. Kids never hold one.</summary>
+            public Office office;
         }
 
         /// <summary>Picks a doll's colours from a seed (stable across rebuilds). Camp people wear hide tones and always
@@ -55,8 +57,13 @@ namespace AquariumCiv.View
         {
             var tunic = look.tunic;
             float bodyH = BodyH * s;
-            mb.Prism(Vector3.zero, 0.055f * s, 0.038f * s, bodyH, 8, tunic, topCol: tunic);
-            mb.Prism(new Vector3(0, bodyH * 0.42f, 0), 0.049f * s, 0.046f * s, 0.012f * s, 8, Color.Lerp(tunic, Palette.Door, 0.6f)); // belt
+            if (look.office == Office.Priest)
+                mb.Prism(Vector3.zero, 0.066f * s, 0.040f * s, bodyH, 10, tunic, topCol: tunic); // #1069: a robe to the ground, no belt
+            else
+            {
+                mb.Prism(Vector3.zero, 0.055f * s, 0.038f * s, bodyH, 8, tunic, topCol: tunic);
+                mb.Prism(new Vector3(0, bodyH * 0.42f, 0), 0.049f * s, 0.046f * s, 0.012f * s, 8, Color.Lerp(tunic, Palette.Door, 0.6f)); // belt
+            }
             bool hasAccent = look.accent.a > 0.5f;
             if (hasAccent && (!look.camp || look.role))
             {
@@ -64,9 +71,14 @@ namespace AquariumCiv.View
                 // holder's is twice as wide, the one thing on them that reads as "someone" at full-box zoom.
                 Band(mb, s, BodyH * 0.62f * s, 0.046f * s * Mathf.Sin(28f * Mathf.Deg2Rad), (look.role ? 0.014f : 0.007f) * s, 0f, Mathf.PI * 2f, 10, look.accent, 0.003f);
             }
+            if (look.office != Office.None) OfficeBody(mb, look, s);
             float headY = HeadY * s;
             mb.Ico(new Vector3(0, headY, 0), HeadR * s, Vector3.one, look.skin, 0.06f);
-            if (look.hairStyle == 3)
+            if (look.office != Office.None && OfficeHidesHair(look.office))
+            {
+                OfficeHead(mb, look, s, headY); // #1069: the office's hat over the hair
+            }
+            else if (look.hairStyle == 3)
             {
                 mb.Prism(new Vector3(0, headY + 0.022f * s, 0), 0.075f * s, 0.075f * s, 0.008f * s, 10, Palette.Straw);
                 mb.Prism(new Vector3(0, headY + 0.03f * s, 0), 0.036f * s, 0.028f * s, 0.03f * s, 8, Palette.Straw);
@@ -77,7 +89,7 @@ namespace AquariumCiv.View
                 var cap = look.hairStyle == 2 && look.camp ? Palette.Hide : look.hair;
                 mb.Ico(new Vector3(0, headY + 0.012f * s, 0.008f * s), 0.047f * s, new Vector3(1f, 0.8f, 1f), cap, 0.05f);
                 if (look.hairStyle == 1) mb.Ico(new Vector3(0, headY + 0.02f * s, 0.045f * s), 0.02f * s, Vector3.one, cap, 0.05f);
-                if (hasAccent && look.role && !look.camp)
+                if (hasAccent && look.role && !look.camp && look.office == Office.None)
                 {
                     // The role's headband (camp people already wear one, below).
                     mb.Prism(new Vector3(0, headY - 0.002f * s, 0.004f * s), 0.0505f * s, 0.049f * s, 0.022f * s, 9, look.accent, capTop: false);
@@ -90,6 +102,7 @@ namespace AquariumCiv.View
                     // Headband: a bright ring round the brow, wide enough to read as a dot of colour at full zoom.
                     mb.Prism(new Vector3(0, headY - 0.002f * s, 0.004f * s), 0.0505f * s, 0.049f * s, 0.022f * s, 9, look.accent, capTop: false);
                 }
+                if (look.office != Office.None) OfficeHead(mb, look, s, headY); // #1069: over the hair (the chief's feathers, the lord's circlet, the guildmaster's hat)
             }
         }
 
@@ -125,7 +138,7 @@ namespace AquariumCiv.View
         /// <summary>One stub arm: pivot (shoulder) at the origin, hanging down -y, sleeve in the tunic colour, skin hand.</summary>
         public static void Arm(MeshBuilder mb, Look look, float s)
         {
-            mb.Prism(Vector3.zero, 0.014f * s, 0.012f * s, ArmLen * s, 5, look.tunic, Quaternion.Euler(0, 0, 180f), true, true, look.skin);
+            mb.Prism(Vector3.zero, 0.014f * s, 0.012f * s, ArmLen * s, 5, Sleeve(look), Quaternion.Euler(0, 0, 180f), true, true, look.skin);
         }
 
         // ---------------- props ----------------
@@ -447,6 +460,9 @@ namespace AquariumCiv.View
                     mb.Box(Vector3.zero, new Vector3(0.06f, 0.045f, 0.008f), Palette.Timber);
                     mb.Box(new Vector3(0, 0, -0.002f), new Vector3(0.05f, 0.035f, 0.006f), Palette.Slate);
                     mb.Box(new Vector3(-0.01f, 0.004f, -0.0055f), new Vector3(0.02f, 0.003f, 0.001f), Palette.Plaster);
+                    break;
+                case PropKind.ChiefStaff: case PropKind.HeadmanStaff: case PropKind.PriestStaff: case PropKind.Scales: case PropKind.Mallet:
+                    BuildOfficeProp(mb, kind); // #1069
                     break;
                 case PropKind.MeasuringRod:
                     // A long rod with painted bands every hand (0.34): the scholar measuring the glass.

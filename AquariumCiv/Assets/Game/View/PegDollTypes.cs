@@ -39,7 +39,14 @@ namespace AquariumCiv.View
         // #428 (B15): a duck's egg (0.025 u, white); the bow with a few arrows at its grip, their fletch white (B15.b's upgrade)
         Egg, BowFletched,
         // B86: an ale mug (a wooden tankard with an iron band and a cream head), held by its handle
-        Mug }
+        Mug,
+        // #1069 (office looks): what an office-holder holds in office time: the chief's and the headman's carved staffs, the priest's
+        // staff with a gold ring, the merchant's scales, the master builder's mallet
+        ChiefStaff, HeadmanStaff, PriestStaff, Scales, Mallet }
+
+    /// <summary>#1069 (docs/design/office-looks.md, signed off 2026-12-20): the office a grown-up holds, which gives them a silhouette of
+    /// their own (a hat or headdress, at most one body piece) on top of the role's colour.</summary>
+    public enum Office { None, Chief, Headman, Lord, Priest, Miller, Innkeeper, Guildmaster, Builder, Merchant, Captain }
 
     /// <summary>#776 (B81.1): how far the carving has come: the bare plinth, the plain block, the shoulders cut in, the head shown, the carved figure with its tell.</summary>
     public enum StatueStage { Plinth, Block, Rough, Headed, Carved }
