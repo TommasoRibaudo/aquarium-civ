@@ -78,9 +78,9 @@ namespace AquariumCiv.View.Moments.Tests
                 var cheer = d.Beats.First(b => b.Has(BeatAction.Cheer));
                 Assert.AreEqual(cheer.start, d.Rail.FreeAt, 1e-4f, $"{m.id}: the camera is the player's from the cheer");
                 Assert.LessOrEqual(cheer.start, 42f, $"{m.id}: guided for at most 42 s");
-                // Close-ups (zoom < 0.5) only at the speech and the crowd: never a cut back to close in the middle of the change.
+                // The change is one pull-back from 0.45 to ~0.6 (close enough that each puff reads on a phone, never the whole box), no cut to a close-up mid-change.
                 var wave = d.Beats.First(b => b.Has(BeatAction.RebuildWave));
-                Assert.IsTrue(d.Beats.Where(b => b.start >= wave.start - 4f && b.start <= wave.start).SelectMany(b => b.camera).All(k => k.zoom >= 0.55f),
+                Assert.IsTrue(d.Beats.Where(b => b.start >= wave.start - 4f && b.start <= wave.start).SelectMany(b => b.camera).All(k => k.zoom >= 0.45f && k.zoom <= 0.62f),
                     $"{m.id}: the change is one pull-back");
                 var cheerNext = d.Beats.FirstOrDefault(b => b.start > cheer.start);
                 Assert.IsNotNull(cheerNext);

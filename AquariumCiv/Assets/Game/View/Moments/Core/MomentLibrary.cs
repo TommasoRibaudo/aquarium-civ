@@ -79,34 +79,34 @@ namespace AquariumCiv.View.Moments
 
             var chief = Beat("chief", 6f, BeatAction.LeaderSpeaks);
             chief.when = BeatCondition.LeaderPresent; chief.line = "We stay. This is home."; chief.audio = "drum";
-            chief.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.42f)); // a push in on the same shot
+            chief.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f)); // a push in on the same shot
             b.Add(chief);
 
             var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks); // no chief: the eldest speaks
             elder.when = BeatCondition.LeaderMissing; elder.line = "We stay. This is home."; elder.audio = "drum";
-            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.42f));
+            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 
             // Shot 2: one pull-back over the change, close enough that each puff reads at phone size (P6).
             var green = Beat("green", 11f, BeatAction.GreenSpreads);
             green.audio = "tune_up";
-            green.camera.Add(Key(3f, MomentAnchor.Hearth, 30f, 30f, 0.58f));
+            green.camera.Add(Key(3f, MomentAnchor.Hearth, 30f, 30f, 0.45f));
             b.Add(green);
 
             var wave = Beat("wave", 14f, BeatAction.RebuildWave);
             wave.param = "village"; wave.audio = "knock_scale"; wave.haptic = true;
-            wave.camera.Add(Key(13f, MomentAnchor.Hearth, -5f, 34f, 0.72f)); // the slow orbit; scaled with the wave's fitted length
+            wave.camera.Add(Key(13f, MomentAnchor.Hearth, -5f, 34f, 0.55f)); // the slow orbit; scaled with the wave's fitted length
             b.Add(wave);
 
             // Shot 3: the crowd at the green. The headman, then the cheer; the camera is the player's again at the cheer.
             var headman = Beat("headman", 28f, BeatAction.PassSash);
             headman.when = BeatCondition.LeaderPresent; headman.line = "Headman {leader}, then.";
-            headman.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 26f, 0.5f));
+            headman.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 24f, 0.38f));
             b.Add(headman);
 
             var vote = Beat("vote", 28f, BeatAction.Vote);
             vote.when = BeatCondition.LeaderMissing; vote.line = "The village chose {winner} as its headman.";
-            vote.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 26f, 0.5f));
+            vote.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 24f, 0.38f));
             b.Add(vote);
 
             var cheer = Beat("cheer", 33f, BeatAction.Cheer);
@@ -137,23 +137,23 @@ namespace AquariumCiv.View.Moments
             // Shot 1: the green. The bell calls everyone (heard: nobody is shown ringing it); the headman speaks.
             var bell = Beat("bell", 0f, BeatAction.Gather);
             bell.light = MomentLight.Morning; bell.audio = "bell_fiddle";
-            bell.camera.Add(Key(2.5f, MomentAnchor.Hearth, 25f, 30f, 0.58f));
+            bell.camera.Add(Key(2.5f, MomentAnchor.Hearth, 25f, 28f, 0.45f));
             b.Add(bell);
 
             var speech = Beat("headman", 6f, BeatAction.LeaderSpeaks);
             speech.when = BeatCondition.LeaderPresent; speech.line = "We've outgrown ourselves."; speech.audio = "cheer_small";
-            speech.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.42f));
+            speech.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f));
             b.Add(speech);
 
             var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks);
             elder.when = BeatCondition.LeaderMissing; elder.line = "We've outgrown ourselves."; elder.audio = "cheer_small";
-            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.42f));
+            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 
             // Shot 2: one pull-back over the square and the wave.
             var square = Beat("square", 11f, BeatAction.SquareSpreads);
             square.audio = "cobble_taps";
-            square.camera.Add(Key(3f, MomentAnchor.Square, 30f, 32f, 0.6f));
+            square.camera.Add(Key(3f, MomentAnchor.Square, 30f, 32f, 0.45f));
             b.Add(square);
 
             var cleared = Beat("cleared", 14f, BeatAction.ClearHearth);
@@ -162,18 +162,18 @@ namespace AquariumCiv.View.Moments
 
             var wave = Beat("wave", 17f, BeatAction.RebuildWave);
             wave.param = "town"; wave.audio = "hammer_scale"; wave.haptic = true;
-            wave.camera.Add(Key(19f, MomentAnchor.Square, -25f, 36f, 0.78f)); // the long orbit, pulling back; scaled with the wave
+            wave.camera.Add(Key(19f, MomentAnchor.Square, -25f, 36f, 0.6f)); // the long orbit, pulling back; scaled with the wave
             b.Add(wave);
 
             // Shot 3: the crowd on the square. The lord, then the cheer; the camera is the player's again at the cheer.
             var lord = Beat("lord", 37f, BeatAction.LordChair);
             lord.when = BeatCondition.LeaderPresent; lord.line = "Lord {leader}, then.";
-            lord.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 26f, 0.52f));
+            lord.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 24f, 0.38f));
             b.Add(lord);
 
             var vote = Beat("vote", 37f, BeatAction.Vote, BeatAction.LordChair);
             vote.when = BeatCondition.LeaderMissing; vote.line = "The town chose {winner} as its first lord.";
-            vote.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 26f, 0.52f));
+            vote.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 24f, 0.38f));
             b.Add(vote);
 
             var cheer = Beat("cheer", 42f, BeatAction.Cheer);
