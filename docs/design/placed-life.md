@@ -295,7 +295,7 @@ the pen is safe either way. Both pens are reserved ground like the thicket. #431
 | 2 | **First berries** | **Place the thicket** (meadow 10 %) | The gatherers' first job; the berry kid | Tribe |
 | 3 | **Game** | **Place the rabbits** (meadow 15 %) | Tracks, the first hunt, hides; at meadow 20 %: **the camp** | → Camp |
 | 4 | The one seed | Plant and tend | Unlocks once the thicket is placed and the camp has started (2026-11-08) | Camp |
-| 5 | The forest | — | Jays spread it | Camp |
+| 5 | The forest | — | Its own seeds, beside each tree (#1056) | Camp |
 | 6 | **Deer** | **Place the deer** (5 grown trees) | The deer hunt, the antlers, dawn at the water, the white stag | Camp |
 | 6b | **Wolves** | **Place the wolves** (deer ≥ 5 for a year, wood 20) | The first howl, the pack hunt, the meat thief (choice 1) | Camp |
 | 7 | The water rises | Mist; wipe the droplets | Reeds, frogs, dragonflies come by themselves | Camp |

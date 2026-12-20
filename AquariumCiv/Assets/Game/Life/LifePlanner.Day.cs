@@ -1115,7 +1115,9 @@ namespace AquariumCiv.Life
         /// <summary>#705 (B28.e): no washing on a wet day, in winter, or so late the line would stand past 17:00: the day's chore is the step swept
         /// (in winter, a sit at the door). Same swap as <see cref="WithWood"/>.</summary>
         /// #847 (feedback: washing hung during the opening): none while the first run plays either.
-        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
+        /// #1052 (feedback: a camp's cord held ten cloths and more): the washing is the dawn chore only. A chore later in the day (a camp's water
+        /// run, the evening's) hung a second line beside the first, end to end on the one cord; now it sweeps the step.
+        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || bt < SlotSpots.DawnEnds && Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
 
         /// <summary>#651 (playtest): no kindling to chop before the land has wood (a grown wild wood, the woodcutter's own rule, #285/#573):
         /// that chore turns into sitting out, so nobody swings an axe at nothing.</summary>
@@ -1161,7 +1163,9 @@ namespace AquariumCiv.Life
             dawnHouse.Sort((a, b) => { uint ha = H(a.key, day, 132 + salt), hb = H(b.key, day, 132 + salt); return ha != hb ? ha.CompareTo(hb) : a.key.CompareTo(b.key); });
             int rank = Math.Max(0, dawnHouse.IndexOf(p));
             int first = (int)(H(dawnHouse[0].key, day, 600 + salt) % (uint)DawnChores.Length);
-            return (rank, dawnHouse.Count, Fit(WithWood(DawnChores[(first + rank) % DawnChores.Length]), d));
+            var turn = DawnChores[(first + rank) % DawnChores.Length];
+            if (rank >= DawnChores.Length && turn == ActivityKind.HangWashing) turn = ActivityKind.SweepStep; // #1052: five or more at one door: one line, not two
+            return (rank, dawnHouse.Count, Fit(WithWood(turn), d));
         }
 
         /// <summary>#208: the home's morning chore by turns, between <paramref name="from"/> and <paramref name="end"/>: in until this person's

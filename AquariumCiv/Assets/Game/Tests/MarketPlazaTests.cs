@@ -68,7 +68,7 @@ namespace AquariumCiv.Tests
                 if (map.Green(c)) return $"green cell {c}";
                 if (map.lot[c] != p.id) return $"cell {c} is lot {map.lot[c]}'s";
                 if (map.YardAt(c) || map.CommonsAt(c)) return $"yard or commons cell {c}";
-                if (map.Laid(c) || map.tier[c] >= PathNet.PathTier) return $"path cell {c}";
+                if ((map.Laid(c) || map.tier[c] >= PathNet.PathTier) && !Placer.GrowingCentre) return $"path cell {c}"; // #1057: the stall square opens onto the green, where the paths meet it
                 if (map.Water(c)) return $"water cell {c}";
                 slope += map.slope[c];
             }

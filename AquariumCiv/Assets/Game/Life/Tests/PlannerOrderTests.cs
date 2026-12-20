@@ -114,7 +114,7 @@ namespace AquariumCiv.Life.Tests
         [Timeout(900000)] // #206: Unity's default is 180 s a test, and the 200 seeds take 460 s under Mono
         public void TheSamePlanWhateverIsAskedFirst(int from, int count)
         {
-            int diffs = 0;
+            int diffs = 0; string first = null;
             foreach (int seed in Enumerable.Range(from, count))
             {
                 var sim = new SimCore(new SimConfig(), SimCore.NewWorld(seed, new SimConfig()));
@@ -130,10 +130,10 @@ namespace AquariumCiv.Life.Tests
                     var copy = new SimCore(sim.Config, JsonUtility.FromJson<SimState>(JsonUtility.ToJson(sim.State)));
                     string d4 = Diff(basePlan, FullPlan(copy, false, false));
                     foreach (var (n, d) in new[] { ("reverse", d1), ("fresh", d2), ("again", d3), ("reloaded", d4) })
-                        if (d != null) { diffs++; TestContext.WriteLine($"seed {seed} {era} {n}:\n{d}"); }
+                        if (d != null) { diffs++; first ??= $"seed {seed} {era} {n}:\n{d}"; TestContext.WriteLine($"seed {seed} {era} {n}:\n{d}"); }
                 }
             }
-            Assert.AreEqual(0, diffs);
+            Assert.AreEqual(0, diffs, first);
         }
     }
 }

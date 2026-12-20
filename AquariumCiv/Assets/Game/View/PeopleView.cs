@@ -370,7 +370,9 @@ namespace AquariumCiv.View
                 now = new ViewTime(day, next.hour);
                 // #1008: the village lived on while the view stood still (back from the background, a time skip): the view goes
                 // to where the village's clock is, forward only (a moment that held the sim leaves the view ahead, and it stays so).
-                if (OpenAtVillageTime && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
+                // #1063: not while the first run's year plays (a month every 1.25 s, SoftDayTurns): the people walk to their new plans
+                // there; the jump snapped every doll across the box at each month's turn
+                if (OpenAtVillageTime && !SoftDayTurns && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
                 {
                     var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
                     if (LifeClock.SecondsOf(v) > LifeClock.SecondsOf(now)) { now = v; snapAll = true; }
@@ -641,10 +643,12 @@ namespace AquariumCiv.View
             for (int i = 0; i < lines.Count; i++)
             {
                 var l = lines[i];
-                bool mine = a.kind == ActivityKind.HangWashing ? l.home == a.place && Mathf.Abs(l.start - a.start) < 0.02f : l.home == a.place && Mathf.Abs(l.takeAt - a.start) < 0.02f;
+                // #1052: a chore cut into back-to-back pieces is one line from its first piece: any piece inside the line's chore is hers
+                bool mine = a.kind == ActivityKind.HangWashing ? l.home == a.place && a.start >= l.start - 0.02f && a.start < l.leave - 0.01f : l.home == a.place && Mathf.Abs(l.takeAt - a.start) < 0.02f;
                 if (!mine || !LineAnchorFor(l.home, l.ordinal, l.cloths, out var an)) continue;
                 cloths = l.cloths;
-                float since = a.end > a.start ? LifeClock.RealSecondsBetween(a.start, Mathf.Clamp(now.hour, a.start, a.end)) : 0f;
+                float from = a.kind == ActivityKind.HangWashing ? l.start : a.start, to = a.kind == ActivityKind.HangWashing ? l.leave : a.end;
+                float since = to > from ? LifeClock.RealSecondsBetween(from, Mathf.Clamp(now.hour, from, to)) : 0f;
                 float along;
                 if (a.kind == ActivityKind.HangWashing)
                 {

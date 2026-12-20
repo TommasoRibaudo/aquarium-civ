@@ -184,6 +184,12 @@ namespace AquariumCiv.Sim
         /// the air gets a little humid, and every cell the core of the mist reaches turns to grass now. Returns those cells
         /// (also raised as <see cref="EcoGreened"/>); empty when the ecology is off. Counts as a Keeper action. <paramref name="holdSeconds"/> (#266 view): how long a finger has lingered there, when the mist comes in short pulses; it sets the reach and the puddles while <paramref name="seconds"/> sets the wetting (default: the same as seconds).</summary>
         public IReadOnlyList<int> Mist(float x, float z, float seconds, float holdSeconds = -1f)
+            => MistStroke(x, z, x, z, seconds, holdSeconds);
+
+        /// <summary>#1050: <see cref="Mist"/> along the stroke a finger drew since the last pulse, from (<paramref name="x0"/>, <paramref name="z0"/>)
+        /// to (<paramref name="x"/>, <paramref name="z"/>): the whole path wets, not only where it ends. <paramref name="reach"/> widens the wet band
+        /// (the view's zoom: 1 close in), the same water spread thinner.</summary>
+        public IReadOnlyList<int> MistStroke(float x0, float z0, float x, float z, float seconds, float holdSeconds = -1f, float reach = 1f)
         {
             var none = Array.Empty<int>();
             if (!EcologyOn || seconds <= 0f) return none;
@@ -192,7 +198,7 @@ namespace AquariumCiv.Sim
             var greened = new List<int>();
             float holdAmount = holdSeconds < 0f ? -1f : Math.Min(cfg.mistMaxAmount, holdSeconds / cfg.mistSecondsPerUnit);
             float level = State.eco.pondLevel;
-            EcoM.Mist(x, z, amount, State.month, greened, holdAmount);
+            EcoM.MistStroke(x0, z0, x, z, amount, State.month, greened, holdAmount, reach);
             CountKeeperAction(KeeperAction.Mist, true);
             if (EcoM.lastStrokeFedPond) EcoPondFed?.Invoke(x, z, EcoM.lastPondRise);
             if (State.eco.pondLevel > level) EcoPondRose?.Invoke(level, State.eco.pondLevel);

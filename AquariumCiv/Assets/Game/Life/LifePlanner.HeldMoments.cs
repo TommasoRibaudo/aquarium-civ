@@ -198,6 +198,11 @@ namespace AquariumCiv.Life
             var n = GlassNormalOf(glassSide);
             var geo = new MomentGeometry { fireX = fx, fireZ = fz, glassX = gx, glassZ = gz, nx = n.x, nz = n.z, halfX = Terrain.HX, halfZ = Terrain.HZ, centreZ = Terrain.CZ, blockers = HeldBlockers(fx, fz), blocked = FootprintBlocked(sim) };
             if (atChurch && place == ChurchSquarePlace && sim.Settlement?.ChurchSquare() is AquariumCiv.Sim.Settle.Lot csq) { geo.onSquare = true; geo.squareR = 0.5f * Math.Min(csq.w, csq.d) - 0.04f; geo.furniture = SquareFurnitureAt(sim.Settlement); } // #861
+            if (geo.onSquare && AquariumCiv.Sim.Settle.Placer.GrowingCentre && sim.Settlement.ChurchByGreen)
+            {   // #1057: the church on the green's rim: its dance may go out onto the green's free middle
+                var open = AquariumCiv.Sim.Settle.GrowingGreen.Of(sim.Settlement).open;
+                geo.onGreen = (a, b) => AquariumCiv.Sim.Settle.SiteMap.CellAt(a, b) is int c && c >= 0 && open[c];
+            }
             if (m.kind == MomentKind.Ritual && sim.RitualOfEntry(m.entryId) is string ritual) geo.spots = RitualTargets?.Invoke(sim, m, ritual) ?? new RitualSpots { ritual = ritual };
             if (m.kind == MomentKind.WhiteWolf && sim.WhiteWolfSpot(out float rwx, out float rwz)) { geo.hasRidge = true; geo.ridgeX = rwx; geo.ridgeZ = rwz; } // #441 (B21.d)
 

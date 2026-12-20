@@ -62,128 +62,133 @@ namespace AquariumCiv.View.Moments
 
         static CameraKey Key(float at, MomentAnchor a, float yaw, float pitch, float zoom, MomentEase e = MomentEase.Smooth) => new(at, a, yaw, pitch, zoom, e);
 
-        /// <summary>Camp → village, ~60 s (+ the first-time question).</summary>
+        /// <summary>Camp → village, ~25-40 s (+ the first-time question). Three shots (owner 2026-12-20: the old 60 s ran seven camera
+        /// moves over a wave of three or four lots): close on the chief at the fire; one slow pull-back while the green spreads and
+        /// the wave passes; the crowd for the headman and the cheer, where the camera comes back to the player. The wave's length is
+        /// fitted to its lots at Watch (<see cref="MomentDirector.Retime"/>); 14 s is its longest.</summary>
         public static MomentDef CampToVillage()
         {
             var m = new MomentDef { id = CampToVillageId, toEra = Era.Village };
             var b = m.beats;
 
+            // Shot 1: the fire. Everyone walks to it; the chief speaks.
             var dawn = Beat("dawn", 0f, BeatAction.Gather);
             dawn.light = MomentLight.Dawn; dawn.audio = "flute";
             dawn.camera.Add(Key(2.5f, MomentAnchor.Hearth, 15f, 22f, 0.55f)); // low over the fire, three-quarter view
             b.Add(dawn);
 
-            var chief = Beat("chief", 8f, BeatAction.LeaderSpeaks, BeatAction.PlantStake);
+            var chief = Beat("chief", 6f, BeatAction.LeaderSpeaks);
             chief.when = BeatCondition.LeaderPresent; chief.line = "We stay. This is home."; chief.audio = "drum";
-            chief.camera.Add(Key(1.2f, MomentAnchor.Leader, 20f, 18f, 0.38f));
+            chief.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f)); // a push in on the same shot
             b.Add(chief);
 
-            var elder = Beat("elder", 8f, BeatAction.LeaderSpeaks, BeatAction.PlantStake); // no chief: the eldest speaks
+            var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks); // no chief: the eldest speaks
             elder.when = BeatCondition.LeaderMissing; elder.line = "We stay. This is home."; elder.audio = "drum";
-            elder.camera.Add(Key(1.2f, MomentAnchor.Elder, 20f, 18f, 0.38f));
+            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 
-            var green = Beat("green", 15f, BeatAction.GreenSpreads);
+            // Shot 2: one pull-back over the change, close enough that each puff reads at phone size (P6).
+            var green = Beat("green", 11f, BeatAction.GreenSpreads);
             green.audio = "tune_up";
-            green.camera.Add(Key(2f, MomentAnchor.Hearth, 22f, 30f, 0.7f));
+            green.camera.Add(Key(3f, MomentAnchor.Hearth, 30f, 30f, 0.45f));
             b.Add(green);
 
-            var wave = Beat("wave", 20f, BeatAction.RebuildWave);
+            var wave = Beat("wave", 14f, BeatAction.RebuildWave);
             wave.param = "village"; wave.audio = "knock_scale"; wave.haptic = true;
-            wave.camera.Add(Key(1.5f, MomentAnchor.Hearth, 50f, 30f, 0.62f)); // close enough that each rebuild reads at phone size (P6)
-            wave.camera.Add(Key(18f, MomentAnchor.Hearth, -10f, 36f, 0.85f)); // ~60° orbit, pulling back towards the whole village
+            wave.camera.Add(Key(13f, MomentAnchor.Hearth, -5f, 34f, 0.55f)); // the slow orbit; scaled with the wave's fitted length
             b.Add(wave);
 
-            var headman = Beat("headman", 40f, BeatAction.PassSash);
+            // Shot 3: the crowd at the green. The headman, then the cheer; the camera is the player's again at the cheer.
+            var headman = Beat("headman", 28f, BeatAction.PassSash);
             headman.when = BeatCondition.LeaderPresent; headman.line = "Headman {leader}, then.";
-            headman.camera.Add(Key(1.2f, MomentAnchor.Leader, 10f, 20f, 0.4f));
+            headman.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 24f, 0.38f));
             b.Add(headman);
 
-            var vote = Beat("vote", 40f, BeatAction.Vote);
+            var vote = Beat("vote", 28f, BeatAction.Vote);
             vote.when = BeatCondition.LeaderMissing; vote.line = "The village chose {winner} as its headman.";
-            vote.camera.Add(Key(1.2f, MomentAnchor.Hearth, 10f, 24f, 0.5f));
+            vote.camera.Add(Key(1.5f, MomentAnchor.Hearth, 24f, 24f, 0.38f));
             b.Add(vote);
 
-            var cheer = Beat("cheer", 46f, BeatAction.Cheer);
-            cheer.light = MomentLight.Midday; cheer.audio = "chord";
+            var cheer = Beat("cheer", 33f, BeatAction.Cheer);
+            cheer.light = MomentLight.Midday; cheer.audio = "chord"; cheer.freeCamera = true;
             cheer.caption = "{place} · a farming village · year {year}";
-            cheer.camera.Add(Key(1.5f, MomentAnchor.Hearth, 28f, 26f, 0.6f)); // everyone faces the glass: close enough to see them cheer
             b.Add(cheer);
 
             // #973: no tool step. The canal was the shaping tray's channel; the Kit has no canal yet, so its hint pointed at nothing.
             // When the Keeper's canal lands in the Kit it brings its own unlock beat.
 
-            var festival = Beat("festival", 58f, BeatAction.FestivalStart);
-            festival.freeCamera = true; festival.hold = 7f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)
+            var festival = Beat("festival", 37f, BeatAction.FestivalStart);
+            festival.freeCamera = true; festival.hold = 3f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)
             b.Add(festival);
 
-            var ask = Beat("notify", 65f, BeatAction.AskNotification);
+            var ask = Beat("notify", 40f, BeatAction.AskNotification);
             ask.when = BeatCondition.FirstMomentOnly; ask.line = NotifyQuestion; ask.hold = 6f;
             b.Add(ask);
             return m;
         }
 
-        /// <summary>Village → town, ~90 s.</summary>
+        /// <summary>Village → town, ~35-50 s. The same three shots as the village: the headman on the green; one pull-back while
+        /// the square spreads and the wave passes (fitted to its lots, 20 s at most); the crowd for the lord and the cheer.</summary>
         public static MomentDef VillageToTown()
         {
             var m = new MomentDef { id = VillageToTownId, toEra = Era.Town };
             var b = m.beats;
 
-            var bell = Beat("bell", 0f, BeatAction.BellRing, BeatAction.Gather);
+            // Shot 1: the green. The bell calls everyone (heard: nobody is shown ringing it); the headman speaks.
+            var bell = Beat("bell", 0f, BeatAction.Gather);
             bell.light = MomentLight.Morning; bell.audio = "bell_fiddle";
-            bell.camera.Add(Key(2.5f, MomentAnchor.Hearth, 30f, 55f, 0.9f)); // high over the green
+            bell.camera.Add(Key(2.5f, MomentAnchor.Hearth, 25f, 28f, 0.45f));
             b.Add(bell);
 
-            var speech = Beat("headman", 10f, BeatAction.LeaderSpeaks);
+            var speech = Beat("headman", 6f, BeatAction.LeaderSpeaks);
             speech.when = BeatCondition.LeaderPresent; speech.line = "We've outgrown ourselves."; speech.audio = "cheer_small";
-            speech.camera.Add(Key(1.2f, MomentAnchor.Leader, 20f, 20f, 0.4f));
+            speech.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f));
             b.Add(speech);
 
-            var elder = Beat("elder", 10f, BeatAction.LeaderSpeaks);
+            var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks);
             elder.when = BeatCondition.LeaderMissing; elder.line = "We've outgrown ourselves."; elder.audio = "cheer_small";
-            elder.camera.Add(Key(1.2f, MomentAnchor.Elder, 20f, 20f, 0.4f));
+            elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 
-            var square = Beat("square", 18f, BeatAction.SquareSpreads);
+            // Shot 2: one pull-back over the square and the wave.
+            var square = Beat("square", 11f, BeatAction.SquareSpreads);
             square.audio = "cobble_taps";
-            square.camera.Add(Key(2f, MomentAnchor.Square, 25f, 36f, 0.55f)); // close on the cobbles and stalls
+            square.camera.Add(Key(3f, MomentAnchor.Square, 30f, 32f, 0.45f));
             b.Add(square);
 
-            var cleared = Beat("cleared", 28f, BeatAction.ClearHearth);
+            var cleared = Beat("cleared", 14f, BeatAction.ClearHearth);
             cleared.when = BeatCondition.SomethingCleared; cleared.audio = "pause_note";
-            cleared.camera.Add(Key(1.5f, MomentAnchor.Square, 15f, 30f, 0.55f));
             b.Add(cleared);
 
-            var wave = Beat("wave", 35f, BeatAction.RebuildWave);
+            var wave = Beat("wave", 17f, BeatAction.RebuildWave);
             wave.param = "town"; wave.audio = "hammer_scale"; wave.haptic = true;
-            wave.camera.Add(Key(1.5f, MomentAnchor.Square, 55f, 32f, 0.65f)); // close enough that each rebuild reads at phone size (P6)
-            wave.camera.Add(Key(28f, MomentAnchor.Square, -30f, 38f, 0.9f)); // the long orbit: the whole 85° BoxCamera allows, pulling back
+            wave.camera.Add(Key(19f, MomentAnchor.Square, -25f, 36f, 0.6f)); // the long orbit, pulling back; scaled with the wave
             b.Add(wave);
 
-            var lord = Beat("lord", 65f, BeatAction.LordChair);
-            lord.when = BeatCondition.LeaderPresent;
-            lord.camera.Add(Key(1.2f, MomentAnchor.Steps, 20f, 22f, 0.42f));
+            // Shot 3: the crowd on the square. The lord, then the cheer; the camera is the player's again at the cheer.
+            var lord = Beat("lord", 37f, BeatAction.LordChair);
+            lord.when = BeatCondition.LeaderPresent; lord.line = "Lord {leader}, then.";
+            lord.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 24f, 0.38f));
             b.Add(lord);
 
-            var vote = Beat("vote", 65f, BeatAction.Vote, BeatAction.LordChair);
+            var vote = Beat("vote", 37f, BeatAction.Vote, BeatAction.LordChair);
             vote.when = BeatCondition.LeaderMissing; vote.line = "The town chose {winner} as its first lord.";
-            vote.camera.Add(Key(1.2f, MomentAnchor.Steps, 20f, 24f, 0.5f));
+            vote.camera.Add(Key(1.5f, MomentAnchor.Square, 24f, 24f, 0.38f));
             b.Add(vote);
 
-            var cheer = Beat("cheer", 75f, BeatAction.Cheer);
-            cheer.light = MomentLight.Midday; cheer.audio = "chord";
+            var cheer = Beat("cheer", 42f, BeatAction.Cheer);
+            cheer.light = MomentLight.Midday; cheer.audio = "chord"; cheer.freeCamera = true;
             cheer.caption = "{place} · a town of crafts and guilds · year {year}";
-            cheer.camera.Add(Key(1.5f, MomentAnchor.Square, 28f, 26f, 0.6f)); // the crowd cheering on the square
             b.Add(cheer);
 
             // #973: no tool step (the outcrop was the shaping tray's; the Kit has none).
 
-            var festival = Beat("festival", 88f, BeatAction.FestivalStart);
-            festival.freeCamera = true; festival.hold = 7f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)
+            var festival = Beat("festival", 46f, BeatAction.FestivalStart);
+            festival.freeCamera = true; festival.hold = 3f; festival.audio = "fiddle"; // #96: the fiddle (village and town, era-moment §10)
             b.Add(festival);
 
             // Only if the first moment ended before its question (the player left after the cheer).
-            var ask = Beat("notify", 95f, BeatAction.AskNotification);
+            var ask = Beat("notify", 49f, BeatAction.AskNotification);
             ask.when = BeatCondition.FirstMomentOnly; ask.line = NotifyQuestion; ask.hold = 6f;
             b.Add(ask);
             return m;

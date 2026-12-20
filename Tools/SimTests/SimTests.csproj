@@ -100,6 +100,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/ThicketCrowdingTests.cs" /><!-- #729 crowding and shrinking -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/PluckToolTests.cs" /><!-- #730 the landscaping tool (sim) -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/EcoPacingTests.cs" /><!-- #569 the mister waters the forest -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Tests/EcoForestSpreadTests.cs" /><!-- #1056 the forest thickens where it was planted -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DuckJarIceTests.cs" /><!-- #703 -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/JarNeedTests.cs" /><!-- #570 what is missing, in words -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/DeerWoodTests.cs" /><!-- #690 the deer want a wood -->
@@ -164,6 +165,9 @@
     <Compile Include="StoryCountLab.cs" /><!-- #715: the stories per kind, before and after the weeding -->
     <Compile Include="StallHomeProbe.cs" /><!-- tester 2026-12-04: [Explicit] a town stall by a home -->
     <Compile Include="FamilyProbe.cs" />
+    <Compile Include="WashingProbe.cs" /><!-- #1052: [Explicit] cloths on one cord at once -->
+    <Compile Include="ForestSpreadLab.cs" /><!-- #1056: [Explicit] trees and wood with and without the birds -->
+    <Compile Include="CentreGrowthLab.cs" /><!-- #1057: [Explicit] the town centre from camp to town, dumped for Tools/centre-plan.py -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

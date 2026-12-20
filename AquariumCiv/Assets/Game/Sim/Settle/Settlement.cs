@@ -51,6 +51,8 @@ namespace AquariumCiv.Sim.Settle
         SettleState St => core.State.settle;
         public int Seed => S.seed;
         public Era Era => S.era;
+        public int Population => S.population; // #1057
+        public long EraStartMonth => S.eraStartMonth; // #1057
         public long Month => S.month;
         public List<Lot> Lots => St.lots;
         public List<Yard> Yards => St.yards;
@@ -147,7 +149,12 @@ namespace AquariumCiv.Sim.Settle
         /// <summary>#862 (B84.0): the market plaza, beside the market hall, when the hall gets its lot (also the migration of an older
         /// save, the era moment and once a year). Null if it stands already, isn't wanted, or no ground fits (the stalls then stay on
         /// the green's rim and the planner shops there).</summary>
-        public Lot EnsurePlaza() => WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+        public Lot EnsurePlaza()
+        {
+            var p = WantsPlaza() ? AddOpenLot(LotKind.Plaza) : null;
+            if (p != null && Placer.GrowingCentre) { RefreshSquares(); ReconnectCutOff(); } // #1057: it lies in front of the hall's door: walked at once
+            return p;
+        }
 
         // ---------------- #878 (B91): the town's smokehouse and tannery ----------------
         /// <summary>#878 (decisions.md 2026-12-09, owner: "one of each per town"): does this box want its <paramref name="kind"/>
@@ -179,6 +186,9 @@ namespace AquariumCiv.Sim.Settle
         /// front of the door is taken (the church day then falls back to the town square).</summary>
         /// <summary>#979: the church's forecourt, from its door to the green's rim (null: the box keeps the old rule).</summary>
         public Candidate ChurchForecourt => placer.Forecourt;
+        /// <summary>#1057: the room kept for the market hall and its stalls' ground (null if none is kept).</summary>
+        public Candidate MarketGround => placer.MarketGround;
+        public Candidate MarketStallGround => placer.MarketStallGround;
         /// <summary>#979: the ground kept beside the green for the church (null: the old rule).</summary>
         public Candidate ChurchGround => placer.ChurchGround;
         /// <summary>#979: the church stands, or will, beside the green (no church square of its own).</summary>
@@ -256,8 +266,9 @@ namespace AquariumCiv.Sim.Settle
             // in a town whose centre is already paved round the green, it stops short of the centre (no lot is laid on it, #861 step 2b);
             // it lies within SquareCentre.Near, so the next refresh joins it to the centre
             float x = f.x, z = f.z, d = f.d;
-            while (d > 0.2f && OnCentreCells(x, z, f.yaw, f.w, d)) { d -= 0.04f; x -= fx * 0.02f; z -= fz * 0.02f; }
-            if (OnCentreCells(x, z, f.yaw, f.w, d)) { Placer.DebugChurch?.Invoke("forecourt: on the centre"); return null; }
+            bool joins = Placer.GrowingCentre; // #1057: the forecourt is part of the grown centre: it lies on it whole
+            while (!joins && d > 0.2f && OnCentreCells(x, z, f.yaw, f.w, d)) { d -= 0.04f; x -= fx * 0.02f; z -= fz * 0.02f; }
+            if (!joins && OnCentreCells(x, z, f.yaw, f.w, d)) { Placer.DebugChurch?.Invoke("forecourt: on the centre"); return null; }
             site.d = d;
             int door = SiteMap.CellAt(x + fx * d * 0.5f, z + fz * d * 0.5f); // its green end, by the green
             // the kept strip is narrow (the plaza and the homes need the rim too); the square widens to the full church square where the
@@ -265,7 +276,7 @@ namespace AquariumCiv.Sim.Settle
             for (float wd = Encyclopedia.ChurchSquareW; wd >= f.w - 1e-3f; wd -= 0.05f)
             {
                 if (wd > f.w + 1e-3f && !ClearOfLots(x, z, f.yaw, wd, d, Placer.Gap)) continue;
-                if (wd > f.w + 1e-3f && OnCentreCells(x, z, f.yaw, wd, d)) continue;
+                if (wd > f.w + 1e-3f && !joins && OnCentreCells(x, z, f.yaw, wd, d)) continue;
                 if (wd > f.w + 1e-3f && OnYardOrCommons(x, z, f.yaw, wd, d)) continue; // #1013: the widened square leaves a family's yard and the commons open, as SquareLand does
                 site.w = wd;
                 if (Claim(site, x, z, f.yaw, wd, d, door, false, needsPath: false)) { ClearWoodRound(site); return site; }
@@ -337,6 +348,23 @@ namespace AquariumCiv.Sim.Settle
         /// (<see cref="SiteMap.square"/>): the church square; in a town the plaza (drawn only then: no road leads to bare grass) and the grown
         /// town square's ring beyond the green (<see cref="TownSquare.GrownCells"/>, without the statue's ring: its cells are inside the square).
         /// Every wear pass and on load; nothing saved.</summary>
+        /// <summary>#1057: a cheap check of what the squares read (no cell scan): the era, the green's head count and cobbles' step, the lots,
+        /// yards and commons, the kept rooms.</summary>
+        int SquaresInputs()
+        {
+            unchecked
+            {
+                int k = (int)S.era * 31 + GreenPop;
+                k = k * 31 + (S.era >= Era.Town ? (int)((S.month - S.eraStartMonth) / 12f / GrowingGreen.YearsPerCell) : 0);
+                k = k * 31 + Lots.Count; k = k * 31 + Yards.Count; k = k * 31 + St.commons.Count;
+                foreach (var l in Lots) if (l.retired) k = k * 31 + l.id;
+                k = k * 31 + St.churchGround; k = k * 31 + (St.mgKept ? 1 : 0);
+                k = k * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); k = k * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD);
+                return k;
+            }
+        }
+        int squaresInputs = int.MinValue;
+
         public void RefreshSquares()
         {
             squareRefreshes++;
@@ -344,12 +372,13 @@ namespace AquariumCiv.Sim.Settle
             Array.Clear(sq, 0, sq.Length);
             Array.Clear(Map.stalls, 0, SiteMap.N);
             bool town = S.era == Era.Town;
-            var plaza = town ? Plaza() : null;
+            bool plazaWalked = town || Placer.GrowingCentre; // #1057: the stall square lies in front of the hall's door from the day it is laid
+            var plaza = plazaWalked ? Plaza() : null;
             for (int c = 0; c < SiteMap.N; c++)
             {
                 int id = Map.lot[c];
-                if (id == ChurchSquareLotId || (town && id == PlazaLotId)) sq[c] = true;
-                if (plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
+                if (id == ChurchSquareLotId || (plazaWalked && id == PlazaLotId)) sq[c] = true;
+                if (town && plaza != null && id == PlazaLotId) Map.stalls[c] = OnAStall(plaza, SiteMap.CXc(c), SiteMap.CZc(c));
             }
             if (town)
             {
@@ -366,6 +395,38 @@ namespace AquariumCiv.Sim.Settle
 
         /// <summary>#861 step 2b: recompute the centres when what they hang on changed (the era, the square's size, the plaza's stalls, any lot,
         /// yard, commons, ring or water cell), and mark their cells (<see cref="SiteMap.centreCell"/>).</summary>
+        /// <summary>#1057: the grown centre (<see cref="GrowingGreen"/>), worked out again only when what it reads changed (the era, the
+        /// people, the kept rooms, any lot, yard, commons or water cell, the cobbles' next step). Derived; nothing saved.</summary>
+        public GrowingGreen.Shape GrownCentre()
+        {
+            int key;
+            float townYears = S.era >= Era.Town ? (S.month - S.eraStartMonth) / 12f : 0f;
+            unchecked
+            {
+                key = (int)S.era * 31 + GreenPop;
+                key = key * 31 + (int)(townYears / GrowingGreen.YearsPerCell);
+                key = key * 31 + St.churchGround; key = key * 31 + (St.mgKept ? 1 : 0); key = key * 31 + Lots.Count;
+                // where the kept rooms lie, not only whether they are kept: the placer tries rooms in turn (a stale shape from a tried room
+                // made a reloaded box plan other walks than the live one)
+                key = key * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); key = key * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD);
+                foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
+                var flags = St.flags;
+                for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0);
+            }
+            if (grownShape != null && key == grownKey) return grownShape;
+            grownKey = key;
+            grownShape = GrowingGreen.Compute(this, S.era, GreenPop, townYears);
+            return grownShape;
+        }
+        GrowingGreen.Shape grownShape;
+        int grownKey;
+        /// <summary>#1057: the head count the green is drawn for (<see cref="SettleState.greenPop"/>, set at the season's turn).</summary>
+        public int GreenPop => St.greenPop >= 0 ? St.greenPop : S.population;
+        static int Room(float x, float z, float yaw, float w, float d)
+        {
+            unchecked { return ((BitConverter.SingleToInt32Bits(x) * 31 + BitConverter.SingleToInt32Bits(z)) * 31 + BitConverter.SingleToInt32Bits(yaw)) * 31 + BitConverter.SingleToInt32Bits(w) * 7 + BitConverter.SingleToInt32Bits(d); }
+        }
+
         void RefreshCentres(bool town)
         {
             int key;
@@ -374,9 +435,10 @@ namespace AquariumCiv.Sim.Settle
                 key = town ? 17 : 3;
                 if (town)
                 {
-                    key = key * 31 + (TownSquare.Grown(S.population) ? 1 : 0);
+                    key = key * 31 + (Placer.GrowingCentre ? GrownCentre().hash * 2 + (St.mgKept ? 1 : 0) : TownSquare.Grown(S.population) ? 1 : 0); // #1057: the grown green (its cells: it moves every few heads)
                     key = key * 31 + PlazaStallCount(Plaza());
                     key = key * 31 + Lots.Count; key = key * 31 + St.churchGround; // #979: the kept church ground shapes the paving
+                    key = key * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); key = key * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD); // #1057: and where it lies
                     foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                     var flags = St.flags;
                     for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0); // only what the centre reads (paths wearing in don't move it)
@@ -594,7 +656,9 @@ namespace AquariumCiv.Sim.Settle
             else St.noLotSince = -1;
             long t1 = Stopwatch.GetTimestamp();
             placeTicks += t1 - t0;
-            if (S.month % 3 == 0) WearPass();
+            if (S.month % 3 == 0) { St.greenPop = S.population; WearPass(); }
+            else if (Placer.GrowingCentre && SquaresInputs() != squaresInputs) RefreshSquares(); // #1057: a box loaded mid-season draws its squares at once: the live one keeps them as current
+            squaresInputs = SquaresInputs();
             wearTicks += Stopwatch.GetTimestamp() - t1;
             monthsStepped++;
             LookStep(); // #893: a waiting house takes its look when unwatched too long; the next house in line, at most one a year
@@ -829,6 +893,7 @@ namespace AquariumCiv.Sim.Settle
             if (lot == null) return false;
             ClearWoodRound(lot);
             if (lot.kind == LotKind.Church) { EnsureChurchSquare(); if (placer.ByGreen) ReconnectCutOff(); } // #861 (B83.0): the church's square comes with it
+            if (lot.kind == LotKind.Market && Placer.GrowingCentre) ReconnectCutOff(); // #1057: the hall on its kept room may stand where a path ran
             if (lot.kind == LotKind.Market) EnsurePlaza(); // #862: the plaza's ground is kept with the hall (a grown town has none left round it)
             b.lotId = lot.id; b.yardId = lot.yard;
             b.x = lot.x; b.z = lot.z; b.yaw = lot.yaw; b.w = lot.w; b.d = lot.d; b.doorX = lot.doorX; b.doorZ = lot.doorZ;
@@ -898,6 +963,7 @@ namespace AquariumCiv.Sim.Settle
                 site.d = Encyclopedia.ChurchLotOldD0 + (Encyclopedia.ChurchLotOldD1 - Encyclopedia.ChurchLotOldD0) * Terrain.Hash3(Seed, id, 12);
                 ok = cluster.Place(site, answer);
             }
+            if (ok) placer.AfterLot(kind); // #1057
             return ok ? site : null;
         }
 
@@ -921,7 +987,8 @@ namespace AquariumCiv.Sim.Settle
         {
             site.x = x; site.z = z; site.yaw = yaw; site.w = w; site.d = d; site.door = door;
             if (placer.TakesChurchGround(site.kind, x, z, yaw, w, d)) return false; // #979: the church's ground beside the green is kept
-            bool square = site.kind == LotKind.ChurchSquare || site.kind == LotKind.Plaza; // a square may lie on the centre (it joins it)
+            bool square = site.kind == LotKind.ChurchSquare || site.kind == LotKind.Plaza // a square may lie on the centre (it joins it)
+                || placer.OnOwnRoom(site.kind, x, z, yaw, w, d); // #1057: so may the church and the hall on the room kept for them (the centre took it in till they came)
             if (!square && OnTheCentre(x, z, yaw, w, d)) return false; // #861 step 2b: no lot is ever laid on the town centre (the placers' checks already keep off)
             SiteMap.RectCells(x, z, yaw, w, d, 0f, tmpCells);
             if (!square) foreach (int c in tmpCells) if (Map.centreCell[c]) return false;
@@ -970,7 +1037,7 @@ namespace AquariumCiv.Sim.Settle
             if (FirstOutbuilding() == 0) Outbuildings(true);
             // #979: still none, and the ground kept for a church not yet built is in the way: the barn wins (the owner's rule), the box
             // gives the ground back and its church goes where today's rule puts it (rare: a village staged full at once, seeds 4230, 4236)
-            if (FirstOutbuilding() == 0 && placer.ByGreen && Church() == null)
+            if (FirstOutbuilding() == 0 && St.churchGround == SettleState.ChurchGroundKept && Church() == null) // #1057: a rim box holds no ground to give back
             {
                 St.churchGround = SettleState.ChurchGroundNone;
                 Outbuildings(false);

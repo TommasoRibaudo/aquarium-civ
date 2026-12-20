@@ -60,5 +60,43 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(a.EcoPuddleAt(c), b.EcoPuddleAt(c), 1e-6f);
             }
         }
-    }
+    
+        // ---------- #1050: a drag wets its whole path; zoomed out the band is wider ----------
+        static int CellAt(float x, float z) => SiteMap.Index((int)((x - SiteMap.X0) / SiteMap.Cell), (int)((z - SiteMap.Z0) / SiteMap.Cell));
+
+        [Test]
+        public void AStroke_WetsEveryCellAlongItsPath()
+        {
+            var sim = World();
+            var (x, z) = Spot(sim);
+            float x0 = x - 1.2f, x1 = x + 1.2f; // one quick pulse's drag, longer than two short reaches (0.7 each way)
+            sim.MistStroke(x0, z, x1, z, 0.25f, 0.25f);
+            for (float px = x0; px <= x1; px += SiteMap.Cell)
+                Assert.Greater(sim.EcoWetAt(CellAt(px, z)), 0.3f, $"the stroke's path is wet at x {px:0.00}: no dry gap");
+            // points at its two ends only (the old pulses) leave the middle dry
+            var old = World();
+            old.Mist(x0, z, 0.25f, 0.25f); old.Mist(x1, z, 0.25f, 0.25f);
+            Assert.Less(old.EcoWetAt(CellAt(x, z)), 0.05f, "two round mists 2.4 u apart leave the ground between them dry");
+        }
+
+        [Test]
+        public void AStrokeOfNoLength_IsTheOldMist()
+        {
+            var a = World(); var b = World();
+            var (x, z) = Spot(a);
+            a.Mist(x, z, 0.25f, 1f); b.MistStroke(x, z, x, z, 0.25f, 1f, 1f);
+            for (int c = 0; c < EcoLand.N; c++) Assert.AreEqual(a.EcoWetAt(c), b.EcoWetAt(c), 1e-6f);
+        }
+
+        [Test]
+        public void AWiderReach_WetsAWiderBand_ButGreensTheSame()
+        {
+            var near = World(); var far = World();
+            var (x, z) = Spot(near);
+            var gNear = near.MistStroke(x - 1f, z, x + 1f, z, 0.25f, 0.25f, 1f).Count;
+            var gFar = far.MistStroke(x - 1f, z, x + 1f, z, 0.25f, 0.25f, 1.8f).Count;
+            Assert.Greater(WetCells(far), WetCells(near) * 1.4f, "zoomed out the wet band is clearly wider");
+            Assert.AreEqual(gNear, gFar, "what greens keeps the plain reach");
+        }
+}
 }

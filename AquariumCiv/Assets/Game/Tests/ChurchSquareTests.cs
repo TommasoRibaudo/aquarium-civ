@@ -196,6 +196,7 @@ namespace AquariumCiv.Tests
         public void TheGrownSquarePavesOnlyFreeCells_AndNoBuildingMoves()
         {
             int paved = 0;
+            Placer.GrowingCentre = false; // the old rule's widening at 34 heads (#1057's grown centre replaces it when the switch is on)
             try
             {
                 foreach (var (seed, preset) in Runs)
@@ -224,7 +225,7 @@ namespace AquariumCiv.Tests
                     paved += cells.Count;
                 }
             }
-            finally { TownSquare.DebugGrown = null; }
+            finally { TownSquare.DebugGrown = null; Placer.GrowingCentre = true; }
             Assert.Greater(paved, 0, "the grown square widens somewhere");
         }
 

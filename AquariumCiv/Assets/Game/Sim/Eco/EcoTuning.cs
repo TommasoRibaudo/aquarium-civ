@@ -86,10 +86,10 @@ namespace AquariumCiv.Sim.Eco
 
         // The forest
         public float seedsPerBird = 0.4f, seedFalloff = 1.8f;   // #569 (d): more seeds; see PacingLab (the "before" values are in PacingLab.Before)
-        public int seedReach = 8, maxSeedsPerSeason = 25;
+        public int seedReach = 2, maxSeedsPerSeason = 25;    // #1056: seeds fall beside their tree (was 8: birds carried them across the box)
         public float seedTakeGrass = 0.5f, seedTakeTall = 0.4f, seedTakeBush = 0.9f, seedTakeBare = 0.3f;
         public float seedlingRate = 0.06f, youngRate = 0.045f;
-        public float wildSeedChance = 0.04f, wildSeedAfterBush = 0f; // a bird drops a seed from outside (a box with no Keeper)
+        public float wildSeedChance = 0f, wildSeedAfterBush = 0f; // #1056: unused (was 0.04: a bird dropped a seed anywhere in the box)
 
         // #569 (b): the mister's water grows the forest. Mist stamps `watered` on the cells it falls on (wateredAt in the middle, less at
         // the edge); it fades by wateredKeep a season. On watered ground: a seed takes (x 1 + wateredTake * w), the grass comes (x 1 +

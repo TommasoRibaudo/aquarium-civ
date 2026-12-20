@@ -467,6 +467,12 @@ namespace AquariumCiv.View
 
         bool Ok(float x, float z, float minFire) => WolfRules.Allowed(x, z, Field.Ground, people, minFire);
 
+        /// <summary>#1062: the rule-break count: a wolf on the gap's edge (a resting wolf stops up to <see cref="QuadTurn.MoveOn"/> short of its
+        /// safe spot, a walker passes) is no break; one that comes a centimetre into a person's gap, or breaks any other rule, is.</summary>
+        public const float BreakSlack = 0.01f;
+        bool Breaks(float x, float z, float minFire) => !Ok(x, z, minFire) && (WolfRules.NearPerson(x, z, people, WolfRules.PersonGap - BreakSlack) || !OkButPeople(x, z, minFire));
+        bool OkButPeople(float x, float z, float minFire) => WolfRules.Allowed(x, z, Field.Ground, System.Array.Empty<float>(), minFire);
+
         void Step(SimCore sim, Slot s, WolfPose pose, float dt, float t)
         {
             s.eyes = Mathf.MoveTowards(s.eyes, s.lastAct == WolfAct.Watch && s.scareT < 0f && s.knockT < 0f ? 1f : 0f, dt / WolfNight.BlinkSeconds);
@@ -494,7 +500,7 @@ namespace AquariumCiv.View
             }
             else { s.turn.Look(pose.yaw * Mathf.Rad2Deg, dt); s.turn.Step(dt); } // #771: the idle turn on the spot eases
             s.cur = box.land.OnGround(at2.x, at2.y);
-            if (!Ok(s.cur.x, s.cur.z, Mathf.Min(lim, WolfRules.FirelightEdge))) RuleBreaks++;
+            if (Breaks(s.cur.x, s.cur.z, Mathf.Min(lim, WolfRules.FirelightEdge))) RuleBreaks++;
             if (TreeCrowns.Under(box, sim, s.cur.x, s.cur.z)) { UnderCrownFrames++; if (FirstUnder == "") FirstUnder = $"wolf act {pose.act} pose ({pose.x:0.00},{pose.z:0.00}) " + TreeCrowns.Which(box, sim, s.cur.x, s.cur.z); }
             s.grow = Mathf.MoveTowards(s.grow, 1f, dt / 0.6f);
             var act = moving ? WolfAct.Trot : pose.act;
@@ -545,7 +551,7 @@ namespace AquariumCiv.View
             float go = Mathf.Clamp01((u - WolfNight.BackSeconds) / WolfNight.GoSeconds);
             if (go >= 1f) { s.scareT = -1f; s.scaredNight = nightKey; s.doll.SetActive(false); s.placed = false; return; }
             s.cur = box.land.OnGround(at2.x, at2.y);
-            if (!Ok(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
+            if (Breaks(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
             var p = QuadPose.Stand(s.cur, s.turn.yaw);
             p.scale = Mathf.SmoothStep(0f, 1f, s.grow) * (1f - go);
             if (back < 1f) { QuadMotion.Walk(ref p, -t); p.neck = -4f; p.tail = -20f; } // backing off, low
@@ -595,7 +601,7 @@ namespace AquariumCiv.View
                 p.scale = Mathf.SmoothStep(0f, 1f, s.grow) * (1f - Mathf.Clamp01((k * WolfNight.BoltSeconds - (WolfNight.BoltSeconds - 0.4f)) / 0.4f));
                 QuadMotion.Bolt(ref p, t, false);
             }
-            if (!Ok(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
+            if (Breaks(s.cur.x, s.cur.z, WolfRules.FirelightEdge)) RuleBreaks++;
             s.lastAct = WolfAct.Trot;
             s.doll.Apply(p); s.doll.SetActive(p.scale > 0.02f);
         }

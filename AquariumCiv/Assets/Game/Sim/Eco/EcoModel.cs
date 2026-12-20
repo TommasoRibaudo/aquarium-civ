@@ -143,7 +143,7 @@ namespace AquariumCiv.Sim.Eco
             Thickets();
             Succession(s);
             GrowTree(s, month);
-            Birds(s);
+            SeedsFall(s);
             Animals(month);
             PlacedSeason(s, month); // #420, #421: the deer, the ducks and the fish the Keeper placed
             FadeWatered(); // #569
@@ -157,12 +157,22 @@ namespace AquariumCiv.Sim.Eco
         /// <summary>The mister: wets a spot (green follows at once), the air, and some of it soaks to the water table.
         /// Fills <paramref name="greened"/> with the cells that turned to grass.</summary>
         public void Mist(float x, float z, float amount, long month, List<int> greened, float holdAmount = -1f)
+            => MistStroke(x, z, x, z, amount, month, greened, holdAmount);
+
+        /// <summary>#1050: the mister along a stroke, from (<paramref name="x0"/>, <paramref name="z0"/>) to (<paramref name="x"/>, <paramref name="z"/>):
+        /// every cell is misted by its distance to the segment, so a drag wets one unbroken band where the finger passed instead of a string
+        /// of round patches (a point is a segment of no length: the old round mist). <paramref name="reach"/> (1 or more) widens the wet band
+        /// (zoomed out: owner, 2026-12-18) with the same water spread thinner; what greens, sprouts and puddles keeps the plain reach.</summary>
+        public void MistStroke(float x0, float z0, float x, float z, float amount, long month, List<int> greened, float holdAmount = -1f, float reach = 1f)
         {
             EnsureLayers();
             float rAmt = holdAmount >= 0f ? Math.Max(amount, holdAmount) : amount; // the reach and the puddles go by the hold, the wetting by this pulse
             float r = MistRadius(rAmt);
-            int i0 = Math.Max(0, (int)((x - r - SiteMap.X0) / SiteMap.Cell)), i1 = Math.Min(SiteMap.NX - 1, (int)((x + r - SiteMap.X0) / SiteMap.Cell));
-            int j0 = Math.Max(0, (int)((z - r - SiteMap.Z0) / SiteMap.Cell)), j1 = Math.Min(SiteMap.NZ - 1, (int)((z + r - SiteMap.Z0) / SiteMap.Cell));
+            if (!(reach >= 1f)) reach = 1f;
+            float rw = r * reach; // the wet band's half width
+            float sx = x - x0, sz = z - z0, sl2 = sx * sx + sz * sz;
+            int i0 = Math.Max(0, (int)((Math.Min(x0, x) - rw - SiteMap.X0) / SiteMap.Cell)), i1 = Math.Min(SiteMap.NX - 1, (int)((Math.Max(x0, x) + rw - SiteMap.X0) / SiteMap.Cell));
+            int j0 = Math.Max(0, (int)((Math.Min(z0, z) - rw - SiteMap.Z0) / SiteMap.Cell)), j1 = Math.Min(SiteMap.NZ - 1, (int)((Math.Max(z0, z) + rw - SiteMap.Z0) / SiteMap.Cell));
             int nearGreen = 0;
             var bare = new List<(float d, int c)>();
             bool pond = t.pondAnswers && st.pondLevel > -999f;
@@ -172,19 +182,23 @@ namespace AquariumCiv.Sim.Eco
                 for (int i = i0; i <= i1; i++)
                 {
                     int c = SiteMap.Index(i, j);
-                    float d = Terrain.Dist(SiteMap.CX(i), SiteMap.CZ(j), x, z);
-                    if (d > r) continue;
-                    float f = 1f - d / r;
-                    st.moisture[c] = MathF.Min(1f, st.moisture[c] + t.mistWet * amount * f);
+                    float cx = SiteMap.CX(i), cz = SiteMap.CZ(j);
+                    float u = sl2 > 1e-8f ? Terrain.Clamp01(((cx - x0) * sx + (cz - z0) * sz) / sl2) : 1f; // the nearest point of the stroke
+                    float d = Terrain.Dist(cx, cz, x0 + sx * u, z0 + sz * u);
+                    if (d > rw) continue;
+                    float fw = 1f - d / rw; // the wet band, wide
+                    st.moisture[c] = MathF.Min(1f, st.moisture[c] + t.mistWet * amount * fw / reach);
                     if (pond)
                     {
-                        wAll += f;
-                        if (Cv(c) == EcoCover.Water) wFed += f;
-                        else if (land.InBasin(c)) { wFed += f; shore.Add(c); } // the hollow's ground drains to its pond
+                        wAll += fw;
+                        if (Cv(c) == EcoCover.Water) wFed += fw;
+                        else if (land.InBasin(c)) { wFed += fw; shore.Add(c); } // the hollow's ground drains to its pond
                     }
                     if (Cv(c) == EcoCover.Water) continue;
-                    st.watered[c] = MathF.Max(st.watered[c], t.wateredAt * MathF.Sqrt(f) * Terrain.Clamp01(0.5f + amount * 0.5f)); // #569: the ground remembers
-                    st.wet[c] = MathF.Min(1f, MathF.Max(st.wet[c], t.mistShow * MathF.Sqrt(f) * Terrain.Clamp01(0.5f + amount * 0.5f)));
+                    st.watered[c] = MathF.Max(st.watered[c], t.wateredAt * MathF.Sqrt(fw) * Terrain.Clamp01(0.5f + amount * 0.5f)); // #569: the ground remembers
+                    st.wet[c] = MathF.Min(1f, MathF.Max(st.wet[c], t.mistShow * MathF.Sqrt(fw) * Terrain.Clamp01(0.5f + amount * 0.5f)));
+                    if (d > r) continue; // past the plain reach: wet only
+                    float f = 1f - d / r;
                     float soak = rAmt * f - t.puddleAt;
                     if (soak > 0f && land.slope[c] <= t.puddleMaxSlope && !land.yard[c])
                         st.puddle[c] = MathF.Min(1f, st.puddle[c] + soak * t.puddleGain);
@@ -718,18 +732,12 @@ namespace AquariumCiv.Sim.Eco
             st.cover[c] = (byte)(st.treeStage >= 4 ? EcoCover.Tree : st.treeStage >= 2 ? EcoCover.Young : EcoCover.Seedling);
         }
 
-        // ---------------------------------------------------------------- birds spread the forest
-        void Birds(int s)
+        // ---------------------------------------------------------------- the forest thickens where it stands
+        /// <summary>#1056 (owner, 2026-12-19): a grown tree's seeds fall beside it, within <see cref="EcoTuning.seedReach"/> cells, so a wood
+        /// thickens where the Keeper planted and creeps out only slowly. No bird carries a seed across the box any more, and no stray seed
+        /// lands from outside: every tree in the box comes from the Keeper's seeds and the trees they grew.</summary>
+        void SeedsFall(int s)
         {
-            // A rare seed dropped by a passing bird: how a box with no Keeper still gets its first tree.
-            if (s == 0 && st.campGateMonth >= 0 && BushFrac >= t.wildSeedAfterBush && Chance(20, 0) < t.wildSeedChance)
-            {
-                for (int k = 0; k < 8; k++) // it lands somewhere it can take
-                {
-                    int c = (int)(Chance(21, 0, k) * EcoLand.N) % EcoLand.N;
-                    if (TakesSeed(c, Chance(26, 0, k))) { st.cover[c] = (byte)EcoCover.Seedling; st.wildSeeds++; break; }
-                }
-            }
             if (s != 0 && s != 2) return; // spring and autumn
             grownList.Clear();
             for (int c = 0; c < EcoLand.N; c++) if (Cv(c) == EcoCover.Tree) grownList.Add(c);
@@ -738,7 +746,7 @@ namespace AquariumCiv.Sim.Eco
             for (int k = 0; k < seeds; k++)
             {
                 int src = grownList[(int)(Chance(22, k) * grownList.Count) % grownList.Count];
-                // Most seeds fall near the tree, a few far (jays cache at the wood's edge): r = reach * u^falloff.
+                // #1056: the seed falls under or just past the crown (most close in): r = reach * u^falloff.
                 float ang = Chance(23, k) * MathF.PI * 2f, rr = t.seedReach * MathF.Pow(Chance(24, k), t.seedFalloff);
                 int di = (int)MathF.Round(MathF.Cos(ang) * rr), dj = (int)MathF.Round(MathF.Sin(ang) * rr);
                 int i = SiteMap.I(src) + di, j = SiteMap.J(src) + dj;
@@ -748,7 +756,7 @@ namespace AquariumCiv.Sim.Eco
             }
         }
 
-        /// <summary>Jays cache in open ground and at edges; bushes shelter the seedling (not in a thicket's heart); never in the flood line or the yard.</summary>
+        // A seed takes in open ground; bushes shelter the seedling (not in a thicket's heart); never in the flood line or the yard.
         /// <summary>#769: cells no tree seeds on (the church's lot and margin). SimCore sets it from the settlement. Null = none.</summary>
         public Func<int, bool> NoWood;
 

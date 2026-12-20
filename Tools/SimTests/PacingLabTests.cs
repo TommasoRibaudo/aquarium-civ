@@ -114,6 +114,12 @@ namespace AquariumCiv.Tests
             if (habit == Habit.NeverMists && first) { var p = Spots(sim, land, 1, covered); sim.Mist(p[0].x, p[0].z, 2f); } // the first run's rain
             EcoTests.PlaceReadyJars(sim);
             if (e.treeCell < 0 && sim.CanPlantTree) { var ps = PlantSpot(sim, land); sim.PlantTree(ps.x, ps.z); }
+            // #1056: no bird carries a seed across the box, so the wood is where the Keeper plants: every earned seed goes round the Keeper's tree
+            for (int k = 0; e.treeCell >= 0 && sim.SeedsInPouch > 0 && k < 8; k++)
+            {
+                int n = sim.State.eco.seedSteps - sim.SeedsInPouch; float a = n * 2.4f, r = 0.2f + 0.03f * n;
+                if (!sim.PlantTree(SiteMap.CXc(e.treeCell) + MathF.Cos(a) * r, SiteMap.CZc(e.treeCell) + MathF.Sin(a) * r)) break;
+            }
             if (habit != Habit.NeverMists)
             {
                 Array.Clear(covered, 0, covered.Length);

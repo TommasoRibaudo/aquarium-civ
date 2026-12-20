@@ -114,6 +114,23 @@ can still orbit; let go and it eases back to the guided path.
 
 ---
 
+## 3b. The tightened moments (owner 2026-12-20)
+
+The owner found both moments far too long with nothing happening: since #893/#972 the wave puffs only the lots that
+aren't homes (3-5 at the village), but it kept its 20 s and 30 s, and seven or eight camera moves cut between close-ups
+and far shots where the change was too small to see. Now (`MomentLibrary`, `MomentDirector.Retime`):
+
+- **Three shots:** close on the leader at the fire/green (the speech); one slow pull-back from zoom 0.45 to 0.55-0.6 (the speech and the crowd at 0.32-0.38; 1 = the whole box), while the
+  green or square spreads and the wave passes; the crowd for the headman/lord line and the cheer.
+- **The wave fits its lots:** 2.5 s + 1.2 s a lot, at least 5 s, at most 14 s (village) / 20 s (town); every beat after
+  it moves up. Camp → village runs ~25-40 s, village → town ~35-50 s (+6 s for the first-time question).
+- **The camera is the player's from the cheer**; the cheer lasts 4 s before the festival, which holds 3 s.
+- **The crowd stays** gathered on the green from the first beat to the cheer and watches the wave pass round them.
+- **Cut, never shown:** the chief's stake and the priest ringing the bell (the bell is still heard). The lord gets a line
+  ("Lord {leader}, then."). The sash, cloak and chair are still only the notables' role scene: no props.
+
+The tables below are the original design; the times in them are the longest case before the wave is fitted.
+
 ## 4. Camp → village (~60 s)
 
 The first moment is shorter: fewer lots, and the player hasn't seen one before.

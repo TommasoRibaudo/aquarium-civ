@@ -115,6 +115,36 @@ namespace AquariumCiv.Life.Tests
             return sim;
         }
 
+        /// <summary>#1052 (feedback: a camp's cord held ten cloths and more): over 40 dry summer days in a year-3 camp, one home's cord never
+        /// shows more than a big home's load at once. Before the fix: 20 on seed 7 (a long chore cut into pieces hung a line per piece, and a
+        /// camp's mid-morning water run hung a second load).</summary>
+        [TestCase(7)]
+        [TestCase(3)]
+        public void ACampsCordHoldsOneLoad(int seed)
+        {
+            var cfg = new SimConfig();
+            var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+            for (int m = 0; m < 36; m++) sim.Step();
+            Assert.AreEqual(Era.Camp, sim.State.era);
+            var planner = new LifePlanner(sim) { ForcedSeason = Season.Summer, ForcedWeather = Weather.Clear };
+            int worst = 0, lines = 0;
+            for (long day = sim.State.month; day < sim.State.month + 40; day++)
+            {
+                var ls = planner.LaundryOn(day);
+                lines += ls.Count;
+                for (float h = 5f; h < 17.5f; h += 0.05f)
+                {
+                    var onCord = new Dictionary<Place, int>();
+                    foreach (var l in ls)
+                        if (h >= l.start && h < (l.Taken ? l.TakeEnd : l.fadeAt)) onCord[l.home] = (onCord.TryGetValue(l.home, out int c) ? c : 0) + l.cloths;
+                    foreach (var n in onCord.Values) worst = Math.Max(worst, n);
+                }
+            }
+            TestContext.WriteLine($"LAUNDRY camp seed {seed}: {lines} lines in 40 days, at most {worst} cloths on one cord");
+            Assert.Greater(lines, 0, "the camp never hung washing");
+            Assert.LessOrEqual(worst, Laundry.BigCapacity, "one home's cord held more than one load");
+        }
+
         /// <summary>Every 6 minutes of view time from 05:00 to 20:00 over <paramref name="days"/> days: what the people do.</summary>
         static IEnumerable<(long day, float hour, PersonActivity a)> Sweep(LifePlanner planner, long from, int days)
         {

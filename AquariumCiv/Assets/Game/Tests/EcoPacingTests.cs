@@ -87,16 +87,26 @@ namespace AquariumCiv.Tests
                 for (int s = 0; s < seasons; s++)
                 {
                     for (int c = 0; c < EcoLand.N; c++) if ((EcoCover)st.cover[c] != EcoCover.Water) st.moisture[c] = 0.4f;
+                    var before = (byte[])st.cover.Clone();
                     m.Step((s + 1) % 4, s * 3);
+                    for (int c = 0; c < EcoLand.N; c++) // #1056: a seed that took is a seedling where open ground was
+                    {
+                        var was = (EcoCover)before[c];
+                        if ((EcoCover)st.cover[c] != EcoCover.Seedling || (was != EcoCover.Grass && was != EcoCover.Tall && was != EcoCover.Bare)) continue;
+                        for (int k = 0; k < 2; k++) if (Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), SiteMap.CXc(centre[k]), SiteMap.CZc(centre[k])) <= 0.9f) took[k]++;
+                    }
                 }
             }
+
+            /// <summary>#1056: seeds that took in each patch over the run (open ground that turned seedling).</summary>
+            public readonly int[] took = new int[2];
         }
 
         [Test]
         public void MistedGround_GrowsAndSeedsFasterThanUnmisted()
         {
             // two patches, one misted once; swap which, over three boxes, so the land's own unevenness cancels
-            int mistedGrown = 0, dryGrown = 0, mistedSap = 0, drySap = 0;
+            int mistedGrown = 0, dryGrown = 0, mistedSap = 0, drySap = 0, mistedTook = 0, dryTook = 0;
             foreach (int seed in new[] { 7, 21, 42 })
                 for (int which = 0; which < 2; which++)
                 {
@@ -106,10 +116,12 @@ namespace AquariumCiv.Tests
                     var misted = which == 0 ? a : b; var dry = which == 0 ? b : a;
                     mistedGrown += misted.grown; dryGrown += dry.grown;
                     mistedSap += misted.saplings; drySap += dry.saplings;
+                    mistedTook += p.took[which]; dryTook += p.took[1 - which];
                 }
-            TestContext.Out.WriteLine($"after 3 years: young+grown trees misted {mistedGrown} vs dry {dryGrown}; saplings misted {mistedSap} vs dry {drySap}");
+            TestContext.Out.WriteLine($"after 3 years: young+grown trees misted {mistedGrown} vs dry {dryGrown}; saplings misted {mistedSap} vs dry {drySap}; seeds took misted {mistedTook} vs dry {dryTook}");
             Assert.GreaterOrEqual(mistedGrown, dryGrown * 2f, "seedlings and young trees grew up faster where the mister's water fell");
-            Assert.GreaterOrEqual(mistedGrown + mistedSap, (dryGrown + drySap) * 1.1f, "and visibly more plants stand there (more seeds took)");
+            // #1056: seeds fall beside their tree, so both patches fill the same few cells by the tree within three years; count the takes themselves
+            Assert.GreaterOrEqual(mistedTook, dryTook * 1.1f, "and more seeds took there");
         }
 
         [Test]

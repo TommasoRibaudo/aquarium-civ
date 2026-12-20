@@ -192,19 +192,26 @@ namespace AquariumCiv.View
             // Lingering: the same spot (within a quarter unit) keeps adding to the dwell; moving on starts it again.
             if (!dwellOn || (at - dwellAt).sqrMagnitude > DwellSlop * DwellSlop) { dwellAt = at; dwell = 0f; dwellOn = true; }
             dwell += dt;
-            SprayRadius = sim.EcoMistRadius(dwell);
+            SprayRadius = sim.EcoMistRadius(dwell) * Reach;
             Spray(at, nozzle);
             pulseT += dt; refreshT += dt;
-            if (pulseT >= pulseSeconds) { Pulse(sim, at, pulseT, dwell); pulseT = 0f; }
+            // #1050: each pulse wets the stroke from the last pulse's spot to this one, so a drag leaves one unbroken band
+            if (pulseT >= pulseSeconds) { Pulse(sim, at, pulseT, dwell, strokeOn ? strokeAt : at, Reach); pulseT = 0f; }
             if (refreshT >= (cheapStrokes ? StrokeRefreshSeconds : refreshSeconds) && dirty) { refreshT = 0f; dirty = false; box.Refresh(); }
         }
 
+        // #1050: where the last pulse of this stroke misted (the next pulse wets the way from there)
+        Vector3 strokeAt;
+        bool strokeOn;
+        /// <summary>#1050: the last pulse's stroke start and reach (tests).</summary>
+        public Vector3 LastStrokeFrom { get; private set; }
+        public float LastReach { get; private set; } = 1f;
         const float DwellSlop = 0.25f, StrokeRefreshSeconds = 1f; // #655: one rebuild pass a second while misting (was 0.35 s: a few a second, 4-40 ms each)
 
         void BeginMist()
         {
             misting = true; pulseT = pulseSeconds; refreshT = 0f; // on a person too: they get wet (tester: a hold there did nothing)
-            dwell = 0f; dwellOn = false;
+            dwell = 0f; dwellOn = false; strokeOn = false;
             // #277: while the finger is down the chunks rebuild without the AO bake, one a frame; the tint under the finger comes
             // first (EcoSurface) and the mesh follows. The AO catches up when the finger lifts.
             if (cheapStrokes && box != null) box.deferAO = true;
@@ -241,16 +248,16 @@ namespace AquariumCiv.View
             if (!Aim(pos, out var at, out var nozzle)) return;
             BeginMist();
             dwellAt = at; dwellOn = true; dwell = Mathf.Max(Time.unscaledDeltaTime, 1f / 60f);
-            SprayRadius = sim.EcoMistRadius(dwell);
+            SprayRadius = sim.EcoMistRadius(dwell) * Reach;
             Spray(at, nozzle);
-            Pulse(sim, at, pulseSeconds, dwell);
+            Pulse(sim, at, pulseSeconds, dwell, at, Reach);
             tapTailUntil = Time.unscaledTime + 0.25f;
         }
 
         void EndMist()
         {
             misting = false;
-            dwellOn = false; dwell = 0f;
+            dwellOn = false; dwell = 0f; strokeOn = false;
             if (mist != null) mist.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (splash != null) splash.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (haze != null) haze.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -264,10 +271,16 @@ namespace AquariumCiv.View
         /// <summary>Mists the ground at a box-local point for this long (also the debug panel's "mist here" and tests).
         /// <paramref name="hold"/> is how long the finger has lingered there: it sets the reach and what soaks to puddles
         /// (default: the same as <paramref name="seconds"/>, a whole hold in one go).</summary>
-        public void Pulse(SimCore sim, Vector3 at, float seconds, float hold = -1f)
+        public void Pulse(SimCore sim, Vector3 at, float seconds, float hold = -1f) => Pulse(sim, at, seconds, hold, at, 1f);
+
+        /// <summary>#1050: <see cref="Pulse(SimCore, Vector3, float, float)"/> along the stroke from <paramref name="from"/> (the last pulse's
+        /// spot) to <paramref name="at"/>, with the wet band widened by <paramref name="reach"/> (the zoom's, <see cref="Reach"/>).</summary>
+        public void Pulse(SimCore sim, Vector3 at, float seconds, float hold, Vector3 from, float reach)
         {
             if (sim == null || !sim.EcologyOn) return;
-            int greened = sim.Mist(at.x, at.z, seconds, hold < 0f ? seconds : hold).Count;
+            int greened = sim.MistStroke(from.x, from.z, at.x, at.z, seconds, hold < 0f ? seconds : hold, reach).Count;
+            strokeAt = at; strokeOn = misting;
+            LastStrokeFrom = from; LastReach = reach;
             MistPulses++;
             LastMist = at;
             if (hud != null && hud.Hand == GameHud.KitTool.Mister) GameHud.NoteMisterUsed(); // its hint has done its job
@@ -305,6 +318,13 @@ namespace AquariumCiv.View
         /// <summary>#963: the last aim's numbers (tests and the shots).</summary>
         public string AimWhy { get; private set; } = "";
 
+        /// <summary>#1050: the camera's zoom now (1 = the whole box; 1 with no box camera).</summary>
+        float Zoom => Cam != null ? Cam.zoom : 1f;
+        /// <summary>#1050: the share of the screen height the last aim's fall was sized for (tests and the shots).</summary>
+        public float FallShare { get; private set; }
+        /// <summary>#1050: how much wider than close in the mist reaches at this zoom (1 close in).</summary>
+        public float Reach => AquariumCiv.Lighting.MistFall.ReachForZoom(Zoom);
+
         public bool Aim(Vector2 screen, out Vector3 land, out Vector3 nozzle)
         {
             land = nozzle = default;
@@ -318,8 +338,11 @@ namespace AquariumCiv.View
             // formula, MistFall.HeightFor, came out five times too short in the game's camera, 2026-12-10), then the share asked for
             Vector3 W(Vector3 local) => c.WorldToScreenPoint(box.transform.TransformPoint(local));
             float perUnit = (W(hit + Vector3.up).y - W(hit).y) / Mathf.Max(1f, c.pixelHeight);
-            float h = perUnit > 1e-4f ? Mathf.Clamp(AquariumCiv.Lighting.MistFall.ScreenShare / perUnit, AquariumCiv.Lighting.MistFall.MinHeight, AquariumCiv.Lighting.MistFall.MaxHeight)
-                                      : AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down);
+            // #1050: the share goes with the zoom (6% close in down to 1.5% at the farthest: there the water lands about under the finger)
+            float share = AquariumCiv.Lighting.MistFall.ShareForZoom(Zoom);
+            FallShare = share;
+            float h = perUnit > 1e-4f ? Mathf.Clamp(share / perUnit, AquariumCiv.Lighting.MistFall.MinHeight, AquariumCiv.Lighting.MistFall.MaxHeight)
+                                      : AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down, share);
             const float m = 0.05f; // Ground's own clamp from the glass
             float s = AquariumCiv.Lighting.MistFall.BackAlongRay(hit.x, hit.z, d.x, d.z, down, h, -Land.HX + m, Land.HX - m, Land.ZMin + m, Land.ZMax - m);
             nozzle = hit - d * s;
@@ -331,7 +354,7 @@ namespace AquariumCiv.View
             float lack = h - (nozzle.y - land.y);
             ByTheGlass = lack > 0.01f;
             if (ByTheGlass) nozzle.y += lack;
-            AimWhy = $"per unit {perUnit:P1} dist {(hit - o).magnitude:0.00} fov {c.fieldOfView:0.0} down {down:0.00} h {h:0.00} back {s:0.00} hit ({hit.x:0.00},{hit.y:0.00},{hit.z:0.00}) raised {Mathf.Max(0f, lack):0.00}";
+            AimWhy = $"zoom {Zoom:0.00} share {share:P1} per unit {perUnit:P1} dist {(hit - o).magnitude:0.00} fov {c.fieldOfView:0.0} down {down:0.00} h {h:0.00} back {s:0.00} hit ({hit.x:0.00},{hit.y:0.00},{hit.z:0.00}) raised {Mathf.Max(0f, lack):0.00}";
             return true;
         }
 
@@ -385,6 +408,8 @@ namespace AquariumCiv.View
             FallHeight = fall;
             float cone = Mathf.Clamp(Mathf.Atan(spread / fall) * Mathf.Rad2Deg, 8f, 55f);
             var sh = mist.shape; sh.angle = cone;
+            // #1050: a short fall (zoomed out) can't open the cone wide enough for a wide reach: the nozzle itself widens to make up the rest
+            sh.radius = Mathf.Max(0.03f, spread - fall * Mathf.Tan(cone * Mathf.Deg2Rad));
             // #963: from higher the drops leave faster (the fall still lasts about as long, a little longer) and live until they reach
             // the land; their streaks keep the old length.
             float k = AquariumCiv.Lighting.MistFall.SpeedScale(fall);
@@ -401,7 +426,7 @@ namespace AquariumCiv.View
             if (!mist.isEmitting) { mist.Play(); splash.Play(); haze.Play(); }
             if (OverWater && !ripples.isEmitting) ripples.Play();
             else if (!OverWater && ripples.isEmitting) ripples.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            sound?.SetSpray(Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.7f, 1f, SprayRadius)));
+            sound?.SetSpray(Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(0.7f, 1f, SprayRadius / Mathf.Max(1f, Reach))));
         }
 
         /// <summary>The droplets: small, quick, stretched into streaks along their fall, pale blue-white and soft (not smoke), or

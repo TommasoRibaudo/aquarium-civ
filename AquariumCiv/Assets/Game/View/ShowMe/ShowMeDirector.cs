@@ -475,7 +475,7 @@ namespace AquariumCiv.View
         public bool Say(string text, PersonRef speaker, float seconds, LineKind kind = LineKind.Echo, bool replace = true)
         {
             if (string.IsNullOrEmpty(text)) return false;
-            if (!CaptionBlocked() && SceneMaySpeak(replace) && ShowLine(text, speaker, seconds, SceneVoice, kind)) return true;
+            if (!CaptionBlocked() && SceneMaySpeak(replace && !ChoiceHolds(text)) && ShowLine(text, speaker, seconds, SceneVoice, kind)) return true;
             if (LineRoute.Waits(kind)) waiting.Add(new Waiting { text = text, who = speaker, seconds = seconds, kind = kind }, Time.unscaledTimeAsDouble);
             return false;
         }
@@ -487,8 +487,28 @@ namespace AquariumCiv.View
         /// <summary>#224: a staged line from outside (the choice scene's ask), on the caption with the asker's ring and mark.</summary>
         public void SayLine(string text, PersonRef speaker, float seconds) => Say(text, speaker, seconds, LineKind.Ask);
 
-        /// <summary>#224: take down a staged line (the choice scene was left or answered).</summary>
-        public void ClearLine() => EndSceneLine();
+        /// <summary>#1054: a choice's question. It holds the caption while the choice waits: another scene's line waits its turn behind
+        /// it (and is let go if the wait runs long) instead of pushing it off. A new question of a choice still replaces it.</summary>
+        public void SayChoice(string text, PersonRef speaker, float seconds)
+        {
+            choiceAsk = text;
+            Say(text, speaker, seconds, LineKind.Ask);
+        }
+
+        /// <summary>#1054: the choice was answered or left: its question comes down (only it) and the caption is free again.</summary>
+        public void ClearChoice()
+        {
+            if (ChoiceHolds(null)) EndSceneLine();
+            choiceAsk = null;
+        }
+
+        string choiceAsk;
+
+        /// <summary>#1054: the caption shows a waiting choice's question, and <paramref name="text"/> isn't that question.</summary>
+        bool ChoiceHolds(string text) => choiceAsk != null && text != choiceAsk && captionUntil > 0f && captionVoice != null && captionVoice == sceneVoice && LastLine == choiceAsk;
+
+        /// <summary>#1054: a choice's question is on the caption now (tests).</summary>
+        public bool ChoiceAskUp => ChoiceHolds(null);
 
         static string NameOf(PersonRef who) => who.IsNotable ? Sim?.FindNotable(who.notableId)?.name : null;
 
