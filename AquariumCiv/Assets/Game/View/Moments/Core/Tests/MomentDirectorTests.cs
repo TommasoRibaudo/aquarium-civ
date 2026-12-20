@@ -116,7 +116,7 @@ namespace AquariumCiv.View.Moments.Tests
             var d = new MomentDirector(sim.AdvanceEra);
             var def = MomentLibrary.For(sim.NextEra);
             d.Start(def, MomentContext.From(sim), CameraPose.Default);
-            Run(d, 30f, dt: 0.25f);
+            Run(d, 10f, dt: 0.25f);
             Assert.AreEqual(MomentDirector.LeaveResult.Replays, d.Leave());
             Assert.AreEqual(MomentDirector.Phase.Idle, d.State);
             Assert.AreEqual(Era.Camp, sim.State.era);
@@ -127,7 +127,7 @@ namespace AquariumCiv.View.Moments.Tests
             d.BeatStarted += (b, i) => seen.Add(b.id);
             Assert.IsTrue(d.Start(def, MomentContext.From(sim), CameraPose.Default));
             Assert.AreEqual("dawn", seen[0]);
-            Run(d, def.Beat("cheer").start - 0.5f, dt: 0.25f);
+            Run(d, d.Def.Beat("cheer").start - 0.5f, dt: 0.25f); // the retimed copy: the wave fits its lots
             Assert.AreEqual(Era.Camp, sim.State.era, "not before the cheer");
             Run(d, 1f, dt: 0.25f);
             Assert.AreEqual(Era.Village, sim.State.era);
@@ -200,21 +200,23 @@ namespace AquariumCiv.View.Moments.Tests
             var sim = NewSim();
             sim.ForceEraReady();
             var ctx = MomentContext.From(sim);
+            ctx.waveLots = -1; // the authored lengths
             Assert.IsTrue(ctx.firstMoment);
             var d = new MomentDirector(sim.AdvanceEra);
             d.Start(MomentLibrary.CampToVillage(), ctx, CameraPose.Default);
             Assert.AreEqual("notify", d.Beats.Last().id);
-            Assert.AreEqual(71f, d.Length, 1e-3f);
+            Assert.AreEqual(46f, d.Length, 1e-3f);
 
             MomentContext.MarkNotifyAsked(sim.State);
             MomentContext.MarkNotifyAsked(sim.State);
             Assert.AreEqual(1, sim.State.storyFlags.Count(f => f == MomentContext.FlagNotifyAsked));
             var again = MomentContext.From(sim);
+            again.waveLots = -1;
             Assert.IsFalse(again.firstMoment);
             d = new MomentDirector(sim.AdvanceEra);
             d.Start(MomentLibrary.CampToVillage(), again, CameraPose.Default);
             Assert.AreEqual("festival", d.Beats.Last().id);
-            Assert.AreEqual(65f, d.Length, 1e-3f);
+            Assert.AreEqual(40f, d.Length, 1e-3f);
         }
 
         [Test]

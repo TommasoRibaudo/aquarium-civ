@@ -22,12 +22,12 @@ namespace AquariumCiv.View.Moments.Tests
         public void TheDocsTimingsAndTheCheer()
         {
             var v = MomentLibrary.CampToVillage();
-            Assert.AreEqual(46f, v.Beat("cheer").start);
-            Assert.AreEqual(20f, v.Beat("wave").start);
+            Assert.AreEqual(33f, v.Beat("cheer").start);
+            Assert.AreEqual(14f, v.Beat("wave").start);
             Assert.IsFalse(v.beats.Any(b => b.Has(BeatAction.ToolUnlock)), "#973: no tool the Kit lacks");
             var t = MomentLibrary.VillageToTown();
-            Assert.AreEqual(75f, t.Beat("cheer").start);
-            Assert.AreEqual(35f, t.Beat("wave").start);
+            Assert.AreEqual(42f, t.Beat("cheer").start);
+            Assert.AreEqual(17f, t.Beat("wave").start);
             Assert.IsFalse(t.beats.Any(b => b.Has(BeatAction.ToolUnlock)), "#973: no tool the Kit lacks");
         }
 
@@ -61,10 +61,71 @@ namespace AquariumCiv.View.Moments.Tests
             var ctx = new MomentContext { firstMoment = first, leaderPresent = leader, somethingCleared = cleared };
             var d = new MomentDirector(() => true);
             d.Start(MomentLibrary.CampToVillage(), ctx, CameraPose.Default);
-            Assert.That(d.Length, Is.InRange(60f, 75f), "camp → village ~60 s (+ the question)");
+            Assert.That(d.Length, Is.InRange(38f, 47f), "camp → village at its longest ~40 s (+ the question)");
             d = new MomentDirector(() => true);
             d.Start(MomentLibrary.VillageToTown(), ctx, CameraPose.Default);
-            Assert.That(d.Length, Is.InRange(90f, 105f), "village → town ~90 s");
+            Assert.That(d.Length, Is.InRange(47f, 56f), "village → town at its longest ~50 s");
+        }
+
+        // ---------- owner 2026-12-20: no dead air ----------
+        [Test]
+        public void TheCameraIsGuidedForAtMostThreeShotsAndFreedAtTheCheer()
+        {
+            foreach (var m in All())
+            {
+                var d = new MomentDirector(() => true);
+                d.Start(m, new MomentContext(), CameraPose.Default);
+                var cheer = d.Beats.First(b => b.Has(BeatAction.Cheer));
+                Assert.AreEqual(cheer.start, d.Rail.FreeAt, 1e-4f, $"{m.id}: the camera is the player's from the cheer");
+                Assert.LessOrEqual(cheer.start, 42f, $"{m.id}: guided for at most 42 s");
+                // Close-ups (zoom < 0.5) only at the speech and the crowd: never a cut back to close in the middle of the change.
+                var wave = d.Beats.First(b => b.Has(BeatAction.RebuildWave));
+                Assert.IsTrue(d.Beats.Where(b => b.start >= wave.start - 4f && b.start <= wave.start).SelectMany(b => b.camera).All(k => k.zoom >= 0.55f),
+                    $"{m.id}: the change is one pull-back");
+                var cheerNext = d.Beats.FirstOrDefault(b => b.start > cheer.start);
+                Assert.IsNotNull(cheerNext);
+                Assert.LessOrEqual(cheerNext.start - cheer.start, 5f, $"{m.id}: the cheer is short");
+            }
+        }
+
+        [Test]
+        public void EveryBeatBeforeTheCheerShowsOrSaysSomething()
+        {
+            foreach (var m in All())
+                foreach (var b in m.beats.Where(x => x.start < m.Beat("cheer").start))
+                    Assert.IsTrue(!string.IsNullOrEmpty(b.line) || b.Has(BeatAction.Gather) || b.Has(BeatAction.GreenSpreads)
+                                  || b.Has(BeatAction.SquareSpreads) || b.Has(BeatAction.RebuildWave) || b.Has(BeatAction.ClearHearth),
+                        $"{m.id}/{b.id}: nothing to see or read");
+        }
+
+        [TestCase(0, 5f)]
+        [TestCase(2, 5f)]
+        [TestCase(4, 7.3f)]
+        [TestCase(8, 12.1f)]
+        [TestCase(40, 14f)]
+        public void TheWaveFitsItsLots(int lots, float seconds)
+        {
+            var def = MomentLibrary.CampToVillage();
+            var d = new MomentDirector(() => true);
+            d.Start(def, new MomentContext { waveLots = lots }, CameraPose.Default);
+            var wave = d.Def.Beat("wave");
+            Assert.AreEqual(seconds, d.Def.Beat("headman").start - wave.start, 1e-3f, "the wave beat's length");
+            Assert.AreEqual(def.Beat("headman").start - def.Beat("chief").start - (14f - seconds),
+                d.Def.Beat("headman").start - d.Def.Beat("chief").start, 1e-3f, "everything after the wave moves up by the cut");
+            Assert.AreEqual(def.Beat("green").start, d.Def.Beat("green").start, "nothing before the wave moves");
+            Assert.AreEqual(def.beats.Last().camera.Count, d.Def.beats.Last().camera.Count);
+            Assert.AreEqual(13f * seconds / 14f, wave.camera[0].at, 1e-3f, "the wave's orbit scales with it");
+            Assert.AreEqual(13f, def.Beat("wave").camera[0].at, "the library's def is untouched");
+            Assert.AreEqual(33f, def.Beat("cheer").start);
+        }
+
+        [Test]
+        public void TheTownWaveFitsItsLotsWhenNothingIsCleared()
+        {
+            var d = new MomentDirector(() => true);
+            d.Start(MomentLibrary.VillageToTown(), new MomentContext { waveLots = 6, somethingCleared = false }, CameraPose.Default);
+            Assert.AreEqual(MomentDirector.WaveSeconds(6, 20f), d.Def.Beat("lord").start - d.Def.Beat("wave").start, 1e-3f);
+            Assert.AreEqual(42f - (20f - MomentDirector.WaveSeconds(6, 20f)), d.Def.Beat("cheer").start, 1e-3f);
         }
 
         // ---------- the rail ----------

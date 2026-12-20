@@ -29,10 +29,11 @@ namespace AquariumCiv.View
                 float Hours(float realSeconds) => LifeClock.ViewHoursFor(now.hour, realSeconds);
                 if (b.Has(BeatAction.Gather))
                 {
-                    // Everyone walks to the fire; the chief (or the eldest) speaks there until the green spreads.
+                    // Everyone walks to the fire; the chief (or the eldest) speaks there, and they stay to watch the green spread
+                    // and the wave pass round them until the cheer (owner 2026-12-20: they used to walk off to work mid-moment).
                     planner.ClearLive();
-                    var green = Director.Def.Beat(Director.Def.toEra == Era.Village ? "green" : "square");
-                    float until = green != null ? green.start - b.start : beatSeconds;
+                    var cheerBeat = Director.Def.beats.Find(x => x.Has(BeatAction.Cheer));
+                    float until = cheerBeat != null ? cheerBeat.start - b.start : beatSeconds;
                     planner.StartScene(SceneKind.EveningTalk, now, leaderId, hours: Hours(until));
                 }
                 if (b.Has(BeatAction.PassSash) || b.Has(BeatAction.Vote) || b.Has(BeatAction.LordChair))
@@ -43,7 +44,6 @@ namespace AquariumCiv.View
                     planner.React(KeeperGesture.FullClean, now, seconds: 4f);
                 }
                 if (b.Has(BeatAction.FestivalStart)) StartFestivalScenes(sim, !Director.Context.replay);
-                if (b.Has(BeatAction.RebuildWave)) planner.ClearLive(); // back to their lots: the wave passes them at home and at work
             }
 
             if (src != null && sim?.Settlement != null)
@@ -83,7 +83,7 @@ namespace AquariumCiv.View
         /// <summary>The Festival Mask's dance was staged this festival (tests).</summary>
         public bool MaskDanced { get; private set; }
 
-        /// <summary>The still for the book, taken once the cheer's camera has settled (2 s after the cheer), never on a replay.</summary>
+        /// <summary>The still for the book, taken 2 s into the cheer (the camera is the player's from the cheer on), never on a replay.</summary>
         public EraStillInfo StillTaken { get; private set; }
         bool stillTried;
 

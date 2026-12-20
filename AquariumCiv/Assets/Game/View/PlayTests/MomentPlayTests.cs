@@ -83,6 +83,11 @@ namespace AquariumCiv.View.PlayTests
             }
         }
 
+        /// <summary>A moment time relative to a beat of the playing (retimed) moment: the wave's length fits its lots, so the
+        /// beats after it move (owner 2026-12-20).</summary>
+        static float At(string beat, float plus = 0f) => MomentPlayer.Instance.Director.Def.Beat(beat).start + plus;
+        static float MidWave(string after) => (At("wave") + At(after)) * 0.5f;
+
         static IEnumerator Shot(string name)
         {
             yield return new WaitForEndOfFrame();
@@ -170,7 +175,7 @@ namespace AquariumCiv.View.PlayTests
                 // fast forward (debug hurry ×4) to the wave, take a still, then on to the cheer
                 MomentPlayer.DebugHurry(4f);
                 MomentPlayer.DebugHoldHurry = true;
-                yield return Until(() => mp.Director.Time >= 26f, 20f);
+                yield return Until(() => mp.Director.Time >= MidWave("headman"), 20f);
                 MomentPlayer.DebugHoldHurry = false;
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot("moment_beat_wave");
@@ -181,6 +186,7 @@ namespace AquariumCiv.View.PlayTests
                 MomentPlayer.DebugHoldHurry = false;
                 yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("moment_beat_cheer");
+                Assert.IsTrue(cam.enabled, "the camera is the player's from the cheer on");
                 MomentPlayer.DebugHoldHurry = true;
                 yield return Until(() => !mp.Playing, 30f);
                 MomentPlayer.DebugHoldHurry = false;
@@ -275,28 +281,29 @@ namespace AquariumCiv.View.PlayTests
                     yield return Until(() => mp.Director.Time >= t, 5f);
                 }
 
-                yield return To(11f);
+                yield return To(At("chief", 3f));
                 yield return Shot("m89_1_chief");
                 foreach (var l in lots) Assert.AreEqual(Era.Camp, src.ShownEra(l), "nothing rebuilt before the wave");
 
-                yield return To(18f);
+                yield return To(At("green", 2.5f));
                 yield return Shot("m89_2_green");
                 Assert.AreEqual(Era.Village, src.ShownEra(null), "the fire ring has become the green");
                 Assert.AreEqual(Era.Camp, sim.State.era, "the sim has not moved yet");
 
-                yield return To(29f);
+                yield return To(MidWave("headman"));
                 yield return Shot("m89_3_wave");
+                StringAssert.Contains("EveningTalk", PeopleView.Find().Planner.DebugLiveScenes(), "the crowd stays on the green to watch the wave");
                 int mid = mp.KnocksPlayed;
                 Assert.Greater(mid, 0, "the wave has reached some lots");
 
-                yield return To(40f);
+                yield return To(At("headman"));
                 Assert.AreEqual(lots.Count, mp.KnocksPlayed, "every lot rebuilt by the end of the wave");
                 foreach (var l in lots) Assert.AreEqual(Era.Village, src.ShownEra(l), $"lot {l.id} ({l.kind}) shows the village look");
                 Assert.AreEqual(home.id, mp.WaveHome, "the wave turned the centre's first catch-up");
                 Assert.AreEqual(home.id, src.MomentHomeLot, "its tent shows the hut now");
                 Assert.AreEqual(Era.Camp, sim.State.era, "still before the cheer");
 
-                yield return To(48f);
+                yield return To(At("cheer", 2f));
                 Assert.AreEqual(Era.Village, sim.State.era, "the cheer moved the era");
                 Assert.AreEqual(Era.Village, home.lookEra, "the turned home kept its hut at the cheer");
                 Assert.AreEqual(0, home.look, "the village's first look");
@@ -368,7 +375,7 @@ namespace AquariumCiv.View.PlayTests
                 yield return Shot("m90_1_bell");
                 Assert.AreEqual(0, Cobbled(), "no cobbles before the square");
 
-                yield return To(21f);
+                yield return To(At("square", 2.5f));
                 yield return Shot("m90_2_square");
                 Assert.AreEqual(Era.Town, src.ShownEra(null), "the green has become the square");
                 Assert.IsTrue(box.layout.clearings.Exists(c => c.kind == ClearingKind.Cobble) || !st.Has(AquariumCiv.Sim.Settle.LotKind.Market),
@@ -379,13 +386,13 @@ namespace AquariumCiv.View.PlayTests
                     Assert.IsTrue(box.layout.pieces.Exists(p => p.kind == PieceKind.Stall) || !st.Has(AquariumCiv.Sim.Settle.LotKind.Market), "stalls round the rim");
                 int atSquare = Cobbled();
 
-                yield return To(50f);
+                yield return To(MidWave("lord"));
                 yield return Shot("m90_3_wave");
                 int mid = Cobbled();
                 Assert.Greater(mp.KnocksPlayed, 0);
                 Assert.Greater(mid, atSquare, "the cobbles unroll along the main paths with the wave");
 
-                yield return To(66f);
+                yield return To(At("lord", 1f));
                 yield return Shot("m90_4_lord");
                 Assert.AreEqual(lots.Count, mp.KnocksPlayed, "every lot rebuilt by the end of the wave");
                 foreach (var l in lots) Assert.AreEqual(Era.Town, src.ShownEra(l), $"lot {l.id} ({l.kind}) shows the town look");
@@ -399,7 +406,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.Less(busyCells, pathCells.Count, "and only it: the other main paths stay earth (user 2026-10-30)");
                 Assert.AreEqual(Era.Village, sim.State.era, "still before the cheer");
 
-                yield return To(77f);
+                yield return To(At("cheer", 2f));
                 Assert.AreEqual(Era.Town, sim.State.era, "the cheer moved the era");
                 yield return Shot("m90_5_cheer");
 
@@ -437,7 +444,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsTrue(mp.Watch(true));
                 MomentPlayer.DebugHurry(4f);
                 MomentPlayer.DebugHoldHurry = true;
-                yield return Until(() => mp.Director.Time >= 58.5f, 40f); // the festival beat
+                yield return Until(() => mp.Director.Time >= At("festival", 0.5f), 40f); // the festival beat
                 MomentPlayer.DebugHoldHurry = false;
                 Assert.AreEqual(Era.Village, sim.State.era);
                 Assert.IsTrue(sim.FestivalOn, "the festival year has begun");
