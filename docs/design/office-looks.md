@@ -46,6 +46,41 @@ era moment's sash, cloak and chair beat would then show something real.
 What I avoided: anything that reads as a real-world group's uniform or symbol. The first priest render (a white pointed
 hood over a white robe) resembled a hate-group hood and was dropped at once. The priest keeps white only in the stole.
 
+## Blind test (2026-12-20)
+
+Owner's idea: show the pictures to a small model (Claude Haiku) with no context, and ask which job each figure has. The
+file names were neutral. Two runs: the close lineup (12 figures, unlabelled) and the phone-size crowd.
+
+| Figure | Lineup: its guess | Crowd: picked out? | Verdict |
+|---|---|---|---|
+| villager | commoner, "nothing distinctive" | no | right |
+| today's sash | "runner or scout, low confidence" | no | **today's mark says nothing** |
+| chief | "tribal warrior, hunter or scout" | "crier or speaker" | reads as a warrior, not a leader |
+| headman | "same group as the chief, hunter or warrior" | no | **miss** |
+| lord | "king, ruler or chief", the clearest | "ruler or chief", the clearest | right |
+| priest | "shepherd, or an elder with a crook" | "shepherd, elder or priest" | half: the crook says shepherd |
+| miller | "baker or cook" | "cook or baker" | half: the right trade, the wrong shop |
+| innkeeper | "innkeeper, barmaid or brewer" | no | right close up, lost in a crowd |
+| guildmaster | "town guard or official" | "official or judge" | half: an official, which it is |
+| master builder | "priest, sage or surveyor" | "standard-bearer or herald" | **miss**: the pointed cap reads wizard, the rod reads banner pole |
+| merchant | "forager or farmer with a pouch" | no | **miss**: a red hat alone says nothing |
+| captain | "town guard or watchman" | "guard or flag-bearer" | right |
+
+Right: lord, captain, innkeeper (close up). Half: priest, miller, guildmaster, chief. Missed: headman, builder, merchant.
+What the misses have in common: **a hat alone gives a person a rank, not a trade.** What worked was a held thing or garment
+that belongs to the job (the spear, the tankard and apron, the crown and cloak). Fixes for a second round:
+
+- **Merchant:** a pair of scales in hand, or a bolt of cloth over the arm; the red hat stays.
+- **Master builder:** a mallet and a plank or set square instead of the rod (the rod read as a banner pole); a plain
+  leather cap instead of the pointed one.
+- **Miller:** a flour sack on the shoulder (Choice 4 below); the white cap alone reads as a baker.
+- **Chief and headman:** a leader's thing in hand, a carved staff, so they read as leaders and not warriors; the feathers stay.
+- **Priest:** keep the crook but add something a shepherd doesn't carry (a small lantern or a book), or a straight staff
+  with a disc on top.
+
+One small model is a rough stand-in for a player, but it agrees with the phone-size render: shape works, and it works best
+as an object of the trade.
+
 ## Things that need a call
 
 1. **The looks.** Which of the ten work for you, and which should change?
