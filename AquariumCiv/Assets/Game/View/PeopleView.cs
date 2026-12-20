@@ -370,7 +370,9 @@ namespace AquariumCiv.View
                 now = new ViewTime(day, next.hour);
                 // #1008: the village lived on while the view stood still (back from the background, a time skip): the view goes
                 // to where the village's clock is, forward only (a moment that held the sim leaves the view ahead, and it stays so).
-                if (OpenAtVillageTime && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
+                // #1063: not while the first run's year plays (a month every 1.25 s, SoftDayTurns): the people walk to their new plans
+                // there; the jump snapped every doll across the box at each month's turn
+                if (OpenAtVillageTime && !SoftDayTurns && sim.State.simHours - lastSimHours > sim.Config.StepHours * JumpAfterDay)
                 {
                     var v = LifeClock.VillageTime(sim.State.simHours, sim.Config.StepHours);
                     if (LifeClock.SecondsOf(v) > LifeClock.SecondsOf(now)) { now = v; snapAll = true; }
