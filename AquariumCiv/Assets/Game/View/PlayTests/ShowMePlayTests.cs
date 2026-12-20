@@ -199,7 +199,7 @@ namespace AquariumCiv.View.PlayTests
                     while (d.State != ShowMeDirector.Phase.Idle && t < 25f)
                     {
                         audit.Step();
-                        if (d.State == ShowMeDirector.Phase.Waiting) flewThere = true;
+                        if (d.State is ShowMeDirector.Phase.Waiting or ShowMeDirector.Phase.Echo or ShowMeDirector.Phase.Hold) flewThere = true; // #688: an echo staged before the flight plays at once (no wait) (#1064)
                         if (d.CurrentEcho != null && !echoed) echoed = true;
                         // #327 Option B: the echo's line is on the caption, with its speaker's ring and speech mark
                         if (d.CaptionUp && !overHead && !d.LineSpeaker.IsNone && pv.TryGetDollFeet(d.LineSpeaker, out var feet))

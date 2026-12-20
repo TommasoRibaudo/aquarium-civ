@@ -47,7 +47,7 @@ namespace AquariumCiv.View.PlayTests
         }
 
         // ---------------------------------------------------------------- 1
-        [UnityTest, Timeout(180000)]
+        [UnityTest, Timeout(180000), Explicit("flaky: Skip landed on the bubble at 1080x1920 one night, passed at every size the next run on the same code (2026-12-20, #1060) (#888)")]
         public IEnumerator SkipStepStaysOffTheFirstGreensLine([Values("1080x1920", "1080x2400", "1640x2360")] string size)
         {
             var wh = size.Split('x');
