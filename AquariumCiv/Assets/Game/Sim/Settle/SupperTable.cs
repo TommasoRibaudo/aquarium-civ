@@ -77,7 +77,7 @@ namespace AquariumCiv.Sim.Settle
             if (st == null || st.Map == null) return false;
             var sq = st.ChurchSquare(); var ch = st.Church();
             int key = HashCode.Combine(st.Lots.Count, sq != null ? sq.id * 31 + (int)(sq.w * 100f) + (int)(sq.d * 1000f) : 0, ch != null ? ch.id : 0, (int)(len * 1000f), st.State.churchGround,
-                Placer.GrowingCentre ? st.Population : 0); // #1057: the grown green moves with the people
+                Placer.GrowingCentre ? st.GrownCentre().hash : 0); // #1057: the grown green moves with the people (by the season)
             lock (cache)
                 if (cache.TryGetValue(st, out var c) && c.key == key) { spot = c.spot; return c.ok; }
             bool ok = Place(st, len, out spot);

@@ -211,6 +211,9 @@ namespace AquariumCiv.Sim.Settle
         /// homes leave little room there; till the hall stands it is green.</summary>
         public bool mgKept;
         public float mgX, mgZ, mgYaw, mgW, mgD;
+        /// <summary>#1057: the head count the grown green was last drawn for (at the season's turn: the green grows by the season, and a box
+        /// loaded mid-season draws the same one). -1: not yet (the live count).</summary>
+        public int greenPop = -1;
 
         // ---- #893 (#686): house looks (Settlement.HouseLooks.cs) ----
         /// <summary>The founders' lean: the house set most homes of this box are built in (<see cref="HouseSet"/> as an int), fixed when

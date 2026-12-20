@@ -348,6 +348,23 @@ namespace AquariumCiv.Sim.Settle
         /// (<see cref="SiteMap.square"/>): the church square; in a town the plaza (drawn only then: no road leads to bare grass) and the grown
         /// town square's ring beyond the green (<see cref="TownSquare.GrownCells"/>, without the statue's ring: its cells are inside the square).
         /// Every wear pass and on load; nothing saved.</summary>
+        /// <summary>#1057: a cheap check of what the squares read (no cell scan): the era, the green's head count and cobbles' step, the lots,
+        /// yards and commons, the kept rooms.</summary>
+        int SquaresInputs()
+        {
+            unchecked
+            {
+                int k = (int)S.era * 31 + GreenPop;
+                k = k * 31 + (S.era >= Era.Town ? (int)((S.month - S.eraStartMonth) / 12f / GrowingGreen.YearsPerCell) : 0);
+                k = k * 31 + Lots.Count; k = k * 31 + Yards.Count; k = k * 31 + St.commons.Count;
+                foreach (var l in Lots) if (l.retired) k = k * 31 + l.id;
+                k = k * 31 + St.churchGround; k = k * 31 + (St.mgKept ? 1 : 0);
+                k = k * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); k = k * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD);
+                return k;
+            }
+        }
+        int squaresInputs = int.MinValue;
+
         public void RefreshSquares()
         {
             squareRefreshes++;
@@ -386,20 +403,29 @@ namespace AquariumCiv.Sim.Settle
             float townYears = S.era >= Era.Town ? (S.month - S.eraStartMonth) / 12f : 0f;
             unchecked
             {
-                key = (int)S.era * 31 + S.population;
+                key = (int)S.era * 31 + GreenPop;
                 key = key * 31 + (int)(townYears / GrowingGreen.YearsPerCell);
                 key = key * 31 + St.churchGround; key = key * 31 + (St.mgKept ? 1 : 0); key = key * 31 + Lots.Count;
+                // where the kept rooms lie, not only whether they are kept: the placer tries rooms in turn (a stale shape from a tried room
+                // made a reloaded box plan other walks than the live one)
+                key = key * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); key = key * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD);
                 foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                 var flags = St.flags;
                 for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0);
             }
             if (grownShape != null && key == grownKey) return grownShape;
             grownKey = key;
-            grownShape = GrowingGreen.Compute(this, S.era, S.population, townYears);
+            grownShape = GrowingGreen.Compute(this, S.era, GreenPop, townYears);
             return grownShape;
         }
         GrowingGreen.Shape grownShape;
         int grownKey;
+        /// <summary>#1057: the head count the green is drawn for (<see cref="SettleState.greenPop"/>, set at the season's turn).</summary>
+        public int GreenPop => St.greenPop >= 0 ? St.greenPop : S.population;
+        static int Room(float x, float z, float yaw, float w, float d)
+        {
+            unchecked { return ((BitConverter.SingleToInt32Bits(x) * 31 + BitConverter.SingleToInt32Bits(z)) * 31 + BitConverter.SingleToInt32Bits(yaw)) * 31 + BitConverter.SingleToInt32Bits(w) * 7 + BitConverter.SingleToInt32Bits(d); }
+        }
 
         void RefreshCentres(bool town)
         {
@@ -409,9 +435,10 @@ namespace AquariumCiv.Sim.Settle
                 key = town ? 17 : 3;
                 if (town)
                 {
-                    key = key * 31 + (Placer.GrowingCentre ? S.population * 2 + (St.mgKept ? 1 : 0) : TownSquare.Grown(S.population) ? 1 : 0); // #1057: the grown green moves with every head
+                    key = key * 31 + (Placer.GrowingCentre ? GrownCentre().hash * 2 + (St.mgKept ? 1 : 0) : TownSquare.Grown(S.population) ? 1 : 0); // #1057: the grown green (its cells: it moves every few heads)
                     key = key * 31 + PlazaStallCount(Plaza());
                     key = key * 31 + Lots.Count; key = key * 31 + St.churchGround; // #979: the kept church ground shapes the paving
+                    key = key * 31 + Room(St.cgX, St.cgZ, St.cgYaw, St.cgW, St.cgD); key = key * 31 + Room(St.mgX, St.mgZ, St.mgYaw, St.mgW, St.mgD); // #1057: and where it lies
                     foreach (var l in Lots) if (l.retired) key = key * 31 + l.id;
                     var flags = St.flags;
                     for (int c = 0; c < SiteMap.N; c++) key = key * 31 + Map.lot[c] * 7 + (flags[c] & CentreFlags) * 3 + (Map.pond[c] ? 1 : 0); // only what the centre reads (paths wearing in don't move it)
@@ -629,7 +656,9 @@ namespace AquariumCiv.Sim.Settle
             else St.noLotSince = -1;
             long t1 = Stopwatch.GetTimestamp();
             placeTicks += t1 - t0;
-            if (S.month % 3 == 0) WearPass();
+            if (S.month % 3 == 0) { St.greenPop = S.population; WearPass(); }
+            else if (Placer.GrowingCentre && SquaresInputs() != squaresInputs) RefreshSquares(); // #1057: a box loaded mid-season draws its squares at once: the live one keeps them as current
+            squaresInputs = SquaresInputs();
             wearTicks += Stopwatch.GetTimestamp() - t1;
             monthsStepped++;
             LookStep(); // #893: a waiting house takes its look when unwatched too long; the next house in line, at most one a year

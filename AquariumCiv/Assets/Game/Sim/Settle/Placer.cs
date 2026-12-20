@@ -224,11 +224,13 @@ namespace AquariumCiv.Sim.Settle
             var gen = new List<Candidate>();
             MarketRimCandidates(site.w, site.d, gen);
             Candidate best = null; int free = 0; float lastA = -99f;
+            var valid = new List<Candidate>();
             foreach (var c in gen)
             {
                 if (c.lane > 0.7f) continue;
                 Evaluate(site, spec, null, c, reach);
                 if (!c.valid) continue;
+                valid.Add(c);
                 float a = MathF.Atan2(c.z - w.Map.greenZ, c.x - w.Map.greenX);
                 if (MathF.Abs(a - lastA) > 0.35f) { free++; lastA = a; }
                 if (best == null || c.score > best.score) best = c;
@@ -236,6 +238,38 @@ namespace AquariumCiv.Sim.Settle
             if (DebugChurch != null && free != lastMarketFree) { lastMarketFree = free; DebugChurch($"market rim room: {free} spots, year {w.Month / 12f:0.0}"); }
             if (best == null || free > MarketRoomLeft && !now) return;
             var st = w.State;
+            if (Rim && w.Church() == null)
+            {   // the church's room is still to keep: the best hall spot that leaves the church one (a short lane's end at worst)
+                valid.Sort((a, b) => b.score.CompareTo(a.score));
+                Candidate leaving = null;
+                foreach (var c in valid)
+                {
+                    st.mgKept = true; st.mgX = c.x; st.mgZ = c.z; st.mgYaw = c.yaw; st.mgW = c.w; st.mgD = c.d;
+                    bool leaves = ChurchRoom(out _, 1.0f) > 0;
+                    st.mgKept = false;
+                    if (leaves) { leaving = c; break; }
+                }
+                if (leaving != null) best = leaving;
+                else if (ChurchRoom(out var cr, 0.45f) > 0 || ChurchRoom(out cr, 1.0f) > 0)
+                {   // every hall spot would take the church's last room: when a hall spot is left with the church's room kept, the church's is
+                    // kept first and the hall takes that one; else the hall's first (the church may go the old way)
+                    var (g0, x0, z0, y0, w0, d0) = (st.churchGround, st.cgX, st.cgZ, st.cgYaw, st.cgW, st.cgD);
+                    st.churchGround = SettleState.ChurchGroundKept; st.cgX = cr.x; st.cgZ = cr.z; st.cgYaw = cr.yaw; st.cgW = cr.w; st.cgD = cr.d;
+                    Candidate after = null;
+                    foreach (var c in valid)
+                    {
+                        Evaluate(site, spec, null, c, reach);
+                        if (c.valid && (after == null || c.score > after.score)) after = c;
+                    }
+                    (st.churchGround, st.cgX, st.cgZ, st.cgYaw, st.cgW, st.cgD) = (g0, x0, z0, y0, w0, d0);
+                    if (after != null)
+                    {
+                        KeepChurchRoomIfScarce(true);
+                        best = after;
+                        DebugChurch?.Invoke($"market room after the church's at ({best.x:0.00},{best.z:0.00})");
+                    }
+                }
+            }
             st.mgKept = true; st.mgX = best.x; st.mgZ = best.z; st.mgYaw = best.yaw; st.mgW = best.w; st.mgD = best.d;
             DebugChurch?.Invoke($"market room kept at ({best.x:0.00},{best.z:0.00}), {free} rim spots left, year {w.Month / 12f:0.0}");
         }
@@ -392,7 +426,7 @@ namespace AquariumCiv.Sim.Settle
                 if (Rim)
                 {   // #1057: first the town's open ground itself: the church on the grown green's outer edge, its door to the middle
                     var map = w.Map; int first = cands.Count;
-                    float gr = GrowingGreen.Reach(w.Era, w.Population);
+                    float gr = GrowingGreen.Reach(w.Era, w.GreenPop);
                     for (int k = 0; k < 60; k++)
                     {
                         float a = k * 6f * (MathF.PI / 180f);
@@ -1077,7 +1111,7 @@ namespace AquariumCiv.Sim.Settle
                 bool keptRoom = c.source == 18 || c.source == 19 && c.lane == 0f && w.State.mgKept; // #1057: a building on its own kept room (the town's centre takes the room in till it comes)
                 bool keptSpot = c.source == 18 || c.source == 17 && Rim; // (the hall's room was clear of the commons and yards when kept, and they keep off it since) // #979: the church on its kept ground: the commons, a family's ring and the paths give way (#1057: so does the church on the rim, or at a lane's end)
                 if (!keptSpot && (map.CommonsAt(k) || map.YardAt(k))) return "commons";
-                if (!keptSpot && map.ring[k] != 0 && map.ring[k] != c.yard) return "family";
+                if (!keptSpot && c.source != 20 && map.ring[k] != 0 && map.ring[k] != c.yard) return "family"; // #1057: the stall square before the hall's door takes a family's waiting land too
                 if (map.lot[k] != 0) return "lot";
                 if (map.centreCell[k] && site.kind != LotKind.Plaza && !onGreen && !keptRoom) return "centre"; // #861 step 2b (decisions.md 2026-12-02): no lot on the town centre (a square may join it)
                 if (map.Green(k) && !(GrowingCentre && site.kind == LotKind.Plaza) && !onGreen) return "green"; // #862 (B84.0): shops too, now (#1057: the stalls' square opens onto it)

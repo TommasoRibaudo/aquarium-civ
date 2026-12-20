@@ -109,6 +109,7 @@ namespace AquariumCiv.Tests
                 foreach (var l in st.Lots)
                 {
                     if (l.retired || l.open) continue;
+                    if (Placer.GrowingCentre && Settlement.IsSquareLot(l.id)) continue; // #1057 (#919): a square may take the well in (the stall square before the hall can lie round it)
                     float g = SiteMap.PointRectDist(well.x, well.z, l.x, l.z, l.yaw, l.w, l.d);
                     Assert.GreaterOrEqual(g, 0.12f + Placer.Gap - 0.005f, $"seed {seed}: {l.kind} lot {l.id} at {g:0.000} from the first well's middle");
                 }

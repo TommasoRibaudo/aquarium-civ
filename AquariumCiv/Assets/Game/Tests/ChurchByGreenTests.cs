@@ -36,8 +36,10 @@ namespace AquariumCiv.Tests
         }
 
         // #1057: seed 23's green lies against the glass and is ringed by homes by year 12: no room even down a lane, so its church goes the
-        // old way (a square of its own); the others keep room on the rim once homes leave little
-        [TestCase(7)]
+        // old way (a square of its own); so does seed 7's (its rim holds one of the two once the first well keeps its spot, and the hall's
+        // room comes first); the others keep room on the rim once homes leave little
+        [TestCase(42)]
+        [TestCase(21)]
         [TestCase(11)]
         [TestCase(4242)]
         public void TheChurchStandsBesideTheGreen_ItsSquareRunsOntoTheGreen(int seed)

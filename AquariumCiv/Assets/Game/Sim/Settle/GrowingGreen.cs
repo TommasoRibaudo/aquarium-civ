@@ -36,6 +36,9 @@ namespace AquariumCiv.Sim.Settle
             public readonly int[] depth = new int[SiteMap.N];
             public float reach, middleX, middleZ, middleR;
             public int cells, pavedCells;
+            internal float[] outline; // Outline's result for this shape (a shape is made again whenever what it reads changes)
+            /// <summary>A hash of the open and paved cells: what the town's centres read (they are worked out again only when it changes).</summary>
+            public int hash;
         }
 
         /// <summary>The settlement's centre now: its era, people and town years (Sim.State.eraStartMonth).</summary>
@@ -46,12 +49,16 @@ namespace AquariumCiv.Sim.Settle
         /// a building. Pure; the view draws the green (and the town's cobbles) from it.</summary>
         public static float[] Outline(Settlement st, Shape s)
         {
+            if (s.outline != null) return (float[])s.outline.Clone();
             int n = TownSquare.OutlineSteps;
             var raw = new float[n];
             var map = st.Map; float gx = map.greenX, gz = map.greenZ;
+            float far = 0f; // the farthest open cell: no ray runs past it, no lot beyond it matters
+            for (int c = 0; c < SiteMap.N; c++) if (s.open[c]) far = Math.Max(far, Terrain.Dist(SiteMap.CXc(c), SiteMap.CZc(c), gx, gz));
+            far += SiteMap.Cell;
             var lots = new System.Collections.Generic.List<Lot>();
             foreach (var l in st.Lots)
-                if (!l.retired && !l.open && l.kind != LotKind.Camp && !Settlement.IsSquareLot(l.id)) lots.Add(l);
+                if (!l.retired && !l.open && l.kind != LotKind.Camp && !Settlement.IsSquareLot(l.id) && Terrain.Dist(l.x, l.z, gx, gz) < far + l.w + l.d) lots.Add(l);
             bool OnLot(float x, float z)
             {
                 foreach (var l in lots)
@@ -66,7 +73,7 @@ namespace AquariumCiv.Sim.Settle
             {
                 float a = k * 2f * MathF.PI / n, ca = MathF.Cos(a), sa = MathF.Sin(a), last = SiteMap.Cell, cellEnd = 0f;
                 bool hitLot = false;
-                for (float d = 0.01f; d < 2.5f; d += 0.01f)
+                for (float d = 0.01f; d < far; d += 0.01f)
                 {
                     float x = gx + ca * d, z = gz + sa * d;
                     if (OnLot(x, z)) { hitLot = true; break; }
@@ -97,7 +104,8 @@ namespace AquariumCiv.Sim.Settle
                     if (r[k] > lim + 1e-5f) { r[k] = lim; moved = true; }
                 }
             }
-            return r;
+            s.outline = r;
+            return (float[])r.Clone();
         }
 
         /// <summary>The unpaved middle of a town's centre (the cobbles have not reached it): its middle and radius (0: all paved).</summary>
@@ -122,6 +130,14 @@ namespace AquariumCiv.Sim.Settle
         }
 
         public static Shape Compute(Settlement st, Era era, int population, float townYears)
+        {
+            var s = Build(st, era, population, townYears);
+            int h = 17;
+            unchecked { for (int c = 0; c < SiteMap.N; c++) if (s.open[c]) h = h * 31 + c * 2 + (s.paved[c] ? 1 : 0); }
+            s.hash = h;
+            return s;
+        }
+        static Shape Build(Settlement st, Era era, int population, float townYears)
         {
             var map = st.Map; var s = new Shape(); s.reach = Reach(era, population);
             float gx = map.greenX, gz = map.greenZ;

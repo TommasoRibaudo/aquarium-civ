@@ -79,7 +79,7 @@ namespace AquariumCiv.Tests
                     var ce = CentreOf(st, SquareCentres.Church);
                     Assert.IsNotNull(ce, $"seed {seed}: the church square, the plaza and the town square that nearly touch are one centre");
                     Assert.AreEqual(3, ce.squares.Count, $"seed {seed}: all three squares");
-                    Assert.Greater(ce.freeArea, 0.05f, $"seed {seed}: free ground between them is paved");
+                    Assert.Greater(ce.freeArea, Placer.GrowingCentre ? 0f : 0.05f, $"seed {seed}: free ground between them is paved"); // #1057: the grown green takes most of it in already
                 }
                 // a church square far from both others stands on its own (seed 17 did before the polish-p9 merge moved its lots; checked on any seed now)
                 if (!gaps.Exists(g => (g.a == SquareCentres.Church || g.b == SquareCentres.Church) && g.gap <= SquareCentres.Near))
