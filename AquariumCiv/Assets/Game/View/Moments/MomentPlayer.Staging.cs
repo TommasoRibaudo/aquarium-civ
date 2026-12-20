@@ -32,18 +32,17 @@ namespace AquariumCiv.View
                     // Everyone walks to the fire; the chief (or the eldest) speaks there, and they stay to watch the green spread
                     // and the wave pass round them until the cheer (owner 2026-12-20: they used to walk off to work mid-moment).
                     planner.ClearLive();
-                    var cheerBeat = Director.Def.beats.Find(x => x.Has(BeatAction.Cheer));
-                    float until = cheerBeat != null ? cheerBeat.start - b.start : beatSeconds;
+                    // ...and through the cheer, until the festival takes them: no scene changes under the cheer (dolls jumped there).
+                    var fest = Director.Def.beats.Find(x => x.Has(BeatAction.FestivalStart));
+                    float until = fest != null ? fest.start - b.start : beatSeconds;
                     planner.StartScene(SceneKind.EveningTalk, now, leaderId, hours: Hours(until));
                 }
                 if (b.Has(BeatAction.PassSash) || b.Has(BeatAction.Vote) || b.Has(BeatAction.LordChair))
                     planner.StartScene(SceneKind.RoleMoment, now, leaderId, hours: Hours(beatSeconds));
                 if (b.Has(BeatAction.Cheer))
                 {
-                    // The crowd stays where it stands and looks up at the glass until the festival takes it (no ClearLive here: sending
-                    // a gathered crowd back to its day at once made dolls jump, the town moment's jump audit, 2026-12-20).
-                    var fest = Director.Def.beats.Find(x => x.Has(BeatAction.FestivalStart));
-                    planner.StartScene(SceneKind.EraMoment, now, hours: Hours(fest != null ? fest.start - b.start : beatSeconds));
+                    // The crowd stays gathered (the gather scene runs on to the festival) and turns to the glass. No ClearLive and no new
+                    // scene here: either made dolls jump in the town moment's jump audit (2026-12-20).
                     planner.React(KeeperGesture.FullClean, now, seconds: 4f);
                 }
                 if (b.Has(BeatAction.FestivalStart)) StartFestivalScenes(sim, !Director.Context.replay);
