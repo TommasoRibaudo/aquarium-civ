@@ -1,0 +1,78 @@
+# Office looks: telling the town's offices apart at a glance (draft, 2026-12-20)
+
+Status: **exploration, for the owner's sign-off.** Nothing is built. New looks need the owner's sign-off before they go
+in (CLAUDE.md, "People use everything").
+
+The owner (2026-12-20): every office in town should have its own look, "fairly recognizable, like the town guard or
+the priest".
+
+## What there is today
+
+Every office-holder wears the same marks: a wide sash and a headband in the office's colour (`Palette.RoleAccent`,
+`PegDoll.Body`). The chief, headman and lord share gold. [notable-roles.md](notable-roles.md) §6 asked for "a small
+coloured accent, no gear, no costumes". The owner's request replaces that rule.
+
+On a phone at the default zoom a person is about 35 px tall and their head about 13 px. A 3 px sash in a slightly
+different colour can't tell the miller from the guildmaster. Only **shape** reads at that size: what sticks up above the
+head, what changes the body's outline, and a tall thing held in the hand.
+
+## The proposal: one shape per office, the colour kept
+
+Each office keeps its colour and gets a **silhouette nobody else has**: a hat or headdress, plus at most one body piece
+or one tall held thing. Renders on the game's peg doll, from the default camera angle:
+
+![close](results/office-looks-close.png)
+
+The same people at phone pixels (doubled to make them easier to inspect), mixed in with farmers in straw hats:
+
+![phone](results/office-looks-phone.png)
+
+| Office | Era | Head | Body / in hand | Reads at phone size? |
+|---|---|---|---|---|
+| **Chief** | camp | a fan of four feathers with red tips, the gold headband | the gold sash | yes: the only spiky head |
+| **Headman** | village | a soft brown cap with a gold band and **one** feather (the chronicle already says "They kept the feather") | the gold sash | so-so: the feather is thin |
+| **Lord** | town | a gold circlet with points | a long red cloak with a pale collar, the gold sash | yes: the red cloak |
+| **Priest** | village, town | bare head, the hood down on the shoulders | a plum robe to the ground, a white stole, a **shepherd's crook** | yes: the crook's hook |
+| **Miller** | village, town | a floppy flour-white cap with the blue band | a white apron | weak: mixes with straw hats |
+| **Innkeeper** | town | a rose headscarf, knotted at the back | a long rose apron, a tankard | yes: a block of rose |
+| **Guildmaster** | town | a wide black hat with a teal band | a gold chain of office | yes: the only black hat |
+| **Master builder** | town | an orange stocking cap with a tassel | a tall striped **measuring rod** | yes |
+| **Merchant** | town | a big puffed red hat | a fat purse at the belt | yes: the red hat |
+| **Captain of the watch** | town | a grey iron helmet with a brim | a blue tabard, a **spear** with a pennant | yes: helmet and spear |
+
+The leader's line carries a story: four feathers (chief) → one feather kept (headman) → a crown and a cloak (lord). The
+era moment's sash, cloak and chair beat would then show something real.
+
+What I avoided: anything that reads as a real-world group's uniform or symbol. The first priest render (a white pointed
+hood over a white robe) resembled a hate-group hood and was dropped at once. The priest keeps white only in the stole.
+
+## Things that need a call
+
+1. **The looks.** Which of the ten work for you, and which should change?
+2. **The held things** (crook, spear, rod, tankard). An office-holder keeps their job, so their hand is often busy with
+   a tool. ★ Carry the office's thing only during office time (the role first, then the job, as their day already
+   runs), and keep the hat on all day · always carry it, and drop the job's tool · no held things, hats only.
+3. **The sash.** ★ Keep the coloured sash on everyone with an office as well (colour plus shape, and the gold still
+   marks the leader) · drop it now that the shapes do the work.
+4. **The miller.** The white cap is too close to the farmers' straw hats at phone size. ★ A flour sack carried on one
+   shoulder during office time, and flour-white sleeves · a bigger, whiter cap · keep it as drawn.
+
+## What building it takes (once signed off)
+
+- `PegDoll.Look` gets an `office` field. `PegDoll.Body` builds the office's head and body pieces in place of the plain
+  role headband. Kids never hold offices.
+- **Heights.** The fit-under rule (`PegDoll.DressedTop`, used at doors and under roofs) assumes nothing rises more than
+  0.06 above the head. The chief's feathers, the lord's points and the merchant's hat go higher, so `DressedTop` becomes
+  per-look, or tall headwear tilts back under lintels.
+- **Held things** are new `PropKind`s (crook, spear, measuring rod, tankard) shown in the hand slot when no job tool is
+  out.
+- **The era change** swaps the leader's head: feathers → cap with one feather (camp → village), → circlet and cloak
+  (village → town).
+- A **debug cheat**: dress any notable in any office's look, to compare them in the box.
+- **Checks:** a per-office screenshot at default zoom (does it read?), the doll-jump and door-fit tests, and the
+  triangle budget (about 30-60 extra triangles a role-holder, at most ~10 role-holders).
+- No new animation is needed for the looks themselves. A gesture with the held thing (raising the crook at a wedding,
+  the spear at the night round) would be specced and signed off separately.
+
+Sources: a Blender mock, `F:/GameDev-media/office-looks/offices.py` (`close` and `phone` views), the game's doll
+proportions (`PegDoll.Consts`), its palette and role colours.
