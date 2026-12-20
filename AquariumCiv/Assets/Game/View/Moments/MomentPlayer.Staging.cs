@@ -40,7 +40,10 @@ namespace AquariumCiv.View
                     planner.StartScene(SceneKind.RoleMoment, now, leaderId, hours: Hours(beatSeconds));
                 if (b.Has(BeatAction.Cheer))
                 {
-                    planner.ClearLive();
+                    // The crowd stays where it stands and looks up at the glass until the festival takes it (no ClearLive here: sending
+                    // a gathered crowd back to its day at once made dolls jump, the town moment's jump audit, 2026-12-20).
+                    var fest = Director.Def.beats.Find(x => x.Has(BeatAction.FestivalStart));
+                    planner.StartScene(SceneKind.EraMoment, now, hours: Hours(fest != null ? fest.start - b.start : beatSeconds));
                     planner.React(KeeperGesture.FullClean, now, seconds: 4f);
                 }
                 if (b.Has(BeatAction.FestivalStart)) StartFestivalScenes(sim, !Director.Context.replay);
