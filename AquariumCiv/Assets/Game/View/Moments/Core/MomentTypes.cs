@@ -142,6 +142,16 @@ namespace AquariumCiv.View.Moments
         public bool freeCamera;
 
         public bool Has(BeatAction a) => actions.Contains(a);
+
+        /// <summary>A copy with its own action and camera lists (the director retimes copies, never the library's beats).</summary>
+        public MomentBeat Copy()
+        {
+            var c = (MomentBeat)MemberwiseClone();
+            c.actions = new List<BeatAction>(actions);
+            c.camera = new List<CameraKey>();
+            foreach (var k in camera) c.camera.Add(new CameraKey(k.at, k.anchor, k.yaw, k.pitch, k.zoom, k.ease) { offset = k.offset });
+            return c;
+        }
     }
 
     /// <summary>A whole moment as data: its beats in time order. Tune timings here, not in code.</summary>
@@ -167,6 +177,23 @@ namespace AquariumCiv.View.Moments
         public int year;              // the year the cheer's caption shows (the HUD's year)
         /// <summary>A replay (debug, the time-lapse marker): the cheer does not call AdvanceEra.</summary>
         public bool replay;
+        /// <summary>How many lots the rebuild wave will puff (<see cref="WaveLots"/>); -1 = unknown, the wave keeps its authored length.
+        /// The director fits the wave beat to it (<see cref="MomentDirector.WaveSeconds"/>) so a small wave doesn't leave dead air.</summary>
+        public int waveLots = -1;
+
+        /// <summary>The lots the rebuild wave puffs, nearest the green first (#972): every standing lot that isn't the camp or a
+        /// home, plus the one home that catches up first (none on a replay: its homes already show their own looks).</summary>
+        public static List<AquariumCiv.Sim.Settle.Lot> WaveLots(AquariumCiv.Sim.Settle.Settlement st, bool replay, out int waveHome)
+        {
+            waveHome = 0;
+            var r = new List<AquariumCiv.Sim.Settle.Lot>();
+            if (st == null) return r;
+            waveHome = replay ? 0 : st.EraMomentHome()?.id ?? 0;
+            foreach (var l in st.RebuildOrder())
+                if (!l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp
+                    && (!AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) || l.id == waveHome)) r.Add(l);
+            return r;
+        }
 
         /// <summary>The flag in <c>SimState.storyFlags</c> once the notification question was asked (Choice 4: once).</summary>
         public const string FlagNotifyAsked = "moment:notify_asked";
@@ -186,6 +213,7 @@ namespace AquariumCiv.View.Moments
                 place = sim.PlaceName,
                 year = (int)(s.month / AquariumCiv.Sim.SimConfig.MonthsPerYear), // as the HUD shows it ("Year 14")
                 replay = replay,
+                waveLots = sim.Settlement != null ? WaveLots(sim.Settlement, replay, out _).Count : -1,
             };
         }
 

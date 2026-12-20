@@ -91,10 +91,10 @@ namespace AquariumCiv.View.Moments
         public bool Start(MomentDef def, MomentContext ctx, CameraPose from)
         {
             if (State == Phase.Playing || def == null) return false;
-            Def = def;
             Context = ctx ?? new MomentContext();
+            Def = Retime(def, Context);
             beats.Clear();
-            foreach (var b in def.beats) if (Context.Plays(b)) beats.Add(b);
+            foreach (var b in Def.beats) if (Context.Plays(b)) beats.Add(b); // the retimed copy, not the library def
             beats.Sort((a, c) => a.start.CompareTo(c.start));
             Length = beats.Count == 0 ? 0f : beats[beats.Count - 1].start + Math.Max(0f, beats[beats.Count - 1].hold);
             Rail = new CameraRail(beats);
@@ -140,6 +140,34 @@ namespace AquariumCiv.View.Moments
             Cheered = true;
             EraAdvanced = !Context.replay && cheer != null && cheer();
             CheerPlayed?.Invoke(EraAdvanced);
+        }
+
+        /// <summary>Seconds per lot the wave gives each puff, and what it adds for the last puff to settle (era-moment.md §4 0:20).
+        /// The beat never gets longer than authored, and never shorter than <see cref="WaveMinSeconds"/> [est].</summary>
+        public const float WaveSecondsPerLot = 1.2f, WaveSettleSeconds = 2.5f, WaveMinSeconds = 5f;
+
+        /// <summary>How long the wave beat lasts for <paramref name="lots"/> lots, capped at its authored length.</summary>
+        public static float WaveSeconds(int lots, float authored) =>
+            Math.Min(authored, Math.Max(WaveMinSeconds, WaveSettleSeconds + WaveSecondsPerLot * Math.Max(0, lots)));
+
+        /// <summary>A copy of <paramref name="def"/> fitted to this playing: the wave beat shrinks to its lots
+        /// (<see cref="MomentContext.waveLots"/>; #972 took the homes out of it, so a fixed 14-20 s wave was mostly waiting) and
+        /// every beat after it moves up by the same amount; the wave's camera keys scale with it. The library's def is untouched.</summary>
+        public static MomentDef Retime(MomentDef def, MomentContext ctx)
+        {
+            var r = new MomentDef { id = def.id, toEra = def.toEra };
+            foreach (var b in def.beats) r.beats.Add(b.Copy());
+            if (ctx == null || ctx.waveLots < 0) return r;
+            int w = r.beats.FindIndex(b => b.Has(BeatAction.RebuildWave) && ctx.Plays(b));
+            if (w < 0) return r;
+            float start = r.beats[w].start, next = float.PositiveInfinity;
+            foreach (var b in r.beats) if (b.start > start && ctx.Plays(b)) next = Math.Min(next, b.start);
+            if (float.IsPositiveInfinity(next)) return r;
+            float authored = next - start, fitted = WaveSeconds(ctx.waveLots, authored), cut = authored - fitted;
+            if (cut <= 0f) return r;
+            foreach (var k in r.beats[w].camera) k.at *= fitted / authored;
+            foreach (var b in r.beats) if (b.start > start) b.start -= cut;
+            return r;
         }
 
         /// <summary>The player leaves mid-moment (closes the app, goes to the Keeper's room). Before the cheer the
