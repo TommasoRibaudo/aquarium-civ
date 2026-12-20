@@ -26,7 +26,7 @@ namespace AquariumCiv.View.PlayTests
             var pv = PeopleView.Find();
             Debug.Log("[1069] " + pv.DressNotablesInOffices());
             PeopleView.OfficeThingsAlways = true;
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return new WaitForSecondsRealtime(0.8f);
             CampFrameView.Auto = true;
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot("office-town7-framed");
@@ -50,7 +50,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox(BoxStage.Town, 7);
             DayLightDriver.DebugPauseClock(true);
             PeopleView.DebugSetHour(11f);
-            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(0.8f);
             var box = Box; var st = GameClock.Instance.Sim.Settlement;
             var root = new GameObject("OfficeLineup") { hideFlags = HideFlags.DontSave }.transform;
             root.SetParent(box.transform, false);

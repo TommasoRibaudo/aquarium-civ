@@ -160,5 +160,5 @@ In the `TraitStories` style: `{0}` = the role-holder, `{1}` = a second notable, 
   role.
 - **#26 notable count:** the empty-role draw (approval 6) is one way the count grows.
 - **#29/#30 activity:** §1 and §2's "seen doing" columns are the activity list. A role-holder wears a small coloured
-  accent (sash or hat band, per the style kit's note on accent colours) so you can spot them; no gear, no costumes.
+  accent (sash or hat band, per the style kit's note on accent colours) so you can spot them; no gear, no costumes. **Superseded 2026-12-20:** every office has its own look ([office-looks.md](office-looks.md), #1069).
 - **Debug panel:** cheats for "make X the chief/headman/…", "start an election now", "end the term" (CLAUDE.md rule).
