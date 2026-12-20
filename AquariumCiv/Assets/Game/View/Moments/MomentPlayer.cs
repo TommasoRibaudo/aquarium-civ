@@ -468,10 +468,7 @@ namespace AquariumCiv.View
             // #972: homes keep their look at an era change and catch up afterwards (#893), so the wave puffs only what really changes:
             // every lot that isn't a home, and the one home that catches up first, which turns in place during the wave. A replay turns
             // no home (its homes already show their own looks).
-            waveHome = momentReplay ? 0 : st.EraMomentHome()?.id ?? 0;
-            var lots = st.RebuildOrder().Where(l => !l.retired && l.kind != AquariumCiv.Sim.Settle.LotKind.Camp
-                                                     && (!AquariumCiv.Sim.Settle.Encyclopedia.IsHome(l.kind) || l.id == waveHome))
-                .Select(l => (l.id, new MVec3(l.x, 0f, l.z)));
+            var lots = MomentContext.WaveLots(st, momentReplay, out waveHome).Select(l => (l.id, new MVec3(l.x, 0f, l.z)));
             var centre = new MVec3(st.Map.greenX, 0f, st.Map.greenZ);
             wave = new RebuildWave(lots, centre, Director.BeatStart(index), Director.BeatEnd(index) - Director.BeatStart(index));
             lastTime = Mathf.Min(lastTime, Director.BeatStart(index) - 1e-3f);
