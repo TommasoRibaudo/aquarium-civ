@@ -23,6 +23,8 @@ or one tall held thing. Renders on the game's peg doll, from the default camera 
 
 ![close](results/office-looks-close.png)
 
+(Round two, with the blind-test fixes. Round one: [close](results/office-looks-close-r1.png), [phone](results/office-looks-phone-r1.png).)
+
 The same people at phone pixels (doubled to make them easier to inspect), mixed in with farmers in straw hats:
 
 ![phone](results/office-looks-phone.png)
@@ -80,6 +82,37 @@ that belongs to the job (the spear, the tankard and apron, the crown and cloak).
 
 One small model is a rough stand-in for a player, but it agrees with the phone-size render: shape works, and it works best
 as an object of the trade.
+
+## Blind test, round two (2026-12-20)
+
+The five fixes were applied: scales and a bolt of cloth for the merchant, a leather cap, mallet and plank for the
+builder, a flour sack and white sleeves for the miller, a carved staff for the chief and headman, and a staff with a
+gold ring plus a book for the priest. Two **new** small-model agents (none had seen round one) got the same questions.
+
+| Figure | Lineup: its guess | Crowd: its guess | Round 1 → 2 |
+|---|---|---|---|
+| chief | "shaman or hunter" | "ceremonial leader or chief" | half → half (right in the crowd) |
+| headman | "shaman or hunter, like the chief" | "guard or spear-bearer" | miss → **miss** |
+| lord | "king or ruler" | "ruler or king", high confidence | right → right |
+| priest | "priest, elder or scholar" | "shepherd or priest" | half → **right** |
+| miller | "miller, baker or grain merchant" | "holding a shield or basket" | half → **right** close up |
+| innkeeper | "innkeeper, cook or brewer" | not picked out | right → right close up |
+| guildmaster | "gentleman, official or merchant" | "official or notable" | half → half |
+| master builder | "carpenter or builder" | "woodcutter or builder" | miss → **right** in both |
+| merchant | "merchant or judge" (the scales) | "craftsman", low confidence | miss → **right** close up |
+| captain | "guard, scout or standard-bearer" | "standard-bearer or herald" | right → half: the pennant reads as a flag |
+
+Close up: **7 right** (was 3), 2 half, 1 miss. In the crowd at phone size, the crown, the plank and the feathers carry;
+small held things (scales, sack, tankard) are mostly lost.
+
+Left to fix:
+
+- **Headman:** reads as a second chief. It shares the chief's feathers, staff and gold. Give it its own thing: drop the
+  staff and keep the one feather in the cap, and add something a village head holds, such as a ring of big keys at the
+  belt or a horn to call people.
+- **Captain:** drop the pennant (it turned the spear into a flag) and keep the helmet and spear.
+- **Small held things at phone size:** they show close up, where people look at a notable, and not across the whole box.
+  The hat or garment has to carry the crowd read. That already works for the lord, builder and chief.
 
 ## Things that need a call
 
