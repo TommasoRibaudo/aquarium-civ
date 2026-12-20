@@ -127,6 +127,7 @@ namespace AquariumCiv.View.Moments.Tests
             d.BeatStarted += (b, i) => seen.Add(b.id);
             Assert.IsTrue(d.Start(def, MomentContext.From(sim), CameraPose.Default));
             Assert.AreEqual("dawn", seen[0]);
+            Assert.AreEqual(d.Def.Beat("cheer").start, d.Beats.First(b => b.id == "cheer").start, "the retimed beats are the ones that play");
             Run(d, d.Def.Beat("cheer").start - 0.5f, dt: 0.25f); // the retimed copy: the wave fits its lots
             Assert.AreEqual(Era.Camp, sim.State.era, "not before the cheer");
             Run(d, 1f, dt: 0.25f);
@@ -141,7 +142,7 @@ namespace AquariumCiv.View.Moments.Tests
             sim.ForceEraReady();
             var d = new MomentDirector(sim.AdvanceEra);
             d.Start(MomentLibrary.CampToVillage(), MomentContext.From(sim), CameraPose.Default);
-            Run(d, 50f, dt: 0.25f);
+            Run(d, d.Def.Beat("cheer").start + 1f, dt: 0.25f);
             Assert.AreEqual(MomentDirector.LeaveResult.AlreadyCrossed, d.Leave());
             Assert.AreEqual(MomentDirector.Phase.Finished, d.State);
             Assert.AreEqual(Era.Village, sim.State.era);

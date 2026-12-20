@@ -94,7 +94,7 @@ namespace AquariumCiv.View.Moments
             Context = ctx ?? new MomentContext();
             Def = Retime(def, Context);
             beats.Clear();
-            foreach (var b in def.beats) if (Context.Plays(b)) beats.Add(b);
+            foreach (var b in Def.beats) if (Context.Plays(b)) beats.Add(b); // the retimed copy, not the library def
             beats.Sort((a, c) => a.start.CompareTo(c.start));
             Length = beats.Count == 0 ? 0f : beats[beats.Count - 1].start + Math.Max(0f, beats[beats.Count - 1].hold);
             Rail = new CameraRail(beats);
