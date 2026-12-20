@@ -1,7 +1,9 @@
 # Office looks: telling the town's offices apart at a glance (draft, 2026-12-20)
 
-Status: **exploration, for the owner's sign-off.** Nothing is built. New looks need the owner's sign-off before they go
-in (CLAUDE.md, "People use everything").
+Status: **signed off by the owner 2026-12-20** ("they're mostly fine, they can go into production"), as drawn in round two
+with one fix: the miller's sack sat beside the head and the builder's plank and mallet stood up by the head, both odd.
+The sack now hangs on the miller's back, the mallet hangs head-down from the builder's hand and the plank is under
+the other arm (the close render below). The four calls take the ★ answers (the owner can still change them).
 
 The owner (2026-12-20): every office in town should have its own look, "fairly recognizable, like the town guard or
 the priest".
