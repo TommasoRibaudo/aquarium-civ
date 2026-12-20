@@ -58,7 +58,7 @@ namespace AquariumCiv.Sim.Settle
         public bool Place(Lot site, Nudge nudge)
         {
             ReleaseStaleRings();
-            if (!Clustered(site.kind)) return Frontage(site, nudge) || inner.Place(site, nudge) || Infill(site, nudge);
+            if (!Clustered(site.kind)) return (!(Placer.GrowingCentre && site.kind == LotKind.Market) && Frontage(site, nudge)) || inner.Place(site, nudge) || Infill(site, nudge); // #1057: the hall looks to the green's rim first
 
             // A family's house is its own size; the gardens lie between the families, not behind every house.
             site.w *= SizeMin + (SizeMax - SizeMin) * Terrain.Hash3(w.Seed, site.id, 13);

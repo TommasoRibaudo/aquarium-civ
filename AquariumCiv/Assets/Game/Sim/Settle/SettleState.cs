@@ -199,7 +199,7 @@ namespace AquariumCiv.Sim.Settle
         public List<MoveOut> moves = new List<MoveOut>();
 
         // ---- #979 (research 39 §4): the church beside the green ----
-        public const int ChurchGroundUnchosen = 0, ChurchGroundKept = 1, ChurchGroundNone = 2;
+        public const int ChurchGroundUnchosen = 0, ChurchGroundKept = 1, ChurchGroundNone = 2, ChurchGroundRim = 3; // #1057: Rim = the church joins the green when it is built (no ground held for it)
         /// <summary>#979: <see cref="ChurchGroundKept"/>: ground beside the green is kept for the church from the founding (its footprint
         /// below, its forecourt from the door to the green's rim): every other lot keeps off it, the church takes it, and the market plaza
         /// lies against the green too. <see cref="ChurchGroundNone"/>: the old rule (#861: the church where a square of its own fits).
@@ -207,6 +207,13 @@ namespace AquariumCiv.Sim.Settle
         public int churchGround;
         /// <summary>#979: the kept church ground: middle, yaw (its door faces the green's middle), width, depth.</summary>
         public float cgX, cgZ, cgYaw, cgW, cgD;
+        /// <summary>#1057 prototype: room kept on the green's rim for the market hall (its stalls' ground between it and the green), once
+        /// homes leave little room there; till the hall stands it is green.</summary>
+        public bool mgKept;
+        public float mgX, mgZ, mgYaw, mgW, mgD;
+        /// <summary>#1057: the head count the grown green was last drawn for (at the season's turn: the green grows by the season, and a box
+        /// loaded mid-season draws the same one). -1: not yet (the live count).</summary>
+        public int greenPop = -1;
 
         // ---- #893 (#686): house looks (Settlement.HouseLooks.cs) ----
         /// <summary>The founders' lean: the house set most homes of this box are built in (<see cref="HouseSet"/> as an int), fixed when

@@ -167,6 +167,7 @@
     <Compile Include="FamilyProbe.cs" />
     <Compile Include="WashingProbe.cs" /><!-- #1052: [Explicit] cloths on one cord at once -->
     <Compile Include="ForestSpreadLab.cs" /><!-- #1056: [Explicit] trees and wood with and without the birds -->
+    <Compile Include="CentreGrowthLab.cs" /><!-- #1057: [Explicit] the town centre from camp to town, dumped for Tools/centre-plan.py -->
     <Compile Include="CameraGlassTests.cs" /><!-- #273: the glass limits of the camera -->
     <Compile Include="../../AquariumCiv/Assets/Game/Tests/CampFrameTests.cs" /><!-- t1-camera: the camp frame -->
     <Compile Include="CrowdCardLifeTests.cs" /><Compile Include="PositionAtBench.cs" /><Compile Include="SeedPaceLab.cs" /><!-- #148: the sim card from the real planner; here because Sim.Tests cannot see Life -->

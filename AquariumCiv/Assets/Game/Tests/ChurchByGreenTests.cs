@@ -8,7 +8,7 @@ using UnityEngine;
 namespace AquariumCiv.Tests
 {
     /// <summary>#979 (owner 2026-12-12, research 39): the church stands beside the green with its forecourt between its door and the green's
-    /// rim; the ground is kept for it from the founding and saved with the box; boxes saved before keep their church and square.</summary>
+    /// rim; boxes saved before keep their church and square. #1057: the ground is kept once homes leave little room, not from the founding.</summary>
     public class ChurchByGreenTests
     {
         static SimConfig Box() => new SimConfig { settle = true, moments = true, buildingSlots = 20, marriedBirths = true };
@@ -35,16 +35,19 @@ namespace AquariumCiv.Tests
             return MathF.Sqrt(dx * dx + dz * dz) - SiteMap.GreenR;
         }
 
-        [TestCase(7)]
+        // #1057: seed 23's green lies against the glass and is ringed by homes by year 12: no room even down a lane, so its church goes the
+        // old way (a square of its own); so does seed 7's (its rim holds one of the two once the first well keeps its spot, and the hall's
+        // room comes first); the others keep room on the rim once homes leave little
+        [TestCase(42)]
+        [TestCase(21)]
         [TestCase(11)]
         [TestCase(4242)]
-        [TestCase(23)]
         public void TheChurchStandsBesideTheGreen_ItsSquareRunsOntoTheGreen(int seed)
         {
             var sim = ToChurch(seed);
             var st = sim.Settlement;
             Assume.That(st.Church(), Is.Not.Null, "a church by year 130");
-            Assert.IsTrue(st.ChurchByGreen, "a new box keeps the church's ground beside the green");
+            Assert.IsTrue(st.ChurchByGreen, "the village kept room for its church beside the green");
             float gap = DoorToRim(st);
             TestContext.WriteLine($"seed {seed}: door to green rim {gap:0.00} u");
             Assert.That(gap, Is.LessThan(0.65f), "the door a short walk from the green (today's rule left 1.3 to 1.9 u)");
@@ -58,20 +61,26 @@ namespace AquariumCiv.Tests
                     Assert.That(SiteMap.RectGap(l, sq), Is.GreaterThanOrEqualTo(0f), $"{l.kind} #{l.id} on the forecourt");
         }
 
+        /// <summary>#1057 (owner 2026-12-19): nothing is held at the founding; once homes leave little room on the green's rim the village
+        /// keeps a spot for the church and one for the market hall, and both are saved with the box.</summary>
         [Test]
-        public void TheChurchGroundIsChosenAtTheFounding_AndSavedWithTheBox()
+        public void NothingIsHeldAtTheFounding_TheRoomKeptLaterIsSavedWithTheBox()
         {
             var cfg = Box();
             var sim = new SimCore(cfg, SimCore.NewWorld(11, cfg));
             for (int m = 0; m < 24; m++) Month(sim);
+            Assert.AreEqual(SettleState.ChurchGroundRim, sim.State.settle.churchGround, "a camp holds no ground for a church");
+            for (int m = 0; m < 30 * 12 && sim.State.settle.churchGround != SettleState.ChurchGroundKept; m++) Month(sim);
             var s = sim.State.settle;
             Assert.AreEqual(SettleState.Version, s.version);
-            Assert.AreEqual(SettleState.ChurchGroundKept, s.churchGround, "a new box keeps the ground from the founding");
+            Assert.AreEqual(SettleState.ChurchGroundKept, s.churchGround, "the village keeps room for its church once the rim fills");
+            Assert.IsTrue(s.mgKept, "and for its market hall");
             var json = JsonUtility.ToJson(sim.State);
             var loaded = new SimCore(cfg, JsonUtility.FromJson<SimState>(json));
             var t = loaded.State.settle;
             Assert.AreEqual(s.churchGround, t.churchGround);
             Assert.AreEqual((s.cgX, s.cgZ, s.cgYaw, s.cgW, s.cgD), (t.cgX, t.cgZ, t.cgYaw, t.cgW, t.cgD), "the kept ground loads where it was");
+            Assert.AreEqual((s.mgKept, s.mgX, s.mgZ, s.mgYaw, s.mgW, s.mgD), (t.mgKept, t.mgX, t.mgZ, t.mgYaw, t.mgW, t.mgD), "the hall's room too");
             Assert.IsTrue(loaded.Settlement.ChurchByGreen);
         }
 

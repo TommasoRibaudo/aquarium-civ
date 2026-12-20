@@ -131,7 +131,8 @@ namespace AquariumCiv.Tests
             var st = sim.Settlement;
             Assume.That(sim.State.era != Era.Town && st.Plaza() != null, "a village with its plaza laid out");
             for (int c = 0; c < SiteMap.N; c++)
-                if (st.Map.lot[c] == Settlement.PlazaLotId) Assert.IsFalse(st.Net.Passable(c), $"plaza cell {c} is not walked on in a village");
+                if (st.Map.lot[c] == Settlement.PlazaLotId) // #1057: the stall square lies across the hall's door: walked (still grass) from the day it is laid
+                    Assert.AreEqual(Placer.GrowingCentre, st.Net.Passable(c), $"plaza cell {c} walked on in a village: {Placer.GrowingCentre}");
             Assert.AreEqual(0, SettleChecks.Check(st, sim.State.buildings).unconnected, "every door is reached");
         }
 
