@@ -192,7 +192,9 @@ namespace AquariumCiv.View.PlayTests
 
                 // some months later: the wet area dried, the shoots grew
                 float wetNow = 0f; for (int c = 0; c < Sim.Eco.EcoLand.N; c++) wetNow += sim.EcoWetAt(c);
-                sim.DebugSkipSeasons(2);
+                // no passing shower in those months: one (14% a season) wets the land again
+                var eco = sim.Config.eco; float showers = eco.showerChance; eco.showerChance = 0f;
+                try { sim.DebugSkipSeasons(2); } finally { eco.showerChance = showers; }
                 box.Refresh();
                 for (int i = 0; i < 160; i++) yield return null;
                 float wetLater = 0f; for (int c = 0; c < Sim.Eco.EcoLand.N; c++) wetLater += sim.EcoWetAt(c);

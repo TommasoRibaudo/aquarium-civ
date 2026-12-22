@@ -4577,3 +4577,47 @@ Milking: most dawns. Feeding: days the goats stay in (most days). Grazing out an
 3. **Grazing out:** ★ every dry day from spring to autumn, tethered near the pen. Or only now and then, and the goats mostly stay in.
 4. **An old box with one goat:** ★ the kid appears the next spring, quietly. Or it appears with a short history line ("a kid was born in
    the goat pen").
+
+---
+
+## B96. The hunt goes for the group (#1078, 2026-12-22) (**not signed off yet**)
+
+Feedback: the hunt reads well until the spear lands, then the rabbit that was standing somewhere else appears under it. Owner,
+2026-12-21: stalk the **group**, throw at the one that is closest when he is close enough, where it really is.
+
+**Cause, measured** (`HuntGapProbe`, two seeds, two days each, normal days and days with the rabbits startled before the stalk): the day's hunts
+are planned in the morning with a rabbit and a spot, but rabbits that are scared off (by the day's earlier throws, a knock) live somewhere else
+afterwards. In 12 of 21 throws the spear went 2.6 to 4.5 u from where that rabbit was drawn, and on a hit it jumped there. With the late choice: 18
+hunts, 14 throws, all at the rabbit as drawn, no jump over 0.12 u in a frame; 4 times nobody was in reach and he went home (B96.2).
+
+### B96.1 The beats (B6's own poses and times are kept)
+
+| Moment | Hunter | Rabbits |
+|---|---|---|
+| Walk-out | as B6, toward where the group will be | they mind everyone else as usual, but not the hunter or the kid with him |
+| The stalk starts | he turns to the **closest rabbit as drawn** (within 1.3 u) and creeps at it: B6's steps and freezes | the group (within 1.2 u of it) grazes, hops and sits up at its own times; the one he looks at sits up when he freezes |
+| The wind-up (0.8 s before the spear leaves) | he looks again: the **closest within 0.8 u** is the one; no more switching | the chosen one lands its hop and grazes where it stands; the others carry on |
+| The throw | at that rabbit, where it is drawn | the others bolt when the spear leaves the hand (B6) |
+| It lands | hit or miss as the plan had it | hit: it falls where it stood. Miss: the spear stands beside it, it freezes, then bolts |
+
+Nothing new is animated: it is which rabbit, and where, chosen late. When the hunt happens and whether it is a catch stay with the sim.
+
+### B96.2 Edge cases
+
+| Case | What happens |
+|---|---|
+| The group scattered before he arrives | he creeps to where they were and looks again at the wind-up; a rabbit within 0.8 u gets the throw |
+| Nobody within reach at the wind-up | no throw: he looks about (1.8 s), lowers the spear and walks home with it. The day's catch is lost, as with a miss; no second try |
+| One rabbit left | it is a group of one |
+| The closest is behind a bush or in tall grass, or in the middle of a hop | the next one, if it is about as near (within 0.25 u, 0.12 u); else that one |
+| Two equally close | the first one chosen is kept: nothing switches once the wind-up starts |
+| The second try after a miss (#680) | it starts at the pulled spear and chooses again the same way; if the first throw took its rabbit, it goes for another |
+| A kid tagging along | as B6; the group does not mind the kid either |
+| Two hunters at once | a rabbit one of them is already creeping at is not the other's |
+| The box is opened mid-hunt | the plan is made again from the same seed, and he chooses at the next of the two moments; the sim's count is settled once, as before |
+| Speed-up or a skipped day | the plan's own rabbit is taken, unseen |
+
+### B96.3 Cheats
+
+The debug panel's hunt row as it is ("Start a hunt", "catches", "misses", "miss, then try again", slow motion), and "Startle all" during the
+walk-out for the scattered group. `LifePlanner.LateAim = false` is the old hunt, to compare.

@@ -406,10 +406,30 @@ namespace AquariumCiv.View
                 {
                     float t = t0 + sgn * d;
                     if (t <= lo || t >= hi) continue; // past the corner: the other pane, no bank that way
-                    float g = alongX ? land.Height(q.x, t) : land.Height(t, q.y);
-                    if (g >= y) return d;
+                    if (SectionAsSheet ? !SheetAt(alongX ? new Vector2(q.x, t) : new Vector2(t, q.y)) : (alongX ? land.Height(q.x, t) : land.Height(t, q.y)) >= y) return d;
                 }
             return BankRamp;
+        }
+
+        /// <summary>#1084: is the pond's sheet drawn at this point of the land's edge? The section is water only where the sheet is: a young pond's
+        /// shallows (under the level by less than <see cref="RimMargin"/>) show as damp ground from above, but filled the glass to the corner.</summary>
+        bool SheetAt(Vector2 q) => WaterDrawnAt(Mathf.Clamp(q.x, -Land.HX + 0.001f, Land.HX - 0.001f), Mathf.Clamp(q.y, Land.ZMin + 0.001f, Land.ZMax - 0.001f));
+
+        /// <summary>#1084: off only for the before picture and measurement.</summary>
+        public static bool SectionAsSheet = true;
+
+        /// <summary>#1084: how far past the end of the sheet the section still runs out to nothing (the bank's slope).</summary>
+        const float RunOut = 0.07f;
+
+        /// <summary>#1084: the ground the section stands on: the land under the sheet; past the sheet's end it comes up to the level over <see cref="RunOut"/>.</summary>
+        public float SectionGround(Vector2 q, bool alongX, float y)
+        {
+            float g = land.Height(q.x, q.y);
+            if (!SectionAsSheet || g >= y || SheetAt(q)) return g;
+            float off = RunOut;
+            for (float d = 0.01f; d < RunOut; d += 0.01f)
+                if (SheetAt(alongX ? new Vector2(q.x, q.y + d) : new Vector2(q.x + d, q.y)) || SheetAt(alongX ? new Vector2(q.x, q.y - d) : new Vector2(q.x - d, q.y))) { off = d; break; }
+            return off >= RunOut ? y : Mathf.Lerp(g, y, off / RunOut);
         }
 
         void WaterWall(MeshBuilder mb, Vector2 a, Vector2 b, float glassAt, Vector3 outward, float y, LandColors co)
@@ -417,7 +437,7 @@ namespace AquariumCiv.View
             bool alongX = outward.x != 0f;
             Vector3 P(Vector2 q, float h) => alongX ? new Vector3(glassAt, h, q.y) : new Vector3(q.x, h, glassAt);
             // The foot sits just under the soil cut's top so no gap shows between the ground and the wall.
-            float ga = land.Height(a.x, a.y), gb = land.Height(b.x, b.y);
+            float ga = SectionGround(a, alongX, y), gb = SectionGround(b, alongX, y);
             if (ga >= y && gb >= y) return;
             float ha = WallFoot(ga, y, FromBank(a, alongX, y)), hb = WallFoot(gb, y, FromBank(b, alongX, y));
             var top = Color.Lerp(co.water, Color.white, 0.12f);
@@ -440,6 +460,9 @@ namespace AquariumCiv.View
         /// <summary>The meshes as drawn, for the tests and the shots (#269, #270).</summary>
         public Mesh DebugWaterMesh => waterFilter != null ? waterFilter.sharedMesh : null;
         public Mesh DebugDampMesh => tableFilter != null ? tableFilter.sharedMesh : null;
+
+        /// <summary>#1084: draws the pond again though nothing about it changed (the before and after pictures).</summary>
+        public void DebugRedrawWater() => RefreshEcoWater();
 
         void RefreshEcoWater()
         {

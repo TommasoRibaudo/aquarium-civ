@@ -59,6 +59,48 @@ namespace AquariumCiv.Life.Tests
             Assert.IsFalse(HuntStalk.RabbitUp(0.2f, a, b));
         }
 
+        static HuntPlan FirstThrow((SimCore sim, RabbitHerd.Field field, LifePlanner planner) s) => Plans(s).First(p => p.TryStep(HuntPhase.Strike, out _));
+        static LifePlanner.SeenRabbit Seen(int id, float x, float z, bool hopping = false) => new() { id = id, x = x, z = z, hopping = hopping };
+
+        [Test] // #1078
+        public void LateAim_TakesTheClosestRabbit_WhereItIsDrawn_AndThenKeepsIt()
+        {
+            var s = Herd(); var plan = FirstThrow(s); bool hit = plan.catches;
+            float sx = plan.stalkX, sz = plan.stalkZ;
+            Assert.IsTrue(s.planner.AimHunt(plan, 0, new[] { Seen(901, sx + 1.1f, sz), Seen(902, sx, sz + 0.8f) }));
+            Assert.AreEqual(902, plan.rabbitId, "the stalk goes for the closest");
+            float strike = plan.strikeStart;
+            Assert.IsTrue(s.planner.AimHunt(plan, 1, new[] { Seen(901, plan.lungeX + 0.3f, plan.lungeZ), Seen(902, plan.lungeX, plan.lungeZ + 0.6f) }));
+            Assert.AreEqual(901, plan.rabbitId, "the throw goes for the closest");
+            Assert.AreEqual(plan.lungeX + 0.3f, plan.targetX, 1e-4f); Assert.AreEqual(plan.lungeZ, plan.targetZ, 1e-4f);
+            Assert.AreEqual(strike, plan.strikeStart, 1e-4f, "the moment stays the plan's");
+            Assert.AreEqual(hit, plan.catches, "and so does the hit or the miss");
+            Assert.AreEqual(hit ? 0f : 0.2f, Dist(plan.landX, plan.landZ, plan.targetX, plan.targetZ), hit ? 0.02f : 0.15f, "the spear comes down at it");
+            Assert.IsFalse(s.planner.AimHunt(plan, 1, new[] { Seen(903, plan.lungeX + 0.1f, plan.lungeZ) }), "no switching once the wind-up has started");
+            Assert.AreEqual(901, plan.rabbitId);
+        }
+
+        [Test] // #1078
+        public void LateAim_NobodyInReach_NoThrow_AndHeWalksHome()
+        {
+            var s = Herd(); var plan = FirstThrow(s);
+            s.planner.AimHunt(plan, 0, new LifePlanner.SeenRabbit[0]);
+            Assert.IsFalse(s.planner.AimHunt(plan, 1, new[] { Seen(901, plan.lungeX + LifePlanner.ThrowReach + 0.1f, plan.lungeZ) }));
+            Assert.IsTrue(plan.gaveUp); Assert.IsFalse(plan.catches); Assert.IsNull(plan.retry);
+            Assert.IsFalse(plan.TryStep(HuntPhase.Strike, out _), "no throw");
+            Assert.IsTrue(plan.TryStep(HuntPhase.WalkBack, out _), "he walks home");
+            for (int i = 1; i < plan.steps.Count; i++) Assert.AreEqual(plan.steps[i - 1].end, plan.steps[i].start, 1e-3f, "no gap between the beats");
+        }
+
+        [Test] // #1078
+        public void LateAim_PassesOverAHiddenHopOnlyForOneAboutAsNear()
+        {
+            var s = Herd(); var plan = FirstThrow(s);
+            s.planner.AimHunt(plan, 0, new LifePlanner.SeenRabbit[0]);
+            s.planner.AimHunt(plan, 1, new[] { Seen(901, plan.lungeX + 0.30f, plan.lungeZ, true), Seen(902, plan.lungeX + 0.36f, plan.lungeZ) });
+            Assert.AreEqual(902, plan.rabbitId, "the one that is still, about as near");
+        }
+
         [Test]
         public void Throw_TimingsAddUp()
         {
