@@ -260,11 +260,13 @@ namespace AquariumCiv.GameUI
             if (t == KitTool.Mister && MisterHintDue) { Toast(MisterHint, 4f); NoteMisterHintShown(); }
             if (t == KitTool.Seed) { seedHintShown = SeedHintNow; Toast(seedHintShown, 4f); }
             else if (was == KitTool.Seed) WithdrawToast(seedHintShown); // #558: the seed is back in the jar; its hint no longer applies (it would sit in the queue and show with nothing in hand)
-            if (t == KitTool.Tweezers) Toast(TweezersHint, 4f);
+            LastHandHint = "";
+            bool nothing = NothingFor != null && NothingFor(t); // #1077: the tool has nothing to work on: say that instead
+            if (t == KitTool.Tweezers) Toast(LastHandHint = nothing ? NoWeeds : TweezersHint, 4f);
             if (t == KitTool.Life) Toast(LifeHintFor(heldLife), 4f);
             if (t == KitTool.Bush) Toast(BushHint, 4f);
             else if (was == KitTool.Bush) WithdrawToast(BushHint);
-            if (t == KitTool.Landscape) Toast(LandscapeHint, 4f);
+            if (t == KitTool.Landscape) Toast(LastHandHint = nothing ? NothingToLift : LandscapeHint, 4f);
             HandChanged?.Invoke(t);
         }
 
@@ -274,6 +276,13 @@ namespace AquariumCiv.GameUI
         public const string ViewTail = "Two fingers move the view.";
         public const string MisterHint = "Hold a finger on the land to mist it. " + ViewTail;
         /// <summary>#311: the tweezers pull what overgrows; the cloth keeps the glass (#730: saplings are the spade's).</summary>
+        /// <summary>#1077: the tweezers or the spade picked up with nothing in the box for them.</summary>
+        public const string NoWeeds = "No weeds to pull right now.";
+        public const string NothingToLift = "Nothing to lift right now. The spade is for seedlings, young trees and bushes.";
+        /// <summary>#1077: has this tool nothing to work on? Set by the view that marks its targets.</summary>
+        public static System.Func<KitTool, bool> NothingFor;
+        /// <summary>What picking up the tweezers or the spade said last (tests).</summary>
+        public string LastHandHint { get; private set; } = "";
         public const string TweezersHint = "Tap or drag over weeds to pull them. " + ViewTail;
         /// <summary>#518: the seed places like the life slot: a tap shows where it would go, a second tap on that plants it.</summary>
         public const string SeedHint = "One seed: it grows into the box's tree, anywhere, even on bare sand. Tap where it should go. " + ViewTail; // #675
