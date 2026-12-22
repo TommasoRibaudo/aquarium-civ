@@ -443,7 +443,7 @@ namespace AquariumCiv.View
             var mid = SupperTableScenes.Mid(t); var along = SupperTableScenes.Along(t); var stand = SupperTableScenes.Stand(t);
             var rot = Quaternion.FromToRotation(Vector3.right, new Vector3(along.x, 0f, along.y));
             int boards = SupperTable.Boards(sim);
-            if (supperTableMesh == null || boards != supperTableBoards) { supperTableMesh = ConsequenceMeshes.Build(ConsequenceKind.LongTable, boards); supperTableBoards = boards; }
+            if (supperTableMesh == null || boards != supperTableBoards) { Free(ref supperTableMesh); supperTableMesh = ConsequenceMeshes.Build(ConsequenceKind.LongTable, boards); supperTableBoards = boards; }
             bool standing = SupperStanding(time);
             // the table half still lying while the put-away carries the first one in
             if (supperAway != null && scenes.Contains(supperAway) && time - supperAway.t0 >= supperAway.a && time - supperAway.t0 < supperAway.b)
@@ -459,7 +459,7 @@ namespace AquariumCiv.View
             if (SupperSnowLies(time) || supperSnow != null && scenes.Contains(supperSnow) && time - supperSnow.t0 < supperSnow.b)
             {
                 bool topOn = SupperSnowLies(time);
-                if (supperSnowMesh == null || !Mathf.Approximately(supperSnowLen, t.len)) { supperSnowMesh = SupperSnowMesh(t.len); supperSnowLen = t.len; }
+                if (supperSnowMesh == null || !Mathf.Approximately(supperSnowLen, t.len)) { Free(ref supperSnowMesh); supperSnowMesh = SupperSnowMesh(t.len); supperSnowLen = t.len; }
                 if (topOn) { var sp = VPiece(root, material, used++, supperSnowMesh); sp.localPosition = g3(mid, 0f); sp.localRotation = rot; sp.localScale = Vector3.one; }
                 else
                 {

@@ -301,6 +301,7 @@ namespace AquariumCiv.View
             foreach (var d in dolls.Values) if (d.view != null) Kill(d.view.gameObject);
             dolls.Clear();
             kidPlay?.Clear(); // #358
+            camp?.FreeMeshes(); // #1091
             // DontSave: like BoxView's root, a deferred Destroy can be lost on the way into play mode (BoxView.OrphanRoots).
             if (peopleRoot != null) DestroyImmediate(peopleRoot.gameObject);
             peopleRoot = null;

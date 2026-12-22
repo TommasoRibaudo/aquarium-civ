@@ -980,7 +980,7 @@ namespace AquariumCiv.View
                 spitBar = Mk("Spit bar", bar, material);
                 spitMeat = Mk("Spit meat", null, material); spitMeat.SetParent(spitBar, false);
             }
-            if (meatKindBuilt != s.kind) { meatMeshes = SpitMeshes.Meat(s.kind == 1); meatKindBuilt = s.kind; }
+            if (meatKindBuilt != s.kind) { FreeMeat(); meatMeshes = SpitMeshes.Meat(s.kind == 1); meatKindBuilt = s.kind; }
             spitGo.SetActive(true);
             float u = time - s.t0;
             var dusts = new List<float>();
