@@ -260,6 +260,7 @@ namespace AquariumCiv.GameUI
             if (t == KitTool.Mister && MisterHintDue) { Toast(MisterHint, 4f); NoteMisterHintShown(); }
             if (t == KitTool.Seed) { seedHintShown = SeedHintNow; Toast(seedHintShown, 4f); }
             else if (was == KitTool.Seed) WithdrawToast(seedHintShown); // #558: the seed is back in the jar; its hint no longer applies (it would sit in the queue and show with nothing in hand)
+            if (LastHandHint != "") WithdrawToast(LastHandHint); // #1077: the tweezers' or the spade's line goes with the tool
             LastHandHint = "";
             bool nothing = NothingFor != null && NothingFor(t); // #1077: the tool has nothing to work on: say that instead
             if (t == KitTool.Tweezers) Toast(LastHandHint = nothing ? NoWeeds : TweezersHint, 4f);

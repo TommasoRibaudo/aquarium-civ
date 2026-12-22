@@ -40,7 +40,7 @@ namespace AquariumCiv.View
                     lines[i].Reverse();
                     TrimEnd(lines, i, pavings, building, earth);
                 }
-                if (earth.Count == 0) return;
+                if (earth.Count == 0 && !Loose(lines, pavings, earth)) return;
                 ToEarth(paths, earth);
             }
         }
@@ -88,6 +88,25 @@ namespace AquariumCiv.View
                 if (on) { shortest = l; at = i; }
             }
             return at >= 0 && AllEarth(lines[at], earth);
+        }
+
+        /// <summary>[est] A lone paved piece shorter than this is a slab somebody left there; longer, it reads as a street.</summary>
+        public const float LoneRun = 1f;
+
+        /// <summary>Short paved pieces that touch no square and no other paved road (what an end's cut left over): the way goes on as earth there.</summary>
+        static bool Loose(List<List<Vector2>> lines, IList<ClearingData> pavings, HashSet<(Vector2, Vector2)> earth)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                float l = 0f;
+                for (int k = 0; k + 1 < lines[i].Count; k++) l += (lines[i][k + 1] - lines[i][k]).magnitude;
+                if (l >= LoneRun || lines[i].Exists(q => RoadEnds.Edge(pavings, q) < HalfWidth)) continue;
+                bool meets = false;
+                for (int o = 0; o < lines.Count && !meets; o++)
+                    meets = o != i && (lines[i].Exists(q => DistTo(lines[o], q) < 2f * HalfWidth) || lines[o].Exists(q => DistTo(lines[i], q) < 2f * HalfWidth));
+                if (!meets) AllEarth(lines[i], earth);
+            }
+            return earth.Count > 0;
         }
 
         /// <summary>The start of line <paramref name="index"/>: true (and its segments added to <paramref name="earth"/>) if it stops too soon.</summary>

@@ -119,6 +119,18 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(900000)]
         public IEnumerator Ways11() { yield return Ways(11); }
 
+        /// <summary>#1081: the town where the tester found a slab that touched nothing.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator LoneSlab11()
+        {
+            yield return OpenBox(BoxStage.Town, 11, livingLand: true);
+            DayLightDriver.DebugPauseClock(true); PeopleView.DebugSetHour(11f);
+            yield return Frames(30);
+            foreach (var p in Box.layout.paths) if (p.paved) Debug.Log($"[1081] lone? {p.points[0]} to {p.points[p.points.Length - 1]}, {p.points.Length} points");
+            var st = Sim.Settlement;
+            yield return Look("lone-11-above", st.GreenX, st.GreenZ, 0.7f, 0f, 84f);
+        }
+
         /// <summary>#1081: which grown towns the paving options change most (logs only).</summary>
         [Test]
         public void WaysCount()

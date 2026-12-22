@@ -41,6 +41,9 @@ namespace AquariumCiv.View.PlayTests
             hud.SetHand(GameHud.KitTool.Landscape); yield return Frames(20);
             Assert.AreEqual(0, mv.Marked, "nothing to lift");
             Assert.AreEqual(GameHud.NothingToLift, hud.LastHandHint);
+            hud.SetHand(GameHud.KitTool.Mister); yield return Frames(3);
+            Assert.AreNotEqual(GameHud.NothingToLift, GameUiPanel.Toasts.Current, "the spade's line goes with the spade");
+            Assert.AreNotEqual(GameHud.NoWeeds, GameUiPanel.Toasts.Current, "and so did the tweezers'");
             hud.SetHand(GameHud.KitTool.None);
 
             Assert.GreaterOrEqual(Sim.DebugPlaceNearCamp(LifeSpecies.Thicket), 0, "bushes to lift");
