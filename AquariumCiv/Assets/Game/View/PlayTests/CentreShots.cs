@@ -139,7 +139,7 @@ namespace AquariumCiv.View.PlayTests
                     }
                     s += $" {w} {n} runs {len:0.0} u {ends} turn to earth;";
                 }
-                PavedRoads.Ways = PavedRoads.WayPaving.ByWear;
+                PavedRoads.Ways = PavedRoads.WayPaving.Whole;
                 Debug.Log(s);
             }
         }
@@ -165,7 +165,7 @@ namespace AquariumCiv.View.PlayTests
                     yield return Look($"ways-{seed}-{w}-side", st.GreenX, st.GreenZ, 0.42f, 28f, 42f);
                 }
             }
-            finally { PavedRoads.Ways = PavedRoads.WayPaving.ByWear; }
+            finally { PavedRoads.Ways = PavedRoads.WayPaving.Whole; }
         }
 
         /// <summary>The camera on (x, z) of the box, from any side and as high as asked (the player's limits lifted for the shot).</summary>

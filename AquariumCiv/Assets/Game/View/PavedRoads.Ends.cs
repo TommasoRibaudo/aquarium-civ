@@ -141,11 +141,11 @@ namespace AquariumCiv.View
             return e + still > last ? p.Count - 1 : e;
         }
 
-        /// <summary>#1081, looks for the owner: where a road's paving gives way to earth. ByWear: wherever the way is worn less (as shipped).
-        /// Whole: a way is paved from end to end, or not at all (paved when at least half of it is a road). Long: paved stretches stay, but an
+        /// <summary>#1081: where a road's paving gives way to earth. Whole (the owner's pick, 2026-12-22): a way is paved from end to end, or not
+        /// at all (paved when at least half of it is a road). ByWear: wherever the way is worn less (as before). Long: paved stretches stay, but an
         /// earth gap shorter than <see cref="ShortGap"/> between paved parts, or left over at a way's end, is paved too.</summary>
         public enum WayPaving { ByWear, Whole, Long }
-        public static WayPaving Ways = WayPaving.ByWear;
+        public static WayPaving Ways = WayPaving.Whole;
         /// <summary>[est] box units.</summary>
         public const float ShortGap = 0.6f;
 
