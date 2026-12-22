@@ -20,6 +20,50 @@ namespace AquariumCiv.View
             Beat.Step(BeatPhase.Hold, HuntTiming.HoldSeconds, Ease.Linear, PoseKey.Hold),
             Beat.Step(BeatPhase.Settle, HuntTiming.SettleSeconds, Ease.Smooth, PoseKey.Hold.Squash(1f).Lean(0f).ArmR(18f, 0f, 10f).ArmL(18f, 0f, -10f).Offset(0f, 0f, 0f).Extend(false)));
 
+        /// <summary>#1092 (animation-specs B97) the poke: from the crouch he comes half up, the spear raised over the shoulder with its point
+        /// down at the rabbit, the free hand out toward it;
+        /// holds it; jabs down and forward; stays leaned on it; pulls it back (<see cref="PokePose"/>).</summary>
+        public static readonly Beat Poke = new Beat(
+            Beat.Step(BeatPhase.Antic, HuntTiming.DrawSeconds, Ease.Smooth, PoseKey.Hold.Squash(0.94f).Lean(-6f).ArmR(142f, 0f, 14f).ArmL(74f, 0f, -14f).Extend(false)),
+            Beat.Step(BeatPhase.Antic, HuntTiming.DrawHoldSeconds, Ease.Smooth, PoseKey.Hold.Squash(0.95f).Lean(-10f).ArmR(150f, 0f, 14f)),
+            Beat.Step(BeatPhase.Act, HuntTiming.JabSeconds, Ease.Snap, PoseKey.Hold.Squash(0.92f).Lean(22f).ArmR(112f, 0f, 2f).ArmL(48f, 0f, -20f)),
+            Beat.Step(BeatPhase.Contact, HuntTiming.ContactSeconds, Ease.Linear, PoseKey.Hold),
+            Beat.Step(BeatPhase.Hold, HuntTiming.PokeHoldSeconds, Ease.Linear, PoseKey.Hold.Lean(24f)),
+            Beat.Step(BeatPhase.Settle, HuntTiming.PokeBackSeconds, Ease.Smooth, PoseKey.Hold.Squash(1f).Lean(0f).ArmR(30f, 0f, 10f).ArmL(18f, 0f, -10f)));
+
+        /// <summary>Where the jab's point meets the ground, from the feet (adult units, AnimBench 1092-poke): reaching out, and straight down with
+        /// the arm still high. A rabbit further than the first gets a step in, nearer than the second a step back with the draw.</summary>
+        public const float PokeFar = 0.29f, PokeNear = 0.19f;
+        /// <summary>The spear hand is at his side: this much of a turn (degrees) puts the point in front of him.</summary>
+        const float PokeTurn = 10f;
+        const float PokeAct = HuntTiming.DrawSeconds + HuntTiming.DrawHoldSeconds, PokeBack = HuntTiming.PokeAt + HuntTiming.ContactSeconds + HuntTiming.PokeHoldSeconds;
+
+        static float PokeSteep(float dist) => Mathf.InverseLerp(PokeFar, PokeNear, dist);
+        static float PokeDrawn(float since) => Easing.Apply(Ease.Smooth, Mathf.Clamp01(since / HuntTiming.DrawSeconds));
+        static float PokeJabbed(float since) => Easing.Apply(Ease.Snap, Mathf.Clamp01((since - PokeAct) / HuntTiming.JabSeconds));
+        static float PokeUndone(float since) => 1f - Easing.Apply(Ease.Smooth, Mathf.Clamp01((since - PokeBack) / HuntTiming.PokeBackSeconds));
+
+        /// <summary>The spear's point through the poke, degrees above level: down at the rabbit from the draw on, up again as he pulls it back.
+        /// <paramref name="dist"/>: how far the rabbit is (adult units); the nearer, the steeper.</summary>
+        public static float PokeSpearUp(float since, float dist)
+        {
+            const float carry = 30f, aim = -32f;
+            float jab = Mathf.Lerp(-23f, -44f, PokeSteep(dist));
+            if (since < PokeAct) return Mathf.Lerp(carry, aim, PokeDrawn(since));
+            if (since < HuntTiming.PokeAt) return Mathf.Lerp(aim, jab, PokeJabbed(since));
+            return Mathf.Lerp(carry, jab, PokeUndone(since));
+        }
+
+        /// <summary>The poke's pose for a rabbit <paramref name="dist"/> away (adult units).</summary>
+        public static void PokePose(ref DollPose pose, float since, float dist)
+        {
+            Poke.Apply(ref pose, since);
+            float undone = PokeUndone(since), jab = PokeJabbed(since) * undone;
+            pose.armR.x += 38f * PokeSteep(dist) * jab;
+            pose.yaw += PokeTurn * PokeDrawn(since) * undone;
+            pose.offset.z -= Mathf.Clamp(dist - PokeFar, 0f, 0.08f) * jab - Mathf.Clamp(PokeNear - dist, 0f, 0.1f) * PokeDrawn(since) * undone;
+        }
+
         /// <summary>After a miss: arms out in a shrug, a stamp, the arms stay out a moment, then drop.</summary>
         public static readonly Beat Shrug = new Beat(
             // look-fix (AnimLab, batch 1): arms straight out at 70 degrees read as a stiff T-pose on the real doll (it has no elbows);

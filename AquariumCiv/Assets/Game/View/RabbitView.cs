@@ -766,17 +766,17 @@ namespace AquariumCiv.View
                 var plan = hunts[i];
                 if (!plan.TryStep(HuntPhase.Strike, out var strike)) continue;
                 double rel = HuntClock.FieldSeconds(pv.Now.day, pv.Now.hour) - HuntClock.FieldSeconds(plan.day, strike.start);
-                if (rel < HuntTiming.ReleaseAt) continue;
+                if (rel < plan.ReleaseAt) continue;
                 huntFired.TryGetValue(plan, out int fired);
                 if ((fired & 1) == 0)
                 {
                     huntFired[plan] = fired |= 1;
-                    if (rel < HuntTiming.ReleaseAt + 2.5) { huntScatter = true; Scatter(plan.targetX, plan.targetZ, null, true); huntScatter = false; }
+                    if (rel < plan.ReleaseAt + 2.5) { huntScatter = true; Scatter(plan.targetX, plan.targetZ, null, true); huntScatter = false; }
                 }
-                if ((fired & 2) == 0 && rel >= HuntTiming.LandAt && plan.resolved)
+                if ((fired & 2) == 0 && rel >= plan.LandAt && plan.resolved)
                 {
                     huntFired[plan] = fired |= 2;
-                    if (rel < HuntTiming.LandAt + 2.5 && !plan.caught) ScatterTarget(plan);
+                    if (rel < plan.LandAt + 2.5 && !plan.caught) ScatterTarget(plan);
                 }
             }
         }
@@ -814,7 +814,7 @@ namespace AquariumCiv.View
                 var s = kv.Value;
                 if (s.fallenPlan == null || s.doll == null || !Lies(s, pv)) continue;
                 var plan = s.fallenPlan;
-                double landAt = HuntClock.FieldSeconds(plan.day, plan.TryStep(HuntPhase.Strike, out var strike) ? strike.start : plan.strikeStart) + HuntTiming.LandAt;
+                double landAt = HuntClock.FieldSeconds(plan.day, plan.TryStep(HuntPhase.Strike, out var strike) ? strike.start : plan.strikeStart) + plan.LandAt;
                 float u = Mathf.Clamp01((float)(t - landAt) / HuntTiming.FallSeconds);
                 float e = u * u * (3f - 2f * u);
                 var d = s.doll;

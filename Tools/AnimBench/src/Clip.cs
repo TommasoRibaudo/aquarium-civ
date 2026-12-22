@@ -243,6 +243,8 @@ namespace AnimBench
         public ActivityKind? Activity;
         public DollStyle Style = DollStyle.Stand;
         public HuntPhase Hunt;
+        /// <summary>#1092: the Strike is the poke (HuntBeats.PokePose): the spear stays in the hand.</summary>
+        public bool Poke;
         public Vector2 From, To;
         public FaceSpec Face;
         public PropKind Prop;
@@ -375,6 +377,7 @@ namespace AnimBench
                 }
                 if (style != null) seg.Style = Clip.Enum<DollStyle>(style, sw + " style");
                 if (so["steps"] != null) seg.Steps = Clip.Int(so, "steps", 0);
+                if (Get("poke") != null) seg.Poke = Get("poke").ToString() is "true" or "True"; // #1092: the Strike is a jab, the spear stays in the hand
                 if (Get("hunt") != null) seg.Hunt = Clip.Enum<HuntPhase>(Get("hunt").ToString(), sw + " hunt");
                 if (so["freezeA"] != null) seg.FreezeA = Clip.Num(so, "freezeA", 0f);
                 if (so["freezeB"] != null) seg.FreezeB = Clip.Num(so, "freezeB", 0f);

@@ -47,6 +47,12 @@ namespace AquariumCiv.Life
         /// <summary>#1078: how far the late choice has come (1: at the stalk, 2: at the wind-up), and no rabbit was in reach: he goes home without a throw.</summary>
         public int aimed;
         public bool gaveUp;
+        /// <summary>#1092: at the wind-up the rabbit is too near for a throw (<see cref="HuntTiming.PokeRange"/>): he stabs, the spear stays in his hand.</summary>
+        public bool pokes;
+        /// <summary>The strike's own seconds: the whole beat, when the others bolt (the spear leaves the hand, or goes in), and when it hits.</summary>
+        public float StrikeSeconds => pokes ? HuntTiming.PokeSeconds : HuntTiming.StrikeSeconds;
+        public float ReleaseAt => pokes ? HuntTiming.PokeAt : HuntTiming.ReleaseAt;
+        public float LandAt => pokes ? HuntTiming.PokeAt : HuntTiming.LandAt;
         /// <summary>t1-huntgrass: the stalk, throw and stand have no tall grass or bush between them and the default camera (false when no open approach existed).</summary>
         public bool openLine;
         public float start, end, strikeStart, resolveHour;
@@ -531,11 +537,13 @@ namespace AquariumCiv.Life
                 int ms = plan.IsRetry ? 373 : 370;   // #680: the second try's spear comes down on its own spot
                 float past = HuntTiming.MissPast + HuntTiming.MissPastMore * R(plan.hunter.Key, plan.day, ms);
                 float side = (R(plan.hunter.Key, plan.day, ms + 1) < 0.5f ? -1f : 1f) * HuntTiming.MissSide * (0.6f + 0.8f * R(plan.hunter.Key, plan.day, ms + 2));
+                if (plan.pokes) { past = 0f; side = side < 0f ? -HuntTiming.PokeMissSide : HuntTiming.PokeMissSide; } // #1092: into the ground right beside it
                 plan.landX = plan.targetX + ux * past - uz * side; plan.landZ = plan.targetZ + uz * past + ux * side;
             }
             float sx = plan.landX - plan.lungeX, sz = plan.landZ - plan.lungeZ, sl = (float)Math.Sqrt(sx * sx + sz * sz);
             if (sl > 1e-4f) { sx /= sl; sz /= sl; }
             plan.standX = plan.landX - sx * HuntTiming.StandOff; plan.standZ = plan.landZ - sz * HuntTiming.StandOff;
+            if (plan.pokes && !plan.catches) { plan.standX = plan.lungeX; plan.standZ = plan.lungeZ; } // nothing to fetch: he stays where he is
             HoldSpot(plan);
 
             if (plan.IsRetry)   // #680: spear in hand already: from where it was pulled out straight to the next stalk
@@ -563,16 +571,16 @@ namespace AquariumCiv.Life
                 if (!plan.kid.IsNone) BuildKidSteps(plan, strike0);
                 return;
             }
-            AddStep(plan, ref t, Hrs(t, HuntTiming.StrikeSeconds), HuntPhase.Strike, ActivityKind.Stalk, Prop.Spear, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
-            plan.releaseHour = strike0 + Hrs(strike0, HuntTiming.ReleaseAt);
-            plan.landHour = plan.resolveHour = strike0 + Hrs(strike0, HuntTiming.LandAt);   // settled when the spear comes down
+            AddStep(plan, ref t, Hrs(t, plan.StrikeSeconds), HuntPhase.Strike, ActivityKind.Stalk, Prop.Spear, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
+            plan.releaseHour = strike0 + Hrs(strike0, plan.ReleaseAt);
+            plan.landHour = plan.resolveHour = strike0 + Hrs(strike0, plan.LandAt);   // settled when the spear comes down
             float afterStrike = t;
             if (plan.catches)
             {
                 var atRabbit = FieldPlace(plan.standX, plan.standZ);
-                AddStep(plan, ref t, WalkH(Dist(plan.lungeX, plan.lungeZ, plan.standX, plan.standZ)), HuntPhase.ToCatch, ActivityKind.Walk, Prop.None, meadowThrow, atRabbit, true, true, plan.lungeX, plan.lungeZ, plan.standX, plan.standZ);
+                AddStep(plan, ref t, WalkH(Dist(plan.lungeX, plan.lungeZ, plan.standX, plan.standZ)), HuntPhase.ToCatch, ActivityKind.Walk, plan.pokes ? Prop.Spear : Prop.None, meadowThrow, atRabbit, true, true, plan.lungeX, plan.lungeZ, plan.standX, plan.standZ);
                 float pick0 = t;
-                AddStep(plan, ref t, Hrs(t, HuntTiming.PickUpSeconds), HuntPhase.PickUp, ActivityKind.Prepare, Prop.None, atRabbit, atRabbit, false, true, plan.standX, plan.standZ, plan.standX, plan.standZ);
+                AddStep(plan, ref t, Hrs(t, HuntTiming.PickUpSeconds), HuntPhase.PickUp, ActivityKind.Prepare, plan.pokes ? Prop.Spear : Prop.None, atRabbit, atRabbit, false, true, plan.standX, plan.standZ, plan.standX, plan.standZ);
                 plan.takeHour = pick0 + Hrs(pick0, HuntTiming.PickUpSeconds * HuntTiming.PickTakeAt);
                 // t3-hunt: a few steps toward the camp onto open ground, then the hold-up there, then home
                 var atHold = FieldPlace(plan.holdX, plan.holdZ);
@@ -589,11 +597,15 @@ namespace AquariumCiv.Life
             {
                 // the shrug and the stamp; then to the spear, bend and pull it out; then home with it
                 var atSpear = FieldPlace(plan.standX, plan.standZ);
-                AddStep(plan, ref t, Hrs(t, HuntTiming.BoltSeconds), HuntPhase.Bolt, ActivityKind.Stalk, Prop.None, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
+                AddStep(plan, ref t, Hrs(t, HuntTiming.BoltSeconds), HuntPhase.Bolt, ActivityKind.Stalk, plan.pokes ? Prop.Spear : Prop.None, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
+                if (plan.pokes) plan.takeHour = t; // #1092: the spear never left his hand
+                else
+                {
                 AddStep(plan, ref t, WalkH(Dist(plan.lungeX, plan.lungeZ, plan.standX, plan.standZ)), HuntPhase.FetchSpear, ActivityKind.Walk, Prop.None, meadowThrow, atSpear, true, false, plan.lungeX, plan.lungeZ, plan.standX, plan.standZ);
                 float pull0 = t;
                 AddStep(plan, ref t, Hrs(t, HuntTiming.PullSeconds), HuntPhase.PullSpear, ActivityKind.Prepare, Prop.Spear, atSpear, atSpear, false, false, plan.standX, plan.standZ, plan.standX, plan.standZ);
                 plan.takeHour = pull0 + Hrs(pull0, HuntTiming.PullSeconds * HuntTiming.PullTakeAt);
+                }
                 if (plan.retry != null)
                 {   // #680: the spear is out: the second try carries on from here (no walk home)
                     plan.end = t;
@@ -882,6 +894,8 @@ namespace AquariumCiv.Life
         /// <summary>#680 cheat ("Hunt: miss, then try again"): the next <see cref="DebugStartHunt"/> misses and tries once more (that try
         /// misses too, so the walk home shows), even late in the day.</summary>
         public bool DebugRetryNext;
+        /// <summary>#1092 cheat ("Hunt: stab the rabbit"): the next stalk ends <see cref="HuntTiming.PokeCheat"/> from the rabbit, too near for a throw.</summary>
+        public bool DebugPokeNext;
 
         public bool DebugForceHunt(bool catches)
         {

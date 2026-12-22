@@ -4621,3 +4621,24 @@ Nothing new is animated: it is which rabbit, and where, chosen late. When the hu
 
 The debug panel's hunt row as it is ("Start a hunt", "catches", "misses", "miss, then try again", slow motion), and "Startle all" during the
 walk-out for the scattered group. `LifePlanner.LateAim = false` is the old hunt, to compare.
+
+---
+
+## B97. The poke: too near for a throw (#1092, 2026-12-22) (**waiting for the owner's sign-off**)
+
+Owner, 2026-12-22: "during the hunt when it's too close, poke it instead of throwing". Before, a hunter who ended up 0.1 to 0.25 u from the rabbit
+still threw, and the spear flew a hand's width. Clips: `1092-poke-catch`, `1092-poke-near`, `1092-poke-miss` (AnimBench).
+
+| Moment | Hunter | Rabbits |
+|---|---|---|
+| When | at the wind-up the closest rabbit is under 0.28 u away (further: B6's throw) | as B96 |
+| Draw (0.45 s) | from the crouch half up, the spear raised over the shoulder (arm 142), its point turned down at the rabbit (-32), the free hand out toward it | it grazes on |
+| Hold (0.30 s) | still, a little further back (lean -10) | |
+| Jab (0.10 s) | the arm drives down and forward, lean 22; the nearer the rabbit, the steeper the spear (-23 at 0.29 u to -44 at 0.19 u); nearer than that he takes a step back with the draw | |
+| Contact (0.85 s) | the point goes in, on the ground at the rabbit; the hit's puff there | a hit: it hops and falls (B6). A miss: the point is in the ground 0.07 u beside it; it freezes and bolts. The others bolt |
+| Lean (0.35 s) | he stays on the spear | |
+| Back (0.40 s) | he pulls it back and stands up | |
+| After a hit | a step up to it, the spear in his hand, and B6's lift, hold-up and walk home | |
+| After a miss | B6's shrug and stamp with the spear in his hand, then home, or the second try (#680) from where he stands: nothing to fetch | |
+
+Cheat: "Hunt: stab the rabbit" (with "catches" / "misses" and slow motion as they are).

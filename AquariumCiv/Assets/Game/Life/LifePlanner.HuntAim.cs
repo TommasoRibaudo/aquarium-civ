@@ -49,8 +49,10 @@ namespace AquariumCiv.Life
             {   // the throw point: on the line to it, a throw's length short, never backwards
                 float dx = t.x - hx, dz = t.z - hz, len = Math.Max(1e-3f, Dist(hx, hz, t.x, t.z)), go = Math.Max(0.12f, Math.Min(0.6f, len - HuntTiming.ThrowRange));
                 go = Math.Min(go, len * 0.6f);
+                if (DebugPokeNext && len > HuntTiming.PokeCheat) go = len - HuntTiming.PokeCheat;
                 plan.lungeX = hx + dx / len * go; plan.lungeZ = hz + dz / len * go;
             }
+            else { plan.pokes = Dist(hx, hz, t.x, t.z) < HuntTiming.PokeRange; DebugPokeNext &= !plan.pokes; } // #1092
             BuildSteps(plan);
             Follow(plan);
             return true;
@@ -71,7 +73,7 @@ namespace AquariumCiv.Life
             var r = plan.retry;
             if (r == null || !huntDays.TryGetValue(plan.day, out var list)) return;
             var hunter = FindPerson(plan.hunter);
-            if (plan.gaveUp || hunter == null || !plan.TryStep(HuntPhase.PullSpear, out var pull))
+            if (plan.gaveUp || hunter == null || !plan.TryStep(plan.pokes ? HuntPhase.Bolt : HuntPhase.PullSpear, out var pull))
             {
                 list.Remove(r); plan.retry = null;
                 BuildSteps(plan);
