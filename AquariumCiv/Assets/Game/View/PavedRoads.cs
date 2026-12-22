@@ -22,7 +22,7 @@ namespace AquariumCiv.View
     /// <para>Cost: 8 triangles per sample (base 4, kerbs 4; 0.06 u, closer on a bend), a few more at a threshold or a junction: a grown
     /// town's roads are about 1,000 to 1,500 triangles, built into the chunk of each ribbon's middle.</para>
     /// </summary>
-    public static class PavedRoads
+    public static partial class PavedRoads
     {
         /// <summary>The ribbon's half-width (the road's painted half-width, <see cref="BoxView.PathWidth"/>).</summary>
         public static float HalfWidth => BoxView.PathWidth(PathTier.Road);

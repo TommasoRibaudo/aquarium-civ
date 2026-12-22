@@ -524,36 +524,46 @@ namespace AquariumCiv.View
 
             // ---- paths: the settlement's curves, one run per tier (and per cobbled stretch) ----
             L.townPaving = now == Era.Town; // #861 step 3: roads paved, the busiest path's cobbles drawn as earth (BoxView)
-            bool Cob(PathCurve c, int k)
+            bool Cob(Vector2 q)
             {
                 if (now == Era.Town && L.pavings.Count > 0) // #861 step 1: where a road meets a paved square, the town cobbles it
                 {
-                    var q = new Vector2(c.x[k], c.z[k]);
                     foreach (var pv in L.pavings)
                         if (pv.kind == ClearingKind.Cobble || pv.kind == ClearingKind.Dirt)
                             if ((q - pv.centre).magnitude < pv.radius + CobbleNearSquare && pv.Edge(q) < CobbleNearSquare) return true;
                 }
                 if (cobbled == null) return false;
-                int cell = SiteMap.CellAt(c.x[k], c.z[k]);
+                int cell = SiteMap.CellAt(q.x, q.y);
                 return cell >= 0 && cobbled(cell);
             }
+            // #1080: in a town a way that comes to a square runs on until it lies under the paving as drawn (a replay draws no grown square)
+            bool meets = RoadEnds.On && now == Era.Town && replay == null && L.pavings.Count > 0;
+            var walls = meets ? BoxView.UnderBuilding(L) : null;
+            var way = new List<Vector2>(); var wayTier = new List<float>();
             foreach (var c in replay != null ? PathCurves.Build(map, replay.tiers) : st.Paths())
             {
-                int n = c.Count;
-                if (n < 2) continue;
+                if (c.Count < 2) continue;
+                way.Clear(); wayTier.Clear();
+                for (int k = 0; k < c.Count; k++) { way.Add(new Vector2(c.x[k], c.z[k])); wayTier.Add(c.tier[k]); }
+                if (meets && c.cells.Count > 0)
+                {
+                    if (RoadEnds.ShouldMeet(map, c.cells[0], L.pavings, way[0])) RoadEnds.RunOn(way, wayTier, true, BoxView.PathWidth(TierOf(wayTier[0])), L.pavings, walls);
+                    if (RoadEnds.ShouldMeet(map, c.cells[c.cells.Count - 1], L.pavings, way[way.Count - 1])) RoadEnds.RunOn(way, wayTier, false, BoxView.PathWidth(TierOf(wayTier[wayTier.Count - 1])), L.pavings, walls);
+                }
+                int n = way.Count;
                 int start = 0;
-                var t0 = TierOf(c.tier[0]);
-                bool c0 = Cob(c, 0);
+                var t0 = TierOf(wayTier[0]);
+                bool c0 = Cob(way[0]);
                 for (int i = 1; i <= n; i++)
                 {
-                    var ti = i < n ? TierOf(c.tier[i]) : (PathTier)(-1);
-                    bool ci = i < n && Cob(c, i);
+                    var ti = i < n ? TierOf(wayTier[i]) : (PathTier)(-1);
+                    bool ci = i < n && Cob(way[i]);
                     if (i < n && ti == t0 && ci == c0) continue;
                     int end = Mathf.Min(i, n - 1);
                     if (end > start)
                     {
                         var pts = new Vector2[end - start + 1];
-                        for (int k = start; k <= end; k++) pts[k - start] = new Vector2(c.x[k], c.z[k]);
+                        for (int k = start; k <= end; k++) pts[k - start] = way[k];
                         var run = L.Path(t0, pts);
                         run.cobbled = c0;
                         run.paved = now == Era.Town && t0 == PathTier.Road; // #861 step 3: a town's roads are paved like its squares
@@ -561,6 +571,7 @@ namespace AquariumCiv.View
                     start = i; t0 = ti; c0 = ci;
                 }
             }
+            if (meets && PavedRoads.MinEnds) PavedRoads.TrimEnds(L.paths, L.pavings, walls); // no paving that bends and stops at once
 
             // ---- market stalls (town): an arc of awnings on the cobbled square, on the market's side ----
             if (greenEra == Era.Town && st.Plaza() == null) MarketStalls(L, st, green, seed); // #862: once the plaza stands, no stalls on the green
