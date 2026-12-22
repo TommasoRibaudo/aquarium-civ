@@ -29,6 +29,7 @@ Shader "AquariumCiv/View/EcoGround"
         _FreshLift ("Fresh green lift by day", Range(0, 1)) = 0.25
         _FreshDay ("Daylight 0..1 (set by EcoSurface from the day's light)", Range(0, 1)) = 1
         _DropAlbedo ("Droplet albedo (x the particle colour)", Range(0, 1)) = 0.4
+        _Inside ("Droplets drawn inside (world min x, min z, max x, max z)", Vector) = (-100000, -100000, 100000, 100000)
         [HideInInspector] _SrcBlend ("Src blend", Float) = 5
         [HideInInspector] _DstBlend ("Dst blend", Float) = 10
     }
@@ -55,6 +56,7 @@ Shader "AquariumCiv/View/EcoGround"
                 float _Mode;
                 half4 _WetColor, _SkyHigh, _SkyLow, _PuddleDeep;
                 half _SheenAmount, _Gloss, _Ripple, _WetBoost, _FreshLift, _FreshDay, _DropAlbedo;
+                float4 _Inside;
             CBUFFER_END
 
             // the day's extra ambient strength (DayLightDriver; Stylized adds it to its _Ambient)
@@ -165,6 +167,9 @@ Shader "AquariumCiv/View/EcoGround"
                 // a droplet: round and soft from the quad's UV, a touch thicker in the middle
                 float2 q = i.uv * 2.0 - 1.0;
                 half m = saturate(1.0 - dot(q, q));
+                // #1093: nothing of the spray shows outside the glass (EcoMistView sets the panes)
+                float2 in2 = min(i.posWS.xz - _Inside.xy, _Inside.zw - i.posWS.xz);
+                clip(min(in2.x, in2.y));
                 // #379, #944 (owner 2026-12-09, mock a): lit by the land's light with a wet albedo no lighter than the grass (the pale
                 // particle colour, 0.70..1.0, times _DropAlbedo): never lighter than the land under it, no glow at dusk, no sparkle
                 half3 dcol = i.color.rgb * _DropAlbedo * LandLight(i.posWS);

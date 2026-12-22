@@ -929,6 +929,8 @@ namespace AquariumCiv.View
         /// <summary>#861 step 3: the town's paved roads as ribbons (PavedRoads), and the distance to their centrelines (the ground under
         /// them, where people stand on them); empty / null outside a town.</summary>
         List<PavedRoads.Ribbon> ribbons = new();
+        /// <summary>The town's paved roads as drawn (shots and tests).</summary>
+        public IReadOnlyList<PavedRoads.Ribbon> PavedRibbons => ribbons;
         float[] pavedField;
         /// <summary>#861 step 3: triangles of paved road in the last full build (the step's cost check).</summary>
         public int PavedRoadTris => roadTris[0] + roadTris[1] + roadTris[2] + roadTris[3];

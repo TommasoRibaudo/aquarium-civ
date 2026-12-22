@@ -1117,7 +1117,7 @@ namespace AquariumCiv.Life
         /// #847 (feedback: washing hung during the opening): none while the first run plays either.
         /// #1052 (feedback: a camp's cord held ten cloths and more): the washing is the dawn chore only. A chore later in the day (a camp's water
         /// run, the evening's) hung a second line beside the first, end to end on the one cord; now it sweeps the step.
-        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || bt < SlotSpots.DawnEnds && Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
+        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || bt < SlotSpots.DawnEnds && Laundry.ChoreFits(d.season, d.weather, bt) && !OpeningNow && d.day != openingDay ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
 
         /// <summary>#651 (playtest): no kindling to chop before the land has wood (a grown wild wood, the woodcutter's own rule, #285/#573):
         /// that chore turns into sitting out, so nobody swings an axe at nothing.</summary>
