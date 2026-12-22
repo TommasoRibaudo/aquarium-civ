@@ -106,7 +106,7 @@ namespace AquariumCiv.View.PlayTests
                 }
                 CloseSlice();
             }
-            ToolMarksView.Style = ToolMarksView.Look.Rim;
+            ToolMarksView.Style = ToolMarksView.Look.Glow;
         }
     }
 }

@@ -20,7 +20,7 @@ namespace AquariumCiv.View
 
         /// <summary>The look of the marks: a soft pool of light on the ground under the thing, a thin ring round its foot, or a small
         /// drop of light floating over it.</summary>
-        public static Look Style = Look.Rim;
+        public static Look Style = Look.Glow; // the owner's pick, 2026-12-22
         public static bool AutoCreate = true;
         public static ToolMarksView Instance { get; private set; }
 
