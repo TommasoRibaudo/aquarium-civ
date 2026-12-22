@@ -133,6 +133,66 @@ namespace AquariumCiv.View.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
+        /// <summary>#1084: along both panes by the hollow, from a puddle to the full pond, water stands behind the glass only where the sheet is
+        /// drawn from above (and the short run-out of its bank), and everywhere the sheet is drawn.</summary>
+        [Test]
+        public void TheWaterBehindTheGlass_IsAsWideAsTheWaterFromAbove()
+        {
+            int young = 0, was = 0;
+            try
+            {
+            foreach (bool rule in new[] { false, true })
+            foreach (float under in new[] { 0.265f, 0.26f, 0.25f, 0.24f, 0.20f, 0.10f, 0.005f })
+            {
+                var sim = EcoSim();
+                sim.DebugSetTable(sim.EcoFloodLine - under);
+                sim.DebugSkipSeasons(1);
+                BoxView.SectionAsSheet = rule;
+                var go = new GameObject("EcoSectionBox");
+                go.SetActive(false);
+                try
+                {
+                    var box = go.AddComponent<BoxView>();
+                    box.bakeAO = false;
+                    box.land = SimLayout.LandFor(sim.TerrainPreset);
+                    SimLayout.Fill(box.layout, sim);
+                    go.SetActive(true);
+                    var ec = box.layout.eco;
+                    if (ec.pondCells == 0) continue;
+                    int sheet = 0, wall = 0, only = 0;
+                    var vs = box.DebugWaterMesh.vertices;
+                    foreach (bool right in new[] { true, false })
+                    {
+                        bool Sheet(float t) => right ? box.WaterDrawnAt(Land.HX - 0.001f, t) : box.WaterDrawnAt(t, Land.ZMin + 0.001f);
+                        float lo = right ? Land.ZMin : -Land.HX, hi = right ? Land.ZMax : Land.HX;
+                        float face = right ? Land.HX + BoxView.WaterFace : Land.ZMin - BoxView.WaterFace;
+                        for (float t = lo + 0.02f; t < hi - 0.02f; t += 0.02f)
+                        {
+                            float low = ec.waterY;
+                            foreach (var v in vs) if (Mathf.Abs((right ? v.x : v.z) - face) < 1e-4f && Mathf.Abs((right ? v.z : v.x) - t) < 0.02f) low = Mathf.Min(low, v.y);
+                            bool w = ec.waterY - low > 0.006f, s = Sheet(t);
+                            if (s) sheet++;
+                            if (w) wall++;
+                            if (!w || s) continue;
+                            bool near = false;
+                            for (float d = 0.01f; d < 0.13f && !near; d += 0.01f) near = Sheet(t + d) || Sheet(t - d);
+                            if (!near) only++;
+                        }
+                    }
+                    Debug.Log($"[1084] rule {rule} table {under:0.000} under the flood line: {ec.pondCells} cells; along the panes sheet {sheet * 0.02f:0.00} u, section {wall * 0.02f:0.00} u, section with no sheet by it {only * 0.02f:0.00} u");
+                    if (sheet > 0) young++;
+                    if (!BoxView.SectionAsSheet) { was += only; continue; }
+                    Assert.AreEqual(0, only, $"water behind the glass with none above it (table {under} under the flood line)");
+                    Assert.GreaterOrEqual(wall, sheet - 2, "the sheet's whole edge shows its section");
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+            }
+            finally { BoxView.SectionAsSheet = true; }
+            Assert.Greater(was, 0, "the old rule fails this check: the check sees the fault");
+            Assert.Greater(young, 2, "several sizes of pond that meet the glass");
+        }
+
         [Test]
         public void TheDampEarthHasNoLineOrEdgeAtTheTable()
         {

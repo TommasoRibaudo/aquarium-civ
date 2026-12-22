@@ -400,7 +400,7 @@ namespace AquariumCiv.View
                         int a = i + di, b = j + dj;
                         if (a < 0 || b < 0 || a >= SiteMap.NX || b >= SiteMap.NZ || !eco.WaterCell(SiteMap.Index(a, b))) { inner = false; break; }
                     }
-                if (!inner) continue;
+                if (!inner || !box.WaterDrawnAt(SiteMap.CXc(c), SiteMap.CZc(c))) continue; // #1084: not on a young pond's damp ground
                 bool far = true;
                 foreach (var p in padAt) if ((p.x - SiteMap.CXc(c)) * (p.x - SiteMap.CXc(c)) + (p.z - SiteMap.CZc(c)) * (p.z - SiteMap.CZc(c)) < 0.09f) far = false;
                 if (far) padAt.Add(new Vector3(SiteMap.CXc(c), eco.waterY + 0.003f, SiteMap.CZc(c)));
