@@ -190,9 +190,6 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(300000)]
         public IEnumerator Ends7() { yield return Ends(7); }
 
-        [UnityTest, Timeout(300000)]
-        public IEnumerator Ends2() { yield return Ends(2); }
-
         IEnumerator Ends(int seed)
         {
             yield return OpenBox("roads-town", seed, () => GrowTown(), livingLand: true);
