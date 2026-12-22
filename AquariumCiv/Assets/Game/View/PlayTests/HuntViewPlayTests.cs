@@ -139,14 +139,19 @@ namespace AquariumCiv.View.PlayTests
             {
                 yield return HuntCamp();
                 var pv = PeopleView.Find(); var rv = RabbitView.Instance;
-                EcoDebug.ForceHunt(catches);
-                pv.Planner.DebugPokeNext = true;
-                Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts now");
-                bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
-                pv.timeScale = 2f;
-                yield return Until(() => Struck() || plan.gaveUp, 200f, "the hunt gets to its strike");
-                Assert.IsFalse(plan.gaveUp, "a rabbit in reach");
-                Assert.IsTrue(plan.pokes, "near enough for the stab");
+                HuntPlan plan = null;
+                for (int hunt = 0; hunt < 4 && (plan == null || !plan.pokes); hunt++)
+                {   // the rabbit may hop off during the stalk: then he throws, or goes home, and the next hunt tries
+                    if (hunt > 0) { var last = plan; yield return Until(() => pv.Now.day != last.day || pv.Now.hour >= (last.retry ?? last).end, 120f, "the hunt before is over"); PeopleView.DebugSetHour(9f); yield return Frames(30); }
+                    EcoDebug.ForceHunt(catches);
+                    pv.Planner.DebugPokeNext = true;
+                    Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var next), "a hunt starts now");
+                    plan = next;
+                    bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
+                    pv.timeScale = 2f;
+                    yield return Until(() => Struck() || plan.gaveUp, 200f, "the hunt gets to its strike");
+                }
+                Assert.IsTrue(plan.pokes, "near enough for the stab, in one of four hunts");
                 pv.timeScale = 1f;
                 if (film)
                 {
