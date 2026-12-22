@@ -183,6 +183,38 @@ namespace AquariumCiv.View.PlayTests
             CloseSlice();
         }
 
+        /// <summary>#1093: the spray by the front pane and by the right one, low and close: nothing of it is drawn outside.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Glass_KeepsTheRainIn()
+        {
+            yield return OpenWithMister();
+            var box = Object.FindAnyObjectByType<BoxView>(); var rig = Camera.main.GetComponent<BoxCamera>(); var mist = EcoMistView.Instance;
+            foreach (var (name, x, z, yaw) in new[] { ("front", 0f, Land.ZMin + 0.12f, 0f), ("right", Land.HX - 0.12f, 0f, -30f) })
+            {
+                rig.EaseTo(box.transform.TransformPoint(box.land.OnGround(x, z)), yaw, 26f, 0.5f, 0.01f);
+                yield return Until(() => !rig.IsFlying, 3f, "the camera settles");
+                yield return Frames(10);
+                Assert.IsTrue(mist.FingerFor(x, z, out var finger), "a finger that rains by the " + name + " glass");
+                int id = touchId++;
+                BeginTouch(id, finger, queueEventOnly: true);
+                for (int i = 0; i < 90; i++) { MoveTouch(id, finger + new Vector2(Mathf.Sin(i * 0.4f), 0f), delta: Vector2.zero, queueEventOnly: true); yield return null; }
+                Assert.IsTrue(mist.Spraying, "it sprays");
+                yield return Shot(Out + "glass-" + name + "-after");
+                Vector3 a = box.transform.TransformPoint(new Vector3(-Land.HX, 0f, Land.ZMin)), b = box.transform.TransformPoint(new Vector3(Land.HX, 0f, Land.ZMax));
+                var parts = mist.GetComponentsInChildren<ParticleSystemRenderer>();
+                Assert.GreaterOrEqual(parts.Length, 3, "the drops, the flecks and the haze");
+                foreach (var r in parts)
+                {
+                    var v = r.sharedMaterial.GetVector("_Inside");
+                    Assert.AreEqual(Mathf.Min(a.x, b.x), v.x, 1e-3f, r.name); Assert.AreEqual(Mathf.Min(a.z, b.z), v.y, 1e-3f, r.name);
+                    Assert.AreEqual(Mathf.Max(a.x, b.x), v.z, 1e-3f, r.name); Assert.AreEqual(Mathf.Max(a.z, b.z), v.w, 1e-3f, r.name);
+                }
+                EndTouch(id, finger, delta: Vector2.zero, queueEventOnly: true);
+                yield return Frames(20);
+            }
+            CloseSlice();
+        }
+
         float BandWidth;
         static int Cell(float x, float z) => SiteMap.Index(Mathf.Clamp((int)((x - SiteMap.X0) / SiteMap.Cell), 0, SiteMap.NX - 1), Mathf.Clamp((int)((z - SiteMap.Z0) / SiteMap.Cell), 0, SiteMap.NZ - 1));
 
