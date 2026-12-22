@@ -1833,3 +1833,9 @@ fall back to the plan and say so.
   `OpenQuestionsSignOff.Results`). Their first night may show failures nobody has seen yet.
 - A dry run against a copy of `latest.json` shows what a change drops: load the script with `importlib`, set `tb.WT` to the
   worktree, and call `playmode_classes()`.
+
+### 2026-12-22: a pass on a mixed tree hides failures (#1077 to #1084)
+- Five changes tested together in one Editor pass were green; two of them failed a test when run alone. Both faults were in the
+  tests (a random shower in a "it dries" check; a hunt test that kept the planned rabbit's id), hidden by luck of the seed. **Before
+  merging a branch split out of a mixed tree, run its own tier on that branch**: `git switch --detach <branch>` in `F:/GameDev`, recompile.
+- `run-tests.sh` with a wrong assembly name reports `total: 0` and goes on: the view tests are `AquariumCiv.View.Tests`.

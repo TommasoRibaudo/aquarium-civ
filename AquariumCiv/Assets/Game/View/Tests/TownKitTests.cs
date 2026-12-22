@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using AquariumCiv.Sim;
 using AquariumCiv.Sim.Settle;
@@ -202,6 +203,39 @@ namespace AquariumCiv.View.Tests
             Assert.IsTrue(all.paths.Count > 0 && all.paths.All(p => p.cobbled));
             // #861 step 1: in a town a road is cobbled where it meets a paved square, with no hook too; nothing else is
             Assert.IsFalse(L.paths.Any(p => p.cobbled && p.points.Count(q => !NearPaving(L, q)) > 1), "cobbled only where a road meets a square");
+        }
+
+        /// <summary>#1081 (owner, 2026-12-22): one surface for a whole way. Mostly road: paved from end to end; mostly not: earth from end to end;
+        /// a way with no road in it keeps its tiers. The old rule (by wear) leaves a mixed way mixed.</summary>
+        [Test]
+        public void AWay_IsPavedFromEndToEnd_OrNotAtAll()
+        {
+            const float Road = 2.5f;
+            List<Vector2> Line(int n) => Enumerable.Range(0, n).Select(i => new Vector2(i * 0.1f, 0f)).ToList();
+            List<float> Tiers(params float[] t) => t.ToList();
+            Assert.AreEqual(PavedRoads.WayPaving.Whole, PavedRoads.Ways, "the rule the game ships with");
+            var mostly = Tiers(3f, 3f, 3f, 3f, 2f, 1f); PavedRoads.WholeWays(Line(6), mostly);
+            Assert.IsTrue(mostly.All(x => x >= Road), "mostly road: paved all the way");
+            var little = Tiers(3f, 2f, 2f, 1f, 1f, 1f); PavedRoads.WholeWays(Line(6), little);
+            Assert.IsTrue(little.All(x => x < Road), "mostly not: earth all the way");
+            var none = Tiers(2f, 1f, 2f); PavedRoads.WholeWays(Line(3), none);
+            CollectionAssert.AreEqual(new[] { 2f, 1f, 2f }, none, "no road in it: as it was");
+            // no way is half road: the one with the most road is paved whole, the others are earth
+            var a = Tiers(3f, 2f, 2f, 1f, 1f, 1f); var b = Tiers(3f, 3f, 2f, 1f, 1f, 1f); var c = Tiers(2f, 2f, 1f);
+            PavedRoads.WholeWays(new List<(List<Vector2>, List<float>)> { (Line(6), a), (Line(6), b), (Line(3), c) });
+            Assert.IsTrue(b.All(x => x >= Road), "the main street is paved all the way");
+            Assert.IsTrue(a.Concat(c).All(x => x < Road), "and only that one");
+            // one that is: no main street needed
+            var d = Tiers(3f, 3f, 3f, 3f); var e = Tiers(3f, 2f, 2f, 1f, 1f, 1f);
+            PavedRoads.WholeWays(new List<(List<Vector2>, List<float>)> { (Line(6), e), (Line(4), d) });
+            Assert.IsTrue(d.All(x => x >= Road)); Assert.IsTrue(e.All(x => x < Road));
+            PavedRoads.Ways = PavedRoads.WayPaving.ByWear;
+            try
+            {
+                var old = Tiers(3f, 3f, 3f, 3f, 2f, 1f); PavedRoads.WholeWays(Line(6), old);
+                Assert.IsTrue(old.Any(x => x < Road), "by wear, the same way changes partway");
+            }
+            finally { PavedRoads.Ways = PavedRoads.WayPaving.Whole; }
         }
 
         /// <summary>#861 step 1: a path point the town cobbles because it meets a paved square (SimLayout.CobbleNearSquare, plus a run's end point).</summary>

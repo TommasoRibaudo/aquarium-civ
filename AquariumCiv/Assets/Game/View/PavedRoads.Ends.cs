@@ -141,6 +141,62 @@ namespace AquariumCiv.View
             return e + still > last ? p.Count - 1 : e;
         }
 
+        /// <summary>#1081: where a road's paving gives way to earth. Whole (the owner's pick, 2026-12-22): a way is paved from end to end, or not
+        /// at all (paved when at least half of it is a road). ByWear: wherever the way is worn less (as before). Long: paved stretches stay, but an
+        /// earth gap shorter than <see cref="ShortGap"/> between paved parts, or left over at a way's end, is paved too.</summary>
+        public enum WayPaving { ByWear, Whole, Long }
+        public static WayPaving Ways = WayPaving.Whole;
+        /// <summary>[est] box units.</summary>
+        public const float ShortGap = 0.6f;
+
+        /// <summary>#1081: with <see cref="WayPaving.Whole"/>, a town where no way is half road still paves the one with the most road (its main
+        /// street): without it such a town lost all its stone. Off only for the before measurement.</summary>
+        public static bool MainStreet = true;
+
+        /// <summary>#1081: sets the tiers of a town's ways by <see cref="Ways"/>.</summary>
+        public static void WholeWays(List<(List<Vector2> way, List<float> tier)> all)
+        {
+            int main = -1; float most = 0f; bool any = false;
+            if (Ways == WayPaving.Whole && MainStreet)
+                for (int i = 0; i < all.Count; i++)
+                {
+                    RoadShare(all[i].way, all[i].tier, out float len, out float road);
+                    any |= road > 0f && road * 2f >= len;
+                    if (road > most) { most = road; main = i; }
+                }
+            for (int i = 0; i < all.Count; i++) WholeWays(all[i].way, all[i].tier, !any && i == main);
+        }
+
+        static void RoadShare(List<Vector2> way, List<float> tier, out float len, out float road)
+        {
+            len = road = 0f;
+            for (int i = 0; i + 1 < way.Count; i++) { float d = (way[i + 1] - way[i]).magnitude; len += d; if (tier[i] >= RoadTier) road += d; }
+        }
+        const float RoadTier = 2.5f;
+
+        /// <summary>#1081: sets one way's tiers by <see cref="Ways"/>; <paramref name="main"/>: paved whatever its share of road.</summary>
+        public static void WholeWays(List<Vector2> way, List<float> tier, bool main = false)
+        {
+            if (Ways == WayPaving.ByWear || way.Count < 2) return;
+            const float Road = RoadTier, Earth = 2.4f;
+            RoadShare(way, tier, out float all, out float road);
+            if (road <= 0f) return;
+            if (Ways == WayPaving.Whole)
+            {
+                bool pave = main || road * 2f >= all;
+                for (int i = 0; i < tier.Count; i++) tier[i] = pave ? 3f : Mathf.Min(tier[i], Earth);
+                return;
+            }
+            for (int i = 0; i < tier.Count;)
+            {
+                if (tier[i] >= Road) { i++; continue; }
+                int e = i; float len = 0f;
+                while (e + 1 < tier.Count && tier[e + 1] < Road) { len += (way[e + 1] - way[e]).magnitude; e++; }
+                if (len < ShortGap) for (int k = i; k <= e; k++) tier[k] = 3f;
+                i = e + 1;
+            }
+        }
+
         static bool AllEarth(List<Vector2> raw, HashSet<(Vector2, Vector2)> earth)
         {
             for (int i = 0; i + 1 < raw.Count; i++) earth.Add((raw[i], raw[i + 1]));
