@@ -140,7 +140,6 @@ namespace AquariumCiv.View.PlayTests
                 yield return HuntCamp();
                 var pv = PeopleView.Find(); var rv = RabbitView.Instance;
                 EcoDebug.ForceHunt(catches);
-                int before = Sim.EcoRabbitCount;
                 pv.Planner.DebugPokeNext = true;
                 Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts now");
                 bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
@@ -156,7 +155,25 @@ namespace AquariumCiv.View.PlayTests
                     rig.minZoom = 0.1f;
                     rig.target = box.transform.TransformPoint(box.land.OnGround((plan.lungeX + plan.targetX) * 0.5f, (plan.lungeZ + plan.targetZ) * 0.5f)); rig.zoom = 0.14f; rig.Apply();
                     Time.captureDeltaTime = 1f / 15f;
-                    for (int n = 0; n < 75; n++) yield return Shot($"poke-{(catches ? "hit" : "miss")}-{n:00}");
+                    // from high up: a washing line or a tent beside the hunt hides less
+                    rig.pitch = 62f; rig.Apply();
+                    var log = new System.Text.StringBuilder($"[poke] lunge ({plan.lungeX:0.00},{plan.lungeZ:0.00}) rabbit ({plan.targetX:0.00},{plan.targetZ:0.00}) aim ({plan.landX:0.00},{plan.landZ:0.00})\n");
+                    for (int n = 0; n < 75; n++)
+                    {
+                        yield return Shot($"poke-{(catches ? "hit" : "miss")}-{n:00}");
+                        if (n % 2 == 1 || n > 30) continue;
+                        plan.TryStep(HuntPhase.Strike, out var st); var a = ActOf(pv, plan.hunter);
+                        pv.TryGetDollTransform(plan.hunter, out var doll);
+                        var at = box.transform.InverseTransformPoint(doll.position); var tip = Vector3.zero;
+                        foreach (var mf in doll.GetComponentsInChildren<MeshFilter>())
+                        {   // the point of the spear: the far end of the long thin mesh
+                            var bb = mf.sharedMesh.bounds; if (bb.size.y < 4f * bb.size.x || bb.size.y < 0.15f) continue;
+                            tip = box.transform.InverseTransformPoint(mf.transform.TransformPoint(new Vector3(bb.center.x, bb.max.y, bb.center.z)));
+                        }
+                        rv.TryGetPosition(plan.rabbitId, out var rp);
+                        log.AppendLine($"{n:00} {a.hunt} since {LifeClock.RealSecondsBetween(st.start, pv.Now.hour):0.00} progress {a.progress:0.00} doll ({at.x:0.00},{at.y:0.00},{at.z:0.00}) x{doll.lossyScale.x:0.00} yaw {doll.localEulerAngles.y:0} tip ({tip.x:0.00},{tip.y:0.00},{tip.z:0.00}) ground {box.land.Height(tip.x, tip.z):0.00} rabbit ({rp.x:0.00},{rp.z:0.00}) prop {a.prop}");
+                    }
+                    System.IO.File.WriteAllText($"Temp/agent/poke-{(catches ? "hit" : "miss")}.txt", log.ToString());
                     Time.captureDeltaTime = 0f;
                 }
                 var seen = new HashSet<HuntPhase>(); bool flew = false, empty = false;
@@ -170,7 +187,7 @@ namespace AquariumCiv.View.PlayTests
                 Assert.IsFalse(flew, "no spear flies or stands in the ground");
                 Assert.IsFalse(empty, "the spear stays in his hand");
                 Assert.AreEqual(catches, plan.caught);
-                Assert.AreEqual(before - (catches ? 1 : 0), Sim.EcoRabbitCount, "taken as the plan says");
+                Assert.AreEqual(!catches, rv.Field.Alive.Contains(plan.rabbitId), "his rabbit is taken as the plan says (another hunter may take another one)");
                 AssertNoErrors("poke");
             }
             finally { Time.captureDeltaTime = 0f; GameClock.EcologyPref = prefWas; }
