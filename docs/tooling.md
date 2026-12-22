@@ -1839,3 +1839,5 @@ fall back to the plan and say so.
   tests (a random shower in a "it dries" check; a hunt test that kept the planned rabbit's id), hidden by luck of the seed. **Before
   merging a branch split out of a mixed tree, run its own tier on that branch**: `git switch --detach <branch>` in `F:/GameDev`, recompile.
 - `run-tests.sh` with a wrong assembly name reports `total: 0` and goes on: the view tests are `AquariumCiv.View.Tests`.
+
+- 2026-12-22: `tests-for-change.py` named a helper class nested in a test class (BodyWatch, DollStepWatch, JumpAudit) instead of the test class, so 0 tests ran and PersonCardPlayTests and ShowMePlayTests were silently left out. About 20 files were affected. Fixed; a class in the tier that ends with `total: 0` is still worth a look.

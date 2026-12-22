@@ -43,7 +43,9 @@ def classes_in(src):
     return re.findall(r"\b(?:class|struct|enum|interface|record)\s+([A-Z]\w+)", src)
 
 
-CLASS_DECL = re.compile(r"\bclass\s+([A-Z]\w+)")
+# A class at the file's or the namespace's own level only: tests written after a helper class nested in a test class belong to the outer one
+# (2026-12-22: BodyWatch, DollStepWatch and JumpAudit were picked, ran 0 tests, and hid PersonCardPlayTests and ShowMePlayTests).
+CLASS_DECL = re.compile(r"^(?: {4}|\t)?(?=\S)(?!//)[^\n(]*?\bclass\s+([A-Z]\w+)", re.M)
 
 
 def test_classes_in(src):
