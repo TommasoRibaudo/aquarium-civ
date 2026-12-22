@@ -86,13 +86,13 @@ namespace AquariumCiv.View.Tests
         /// <summary>#1094: a road that stops on earth ends in single stones, fewer toward the end, all within the road; an end on another road
         /// or at a building's wall stays straight.</summary>
         [Test]
-        public void AnEndOnEarth_BreaksUp_AnEndOnARoadOrAWall_StaysStraight([Values(PavedRoads.EndLook.Stepped, PavedRoads.EndLook.Scattered)] PavedRoads.EndLook look)
+        public void AnEndOnEarth_BreaksUp_AnEndOnARoadOrAWall_StaysStraight()
         {
             PathData Road(params Vector2[] p) => new PathData { points = p, tier = PathTier.Road, paved = true };
             var keep = PavedRoads.End;
             try
             {
-                PavedRoads.End = look;
+                PavedRoads.End = PavedRoads.EndLook.Broken;
                 for (int seed = 0; seed < 12; seed++) // the breaks differ by where the end lies
                 {
                     float z = seed * 0.13f;
@@ -106,6 +106,13 @@ namespace AquariumCiv.View.Tests
                     Assert.AreEqual(1, (side.breakStart > 0 ? 1 : 0) + (side.breakEnd > 0 ? 1 : 0), "the side road breaks up at its open end only");
                     int end = startOpen ? 0 : 1;
                     var stones = PavedRoads.EndStones(main, end);
+                    Assert.AreEqual(2, end == 0 ? main.looseStart : main.looseEnd, "room for both loose stones");
+                    foreach (var l in stones.Skip(stones.Count - 2)) // they touch no other stone
+                    {
+                        var c = (l.a + l.c) * 0.5f;
+                        foreach (var o in stones) if (!o.Equals(l)) Assert.Greater(((o.a + o.c) * 0.5f - c).magnitude, Paving.StoneD * 1.1f, "a loose stone lies apart");
+                    }
+                    stones.RemoveRange(stones.Count - 2, 2);
                     Assert.Greater(stones.Count, 2);
                     var rows = new SortedDictionary<int, int>();
                     foreach (var st in stones)
@@ -118,7 +125,7 @@ namespace AquariumCiv.View.Tests
                     int first = 0, last = 0; foreach (var kv in rows) { if (last == 0) last = kv.Value; first = kv.Value; }
                     Assert.GreaterOrEqual(first, last, "fewer stones toward the end");
                     Assert.Less(last, 3, "the last row is not whole: no straight cut");
-                    CollectionAssert.AreEqual(stones, PavedRoads.EndStones(main, end), "the same every time");
+                    CollectionAssert.AreEqual(stones, PavedRoads.EndStones(main, end).Take(stones.Count).ToList(), "the same every time");
                 }
             }
             finally { PavedRoads.End = keep; }

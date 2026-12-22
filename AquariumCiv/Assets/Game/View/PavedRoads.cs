@@ -53,7 +53,7 @@ namespace AquariumCiv.View
             /// <summary>The end was clipped at a wall or a channel (it stays straight).</summary>
             public bool clipStart, clipEnd;
             /// <summary>#1094: rows of stones at each end that break up into the earth (0: a straight end).</summary>
-            public int breakStart, breakEnd;
+            public int breakStart, breakEnd, looseStart, looseEnd;
             public readonly List<Ribbon> under = new();
             public readonly List<StoneGrid> over = new();
             public readonly List<Patch> patches = new();
@@ -234,13 +234,13 @@ namespace AquariumCiv.View
                 // an end under a square or another road needs no kerb across it; an end on an earlier road gets a patch in its stones
                 r.kerbStart = !EndCovered(r, k, 0, result);
                 r.kerbEnd = !EndCovered(r, k, r.p.Length - 1, result);
-                r.breakStart = BreakRows(r, 0, result, building); r.breakEnd = BreakRows(r, 1, result, building);
+                r.breakStart = BreakRows(r, 0, result, building, out r.looseStart); r.breakEnd = BreakRows(r, 1, result, building, out r.looseEnd);
                 uint h = 2166136261u;
                 void Mix(uint v) { unchecked { h = (h ^ v) * 16777619u; } }
                 void MixF(float v) => Mix((uint)BitConverter.SingleToInt32Bits(v));
                 foreach (var q in r.p) { MixF(q.x); MixF(q.y); }
                 MixF(r.lift); Mix(r.kerbStart ? 1u : 2u); Mix(r.kerbEnd ? 3u : 4u);
-                Mix((uint)(r.breakStart * 16 + r.breakEnd)); Mix((uint)End);
+                Mix((uint)(((r.breakStart * 16 + r.breakEnd) * 16 + r.looseStart) * 16 + r.looseEnd)); Mix((uint)End);
                 foreach (var o in r.under) Mix(o.hash);
                 foreach (var pt in r.patches) Mix(pt.on.hash);
                 foreach (var g in r.over) { MixF(g.c.centre.x); MixF(g.c.centre.y); MixF(g.c.radius); Mix((uint)g.c.kind); MixF(g.c.lift); MixF(g.c.yaw); if (g.c.Fielded) foreach (float v in g.c.field) MixF(v); }
