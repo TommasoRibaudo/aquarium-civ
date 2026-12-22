@@ -123,6 +123,66 @@ namespace AquariumCiv.View.PlayTests
             BandWidth = width;
         }
 
+        /// <summary>Some finger's spray lands within the smallest mist's reach of the spot.</summary>
+        static bool Reached(EcoMistView mist, float x, float z) =>
+            mist.FingerFor(x, z, out var f) || (mist.Aim(f, out var l, out _) && new Vector2(l.x - x, l.z - z).magnitude < 0.35f); // half of the smallest mist's reach
+
+        /// <summary>The slow way, for the few spots <see cref="Reached"/> misses (a hill's shoulder, a corner): any finger round the spot.</summary>
+        static bool Searched(EcoMistView mist, Vector2 at, float x, float z)
+        {
+            for (int j = -2; j <= 12; j++)
+                for (int i = -4; i <= 4; i++)
+                    if (mist.Aim(at + new Vector2(i, j) * (Screen.height * 0.008f), out var l, out _) && new Vector2(l.x - x, l.z - z).magnitude < 0.4f) return true;
+            return false;
+        }
+
+        /// <summary>#1083: over the zooms, turns and tilts, how much of the land on screen no finger can rain on, before and after; and a still
+        /// of the spray at the far glass.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Back_CanBeRainedOn()
+        {
+            yield return OpenWithMister();
+            var box = Object.FindAnyObjectByType<BoxView>(); var rig = Camera.main.GetComponent<BoxCamera>(); var mist = EcoMistView.Instance;
+            int worst = 0;
+            try
+            {
+                foreach (float zoom in new[] { 0.45f, 0.8f, 1f, 1.3f })
+                    foreach (float yaw in new[] { -30f, 0f, 30f })
+                        foreach (float pitch in new[] { 26f, 40f })
+                        {
+                            rig.EaseTo(box.transform.TransformPoint(box.land.OnGround(0f, zoom < 0.6f ? Land.ZMax - 0.8f : 0f)), yaw, pitch, zoom, 0.01f);
+                            yield return Until(() => !rig.IsFlying, 3f, "the camera settles");
+                            yield return Frames(3);
+                            int seen = 0, was = 0, now = 0;
+                            for (float x = -Land.HX + 0.1f; x < Land.HX; x += 0.2f)
+                                for (float z = Land.ZMin + 0.1f; z < Land.ZMax; z += 0.2f)
+                                {
+                                    var s = Camera.main.WorldToScreenPoint(box.transform.TransformPoint(box.land.OnGround(x, z)));
+                                    if (s.x < 10 || s.x > Screen.width - 10 || s.y < Screen.height * 0.13f || s.y > Screen.height * 0.88f) continue;
+                                    seen++;
+                                    EcoMistView.OverTheBack = false; if (!Reached(mist, x, z)) was++;
+                                    EcoMistView.OverTheBack = true; if (!Reached(mist, x, z) && !Searched(mist, new Vector2(s.x, s.y), x, z)) { now++; bool any = mist.FingerFor(x, z, out var f) | mist.Aim(f, out var l, out _); Log($"  left: ({x:0.0},{z:0.0}) {(any ? $"off by {new Vector2(l.x - x, l.z - z).magnitude:0.00} at ({l.x:0.00},{l.z:0.00})" : "no aim")} {mist.AimWhy}"); }
+                                }
+                            worst = Mathf.Max(worst, now);
+                            Log($"back: zoom {rig.zoom:0.00} yaw {rig.yaw:0} pitch {rig.pitch:0} | {seen} spots on screen | out of reach before {was}, now {now}");
+                        }
+            }
+            finally { EcoMistView.OverTheBack = true; }
+            yield return ZoomTo(1f, 0f, 0f);
+            Assert.IsTrue(mist.FingerFor(0.3f, Land.ZMax - 0.1f, out var finger), "a finger that rains on the far edge");
+            int id = touchId++;
+            BeginTouch(id, finger, queueEventOnly: true);
+            for (int i = 0; i < 90; i++) { MoveTouch(id, finger + new Vector2(Mathf.Sin(i * 0.4f), 0f), delta: Vector2.zero, queueEventOnly: true); yield return null; }
+            yield return Shot(Out + "back_rain");
+            bool sprayed = mist.Spraying; var at = mist.LastMist;
+            EndTouch(id, finger, delta: Vector2.zero, queueEventOnly: true);
+            yield return Frames(10);
+            Assert.IsTrue(sprayed, "a real finger there sprays");
+            Assert.Greater(at.z, Land.ZMax - 0.25f, "and it lands at the far edge");
+            Assert.AreEqual(0, worst, "land on screen no finger can rain on");
+            CloseSlice();
+        }
+
         float BandWidth;
         static int Cell(float x, float z) => SiteMap.Index(Mathf.Clamp((int)((x - SiteMap.X0) / SiteMap.Cell), 0, SiteMap.NX - 1), Mathf.Clamp((int)((z - SiteMap.Z0) / SiteMap.Cell), 0, SiteMap.NZ - 1));
 
