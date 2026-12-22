@@ -52,6 +52,7 @@ namespace AquariumCiv.View.PlayTests
                 var a = ActOf(pv, who);
                 if (a.hunt == HuntPhase.None && seen.Contains(HuntPhase.Return)) break;
                 if (a.hunt != HuntPhase.None) seen.Add(a.hunt);
+                if (a.hunt == HuntPhase.Strike) id = plan.rabbitId; // #1078: he takes the closest rabbit at the wind-up, not the one planned
                 if (a.hunt == HuntPhase.WalkOut && a.prop == Prop.Spear) spearWalkOut = true;
                 if (a.hunt == HuntPhase.Strike && pv.HuntStage.TryGetSpear(plan, out _, out var flightStage) && flightStage == AquariumCiv.View.ArcStage.Flying) spearFlew = true; // #362
                 if (!shot && a.hunt == HuntPhase.Strike && a.progress > 0.55f) { shot = true; yield return Shot($"hunt_{tag}_strike"); }

@@ -44,6 +44,9 @@ namespace AquariumCiv.Life
         /// <summary>The rabbit really was taken (a planned catch is refused at the herd's floor).</summary>
         public bool caught;
         public bool forced, debugStarted;
+        /// <summary>#1078: how far the late choice has come (1: at the stalk, 2: at the wind-up), and no rabbit was in reach: he goes home without a throw.</summary>
+        public int aimed;
+        public bool gaveUp;
         /// <summary>t1-huntgrass: the stalk, throw and stand have no tall grass or bush between them and the default camera (false when no open approach existed).</summary>
         public bool openLine;
         public float start, end, strikeStart, resolveHour;
@@ -548,6 +551,18 @@ namespace AquariumCiv.Life
             AddStep(plan, ref t, Hrs(t, plan.StalkSeconds), HuntPhase.Stalk, ActivityKind.Stalk, Prop.Spear, meadowStalk, meadowThrow, false, true, plan.stalkX, plan.stalkZ, plan.lungeX, plan.lungeZ);
             float strike0 = t;
             plan.strikeStart = strike0;
+            if (plan.gaveUp)
+            {   // #1078: nobody in reach: he looks about, lowers the spear and walks home with it
+                plan.releaseHour = plan.landHour = plan.takeHour = plan.resolveHour = strike0 + 0.01f;
+                AddStep(plan, ref t, Hrs(t, HuntTiming.BoltSeconds), HuntPhase.Bolt, ActivityKind.Watch, Prop.Spear, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
+                AddStep(plan, ref t, WalkH(Dist(plan.lungeX, plan.lungeZ, fx, fz)), HuntPhase.WalkBack, ActivityKind.Walk, Prop.Spear, meadowThrow, fire, true, false, plan.lungeX, plan.lungeZ, fx, fz);
+                var home = FindPerson(plan.hunter);
+                plan.hunterBaseEnd = home != null ? BasePlace(home, plan.day, t + 0.3f) : fire;
+                AddStep(plan, ref t, HuntWalkHours(plan.hunterBaseEnd, fx, fz), HuntPhase.Return, ActivityKind.Walk, Prop.None, fire, plan.hunterBaseEnd, true, false);
+                plan.end = t;
+                if (!plan.kid.IsNone) BuildKidSteps(plan, strike0);
+                return;
+            }
             AddStep(plan, ref t, Hrs(t, HuntTiming.StrikeSeconds), HuntPhase.Strike, ActivityKind.Stalk, Prop.Spear, meadowThrow, meadowThrow, false, true, plan.lungeX, plan.lungeZ, plan.lungeX, plan.lungeZ);
             plan.releaseHour = strike0 + Hrs(strike0, HuntTiming.ReleaseAt);
             plan.landHour = plan.resolveHour = strike0 + Hrs(strike0, HuntTiming.LandAt);   // settled when the spear comes down
