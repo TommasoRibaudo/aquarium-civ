@@ -129,6 +129,62 @@ namespace AquariumCiv.View.PlayTests
             finally { GameClock.EcologyPref = prefWas; }
         }
 
+        /// <summary>#1092: a hunter who gets too near for a throw stabs: no spear flies, it stays in his hand to the end of the beat, and the
+        /// rabbit is taken or not as the plan says. With <paramref name="film"/> every frame from the wind-up on is a picture.</summary>
+        IEnumerator Poke(bool catches, bool film)
+        {
+            bool prefWas = GameClock.EcologyPref;
+            GameClock.EcologyPref = true;
+            try
+            {
+                yield return HuntCamp();
+                var pv = PeopleView.Find(); var rv = RabbitView.Instance;
+                EcoDebug.ForceHunt(catches);
+                int before = Sim.EcoRabbitCount;
+                pv.Planner.DebugPokeNext = true;
+                Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var plan), "a hunt starts now");
+                bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
+                pv.timeScale = 2f;
+                yield return Until(() => Struck() || plan.gaveUp, 200f, "the hunt gets to its strike");
+                Assert.IsFalse(plan.gaveUp, "a rabbit in reach");
+                Assert.IsTrue(plan.pokes, "near enough for the stab");
+                pv.timeScale = 1f;
+                if (film)
+                {
+                    var hud = AquariumCiv.GameUI.GameHud.Instance; if (hud != null) hud.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.style.display = UnityEngine.UIElements.DisplayStyle.None;
+                    var rig = Camera.main.GetComponent<BoxCamera>(); var box = Object.FindAnyObjectByType<BoxView>();
+                    rig.minZoom = 0.1f;
+                    rig.target = box.transform.TransformPoint(box.land.OnGround((plan.lungeX + plan.targetX) * 0.5f, (plan.lungeZ + plan.targetZ) * 0.5f)); rig.zoom = 0.14f; rig.Apply();
+                    Time.captureDeltaTime = 1f / 15f;
+                    for (int n = 0; n < 75; n++) yield return Shot($"poke-{(catches ? "hit" : "miss")}-{n:00}");
+                    Time.captureDeltaTime = 0f;
+                }
+                var seen = new HashSet<HuntPhase>(); bool flew = false, empty = false;
+                yield return Until(() =>
+                {
+                    var a = ActOf(pv, plan.hunter); seen.Add(a.hunt);
+                    if (pv.HuntStage.TryGetSpear(plan, out _, out _)) flew = true;
+                    if (a.hunt is HuntPhase.Strike or HuntPhase.Bolt && a.prop != Prop.Spear) empty = true;
+                    return a.hunt is HuntPhase.HoldUp or HuntPhase.CarryBack or HuntPhase.WalkBack or HuntPhase.WalkOut or HuntPhase.Return;
+                }, 60f, "the beat after the stab");
+                Assert.IsFalse(flew, "no spear flies or stands in the ground");
+                Assert.IsFalse(empty, "the spear stays in his hand");
+                Assert.AreEqual(catches, plan.caught);
+                Assert.AreEqual(before - (catches ? 1 : 0), Sim.EcoRabbitCount, "taken as the plan says");
+                AssertNoErrors("poke");
+            }
+            finally { Time.captureDeltaTime = 0f; GameClock.EcologyPref = prefWas; }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Hunter_TooNear_StabsAndKeepsTheSpear() { yield return Poke(true, false); }
+
+        [UnityTest, Timeout(600000), Explicit("pictures for #1092: Temp/agent/poke-hit-*.png")]
+        public IEnumerator Film_PokeHit() { yield return Poke(true, true); }
+
+        [UnityTest, Timeout(600000), Explicit("pictures for #1092: Temp/agent/poke-miss-*.png")]
+        public IEnumerator Film_PokeMiss() { yield return Poke(false, true); }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator Camp_HidesOnFrame_ThenTheFirstTentRises()
         {
