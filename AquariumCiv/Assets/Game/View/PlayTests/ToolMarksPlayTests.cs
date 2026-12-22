@@ -84,7 +84,8 @@ namespace AquariumCiv.View.PlayTests
                     yield return Fb5SeasonShots.ToSeason(snow ? 3 : 1);
                     Sim.State.overgrowth = 0.6f;
                     box.Refresh();
-                    yield return new WaitForSecondsRealtime(2.5f);
+                    yield return Until(() => Object.FindAnyObjectByType<MessProps>().AllPieces.Any(q => !q.leaving && q.t != null), 10f, "weeds to mark");
+                    yield return new WaitForSecondsRealtime(1f);
                     foreach (var tool in new[] { GameHud.KitTool.Tweezers, GameHud.KitTool.Landscape })
                         foreach (var look in new[] { ToolMarksView.Look.Off, ToolMarksView.Look.Glow, ToolMarksView.Look.Rim, ToolMarksView.Look.Pip })
                         {
@@ -105,7 +106,7 @@ namespace AquariumCiv.View.PlayTests
                 }
                 CloseSlice();
             }
-            ToolMarksView.Style = ToolMarksView.Look.Glow;
+            ToolMarksView.Style = ToolMarksView.Look.Rim;
         }
     }
 }
