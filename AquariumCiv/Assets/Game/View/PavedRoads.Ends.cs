@@ -149,17 +149,41 @@ namespace AquariumCiv.View
         /// <summary>[est] box units.</summary>
         public const float ShortGap = 0.6f;
 
-        /// <summary>#1081: sets the way's tiers by <see cref="Ways"/>.</summary>
-        public static void WholeWays(List<Vector2> way, List<float> tier)
+        /// <summary>#1081: with <see cref="WayPaving.Whole"/>, a town where no way is half road still paves the one with the most road (its main
+        /// street): without it such a town lost all its stone. Off only for the before measurement.</summary>
+        public static bool MainStreet = true;
+
+        /// <summary>#1081: sets the tiers of a town's ways by <see cref="Ways"/>.</summary>
+        public static void WholeWays(List<(List<Vector2> way, List<float> tier)> all)
+        {
+            int main = -1; float most = 0f; bool any = false;
+            if (Ways == WayPaving.Whole && MainStreet)
+                for (int i = 0; i < all.Count; i++)
+                {
+                    RoadShare(all[i].way, all[i].tier, out float len, out float road);
+                    any |= road > 0f && road * 2f >= len;
+                    if (road > most) { most = road; main = i; }
+                }
+            for (int i = 0; i < all.Count; i++) WholeWays(all[i].way, all[i].tier, !any && i == main);
+        }
+
+        static void RoadShare(List<Vector2> way, List<float> tier, out float len, out float road)
+        {
+            len = road = 0f;
+            for (int i = 0; i + 1 < way.Count; i++) { float d = (way[i + 1] - way[i]).magnitude; len += d; if (tier[i] >= RoadTier) road += d; }
+        }
+        const float RoadTier = 2.5f;
+
+        /// <summary>#1081: sets one way's tiers by <see cref="Ways"/>; <paramref name="main"/>: paved whatever its share of road.</summary>
+        public static void WholeWays(List<Vector2> way, List<float> tier, bool main = false)
         {
             if (Ways == WayPaving.ByWear || way.Count < 2) return;
-            const float Road = 2.5f, Earth = 2.4f;
-            float all = 0f, road = 0f;
-            for (int i = 0; i + 1 < way.Count; i++) { float d = (way[i + 1] - way[i]).magnitude; all += d; if (tier[i] >= Road) road += d; }
+            const float Road = RoadTier, Earth = 2.4f;
+            RoadShare(way, tier, out float all, out float road);
             if (road <= 0f) return;
             if (Ways == WayPaving.Whole)
             {
-                bool pave = road * 2f >= all;
+                bool pave = main || road * 2f >= all;
                 for (int i = 0; i < tier.Count; i++) tier[i] = pave ? 3f : Mathf.Min(tier[i], Earth);
                 return;
             }

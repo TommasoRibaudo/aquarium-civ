@@ -220,6 +220,15 @@ namespace AquariumCiv.View.Tests
             Assert.IsTrue(little.All(x => x < Road), "mostly not: earth all the way");
             var none = Tiers(2f, 1f, 2f); PavedRoads.WholeWays(Line(3), none);
             CollectionAssert.AreEqual(new[] { 2f, 1f, 2f }, none, "no road in it: as it was");
+            // no way is half road: the one with the most road is paved whole, the others are earth
+            var a = Tiers(3f, 2f, 2f, 1f, 1f, 1f); var b = Tiers(3f, 3f, 2f, 1f, 1f, 1f); var c = Tiers(2f, 2f, 1f);
+            PavedRoads.WholeWays(new List<(List<Vector2>, List<float>)> { (Line(6), a), (Line(6), b), (Line(3), c) });
+            Assert.IsTrue(b.All(x => x >= Road), "the main street is paved all the way");
+            Assert.IsTrue(a.Concat(c).All(x => x < Road), "and only that one");
+            // one that is: no main street needed
+            var d = Tiers(3f, 3f, 3f, 3f); var e = Tiers(3f, 2f, 2f, 1f, 1f, 1f);
+            PavedRoads.WholeWays(new List<(List<Vector2>, List<float>)> { (Line(6), e), (Line(4), d) });
+            Assert.IsTrue(d.All(x => x >= Road)); Assert.IsTrue(e.All(x => x < Road));
             PavedRoads.Ways = PavedRoads.WayPaving.ByWear;
             try
             {

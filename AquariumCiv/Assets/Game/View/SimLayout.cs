@@ -539,18 +539,22 @@ namespace AquariumCiv.View
             // #1080: in a town a way that comes to a square runs on until it lies under the paving as drawn (a replay draws no grown square)
             bool meets = RoadEnds.On && now == Era.Town && replay == null && L.pavings.Count > 0;
             var walls = meets ? BoxView.UnderBuilding(L) : null;
-            var way = new List<Vector2>(); var wayTier = new List<float>();
+            var ways = new List<(List<Vector2> way, List<float> tier)>();
             foreach (var c in replay != null ? PathCurves.Build(map, replay.tiers) : st.Paths())
             {
                 if (c.Count < 2) continue;
-                way.Clear(); wayTier.Clear();
+                var way = new List<Vector2>(c.Count); var wayTier = new List<float>(c.Count);
                 for (int k = 0; k < c.Count; k++) { way.Add(new Vector2(c.x[k], c.z[k])); wayTier.Add(c.tier[k]); }
                 if (meets && c.cells.Count > 0)
                 {
                     if (RoadEnds.ShouldMeet(map, c.cells[0], L.pavings, way[0])) RoadEnds.RunOn(way, wayTier, true, BoxView.PathWidth(TierOf(wayTier[0])), L.pavings, walls);
                     if (RoadEnds.ShouldMeet(map, c.cells[c.cells.Count - 1], L.pavings, way[way.Count - 1])) RoadEnds.RunOn(way, wayTier, false, BoxView.PathWidth(TierOf(wayTier[wayTier.Count - 1])), L.pavings, walls);
                 }
-                if (now == Era.Town) PavedRoads.WholeWays(way, wayTier);
+                ways.Add((way, wayTier));
+            }
+            if (now == Era.Town) PavedRoads.WholeWays(ways); // #1081: each way one surface
+            foreach (var (way, wayTier) in ways)
+            {
                 int n = way.Count;
                 int start = 0;
                 var t0 = TierOf(wayTier[0]);

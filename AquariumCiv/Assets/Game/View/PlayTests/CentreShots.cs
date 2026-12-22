@@ -140,6 +140,9 @@ namespace AquariumCiv.View.PlayTests
                     s += $" {w} {n} runs {len:0.0} u {ends} turn to earth;";
                 }
                 PavedRoads.Ways = PavedRoads.WayPaving.Whole;
+                PavedRoads.MainStreet = false;
+                try { var B = new BoxLayout(); SimLayout.Fill(B, sim, null); s += $" no main street rule: {B.paths.Count(p => p.paved)} runs"; }
+                finally { PavedRoads.MainStreet = true; }
                 Debug.Log(s);
             }
         }
