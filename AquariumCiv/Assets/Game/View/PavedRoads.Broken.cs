@@ -106,7 +106,8 @@ namespace AquariumCiv.View
                     if (k + 0.5f > Mathf.Lerp(lane[l0], lane[l0 + 1], across - l0) * rows + 0.05f) continue;
                     if (g1 - g0 < 0.75f && k > 0) continue; // a half stone out there reads as a chip
                     float shifted = 0.3f * k / rows;         // the further out, the more it has moved
-                    Lay(g0 + JW, g1 - JW, row + JD, row + 1 - JD, turn * 34f * shifted, new Vector2(dx, dy) * (0.03f * shifted));
+                    float open = k == 0 ? 0f : 1f; // the first row has not moved: its stones touch, with the road's own joints
+                    Lay(g0 + JW * open, g1 - JW * open, row + JD * open, row + 1 - JD * open, turn * 34f * shifted, new Vector2(dx, dy) * (0.03f * shifted));
                 }
             }
             // the loose ones: the first off the longest lane's tip, the second to the other side of it
