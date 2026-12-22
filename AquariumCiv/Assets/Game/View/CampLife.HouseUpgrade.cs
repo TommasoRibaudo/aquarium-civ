@@ -90,6 +90,7 @@ namespace AquariumCiv.View
                 if (!over) { KeepHidden(up); continue; }
                 if (up.hidden) { BoxView.HiddenPieces.Remove(up.seed); up.hidden = false; RefreshBox(); }
                 if (up.completed && up.plan.ladderUp >= 0f) LeaveTrace(up.lotId, up.plan.ladderFoot, up.plan.ladderTop, up.plan.ladderTopY, null, default);
+                FreeUpgrade(up);
                 upgrades.RemoveAt(i);
             }
             // B85.5: a home the sim finished off camera (its wait ran out): the trace, a Dust puff where it stands
