@@ -83,6 +83,47 @@ namespace AquariumCiv.View.Tests
             Assert.IsTrue(joined.All(p => p.paved), "a short road off a street");
         }
 
+        /// <summary>#1094: a road that stops on earth ends in single stones, fewer toward the end, all within the road; an end on another road
+        /// or at a building's wall stays straight.</summary>
+        [Test]
+        public void AnEndOnEarth_BreaksUp_AnEndOnARoadOrAWall_StaysStraight([Values(PavedRoads.EndLook.Stepped, PavedRoads.EndLook.Scattered)] PavedRoads.EndLook look)
+        {
+            PathData Road(params Vector2[] p) => new PathData { points = p, tier = PathTier.Road, paved = true };
+            var keep = PavedRoads.End;
+            try
+            {
+                PavedRoads.End = look;
+                for (int seed = 0; seed < 12; seed++) // the breaks differ by where the end lies
+                {
+                    float z = seed * 0.13f;
+                    var paths = new List<PathData> { Road(new Vector2(-1.5f, z), new Vector2(1.5f, z)), Road(new Vector2(0f, z), new Vector2(0f, z + 1.4f)) };
+                    var all = PavedRoads.Ribbons(paths, new List<ClearingData>(), null, q => q.x > 1.3f);
+                    var main = all.Find(r => r.Length > 2f); var side = all.Find(r => r != main);
+                    Assert.AreEqual(2, all.Count);
+                    bool startOpen = main.p[0].x < 0f;
+                    Assert.Greater(startOpen ? main.breakStart : main.breakEnd, 0, "the far end lies on earth: it breaks up");
+                    Assert.AreEqual(0, startOpen ? main.breakEnd : main.breakStart, "the end at the wall stays straight");
+                    Assert.AreEqual(1, (side.breakStart > 0 ? 1 : 0) + (side.breakEnd > 0 ? 1 : 0), "the side road breaks up at its open end only");
+                    int end = startOpen ? 0 : 1;
+                    var stones = PavedRoads.EndStones(main, end);
+                    Assert.Greater(stones.Count, 2);
+                    var rows = new SortedDictionary<int, int>();
+                    foreach (var st in stones)
+                    {
+                        foreach (var q in new[] { st.a, st.b, st.c, st.d }) Assert.Less(Mathf.Abs(q.y - z), main.hw + 0.02f, "inside the road's width");
+                        float along = (st.ga.y + st.gc.y) * 0.5f * Paving.StoneD, fromTip = end == 0 ? along : main.Length - along;
+                        int row = Mathf.FloorToInt(fromTip / Paving.StoneD);
+                        rows.TryGetValue(row, out int n); rows[row] = n + 1;
+                    }
+                    int first = 0, last = 0; foreach (var kv in rows) { if (last == 0) last = kv.Value; first = kv.Value; }
+                    Assert.GreaterOrEqual(first, last, "fewer stones toward the end");
+                    Assert.Less(last, 3, "the last row is not whole: no straight cut");
+                    CollectionAssert.AreEqual(stones, PavedRoads.EndStones(main, end), "the same every time");
+                }
+            }
+            finally { PavedRoads.End = keep; }
+        }
+
         /// <summary>Three ways sharing one road (town 1): one paving, not three on top of each other, and the hook they fan out into is earth.</summary>
         [Test]
         public void WaysThatShareARoad_AreLaidOnce()

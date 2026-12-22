@@ -183,6 +183,40 @@ namespace AquariumCiv.View.PlayTests
             finally { PavedRoads.Ways = PavedRoads.WayPaving.Whole; }
         }
 
+        /// <summary>#1094: up to four of a town's broken road ends, in every look.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Ends11() { yield return Ends(11); }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Ends7() { yield return Ends(7); }
+
+        IEnumerator Ends(int seed)
+        {
+            yield return OpenBox("roads-town", seed, () => GrowTown(), livingLand: true);
+            DayLightDriver.DebugPauseClock(true);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var ends = new System.Collections.Generic.List<Vector2>();
+            foreach (var r in Box.PavedRibbons)
+            {
+                if (r.breakStart > 0) ends.Add(r.p[0]);
+                if (r.breakEnd > 0) ends.Add(r.p[r.p.Length - 1]);
+            }
+            Debug.Log($"[1094] seed {seed}: {Box.PavedRibbons.Count} roads, {ends.Count} broken ends");
+            Assert.Greater(ends.Count, 0, "a town with a road that ends on earth");
+            var keep = PavedRoads.End;
+            try
+            {
+                foreach (PavedRoads.EndLook look in System.Enum.GetValues(typeof(PavedRoads.EndLook)))
+                {
+                    PavedRoads.End = look; Box.Refresh();
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    for (int i = 0; i < Mathf.Min(4, ends.Count); i++) yield return Look($"ends-{seed}-{i}-{look}", ends[i].x, ends[i].y, 0.22f, 20f, 48f);
+                }
+            }
+            finally { PavedRoads.End = keep; }
+        }
+
         /// <summary>The camera on (x, z) of the box, from any side and as high as asked (the player's limits lifted for the shot).</summary>
         IEnumerator Look(string name, float x, float z, float zoom, float yaw, float pitch)
         {
