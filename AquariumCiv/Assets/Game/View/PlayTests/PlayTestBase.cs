@@ -446,6 +446,9 @@ namespace AquariumCiv.View.PlayTests
             Assert.IsNotNull(lpv, "the life tool's view");
             yield return Frames(5);
             Assert.Greater(lpv.GlowCells, 0, "its ground glows");
+            // taking a group flies the camera to its ground (the pond, a far wood): a spot picked on the way there is somewhere else by the tap
+            var flyer = Camera.main != null ? Camera.main.GetComponent<BoxCamera>() : null;
+            if (flyer != null) yield return Until(() => !flyer.IsFlying, 8f, "the camera arrived at the group's ground");
             int cell = GlowingCellOnScreen(sim, s);
             Assert.GreaterOrEqual(cell, 0, "a glowing spot on screen to tap");
             var p = lpv.ScreenOf(cell);
