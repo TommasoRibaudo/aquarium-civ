@@ -4580,7 +4580,7 @@ Milking: most dawns. Feeding: days the goats stay in (most days). Grazing out an
 
 ---
 
-## B96. The hunt goes for the group (#1078, 2026-12-22) (**not signed off yet**)
+## B96. The hunt goes for the group (#1078, 2026-12-22) (**signed off by the owner 2026-12-22**)
 
 Feedback: the hunt reads well until the spear lands, then the rabbit that was standing somewhere else appears under it. Owner,
 2026-12-21: stalk the **group**, throw at the one that is closest when he is close enough, where it really is.
