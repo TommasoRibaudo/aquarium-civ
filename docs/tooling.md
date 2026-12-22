@@ -1841,3 +1841,11 @@ fall back to the plan and say so.
 - `run-tests.sh` with a wrong assembly name reports `total: 0` and goes on: the view tests are `AquariumCiv.View.Tests`.
 
 - 2026-12-22: `tests-for-change.py` named a helper class nested in a test class (BodyWatch, DollStepWatch, JumpAudit) instead of the test class, so 0 tests ran and PersonCardPlayTests and ShowMePlayTests were silently left out. About 20 files were affected. Fixed; a class in the tier that ends with `total: 0` is still worth a look.
+
+## 2026-12-22: finding leaked meshes, and two test-run traps (#1091)
+- **Meshes that outlive their box:** diff `Resources.FindObjectsOfTypeAll<Mesh>()` before and after an `OpenBox`, open it again, and list by name
+  what is still there (`MeshLeakPlayTests`). Compare two closings: a shared cache shows up once, a leak every time. A mesh built with
+  `MeshBuilder.ToMesh` belongs to whoever built it: nothing frees it with its GameObject. New CampLife meshes go in `CampLife.Meshes.cs`.
+- **`rerun|<tag>` after an Editor restart says "nothing failed" and runs nothing** (the restart guard's reopen clears `Temp/agent`): rerun the
+  test by name (`playmode|Full.Name|testName|tag`).
+- **Taking a life group flies the camera to its ground:** a helper that picks a screen spot must wait for `!BoxCamera.IsFlying` first (`KeeperPlaces`).
