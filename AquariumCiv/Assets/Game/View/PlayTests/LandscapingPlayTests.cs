@@ -267,5 +267,118 @@ namespace AquariumCiv.View.PlayTests
             Assert.AreEqual(GameHud.KitTool.None, hud.Hand, "Put away puts the tool down");
             AssertNoErrors("landscaping");
         }
+
+        /// <summary>#1076: with more in the pouch the next stays in hand, bushes as seeds (one rule, <see cref="GhostTap.Placed"/>): three
+        /// bushes, then two seeds, in a row by touch without the kit; the hand is empty after the last of each.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BushesAndSeeds_SeveralInARow_StayInHand_WithoutTheKit()
+        {
+            yield return Living();
+            yield return Earned();
+            var hud = GameHud.Instance; var sp = SeedPlaceView.Instance; var lpv = LifePlaceView.Instance;
+            var bc = Camera.main.GetComponent<BoxCamera>();
+            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
+            Sim.DebugTakeFromPouch(Sim.SeedsInPouch, Sim.BushesInPouch);
+            Sim.DebugGiveBushes(3); Sim.DebugGiveSeeds(2);
+            Assert.AreEqual((2, 3), (Sim.SeedsInPouch, Sim.BushesInPouch));
+            Repaint(_ => true, EcoCover.Bare, EcoCover.Grass); // the young test box has meadow for one more thicket only: room for three
+            box.Refresh();
+
+            yield return OpenRow(hud);
+            yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "kit-life-bush"));
+            yield return new WaitForSecondsRealtime(0.5f);
+            for (int left = 2; left >= 0; left--)
+            {
+                Assert.AreEqual(GameHud.KitTool.Bush, hud.Hand, "a bush in hand, " + (left + 1) + " to go");
+                Assert.IsFalse(hud.SheetOpen, "the kit stays shut");
+                yield return WaitAtMost(() => !bc.IsFlying, 8f);
+                int near = Sim.LifePlaceCellNearCamp(LifeSpecies.Thicket);
+                Assert.GreaterOrEqual(near, 0, "valid ground for a bush somewhere");
+                bc.FlyTo(box.transform.TransformPoint(box.land.OnGround(SiteMap.CXc(near), SiteMap.CZc(near))), Mathf.Min(bc.zoom, 0.6f));
+                yield return WaitAtMost(() => !bc.IsFlying, 8f);
+                yield return Frames(5);
+                int c = BushCellOnScreen(), thickets = Sim.BushThicketCount;
+                Assert.GreaterOrEqual(c, 0, "glowing ground on screen, " + (left + 1) + " to go");
+                yield return TapAt(lpv.ScreenOf(c));
+                yield return Frames(5);
+                Assert.IsTrue(lpv.GhostShown, "the ghost: " + lpv.Last);
+                yield return WaitAtMost(() => !bc.IsFlying, 8f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return TapAt(lpv.ScreenOf(lpv.GhostCell));
+                yield return Frames(10);
+                Assert.AreEqual(left, Sim.BushesInPouch, "one placed: " + lpv.Last);
+                Assert.AreEqual(thickets + 1, Sim.BushThicketCount, "one more thicket");
+                Assert.IsFalse(lpv.GhostShown, "its ghost is gone");
+                if (left == 0) break;
+                Assert.Greater(lpv.GlowCells, 0, "the ground glows for the next; every cell: " + string.Join(", ", Enumerable.Range(0, SiteMap.N).GroupBy(x => Sim.WhyNotThicket(x)).Select(g => g.Key + " " + g.Count())));
+                string said = GhostTap.NextWords(left, "A small thicket starts here.", "bush", "bushes");
+                yield return Until(() => GameUiPanel.Toasts.Current == said, 3f, "the toast says how many are left: " + said);
+                if (left == 2) { yield return new WaitForSecondsRealtime(0.5f); yield return Shot("1076-next-bush-in-hand"); }
+            }
+            Assert.AreEqual(GameHud.KitTool.None, hud.Hand, "the last bush puts the hand down");
+
+            yield return OpenRow(hud);
+            yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "kit-life-seed"));
+            yield return new WaitForSecondsRealtime(0.5f);
+            for (int left = 1; left >= 0; left--)
+            {
+                Assert.AreEqual(GameHud.KitTool.Seed, hud.Hand, "a seed in hand, " + (left + 1) + " to go");
+                int c = SeedCellOnScreen();
+                Assert.GreaterOrEqual(c, 0, "open ground for the seed on screen");
+                yield return TapAt(sp.ScreenOf(c));
+                yield return Frames(5);
+                Assert.IsTrue(sp.GhostShown, "the ghost: " + sp.Last);
+                yield return TapAt(sp.ScreenOf(sp.GhostCell));
+                yield return Frames(10);
+                Assert.AreEqual(left, Sim.SeedsInPouch, "one planted: " + sp.Last);
+            }
+            Assert.AreEqual(GameHud.KitTool.None, hud.Hand, "the last seed puts the hand down");
+            AssertNoErrors("several in a row");
+        }
+
+        static void Repaint(System.Func<int, bool> where, EcoCover from, EcoCover to)
+        {
+            var cover = Sim.State.eco.cover;
+            for (int c = 0; c < cover.Length; c++) if (cover[c] == (byte)from && where(c)) cover[c] = (byte)to;
+        }
+
+        /// <summary>#1076: bushes left but no ground for another: the tool is put down and the toast says so (never a bush in hand that can go nowhere).</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Bushes_WithNoRoomForAnother_ArePutDown()
+        {
+            yield return Living();
+            yield return Earned();
+            var hud = GameHud.Instance; var lpv = LifePlaceView.Instance;
+            var bc = Camera.main.GetComponent<BoxCamera>();
+            var box = UnityEngine.Object.FindAnyObjectByType<BoxView>();
+            Sim.DebugGiveBushes(2);
+            Assert.AreEqual(3, Sim.BushesInPouch);
+            yield return OpenRow(hud);
+            yield return TapAt(GameUiPanel.ScreenCenter(hud.Root, "kit-life-bush"));
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
+            int near = Sim.LifePlaceCellNearCamp(LifeSpecies.Thicket);
+            Assert.GreaterOrEqual(near, 0, "valid ground for one bush");
+            bc.FlyTo(box.transform.TransformPoint(box.land.OnGround(SiteMap.CXc(near), SiteMap.CZc(near))), Mathf.Min(bc.zoom, 0.6f));
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
+            yield return Frames(5);
+            int cell = BushCellOnScreen();
+            Assert.GreaterOrEqual(cell, 0, "glowing ground on screen");
+            yield return TapAt(lpv.ScreenOf(cell));
+            yield return Frames(5);
+            Assert.IsTrue(lpv.GhostShown, "the ghost: " + lpv.Last);
+            yield return WaitAtMost(() => !bc.IsFlying, 8f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            int ghost = lpv.GhostCell;
+            foreach (var m in new[] { EcoCover.Grass, EcoCover.Tall }) Repaint(c => c != ghost, m, EcoCover.Bare); // no other meadow
+            yield return TapAt(lpv.ScreenOf(ghost));
+            yield return Frames(10);
+            Assert.AreEqual(2, Sim.BushesInPouch, "one placed: " + lpv.Last);
+            Assert.AreEqual(GameHud.KitTool.None, hud.Hand, "nowhere for another: put down");
+            string said = GhostTap.NoRoomWords(2, "A small thicket starts here.", "bush", "bushes");
+            yield return Until(() => GameUiPanel.Toasts.Current == said, 3f, "the toast says why: " + said);
+            yield return Shot("1076-no-room");
+            AssertNoErrors("no room");
+        }
     }
 }

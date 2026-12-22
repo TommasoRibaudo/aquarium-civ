@@ -128,7 +128,7 @@ namespace AquariumCiv.View
                 if (glowGo != null && glowGo.activeSelf) glowGo.SetActive(false);
                 if (restoreGo != null && restoreGo.activeSelf) restoreGo.SetActive(false);
                 if (dimGo != null && dimGo.activeSelf) dimGo.SetActive(false); // the moment the tool is put down
-                HideGhost();
+                HideGhost(); ghost?.WithdrawNext(hud);
                 GlowCells = 0; glowStamp = -1; press.Reset(); framedFor = (LifeSpecies)(-1);
                 if (saidRefusal != null) { GameUiPanel.Toasts.Withdraw(saidRefusal); saidRefusal = null; } // tester 11-24: no "no" left up for a tool put away
                 DrawNo();
@@ -245,9 +245,8 @@ namespace AquariumCiv.View
             HideGhost();
             box.Refresh();
             GameClock.Instance?.Save();
-            int left = sim.BushesInPouch;
-            hud?.SetHand(GameHud.KitTool.None); // one at a time: the next bush is taken from the jar again
-            hud?.Toast(left > 0 ? $"A small thicket starts here. {(left == 1 ? "1 more bush waits" : left + " more bushes wait")} in the life jar." : "A small thicket starts here.", 4f);
+            sim.LifeGround(LifeSpecies.Thicket, cells); // what the next bush could have (the glow reads it again next frame)
+            Ghost.Placed(hud, sim.BushesInPouch, cells.Count > 0, "A small thicket starts here.", "bush", "bushes"); // #1076: the next stays in hand, as the seeds
             var pv = PeopleView.Find();
             if (pv != null && pv.Planner != null) pv.Planner.ReactAt(AquariumCiv.Life.KeeperGesture.Rain, pv.Now, SiteMap.CXc(cell), SiteMap.CZc(cell), 1.4f);
         }

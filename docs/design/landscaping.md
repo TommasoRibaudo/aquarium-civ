@@ -158,6 +158,7 @@ user's call (§7). The tweezers keep the weeds.
 4. Crowding and shrinking: targets, one bush a season, tests with `EcoBushCountTests` (lane sim; after 3).
 5. The landscaping tool: bush pluck, move the seedling pluck off the tweezers, rail icon (needs the tool's name).
 6. Bushes earned and placed one at a time: ghost, refusal reasons, counter (view + ui, after 3).
+   Since #1076 (2026-12-21) the next bush stays in hand while the pouch has more, as the seeds do (`GhostTap.Placed`).
 7. Debug panel and the tester pass over all of it.
 
 ## 9. Built so far: the sim half (batch 3, branch vs/724-landscaping-sim)

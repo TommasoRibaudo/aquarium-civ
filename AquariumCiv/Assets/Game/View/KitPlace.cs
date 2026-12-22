@@ -121,8 +121,38 @@ namespace AquariumCiv.View
             At = target; Cell = cell;
             // tester 2026-11-08: the hint stays while the ghost waits (a 3 s toast ran out during the camera's lean, so nobody saw it)
             if (withdraw != null) hud?.WithdrawToast(withdraw);
+            WithdrawNext(hud);
             hud?.Toast(hint, HintSeconds);
             return moved;
+        }
+
+        string saidNext;
+
+        /// <summary>#1076 what happens after one is set down, the same for everything the pouch counts (seeds, bushes): with
+        /// <paramref name="left"/> more the next stays in hand and the toast says how many; after the last, or with no
+        /// <paramref name="room"/> on the land for another, the tool is put down (never a thing in hand that can go nowhere).
+        /// <paramref name="done"/>: what just happened; <paramref name="lastTail"/>: added after the last one.</summary>
+        public void Placed(GameHud hud, int left, bool room, string done, string one, string many, string lastTail = "")
+        {
+            WithdrawNext(hud);
+            if (left > 0 && room) { saidNext = NextWords(left, done, one, many); hud?.Toast(saidNext, 4f); return; }
+            hud?.SetHand(GameHud.KitTool.None);
+            hud?.Toast(left > 0 ? NoRoomWords(left, done, one, many) : done + lastTail, 4f);
+        }
+
+        /// <summary>#1076 the toast when the land has no place for another: "... No room for another yet: 2 bushes wait in your kit."</summary>
+        public static string NoRoomWords(int left, string done, string one, string many) =>
+            $"{done} No room for another yet: {left} {(left == 1 ? one + " waits" : many + " wait")} in your kit.";
+
+        /// <summary>#1076 the toast with more waiting: "... 2 more bushes in hand: tap where the next one goes."</summary>
+        public static string NextWords(int left, string done, string one, string many) =>
+            $"{done} {left} more {(left == 1 ? one : many)} in hand: tap where the next one goes.";
+
+        /// <summary>#1076 the "more in hand" toast goes when the next ghost shows or the tool is put away.</summary>
+        public void WithdrawNext(GameHud hud)
+        {
+            if (saidNext != null) hud?.WithdrawToast(saidNext);
+            saidNext = null;
         }
 
         /// <summary>The ghost goes, and its hint with it.</summary>
