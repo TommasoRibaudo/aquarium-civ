@@ -345,7 +345,7 @@ namespace AquariumCiv.Life
         /// <summary>#697/#696 diagnosis: when set, every replan says which part of the sim signature moved (or why it was forced)
         /// and what each person was doing at the time. Off in the game; tests and the debug panel turn it on.</summary>
         public Action<string> ReplanLog;
-        static readonly string[] sigNames = { "month", "buildings", "notables", "population", "chronicle", "nudges", "era", "supper", "belief", "roles" };
+        static readonly string[] sigNames = { "month", "buildings", "notables", "population", "chronicle", "nudges", "era", "supper", "belief", "roles", "opening" };
         readonly long[] sigParts = new long[sigNames.Length], sigSeen = new long[sigNames.Length];
 
         void LogReplan(string forced)
@@ -389,10 +389,19 @@ namespace AquariumCiv.Life
             if (s.roles != null)
                 for (int i = 0; i < s.roles.Count; i++) roles = roles * 31 + s.roles[i].holderId * (i + 7);
             sigParts[9] = roles;
+            // #1095: the view plans the day before the first run begins; the plan it kept had washing in it. Latched, so the end of the
+            // opening does not replan the day under everyone (and put a line up out of nowhere)
+            if (OpeningNow) { openingSeen = true; openingDay = dayInfo.day; }
+            sigParts[10] = openingSeen ? 1 : 0;
             long h = 0;
             for (int i = 0; i < sigParts.Length; i++) h = h * 31 + sigParts[i];
             return h;
         }
+
+        /// <summary>#847, #1095: the first run is playing. Its last day keeps its rules to the end of the day.</summary>
+        bool OpeningNow => sim?.State?.firstRun?.active ?? false;
+        bool openingSeen;
+        long openingDay = long.MinValue;
 
         void Snapshot()
         {

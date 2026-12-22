@@ -404,12 +404,22 @@ namespace AquariumCiv.View
         ParticleSystemRenderer mistR;
         const float DropSpeedMin = 1.1f, DropSpeedMax = 1.6f, DropGravity = 0.25f, DropStreak = 0.035f;
 
+        static readonly int InsideId = Shader.PropertyToID("_Inside");
+        /// <summary>#1093: the panes, for the shader: near the glass the cone and the haze reach past it, and what is outside isn't drawn.</summary>
+        void KeepInside(Material m)
+        {
+            if (m == null) return;
+            Vector3 a = box.transform.TransformPoint(new Vector3(-Land.HX, 0f, Land.ZMin)), b = box.transform.TransformPoint(new Vector3(Land.HX, 0f, Land.ZMax));
+            m.SetVector(InsideId, new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
+        }
+
         void Spray(Vector3 at, Vector3 nozzleAt)
         {
             if (mist == null) WarmUp();
             var nozzle = box.transform.TransformPoint(nozzleAt);
             mist.transform.position = nozzle;
             LastNozzle = nozzleAt;
+            KeepInside(dropMat); KeepInside(rippleMat);
             // #687 (the user, 2026-11-15: "water thrown over the pond shows water hitting water, a splash"): over the drawn pond the flecks
             // land on the water's surface and hop a little higher, and small rings spread and fade where the drops land
             OverWater = box.layout.eco.on && box.WaterDrawnAt(at.x, at.z);

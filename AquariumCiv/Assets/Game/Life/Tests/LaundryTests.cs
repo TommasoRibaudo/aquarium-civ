@@ -197,6 +197,26 @@ namespace AquariumCiv.Life.Tests
             for (long d = sim.State.month; d < sim.State.month + 8; d++) Assert.AreEqual(0, planner.LaundryOn(d).Count, $"a line up during the first run, day {d}");
         }
 
+        /// <summary>#1095: the view asks for the day before the first run begins, as in a new box: the washing it planned goes when the run
+        /// starts, none comes back on the day the run ends, and later days hang it again.</summary>
+        [Test]
+        public void ADayPlannedBeforeTheFirstRunDropsItsWashing()
+        {
+            var sim = VillageSim(7);
+            var planner = new LifePlanner(sim) { ForcedSeason = Season.Summer, ForcedWeather = Weather.Clear };
+            long day = long.MinValue;
+            for (long d = sim.State.month; d < sim.State.month + 12 && day == long.MinValue; d++) if (planner.LaundryOn(d).Count > 0) day = d;
+            Assert.AreNotEqual(long.MinValue, day, "no washing on twelve dry summer days: nothing to test");
+            Assert.Greater(planner.LaundryOn(day).Count, 0);
+            sim.State.firstRun.active = true;
+            Assert.AreEqual(0, planner.LaundryOn(day).Count, "the line planned before the opening still stands in it");
+            sim.State.firstRun.active = false;
+            Assert.AreEqual(0, planner.LaundryOn(day).Count, "a line goes up out of nowhere as the opening ends");
+            int later = 0;
+            for (long d = day + 1; d < day + 13; d++) later += planner.LaundryOn(d).Count;
+            Assert.Greater(later, 0, "no washing ever again after the opening");
+        }
+
         /// <summary>On dry summer days over a month: the chore happens, stays in the dawn window, has no line at 17:00, and its take-in is the doer's or a housemate's.</summary>
         [Test]
         public void ADryDayHangsWashingInsideTheDawnWindowAndTheTakerIsAHousemate()
