@@ -1201,6 +1201,7 @@ namespace AquariumCiv.View
                 d.blendT += dt;
                 pose = DollMotion.Blend(d.blendFrom, pose, Mathf.SmoothStep(0f, 1f, d.blendT / BlendSeconds));
             }
+            float stabSince = float.NaN, stabFar = 0f; // #1092
             if (hunting && deerPlan != null)
             {   // #426 (B13): the deer hunt's beats: the crouch and the lead's point, the stalk, the shot, the kneel, the tie, the pole carry
                 var stalkNow = default(HuntStalk.Now);
@@ -1211,7 +1212,13 @@ namespace AquariumCiv.View
             {
                 var stalkNow = default(HuntStalk.Now);
                 if (a.hunt == HuntPhase.Stalk && huntPlan != null) stalkNow = HuntStalk.Sample(since, huntPlan.freezeA, huntPlan.freezeB);
-                DollMotion.Hunt(ref pose, a.hunt, a.progress, since, stalkNow);
+                if (a.hunt == HuntPhase.Strike && huntPlan != null && huntPlan.pokes)
+                {   // #1092 (B97): too near for a throw: the stab, as far out as the rabbit (or the ground beside it) is
+                    stabSince = since;
+                    stabFar = new Vector2(huntPlan.landX - d.pos.x, huntPlan.landZ - d.pos.y).magnitude / Mathf.Max(0.1f, v.scale * dollZoomScale * d.size);
+                    HuntBeats.PokePose(ref pose, since, stabFar);
+                }
+                else DollMotion.Hunt(ref pose, a.hunt, a.progress, since, stalkNow);
             }
             StagedPose?.Invoke(a, v, ref pose); // #370: a staged moment's one-shot beats (a cheer, a bow, the lift, the ring)
             if (RitualPose != null && !camping && !Camp.CheatHolds(a.who.Key)) RitualPose(a, walking, d.stride, ref pose); // S-ritual: the ritual's own beats
@@ -1273,6 +1280,7 @@ namespace AquariumCiv.View
             float zs = (toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale) * d.size; // 2026-11-06: the little one is littler than a kid; B90 fix: d.size
             v.transform.localScale = new Vector3(zs, pose.squash * zs, zs);
             v.ApplyArms(pose);
+            if (!float.IsNaN(stabSince)) v.AimSpear(HuntBeats.PokeSpearUp(stabSince, stabFar), pose.lean); // #1092
             if (style == DollStyle.TipBasket) BasketTip?.Invoke(a.who, v, tipSince); // #361: every frame of the tip (BerryPickView pours the berries)
             Vector3 fishLine = default;
             if (spearNow)
@@ -1427,7 +1435,8 @@ namespace AquariumCiv.View
                 f = HuntStalk.Sample(LifeClock.RealSecondsBetween(st.start, Mathf.Max(st.start, now.hour)), plan.freezeA, plan.freezeB).fraction;
             var p = Vector2.Lerp(AtFire(plan, x0, z0, a.who.Key), AtFire(plan, x1, z1, a.who.Key), f);
             x = p.x; z = p.y;
-            if (st.faceRabbit) face = new Vector2(plan.targetX, plan.targetZ);
+            if (st.phase == HuntPhase.Strike && plan.pokes) face = new Vector2(plan.landX, plan.landZ); // #1092: where the point goes
+            else if (st.faceRabbit) face = new Vector2(plan.targetX, plan.targetZ);
             else if (st.phase == HuntPhase.HoldUp) face = new Vector2(plan.holdX + HuntOpen.CamX, plan.holdZ + HuntOpen.CamZ); // t3-hunt: the catch is held up to the camera side (the camp is where the camera looks, and the kid runs over)
             else if (st.faceSpear) face = new Vector2(plan.landX, plan.landZ);
             else if (st.phase is HuntPhase.TakeSpear or HuntPhase.Skin or HuntPhase.Cook) face = new Vector2(plan.fireX, plan.fireZ);
@@ -1480,7 +1489,7 @@ namespace AquariumCiv.View
             float since = a.end > a.start ? LifeClock.RealSecondsBetween(a.start, Mathf.Clamp(now.hour, a.start, a.end)) : 0f;
             switch (a.hunt)
             {
-                case HuntPhase.Strike: if (!HuntBeats.SpearInHand(a.hunt, since)) return (PropKind.None, PropSlot.Hand); break;
+                case HuntPhase.Strike: if (!(huntPlan != null && huntPlan.pokes) && !HuntBeats.SpearInHand(a.hunt, since)) return (PropKind.None, PropSlot.Hand); break;
                 case HuntPhase.PullSpear: if (huntPlan != null && now.hour < huntPlan.takeHour) return (PropKind.None, PropSlot.Hand); break;
                 case HuntPhase.PickUp: if (huntPlan != null && now.hour >= huntPlan.takeHour) return (PropKind.Rabbit, PropSlot.Hand); break;
                 case HuntPhase.HoldUp: return (PropKind.Rabbit, PropSlot.Hand);

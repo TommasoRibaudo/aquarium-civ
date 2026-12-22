@@ -55,6 +55,7 @@ namespace AquariumCiv.View.PlayTests
                 if (a.hunt == HuntPhase.Strike) id = plan.rabbitId; // #1078: he takes the closest rabbit at the wind-up, not the one planned
                 if (a.hunt == HuntPhase.WalkOut && a.prop == Prop.Spear) spearWalkOut = true;
                 if (a.hunt == HuntPhase.Strike && pv.HuntStage.TryGetSpear(plan, out _, out var flightStage) && flightStage == AquariumCiv.View.ArcStage.Flying) spearFlew = true; // #362
+                if (a.hunt == HuntPhase.Strike && plan.pokes && a.progress > 0.5f) spearFlew = true; // #1092: too near for a throw, he stabs instead
                 if (!shot && a.hunt == HuntPhase.Strike && a.progress > 0.55f) { shot = true; yield return Shot($"hunt_{tag}_strike"); }
             }
             pv.timeScale = 1f;
@@ -127,6 +128,86 @@ namespace AquariumCiv.View.PlayTests
             }
             finally { GameClock.EcologyPref = prefWas; }
         }
+
+        /// <summary>#1092: a hunter who gets too near for a throw stabs: no spear flies, it stays in his hand to the end of the beat, and the
+        /// rabbit is taken or not as the plan says. With <paramref name="film"/> every frame from the wind-up on is a picture.</summary>
+        IEnumerator Poke(bool catches, bool film)
+        {
+            bool prefWas = GameClock.EcologyPref;
+            GameClock.EcologyPref = true;
+            try
+            {
+                yield return HuntCamp();
+                var pv = PeopleView.Find(); var rv = RabbitView.Instance;
+                HuntPlan plan = null;
+                for (int hunt = 0; hunt < 4 && (plan == null || !plan.pokes); hunt++)
+                {   // the rabbit may hop off during the stalk: then he throws, or goes home, and the next hunt tries
+                    if (hunt > 0) { var last = plan; yield return Until(() => pv.Now.day != last.day || pv.Now.hour >= (last.retry ?? last).end, 120f, "the hunt before is over"); }
+                    EcoDebug.ForceHunt(catches);
+                    pv.Planner.DebugPokeNext = true;
+                    HuntPlan next = null;
+                    pv.timeScale = 6f;
+                    yield return Until(() => pv.Planner.DebugStartHunt(pv.Now, out next), 90f, "somebody is free to hunt");
+                    plan = next;
+                    bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
+                    pv.timeScale = 2f;
+                    yield return Until(() => Struck() || plan.gaveUp, 200f, "the hunt gets to its strike");
+                }
+                Assert.IsTrue(plan.pokes, "near enough for the stab, in one of four hunts");
+                pv.timeScale = 1f;
+                if (film)
+                {
+                    var hud = AquariumCiv.GameUI.GameHud.Instance; if (hud != null) hud.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.style.display = UnityEngine.UIElements.DisplayStyle.None;
+                    var rig = Camera.main.GetComponent<BoxCamera>(); var box = Object.FindAnyObjectByType<BoxView>();
+                    rig.minZoom = 0.1f;
+                    rig.target = box.transform.TransformPoint(box.land.OnGround((plan.lungeX + plan.targetX) * 0.5f, (plan.lungeZ + plan.targetZ) * 0.5f)); rig.zoom = 0.14f; rig.Apply();
+                    Time.captureDeltaTime = 1f / 15f;
+                    // from high up: a washing line or a tent beside the hunt hides less
+                    rig.pitch = 62f; rig.Apply();
+                    var log = new System.Text.StringBuilder($"[poke] lunge ({plan.lungeX:0.00},{plan.lungeZ:0.00}) rabbit ({plan.targetX:0.00},{plan.targetZ:0.00}) aim ({plan.landX:0.00},{plan.landZ:0.00})\n");
+                    for (int n = 0; n < 75; n++)
+                    {
+                        yield return Shot($"poke-{(catches ? "hit" : "miss")}-{n:00}");
+                        if (n % 2 == 1 || n > 30) continue;
+                        plan.TryStep(HuntPhase.Strike, out var st); var a = ActOf(pv, plan.hunter);
+                        pv.TryGetDollTransform(plan.hunter, out var doll);
+                        var at = box.transform.InverseTransformPoint(doll.position); var tip = Vector3.zero;
+                        foreach (var mf in doll.GetComponentsInChildren<MeshFilter>())
+                        {   // the point of the spear: the far end of the long thin mesh
+                            var bb = mf.sharedMesh.bounds; if (bb.size.y < 4f * bb.size.x || bb.size.y < 0.15f) continue;
+                            tip = box.transform.InverseTransformPoint(mf.transform.TransformPoint(new Vector3(bb.center.x, bb.max.y, bb.center.z)));
+                        }
+                        rv.TryGetPosition(plan.rabbitId, out var rp);
+                        log.AppendLine($"{n:00} {a.hunt} since {LifeClock.RealSecondsBetween(st.start, pv.Now.hour):0.00} progress {a.progress:0.00} doll ({at.x:0.00},{at.y:0.00},{at.z:0.00}) x{doll.lossyScale.x:0.00} yaw {doll.localEulerAngles.y:0} tip ({tip.x:0.00},{tip.y:0.00},{tip.z:0.00}) ground {box.land.Height(tip.x, tip.z):0.00} rabbit ({rp.x:0.00},{rp.z:0.00}) prop {a.prop}");
+                    }
+                    System.IO.File.WriteAllText($"Temp/agent/poke-{(catches ? "hit" : "miss")}.txt", log.ToString());
+                    Time.captureDeltaTime = 0f;
+                }
+                var seen = new HashSet<HuntPhase>(); bool flew = false, empty = false;
+                yield return Until(() =>
+                {
+                    var a = ActOf(pv, plan.hunter); seen.Add(a.hunt);
+                    if (pv.HuntStage.TryGetSpear(plan, out _, out _)) flew = true;
+                    if (a.hunt is HuntPhase.Strike or HuntPhase.Bolt && a.prop != Prop.Spear) empty = true;
+                    return a.hunt is HuntPhase.HoldUp or HuntPhase.CarryBack or HuntPhase.WalkBack or HuntPhase.WalkOut or HuntPhase.Return;
+                }, 60f, "the beat after the stab");
+                Assert.IsFalse(flew, "no spear flies or stands in the ground");
+                Assert.IsFalse(empty, "the spear stays in his hand");
+                Assert.AreEqual(catches, plan.caught);
+                Assert.AreEqual(!catches, rv.Field.Alive.Contains(plan.rabbitId), "his rabbit is taken as the plan says (another hunter may take another one)");
+                AssertNoErrors("poke");
+            }
+            finally { Time.captureDeltaTime = 0f; GameClock.EcologyPref = prefWas; }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Hunter_TooNear_StabsAndKeepsTheSpear() { yield return Poke(true, false); }
+
+        [UnityTest, Timeout(600000), Explicit("pictures for #1092: Temp/agent/poke-hit-*.png")]
+        public IEnumerator Film_PokeHit() { yield return Poke(true, true); }
+
+        [UnityTest, Timeout(600000), Explicit("pictures for #1092: Temp/agent/poke-miss-*.png")]
+        public IEnumerator Film_PokeMiss() { yield return Poke(false, true); }
 
         [UnityTest, Timeout(900000)]
         public IEnumerator Camp_HidesOnFrame_ThenTheFirstTentRises()

@@ -101,6 +101,43 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual(902, plan.rabbitId, "the one that is still, about as near");
         }
 
+        /// <summary>#1092 (owner: "when it's too close, poke it instead of throwing"): the spear stays in his hand to the end, a catch is lifted from it,
+        /// and after a miss there is no spear to fetch.</summary>
+        [Test]
+        public void TooNearForAThrow_HeStabs_AndKeepsTheSpear()
+        {
+            var s = Herd(); bool sawCatch = false, sawMiss = false, sawRetry = false;
+            for (int i0 = 0; i0 < 40; i0++) // day by day: the planner keeps only the last days
+            foreach (var plan in s.planner.HuntsOn(s.sim.State.month + i0).Where(p => !p.IsRetry && p.TryStep(HuntPhase.Strike, out _)).ToList())
+            {
+                bool hit = plan.catches;
+                s.planner.AimHunt(plan, 0, new LifePlanner.SeenRabbit[0]);
+                Assert.IsTrue(s.planner.AimHunt(plan, 1, new[] { Seen(901 + plan.index, plan.lungeX + 0.18f, plan.lungeZ) }));
+                Assert.IsTrue(plan.pokes);
+                Assert.IsTrue(plan.TryStep(HuntPhase.Strike, out var strike));
+                Assert.AreEqual(HuntTiming.PokeSeconds, LifeClock.RealSecondsBetween(strike.start, strike.end), 0.08f);
+                Assert.AreEqual(HuntTiming.PokeAt, LifeClock.RealSecondsBetween(strike.start, plan.resolveHour), 0.08f, "settled as the point goes in");
+                Assert.AreEqual(hit ? 0f : HuntTiming.PokeMissSide, Dist(plan.landX, plan.landZ, plan.targetX, plan.targetZ), 1e-3f);
+                var after = plan.steps.Select(x => x.phase).ToList(); after = after.Skip(after.IndexOf(HuntPhase.Strike) + 1).ToList();
+                Assert.IsFalse(after.Contains(HuntPhase.FetchSpear) || after.Contains(HuntPhase.PullSpear), "no spear to fetch");
+                if (hit) { sawCatch = true; Assert.AreEqual(HuntPhase.ToCatch, after[0]); Assert.AreEqual(HuntPhase.PickUp, after[1]); }
+                else
+                {
+                    sawMiss = true;
+                    Assert.IsTrue(plan.TryStep(HuntPhase.Bolt, out var bolt)); Assert.AreEqual(Prop.Spear, bolt.prop);
+                    if (plan.retry != null)
+                    {
+                        sawRetry = true;
+                        Assert.AreEqual(bolt.end, plan.retry.start, 1e-4f, "the second try goes on from there");
+                        Assert.AreEqual(plan.lungeX, plan.retry.steps[0].x0, 1e-4f); Assert.AreEqual(plan.lungeZ, plan.retry.steps[0].z0, 1e-4f);
+                    }
+                    else Assert.IsTrue(after.Contains(HuntPhase.WalkBack), "he walks home with it");
+                }
+                for (int i = 1; i < plan.steps.Count; i++) Assert.AreEqual(plan.steps[i - 1].end, plan.steps[i].start, 1e-3f, "no gap between the beats");
+            }
+            Assert.IsTrue(sawCatch && sawMiss, "both ends"); TestContext.WriteLine("a second try after a poke: " + sawRetry);
+        }
+
         [Test]
         public void Throw_TimingsAddUp()
         {

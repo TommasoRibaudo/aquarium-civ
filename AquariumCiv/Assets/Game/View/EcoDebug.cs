@@ -242,6 +242,14 @@ namespace AquariumCiv.View
                                       : "hunt started, but no second try: no other rabbit, or no time left today";
         }
 
+        /// <summary>"Hunt: stab the rabbit" (#1092): a hunt starts now and the hunter gets too near for a throw, so he uses the spear in his hand.</summary>
+        public static string HuntPoke()
+        {
+            var pv = PeopleView.Find();
+            if (pv != null && pv.Planner != null) pv.Planner.DebugPokeNext = true;
+            return StartHunt() + " (gets near and stabs)";
+        }
+
         /// <summary>"Next hunt succeeds / misses" (#283): fixes how the next hunt that has not struck yet ends.</summary>
         public static string ForceHunt(bool catches)
         {

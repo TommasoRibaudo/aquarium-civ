@@ -21,6 +21,17 @@ namespace AquariumCiv.Life
         /// <summary>The spear's flight: its apex above the straight line (box units).</summary>
         public const float FlightApex = 0.15f;
 
+        // ---- the poke (#1092): the rabbit is too close for a throw, the spear stays in the hands
+        /// <summary>At the wind-up a rabbit nearer than this is stabbed, not thrown at (box units). [est]</summary>
+        public const float PokeRange = 0.28f;
+        public const float DrawSeconds = 0.45f, DrawHoldSeconds = 0.30f, JabSeconds = 0.10f;
+        /// <summary>A missed poke goes into the ground this far beside the rabbit; the cheat's stalk ends this near it.</summary>
+        public const float PokeMissSide = 0.07f, PokeCheat = 0.2f;
+        /// <summary>The point goes in (or into the ground beside it).</summary>
+        public const float PokeAt = DrawSeconds + DrawHoldSeconds + JabSeconds;
+        public const float PokeHoldSeconds = 0.35f, PokeBackSeconds = 0.40f;
+        public const float PokeSeconds = PokeAt + ContactSeconds + PokeHoldSeconds + PokeBackSeconds;
+
         // ---- after the throw
         /// <summary>The shrug and the stamp after a miss; the pull that frees the spear (bend, then up); the bend that lifts the catch.</summary>
         public const float BoltSeconds = 1.8f, PullSeconds = 0.8f, PickUpSeconds = 0.8f;
