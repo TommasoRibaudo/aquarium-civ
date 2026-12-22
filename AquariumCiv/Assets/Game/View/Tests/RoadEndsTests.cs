@@ -67,6 +67,22 @@ namespace AquariumCiv.View.Tests
             Assert.IsFalse(stub.Any(p => p.paved), "a loose stub");
         }
 
+        /// <summary>Tester 2026-12-22 (town 11): a half-unit slab lay in an earth way, touching nothing.</summary>
+        [Test]
+        public void AShortPieceThatTouchesNothing_IsEarth_AStreetOrAJoinedPieceStays()
+        {
+            var slab = new List<PathData> { Paved(new(2f, 2f), new(2.25f, 2f), new(2.51f, 2f)) };
+            PavedRoads.TrimEnds(slab, Slab(), null);
+            Assert.IsFalse(slab.Any(p => p.paved), "a lone slab");
+            Assert.AreEqual(0.51f, Length(slab), 1e-3f, "the way is still there, as earth");
+            var street = new List<PathData> { Paved(new(2f, 2f), new(2.6f, 2f), new(3.2f, 2f)) };
+            PavedRoads.TrimEnds(street, Slab(), null);
+            Assert.IsTrue(street.All(p => p.paved), "a street of its own");
+            var joined = new List<PathData> { Paved(new(2f, 2f), new(2.6f, 2f), new(3.2f, 2f)), Paved(new(2.6f, 2f), new(2.6f, 2.3f), new(2.6f, 2.6f)) };
+            PavedRoads.TrimEnds(joined, Slab(), null);
+            Assert.IsTrue(joined.All(p => p.paved), "a short road off a street");
+        }
+
         /// <summary>Three ways sharing one road (town 1): one paving, not three on top of each other, and the hook they fan out into is earth.</summary>
         [Test]
         public void WaysThatShareARoad_AreLaidOnce()
