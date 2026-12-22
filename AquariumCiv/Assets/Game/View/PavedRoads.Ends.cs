@@ -141,6 +141,38 @@ namespace AquariumCiv.View
             return e + still > last ? p.Count - 1 : e;
         }
 
+        /// <summary>#1081, looks for the owner: where a road's paving gives way to earth. ByWear: wherever the way is worn less (as shipped).
+        /// Whole: a way is paved from end to end, or not at all (paved when at least half of it is a road). Long: paved stretches stay, but an
+        /// earth gap shorter than <see cref="ShortGap"/> between paved parts, or left over at a way's end, is paved too.</summary>
+        public enum WayPaving { ByWear, Whole, Long }
+        public static WayPaving Ways = WayPaving.ByWear;
+        /// <summary>[est] box units.</summary>
+        public const float ShortGap = 0.6f;
+
+        /// <summary>#1081: sets the way's tiers by <see cref="Ways"/>.</summary>
+        public static void WholeWays(List<Vector2> way, List<float> tier)
+        {
+            if (Ways == WayPaving.ByWear || way.Count < 2) return;
+            const float Road = 2.5f, Earth = 2.4f;
+            float all = 0f, road = 0f;
+            for (int i = 0; i + 1 < way.Count; i++) { float d = (way[i + 1] - way[i]).magnitude; all += d; if (tier[i] >= Road) road += d; }
+            if (road <= 0f) return;
+            if (Ways == WayPaving.Whole)
+            {
+                bool pave = road * 2f >= all;
+                for (int i = 0; i < tier.Count; i++) tier[i] = pave ? 3f : Mathf.Min(tier[i], Earth);
+                return;
+            }
+            for (int i = 0; i < tier.Count;)
+            {
+                if (tier[i] >= Road) { i++; continue; }
+                int e = i; float len = 0f;
+                while (e + 1 < tier.Count && tier[e + 1] < Road) { len += (way[e + 1] - way[e]).magnitude; e++; }
+                if (len < ShortGap) for (int k = i; k <= e; k++) tier[k] = 3f;
+                i = e + 1;
+            }
+        }
+
         static bool AllEarth(List<Vector2> raw, HashSet<(Vector2, Vector2)> earth)
         {
             for (int i = 0; i + 1 < raw.Count; i++) earth.Add((raw[i], raw[i + 1]));

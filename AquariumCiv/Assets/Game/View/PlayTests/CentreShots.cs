@@ -110,6 +110,64 @@ namespace AquariumCiv.View.PlayTests
             finally { RoadEnds.On = PavedRoads.MinEnds = true; }
         }
 
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Ways2() { yield return Ways(2); }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Ways7() { yield return Ways(7); }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Ways11() { yield return Ways(11); }
+
+        /// <summary>#1081: which grown towns the paving options change most (logs only).</summary>
+        [Test]
+        public void WaysCount()
+        {
+            for (int seed = 1; seed <= 24; seed++)
+            {
+                var cfg = new SimConfig { ecology = true, settle = true, moments = true }; var sim = new SimCore(cfg, SimCore.NewWorld(seed, cfg));
+                SimLayoutSource.GrowFedTown(sim);
+                string s = $"[1081] count seed {seed}, {sim.State.population} people:";
+                foreach (PavedRoads.WayPaving w in System.Enum.GetValues(typeof(PavedRoads.WayPaving)))
+                {
+                    PavedRoads.Ways = w; var L = new BoxLayout(); SimLayout.Fill(L, sim, null); float len = 0f; int n = 0, ends = 0;
+                    foreach (var p in L.paths)
+                    {
+                        if (!p.paved) continue; n++;
+                        for (int i = 0; i + 1 < p.points.Length; i++) len += (p.points[i + 1] - p.points[i]).magnitude;
+                        foreach (var q in L.paths) if (!q.paved) foreach (var e in new[] { p.points[0], p.points[p.points.Length - 1] }) if (q.points[0] == e || q.points[q.points.Length - 1] == e) ends++;
+                    }
+                    s += $" {w} {n} runs {len:0.0} u {ends} turn to earth;";
+                }
+                PavedRoads.Ways = PavedRoads.WayPaving.ByWear;
+                Debug.Log(s);
+            }
+        }
+
+        /// <summary>#1081 for the owner's pick: the same town with its roads paved by wear, whole or not at all, and with the short gaps paved.</summary>
+        IEnumerator Ways(int seed)
+        {
+            yield return OpenBox("roads-town", seed, () => GrowTown(), livingLand: true);
+            DayLightDriver.DebugPauseClock(true);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var st = Sim.Settlement;
+            try
+            {
+                foreach (PavedRoads.WayPaving w in System.Enum.GetValues(typeof(PavedRoads.WayPaving)))
+                {
+                    PavedRoads.Ways = w; Box.Refresh();
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    float len = 0f; int n = 0;
+                    foreach (var p in Box.layout.paths) if (p.paved) { n++; for (int i = 0; i + 1 < p.points.Length; i++) len += (p.points[i + 1] - p.points[i]).magnitude; }
+                    Debug.Log($"[1081] seed {seed} {w}: {n} paved runs, {len:0.0} u paved");
+                    yield return Look($"ways-{seed}-{w}-above", st.GreenX, st.GreenZ, 0.5f, 0f, 84f);
+                    yield return Look($"ways-{seed}-{w}-side", st.GreenX, st.GreenZ, 0.42f, 28f, 42f);
+                }
+            }
+            finally { PavedRoads.Ways = PavedRoads.WayPaving.ByWear; }
+        }
+
         /// <summary>The camera on (x, z) of the box, from any side and as high as asked (the player's limits lifted for the shot).</summary>
         IEnumerator Look(string name, float x, float z, float zoom, float yaw, float pitch)
         {

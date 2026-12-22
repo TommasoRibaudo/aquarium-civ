@@ -550,6 +550,7 @@ namespace AquariumCiv.View
                     if (RoadEnds.ShouldMeet(map, c.cells[0], L.pavings, way[0])) RoadEnds.RunOn(way, wayTier, true, BoxView.PathWidth(TierOf(wayTier[0])), L.pavings, walls);
                     if (RoadEnds.ShouldMeet(map, c.cells[c.cells.Count - 1], L.pavings, way[way.Count - 1])) RoadEnds.RunOn(way, wayTier, false, BoxView.PathWidth(TierOf(wayTier[wayTier.Count - 1])), L.pavings, walls);
                 }
+                if (now == Era.Town) PavedRoads.WholeWays(way, wayTier);
                 int n = way.Count;
                 int start = 0;
                 var t0 = TierOf(wayTier[0]);
