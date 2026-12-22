@@ -22,6 +22,8 @@ namespace AquariumCiv.View
         public PegDoll.Look look;
 
         Material material;
+        /// <summary>#1091: built for this doll alone (its look, its seed): they go with it. The props' and straps' are shared.</summary>
+        Mesh ownBody, ownArm;
         /// <summary>The hand prop's turn in the fist as built (upright), and whether it's now turned out along the arm.</summary>
         Quaternion propRest = Quaternion.identity;
         /// <summary>#192: the baby this doll carries: a part of the doll, not a walker, shown in the arms or on the back.</summary>
@@ -44,16 +46,19 @@ namespace AquariumCiv.View
 
             var bodyMb = new MeshBuilder(seed * 100 + 1) { jitter = 0.02f };
             PegDoll.Body(bodyMb, look, s);
-            v.body = Part(go.transform, "Body", bodyMb.ToMesh("DollBody"), material, Vector3.zero, Quaternion.identity);
+            v.ownBody = bodyMb.ToMesh("DollBody");
+            v.body = Part(go.transform, "Body", v.ownBody, material, Vector3.zero, Quaternion.identity);
 
             var armMb = new MeshBuilder(seed * 100 + 2) { jitter = 0.02f };
             PegDoll.Arm(armMb, look, s);
-            var armMesh = armMb.ToMesh("DollArm");
+            var armMesh = v.ownArm = armMb.ToMesh("DollArm");
             float sy = PegDoll.BodyH * 0.92f * s, sx = PegDoll.ShoulderX * s;
             v.armL = Part(go.transform, "ArmL", armMesh, material, new Vector3(-sx, sy, 0), Quaternion.Euler(0, 0, -14f));
             v.armR = Part(go.transform, "ArmR", armMesh, material, new Vector3(sx, sy, 0), Quaternion.Euler(0, 0, 14f));
             return v;
         }
+
+        void OnDestroy() { if (ownBody != null) Destroy(ownBody); if (ownArm != null) Destroy(ownArm); }
 
         static Transform Part(Transform parent, string name, Mesh mesh, Material mat, Vector3 pos, Quaternion rot)
         {

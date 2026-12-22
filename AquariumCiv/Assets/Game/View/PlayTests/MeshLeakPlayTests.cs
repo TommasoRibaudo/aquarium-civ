@@ -16,22 +16,26 @@ namespace AquariumCiv.View.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator ABoxOpenedAgain_LeavesNoMeshesOfTheOneBefore()
         {
-            yield return OpenBox(BoxStage.Village); // fills the shared caches (dolls, props), which rightly stay
+            yield return OpenBox(BoxStage.Village); // fills the shared caches (props, straps), which rightly stay
             yield return Frames(120);
-            var shared = Live();
-            yield return OpenBox(BoxStage.Village);
-            yield return Frames(120);
-            var second = Live(); second.ExceptWith(shared);
-            Assert.Greater(second.Count, 0, "the second box made meshes of its own");
-            yield return OpenBox(BoxStage.Village);
-            yield return Resources.UnloadUnusedAssets();
-            var now = Live();
-            var left = second.Where(m => m != null).ToList();
-            Debug.Log($"[1091] meshes: {shared.Count} with the first box, {now.Count} with the third; {second.Count} were the second box's own, {left.Count} of them still here: "
-                + string.Join(", ", left.Select(m => m.name).OrderBy(n => n)));
-            var campNames = new[] { "SupperStand_", "SupperTable_", "Consequence_", "Upgrade_", "House_Use_", "House_Patch_", "TradeParts", "Trade_Thing_", "Village_Use_", "Camp_", "Church_", "Market_Use_", "Berry430_", "Statue_", "Story_", "Ritual_", "Goat " };
-            var leaked = left.Where(m => campNames.Any(n => m.name.StartsWith(n))).Select(m => m.name).ToList();
-            Assert.IsEmpty(leaked, "meshes of the closed box still here");
+            var left = new List<string>[2];
+            var counts = new List<int> { Live().Count };
+            for (int i = 0; i < 2; i++)
+            {
+                var before = Live();
+                yield return OpenBox(BoxStage.Village);
+                yield return Frames(120);
+                var own = Live(); own.ExceptWith(before);
+                Assert.Greater(own.Count, 0, "the box made meshes of its own");
+                yield return OpenBox(BoxStage.Village); // closes it
+                yield return Resources.UnloadUnusedAssets();
+                left[i] = own.Where(m => m != null).Select(m => m.name).OrderBy(n => n).ToList();
+                counts.Add(Live().Count);
+                Debug.Log($"[1091] closing {i + 1}: {own.Count} meshes were the box's own, {left[i].Count} still here: {string.Join(", ", left[i])}");
+            }
+            Debug.Log("[1091] all meshes: " + string.Join(" -> ", counts));
+            // a shared mesh first drawn in one of the boxes is built once; a leak comes back with every box
+            Assert.IsEmpty(left[0].Intersect(left[1]).ToList(), "meshes that stay behind each time a box closes");
         }
     }
 }
