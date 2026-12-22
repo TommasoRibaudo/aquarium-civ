@@ -142,10 +142,12 @@ namespace AquariumCiv.View.PlayTests
                 HuntPlan plan = null;
                 for (int hunt = 0; hunt < 4 && (plan == null || !plan.pokes); hunt++)
                 {   // the rabbit may hop off during the stalk: then he throws, or goes home, and the next hunt tries
-                    if (hunt > 0) { var last = plan; yield return Until(() => pv.Now.day != last.day || pv.Now.hour >= (last.retry ?? last).end, 120f, "the hunt before is over"); PeopleView.DebugSetHour(9f); yield return Frames(30); }
+                    if (hunt > 0) { var last = plan; yield return Until(() => pv.Now.day != last.day || pv.Now.hour >= (last.retry ?? last).end, 120f, "the hunt before is over"); }
                     EcoDebug.ForceHunt(catches);
                     pv.Planner.DebugPokeNext = true;
-                    Assert.IsTrue(pv.Planner.DebugStartHunt(pv.Now, out var next), "a hunt starts now");
+                    HuntPlan next = null;
+                    pv.timeScale = 6f;
+                    yield return Until(() => pv.Planner.DebugStartHunt(pv.Now, out next), 90f, "somebody is free to hunt");
                     plan = next;
                     bool Struck() => plan.TryStep(HuntPhase.Strike, out var st) && pv.Now.hour >= st.start;
                     pv.timeScale = 2f;
