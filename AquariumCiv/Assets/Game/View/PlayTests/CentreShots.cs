@@ -61,6 +61,55 @@ namespace AquariumCiv.View.PlayTests
             }
         }
 
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Roads9() { yield return Roads(9); }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Roads1() { yield return Roads(1); }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Roads14() { yield return Roads(14); }
+
+        /// <summary>A town grown the way RoadEndsTests grows it, ten years on.</summary>
+        static IEnumerator GrowTown()
+        {
+            SimLayoutSource.GrowFedTown(GameClock.Instance.ActiveSim);
+            SimLayoutSource.DebugSkipYears(0.1f);
+            for (int i = 0; i < 6; i++) yield return null;
+        }
+
+        /// <summary>#1080 before and after: the way that stopped furthest short of the square's paving, close up, and the town from above.</summary>
+        IEnumerator Roads(int seed)
+        {
+            yield return OpenBox("roads-town", seed, () => GrowTown(), livingLand: true);
+            DayLightDriver.DebugPauseClock(true);
+            PeopleView.DebugSetHour(11f);
+            yield return new WaitForSecondsRealtime(1f);
+            var st = Sim.Settlement; var L = Box.layout;
+            float worst = 0f; var at = new Vector2(st.GreenX, st.GreenZ); int n = 0;
+            foreach (var c in st.Paths())
+                foreach (bool start in new[] { true, false })
+                {
+                    if (c.Count < 2 || !RoadEnds.AtSquare(st.Map, c.cells[start ? 0 : c.cells.Count - 1])) continue;
+                    int e = start ? 0 : c.Count - 1; var p = new Vector2(c.x[e], c.z[e]); float gap = RoadEnds.Edge(L.pavings, p);
+                    if (gap > 0.03f) n++;
+                    if (gap > worst) { worst = gap; at = p; }
+                }
+            Debug.Log($"[1080] seed {seed}: year {Sim.State.Year:0}, {Sim.State.population} people, {n} ways short of the paving, the furthest {worst:0.00} at ({at.x:0.00}, {at.y:0.00})");
+            try
+            {
+                foreach (bool on in new[] { false, true })
+                {
+                    RoadEnds.On = PavedRoads.MinEnds = on; Box.Refresh();
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    string tag = $"roads-{seed}-{(on ? "after" : "before")}";
+                    yield return Look(tag + "-above", st.GreenX, st.GreenZ, 0.55f, 0f, 84f);
+                    yield return Look(tag + "-close", at.x, at.y, 0.25f, 28f, 50f);
+                }
+            }
+            finally { RoadEnds.On = PavedRoads.MinEnds = true; }
+        }
+
         /// <summary>The camera on (x, z) of the box, from any side and as high as asked (the player's limits lifted for the shot).</summary>
         IEnumerator Look(string name, float x, float z, float zoom, float yaw, float pitch)
         {

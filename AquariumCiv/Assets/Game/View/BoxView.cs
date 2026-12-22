@@ -736,7 +736,7 @@ namespace AquariumCiv.View
             PieceKind.Kiln, PieceKind.Bakery,
         };
 
-        System.Func<Vector2, bool> UnderBuilding()
+        public static System.Func<Vector2, bool> UnderBuilding(BoxLayout layout)
         {
             var lots = new List<(Vector2 c, Vector2 a, Vector2 f, float hw, float hd)>();
             foreach (var p in layout.pieces)
@@ -987,7 +987,7 @@ namespace AquariumCiv.View
             }
             // #861 step 3: the town's roads as paved ribbons (stopping over a dug channel: the bridge carries the way)
             // #861 tweak: a road stops at a building's lot (the sim's road data untouched)
-            ribbons = layout.townPaving ? PavedRoads.Ribbons(layout.paths, layout.pavings, q => CanalDist(q.x, q.y) < 0.1f, UnderBuilding()) : new List<PavedRoads.Ribbon>();
+            ribbons = layout.townPaving ? PavedRoads.Ribbons(layout.paths, layout.pavings, q => CanalDist(q.x, q.y) < 0.1f, UnderBuilding(layout)) : new List<PavedRoads.Ribbon>();
             if (ribbons.Count == 0) pavedField = null;
             else
             {
@@ -1307,7 +1307,8 @@ namespace AquariumCiv.View
                     float worn = dr < 0f ? 1f : 1f - dr / ring;
                     col = Color.Lerp(col, Color.Lerp(col, co.rockDark, 0.5f), 0.45f * worn);
                     painted = true;
-                    if (dr < 0f) paved = true;
+                    // #1080: an earth path is painted up to the road and on under it (the slab hides it): held off here, it left a strip of
+                    // grass past every road's end, where the distance to the road is still under its half-width but no stone lies
                 }
             }
             float dc = CanalDist(x, z);
