@@ -4624,7 +4624,7 @@ walk-out for the scattered group. `LifePlanner.LateAim = false` is the old hunt,
 
 ---
 
-## B97. The poke: too near for a throw (#1092, 2026-12-22) (**waiting for the owner's sign-off**)
+## B97. The poke: too near for a throw (#1092, 2026-12-22) (**signed off by the owner 2026-12-22**)
 
 Owner, 2026-12-22: "during the hunt when it's too close, poke it instead of throwing". Before, a hunter who ended up 0.1 to 0.25 u from the rabbit
 still threw, and the spear flew a hand's width. Clips: `1092-poke-catch`, `1092-poke-near`, `1092-poke-miss` (AnimBench).
