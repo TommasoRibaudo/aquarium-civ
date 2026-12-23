@@ -548,7 +548,7 @@ namespace AquariumCiv.Sim
 
         static bool OnSupperTable(in SupperTableSpot t, string kind, float x, float z, float margin)
         {
-            float r = ConsequenceFootprint.Radius(kind) + margin, room = r + t.len * 0.5f, dx = x - t.x, dz = z - t.z;
+            float r = ConsequenceFootprint.Radius(kind) + margin, room = r + System.Math.Max(t.len * 0.5f, ConsequenceFootprint.Radius(ConsequenceKind.LongTable)), dx = x - t.x, dz = z - t.z;
             return dx * dx + dz * dz < room * room || SupperTable.Covers(t, x, z, r);
         }
 

@@ -28,7 +28,8 @@ namespace AquariumCiv.Tests
         {
             sim.MoveCoveredProps(); // the table may have moved with the green since the month's last look
             if (!SupperTable.For(sim, out var t)) return new List<string>();
-            return Standing(sim).Where(p => p.kind != ConsequenceKind.LongTable && SupperTable.Covers(t, p.x, p.z, ConsequenceFootprint.Radius(p.kind)))
+            return Standing(sim).Where(p => p.kind != ConsequenceKind.LongTable && (SupperTable.Covers(t, p.x, p.z, ConsequenceFootprint.Radius(p.kind))
+                    || System.Math.Sqrt((p.x - t.x) * (p.x - t.x) + (p.z - t.z) * (p.z - t.z)) < ConsequenceFootprint.Radius(p.kind) + ConsequenceFootprint.Radius(ConsequenceKind.LongTable) - 0.01f)) // its whole footprint, as the drawn table's
                 .Select(p => $"{p.kind}#{p.id} at ({p.x:0.00}, {p.z:0.00}), table at ({t.x:0.00}, {t.z:0.00})").ToList();
         }
 

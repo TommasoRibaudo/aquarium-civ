@@ -43,7 +43,6 @@ namespace AquariumCiv.View
         public int CapRefused { get; private set; }
         public int DuskRefused { get; private set; }
         float fxDone = float.NaN, lastWarm = -99f;
-        int dipVersionSeen = -1;
         SimCore sim; LifePlanner planner; MealDirector meals; ViewTime now; float clock;
 
         public CampLife(PeopleView pv) { this.pv = pv; }
