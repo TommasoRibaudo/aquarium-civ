@@ -483,6 +483,7 @@ namespace AquariumCiv.Sim
             var future = pen ? FutureWaterMask(PenFromWater) : null; // 2026-11-16: where the living land's pond will reach, too
             bool poleSet = State.featherPoleSet && State.consequenceProps.Any(q => q.placed && q.kind == ConsequenceKind.Feather);
             float poleX = State.featherPoleX, poleZ = State.featherPoleZ, poleRoom = PropRoom(p.kind, ConsequenceKind.Feather);
+            bool table = AvoidsSupperTable(p, out var supper); // #1101
             const byte block = SiteMap.FCanal | SiteMap.FGreen | SiteMap.FCommons | SiteMap.FYard | SiteMap.FRock;
             for (int pass = 0; pass < 5; pass++) // B3 tester fixes: passes 3 and 4 look further out before giving up (a thing's whole footprint must be clear)
             {
@@ -496,6 +497,7 @@ namespace AquariumCiv.Sim
                     if (d < lo || d > hi) continue;
                     if (map.pond[c] || map.lot[c] != 0 || map.ring[c] != 0 || (map.flags[c] & block) != 0 || map.Forest(c) || map.ThicketReserved(c)) continue;
                     if (pass < 2 && Settlement.WalkCost(c) == 0) continue;
+                    if (table && OnSupperTable(supper, p.kind, cx, cz, ConsequenceFootprint.Margin)) continue;
                     if (!GroundClear(map, p.kind, cx, cz, block)) continue; // B3 tester fixes: the whole footprint, not only its middle cell
                     bool crowded = poleSet && p.kind != ConsequenceKind.Feather && (poleX - cx) * (poleX - cx) + (poleZ - cz) * (poleZ - cz) < poleRoom * poleRoom; // fb4 #566: the one feather pole
                     if (!crowded) foreach (var q in State.consequenceProps)
@@ -536,6 +538,20 @@ namespace AquariumCiv.Sim
             return true;
         }
 
+        /// <summary>#1101: the village's supper table (#986) takes its ground: no other thing stands on it (a woodpile stood through it once the
+        /// big stew pot no longer kept that ground). The long table itself is drawn there; a charm on a tree hangs overhead.</summary>
+        bool AvoidsSupperTable(ConsequenceProp p, out SupperTableSpot t)
+        {
+            t = default;
+            return p.kind != ConsequenceKind.LongTable && !(p.anchor == PropAnchor.Tree && p.treeCell >= 0) && SupperTable.For(this, out t);
+        }
+
+        static bool OnSupperTable(in SupperTableSpot t, string kind, float x, float z, float margin)
+        {
+            float r = ConsequenceFootprint.Radius(kind) + margin, room = r + t.len * 0.5f, dx = x - t.x, dz = z - t.z;
+            return dx * dx + dz * dz < room * room || SupperTable.Covers(t, x, z, r);
+        }
+
         bool LotRetired(int lotId)
         {
             var st = Settlement;
@@ -550,6 +566,7 @@ namespace AquariumCiv.Sim
         {
             var map = Settlement?.Map;
             if (map == null || !p.placed || p.anchor == PropAnchor.Tree && p.treeCell >= 0) return false;
+            if (AvoidsSupperTable(p, out var supper) && OnSupperTable(supper, p.kind, p.x, p.z, 0f)) return true; // #1101
             ConsequenceFootprint.Cells(p.kind, p.x, p.z, 0f, footCells);
             foreach (int c in footCells)
                 if (map.lot[c] != 0 && !LotRetired(map.lot[c]) || map.Laid(c) || map.tier[c] >= PathNet.PathTier) return true;

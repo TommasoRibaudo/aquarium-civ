@@ -21,7 +21,7 @@ namespace AquariumCiv.View.PlayTests
             yield return OpenBox(BoxStage.Camp, 7);
             DayLightDriver.DebugPauseClock(true);
             AquariumCiv.Game.GameClock.Instance.Sim.DebugAddKids(2);
-            yield return new WaitForSecondsRealtime(2f);
+            yield return FireSteady();
         }
 
         /// <summary>The pot at rest in each of its five states.</summary>
@@ -33,7 +33,7 @@ namespace AquariumCiv.View.PlayTests
             foreach (var p in new[] { SoupPhase.Away, SoupPhase.Cooking, SoupPhase.Serving, SoupPhase.KeptWarm })
             {
                 Debug.Log("[soup shots] " + CampCheats.SoupState(p));
-                yield return new WaitForSecondsRealtime(4f);
+                yield return FireSteady();
                 Debug.Log("[soup shots] " + Camp.Status());
                 yield return Look("soup-state-" + p + "-close", 0.05f);
                 yield return Look("soup-state-" + p + "-play", 0.21f);
@@ -53,7 +53,7 @@ namespace AquariumCiv.View.PlayTests
             CampLife.OnlyCheats = true;
             CampCheats.SoupState(from);
             PeopleView.DebugSetHour(hour);
-            yield return new WaitForSecondsRealtime(3f);
+            yield return FireSteady();
             Debug.Log($"[soup shots] {name}: {cheat()}; {Camp.Status()}");
             yield return null;
             float len = 6f; foreach (var s in Camp.Scenes) len = Mathf.Max(len, s.Length);
@@ -85,6 +85,20 @@ namespace AquariumCiv.View.PlayTests
                 if (Time.time - t0 >= next) { next += 10f; yield return Look($"soup-evening-{n++:00}", 0.12f); }
                 yield return null;
             }
+        }
+
+        /// <summary>The box is built and the fire has settled to what the pot asks of it (embers, flames round the pot), then a second for its steam.</summary>
+        static IEnumerator FireSteady()
+        {
+            yield return Until(() => Box != null && Box.ChunksWaiting == 0 && Camp != null, 20f, "the box built");
+            Vector4 was = Vector4.positiveInfinity; int same = 0;
+            yield return WaitAtMost(() =>
+            {
+                var now = Shader.GetGlobalVector("_AC_FireSoup");
+                same = (now - was).sqrMagnitude < 1e-8f ? same + 1 : 0; was = now;
+                return same > 30;
+            }, 6f);
+            yield return new WaitForSecondsRealtime(1f);
         }
 
         IEnumerator Look(string name, float zoom)
