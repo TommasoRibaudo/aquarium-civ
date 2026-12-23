@@ -70,6 +70,7 @@ Shader "AquariumCiv/View/Stylized"
         // camera, radius u). Tall grass and reeds (sway weight >= 1.5: the marker is 1 + the real weight) on the camera side of a hunter and
         // within the radius flatten to the ground, so a clump never stands between the camera and the hunter. _AC_HideCount 0 = off.
         float _AC_HideCount;
+        float4 _AC_FireSoup; // #1101 (MealDirector.Soup): x the camp's fire let down to embers, y a pot hangs over it
         float4 _AC_HidePos[4];
         float4 _AC_HideDir[4];
 
@@ -240,6 +241,7 @@ Shader "AquariumCiv/View/Stylized"
                 float n = FlameNoise(lamp.y);
                 float ph = lamp.y * 6.2832 + positionWS.x * 23.0 + positionWS.z * 17.0;
                 float t = _Time.y;
+                positionWS.y -= w * 0.2 * saturate(0.45 * _AC_FireSoup.y + 0.4 * _AC_FireSoup.x); // #1101: lower under the pot, a lick over the embers
                 positionWS.y += w * 0.3 * 0.06 * n; // height weight x flame height x stretch
                 positionWS.xz += 0.004 * w * float2(sin(t * 0.8 + ph), cos(t * 0.6 + ph * 1.3));
                 return positionWS;

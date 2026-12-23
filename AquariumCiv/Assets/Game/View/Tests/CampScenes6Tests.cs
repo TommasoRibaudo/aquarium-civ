@@ -64,11 +64,8 @@ namespace AquariumCiv.View.Tests
         }
 
         [Test]
-        public void B54hi_BigPot_StirAndDrum()
+        public void B54i_PotDrum()
         {
-            var stir = CampScenes6.BigPotStir(1, Far, Spot, ToCam, 0f);
-            Ok(stir);
-            Assert.Greater(stir.d, stir.c + 3f, "the ladle in the pot, stirring (#693 notes)"); Assert.Greater(PoseAt(stir.parts[0].First(p => p.from >= stir.c - 0.01f && p.pose != null), 1f).offset.y, CampScenes6.StirBlock * 0.9f, "up on the block");
             var drum = CampScenes6.PotDrum(new[] { 1, 2 }, new[] { Far, Far2 }, 3, Far3, Spot, ToCam, 3.5f, 0f);
             Ok(drum);
             Assert.GreaterOrEqual(PropFxs(drum, PropFx.Jolt), 12, "a beat every 0.25 s");
@@ -238,7 +235,7 @@ namespace AquariumCiv.View.Tests
             }
             Assert.Greater(ConsequenceMeshes.Build(ConsequenceKind.NameStone, 1).vertexCount, ConsequenceMeshes.Build(ConsequenceKind.NameStone).vertexCount, "a row more");
             Assert.Less(CampUse.LastEvening, CampUse.StallSetOut, "#789's last evening comes before the uses appended after it (#862's market, #861's church, #431's pens, #432's weir)"); Assert.Less(CampUse.StallUnder, CampUse.ChurchDress); Assert.Less(CampUse.ChurchWedding, CampUse.PenBuild); Assert.Less(CampUse.PondDig, CampUse.WeirBuild); Assert.Less(CampUse.WeirLift, CampUse.CutMeatThief, "#442 / #443's wolf uses appended after #432's (#442's cut, kept for the numbers)"); Assert.Less(CampUse.CutMeatThief, CampUse.KillLeave); Assert.Less(CampUse.KillLeave, CampUse.PenNight, "#446's pen wolves appended after"); Assert.Less(CampUse.PenGuard, CampUse.SongbirdShoo, "#430's berries and rabbits appended after #446's"); Assert.Less(CampUse.SnareCheck, CampUse.EggRun, "then #428's ducks"); Assert.AreEqual(System.Enum.GetValues(typeof(CampUse)).Length - 1, (int)System.Enum.GetValues(typeof(CampUse)).Cast<CampUse>().Max(), "appended, never inserted (no gaps)"); Assert.Less(CampUse.StatueSweep, CampUse.LastEvening, "#776's statue uses come before it (after #722's story uses: S-ritual's and #687's look up, then the stories, batch 3 ending with the first snow)"); Assert.Less(CampUse.FirstSnow, CampUse.StatueRaise, "#776 appended after batch 3"); Assert.Less(CampUse.FruitPick, CampUse.AntlersPass, "#722 batch 3 appended after the first ones"); Assert.Less(CampUse.SkyLook, CampUse.FirstFruit, "appended, never inserted"); Assert.Less(CampUse.BoatHouse, CampUse.SkyLook); Assert.Less(CampUse.HayJump, CampUse.OfferingEmpty, "#695's village uses come before S-ritual's"); Assert.Less(CampUse.KidsClose, CampUse.FieldTag, "#694's dog and wolf uses come before #695's");
-            foreach (CampUse u in System.Enum.GetValues(typeof(CampUse))) if (u >= CampUse.WoodStack && u <= CampUse.PenPet) Assert.IsNotEmpty(CampLife.KindFor(u), u + " has its thing");
+            foreach (CampUse u in System.Enum.GetValues(typeof(CampUse))) if (u >= CampUse.WoodStack && u <= CampUse.PenPet && u is not (CampUse.BigPot or CampUse.PotDrum) /* #1101: the soup pot's, no thing's */) Assert.IsNotEmpty(CampLife.KindFor(u), u + " has its thing");
         }
     }
 }

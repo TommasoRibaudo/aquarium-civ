@@ -275,7 +275,7 @@ namespace AquariumCiv.Tests
                     Assert.IsTrue(sim.AnswerDilemma(d.id, option, DilemmaPath.Box));
                     for (int m = 0; m < SimCore.PropWithinMonths; m++) sim.Advance(1.0 / 12);
                     var p = sim.ConsequencePropFor(d.id, option);
-                    if (kind == SmallChoices.Supper && option == 1) { Assert.IsNull(p, "#967: a fresh supper each time leaves no basket stack"); continue; }
+                    if (kind == SmallChoices.Supper) { Assert.IsNull(p, "#967, #1101: supper leaves no thing (one pot, over the fire)"); Assert.AreEqual(option == 0, sim.SoupKept(sim.State.month)); continue; }
                     Assert.IsNotNull(p, $"{kind} {option}");
                     Assert.IsTrue(p.placed, $"{kind} {option}");
                     if (kind == SmallChoices.Story) Assert.AreEqual(d.PersonOf(option), p.personId, "the teller's feather is by their home");

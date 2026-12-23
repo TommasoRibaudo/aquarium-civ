@@ -22,6 +22,7 @@ namespace AquariumCiv.View
             PeopleView.RitualPose = (in PersonActivity a, bool w, float stride, ref DollPose p) => { RitualPoseHook(a, w, stride, ref p); PeopleView.Find()?.Camp?.TellerPose(a, w, ref p); };
             PeopleView.TellerSpot = (in PersonActivity a, ViewTime now, out float x, out float z, out Vector2? face) => { x = z = 0f; face = null; var c = PeopleView.Find()?.Camp; return c != null && c.TellerSpot(a, out x, out z, out face); };
             LifePlanner.RitualTargets = (sim, m, ritual) => PeopleView.Find()?.Camp?.RitualTargetsFor(sim, m, ritual);
+            LifePlanner.DrawnThingAt = (sim, p) => ConsequencePropsView.Instance is { } v && v != null && v.DrawnSpot(p.id, out var at) ? (at.x, at.y) : null; // #1101: rings clear the thing where it stands
         }
 
         static void UninstallRituals()
@@ -30,6 +31,7 @@ namespace AquariumCiv.View
             PeopleView.RitualPose = null;
             PeopleView.TellerSpot = null;
             LifePlanner.RitualTargets = null;
+            LifePlanner.DrawnThingAt = null;
         }
 
         /// <summary>The ritual staged with its own beats playing now in <paramref name="sim"/>'s box, and how far in (real seconds).</summary>

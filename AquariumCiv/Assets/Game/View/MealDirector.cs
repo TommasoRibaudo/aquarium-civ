@@ -13,17 +13,16 @@ namespace AquariumCiv.View
     /// and hands each a bowl (B7's hand over, 1.5 s a person); a seated eater without its bowl yet only waits. A meal anywhere else starts with the bowl.</item>
     /// <item><b>The fire</b>: every 5 to 8 s one of the grown-ups sitting at the fire (not eating) stands, pokes it with a stick, and sits again; the contact
     /// is the doll's <c>hit</c>, so <see cref="PeopleView.WorkHit"/> and HitFx make the sparks (every third poke a bigger burst).</item>
-    /// <item><b>The pot</b>: a code-built stew pot on its stones beside the fire; the cook stands at it and stirs; steam puffs at each stir, and every
-    /// fourth stir she tastes.</item>
+    /// <item><b>The pot</b>: #1101 (B98): the camp's one pot over the fire is MealDirector.Soup.cs (drawn) and CampLife.Soup.cs (run).</item>
     /// </list>
     /// </summary>
-    public sealed class MealDirector
+    public sealed partial class MealDirector
     {
-        /// <summary>Where the pot stands from the fire's middle (box units): to the front-right, so the flames and the cook both show.</summary>
-        public static readonly Vector2 PotOffset = new Vector2(0.10f, -0.09f);
+        /// <summary>A cook at a village's fire (no camp pot) works at this spot beside it.</summary>
+        static readonly Vector2 PotOffset = new Vector2(0.10f, -0.09f);
         /// <summary>The cook stands this far from the pot's middle (arm 0.075 u + the paddle reach the stew).</summary>
         public const float CookStandOff = 0.16f;
-        /// <summary>The pot's rim above the ground (the steam rises from here).</summary>
+        /// <summary>Where the steam's own meshes start (they are laid at the pot's rim when drawn).</summary>
         public const float PotTop = 0.12f;
 
         public bool HasFire { get; private set; }
@@ -31,26 +30,11 @@ namespace AquariumCiv.View
         /// <see cref="Step"/>; while false, people planned at the fire place don't make it a fire: nobody tends it, sits by it or eats at it.</summary>
         public bool Lit { get; set; } = true;
         public Vector2 Fire { get; private set; }
-        /// <summary>The pot's middle now: on its cooking stones beside the fire, or where #692 (B30) has it (cold and set out, carried).</summary>
-        public Vector2 Pot => PotAt ?? PotHotSpot;
-        /// <summary>#692 (B30): the pot's cooking spot (on the fire's stones) and its cold spot (on three stones 0.15 u further out).</summary>
-        public Vector2 PotHotSpot => BigPotAt ?? Fire + PotOffset;
-        /// <summary>#693 (B54.h): on a "one big pot" night the supper is cooked and ladled at the big stew pot the travellers' choice left
-        /// (CampLife sets it): the camp's own pot is not drawn, and every B30 beat plays at this spot.</summary>
-        public Vector2? BigPotAt;
-        public Vector2 PotColdSpot => CampScenes1.ColdPot(Fire, PotOffset);
-
-        // ---- #692 (B30): the pot's day, set each frame by CampLife before DrawPot
-        /// <summary>Where the pot stands (null: its cooking spot).</summary>
-        public Vector2? PotAt;
-        /// <summary>How high it is carried (box units over the ground).</summary>
-        public float PotLift;
-        /// <summary>On the fire and simmering: steam and bubbles (B30.e: none while cold).</summary>
-        public bool PotHot = true;
-        /// <summary>What is in it: 0 empty (a dark disc), 1 water, 2 the stew.</summary>
-        public int PotContent = 2;
-        /// <summary>The bowls stacked beside the cold pot (B30.e).</summary>
-        public bool BowlStack;
+        /// <summary>The pot's middle now: the camp's, wherever it is.</summary>
+        public Vector2 Pot => CampPot ? SoupAt : Fire + PotOffset;
+        /// <summary>#1101: gives the bowls out from the camp's pot (CampLife): who is seated and where, now, and when each has theirs. 0: no soup, they
+        /// eat what they have (a bowl passed round); 1: done; 2: not yet.</summary>
+        public Func<IReadOnlyList<int>, IReadOnlyList<Vector2>, float, Dictionary<int, float>, int> ServeSoup;
 
         readonly Dictionary<int, float> servedAt = new Dictionary<int, float>();
         readonly HashSet<int> fireEaters = new HashSet<int>();
@@ -66,7 +50,7 @@ namespace AquariumCiv.View
         int fireSeed;
         GameObject potGo;
         Mesh steamMesh;
-        readonly Mesh[] potMeshes = new Mesh[StewKindCount], bubbleMeshes = new Mesh[StewKindCount];   // #676: one per kind, built the first time it shows
+        readonly Mesh[] bubbleMeshes = new Mesh[StewKindCount];   // #676: one per kind, built the first time it shows
         MeshFilter potFilter;
         readonly MeshFilter[] bubbleFilters = new MeshFilter[3];
         /// <summary>#676: the kind the pot shows now.</summary>
@@ -134,14 +118,15 @@ namespace AquariumCiv.View
                         giverKey = cookKey >= 0 && seatedKeys.Contains(cookKey) ? cookKey : kidKey >= 0 && seatedKeys.Contains(kidKey) ? kidKey : seatedKeys[0];
 
                         servedAt.Clear();
-                        var takers = new List<int>(seatedKeys); var tpos = new List<Vector2>(seatedPos);
-                        Dips.Clear(); // #692 (B30.b): a dip at the pot before each hand-over
-                        DipStand = PotHotSpot + (PotHotSpot - Fire).normalized * CampLife.DipStandOff; /* #692 review: right at the pot to dip */ DipGiver = giverKey; DipVersion++;
-                        int gi = seatedKeys.IndexOf(giverKey);
-                        float toStand = gi >= 0 ? (seatedPos[gi] - DipStand).magnitude / PairStage.GiverPace : 0f;
-                        var events = MealStage.Pass(fireSeed ^ (int)(time * 10f), time + 0.3f + toStand, giverKey, DipStand, Fire, Pot, takers, tpos, servedAt, Dips, PropKind.Bowl, CampScenes1.DipSeconds);
-                        if (Dips.Count > 0) Dips[0] = new Vector2(time + 0.3f, Dips[0].y);
-                        foreach (var e in events) PairStage.Add(e);
+                        int soup = ServeSoup != null ? ServeSoup(seatedKeys, seatedPos, time, servedAt) : 0;
+                        if (soup == 2 && time - firstSeatedAt < 8f) return; // the pot is on its way: they wait for it
+                        if (soup == 0)
+                        {
+                            var takers = new List<int>(seatedKeys); var tpos = new List<Vector2>(seatedPos);
+                            int gi = seatedKeys.IndexOf(giverKey);
+                            var stand = gi >= 0 ? seatedPos[gi] : Fire + Vector2.right * 0.3f;
+                            foreach (var e in MealStage.Pass(fireSeed ^ (int)(time * 10f), time + 0.3f, giverKey, stand, Fire, stand, takers, tpos, servedAt)) PairStage.Add(e);
+                        }
                         passed = true; pending = false;
                     }
                 }
@@ -172,11 +157,6 @@ namespace AquariumCiv.View
         /// <summary>How many eat at the fire now (a meal on), and the cook standing at the pot (−1 none).</summary>
         public int Eaters { get; private set; }
         public int CookAtFire { get; private set; } = VillageScenes.Nobody; // #695: no cook (crowd keys are negative)
-        /// <summary>B30.b: the dip windows (scene seconds, x from, y to) of the last bowl round, its giver, where the giver dips, and a
-        /// counter that moves on with each new round.</summary>
-        public readonly List<Vector2> Dips = new List<Vector2>();
-        public int DipGiver = -1, DipVersion;
-        public Vector2 DipStand;
         /// <summary>The doll is in a poke now (another use leaves them be).</summary>
         public bool PokingNow(int key) => key == pokeKey;
 
@@ -205,6 +185,7 @@ namespace AquariumCiv.View
         /// <summary>The cook's spot: at the pot, on the side of the ring slot the plan gave.</summary>
         public Vector2 CookSpot(Vector2 slot)
         {
+            if (CampPot) return SoupFoot; // #1101: beside the block, waiting for the next stir
             var d = slot - Pot;
             if (d.sqrMagnitude < 1e-6f) d = new Vector2(0f, -1f);
             return Pot + d.normalized * CookStandOff;
@@ -217,52 +198,6 @@ namespace AquariumCiv.View
             bool had = stirSeen.TryGetValue(key, out int last);
             stirSeen[key] = idx;
             return had && idx > last;
-        }
-
-        /// <summary>The pot, on its stones beside the fire (camp only). Call once a frame after <see cref="Step"/>. #676: while it shows it
-        /// simmers: a slow wisp of steam (more in <paramref name="winter"/>) and a few bubbles that swell and pop on the stew.</summary>
-        public void DrawPot(Transform parent, Material material, bool show, Func<float, float, float> heightAt, bool winter = false, StewKind stew = StewKind.Berries)
-        {
-            show &= HasFire && BigPotAt == null; // #693 (B54.h): the big pot is the pot tonight
-            if (!show) { if (potGo != null) potGo.SetActive(false); return; }
-            if (potGo == null)
-            {
-                potGo = new GameObject("Camp stew pot") { hideFlags = HideFlags.DontSave };
-                potGo.transform.SetParent(parent, false);
-                potFilter = potGo.AddComponent<MeshFilter>();
-                var mr = potGo.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = material;
-                for (int i = 0; i < bubbles.Length; i++)
-                {
-                    var b = new GameObject("Stew bubble") { hideFlags = HideFlags.DontSave };
-                    b.transform.SetParent(potGo.transform, false);
-                    bubbleFilters[i] = b.AddComponent<MeshFilter>();
-                    var br = b.AddComponent<MeshRenderer>();
-                    br.sharedMaterial = material;
-                    br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    bubbles[i] = b.transform;
-                }
-            }
-            Stew = stew;   // #676: the look follows what the camp has
-            potFilter.sharedMesh = PotContent == 2 ? PotMeshFor(stew) : PotContent == 1 ? (waterPot ??= BuildPot(WaterLook)) : (emptyPot ??= BuildPot(EmptyLook)); // #692 (B30)
-            var bm = BubbleMeshFor(stew);
-            for (int i = 0; i < bubbleFilters.Length; i++) bubbleFilters[i].sharedMesh = bm;
-            var p = Pot;
-            potGo.transform.localPosition = new Vector3(p.x, heightAt(p.x, p.y) + PotLift, p.y);
-            potGo.SetActive(true);
-            bool simmer = PotHot && PotContent == 2; // #692 (B30.e): cold and set out: no steam, no bubbles
-            float t = Time.time;
-            for (int i = 0; i < bubbles.Length; i++)
-            {
-                float k = BubbleAt(t, i, out Vector3 at);
-                bubbles[i].localPosition = at;
-                bubbles[i].localScale = new Vector3(k, k * 0.8f, k);
-                bubbles[i].gameObject.SetActive(simmer);
-            }
-            if (simmer) DrawSteam(winter);
-            else if (steamGo != null) steamGo.SetActive(false);
-            DrawBurst();
-            DrawLadleAndBowls(material, heightAt);
         }
 
         // ---------------------------------------------------------------- the user's review of #692 part 1: a swell of steam you can read
@@ -316,50 +251,6 @@ namespace AquariumCiv.View
             burstGo.SetActive(true);
         }
 
-        // ---------------------------------------------------------------- the user's review of #692 part 1 (B30.b): the ladle in the giver's hand
-        bool ladleHeld;
-        /// <summary>This frame the ladle is in a hand: its foot (the scoop) at <paramref name="footWorld"/>, turned <paramref name="rotWorld"/>. Call after
-        /// <see cref="DrawPot"/> on every frame it is held; the next DrawPot puts it back in the pot.</summary>
-        public void HoldLadle(Vector3 footWorld, Quaternion rotWorld)
-        {
-            if (ladleGo == null) return;
-            ladleGo.transform.SetPositionAndRotation(footWorld, rotWorld);
-            ladleHeld = true;
-        }
-        /// <summary>Tests: the ladle was put in a hand since the last check.</summary>
-        public bool TakeLadleHeld() { bool h = ladleHeld; ladleHeld = false; return h; }
-
-        // ---------------------------------------------------------------- #692 (B30.b, B30.e): the ladle and the stacked bowls
-        Mesh waterPot, emptyPot, ladleMesh, stackMesh;
-        GameObject ladleGo, stackGo;
-
-        /// <summary>The ladle belongs to the pot (Hard in code 8: one prop per doll): it stands in the stew while it cooks and leans against the
-        /// cold pot. The bowls are stacked beside the cold pot after supper.</summary>
-        void DrawLadleAndBowls(Material material, Func<float, float, float> heightAt)
-        {
-            if (ladleGo == null)
-            {
-                ladleMesh = BuildLadle(); stackMesh = BuildStack();
-                ladleGo = Child("Pot ladle", ladleMesh, material, potGo.transform);
-                stackGo = Child("Stacked bowls", stackMesh, material, potGo.transform.parent);
-            }
-            bool inStew = PotHot && PotContent > 0;
-            ladleGo.transform.localPosition = inStew ? new Vector3(0.012f, 0.085f, -0.008f) : new Vector3(0.056f, 0.0f, -0.03f);
-            ladleGo.transform.localRotation = inStew ? Quaternion.Euler(-12f, 0f, -14f) : Quaternion.Euler(-24f, 30f, -26f);
-            ladleGo.SetActive(true);
-            stackGo.SetActive(BowlStack && !PotHot);
-            if (BowlStack)
-            {
-                var d = PotOffset.normalized; var side = new Vector2(-d.y, d.x);
-                var q = PotColdSpot + d * 0.1f + side * 0.06f;
-                stackGo.transform.localPosition = new Vector3(q.x, heightAt(q.x, q.y), q.y);
-            }
-        }
-
-        /// <summary>#692: the ladle drawn now (tests).</summary>
-        public bool LadleShown => ladleGo != null && ladleGo.activeInHierarchy;
-        public bool StackShown => stackGo != null && stackGo.activeInHierarchy;
-
         static GameObject Child(string name, Mesh mesh, Material material, Transform parent)
         {
             var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
@@ -367,16 +258,6 @@ namespace AquariumCiv.View
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = material; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
-        }
-
-        /// <summary>B30.b: a ladle of dark wood, 0.09 u: a handle and a small bowl at its foot (the foot at the origin).</summary>
-        static Mesh BuildLadle()
-        {
-            var mb = new MeshBuilder(3653);
-            var wood = new Color(0.30f, 0.20f, 0.12f);
-            mb.Box(new Vector3(0f, 0.05f, 0f), new Vector3(0.008f, 0.09f, 0.008f), wood);
-            mb.Prism(new Vector3(0f, 0f, 0f), 0.008f, 0.016f, 0.012f, 7, wood, topCol: new Color(0.22f, 0.14f, 0.08f));
-            var m = mb.ToMesh("Camp_Ladle"); m.hideFlags = HideFlags.DontSave; return m;
         }
 
         /// <summary>B30.e: four bowls stacked, each a little crooked.</summary>
@@ -474,56 +355,19 @@ namespace AquariumCiv.View
             return f < 0.45f ? Mathf.SmoothStep(0f, 1f, f / 0.45f) : f < 0.55f ? 1f : f < 0.6f ? 1f + (f - 0.55f) * 6f : 0f;
         }
 
-        /// <summary>The pot's rim in the parent's space (the steam starts here).</summary>
-        public Vector3 PotTopLocal(Func<float, float, float> heightAt)
-        {
-            var p = Pot;
-            return new Vector3(p.x, heightAt(p.x, p.y) + PotTop, p.y);
-        }
-
         public void Destroy()
         {
-            if (potGo != null) UnityEngine.Object.Destroy(potGo);
-            if (stackGo != null) UnityEngine.Object.Destroy(stackGo);
-            foreach (var m in new[] { waterPot, emptyPot, ladleMesh, stackMesh }) if (m != null) UnityEngine.Object.Destroy(m);
-            waterPot = emptyPot = ladleMesh = stackMesh = null; ladleGo = stackGo = null;
-            for (int i = 0; i < StewKindCount; i++)
-            {
-                if (potMeshes[i] != null) UnityEngine.Object.Destroy(potMeshes[i]);
-                if (bubbleMeshes[i] != null) UnityEngine.Object.Destroy(bubbleMeshes[i]);
-                potMeshes[i] = null; bubbleMeshes[i] = null;
-            }
+            DestroySoup();
+            for (int i = 0; i < StewKindCount; i++) { if (bubbleMeshes[i] != null) UnityEngine.Object.Destroy(bubbleMeshes[i]); bubbleMeshes[i] = null; }
             if (steamMesh != null) UnityEngine.Object.Destroy(steamMesh);
             if (steamMat != null) UnityEngine.Object.Destroy(steamMat);
-            potGo = null; potFilter = null; steamMesh = null; steamMat = null; steamGo = null;
+            steamMesh = null; steamMat = null; steamGo = null;
         }
 
-        /// <summary>The stew's middle above the pot's foot, where the bubbles sit (AddStewPot's dome for the camp pot).</summary>
+        /// <summary>The stew's middle above the pot's foot, where BubbleAt lays the bubbles (MealDirector.Soup moves them to the level).</summary>
         const float StewTop = 0.108f;
 
-        /// <summary>A soot-dark clay pot on three legs over a ring of stones (0.14 tall: bigger than life a little, like every prop).</summary>
-        Mesh PotMeshFor(StewKind k) => potMeshes[(int)k] != null ? potMeshes[(int)k] : (potMeshes[(int)k] = BuildPot(LookOf(k)));
         Mesh BubbleMeshFor(StewKind k) => bubbleMeshes[(int)k] != null ? bubbleMeshes[(int)k] : (bubbleMeshes[(int)k] = BuildBubble(LookOf(k)));
-
-        static Mesh BuildPot(StewLook look)
-        {
-            var mb = new MeshBuilder(3650) { jitter = 0.02f };
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i / 5f * Mathf.PI * 2f + 0.3f;
-                mb.Ico(new Vector3(Mathf.Cos(a), 0.01f, Mathf.Sin(a)) * 0.062f, 0.02f, new Vector3(1f, 0.7f, 1f), Palette.Rock, 0.2f);
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                float a = i * 2.094f + 0.5f;
-                mb.Prism(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.06f, 0.006f, 0.005f, 0.075f, 5, Palette.Bark, // #676: up to the belly, not through the stew
-                    Quaternion.AngleAxis(12f, new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a))));
-            }
-            AddStewPot(mb, 0.045f, 0.04f, 0.052f, 0.06f, 3651, look);
-            var mesh = mb.ToMesh("Camp_StewPot");
-            mesh.hideFlags = HideFlags.DontSave;
-            return mesh;
-        }
 
         static Mesh BuildBubble(StewLook look)
         {
@@ -537,7 +381,7 @@ namespace AquariumCiv.View
         /// <summary>#676 (playtest: "a light clay pot with a flat orange disc"): the soot-dark pot body (black at the foot, iron-brown up top),
         /// a lip that catches the light, and a domed, uneven brown stew with bits of root, meat and greens. Shared with the left-behind stew pot
         /// (ConsequenceProps), so the two read as the same pot. The body runs from <paramref name="baseY"/> up <paramref name="height"/>.</summary>
-        public static void AddStewPot(MeshBuilder mb, float baseY, float rBottom, float rTop, float height, int seed, StewLook look = null)
+        public static void AddStewPot(MeshBuilder mb, float baseY, float rBottom, float rTop, float height, int seed, StewLook look = null, float stewAt = 0.93f)
         {
             look ??= Legacy;
             var rng = new System.Random(seed);
@@ -546,7 +390,8 @@ namespace AquariumCiv.View
             mb.Prism(new Vector3(0f, baseY, 0f), rBottom, midR, h2, sides, PotSoot, capTop: false, capBottom: true, topCol: PotBody, ramp: true);
             mb.Prism(new Vector3(0f, baseY + h2, 0f), midR, rTop, h2, sides, PotBody, capTop: false, topCol: PotUpper, ramp: true);
             // the lip: a short flare and a flat ring on top, lighter where it catches the light
-            float lipOut = rTop * 1.1f, lipH = height * 0.09f, inR = rTop * 0.92f, stewEdge = top - height * 0.07f;
+            float lipOut = rTop * 1.1f, lipH = height * 0.09f, inR = rTop * 0.92f, stewEdge = baseY + height * stewAt; // #1101: stewAt, how far up the stew's edge is
+            float lowR = stewAt > 0.9f ? inR : Mathf.Lerp(rBottom, rTop, stewAt) * 0.92f;
             mb.Prism(new Vector3(0f, top - lipH * 0.4f, 0f), rTop, lipOut, lipH, sides, PotUpper, capTop: false, topCol: PotLip, ramp: true);
             float lipTop = top + lipH * 0.6f;
             var below = new Vector3(0f, lipTop - 1f, 0f);
@@ -558,7 +403,7 @@ namespace AquariumCiv.View
                 mb.QuadOut(up + d0 * inR, up + d1 * inR, up + d1 * lipOut, up + d0 * lipOut, below, PotLip);
                 // the inner wall from the lip down to the stew, facing in
                 var low = Vector3.up * stewEdge;
-                mb.QuadOut(up + d0 * inR, up + d1 * inR, low + d1 * inR, low + d0 * inR, (d0 + d1) * rTop * 4f + up, PotSoot);
+                mb.QuadOut(up + d0 * inR, up + d1 * inR, low + d1 * lowR, low + d0 * lowR, (d0 + d1) * rTop * 4f + up, PotSoot);
             }
             // the stew: a low dome, uneven at the edge, dark broth toward the rim and a richer brown in the middle
             var mid = new Vector3(0f, stewEdge + height * 0.12f, 0f);
@@ -566,7 +411,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < sides; i++)
             {
                 float a = i / (float)sides * Mathf.PI * 2f;
-                ring[i] = new Vector3(Mathf.Cos(a) * inR, stewEdge + (float)rng.NextDouble() * height * 0.05f, Mathf.Sin(a) * inR);
+                ring[i] = new Vector3(Mathf.Cos(a) * lowR, stewEdge + (float)rng.NextDouble() * height * 0.05f, Mathf.Sin(a) * lowR);
             }
             for (int i = 0; i < sides; i++)
                 mb.TriC(mid, ring[(i + 1) % sides], ring[i], look.mid, look.edge, look.edge);
@@ -574,9 +419,9 @@ namespace AquariumCiv.View
             var bits = look.bits;
             for (int i = 0; i < bits.Length; i++)
             {
-                float a = i * 2.39996f + 0.3f, r = inR * (0.2f + 0.6f * (i / (float)bits.Length));
+                float a = i * 2.39996f + 0.3f, r = lowR * (0.2f + 0.6f * (i / (float)bits.Length));
                 float br = rTop * (look.bitSize + (float)rng.NextDouble() * 0.06f);
-                float y = Mathf.Lerp(mid.y, stewEdge, r / inR) - br * 0.15f;
+                float y = Mathf.Lerp(mid.y, stewEdge, r / lowR) - br * 0.15f;
                 mb.Ico(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), br, new Vector3(1f, 0.6f, 1f), bits[i], 0.25f);
             }
         }

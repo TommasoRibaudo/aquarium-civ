@@ -3,6 +3,7 @@ using System.Globalization;
 using AquariumCiv.Game;
 using AquariumCiv.GameUI;
 using AquariumCiv.Sim;
+using AquariumCiv.Sim.Eco;
 using AquariumCiv.Sim.Settle;
 using UnityEngine;
 
@@ -86,6 +87,34 @@ namespace AquariumCiv.View
                 if (advanceEras && sim.State.eraReady) sim.AdvanceEra();
             }
             return months;
+        }
+
+        /// <summary>#1080 a well-fed town ten years on, for tests and shots: grown month by month as the roads probe grew its towns (bushes and
+        /// rabbits placed, stores kept up from the village, eras advanced when ready or late).</summary>
+        public static void GrowFedTown(SimCore sim)
+        {
+            sim.DebugPlaceNearCamp(LifeSpecies.Thicket); sim.DebugPlaceNearCamp(LifeSpecies.Rabbits);
+            int villageAt = -1, townAt = -1;
+            for (int m = 0; m < 230 * 12; m++)
+            {
+                Plant(sim);
+                if (sim.State.era >= Era.Village) { sim.State.wood = Mathf.Max(sim.State.wood, 600f); sim.State.food = Mathf.Max(sim.State.food, 300f); }
+                sim.Step(); var era = sim.State.era;
+                if (sim.State.eraReady) sim.AdvanceEra();
+                if (era == Era.Camp && sim.State.era == Era.Camp && m > 40 * 12) sim.ForceNextEra();
+                if (villageAt < 0 && sim.State.era == Era.Village) villageAt = m;
+                if (sim.State.era == Era.Village && m > villageAt + 45 * 12) sim.ForceNextEra();
+                if (townAt < 0 && sim.State.era == Era.Town) townAt = m;
+                if (townAt >= 0 && m == townAt + 10 * 12) return;
+            }
+        }
+
+        /// <summary>The Keeper's first tree and its seeds round it, for <see cref="GrowFedTown"/>.</summary>
+        static void Plant(SimCore sim)
+        {
+            var e = sim.State.eco; var land = sim.EcoGround;
+            for (int k = 0; e.treeCell < 0 && sim.CanPlantTree && k < 12; k++) { float a = k / 12f * 6.2832f; if (sim.PlantTree(land.campX + 0.9f * Mathf.Cos(a), land.campZ + 0.9f * Mathf.Sin(a))) break; }
+            for (int k = 0; e.treeCell >= 0 && sim.SeedsInPouch > 0 && k < 8; k++) { int n = e.seedSteps - sim.SeedsInPouch; float a = n * 2.4f, r = 0.2f + 0.03f * n; if (!sim.PlantTree(SiteMap.CXc(e.treeCell) + r * Mathf.Cos(a), SiteMap.CZc(e.treeCell) + r * Mathf.Sin(a))) break; }
         }
 
         /// <summary>The box on screen is another world now (a museum visit, box 2): rebuild it whole, with no era wave.</summary>

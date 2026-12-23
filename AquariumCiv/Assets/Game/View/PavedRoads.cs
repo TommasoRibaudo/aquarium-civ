@@ -22,7 +22,7 @@ namespace AquariumCiv.View
     /// <para>Cost: 8 triangles per sample (base 4, kerbs 4; 0.06 u, closer on a bend), a few more at a threshold or a junction: a grown
     /// town's roads are about 1,000 to 1,500 triangles, built into the chunk of each ribbon's middle.</para>
     /// </summary>
-    public static class PavedRoads
+    public static partial class PavedRoads
     {
         /// <summary>The ribbon's half-width (the road's painted half-width, <see cref="BoxView.PathWidth"/>).</summary>
         public static float HalfWidth => BoxView.PathWidth(PathTier.Road);
@@ -42,7 +42,7 @@ namespace AquariumCiv.View
             public Vector2[] poly;
         }
 
-        public sealed class Ribbon
+        public sealed partial class Ribbon
         {
             public Vector2[] p, n;
             public float[] s;
@@ -50,6 +50,10 @@ namespace AquariumCiv.View
             public int depth;
             public Vector2 min, max;
             public bool kerbStart, kerbEnd;
+            /// <summary>The end was clipped at a wall or a channel (it stays straight).</summary>
+            public bool clipStart, clipEnd;
+            /// <summary>#1094: rows of stones at each end that break up into the earth (0: a straight end).</summary>
+            public int breakStart, breakEnd, looseStart, looseEnd;
             public readonly List<Ribbon> under = new();
             public readonly List<StoneGrid> over = new();
             public readonly List<Patch> patches = new();
@@ -165,11 +169,12 @@ namespace AquariumCiv.View
 
             bool Blocked(Vector2 q) => (cut != null && cut(q)) || (building != null && building(q));
             bool ByBuilding(Vector2 q) => building != null && building(q) && !(cut != null && cut(q));
-            void Emit(List<Vector2> piece, bool byBuilding)
+            void Emit(List<Vector2> piece, bool byBuilding, bool clipStart, bool clipEnd)
             {
                 if (piece.Count < 2) return;
                 var r = Make(piece);
                 if (r == null || (byBuilding && r.Length < MinStub)) return; // a stub left by a building: dropped
+                r.clipStart = clipStart; r.clipEnd = clipEnd;
                 result.Add(r);
             }
             foreach (var raw in lines)
@@ -177,7 +182,7 @@ namespace AquariumCiv.View
                 var line = Densify(Round(Simplify(raw, 0.008f)));
                 // over a channel the ribbon stops and round a building it is clipped (at the crossing); each piece on its own
                 var piece = new List<Vector2>();
-                bool fromBuilding = false;
+                bool fromBuilding = false, clipped = false;
                 for (int i = 0; i < line.Count; i++)
                 {
                     if (!Blocked(line[i]))
@@ -185,6 +190,7 @@ namespace AquariumCiv.View
                         if (piece.Count == 0 && i > 0)
                         {
                             fromBuilding = ByBuilding(line[i - 1]);
+                            clipped = true;
                             var e = Crossing(line[i], line[i - 1], Blocked);
                             if ((e - line[i]).sqrMagnitude > 1e-6f) piece.Add(e);
                         }
@@ -196,11 +202,11 @@ namespace AquariumCiv.View
                         var e = Crossing(line[i - 1], line[i], Blocked);
                         if ((e - piece[piece.Count - 1]).sqrMagnitude > 1e-6f) piece.Add(e);
                     }
-                    Emit(piece, fromBuilding || ByBuilding(line[i]));
+                    Emit(piece, fromBuilding || ByBuilding(line[i]), clipped, true);
                     piece = new List<Vector2>();
-                    fromBuilding = false;
+                    fromBuilding = clipped = false;
                 }
-                Emit(piece, fromBuilding);
+                Emit(piece, fromBuilding, clipped, false);
             }
 
             float hwAll = HalfWidth;
@@ -228,11 +234,13 @@ namespace AquariumCiv.View
                 // an end under a square or another road needs no kerb across it; an end on an earlier road gets a patch in its stones
                 r.kerbStart = !EndCovered(r, k, 0, result);
                 r.kerbEnd = !EndCovered(r, k, r.p.Length - 1, result);
+                r.breakStart = BreakRows(r, 0, result, building, out r.looseStart); r.breakEnd = BreakRows(r, 1, result, building, out r.looseEnd);
                 uint h = 2166136261u;
                 void Mix(uint v) { unchecked { h = (h ^ v) * 16777619u; } }
                 void MixF(float v) => Mix((uint)BitConverter.SingleToInt32Bits(v));
                 foreach (var q in r.p) { MixF(q.x); MixF(q.y); }
                 MixF(r.lift); Mix(r.kerbStart ? 1u : 2u); Mix(r.kerbEnd ? 3u : 4u);
+                Mix((uint)(((r.breakStart * 16 + r.breakEnd) * 16 + r.looseStart) * 16 + r.looseEnd)); Mix((uint)End);
                 foreach (var o in r.under) Mix(o.hash);
                 foreach (var pt in r.patches) Mix(pt.on.hash);
                 foreach (var g in r.over) { MixF(g.c.centre.x); MixF(g.c.centre.y); MixF(g.c.radius); Mix((uint)g.c.kind); MixF(g.c.lift); MixF(g.c.yaw); if (g.c.Fielded) foreach (float v in g.c.field) MixF(v); }
@@ -497,6 +505,12 @@ namespace AquariumCiv.View
 
             // the cross-sections: the samples, and every place the road enters or leaves a square (found to a few mm)
             var at = new List<float>(r.s);
+            float from = r.BaseFrom, to = r.BaseTo; // #1094: a broken end's last rows are stones of their own
+            if (from > 0f || to < r.Length)
+            {
+                at.RemoveAll(v => v <= from + 0.004f || v >= to - 0.004f);
+                at.Insert(0, from); at.Add(to);
+            }
             if (r.over.Count > 0)
             {
                 for (int i = 0; i + 1 < r.s.Length; i++)
@@ -541,8 +555,17 @@ namespace AquariumCiv.View
             foreach (int e in new[] { 0, n - 1 })
             {
                 if (e == 0 ? !r.kerbStart : !r.kerbEnd) continue;
-                Vector3 l = W(r.p[e] + r.n[e] * hw, Paving.Top), rr = W(r.p[e] - r.n[e] * hw, Paving.Top);
-                mb.QuadOut(l, rr, rr + Vector3.down * Skirt, l + Vector3.down * Skirt, W(r.p[e == 0 ? 1 : n - 2], 0f), kerb);
+                float edge = e == 0 ? from : to;
+                Vector3 l = W(r.At(edge, hw), Paving.Top), rr = W(r.At(edge, -hw), Paving.Top);
+                mb.QuadOut(l, rr, rr + Vector3.down * Skirt, l + Vector3.down * Skirt, W(r.At(e == 0 ? edge + 0.05f : edge - 0.05f, 0f), 0f), kerb);
+                foreach (var st in EndStones(r, e == 0 ? 0 : 1))
+                {
+                    Vector3 a = W(st.a, Paving.Top), b = W(st.b, Paving.Top), c = W(st.c, Paving.Top), d = W(st.d, Paving.Top), m = (a + c) * 0.5f;
+                    mb.TriPave(a, b, c, st.ga, st.gb, st.gc, m + down, stone);
+                    mb.TriPave(a, c, d, st.ga, st.gc, st.gd, m + down, stone);
+                    foreach (var (u, v) in new[] { (a, b), (b, c), (c, d), (d, a) })
+                        mb.QuadOut(u, v, v + Vector3.down * Skirt, u + Vector3.down * Skirt, m, kerb);
+                }
             }
 
             // the junction patches: in the stones of the road this one ends on, at its height and a hair over it

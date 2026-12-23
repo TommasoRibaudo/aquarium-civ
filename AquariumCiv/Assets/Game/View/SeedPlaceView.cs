@@ -77,7 +77,7 @@ namespace AquariumCiv.View
             var sim = Sim;
             hud ??= GameHud.Instance;
             bool holding = sim != null && sim.EcologyOn && box != null && hud != null && hud.Hand == GameHud.KitTool.Seed;
-            if (!holding) { HideGhost(); press.Reset(); return; }
+            if (!holding) { HideGhost(); ghost?.WithdrawNext(hud); press.Reset(); return; }
             // tester batch 3 (the first-tap freeze): the ghost's meshes are built when the seed is taken, not on the tap that shows it
             if (!GhostShown) { bool earned = !sim.CanPlantTree; GhostMesh(false, earned); GhostMesh(true, earned); }
             DrawGhost();
@@ -121,14 +121,18 @@ namespace AquariumCiv.View
             HideGhost();
             box.Refresh();
             GameClock.Instance?.Save();
-            // #855 (feedback: with more seeds waiting, let me place the next straight away): an earned seed with more in the pouch keeps
-            // the next in hand; the last one, or the Keeper's tree, puts the hand down
-            int left = keepers ? 0 : sim.SeedsInPouch;
-            if (left <= 0) hud?.SetHand(GameHud.KitTool.None);
-            if (!keepers) hud?.Toast(left > 0 ? $"The seed is in the ground. {(left == 1 ? "1 more seed" : left + " more seeds")} in hand: tap where the next one goes." : "The seed is in the ground. It will grow into a tree.", 4f);
-            else hud?.Toast(shifted ? "The seed went in a little way from the glass, where a tree has room. Mist it, and keep its weeds back." : "The seed is in the ground. Mist it, and keep its weeds back.", 4f);
+            // #855, #1076: an earned seed with more in the pouch keeps the next in hand (the rule the bushes share); the Keeper's tree is one of a kind
+            if (!keepers) Ghost.Placed(hud, sim.SeedsInPouch, RoomForSeed(sim), "The seed is in the ground.", "seed", "seeds", " It will grow into a tree.");
+            else Ghost.Placed(hud, 0, false, shifted ? "The seed went in a little way from the glass, where a tree has room. Mist it, and keep its weeds back." : "The seed is in the ground. Mist it, and keep its weeds back.", "seed", "seeds");
             var pv = PeopleView.Find();
             if (pv != null && pv.Planner != null) pv.Planner.ReactAt(AquariumCiv.Life.KeeperGesture.Rain, pv.Now, x, z, 1.4f);
+        }
+
+        /// <summary>#1076: some cell of the land would take another earned seed.</summary>
+        static bool RoomForSeed(SimCore sim)
+        {
+            for (int c = 0; c < SiteMap.N; c++) if (sim.TreeCellFor(SiteMap.CXc(c), SiteMap.CZc(c)) >= 0) return true;
+            return false;
         }
 
         void HideGhost()

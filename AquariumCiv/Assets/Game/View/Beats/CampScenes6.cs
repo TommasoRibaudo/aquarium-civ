@@ -923,39 +923,6 @@ namespace AquariumCiv.View
             return s;
         }
 
-        // ================================================================== B54.h the big pot: the together supper (work)
-        /// <summary>#693 notes: the block of wood the stirrer stands on beside the big pot (its top, box units), and how far from the pot it stands.</summary>
-        public const float StirBlock = 0.07f, StirFrom = 0.27f; // the pot and its tripod reach 0.2 out: he stands clear of them
-
-        /// <summary>B54.h: on a "one big pot" night the cook steps up onto a block of wood beside the big pot (CampLife draws the block at
-        /// <see cref="CampScene.p0"/> and the ladle from the hands down into the pot, going round) and stirs: leaning over the rim, both arms on
-        /// the ladle, 4 s, the steam swells; a sniff. Then the bowl round dips there. <see cref="CampScene.a"/>: the first stir.</summary>
-        public static CampScene BigPotStir(int cook, Vector2 at, Vector2 pot, Vector2 toCam, float t0)
-        {
-            toCam = Unit(toCam, Vector2.down); var acr = Across(toCam);
-            var s = new CampScene(CampUse.BigPot, t0, pot) { holdFocus = true };
-            int m = s.Add(cook);
-            var st = pot + (acr * 0.8f + toCam * 0.6f).normalized * StirFrom;
-            s.p0 = st;
-            var foot = st + (st - pot).normalized * 0.09f;
-            float t = WalkTime(at, foot, Walk);
-            s.Part(m, 0f, t, foot, pot, DollStyle.Stand, null, PropKind.None, Walk);
-            s.Part(m, t, t + 0.6f, st, pot, DollStyle.Stand, (ref DollPose p, float u, float l) => { p.offset.y += StirBlock * In(u, 0f, l); }, PropKind.None, 0.15f).poseWalking = true; // up onto the block
-            t += 0.6f;
-            s.a = t + 0.3f; s.c = t; s.d = t + 4.4f; // the ladle in the hands
-            s.Part(m, t, t + 4f, st, pot, DollStyle.Stand, (ref DollPose p, float u, float l) =>
-            {
-                p.offset.y += StirBlock; p.lean += 24f; float c = Mathf.Sin(u * Mathf.PI * 2f * 0.9f) * 12f;
-                p.armL = new Vector3(78f + c, 0f, -8f); p.armR = new Vector3(78f - c, 0f, 8f);
-            });
-            s.Fx(t + 0.5f, CampFxKind.Steam, G(pot, PropGeo.PotRim), 0.5f, 2);
-            s.Fx(t + 2.0f, CampFxKind.Steam, G(pot, PropGeo.PotRim), 0.5f, 2);
-            s.Fx(t + 3.4f, CampFxKind.Steam, G(pot, PropGeo.PotRim), 0.5f, 2);
-            t += 4f;
-            s.Part(m, t, t + 0.8f, st, pot, DollStyle.Stand, (ref DollPose p, float u, float l) => { p.offset.y += StirBlock; p.lean += 20f * Bump(u, 0f, l); }); // a sniff
-            return s;
-        }
-
         // ================================================================== 2026-11-16 "Bring a pen back": the goat pen (B54.v, B54.w, B58.d)
         /// <summary>The pen's sizes as drawn: half its width, the top rail's height (box units).</summary>
         public const float PenHalf = ConsequenceMeshes.PenHalf * PropGeo.S, PenTop = 0.085f * PropGeo.S;

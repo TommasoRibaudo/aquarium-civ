@@ -772,7 +772,7 @@ namespace AquariumCiv.Life
             // #589: supper played out: the kids eat with their family, at home with a basket or at the fire round the pot.
             if (d.supper == SupperPick.Baskets)
             {
-                At(ActivityKind.Eat, Math.Max(home, 18.9f), p.home, Prop.Basket, p.parent != null ? Ref(p.parent) : default, TripType.Home);
+                At(ActivityKind.Eat, Math.Max(home, 18.9f), p.home, HomeSupper, p.parent != null ? Ref(p.parent) : default, TripType.Home);
                 At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
                 return;
             }
@@ -875,7 +875,7 @@ namespace AquariumCiv.Life
             else { var at = FrailSit(p, d, 4, ElderSitPlace(p, d, 4)); At(ActivityKind.SitOut, 17f, at, Prop.Stool); }
             float home = 19.4f + R(k, day, 2) * 0.4f - box.homeEarlyHours - p.hints.homeEarlyHours - 0.6f * fr;
             if (StyleOf(p, d) != EveningStyle.Gather || fr >= 0.5f && !d.tellerPicked && R(k, day, 215) < 0.65f) { // #788: most evenings they stay in, some they still come and sit at the edge
-             At(d.supper == SupperPick.Baskets ? ActivityKind.Eat : ActivityKind.SitOut, home, p.home, d.supper == SupperPick.Baskets ? Prop.Basket : Prop.Stool, default, TripType.Home); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #197, #589
+             At(d.supper == SupperPick.Baskets ? ActivityKind.Eat : ActivityKind.SitOut, home, p.home, d.supper == SupperPick.Baskets ? HomeSupper : Prop.Stool, default, TripType.Home); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #197, #589
             At(ActivityKind.SitOut, TellFrom, gather, Prop.Stool, default, TripType.HomeToGreen);
             if (d.tellerPicked && d.teller == p) { At(ActivityKind.StoryTell, TellerUntil(d), gather); At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home); return; } // #717
             if (d.tellerPicked) ListenToTheTeller(d, Math.Max(home, TellEnd(d) + 0.05f));
@@ -1117,7 +1117,7 @@ namespace AquariumCiv.Life
         /// #847 (feedback: washing hung during the opening): none while the first run plays either.
         /// #1052 (feedback: a camp's cord held ten cloths and more): the washing is the dawn chore only. A chore later in the day (a camp's water
         /// run, the evening's) hung a second line beside the first, end to end on the one cord; now it sweeps the step.
-        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || bt < SlotSpots.DawnEnds && Laundry.ChoreFits(d.season, d.weather, bt) && !(sim?.State?.firstRun?.active ?? false) ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
+        ActivityKind Fit(ActivityKind k, DayInfo d) => k != ActivityKind.HangWashing || bt < SlotSpots.DawnEnds && Laundry.ChoreFits(d.season, d.weather, bt) && !OpeningNow && d.day != openingDay ? k : d.season == Season.Winter ? ActivityKind.SitOut : ActivityKind.SweepStep;
 
         /// <summary>#651 (playtest): no kindling to chop before the land has wood (a grown wild wood, the woodcutter's own rule, #285/#573):
         /// that chore turns into sitting out, so nobody swings an axe at nothing.</summary>
@@ -1542,7 +1542,7 @@ namespace AquariumCiv.Life
                 At(chore, 18.2f, p.home, ChoreProp(chore));
                 if (d.supper == SupperPick.Baskets) // #589: a basket each, on the doorstep with the family
                 {
-                    At(ActivityKind.Eat, Math.Max(late, bt + 0.6f), p.home, Prop.Basket, p.partner != null ? Ref(p.partner) : default);
+                    At(ActivityKind.Eat, Math.Max(late, bt + 0.6f), p.home, HomeSupper, p.partner != null ? Ref(p.partner) : default);
                     At(ActivityKind.Sleep, 24f, p.home, Prop.None, default, TripType.Home);
                     return;
                 }

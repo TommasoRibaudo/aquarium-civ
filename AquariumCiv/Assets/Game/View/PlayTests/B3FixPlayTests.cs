@@ -231,6 +231,7 @@ namespace AquariumCiv.View.PlayTests
                     int lot = st.Map.lot[c];
                     var l = lot == 0 ? null : st.Lots.FirstOrDefault(x => x.id == lot);
                     if (l == null || l.retired) continue;
+                    if (f.kind == ConsequenceKind.LongTable && l.kind == AquariumCiv.Sim.Settle.LotKind.ChurchSquare && ConsequencePropsView.AtSupperTable(sim, f.kind, out _, out _, out _)) continue; // #986: the village's long table stands on the church's own square
                     r.Add($"{f.kind} at ({f.at.x:0.00}, {f.at.y:0.00}) on lot {l.kind}#{l.id}"); break;
                 }
             }

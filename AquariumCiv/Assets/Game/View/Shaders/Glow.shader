@@ -65,6 +65,7 @@ Shader "AquariumCiv/View/Glow"
             CBUFFER_END
             float _AC_LampLevel;
             float4 _AC_LampParams;
+            float4 _AC_FireSoup; // #1101 (MealDirector.Soup): x the camp's fire let down to embers, y a pot hangs over it (no sparks through the soup)
 
             struct Attributes { float4 positionOS : POSITION; half4 color : COLOR; float2 corner : TEXCOORD0; float2 data : TEXCOORD1; float2 extra : TEXCOORD2; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 corner : TEXCOORD0; half4 color : COLOR; half kind : TEXCOORD1; half above : TEXCOORD2; half3 flame : TEXCOORD3; };
@@ -118,7 +119,7 @@ Shader "AquariumCiv/View/Glow"
                     float a = u * 6.2832 * 1.25 + phase * 40.0;
                     float3 off = float3(0.07 * u * sin(a), _SparkRise * u * (2.0 - u), 0.07 * u * cos(a * 0.8 + 1.0));
                     off.xz += (float2(Hash11(phase * 91.0), Hash11(phase * 53.0)) - 0.5) * 0.08;
-                    float size = radius * saturate(u * 12.0) * (1.0 - u * u);
+                    float size = radius * saturate(u * 12.0) * (1.0 - u * u) * (1.0 - saturate(_AC_FireSoup.y));
                     float3 c = TransformWorldToView(centreWS + off);
                     c.xy += v.corner * size * float2(1.0, 1.0 + 1.5 * (1.0 - u));
                     o.positionCS = TransformWViewToHClip(c);
@@ -152,7 +153,7 @@ Shader "AquariumCiv/View/Glow"
                     float a = u * 6.2832 * 1.5 + phase * 40.0;
                     float3 off = float3(0.03 * sin(a), 0.35 * u, 0.03 * cos(a * 0.8 + 1.0));
                     off.xz += (float2(Hash11(phase * 91.0), Hash11(phase * 53.0)) - 0.5) * 0.06;
-                    float size = radius * (1.0 - u) * saturate(u * 10.0);
+                    float size = radius * (1.0 - u) * saturate(u * 10.0) * (1.0 - saturate(_AC_FireSoup.y));
                     float3 c = TransformWorldToView(centreWS + off);
                     c.xy += v.corner * size;
                     o.positionCS = TransformWViewToHClip(c);
@@ -164,7 +165,7 @@ Shader "AquariumCiv/View/Glow"
                     if (o.kind == 0)
                     {
                         // A fire's halo: behind the flame, breathing with its flicker.
-                        strength = _HaloIntensity * (1.0 + 0.06 * FlameNoise(v.extra.x));
+                        strength = _HaloIntensity * (1.0 + 0.06 * FlameNoise(v.extra.x)) * (1.0 - 0.4 * saturate(_AC_FireSoup.x));
                         centreVS.z -= radius * 0.3;
                         // How far above the ground (the fire's foot, v.extra.y below the centre) this corner of the quad is, so the
                         // part of the quad that dips into the terrain fades out instead of ending in a hard line.

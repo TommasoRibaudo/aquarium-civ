@@ -301,6 +301,7 @@ namespace AquariumCiv.View
             foreach (var d in dolls.Values) if (d.view != null) Kill(d.view.gameObject);
             dolls.Clear();
             kidPlay?.Clear(); // #358
+            camp?.FreeMeshes(); // #1091
             // DontSave: like BoxView's root, a deferred Destroy can be lost on the way into play mode (BoxView.OrphanRoots).
             if (peopleRoot != null) DestroyImmediate(peopleRoot.gameObject);
             peopleRoot = null;
@@ -686,10 +687,10 @@ namespace AquariumCiv.View
                 k => dolls.TryGetValue(k, out var md) && md.placed ? md.pos : (Vector2?)null);
             if (camp && !meals.HasFire && planner.FireNow != CampFireStage.None && planner.FirePoint(out float cfx, out float cfz)) meals.FireAt(new Vector2(cfx, cfz)); // #692: the pot stands by the fire with nobody there
             Camp.Step(plannerSim, planner, acts, now, time, meals); // #692: the camp's things used (the fire, the pot's day, the pole)
-            meals.DrawPot(peopleRoot, Box.SolidMaterial, camp && planner.FireNow != CampFireStage.None /* #656: no pot by a fire that isn't lit */, (mx, mz) => Box.SurfaceHeight(mx, mz), LifeClock.SeasonOf(now.day) == Season.Winter, sim.StewOn(now.day)); // #676: it simmers, with what the camp has
             seen.Clear();
             claimed.Clear();
             rackStands.Clear();
+            Camp.SoupSpots(claimed); // #1101: the pot's ground and the cook's block
             // 2026-11-24 (the ADay test: a doll eating at the market stood on the log-pile sitter's seat): the spots a camp or village use holds
             // this frame are taken before anyone else picks a spot, so a settled doll's slot moves off them (Standable) instead of under a sitter
             for (int i = 0; i < acts.Count; i++)
@@ -736,6 +737,7 @@ namespace AquariumCiv.View
                 if (a.who.IsNotable) notables.TryGetValue(a.who.notableId, out n);
                 string role = n != null ? sim.RoleOf(n) : null;
                 bool kid = stage == LifeStage.Kid || stage == LifeStage.Baby;
+                if (n != null && !kid && DressAs.TryGetValue(n.id, out var dressed)) role = PegDoll.RoleOf(dressed); // #1069 cheat
                 var look = LookOf(a.who, n, role, camp, kid);
                 uint sig = LookSig(look, kid);
                 if (!dolls.TryGetValue(key, out var d)) { d = new Doll { phase = Hash01(key, 5) * 37f }; dolls[key] = d; }
@@ -842,7 +844,7 @@ namespace AquariumCiv.View
             if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.place.kind == PlaceKind.Home && a.kind is ActivityKind.HangWashing or ActivityKind.TakeInWashing
                 && LaundryStand(a, out var lineAt, out var lineFace, out clothCount)) { target = lineAt; face = lineFace; laundryNow = true; claimed.Add(target); }
             // #365 B9.d: the cook stands at the pot, facing it
-            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.Pot; claimed.Add(target); } // #859: clear of the others there
+            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.CampPot ? meals.Fire : meals.Pot; claimed.Add(target); } // #859: clear of the others there
             // #358: a play group has them: its game says where they stand, what they face and the move (KidPlayDirector).
             PlayCue playCue = default; KidGame playGame = null; int playIx = -1;
             bool playing = !hidden && !hunting && !tenting && KidPlay.TryCue(a.who.Key, time, out playCue, out playGame, out playIx);
@@ -955,8 +957,9 @@ namespace AquariumCiv.View
             // rituals' rule); the cook stirs at the pot (FireKeep); the feeder kneels at her signed-off reach (sign-off 2026-11-14).
             bool feeding = !hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.FeedFire && a.place.kind == PlaceKind.Fire;
             bool stirring = !hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot;
-            d.atFlames = feeding;
-            if (!hidden && !feeding)
+            bool atSoup = camping && Camp.AtSoup(a.who.Key); // #1101: up on the block, at the poles: inside the ring everyone else keeps
+            d.atFlames = feeding || atSoup;
+            if (!hidden && !feeding && !atSoup)
             {
                 var was = target; target = OutOfFire(target, stirring ? CrowdAvoid.FireKeep + 0.01f : FireClear);
                 // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
@@ -1065,7 +1068,7 @@ namespace AquariumCiv.View
             if (!walking && !hidden) style = BerryMotion.Retarget(style, a.kind, a.place.kind); // #361: berries and roots you can see
             if (playing) style = playCue.style; // #358
             if (camping) style = walking && campMoves && !campPart.carried && campPart.style != DollStyle.Hidden /* #930 */ ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
-            else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && !meals.PotHot) style = DollStyle.Sit; // #692 (B30.e): no pot on tonight: the cook sits by the fire
+            else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && (!meals.PotHot || meals.CampPot)) style = meals.PotHot ? DollStyle.Stand : DollStyle.Sit; // #692 (B30.e): no pot on: the cook sits by the fire; #1101: between two stirs they stand by the pot (the stir is a scene)
             if (d.atTower && !walking) style = d.towerStyle; // #404
             if (toddling) style = DollStyle.Toddle; // 2026-11-06: it toddles, walking or not
             if (started && !walking) style = startCue.style; // #656/#677: the scene's pose (stand, set down, pick up)
@@ -1082,6 +1085,8 @@ namespace AquariumCiv.View
 
             // Props.
             var (kind, slot) = PropOf(a.prop, a.PropSlot, a.kind, a.water);
+            // #1069 (office-looks.md): in office time (a role beat, or the role's own work) an empty hand holds the office's thing
+            if (kind == PropKind.None && v != null && v.look.office != Office.None && !hidden && (OfficeThingsAlways || OfficeTime(a))) (kind, slot) = PegDoll.OfficeProp(v.look.office);
             if (a.kind == ActivityKind.RingBell && CampLife.BellByRope && !camping) { kind = PropKind.None; if (style == DollStyle.Bell) style = DollStyle.Stand; } // #926 (B88.c): a town church rings by its rope (the beat), never the hand bell
             style = DollMotion.ToolStyle(style, a.kind, kind); // #401: weeding with a hoe is the hoe's swing
             // #360: the bucket comes up full at the start of the lift (the plan's block keeps the empty one until it walks home).
@@ -1105,6 +1110,7 @@ namespace AquariumCiv.View
             }
             if (hunting) (kind, slot) = HuntProp(a, kind, slot);   // #362: the spear leaves the hand; the catch is lifted up
             if (a.kind == ActivityKind.Eat && kind == PropKind.None && !walking && style == DollStyle.EatMeal) (kind, slot) = (PropKind.Bowl, PropSlot.Hand); // #365 B9.a: the meal's bowl (a berry snack at a bush is TasteBerry, not this style)
+            if (!camping && meals.CampPot && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && !walking) kind = PropKind.None; // #1101: the ladle is the pot's
             if (poking && pokeSince > -0.05f) (kind, slot) = (PropKind.Stick, PropSlot.Hand); // #365 B9.c
             if (paired && pairCue.propMode == 1) (kind, slot) = (pairCue.prop, pairCue.slot); // #363: the handed thing is in exactly one pair of hands
             if (camping) (kind, slot) = (campPart.prop, campPart.slot); // #692
@@ -1197,6 +1203,7 @@ namespace AquariumCiv.View
                 d.blendT += dt;
                 pose = DollMotion.Blend(d.blendFrom, pose, Mathf.SmoothStep(0f, 1f, d.blendT / BlendSeconds));
             }
+            float stabSince = float.NaN, stabFar = 0f; // #1092
             if (hunting && deerPlan != null)
             {   // #426 (B13): the deer hunt's beats: the crouch and the lead's point, the stalk, the shot, the kneel, the tie, the pole carry
                 var stalkNow = default(HuntStalk.Now);
@@ -1207,7 +1214,13 @@ namespace AquariumCiv.View
             {
                 var stalkNow = default(HuntStalk.Now);
                 if (a.hunt == HuntPhase.Stalk && huntPlan != null) stalkNow = HuntStalk.Sample(since, huntPlan.freezeA, huntPlan.freezeB);
-                DollMotion.Hunt(ref pose, a.hunt, a.progress, since, stalkNow);
+                if (a.hunt == HuntPhase.Strike && huntPlan != null && huntPlan.pokes)
+                {   // #1092 (B97): too near for a throw: the stab, as far out as the rabbit (or the ground beside it) is
+                    stabSince = since;
+                    stabFar = new Vector2(huntPlan.landX - d.pos.x, huntPlan.landZ - d.pos.y).magnitude / Mathf.Max(0.1f, v.scale * dollZoomScale * d.size);
+                    HuntBeats.PokePose(ref pose, since, stabFar);
+                }
+                else DollMotion.Hunt(ref pose, a.hunt, a.progress, since, stalkNow);
             }
             StagedPose?.Invoke(a, v, ref pose); // #370: a staged moment's one-shot beats (a cheer, a bow, the lift, the ring)
             if (RitualPose != null && !camping && !Camp.CheatHolds(a.who.Key)) RitualPose(a, walking, d.stride, ref pose); // S-ritual: the ritual's own beats
@@ -1246,7 +1259,7 @@ namespace AquariumCiv.View
             v.gameObject.SetActive(!pose.hidden);
             // B90 fix (owner 2026-12-07): a camp use's part may fit the doll under a lintel; the size eases while seen, is there at once while hidden
             // #935: and the shared fit-under rule: under a door or a roof of the scene's place (CampRoof) the doll is fitted to it where it stands
-            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep) : 1f, pose.hidden || d.wasHidden, dt);
+            d.size = PegDoll.EaseSize(d.size, camping ? PegDoll.SizeToFit(Headroom.FitNow(campPart, d.pos, pose.lift), v.scale * dollZoomScale, campPart.fitDeep, PegDoll.DressedTopOf(v.look)) : 1f, pose.hidden || d.wasHidden, dt);
             bool struck = d.hitEdge.Step(pose.hidden ? 0f : pose.hit); // #355
             if (pose.hidden) return;
             v.SetBaby(!a.carrying.IsNone && !a.carryOnFoot, a.carryOnBack);
@@ -1269,6 +1282,7 @@ namespace AquariumCiv.View
             float zs = (toddling ? dollZoomScale * ToddleFollow.ToddlerScale : dollZoomScale) * d.size; // 2026-11-06: the little one is littler than a kid; B90 fix: d.size
             v.transform.localScale = new Vector3(zs, pose.squash * zs, zs);
             v.ApplyArms(pose);
+            if (!float.IsNaN(stabSince)) v.AimSpear(HuntBeats.PokeSpearUp(stabSince, stabFar), pose.lean); // #1092
             if (style == DollStyle.TipBasket) BasketTip?.Invoke(a.who, v, tipSince); // #361: every frame of the tip (BerryPickView pours the berries)
             Vector3 fishLine = default;
             if (spearNow)
@@ -1423,7 +1437,8 @@ namespace AquariumCiv.View
                 f = HuntStalk.Sample(LifeClock.RealSecondsBetween(st.start, Mathf.Max(st.start, now.hour)), plan.freezeA, plan.freezeB).fraction;
             var p = Vector2.Lerp(AtFire(plan, x0, z0, a.who.Key), AtFire(plan, x1, z1, a.who.Key), f);
             x = p.x; z = p.y;
-            if (st.faceRabbit) face = new Vector2(plan.targetX, plan.targetZ);
+            if (st.phase == HuntPhase.Strike && plan.pokes) face = new Vector2(plan.landX, plan.landZ); // #1092: where the point goes
+            else if (st.faceRabbit) face = new Vector2(plan.targetX, plan.targetZ);
             else if (st.phase == HuntPhase.HoldUp) face = new Vector2(plan.holdX + HuntOpen.CamX, plan.holdZ + HuntOpen.CamZ); // t3-hunt: the catch is held up to the camera side (the camp is where the camera looks, and the kid runs over)
             else if (st.faceSpear) face = new Vector2(plan.landX, plan.landZ);
             else if (st.phase is HuntPhase.TakeSpear or HuntPhase.Skin or HuntPhase.Cook) face = new Vector2(plan.fireX, plan.fireZ);
@@ -1476,7 +1491,7 @@ namespace AquariumCiv.View
             float since = a.end > a.start ? LifeClock.RealSecondsBetween(a.start, Mathf.Clamp(now.hour, a.start, a.end)) : 0f;
             switch (a.hunt)
             {
-                case HuntPhase.Strike: if (!HuntBeats.SpearInHand(a.hunt, since)) return (PropKind.None, PropSlot.Hand); break;
+                case HuntPhase.Strike: if (!(huntPlan != null && huntPlan.pokes) && !HuntBeats.SpearInHand(a.hunt, since)) return (PropKind.None, PropSlot.Hand); break;
                 case HuntPhase.PullSpear: if (huntPlan != null && now.hour < huntPlan.takeHour) return (PropKind.None, PropSlot.Hand); break;
                 case HuntPhase.PickUp: if (huntPlan != null && now.hour >= huntPlan.takeHour) return (PropKind.Rabbit, PropSlot.Hand); break;
                 case HuntPhase.HoldUp: return (PropKind.Rabbit, PropSlot.Hand);
@@ -2108,6 +2123,29 @@ namespace AquariumCiv.View
         // ---------------- looks ----------------
         static int Seed(PersonRef who) => who.IsNotable ? 40000 + who.notableId * 13 : 9000 + who.crowdIndex;
 
+        /// <summary>#1069 cheat "Office looks: dress notables": notable id → the office's look they wear (the role itself is unchanged).</summary>
+        public static readonly Dictionary<int, Office> DressAs = new();
+        /// <summary>#1069 cheat "Office looks: hold things": office-holders hold their office's thing whenever their hand is empty.</summary>
+        public static bool OfficeThingsAlways;
+
+        /// <summary>#1069 cheat: the living grown-up notables, nearest to the box's middle first, dressed in the offices in turn
+        /// (chief, headman, lord, priest, miller, innkeeper, guildmaster, master builder, merchant, captain) to compare them side by side.</summary>
+        public string DressNotablesInOffices()
+        {
+            DressAs.Clear();
+            var ids = new List<int>();
+            foreach (var kv in notables) if (kv.Value.alive && kv.Value.age >= 16f) ids.Add(kv.Key);
+            ids.Sort();
+            int o = 1;
+            foreach (int id in ids) { if (o > (int)Office.Captain) break; DressAs[id] = (Office)o++; }
+            return $"office looks: {DressAs.Count} notables dressed";
+        }
+
+        /// <summary>#1069: office time: a role beat (the round, the court, the bell, the night watch) or the role's own work (the mill, the
+        /// site, the big stall), when the office-holder carries the office's thing.</summary>
+        static bool OfficeTime(in PersonActivity a) =>
+            a.source == ActivitySource.RoleBeat || a.kind is ActivityKind.Haggle or ActivityKind.Direct or ActivityKind.Inspect or ActivityKind.MillWork or ActivityKind.HoldCourt;
+
         static PegDoll.Look LookOf(PersonRef who, Notable n, string role, bool camp, bool kid)
         {
             var look = PegDoll.PickLook(Seed(who), camp, kid, -1);
@@ -2115,6 +2153,13 @@ namespace AquariumCiv.View
             {
                 look.role = true;
                 look.accent = Palette.RoleAccent(role);
+                if (!kid)
+                {
+                    // #1069 (office-looks.md): the office's own silhouette; no straw hat over it
+                    look.office = PegDoll.OfficeOf(role);
+                    look.tunic = PegDoll.OfficeTunic(look.office, look.tunic);
+                    if (look.office != Office.None && look.hairStyle == 3) look.hairStyle = 0;
+                }
             }
             else if (n != null && !kid)
                 look.accent = Palette.Accents[(n.id * 7 + 3) % Palette.Accents.Length]; // a notable's thin sash (camp: headband)
@@ -2129,7 +2174,7 @@ namespace AquariumCiv.View
             {
                 uint h = 2166136261u;
                 void Add(uint v) { h = (h ^ v) * 16777619u; }
-                Add(kid ? 1u : 0u); Add(l.camp ? 1u : 0u); Add(l.role ? 1u : 0u);
+                Add(kid ? 1u : 0u); Add(l.camp ? 1u : 0u); Add(l.role ? 1u : 0u); Add((uint)l.office);
                 Add((uint)Mathf.RoundToInt(l.accent.r * 255f)); Add((uint)Mathf.RoundToInt(l.accent.g * 255f)); Add((uint)Mathf.RoundToInt(l.accent.b * 255f)); Add((uint)Mathf.RoundToInt(l.accent.a * 255f));
                 return h;
             }
@@ -2266,7 +2311,7 @@ namespace AquariumCiv.View
             return n;
         }
         internal BoxView BoxForPlay => Box; // #359
-        internal PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
+        public PegDollView ViewOf(int key) => dolls.TryGetValue(key, out var d) ? d.view : null;
         /// <summary>#692: where a person's doll is drawn now (box x, z), if it is on view.</summary>
         /// <summary>#441: the way a placed doll faces now (degrees, before its pose's own turn); null when it isn't drawn.</summary>
         internal float? DrawnYaw(int key) => dolls.TryGetValue(key, out var d) && d.placed ? d.yaw : (float?)null;

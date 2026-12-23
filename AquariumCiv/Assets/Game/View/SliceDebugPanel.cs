@@ -68,8 +68,8 @@ namespace AquariumCiv.View
             if (GUILayout.Button("Skip to supper")) last = PeopleView.DebugSetHour(17.6f);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Supper: one pot")) last = DebugSupper(AquariumCiv.Sim.SupperPick.Pot);
-            if (GUILayout.Button("Supper: baskets")) last = DebugSupper(AquariumCiv.Sim.SupperPick.Baskets);
+            if (GUILayout.Button("Supper: kept going")) last = DebugSupper(AquariumCiv.Sim.SupperPick.Pot);
+            if (GUILayout.Button("Supper: fresh each time")) last = DebugSupper(AquariumCiv.Sim.SupperPick.Baskets);
             GUILayout.EndHorizontal();
             // ---- end #588 / #589
             // ---- #717: tonight's story, told by the Keeper's pick (the choice itself: DilemmaCheats "Small: who tells the story")
@@ -110,7 +110,7 @@ namespace AquariumCiv.View
             var sim = GameClock.Instance != null ? GameClock.Instance.Sim : null;
             if (sim == null) return "no sim";
             sim.DebugSupper(pick);
-            return (pick == AquariumCiv.Sim.SupperPick.Pot ? "one big pot" : "a basket each") + ": " + PeopleView.DebugSetHour(17.6f);
+            return (pick == AquariumCiv.Sim.SupperPick.Pot ? "the stew kept going" : "fresh each time") + ": " + PeopleView.DebugSetHour(17.6f);
         }
 
         /// <summary>#717: the story choice raised and answered now (0: slow, with all the voices; 1: short, for a laugh), then the evening:
@@ -299,6 +299,7 @@ namespace AquariumCiv.View
             if (Btn("Next hunt misses")) last = EcoDebug.ForceHunt(false);
             if (Btn("Slow-mo next hunt")) last = EcoDebug.HuntSlowMoNext();   // #362
             if (Btn("Hunt: miss, try again")) last = EcoDebug.HuntMissThenRetry();   // #680
+            if (Btn("Hunt: stab the rabbit")) last = EcoDebug.HuntPoke();   // #1092
             if (Btn("Make a hunter")) last = EcoDebug.MakeHunter();   // #574
             if (Btn("Gather an egg now")) last = EcoDebug.GatherEggNow();   // #574
             EndRow();
@@ -360,9 +361,17 @@ namespace AquariumCiv.View
             if (Btn("Roast on the spit (deer)")) last = CampCheats.Spit(true); // #692 B29.d
             EndRow();
             Row(); // #692
-            if (Btn("Pot: fill it now")) last = CampCheats.PotFill(); // #692 B30.a
-            if (Btn("Pot: scrape and lift off")) last = CampCheats.PotOff(); // #692 B30.e
-            if (Btn("Pot: cold / cooking")) last = CampCheats.PotToggle(); // #692 B30.e
+            if (Btn("Soup: fill the pot now")) last = CampCheats.PotFill(); // #692 B30.a
+            if (Btn("Soup: scrape, put away")) last = CampCheats.PotOff(); // #692 B30.e
+            if (Btn("The cook stirs and tastes")) last = CampCheats.BigPot(); // #1101 B98
+            if (Btn("Kids drum on the pot")) last = CampCheats.PotDrum(); // #693 B54.i
+            EndRow();
+            Row(); // #1101 (B98): the soup's five states, each at its hour
+            if (Btn("Soup: away")) last = CampCheats.SoupState(AquariumCiv.Life.SoupPhase.Away); // #1101
+            if (Btn("Soup: filling")) last = CampCheats.SoupState(AquariumCiv.Life.SoupPhase.Filling); // #1101
+            if (Btn("Soup: cooking")) last = CampCheats.SoupState(AquariumCiv.Life.SoupPhase.Cooking); // #1101
+            if (Btn("Soup: serving")) last = CampCheats.SoupState(AquariumCiv.Life.SoupPhase.Serving); // #1101
+            if (Btn("Soup: kept warm")) last = CampCheats.SoupState(AquariumCiv.Life.SoupPhase.KeptWarm); // #1101
             EndRow();
             Row(); // #692
             if (Btn("Kids peek in the pot")) last = CampCheats.PotPeek(); // #692 B30.c
@@ -498,8 +507,7 @@ namespace AquariumCiv.View
             if (Btn("Name stone: cut a name")) last = CampCheats.NameCut(); // #693 B54.e
             if (Btn("Kids trace the names")) last = CampCheats.NameTrace(); // #693 B54.f
             if (Btn("Kids flick the charms")) last = CampCheats.CharmFlick(); // #693 B54.g
-            if (Btn("Big pot: the together supper")) last = CampCheats.BigPot(); // #693 B54.h (then "Bowl round: ladle")
-            if (Btn("Kids drum on the pot")) last = CampCheats.PotDrum(); // #693 B54.i
+            if (Btn("Wedding among every thing")) last = CampCheats.WeddingAmongThings(); // #1101: the ring clears them all
             EndRow();
             Row(); // #693
             if (Btn("Split wood at the stump")) last = CampCheats.StumpSplit(); // #693 B54.j
@@ -677,6 +685,11 @@ namespace AquariumCiv.View
             if (Btn("Gather: grass edge")) last = CampCheats.GrassEdgeToggle(); // #861 B83.0: the grass edge every warm evening / never / by the roll
             if (Btn("Church square now")) last = CampCheats.ChurchSquareNow(); // #861 B83.0: an old box's church gets its square
             if (Btn("Move a young household to the square now")) last = StoryDirectorView.MoveOutNow(); // #861 step 2b: a house on the church square, the things carried over
+            EndRow();
+            Row(); // #1069 office looks (office-looks.md)
+            if (Btn("Office looks: dress notables")) { var pv = PeopleView.Find(); last = pv != null ? pv.DressNotablesInOffices() : "no people view"; }
+            if (Btn("Office looks: hold things")) { PeopleView.OfficeThingsAlways = !PeopleView.OfficeThingsAlways; last = "office things always: " + PeopleView.OfficeThingsAlways; }
+            if (Btn("Office looks: clear")) { PeopleView.DressAs.Clear(); PeopleView.OfficeThingsAlways = false; last = "office looks: cleared"; }
             EndRow();
             Row(); // #861 the church day
             if (Btn("Church: dress it now")) last = CampCheats.ChurchDressNow(); // #861 B83.a

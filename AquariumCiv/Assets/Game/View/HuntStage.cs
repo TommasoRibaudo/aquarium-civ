@@ -57,7 +57,7 @@ namespace AquariumCiv.View
             for (int i = 0; i < plans.Count; i++)
             {
                 var plan = plans[i];
-                if (!Active(plan, now)) continue;
+                if (plan.pokes || !Active(plan, now)) continue; // #1092: a poke's spear stays in his hand
                 var strike = plan.steps.Find(s => s.phase == HuntPhase.Strike);
                 if (strike.phase != HuntPhase.Strike) continue;
                 double strikeField = HuntClock.FieldSeconds(plan.day, strike.start);
@@ -163,7 +163,7 @@ namespace AquariumCiv.View
                 {
                     if (plan.steps.Count < 6) continue;
                     float end = plan.steps[plan.steps.Count - 1].start;
-                    foreach (var st in plan.steps) if (st.phase is HuntPhase.HoldUp or HuntPhase.PullSpear) end = st.end;
+                    foreach (var st in plan.steps) if (st.phase is HuntPhase.HoldUp or HuntPhase.PullSpear || plan.pokes && st.phase == HuntPhase.Bolt) end = st.end;
                     if (now.hour >= plan.stalkStart && now.hour < end) { inside = true; break; }
                 }
             if (inside && Armed && saved < 0f) { saved = pv.timeScale; pv.timeScale = Scale; }

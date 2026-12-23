@@ -423,7 +423,7 @@ namespace AnimBench
             if (hunting)
                 switch (seg.Hunt)
                 {
-                    case HuntPhase.Strike: if (since >= HuntTiming.ReleaseAt) propKind = PropKind.None; break;
+                    case HuntPhase.Strike: if (!seg.Poke && since >= HuntTiming.ReleaseAt) propKind = PropKind.None; break;
                     case HuntPhase.PullSpear: if (since < HuntTiming.PullSeconds * HuntTiming.PullTakeAt) propKind = PropKind.None; break;
                     case HuntPhase.PickUp: if (since >= HuntTiming.PickUpSeconds * HuntTiming.PickTakeAt) { propKind = PropKind.Rabbit; propSlot = PropSlot.Hand; } break;
                     case HuntPhase.HoldUp: propKind = PropKind.Rabbit; propSlot = PropSlot.Hand; break;
@@ -465,7 +465,13 @@ namespace AnimBench
                 d.BlendT += dt;
                 pose = DollMotion.Blend(d.BlendFrom, pose, Mathf.SmoothStep(0f, 1f, d.BlendT / Bench.BlendSeconds));
             }
-            if (hunting) DollMotion.Hunt(ref pose, seg.Hunt, progress, since, stalkNow);
+            if (hunting && seg.Poke && seg.Hunt == HuntPhase.Strike) // #1092, as PeopleView.Drive
+            {
+                float far = (face.HasValue ? (face.Value - d.Pos).magnitude : HuntBeats.PokeFar) / spec.Scale;
+                HuntBeats.PokePose(ref pose, since, far);
+                spearUp = HuntBeats.PokeSpearUp(since, far);
+            }
+            else if (hunting) DollMotion.Hunt(ref pose, seg.Hunt, progress, since, stalkNow);
             // #363, as PeopleView.Drive: the chat on the pair's shared clock (listener nods, open hand, shared laugh)
             var chatMate = style == DollStyle.Talk && seg.Partner != null && (kind is ActivityKind.Chat or ActivityKind.Court or ActivityKind.Visit) ? clip.Doll(seg.Partner) : null;
             if (chatMate != null)
@@ -624,6 +630,7 @@ namespace AnimBench
                 }
             }
             if (s.Drive != null && !s.Drive(t, f.State)) f.Visible = false; // #897
+            if (s.Soup != null) s.Soup(t, id => id != null && DollById(id) is { } dh && dh.Placed ? (dh.Last.HandL + dh.Last.HandR) * 0.5f : Vector3.zero, f.State); // #1101
             if (s.Legs != null) StepLegs(o, ref f, t); // #897
             if (s.Carry != null) StepCarry(o, ref f, t);
             if ((JoltKinds.Contains(s.Kind) || (s.State != null && s.State.ContainsKey("jolt"))) && f.Visible)

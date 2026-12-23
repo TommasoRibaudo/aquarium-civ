@@ -66,18 +66,6 @@ namespace AquariumCiv.View
                     }
                     mb.Ico(new Vector3(0f, 0.38f, 0f), 0.07f, new Vector3(1f, 0.7f, 1f), Palette.LeafB, 0.15f);
                     break;
-                case ConsequenceKind.StewPot: // a pot on a tripod over a few stones
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float a = i / 6f * Mathf.PI * 2f;
-                        mb.Ico(new Vector3(Mathf.Cos(a), 0.01f, Mathf.Sin(a)) * 0.1f, 0.03f, new Vector3(1f, 0.7f, 1f), Palette.Rock, 0.2f);
-                    }
-                    for (int i = 0; i < 3; i++)
-                        mb.Prism(new Vector3(Mathf.Cos(i * 2.094f), 0f, Mathf.Sin(i * 2.094f)) * 0.1f, 0.008f, 0.006f, 0.2f, 5, Palette.Bark,
-                            Quaternion.AngleAxis(14f, new Vector3(-Mathf.Sin(i * 2.094f), 0f, Mathf.Cos(i * 2.094f))));
-                    // #492: a pot of stew like the cook's camp pot; #676: the same soot-dark pot and lumpy stew (MealDirector.AddStewPot)
-                    MealDirector.AddStewPot(mb, 0.08f, 0.07f, 0.09f, 0.09f, 4920);
-                    break;
                 case ConsequenceKind.AxeStump: // a stump with an axe stuck in it, a notch in the handle
                     mb.Prism(Vector3.zero, 0.075f, 0.065f, 0.1f, 8, Palette.Bark, topCol: Palette.WoodLight);
                     if (variant == 1) { mb.Box(new Vector3(-0.012f, 0.101f, 0f), new Vector3(0.05f, 0.003f, 0.006f), Palette.Bark); break; } // #693 (B54.j): pulled out, the cut shows
@@ -778,11 +766,13 @@ namespace AquariumCiv.View
         /// old one size for all, so the small things stand as they did).</summary>
         static float RoomOf(string kind) => Mathf.Max(CampSpots.PropRadius, ConsequenceFootprint.Radius(kind) + ConsequenceFootprint.Margin * 0.5f);
 
-        /// <summary>B3 tester fixes: a thing of this kind at (x, z) would stand on a standing lot (a house, a field, a barn, a yard).</summary>
+        /// <summary>B3 tester fixes: a thing of this kind at (x, z) would stand on a standing lot (a house, a field, a barn, a yard), or
+        /// (#1101) on the village's supper table.</summary>
         static bool UnderLot(SimCore sim, string kind, float x, float z)
         {
             var st = sim.Settlement;
             if (st == null) return false;
+            if (sim.OnSupperTableGround(kind, x, z)) return true;
             ConsequenceFootprint.Cells(kind, x, z, 0f, lotCells);
             foreach (int c in lotCells)
             {

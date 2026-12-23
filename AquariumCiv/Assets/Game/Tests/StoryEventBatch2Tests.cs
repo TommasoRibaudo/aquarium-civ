@@ -167,7 +167,7 @@ namespace AquariumCiv.Tests
         {
             var sim = Camp(14);
             var v = sim.ViewOfDilemma(sim.DebugRaiseSmall(SmallChoices.Supper));
-            Assert.AreEqual("Supper: one stew kept going by the fire, or a fresh one each time?", v.question);
+            Assert.AreEqual("Supper: one stew kept going over the fire, or a fresh one each time?", v.question);
             Assert.AreEqual("the stew kept going", v.options[0].label);
             Assert.AreEqual("a fresh one each time", v.options[1].label);
         }

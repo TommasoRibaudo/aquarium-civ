@@ -233,7 +233,7 @@ namespace AquariumCiv.View
             hud ??= GameHud.Instance;
             if (hud == null || hud.Hand == GameHud.KitTool.None || UiInput.Over(screenPos)) return false;
             var sim = Sim;
-            return sim != null && sim.EcologyOn && Ground(screenPos, out _);
+            return sim != null && sim.EcologyOn && (hud.Hand == GameHud.KitTool.Mister ? Aim(screenPos, out _, out _) : Ground(screenPos, out _));
         }
 
         // ---------- #518: guards and the mister's quick tap ----------
@@ -329,7 +329,10 @@ namespace AquariumCiv.View
         {
             land = nozzle = default;
             var c = Camera.main;
-            if (c == null || box == null || box.land == null || !Ground(screen, out var hit)) return false;
+            if (c == null || box == null || box.land == null) return false;
+            bool onLand = Ground(screen, out var hit);
+            float over = 0f;
+            if (!onLand && !(OverTheBack && OverLand(screen, out hit, out over))) return false;
             var ray = c.ScreenPointToRay(screen);
             var o = box.transform.InverseTransformPoint(ray.origin);
             var d = box.transform.InverseTransformDirection(ray.direction).normalized;
@@ -344,6 +347,20 @@ namespace AquariumCiv.View
             float h = perUnit > 1e-4f ? Mathf.Clamp(share / perUnit, AquariumCiv.Lighting.MistFall.MinHeight, AquariumCiv.Lighting.MistFall.MaxHeight)
                                       : AquariumCiv.Lighting.MistFall.HeightFor((hit - o).magnitude, c.fieldOfView, down, share);
             const float m = 0.05f; // Ground's own clamp from the glass
+            if (!onLand)
+            {
+                // #1083: the spray lands below the finger, so the land by the far glass is under a finger held above that land, where the ray
+                // meets no ground: the nozzle goes on the ray where it passes over the land, the fall's height up or as low as the ray gets there
+                if (perUnit * over > share + OverSlack) return false; // well up on the far glass: not the land's
+                float up = Mathf.Max(0f, h - over) / Mathf.Max(0.02f, down);
+                nozzle = hit - d * up;
+                nozzle.x = Mathf.Clamp(nozzle.x, -Land.HX + m, Land.HX - m); nozzle.z = Land.ClampZ(nozzle.z, m);
+                land = box.land.OnGround(nozzle.x, nozzle.z);
+                if (box.layout.eco.on && box.WaterDrawnAt(land.x, land.z)) land.y = Mathf.Max(land.y, box.layout.eco.waterY);
+                ByTheGlass = false;
+                AimWhy = $"over the back: zoom {Zoom:0.00} share {share:P1} h {h:0.00} over {over:0.00}";
+                return true;
+            }
             float s = AquariumCiv.Lighting.MistFall.BackAlongRay(hit.x, hit.z, d.x, d.z, down, h, -Land.HX + m, Land.HX - m, Land.ZMin + m, Land.ZMax - m);
             nozzle = hit - d * s;
             land = box.land.OnGround(nozzle.x, nozzle.z);
@@ -387,12 +404,22 @@ namespace AquariumCiv.View
         ParticleSystemRenderer mistR;
         const float DropSpeedMin = 1.1f, DropSpeedMax = 1.6f, DropGravity = 0.25f, DropStreak = 0.035f;
 
+        static readonly int InsideId = Shader.PropertyToID("_Inside");
+        /// <summary>#1093: the panes, for the shader: near the glass the cone and the haze reach past it, and what is outside isn't drawn.</summary>
+        void KeepInside(Material m)
+        {
+            if (m == null) return;
+            Vector3 a = box.transform.TransformPoint(new Vector3(-Land.HX, 0f, Land.ZMin)), b = box.transform.TransformPoint(new Vector3(Land.HX, 0f, Land.ZMax));
+            m.SetVector(InsideId, new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
+        }
+
         void Spray(Vector3 at, Vector3 nozzleAt)
         {
             if (mist == null) WarmUp();
             var nozzle = box.transform.TransformPoint(nozzleAt);
             mist.transform.position = nozzle;
             LastNozzle = nozzleAt;
+            KeepInside(dropMat); KeepInside(rippleMat);
             // #687 (the user, 2026-11-15: "water thrown over the pond shows water hitting water, a splash"): over the drawn pond the flecks
             // land on the water's surface and hop a little higher, and small rings spread and fade where the drops land
             OverWater = box.layout.eco.on && box.WaterDrawnAt(at.x, at.z);
@@ -588,6 +615,33 @@ namespace AquariumCiv.View
         /// <summary>The ground under a screen point, box-local: marches the ray down to the land.</summary>
         /// <summary>The land point (box-local) under a screen point, for the other kit tools (the tweezers, #311).</summary>
         public bool GroundPoint(Vector2 screen, out Vector3 at) => Ground(screen, out at);
+
+        /// <summary>#1083: off only for the before measurement (tests).</summary>
+        public static bool OverTheBack = true;
+        /// <summary>#1083: how far past the fall's own share (of the screen height) a finger above the far land still rains on its edge. [est]</summary>
+        const float OverSlack = 0.05f;
+
+        /// <summary>#1083: where a ray that meets no ground passes lowest over the land (box-local), and how high over it.</summary>
+        bool OverLand(Vector2 screen, out Vector3 at, out float over)
+        {
+            at = default; over = float.MaxValue;
+            var c = Camera.main;
+            if (c == null) return false;
+            var ray = c.ScreenPointToRay(screen);
+            var o = box.transform.InverseTransformPoint(ray.origin);
+            var d = box.transform.InverseTransformDirection(ray.direction).normalized;
+            if (d.y >= 0f) return false;
+            for (float t = 0f; t < 30f; t += 0.02f)
+            {
+                var p = o + d * t;
+                if (p.y < 0f) break;
+                const float Rim = 0.15f; // a finger a little past the land's side edge or corner is still the edge's
+                if (Mathf.Abs(p.x) > Land.HX + Rim || !Land.InZ(p.z, -Rim)) continue;
+                float k = p.y - box.land.Height(Mathf.Clamp(p.x, -Land.HX, Land.HX), Land.ClampZ(p.z));
+                if (k < over) { over = k; at = p; }
+            }
+            return over < float.MaxValue;
+        }
 
         bool Ground(Vector2 screen, out Vector3 at)
         {

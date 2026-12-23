@@ -41,6 +41,9 @@ namespace AquariumCiv.Life
         /// <summary>Does this box have its supper table now (a village or a town where it fits)?</summary>
         public bool HasSupperTable => sim != null && sim.State.era != Era.Camp && SupperTable.For(sim, out _); // the sim's era: the snapshot's is Camp until the first plan
 
+        /// <summary>#1101 (B98.7): a fresh supper goes home from the camp's pot in a bowl; a village still carries it in a basket.</summary>
+        Prop HomeSupper => era == Era.Camp ? Prop.ScrapBowl : Prop.Basket;
+
         /// <summary>Where tonight's big-pot supper is eaten (<paramref name="pot"/>: it is a pot night): the long table, else the gathering place.</summary>
         Place SupperAt(bool pot) => pot && HasSupperTable ? SupperTablePlace : gather;
 

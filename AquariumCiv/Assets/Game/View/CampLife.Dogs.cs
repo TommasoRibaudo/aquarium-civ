@@ -135,7 +135,7 @@ namespace AquariumCiv.View
 
         Vector2 FireSpot(int idx, float r)
         {
-            var fire = meals.Fire; var pot = meals.PotHotSpot;
+            var fire = meals.Fire; var pot = meals.Pot;
             var p = fire + Rotate(ToCam(fire), -50f + 70f * idx) * r;
             return (p - pot).magnitude < 0.18f ? fire + Rotate(ToCam(fire), 130f + 70f * idx) * r : p; // clear of the pot and its tripod
         }
@@ -144,7 +144,7 @@ namespace AquariumCiv.View
         /// and its tripod (#694 clip: the pup chewed hidden behind the tripod).</summary>
         Vector2 FireSide(float r, float deg)
         {
-            var fire = meals.Fire; var pot = meals.PotHotSpot;
+            var fire = meals.Fire; var pot = meals.Pot;
             var a = fire + Rotate(ToCam(fire), deg) * r; var b = fire + Rotate(ToCam(fire), -deg) * r;
             return (a - pot).magnitude >= (b - pot).magnitude ? a : b;
         }
@@ -153,7 +153,7 @@ namespace AquariumCiv.View
         /// from the pot and from everyone drawn (the sitters at the fire hid the sleeping pup).</summary>
         Vector2 FireSideClear(float r, int skip = 0)
         {
-            var fire = meals.Fire; var pot = meals.PotHotSpot; var cam = ToCam(fire);
+            var fire = meals.Fire; var pot = meals.Pot; var cam = ToCam(fire);
             Vector2 best = fire + cam * r; float bs = -1f; int n = 0;
             for (int k = 0; k <= 10; k++)
             {

@@ -1,0 +1,257 @@
+{
+ "secondsPerViewHour": 16,
+ "camera": {
+  "view": "default",
+  "focus": [
+   0.28,
+   0.06
+  ],
+  "span": 0.9
+ },
+ "fps": 30,
+ "name": "1092-poke-catch",
+ "notes": "#1092 B97: the rabbit is 0.20 u away at the wind-up, too close for a throw: he draws the spear back, holds it over the rabbit and jabs. The point goes into the rabbit: it hops and falls; he steps up and lifts it.",
+ "duration": 19.21,
+ "sheet": {
+  "from": 11.8,
+  "to": 14.8,
+  "frames": 24,
+  "columns": 6
+ },
+ "expect": {
+  "reactSeconds": 0.2
+ },
+ "objects": [
+  {
+   "id": "fire",
+   "kind": "fire",
+   "pos": [
+    -1.2,
+    -0.4
+   ]
+  },
+  {
+   "id": "rabbit",
+   "kind": "rabbit",
+   "pos": [
+    0.4,
+    0.1
+   ],
+   "yaw": 200,
+   "hunted": {
+    "by": "hunter",
+    "until": 12.85
+   },
+   "sitUp": [
+    [
+     5.2,
+     6.3
+    ],
+    [
+     9.9,
+     10.8
+    ]
+   ],
+   "fallAt": 12.85,
+   "takenAt": 14.37
+  },
+  {
+   "id": "rabbit2",
+   "kind": "rabbit",
+   "pos": [
+    0.75,
+    0.42
+   ],
+   "yaw": 120,
+   "startle": {
+    "at": 12.85,
+    "from": [
+     0.4,
+     0.1
+    ],
+    "to": [
+     1.0,
+     1.05
+    ]
+   }
+  },
+  {
+   "id": "rabbit3",
+   "kind": "rabbit",
+   "pos": [
+    0.85,
+    -0.12
+   ],
+   "yaw": 300,
+   "startle": {
+    "at": 12.99,
+    "from": [
+     0.4,
+     0.1
+    ],
+    "to": [
+     1.35,
+     -0.75
+    ]
+   }
+  },
+  {
+   "id": "rabbit4",
+   "kind": "rabbit",
+   "pos": [
+    -0.1,
+    0.62
+   ],
+   "yaw": 40,
+   "startle": {
+    "at": 13.07,
+    "from": [
+     0.4,
+     0.1
+    ],
+    "to": [
+     -0.9,
+     1.05
+    ]
+   }
+  }
+ ],
+ "dolls": [
+  {
+   "id": "hunter",
+   "seed": 283,
+   "role": "hunter",
+   "prop": "Spear",
+   "slot": "Hand",
+   "timeline": [
+    {
+     "label": "walk out",
+     "activity": "Walk",
+     "hunt": "WalkOut",
+     "from": [
+      -0.554,
+      -0.198
+     ],
+     "to": [
+      -0.316,
+      -0.124
+     ],
+     "dur": 1.6
+    },
+    {
+     "label": "stalk",
+     "activity": "Stalk",
+     "hunt": "Stalk",
+     "to": [
+      0.209,
+      0.04
+     ],
+     "dur": 10.4,
+     "freezeA": 1.1,
+     "freezeB": 0.9,
+     "face": "rabbit"
+    },
+    {
+     "label": "poke",
+     "activity": "Stalk",
+     "hunt": "Strike",
+     "poke": true,
+     "dur": 1.66,
+     "face": "rabbit",
+     "target": "rabbit"
+    },
+    {
+     "label": "steps up",
+     "activity": "Walk",
+     "hunt": "ToCatch",
+     "to": [
+      0.305,
+      0.07
+     ],
+     "dur": 0.35,
+     "prop": "Spear",
+     "face": "rabbit"
+    },
+    {
+     "label": "lift it",
+     "activity": "Prepare",
+     "hunt": "PickUp",
+     "dur": 0.8,
+     "prop": "Spear",
+     "face": "rabbit"
+    },
+    {
+     "label": "hold it up",
+     "activity": "HoldUp",
+     "hunt": "HoldUp",
+     "dur": 1.8,
+     "prop": "Rabbit",
+     "face": "fire"
+    },
+    {
+     "label": "carry home",
+     "activity": "Carry",
+     "hunt": "CarryBack",
+     "to": [
+      -0.411,
+      -0.154
+     ],
+     "dur": 3.0,
+     "prop": "Rabbit",
+     "slot": "Shoulder"
+    }
+   ]
+  },
+  {
+   "id": "kid",
+   "kid": true,
+   "seed": 77,
+   "role": "kid",
+   "pos": [
+    -0.793,
+    -0.273
+   ],
+   "timeline": [
+    {
+     "label": "watch",
+     "activity": "Watch",
+     "hunt": "KidWatch",
+     "pos": [
+      -0.793,
+      -0.273
+     ],
+     "until": 12.85,
+     "face": "rabbit"
+    },
+    {
+     "label": "cheer",
+     "activity": "Cheer",
+     "hunt": "KidCheer",
+     "dur": 1.71,
+     "face": "rabbit"
+    },
+    {
+     "label": "run over",
+     "activity": "RunOver",
+     "hunt": "KidRun",
+     "to": [
+      0.34,
+      -0.044
+     ],
+     "until": 16.61,
+     "face": "hunter"
+    },
+    {
+     "label": "home beside him",
+     "activity": "Walk",
+     "hunt": "KidEscort",
+     "to": [
+      -0.376,
+      -0.268
+     ],
+     "dur": 3.0
+    }
+   ]
+  }
+ ]
+}

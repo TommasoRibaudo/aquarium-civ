@@ -1,0 +1,26 @@
+{
+  "name": "1101-spit-aside",
+  "notes": "B98 (#1101): meat on the spit tonight: the kept pot is set down beside the fire, still full, and the poles folded away.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.1,
+      -0.12
+    ],
+    "span": 1.5,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Aside"
+  }
+}

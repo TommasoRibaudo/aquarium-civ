@@ -49,6 +49,7 @@ namespace AquariumCiv.View
         sealed class Slot
         {
             public RabbitDoll doll; public RabbitHerd.Scare scare = new(); public float grow; public int id;
+            public float yawNow, yNow, aimYaw, aimY; public bool hopNow; // #1078: as drawn last frame, and as it was when chosen
             /// <summary>#362: this rabbit was hit by a thrown spear and lies where it fell until the hunter lifts it; a bolt the hunt set off
             /// (the first bound throws up grass).</summary>
             public HuntPlan fallenPlan; public bool huntBolt, wasRunning;
@@ -526,6 +527,7 @@ namespace AquariumCiv.View
             var pv = People;
             var hunts = HookHunts(pv, sim);
             HuntEvents(hunts, pv);
+            AimHunts(hunts, pv);
             if (pv != null && pv.Planner != null) pv.StandingNow(whoBuf, px, pz); else { whoBuf.Clear(); px.Clear(); pz.Clear(); }
 
             foreach (var sc in Scarers) { px.Add(sc.x); pz.Add(sc.y); }
@@ -557,13 +559,19 @@ namespace AquariumCiv.View
                         FilterOut(hunt);
                         // #362: from the strike on it stands where the plan aimed (the planner waited for it not to hop), grazing
                         double hold = HuntClock.FieldSeconds(hunt.day, hunt.strikeStart);
-                        if (t > hold) { basePose = Field.Sample(id, hold); basePose.act = basePose.act == RabbitAct.Hop ? RabbitAct.Graze : basePose.act; basePose.y = 0f; basePose.phase = 0f; }
-                        p = s.scare.Step(dt, basePose, fpx, fpz, Field, t);
+                        if (LifePlanner.LateAim && hunt.aimed == 2) { basePose.x = hunt.targetX; basePose.z = hunt.targetZ; basePose.act = RabbitAct.Graze; basePose.phase = 0f; basePose.yaw = s.aimYaw; s.aimY = Mathf.MoveTowards(s.aimY, 0f, dt * 0.6f); basePose.y = s.aimY; }
+                        else if (t > hold) { basePose = Field.Sample(id, hold); basePose.act = basePose.act == RabbitAct.Hop ? RabbitAct.Graze : basePose.act; basePose.y = 0f; basePose.phase = 0f; }
+                        p = LifePlanner.LateAim && hunt.aimed == 2 ? basePose : s.scare.Step(dt, basePose, fpx, fpz, Field, t); // #1078: chosen: it stays where it is drawn until the spear lands
                         // #362: it sits up when the PLAN says so (the hunter freezes at the same moment), not when he happens to be near
                         if (p.act == RabbitAct.Graze && StalkFreeze(hunt, pv.Now.hour)) p.act = RabbitAct.SitUp;
                     }
+                    else if (LifePlanner.LateAim && NearStalk(hunts, pv, basePose, s))
+                    {   // #1078: the group round the hunted one minds everyone but the hunter and his kid, till the spear leaves the hand
+                        p = s.scare.Step(dt, basePose, fpx, fpz, Field, t);
+                    }
                     else p = s.scare.Step(dt, basePose, px, pz, Field, t);
                 }
+                s.yawNow = p.yaw; s.yNow = p.y; s.hopNow = p.act == RabbitAct.Hop || p.act == RabbitAct.Flee;
                 // #400: kept off its day with no way back (or people stay there): it makes its home where it stands
                 if (s.scare.TakeStranded(out float stX, out float stZ)) Field.Rehome(id, SiteMap.CellAt(stX, stZ), t);
                 var d = s.doll;
@@ -758,17 +766,17 @@ namespace AquariumCiv.View
                 var plan = hunts[i];
                 if (!plan.TryStep(HuntPhase.Strike, out var strike)) continue;
                 double rel = HuntClock.FieldSeconds(pv.Now.day, pv.Now.hour) - HuntClock.FieldSeconds(plan.day, strike.start);
-                if (rel < HuntTiming.ReleaseAt) continue;
+                if (rel < plan.ReleaseAt) continue;
                 huntFired.TryGetValue(plan, out int fired);
                 if ((fired & 1) == 0)
                 {
                     huntFired[plan] = fired |= 1;
-                    if (rel < HuntTiming.ReleaseAt + 2.5) { huntScatter = true; Scatter(plan.targetX, plan.targetZ, null, true); huntScatter = false; }
+                    if (rel < plan.ReleaseAt + 2.5) { huntScatter = true; Scatter(plan.targetX, plan.targetZ, null, true); huntScatter = false; }
                 }
-                if ((fired & 2) == 0 && rel >= HuntTiming.LandAt && plan.resolved)
+                if ((fired & 2) == 0 && rel >= plan.LandAt && plan.resolved)
                 {
                     huntFired[plan] = fired |= 2;
-                    if (rel < HuntTiming.LandAt + 2.5 && !plan.caught) ScatterTarget(plan);
+                    if (rel < plan.LandAt + 2.5 && !plan.caught) ScatterTarget(plan);
                 }
             }
         }
@@ -806,7 +814,7 @@ namespace AquariumCiv.View
                 var s = kv.Value;
                 if (s.fallenPlan == null || s.doll == null || !Lies(s, pv)) continue;
                 var plan = s.fallenPlan;
-                double landAt = HuntClock.FieldSeconds(plan.day, plan.TryStep(HuntPhase.Strike, out var strike) ? strike.start : plan.strikeStart) + HuntTiming.LandAt;
+                double landAt = HuntClock.FieldSeconds(plan.day, plan.TryStep(HuntPhase.Strike, out var strike) ? strike.start : plan.strikeStart) + plan.LandAt;
                 float u = Mathf.Clamp01((float)(t - landAt) / HuntTiming.FallSeconds);
                 float e = u * u * (3f - 2f * u);
                 var d = s.doll;
@@ -819,12 +827,58 @@ namespace AquariumCiv.View
             }
         }
 
+        // ---------------------------------------------------------------- #1078: the late choice
+        readonly List<LifePlanner.SeenRabbit> seen = new();
+
+        /// <summary>#1078: when a stalk starts, and again at the wind-up, the hunt takes the closest rabbit as drawn (<see cref="LifePlanner.AimHunt"/>).</summary>
+        void AimHunts(IReadOnlyList<HuntPlan> hunts, PeopleView pv)
+        {
+            if (!LifePlanner.LateAim || hunts == null || pv == null) return;
+            for (int i = 0; i < hunts.Count; i++)
+            {
+                var plan = hunts[i];
+                if (plan.resolved || plan.gaveUp || plan.day != pv.Now.day || pv.Now.hour < plan.stalkStart || pv.Now.hour >= plan.releaseHour) continue;
+                int stage = pv.Now.hour >= plan.strikeStart ? 1 : 0;
+                if (plan.aimed > stage) continue;
+                seen.Clear();
+                foreach (var kv in slots)
+                {
+                    var s = kv.Value;
+                    if (s.doll == null || !s.hasLast || !IsAlive(kv.Key) || s.scare.Running || s.scare.Holding || (sign != null && sign.ids.Contains(kv.Key))) continue;
+                    seen.Add(new LifePlanner.SeenRabbit { id = kv.Key, x = s.lastAt.x, z = s.lastAt.y, hopping = s.hopNow });
+                }
+                if (pv.Planner.AimHunt(plan, stage, seen) && stage == 1 && slots.TryGetValue(plan.rabbitId, out var a)) { a.aimYaw = a.yawNow; a.aimY = a.yNow; }
+                return; // the list may have changed (a second try dropped); any other hunt is looked at on the next frame
+            }
+        }
+
+        /// <summary>#1078: is this rabbit one of the group a hunter is walking or creeping up to? Then <see cref="fpx"/> holds everyone but that
+        /// hunter and the kid with him.</summary>
+        bool NearStalk(IReadOnlyList<HuntPlan> hunts, PeopleView pv, RabbitPose at, Slot s)
+        {
+            if (hunts == null || pv == null) return false;
+            for (int i = 0; i < hunts.Count; i++)
+            {
+                var h = hunts[i];
+                if (h.resolved || h.gaveUp || h.day != pv.Now.day || pv.Now.hour < h.GuardFrom || pv.Now.hour >= h.releaseHour) continue;
+                float dx = at.x - h.targetX, dz = at.z - h.targetZ;
+                if (dx * dx + dz * dz > StalkGroup * StalkGroup) continue;
+                fpx.Clear(); fpz.Clear();
+                for (int k = 0; k < px.Count; k++)
+                    if (k >= whoBuf.Count || (whoBuf[k] != h.hunter && (h.kid.IsNone || whoBuf[k] != h.kid))) { fpx.Add(px[k]); fpz.Add(pz[k]); }
+                return true;
+            }
+            return false;
+        }
+        /// <summary>#1078: rabbits this near the hunted one are its group. [est]</summary>
+        const float StalkGroup = 1.2f;
+
         static HuntPlan HuntOn(IReadOnlyList<HuntPlan> hunts, int id, float hour)
         {
             for (int i = 0; i < hunts.Count; i++)
             {
                 var h = hunts[i];
-                if (h.rabbitId != id || h.resolved || h.steps.Count < 3) continue;
+                if (h.rabbitId != id || h.resolved || h.gaveUp || h.steps.Count < 3) continue; // #1078: gave up: it is nobody's rabbit
                 if (hour >= h.GuardFrom && hour < h.resolveHour) return h; // from the walk-out on: spooked by a passer-by then, it was gone before the stalk (#680: a second try's rabbit from the first throw's walk-out)
             }
             return null;

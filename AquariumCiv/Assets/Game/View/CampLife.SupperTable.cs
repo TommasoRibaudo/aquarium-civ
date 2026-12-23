@@ -230,7 +230,7 @@ namespace AquariumCiv.View
             var weather = planner.WeatherOn(now.day);
             bool wet = weather is Weather.KeeperRain or Weather.Storm or Weather.Snow;
             if (h >= 7f && h < 10f && supperRakedDay != now.day && sim.SupperOn(now.day - 1) == SupperPick.Pot && TrySupperUse(CampUse.SupperRake, acts, time, 0.5f, t)) return;
-            if ((season == Season.Winter || weather == Weather.Snow) && h >= 10f && h < 16f && TrySupperUse(CampUse.SupperDrum, acts, time, 0.25f, t)) return;
+            if (!sim.SoupKept(now.day) /* #1101: never on a pot with soup in it */ && (season == Season.Winter || weather == Weather.Snow) && h >= 10f && h < 16f && TrySupperUse(CampUse.SupperDrum, acts, time, 0.25f, t)) return;
             // the table's own life only while it is out (a feast day, a pot evening before the bowls; owner 2026-12-13)
             if (!SupperStanding(time) || supperCarry != null || supperAway != null) return;
             if (h >= 14f && h < 17.5f && !wet && season is Season.Spring or Season.Summer && TrySupperUse(CampUse.SupperOldChat, acts, time, 0.33f, t)) return;
@@ -443,7 +443,7 @@ namespace AquariumCiv.View
             var mid = SupperTableScenes.Mid(t); var along = SupperTableScenes.Along(t); var stand = SupperTableScenes.Stand(t);
             var rot = Quaternion.FromToRotation(Vector3.right, new Vector3(along.x, 0f, along.y));
             int boards = SupperTable.Boards(sim);
-            if (supperTableMesh == null || boards != supperTableBoards) { supperTableMesh = ConsequenceMeshes.Build(ConsequenceKind.LongTable, boards); supperTableBoards = boards; }
+            if (supperTableMesh == null || boards != supperTableBoards) { Free(ref supperTableMesh); supperTableMesh = ConsequenceMeshes.Build(ConsequenceKind.LongTable, boards); supperTableBoards = boards; }
             bool standing = SupperStanding(time);
             // the table half still lying while the put-away carries the first one in
             if (supperAway != null && scenes.Contains(supperAway) && time - supperAway.t0 >= supperAway.a && time - supperAway.t0 < supperAway.b)
@@ -459,7 +459,7 @@ namespace AquariumCiv.View
             if (SupperSnowLies(time) || supperSnow != null && scenes.Contains(supperSnow) && time - supperSnow.t0 < supperSnow.b)
             {
                 bool topOn = SupperSnowLies(time);
-                if (supperSnowMesh == null || !Mathf.Approximately(supperSnowLen, t.len)) { supperSnowMesh = SupperSnowMesh(t.len); supperSnowLen = t.len; }
+                if (supperSnowMesh == null || !Mathf.Approximately(supperSnowLen, t.len)) { Free(ref supperSnowMesh); supperSnowMesh = SupperSnowMesh(t.len); supperSnowLen = t.len; }
                 if (topOn) { var sp = VPiece(root, material, used++, supperSnowMesh); sp.localPosition = g3(mid, 0f); sp.localRotation = rot; sp.localScale = Vector3.one; }
                 else
                 {
@@ -473,10 +473,12 @@ namespace AquariumCiv.View
             // the stand and the pot: hot (the stew, steam) while the embers glow, cold and empty otherwise
             float glow = SupperEmbers;
             bool hot = glow > 0.5f;
+            bool kept = sim.SoupKept(now.day); // #1101 (B98.5): the stew kept going stays warm on the stand's embers, day and night
+            if (kept) glow = Mathf.Max(glow, 0.3f);
             supperStandHot ??= SupperStandMesh(true); supperStandCold ??= SupperStandMesh(false);
             var standRot = Quaternion.LookRotation(new Vector3(along.x, 0f, along.y));
             float jolt = SupperPotJolt(time);
-            var st = VPiece(root, material, used++, hot ? supperStandHot : supperStandCold);
+            var st = VPiece(root, material, used++, hot || kept ? supperStandHot : supperStandCold);
             st.localPosition = g3(stand, 0f); st.localRotation = standRot; st.localScale = Vector3.one;
             if (jolt > 0f) st.localPosition += Vector3.up * jolt;
             // the embers (or the ash) under it
@@ -484,7 +486,7 @@ namespace AquariumCiv.View
             var em = VPiece(root, material, used++, glow > 0.02f ? supperEmbersMesh : supperAshMesh);
             em.localPosition = g3(stand, 0f); em.localRotation = standRot;
             em.localScale = glow > 0.02f ? new Vector3(1f, 0.6f + 0.4f * glow + 0.08f * Mathf.Sin(time * 7f) * glow, 1f) * (0.7f + 0.3f * glow) : Vector3.one;
-            if (hot && time - supperSteamAt > 1.6f)
+            if ((hot || kept) && time - supperSteamAt > (hot ? 1.6f : 4f))
             {
                 supperSteamAt = time;
                 HitFx.Puff(PuffKind.Steam, root.TransformPoint(g3(stand, SupperStandPotRim + 0.01f)), Vector3.up, 0.3f);

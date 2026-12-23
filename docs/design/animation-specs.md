@@ -4577,3 +4577,188 @@ Milking: most dawns. Feeding: days the goats stay in (most days). Grazing out an
 3. **Grazing out:** ★ every dry day from spring to autumn, tethered near the pen. Or only now and then, and the goats mostly stay in.
 4. **An old box with one goat:** ★ the kid appears the next spring, quietly. Or it appears with a short history line ("a kid was born in
    the goat pen").
+
+---
+
+## B96. The hunt goes for the group (#1078, 2026-12-22) (**signed off by the owner 2026-12-22**)
+
+Feedback: the hunt reads well until the spear lands, then the rabbit that was standing somewhere else appears under it. Owner,
+2026-12-21: stalk the **group**, throw at the one that is closest when he is close enough, where it really is.
+
+**Cause, measured** (`HuntGapProbe`, two seeds, two days each, normal days and days with the rabbits startled before the stalk): the day's hunts
+are planned in the morning with a rabbit and a spot, but rabbits that are scared off (by the day's earlier throws, a knock) live somewhere else
+afterwards. In 12 of 21 throws the spear went 2.6 to 4.5 u from where that rabbit was drawn, and on a hit it jumped there. With the late choice: 18
+hunts, 14 throws, all at the rabbit as drawn, no jump over 0.12 u in a frame; 4 times nobody was in reach and he went home (B96.2).
+
+### B96.1 The beats (B6's own poses and times are kept)
+
+| Moment | Hunter | Rabbits |
+|---|---|---|
+| Walk-out | as B6, toward where the group will be | they mind everyone else as usual, but not the hunter or the kid with him |
+| The stalk starts | he turns to the **closest rabbit as drawn** (within 1.3 u) and creeps at it: B6's steps and freezes | the group (within 1.2 u of it) grazes, hops and sits up at its own times; the one he looks at sits up when he freezes |
+| The wind-up (0.8 s before the spear leaves) | he looks again: the **closest within 0.8 u** is the one; no more switching | the chosen one lands its hop and grazes where it stands; the others carry on |
+| The throw | at that rabbit, where it is drawn | the others bolt when the spear leaves the hand (B6) |
+| It lands | hit or miss as the plan had it | hit: it falls where it stood. Miss: the spear stands beside it, it freezes, then bolts |
+
+Nothing new is animated: it is which rabbit, and where, chosen late. When the hunt happens and whether it is a catch stay with the sim.
+
+### B96.2 Edge cases
+
+| Case | What happens |
+|---|---|
+| The group scattered before he arrives | he creeps to where they were and looks again at the wind-up; a rabbit within 0.8 u gets the throw |
+| Nobody within reach at the wind-up | no throw: he looks about (1.8 s), lowers the spear and walks home with it. The day's catch is lost, as with a miss; no second try |
+| One rabbit left | it is a group of one |
+| The closest is behind a bush or in tall grass, or in the middle of a hop | the next one, if it is about as near (within 0.25 u, 0.12 u); else that one |
+| Two equally close | the first one chosen is kept: nothing switches once the wind-up starts |
+| The second try after a miss (#680) | it starts at the pulled spear and chooses again the same way; if the first throw took its rabbit, it goes for another |
+| A kid tagging along | as B6; the group does not mind the kid either |
+| Two hunters at once | a rabbit one of them is already creeping at is not the other's |
+| The box is opened mid-hunt | the plan is made again from the same seed, and he chooses at the next of the two moments; the sim's count is settled once, as before |
+| Speed-up or a skipped day | the plan's own rabbit is taken, unseen |
+
+### B96.3 Cheats
+
+The debug panel's hunt row as it is ("Start a hunt", "catches", "misses", "miss, then try again", slow motion), and "Startle all" during the
+walk-out for the scattered group. `LifePlanner.LateAim = false` is the old hunt, to compare.
+
+---
+
+## B97. The poke: too near for a throw (#1092, 2026-12-22) (**signed off by the owner 2026-12-22**)
+
+Owner, 2026-12-22: "during the hunt when it's too close, poke it instead of throwing". Before, a hunter who ended up 0.1 to 0.25 u from the rabbit
+still threw, and the spear flew a hand's width. Clips: `1092-poke-catch`, `1092-poke-near`, `1092-poke-miss` (AnimBench).
+
+| Moment | Hunter | Rabbits |
+|---|---|---|
+| When | at the wind-up the closest rabbit is under 0.28 u away (further: B6's throw) | as B96 |
+| Draw (0.45 s) | from the crouch half up, the spear raised over the shoulder (arm 142), its point turned down at the rabbit (-32), the free hand out toward it | it grazes on |
+| Hold (0.30 s) | still, a little further back (lean -10) | |
+| Jab (0.10 s) | the arm drives down and forward, lean 22; the nearer the rabbit, the steeper the spear (-23 at 0.29 u to -44 at 0.19 u); nearer than that he takes a step back with the draw | |
+| Contact (0.85 s) | the point goes in, on the ground at the rabbit; the hit's puff there | a hit: it hops and falls (B6). A miss: the point is in the ground 0.07 u beside it; it freezes and bolts. The others bolt |
+| Lean (0.35 s) | he stays on the spear | |
+| Back (0.40 s) | he pulls it back and stands up | |
+| After a hit | a step up to it, the spear in his hand, and B6's lift, hold-up and walk home | |
+| After a miss | B6's shrug and stamp with the spear in his hand, then home, or the second try (#680) from where he stands: nothing to fetch | |
+
+Cheat: "Hunt: stab the rabbit" (with "catches" / "misses" and slow motion as they are).
+
+---
+
+## B98. One soup: one pot over the fire, one set of rules (#1101, 2026-12-22) (**rules, look and motion signed off by the owner 2026-12-22**)
+
+Feedback: people in a wedding jump about to dodge the soup; the big pot is there whatever the supper choice was, and it is never on the
+fire. Owner, 2026-12-22: "one pot over the fire", and "a unified behavior of what happens at any time to the soup". Replaces B30.e's cold spot,
+B54.h (the big pot) and the look of B30's hot spot; B30's other beats move to the new place. Hours and sizes are [est].
+
+**Why it is wrong today**
+- There are two pots. The cook's stands 0.13 u beside the fire even when it counts as "on the fire". The big one is a thing a choice leaves.
+- Two choices leave the big pot: "the stew kept going", and taking the travellers in. In the reported box it came with the travellers, so
+  "a fresh one each time" could not remove it. It is drawn full of stew all day, every day.
+- The supper pick lasts two evenings, then nothing remembers it.
+- With nobody seen filling it, the small pot turns full and hot by itself at 18.4 h.
+- A held moment's ring keeps clear of buildings only. The wedding ring closed round the big pot.
+
+### B98.1 The rules
+1. **One pot per box.** No choice adds another. An old save's big pot is dropped on load (as #967 did with the baskets).
+2. **When there is soup, the pot hangs over the flames** on a tripod standing round the fire's stones. It never cooks beside the fire.
+3. **The soup is always in one of five states**, worked out from the hour and the box. Everything reads that one answer: the pot's look, the
+   steam, the cook, the bowls, the kids, the bubbles and captions.
+4. **While you watch, it changes only in somebody's hands.** Open the game at any hour and it is already as it should be.
+5. **The Keeper's supper pick stays** until the Keeper picks again. Before any pick, supper is fresh each day.
+
+### B98.2 The five states
+| State | Where | Inside | Fire | Steam |
+|---|---|---|---|---|
+| **Away** | upside down by the stash, the bowls stacked beside it | empty, clean | as usual | none |
+| **Filling** | hung over the fire | water, then food tipped in | low | none yet |
+| **Cooking** | over the fire | full, bubbling | flames under the pot | full |
+| **Serving** | over the fire | goes down as the bowls go out | flames | full |
+| **Kept warm** | over the fire | what is left, still | embers | a thin wisp |
+
+### B98.3 The day
+| Hour | Fresh each time | Kept going |
+|---|---|---|
+| Night | away | kept warm |
+| Morning | away; the fire is bare | kept warm; an early riser takes a bowl from it |
+| 7 to 15 | away; kids may drum on it | kept warm; the cook stirs now and then, passers sniff and taste |
+| 15 to 16 | two carry it to the fire; water, then food: **filling** | topped up with water and food where it hangs: **filling** |
+| 16 to 18.4 | **cooking** | **cooking** |
+| 18.4 to 19.3 | **serving**: families carry their bowls home, a few stay | **serving**: bowls round the fire |
+| After supper | scraped, carried off, turned over: **away** | **kept warm** |
+
+### B98.4 What is in it
+- Chosen once, when food goes in, and it stays that until the next filling: rabbit, fish, berries, or thin when food is short (#676's looks).
+- Fresh starts from clean water every day. Kept going starts from yesterday's leftovers, so it never looks empty.
+
+### B98.5 When something else happens
+| Case | What the soup does |
+|---|---|
+| Meat on the spit tonight | the spit has the fire. Fresh: the pot stays away. Kept: two set it down on the stones beside the fire, still full, and hang it back after |
+| A wedding, a feast, any held moment | it stays as it is. Nobody fills, carries or scrapes until the moment ends. Rings and aisles keep clear of the fire and of **every** thing the Keeper's choices left, not only buildings |
+| No fire yet, or the fire is out | away |
+| Food is short | thin soup, in both ways |
+| Nobody free to help | the cook carries it alone, empty |
+| The hour is skipped, or the game was closed | rule 4: the state for that hour, with no catching up on view |
+| The camp becomes a village | the same pot and the same states, on the cooking stand by the long table (B93). Fresh: cold and empty on the stand. Kept: warm on its embers. The table still comes out only for the shared supper and the feasts |
+
+### B98.6 What else changes
+- **The travellers' gift.** They no longer leave a pot. They tie a bundle of their herbs to the tripod.
+- **Kids at the pot (B30.c).** It is over a fire now, so they stretch from outside the stones and the cook shoos them; no leaning over the rim.
+- **The cook** stands outside the stones and stirs with a long ladle.
+- **Drumming (B54.i)** moves to the pot turned over by the stash.
+- **The choice** still comes at most twice in a box.
+
+### B98.7 Motion, lines and models: reuse first
+Owner, 2026-12-22: there are animations, lines and a pot already. Keep and improve them; build only what is missing.
+
+| What exists | Now |
+|---|---|
+| B30.a fill: the bucket, the basket, the two-person lift | **adapt**: carried empty from the stash and hung over the fire first, then water and food go in where it hangs. Kept going: the same scene without the carry |
+| B54.h the cook on a block of wood with the long ladle | **reuse** as the way to stir the hung pot (it was made for a tall pot with a tripod); the big pot itself goes |
+| B9.d stir and taste, short stick | **village stand and home only** |
+| B30.b the ladle and the bowls | **adapt**: the giver stands outside the stones, a longer ladle |
+| B30.c kids peek | **adapt**: on tiptoe outside the stones, no leaning over the rim; the steam, the flinch, the shoo and the hop stay |
+| B30.d someone sniffs and nods | **adapt**: from outside the stones; also at the kept-warm pot by day |
+| B30.e scrape, lift off, the kid's bowl stack | **adapt**: carried to the stash; **new** last beat: the two turn it over |
+| B54.i kids drum | **reuse** on the pot turned over by the stash |
+| Bowls carried home (fresh evenings) | **reuse** the supper-at-home walk with a full `Bowl` instead of a `Basket` |
+| The pot, the stew by kind, bubbles, steam, bowls, ladle | **reuse**; the pot a little bigger, hung from three poles (**new**); an upside-down pose (**new**) |
+| B93 the village stand and its scenes | **reuse** as they are |
+| Spoken lines ("The soup's very clear today", "The soup's hot and nobody's lost", "This stew is the best yet", the ladle dance, made up over soup) | **keep all** |
+| The supper choice's words | **keep**, but "by the fire" becomes "over the fire", and the fresh hint says the bowls go home |
+| The travellers' line about their strange stew | **keep**; their thing becomes the herbs on the poles |
+
+### B98.7b The scenes as built (`View/Beats/SoupScenes.cs`; clips `1101-*` in AnimBench; **signed off by the owner 2026-12-22**, "all good, build it")
+| Clip | What happens |
+|---|---|
+| `1101-fill` | the cook stands the three poles over the fire while the helper turns the pot upright; they carry it in on a pole, from the front, lift it over the flames on their toes and let it swing onto the cord; the helper slings a bucket of water in, the cook throws the food in a piece at a time |
+| `1101-fill-alone` | the same with nobody free: the cook hugs the empty pot over and hangs it |
+| `1101-top-up` | kept going: only the water and the food |
+| `1101-stir` | up on the block of wood beside the fire, the long ladle round and round, a taste, a nod |
+| `1101-serve-fire`, `1101-serve-home` | the cook fills each bowl from the block and hands it down; they sit by the fire with it, or carry it home |
+| `1101-peek` | the kid stretches, jumps three times, gets the steam, wipes, is shooed with the ladle, runs, hops |
+| `1101-sniff` | B30.d's sniff and nod from outside the stones |
+| `1101-away` | scraped, carried to the stash on the pole, heaved up on its rim and over; the kid stacks the bowls, the helper folds the poles away |
+| `1101-drum` | B54.i as it was, on the pot upside down |
+| `1101-spit-aside`, `1101-spit-back` | the kept pot set down in front of the fire, still full, the poles folded away; hung back after |
+
+The cook's block stands behind the pot and to one side, so the camera sees both. Walks go round the fire and the block.
+
+### B98.8 Build notes
+- One pure function in `Life` (box, hour → state, level, kind, place). `MealDirector`, `CampLife`, the planner and the village stand read it;
+  `BigPotAt`, `PotState` and the 18.4 h switch go.
+- Built: `Life/Soup.cs` (the rules), `View/CampLife.Soup.cs` (which scene brings the pot there, who does it, the cheats) and
+  `View/MealDirector.Soup.cs` (the drawing). The poles, the block and the bowls stand for the home camera's side and do not turn with it.
+- The five states set the pot straight only after a jump of the clock or in a new box; otherwise a scene does it.
+- Fresh evenings in the camp: a `ScrapBowl` on the doorstep instead of a basket; the village keeps its basket.
+- Cheats: "Soup: away / filling / cooking / serving / kept warm", "Supper: kept going / fresh", "Wedding now" with every choice's thing standing.
+- Tests: the same answer for the same hour however you got there; never two pots; no held ring touches a Keeper's thing.
+
+### B98.9 For the owner
+| # | Question | ★ Suggested |
+|---|---|---|
+| Q1 | After "kept going", does everyone eat together every evening? | ★ The first two evenings everyone does, as now. After that the usual mix, with the pot always there |
+| Q2 | Is fresh the normal way before you choose? | ★ Yes |
+| Q3 | Do the travellers leave herbs on the tripod instead of a pot? | ★ Yes |
+| Q4 | Is this the look: three wooden poles over the fire, the pot between the old two in size? | ★ Yes. Pictures: `docs/design/results/b98/soup-over-the-fire.jpg` (still to do in the build: embers instead of flames while kept warm, no sparks through the soup) |
