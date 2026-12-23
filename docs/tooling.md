@@ -1849,3 +1849,8 @@ fall back to the plan and say so.
 - **`rerun|<tag>` after an Editor restart says "nothing failed" and runs nothing** (the restart guard's reopen clears `Temp/agent`): rerun the
   test by name (`playmode|Full.Name|testName|tag`).
 - **Taking a life group flies the camera to its ground:** a helper that picks a screen spot must wait for `!BoxCamera.IsFlying` first (`KeeperPlaces`).
+
+### 2026-12-23: a Keeper's thing can be drawn away from where the sim put it (#1101)
+- The view picks its own spot for a thing by the fire (`ConsequencePropsView`, `CampSpots.Spot`), so a rule added only to the sim's `PropSpot`
+  passes every sim test and changes nothing on screen (the woodpile by the supper table: sim z 1.15, drawn z 0.98). A "keep off this ground"
+  rule goes in both: `SimCore.PropSpot` and the view's `UnderLot`. `B3VillageThings` checks the drawn spots and logs both when it fails.
