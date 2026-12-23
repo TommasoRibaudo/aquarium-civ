@@ -766,11 +766,13 @@ namespace AquariumCiv.View
         /// old one size for all, so the small things stand as they did).</summary>
         static float RoomOf(string kind) => Mathf.Max(CampSpots.PropRadius, ConsequenceFootprint.Radius(kind) + ConsequenceFootprint.Margin * 0.5f);
 
-        /// <summary>B3 tester fixes: a thing of this kind at (x, z) would stand on a standing lot (a house, a field, a barn, a yard).</summary>
+        /// <summary>B3 tester fixes: a thing of this kind at (x, z) would stand on a standing lot (a house, a field, a barn, a yard), or
+        /// (#1101) on the village's supper table.</summary>
         static bool UnderLot(SimCore sim, string kind, float x, float z)
         {
             var st = sim.Settlement;
             if (st == null) return false;
+            if (sim.OnSupperTableGround(kind, x, z)) return true;
             ConsequenceFootprint.Cells(kind, x, z, 0f, lotCells);
             foreach (int c in lotCells)
             {

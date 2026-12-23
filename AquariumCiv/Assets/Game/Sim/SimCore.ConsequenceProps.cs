@@ -546,6 +546,9 @@ namespace AquariumCiv.Sim
             return p.kind != ConsequenceKind.LongTable && !(p.anchor == PropAnchor.Tree && p.treeCell >= 0) && SupperTable.For(this, out t);
         }
 
+        /// <summary>#1101: a thing of this kind at (x, z) would stand on the village's supper table (the view asks for the spots it picks itself).</summary>
+        public bool OnSupperTableGround(string kind, float x, float z) => kind != ConsequenceKind.LongTable && SupperTable.For(this, out var t) && OnSupperTable(t, kind, x, z, 0f);
+
         static bool OnSupperTable(in SupperTableSpot t, string kind, float x, float z, float margin)
         {
             float r = ConsequenceFootprint.Radius(kind) + margin, room = r + System.Math.Max(t.len * 0.5f, ConsequenceFootprint.Radius(ConsequenceKind.LongTable)), dx = x - t.x, dz = z - t.z;
