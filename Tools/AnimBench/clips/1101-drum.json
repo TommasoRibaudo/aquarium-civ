@@ -1,0 +1,36 @@
+{
+  "name": "1101-drum",
+  "notes": "B98 (#1101): kids drum on the pot lying upside down by the stash.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.65,
+      -0.15
+    ],
+    "span": 1.0,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "neighbours"
+  ],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Drum",
+    "kid": [
+      -0.9,
+      -0.1
+    ],
+    "cook": [
+      -0.1,
+      -0.4
+    ]
+  }
+}

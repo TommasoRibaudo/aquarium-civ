@@ -45,7 +45,7 @@ namespace AquariumCiv.Tests
             foreach (var def in all)
                 foreach (var o in def.options)
                 {
-                    if (def.id == "small_supper" && string.IsNullOrEmpty(o.prop)) continue; // #967: "fresh each time" left the basket stack, now gone
+                    if (string.IsNullOrEmpty(o.prop) && (def.id == "small_supper" || o.custom == "travellers:stayed")) continue; // #967, #1101: supper leaves no thing (one pot, over the fire); the travellers tie herbs to its poles
                     CollectionAssert.Contains(ConsequenceKind.All, o.prop, $"{def.id}: option '{o.label}' leaves a thing");
                     if (!string.IsNullOrEmpty(o.prop2)) CollectionAssert.Contains(ConsequenceKind.All, o.prop2, $"{def.id}: option '{o.label}' leaves a second thing");
                 }
@@ -78,7 +78,7 @@ namespace AquariumCiv.Tests
         [Test]
         public void ALapsedChoiceLeavesItsThingToo()
         {
-            var sim = Raised(3, Def("p", ConsequenceKind.StewPot, PropAnchor.Fire));
+            var sim = Raised(3, Def("p", ConsequenceKind.AxeStump, PropAnchor.Fire));
             var d = sim.OpenDilemma;
             Assert.IsTrue(sim.DebugLapseDilemma());
             var p = sim.ConsequencePropFor(d.id, d.option);
@@ -103,7 +103,7 @@ namespace AquariumCiv.Tests
             var sim = NewSim(9, Cfg());
             for (int m = 0; m < 24; m++) sim.Advance(1.0 / 12);
             int n = sim.DebugPlaceEveryProp();
-            Assert.AreEqual(21, n, "14 big options, the cut camp_winter's woodpile roof (the cheat still leaves it, feedback#129), 2 options each of naming and story and the supper's stew pot (t4-fixes; #967: no basket stack), and the pond family's goat pen beside their boat (2026-11-16)");
+            Assert.AreEqual(19, n, "13 big options (#1101: the travellers leave herbs, not a pot), the cut camp_winter's woodpile roof (the cheat still leaves it, feedback#129), 2 options each of naming and story (#967, #1101: supper leaves no thing), and the pond family's goat pen beside their boat (2026-11-16)");
             Assert.AreEqual(n, sim.ConsequenceProps.Count(p => p.placed));
             foreach (var p in sim.ConsequenceProps)
             {

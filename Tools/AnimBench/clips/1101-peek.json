@@ -1,0 +1,28 @@
+{
+  "name": "1101-peek",
+  "notes": "B98 (#1101): a kid jumps to look in, gets the steam, is shooed.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.12,
+      -0.02
+    ],
+    "span": 1.1,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "endBeat"
+  ],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Peek"
+  }
+}

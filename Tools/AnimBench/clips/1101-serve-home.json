@@ -1,0 +1,48 @@
+{
+  "name": "1101-serve-home",
+  "notes": "B98 (#1101): the bowls go out and are carried home (fresh each time).",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.1,
+      -0.15
+    ],
+    "span": 1.35,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Serve",
+    "takers": [
+      [
+        -0.45,
+        -0.2
+      ],
+      [
+        -0.1,
+        -0.5
+      ]
+    ],
+    "goTo": [
+      [
+        -0.75,
+        -0.35
+      ],
+      [
+        0.3,
+        -0.75
+      ]
+    ],
+    "home": true,
+    "to": 0.0
+  }
+}

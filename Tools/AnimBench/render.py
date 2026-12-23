@@ -1027,6 +1027,8 @@ class Scene:
             prims.append((dep, draw))
         elif kind in B86_KINDS:  # B86: the house pieces and the things people move about on them
             self.b86_prims(o, f, cam, prims, kind, p, rad)
+        elif kind == "soup":  # #1101 (B98): the pot over the fire, its three poles, the carrying pole, the ladle, the fire itself
+            _soup_prims(o, f, cam, prims)
         elif kind in TRADE_KINDS:  # B87 / B90: the market's parts and the shop counter
             self.trade_prims(o, f, cam, prims, kind, p, rad)
         elif kind == "mill":  # #930 (B89.11): the post mill or the smock mill, its body (cap) at its yaw, the sails at their spin, the cloths
@@ -1583,6 +1585,153 @@ B91_COLS = [PAL["Plaster"], PAL["Rock"], PAL.get("Timber", (120, 86, 60)), (40, 
             (226, 224, 214), (120, 66, 40), (110, 40, 80), (150, 70, 50)]
 TIMBER, SLATE, LOG, SHINGLE = PAL.get("Timber", (120, 86, 60)), PAL.get("Slate", (96, 104, 116)), (140, 104, 72), (150, 112, 80)
 DARK = (40, 32, 28)
+
+
+def _soup_prims(o, f, cam, prims):
+    ch = o["ch"]
+    s = cam.scale
+    def v(k, d=0.0):
+        c = ch.get(k)
+        return c[f] if isinstance(c, list) and f < len(c) and isinstance(c[f], (int, float)) else d
+    W = lambda d: max(1, int(d * s))
+    BARK, WOOD, SOOT, LIP = (104, 72, 48), (176, 132, 84), (52, 40, 34), (122, 92, 66)
+    fx, fz = v("fx"), v("fz")
+    warm = v("level") > 0.02
+    def line(a, b, col, wd, bias=0.0):
+        n = 4  # cut up, so a pole that goes behind the pot at one end and before it at the other sorts right
+        for i in range(n):
+            q0 = tuple(a[k] + (b[k] - a[k]) * i / n for k in range(3)); q1 = tuple(a[k] + (b[k] - a[k]) * (i + 1) / n for k in range(3))
+            c = tuple((q0[k] + q1[k]) / 2 for k in range(3))
+            prims.append((cam.depth(c) + bias, lambda dr, q0=q0, q1=q1: dr.line([cam.px(q0), cam.px(q1)], fill=col, width=W(wd))))
+    def blob(c, r, col, bias=0.0, outline=None):
+        def draw(dr):
+            x, y = cam.px(c); rr = max(1.2, r * s)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=col, outline=outline)
+        prims.append((cam.depth(c) + bias, draw))
+    # the fire: its stones, then the flames
+    for i in range(9):
+        a = i / 9 * math.tau
+        blob((fx + math.cos(a) * 0.14, 0.012, fz + math.sin(a) * 0.14), 0.028, PAL["Rock"], 0.0, darker(PAL["Rock"], 0.6))
+    def flames(dr):
+        x, y = cam.px((fx, 0.0, fz))
+        for k, (w, h, col) in enumerate(((0.075, 0.13, PAL["Fire"]), (0.045, 0.085, PAL["FireCore"]))):
+            hh = h * (0.9 + 0.12 * math.sin(f * 0.7 + k))
+            dr.polygon([(x - w * s, y), (x + w * s, y), cam.px((fx, hh, fz))], fill=col)
+    prims.append((cam.depth((fx, 0.03, fz)), flames))
+    if 0 <= v("spark", -1) < 0.7:
+        g = v("spark")
+        for i in range(6):
+            a = i * 1.9
+            blob((fx + math.cos(a) * 0.06 * (1 + g * 2), 0.06 + g * (0.3 + 0.05 * i), fz + math.sin(a) * 0.06 * (1 + g * 2)), 0.01 * (1 - g), (255, 205, 70), -0.1)
+    # the three poles
+    if v("held") > 0.5:
+        for i in range(3):
+            line((v("qx") - 0.12 + 0.01 * i, v("qy") + 0.05 + 0.008 * i, v("qz") + 0.10), (v("qx") + 0.1 + 0.01 * i, v("qy") - 0.01 + 0.008 * i, v("qz") - 0.10), BARK, 0.012, -0.03)
+    elif v("open") > 0.001:
+        op = v("open")
+        for i in range(3):
+            gx, gz = fx + (v("g%dx" % i) - fx) * (0.2 + 0.8 * op), fz + (v("g%dz" % i) - fz) * (0.2 + 0.8 * op)
+            tx, tz = fx - (gx - fx) * 0.12, fz - (gz - fz) * 0.12
+            line((gx, 0.0, gz), (tx, 0.40, tz), BARK, 0.014)
+    # the cook's block of wood
+    if v("block") > 0.5:
+        def block(dr):
+            x0, y0 = cam.px((v("bx"), 0.0, v("bz"))); x1, y1 = cam.px((v("bx"), 0.08, v("bz")))
+            rx = 0.065 * s; ry = rx * math.sin(math.radians(cam.pitch)) + 1
+            dr.rectangle([x0 - rx, y1, x0 + rx, y0], fill=BARK); dr.ellipse([x0 - rx, y0 - ry, x0 + rx, y0 + ry], fill=BARK)
+            dr.ellipse([x1 - rx, y1 - ry, x1 + rx, y1 + ry], fill=WOOD, outline=darker(WOOD, 0.6))
+        prims.append((cam.depth((v("bx"), 0.0, v("bz"))) + 0.06, block))
+    # the pot
+    px, py, pz = v("px"), v("py"), v("pz")
+    turn = math.radians(v("turn"))
+    R, H = 0.066, 0.078
+    ct, sn = math.cos(turn), math.sin(turn)
+    def at(x, y, z):  # pot space (foot at 0), turned about its middle, across the camera; upside down it stands on its rim
+        yy = y - H / 2
+        X, Y = x * ct - yy * sn, x * sn + yy * ct
+        r, d = cam.r, cam.f
+        gx, gz = r[0], r[2]; n = math.hypot(gx, gz) or 1; gx, gz = gx / n, gz / n
+        return (px + gx * X - gz * z, py + H / 2 + Y, pz + gz * X + gx * z)
+    prof = [(0.0, 0.62), (0.012, 0.8), (0.036, 0.98), (0.06, 1.0), (H, 0.96)]
+    def pot(dr):
+        pts = []
+        for y, k in prof:
+            for i in range(14):
+                a = i / 14 * math.tau
+                pts.append(cam.px(at(math.cos(a) * R * k, y, math.sin(a) * R * k)))
+        dr.polygon(_hull(pts), fill=SOOT, outline=(24, 18, 16))
+        rim = [cam.px(at(math.cos(i / 18 * math.tau) * R, H, math.sin(i / 18 * math.tau) * R)) for i in range(18)]
+        base = [cam.px(at(math.cos(i / 18 * math.tau) * R * 0.62, 0.0, math.sin(i / 18 * math.tau) * R * 0.62)) for i in range(18)]
+        up = ct * cam.u[1] >= 0  # its mouth is up (the camera looks down)
+        if up and ct > -0.2:
+            dr.polygon(rim, fill=(30, 24, 22), outline=LIP)
+            lv = v("level")
+            if lv > 0.02:
+                y = H * (0.25 + 0.68 * lv)
+                col = (128, 176, 200) if v("water") > 0.5 else (204, 133, 51)
+                ins = [cam.px(at(math.cos(i / 18 * math.tau) * R * 0.88, y, math.sin(i / 18 * math.tau) * R * 0.88)) for i in range(18)]
+                dr.polygon(ins, fill=col)
+                if lv < 0.97:  # the near wall hides the front of a low soup
+                    pass
+            for a, b in zip(rim, rim[1:] + rim[:1]):
+                dr.line([a, b], fill=LIP, width=W(0.007))
+        elif ct < -0.2:
+            dr.polygon(base, fill=(74, 58, 48), outline=(30, 22, 20))
+    prims.append((cam.depth((px, py + 0.04, pz)), pot))
+    if ct > 0.3 and (v("hang") > 0.5 or v("pole") > 0.5):  # the bail
+        top = (px, py + H + 0.045, pz)
+        for sx in (-1, 1):
+            line(at(sx * R, H, 0), top, (70, 60, 56), 0.006, -0.02)
+        if v("hang") > 0.5:
+            line(top, (fx, 0.36, fz), WOOD, 0.006, -0.01)
+    if v("pole") > 0.5:
+        a, b = (v("ax"), v("ay"), v("az")), (v("cx"), v("cy"), v("cz"))
+        e = tuple((b[k] - a[k]) * 0.1 for k in range(3))
+        line(tuple(a[k] - e[k] for k in range(3)), tuple(b[k] + e[k] for k in range(3)), WOOD, 0.014, -0.03)
+    if v("bowls") > 0.5:
+        for i in range(4):
+            blob((v("ox"), 0.012 + i * 0.011, v("oz")), 0.026, (198, 111, 78), -0.001 * i, darker((198, 111, 78), 0.6))
+    if v("ladle") > 0.5:
+        a, b = (v("sx"), v("sy"), v("sz")), (v("lx"), v("ly"), v("lz"))
+        d = [b[k] - a[k] for k in range(3)]; n = math.sqrt(sum(q * q for q in d)) or 1
+        line(a, tuple(b[k] + d[k] / n * 0.03 for k in range(3)), (196, 150, 96), 0.010, -0.06)
+        blob(a, 0.014, (150, 108, 66), -0.05, (70, 48, 30))
+    for i in range(int(v("thrown"))):
+        w = v("t%dw" % i) > 0.5
+        blob((v("t%dx" % i), v("t%dy" % i), v("t%dz" % i)), 0.012 if w else 0.02, (120, 178, 210) if w else (220, 130, 50), -0.1, (60, 110, 140) if w else (120, 60, 20))
+    g = v("splash", -1)
+    if 0 <= g < 0.45:
+        for i in range(5):
+            a = i * 1.26 + 0.4
+            blob((v("wx") + math.cos(a) * (0.02 + g * 0.16), v("wy") + g * 0.35 - g * g * 1.1, v("wz") + math.sin(a) * (0.02 + g * 0.16)), 0.008, (150, 200, 224), -0.1)
+    g = v("steam", -1)
+    if 0 <= g < 1.5:
+        for i in range(4):
+            k = min(1.0, g / 1.4)
+            c = (px + 0.025 * math.sin(i * 2.1 + g * 2), 0.2 + k * (0.14 + 0.03 * i), pz + 0.02 * math.cos(i * 1.7))
+            blob(c, 0.026 * (0.5 + k) * (1 - max(0, k - 0.6)), (238, 240, 242), -0.12, (208, 212, 216))
+    elif warm and v("hang") > 0.5:
+        k = (f % 60) / 60
+        blob((px + 0.01 * math.sin(f * 0.1), 0.19 + 0.1 * k, pz), 0.012 * (1 - k * 0.5), (238, 240, 242), -0.12)
+    g = v("dust", -1)
+    if 0 <= g < 0.5:
+        for i in range(5):
+            a = i * 1.26
+            blob((v("dx") + math.cos(a) * (0.06 + g * 0.12), 0.01 + g * 0.05, v("dz") + math.sin(a) * (0.06 + g * 0.12)), 0.022 * (1 - g), (206, 190, 160), -0.02)
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    def half(ps):
+        out = []
+        for q in ps:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(q)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
 
 
 def _trade_prims(self, o, f, cam, prims, kind, p, rad):

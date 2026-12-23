@@ -1,0 +1,32 @@
+{
+  "name": "1101-away",
+  "notes": "B98 (#1101): scraped, lifted off with the pole, carried to the stash, rolled over upside down; a kid stacks the bowls.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.22,
+      -0.08
+    ],
+    "span": 1.6,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [
+    "endBeat"
+  ],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Away",
+    "kid": [
+      0.1,
+      -0.55
+    ]
+  }
+}

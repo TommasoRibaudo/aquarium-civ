@@ -86,6 +86,7 @@
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MarketShoppingTests.cs" /><!-- #862 the plaza shoppers; sign-off 2026-12-03 one keeper per counter -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/BrewDaysTests.cs" /><!-- B86.c brew day once a season, the bush browns -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayClockTests.cs" /><!-- #1008 the village keeps its own time, no day plays twice -->
+    <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/SoupTests.cs" /><!-- #1101 (B98) one pot, one set of soup rules -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/DayCallsTests.cs" /><!-- #1009 the shared calls: lunch at the bell, listeners for the whole talk -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/TaskTests.cs" /><!-- #1010 tasks: steps of seconds, a reason to stop -->
     <Compile Include="../../AquariumCiv/Assets/Game/Life/Tests/MeetingTests.cs" /><!-- #1011 households and meetings: with is someone who is there -->

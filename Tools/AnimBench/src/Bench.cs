@@ -630,6 +630,7 @@ namespace AnimBench
                 }
             }
             if (s.Drive != null && !s.Drive(t, f.State)) f.Visible = false; // #897
+            if (s.Soup != null) s.Soup(t, id => id != null && DollById(id) is { } dh && dh.Placed ? (dh.Last.HandL + dh.Last.HandR) * 0.5f : Vector3.zero, f.State); // #1101
             if (s.Legs != null) StepLegs(o, ref f, t); // #897
             if (s.Carry != null) StepCarry(o, ref f, t);
             if ((JoltKinds.Contains(s.Kind) || (s.State != null && s.State.ContainsKey("jolt"))) && f.Visible)

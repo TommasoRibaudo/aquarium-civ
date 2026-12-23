@@ -687,10 +687,10 @@ namespace AquariumCiv.View
                 k => dolls.TryGetValue(k, out var md) && md.placed ? md.pos : (Vector2?)null);
             if (camp && !meals.HasFire && planner.FireNow != CampFireStage.None && planner.FirePoint(out float cfx, out float cfz)) meals.FireAt(new Vector2(cfx, cfz)); // #692: the pot stands by the fire with nobody there
             Camp.Step(plannerSim, planner, acts, now, time, meals); // #692: the camp's things used (the fire, the pot's day, the pole)
-            meals.DrawPot(peopleRoot, Box.SolidMaterial, camp && planner.FireNow != CampFireStage.None /* #656: no pot by a fire that isn't lit */, (mx, mz) => Box.SurfaceHeight(mx, mz), LifeClock.SeasonOf(now.day) == Season.Winter, sim.StewOn(now.day)); // #676: it simmers, with what the camp has
             seen.Clear();
             claimed.Clear();
             rackStands.Clear();
+            Camp.SoupSpots(claimed); // #1101: the pot's ground and the cook's block
             // 2026-11-24 (the ADay test: a doll eating at the market stood on the log-pile sitter's seat): the spots a camp or village use holds
             // this frame are taken before anyone else picks a spot, so a settled doll's slot moves off them (Standable) instead of under a sitter
             for (int i = 0; i < acts.Count; i++)
@@ -844,7 +844,7 @@ namespace AquariumCiv.View
             if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.place.kind == PlaceKind.Home && a.kind is ActivityKind.HangWashing or ActivityKind.TakeInWashing
                 && LaundryStand(a, out var lineAt, out var lineFace, out clothCount)) { target = lineAt; face = lineFace; laundryNow = true; claimed.Add(target); }
             // #365 B9.d: the cook stands at the pot, facing it
-            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.Pot; claimed.Add(target); } // #859: clear of the others there
+            if (!hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot /* #692 (B30.e): a cold pot is set out, nobody stirs it */) { target = CookClear(meals.CookSpot(target), meals.Pot, claimedFrom); face = meals.CampPot ? meals.Fire : meals.Pot; claimed.Add(target); } // #859: clear of the others there
             // #358: a play group has them: its game says where they stand, what they face and the move (KidPlayDirector).
             PlayCue playCue = default; KidGame playGame = null; int playIx = -1;
             bool playing = !hidden && !hunting && !tenting && KidPlay.TryCue(a.who.Key, time, out playCue, out playGame, out playIx);
@@ -957,8 +957,9 @@ namespace AquariumCiv.View
             // rituals' rule); the cook stirs at the pot (FireKeep); the feeder kneels at her signed-off reach (sign-off 2026-11-14).
             bool feeding = !hidden && !a.moving && !a.enRoute && a.kind == ActivityKind.FeedFire && a.place.kind == PlaceKind.Fire;
             bool stirring = !hidden && !hunting && !tenting && !a.moving && !a.enRoute && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && meals.PotHot;
-            d.atFlames = feeding;
-            if (!hidden && !feeding)
+            bool atSoup = camping && Camp.AtSoup(a.who.Key); // #1101: up on the block, at the poles: inside the ring everyone else keeps
+            d.atFlames = feeding || atSoup;
+            if (!hidden && !feeding && !atSoup)
             {
                 var was = target; target = OutOfFire(target, stirring ? CrowdAvoid.FireKeep + 0.01f : FireClear);
                 // #791: pushed out onto the ring, it may land on a spot already taken (a pair's listener stood on a drinker): the nearest clear one
@@ -1067,7 +1068,7 @@ namespace AquariumCiv.View
             if (!walking && !hidden) style = BerryMotion.Retarget(style, a.kind, a.place.kind); // #361: berries and roots you can see
             if (playing) style = playCue.style; // #358
             if (camping) style = walking && campMoves && !campPart.carried && campPart.style != DollStyle.Hidden /* #930 */ ? (campPart.run ? DollStyle.Run : DollStyle.Walk) : campPart.style; // #692; #694: a kid riding a dog is carried (no steps)
-            else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && !meals.PotHot) style = DollStyle.Sit; // #692 (B30.e): no pot on tonight: the cook sits by the fire
+            else if (!walking && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && meals.HasFire && (!meals.PotHot || meals.CampPot)) style = meals.PotHot ? DollStyle.Stand : DollStyle.Sit; // #692 (B30.e): no pot on: the cook sits by the fire; #1101: between two stirs they stand by the pot (the stir is a scene)
             if (d.atTower && !walking) style = d.towerStyle; // #404
             if (toddling) style = DollStyle.Toddle; // 2026-11-06: it toddles, walking or not
             if (started && !walking) style = startCue.style; // #656/#677: the scene's pose (stand, set down, pick up)
@@ -1109,6 +1110,7 @@ namespace AquariumCiv.View
             }
             if (hunting) (kind, slot) = HuntProp(a, kind, slot);   // #362: the spear leaves the hand; the catch is lifted up
             if (a.kind == ActivityKind.Eat && kind == PropKind.None && !walking && style == DollStyle.EatMeal) (kind, slot) = (PropKind.Bowl, PropSlot.Hand); // #365 B9.a: the meal's bowl (a berry snack at a bush is TasteBerry, not this style)
+            if (!camping && meals.CampPot && a.kind == ActivityKind.Cook && a.place.kind == PlaceKind.Fire && !walking) kind = PropKind.None; // #1101: the ladle is the pot's
             if (poking && pokeSince > -0.05f) (kind, slot) = (PropKind.Stick, PropSlot.Hand); // #365 B9.c
             if (paired && pairCue.propMode == 1) (kind, slot) = (pairCue.prop, pairCue.slot); // #363: the handed thing is in exactly one pair of hands
             if (camping) (kind, slot) = (campPart.prop, campPart.slot); // #692

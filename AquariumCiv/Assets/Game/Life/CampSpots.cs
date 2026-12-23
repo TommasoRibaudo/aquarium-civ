@@ -5,7 +5,7 @@ namespace AquariumCiv.Life
 {
     /// <summary>
     /// fb4 #540: where the things round a camp's fire stand so they never overlap. Pure geometry (x/z in world units, angle as the
-    /// stash uses it: x = cos, z = sin from the fire). The fixed things: the cook's pot (<c>MealDirector.PotOffset</c>), the crumb's
+    /// stash uses it: x = cos, z = sin from the fire). The fixed things: the soup pot turned over by the stash (<see cref="PotAway"/>), the crumb's
     /// flat stone (fire + (0.34, 0.1)), the stash stand and pile (<see cref="CampStash"/>), the ring of seats (0.3) and the hide rack
     /// (<see cref="LifePlanner.HideFrameDistance"/> out, a bar across the line from the fire). The rack's side is the seed's, nudged off
     /// the stash and the stone; the Keeper's stew pot (a prop the sim drops somewhere in a ring) is moved to the nearest free spot.
@@ -26,15 +26,21 @@ namespace AquariumCiv.Life
 
         /// <summary>The room a prop of the Keeper's takes (bigger than life: 1.5x), and the nearest one stands to the fire (clear of the ring of seats).</summary>
         public const float PropRadius = 0.16f, MinFireDistance = 0.55f;
-        /// <summary>Mirrors MealDirector.PotOffset, and the room round the pot for the cook.</summary>
-        public const float PotX = 0.10f, PotZ = -0.09f, PotRoom = 0.18f;
+        /// <summary>#1101 (B98): where the soup pot lies upside down when it is away (mirrors <c>SoupScenes.PotAway</c>; a view test pins them), and its room.</summary>
+        public static void PotAway(float fx, float fz, out float x, out float z)
+        {
+            CampStash.At(fx, fz, CampStash.PileRadius, out float sx, out float sz);
+            float dx = -(float)Math.Cos(CampStash.Angle), dz = -(float)Math.Sin(CampStash.Angle);
+            x = sx - dz * 0.24f - dx * 0.02f; z = sz + dx * 0.24f - dz * 0.02f;
+        }
+        public const float PotRoom = 0.1f;
         /// <summary>The crumb's flat stone (RelicProps: fire + (0.34, 0.1)).</summary>
         public const float StoneX = 0.34f, StoneZ = 0.10f, StoneRoom = 0.14f;
 
         /// <summary>The fixed things by the fire, as discs (the rack is separate: <see cref="DistanceToRack"/>).</summary>
         public static void FireSide(float fx, float fz, List<Disc> into)
         {
-            into.Add(new Disc(fx + PotX, fz + PotZ, PotRoom));
+            PotAway(fx, fz, out float ox, out float oz); into.Add(new Disc(ox, oz, PotRoom));
             into.Add(new Disc(fx + StoneX, fz + StoneZ, StoneRoom));
             CampStash.At(fx, fz, CampStash.StandRadius, out float sx, out float sz);
             into.Add(new Disc(sx, sz, 0.12f));

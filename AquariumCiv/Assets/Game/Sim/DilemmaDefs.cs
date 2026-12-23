@@ -294,8 +294,7 @@ namespace AquariumCiv.Sim
                 {
                     icon = "hand", touch = "take them in", label = "a place by the fire", hint = "Two new faces round the fire, and new ways of doing things.",
                     done = "The Keeper let {t1} and {t2} stay. They slept by the fire and never left.",
-                    strangers = 2, custom = "travellers:stayed",
-                    prop = ConsequenceKind.StewPot, propAt = PropAnchor.Fire,
+                    strangers = 2, custom = "travellers:stayed", // #1101: their herbs hang on the pot's poles (SimCore.TravellersHerbs); no second pot
                     favouredBy = new[] { "the kind", "the singer", "the gossip", "the dreamer", "the joker", "the loud" },
                     callbacks = new[]
                     {
