@@ -357,134 +357,11 @@ namespace AquariumCiv.View
         }
 
         // ================================================================== B30 the stew pot
-        /// <summary>The cold pot's spot: on three stones 0.15 u further out than its cooking spot beside the fire ring.</summary>
-        public static Vector2 ColdPot(Vector2 fire, Vector2 potOffset) => fire + potOffset + potOffset.normalized * 0.15f;
-
-        static void TipBucketPose(ref DollPose p, float t, float len)
-        {
-            float lift = In(t, 0f, 0.4f), tip = In(t, 0.4f, 0.6f), back = In(t, len - 0.3f, 0.3f);
-            float x = Mathf.Lerp(Mathf.Lerp(60f, 100f, lift), 125f, tip);
-            x = Mathf.Lerp(x, 30f, back);
-            p.armL = new Vector3(x, 0f, -8f); p.armR = new Vector3(x, 0f, 8f);
-            p.lean += Mathf.Lerp(-5f * lift, 18f, tip) * (1f - back);
-        }
-
-        static void TipBasketPose(ref DollPose p, float t, float len)
-        {
-            float tip = Bump(t, 0.1f, len - 0.2f);
-            p.armL = new Vector3(60f + 50f * tip, 0f, -8f); p.armR = new Vector3(60f + 50f * tip, 0f, 8f); p.lean += 20f * tip;
-        }
-
-        /// <summary>Crouched either side of the pot, arms in (x 60), the lift together (the pot rises 0.06 u), carried, set down.</summary>
-        static void PotCarryPose(ref DollPose p, float t, float len)
-        {
-            float crouch = Mathf.Max(Bump(t, 0f, 0.8f), Bump(t, len - 0.8f, 0.8f));
-            p.squash = Mathf.Lerp(1f, 0.84f, crouch); p.lean += 16f * crouch;
-            p.armL = new Vector3(60f, 0f, -4f); p.armR = new Vector3(60f, 0f, 4f);
-        }
-
-        /// <summary>B30.a: the helper brings a full bucket (the heavy walk), lifts it and tips it in (4 droplets at the rim; the water shows);
-        /// the cook brings the stash basket and tips it in (the stew shows); the two lift the pot together, side-step it 0.15 u onto the fire
-        /// stones and set it down (a jolt, sparks from under). <see cref="CampScene.a"/>: water in; <see cref="CampScene.b"/>: food in;
-        /// the carry runs from <c>CarryFrom</c> to <c>CarryTo</c> (returned).</summary>
-        public static CampScene PotFill(int cook, int helper, Vector2 cookAt, Vector2 helperAt, Vector2 stash, Vector2 cold, Vector2 hot, bool fish, float t0, out float carryFrom, out float carryTo)
-        {
-            var move = Dir(cold, hot, Vector2.left);
-            var side = new Vector2(-move.y, move.x);
-            var s = new CampScene(CampUse.PotFill, t0, (cold + hot) * 0.5f);
-            int c = s.Add(cook), h = s.Add(helper);
-            var fromStash = stash + Dir(stash, cold, Vector2.right) * 0.1f;
-            // the helper: to the pile for the bucket, the heavy walk to the pot, the tip
-            float t = 0f, w = WalkTime(helperAt, fromStash, Walk);
-            s.Part(h, t, t + w, fromStash, stash, DollStyle.Stand, null, PropKind.BucketEmpty, Walk); t += w;
-            s.Part(h, t, t + 0.5f, fromStash, stash, DollStyle.Stand, BendPose, PropKind.Bucket); t += 0.5f;
-            var hs = cold - side * 0.11f;
-            float w2 = WalkTime(fromStash, hs, Walk * 0.8f);
-            s.Part(h, t, t + w2, hs, cold, DollStyle.Stand, (ref DollPose p, float u, float l) => { p.lean -= 4f; p.armR = new Vector3(20f, 0f, 22f); p.roll += Mathf.Sin(u * 6f) * 2f; }, PropKind.Bucket, Walk * 0.8f).poseWalking = true;
-            t += w2;
-            s.Part(h, t, t + 1.3f, hs, cold, DollStyle.Stand, TipBucketPose, PropKind.Bucket);
-            s.Fx(t + 0.85f, CampFxKind.Droplets, G(cold, PotTop), 0.6f, 4);
-            s.a = t + 0.85f; float helperFree = t + 1.3f; t += 1.3f;
-            // the cook: to the pile, a basket, to the pot (the other side), the tip
-            float cw = WalkTime(cookAt, fromStash + side * 0.08f, Walk);
-            float cs = Mathf.Max(0f, t - cw - 1.6f);
-            s.Part(c, cs, cs + cw, fromStash + side * 0.08f, stash, DollStyle.Stand, null, PropKind.None, Walk);
-            s.Part(c, cs + cw, cs + cw + 0.5f, fromStash + side * 0.08f, stash, DollStyle.Stand, BendPose, fish ? PropKind.FishBasket : PropKind.Basket);
-            var cside = cold + side * 0.11f;
-            float cw2 = WalkTime(fromStash + side * 0.08f, cside, Walk);
-            float ct = cs + cw + 0.5f;
-            s.Part(c, ct, Mathf.Max(ct + cw2, t), cside, cold, DollStyle.Stand, null, fish ? PropKind.FishBasket : PropKind.Basket, Walk);
-            t = Mathf.Max(ct + cw2, t);
-            s.Part(h, helperFree, t + 1.1f, hs, cold, DollStyle.Stand, null, PropKind.None);
-            s.Part(c, t, t + 1.1f, cside, cold, DollStyle.Stand, TipBasketPose, fish ? PropKind.FishBasket : PropKind.Basket);
-            for (int i = 0; i < 4; i++) s.Fx(t + 0.35f + 0.06f * i, CampFxKind.Droplets, G(cold, PotTop), 0.3f, 1);
-            s.b = t + 0.5f; t += 1.1f;
-            // the lift: crouch either side, up together, the side-step onto the fire stones, down (jolt and sparks)
-            carryFrom = t + 0.7f; carryTo = carryFrom + 1.2f;
-            float len = 2.9f;
-            s.Part(c, t, t + 0.7f, cold + side * 0.1f, cold, DollStyle.Stand, null, PropKind.None, Walk);
-            s.Part(h, t, t + 0.7f, cold - side * 0.1f, cold, DollStyle.Stand, null, PropKind.None, Walk);
-            t += 0.7f;
-            s.Part(c, t - 0.0f, t + len - 0.7f, hot + side * 0.1f, hot, DollStyle.Stand, PotCarryPose, PropKind.None, 0.14f).poseWalking = true;
-            s.Part(h, t - 0.0f, t + len - 0.7f, hot - side * 0.1f, hot, DollStyle.Stand, PotCarryPose, PropKind.None, 0.14f).poseWalking = true;
-            s.Fx(carryTo + 0.2f, CampFxKind.Jolt, G(hot));
-            s.Fx(carryTo + 0.2f, CampFxKind.Sparks, G(hot, 0.02f), 0.7f);
-            s.Fx(carryTo + 0.2f, CampFxKind.Dust, G(hot), 0.5f, 2);
-            return s;
-        }
-
         static void ScrapePose(ref DollPose p, float t, float len)
         {
             float w = t / len * 3f * Mathf.PI * 2f, k = In(t, 0f, 0.2f) * (1f - In(t, len - 0.2f, 0.2f));
             p.lean += 22f * k;
             p.armR = Lerp(p.armR, new Vector3(70f + Mathf.Sin(w) * 10f, 0f, 8f + Mathf.Cos(w) * 12f), k);
-        }
-
-        static void StackBowlsPose(ref DollPose p, float t, float len)
-        {
-            float u = Bump(t, 0f, len);
-            p.lean += 30f * u; p.squash = Mathf.Lerp(1f, 0.85f, u); p.armL = Lerp(p.armL, new Vector3(50f, 0f, -6f), u);
-        }
-
-        /// <summary>B30.e: the cook scrapes the pot out (three circles in 1.5 s), the cook and a helper lift it off the fire and set it on its
-        /// stones out from the ring; a kid carries the bowls over and stacks them beside it. The carry runs from <paramref name="carryFrom"/> to
-        /// <paramref name="carryTo"/>; the stack shows from <see cref="CampScene.b"/>.</summary>
-        public static CampScene PotOff(int cook, int helper, int kid, Vector2 cookAt, Vector2 helperAt, Vector2 kidAt, Vector2 hot, Vector2 cold, float t0, out float carryFrom, out float carryTo)
-        {
-            var move = Dir(hot, cold, Vector2.right);
-            var side = new Vector2(-move.y, move.x);
-            var s = new CampScene(CampUse.PotOff, t0, (cold + hot) * 0.5f);
-            int c = s.Add(cook), h = helper != Nobody ? s.Add(helper) : -1, k = kid != Nobody ? s.Add(kid) : -1;
-            float t = 0f, w = WalkTime(cookAt, hot + side * 0.13f, Walk);
-            s.Part(c, t, t + w, hot + side * 0.13f, hot, DollStyle.Stand, null, PropKind.Stick, Walk); t += w;
-            s.Part(c, t, t + 1.5f, hot + side * 0.13f, hot, DollStyle.Stand, ScrapePose, PropKind.Stick); t += 1.5f;
-            if (h >= 0)
-            {
-                float wh = WalkTime(helperAt, hot - side * 0.1f, Walk);
-                s.Part(h, Mathf.Max(0f, t - wh), t + 0.5f, hot - side * 0.1f, hot, DollStyle.Stand, null, PropKind.None, Walk);
-            }
-            s.Part(c, t, t + 0.5f, hot + side * 0.1f, hot, DollStyle.Stand, null, PropKind.None, Walk);
-            t += 0.5f;
-            carryFrom = t + 0.7f; carryTo = carryFrom + 1.2f;
-            s.Part(c, t, t + 2.2f, cold + side * 0.1f, cold, DollStyle.Stand, PotCarryPose, PropKind.None, 0.14f).poseWalking = true;
-            if (h >= 0) s.Part(h, t, t + 2.2f, cold - side * 0.1f, cold, DollStyle.Stand, PotCarryPose, PropKind.None, 0.14f).poseWalking = true;
-            s.Fx(carryTo + 0.2f, CampFxKind.Jolt, G(cold));
-            s.Fx(carryTo + 0.2f, CampFxKind.Dust, G(cold), 0.5f, 2);
-            t += 2.2f;
-            if (k >= 0)
-            {
-                var stack = cold + move * 0.1f + side * 0.06f;
-                float wk = WalkTime(kidAt, stack + move * 0.06f, KidWalk);
-                float ks = Mathf.Max(0f, t - wk);
-                s.Part(k, ks, t, stack + move * 0.06f, stack, DollStyle.Stand, null, PropKind.BowlEmpty, KidWalk);
-                s.Part(k, t, t + 0.9f, stack + move * 0.06f, stack, DollStyle.Stand, StackBowlsPose, PropKind.BowlEmpty);
-                s.Fx(t + 0.45f, CampFxKind.Dust, G(stack), 0.3f, 1);
-                s.b = t + 0.45f;
-                s.Part(k, t + 0.9f, t + 1.4f, stack + move * 0.06f, stack, DollStyle.Hop);
-                t += 1.4f;
-            }
-            else s.b = t;
-            return s;
         }
 
         /// <summary>B30.b (the user's review: "the bowls are not getting filled?"): a big dip at the pot before a hand-over. Reach over the pot
@@ -509,14 +386,6 @@ namespace AquariumCiv.View
         public const float PourAt = 1.25f, LadleFrom = 0.05f, LadleTo = 1.72f;
         public const float DipSeconds = 1.8f;
 
-        static void TiptoePeekPose(ref DollPose p, float t, float len)
-        {
-            float up = In(t, 0f, 0.3f), over = In(t, 0.3f, 0.35f);
-            p.offset.y += 0.03f * up; p.squash = Mathf.Lerp(1f, 1.08f, up);
-            p.lean += 30f * over; p.offset.z -= 0.025f * over; // over the rim (forward is -z)
-            p.armL = Lerp(new Vector3(30f, 0f, -20f), new Vector3(55f, 0f, -24f), over); p.armR = Lerp(new Vector3(30f, 0f, 20f), new Vector3(55f, 0f, 24f), over); // hands on the rim
-        }
-
         public static void SteamFace(ref DollPose p, float t, float len) => SteamFacePose(ref p, t, len); // #1101 (SoupScenes)
         static void SteamFacePose(ref DollPose p, float t, float len)
         {
@@ -535,33 +404,6 @@ namespace AquariumCiv.View
         {
             float k = Bump(t, 0f, len);
             p.armR = Lerp(p.armR, new Vector3(70f, 0f, 10f - 60f * Mathf.Abs(Mathf.Sin(t / len * 2f * Mathf.PI))), k);
-        }
-
-        /// <summary>B30.c: the kid comes up beside the cook at the pot, on tiptoe, leans over the rim (0.8 s); a puff of steam in the face: the
-        /// flinch, the wipe, the sniff, a grin; the cook shoos with the stick (two flaps) and the kid runs off laughing, looks back from 0.4 u
-        /// and hops. <paramref name="cook"/> −1: nobody shoos; the kid just runs off.</summary>
-        /// <summary>B30.c: the kid stands this far from the pot's middle (its rim is ~0.045 out; a kid ~0.025 wide).</summary>
-        public const float PeekRim = 0.08f;
-
-        public static CampScene PotPeek(int kid, int cook, Vector2 kidAt, Vector2 cookAt, Vector2 pot, float t0)
-        {
-            var fromCook = Dir(pot, cookAt, Vector2.down);
-            var spot = pot + Rot(fromCook, 55f) * PeekRim; // the user's review: right at the rim
-            var away = spot + Dir(pot, spot, Vector2.down) * 0.4f;
-            var s = new CampScene(CampUse.PotPeek, t0, pot) { holdFocus = true }; // the camera stays on the pot
-            int k = s.Add(kid);
-            float t = 0f, w = WalkTime(kidAt, spot, KidWalk);
-            s.Part(k, t, t + w, spot, pot, DollStyle.Stand, null, PropKind.None, KidWalk); t += w;
-            s.Part(k, t, t + 1.1f, spot, pot, DollStyle.Stand, TiptoePeekPose); t += 1.1f;
-            s.Fx(t - 0.35f, CampFxKind.PotSteam, G(pot), 1.2f); // the user's review: rising wisps, not a grey disc
-            s.Part(k, t, t + 1.5f, spot, pot, DollStyle.Stand, SteamFacePose); t += 1.5f;
-            if (cook != Nobody) s.Part(s.Add(cook), t - 0.4f, t + 0.3f, cookAt, pot, DollStyle.Stir, ShooPose, PropKind.Stick).keepSpot = true;
-            s.Part(k, t, t + 0.55f, spot, pot, DollStyle.Laugh); t += 0.55f;
-            float wr = WalkTime(spot, away, KidRun);
-            s.Part(k, t, t + wr, away, away + (away - spot), DollStyle.Laugh, null, PropKind.None, KidRun).run = true; t += wr;
-            s.Part(k, t, t + 0.4f, away, pot, DollStyle.Stand); t += 0.4f;
-            s.Part(k, t, t + 0.6f, away, pot, DollStyle.Hop); t += 0.6f;
-            return s;
         }
 
         /// <summary>B30.d (the user's review): at the rim, leaning over (lean 22); the right hand wafts the steam toward the nose three times
@@ -598,29 +440,6 @@ namespace AquariumCiv.View
         /// <summary>The three wafts end here (scene s into the beat).</summary>
         public const float WaftEnd = 0.35f + 3f * 0.55f;
         public const float SniffSeconds = WaftEnd + 2.2f + 1.2f;
-        /// <summary>The sniffer stands this far from the pot's middle (a grown-up ~0.035 wide).</summary>
-        public const float SniffRim = 0.095f;
-
-        /// <summary>B30.d: a grown-up passing the pot stops where they are, turns to it, sniffs, nods, pats the belly and walks on; the cook
-        /// nods back (<paramref name="cook"/> −1: none).</summary>
-        public static CampScene PotSniff(int walker, int cook, Vector2 at, Vector2 pot, Vector2 cookAt, float t0, Vector2 rimDir = default)
-        {
-            var s = new CampScene(CampUse.PotSniff, t0, pot) { holdFocus = true };
-            int m = s.Add(walker);
-            // the user's review: right up at the rim; side on to the camera when the director says so (rimDir), else from the side they came
-            var rim = pot + (rimDir.sqrMagnitude > 1e-6f ? rimDir.normalized : Dir(pot, at, Vector2.down)) * SniffRim;
-            float t = 0f, w = WalkTime(at, rim, Walk);
-            s.Part(m, t, t + w, rim, pot, DollStyle.Stand, null, PropKind.None, Walk); t += w;
-            s.Part(m, t, t + SniffSeconds, rim, pot, DollStyle.Stand, SniffNodPose);
-            s.Fx(t + 0.3f, CampFxKind.PotSteam, G(pot), 1f);
-            s.Fx(t + 1.4f, CampFxKind.PotSteam, G(pot), 0.8f);
-            if (cook != Nobody) s.Part(s.Add(cook), t + WaftEnd + 1.2f, t + WaftEnd + 1.8f, cookAt, pot, DollStyle.Stir, (ref DollPose p, float u, float l) => { p.lean += 10f * Bump(u, 0f, l); }, PropKind.Stick).keepSpot = true;
-            t += SniffSeconds;
-            var on = rim + Dir(pot, rim, Vector2.down) * 0.4f;
-            s.Part(m, t, t + WalkTime(rim, on, Walk), on, on + Dir(pot, rim, Vector2.down), DollStyle.Stand, null, PropKind.None, Walk);
-            return s;
-        }
-
         // ================================================================== B31 the feather pole
         /// <summary>The user's review of B31.a ("I do not see anything happen"): the tie is a reach up on tiptoe (both arms x 160, +0.025 u, stretch
         /// 1.06) with the fiddle (±10° at 4 Hz), high on the pole where the new feather goes.</summary>
@@ -704,8 +523,6 @@ namespace AquariumCiv.View
             }
         }
 
-        /// <summary>Tests (EditMode): the private poses.</summary>
-        public static void TiptoePeekForTests(ref DollPose p, float t, float len) => TiptoePeekPose(ref p, t, len);
         public static void FiddleForTests(ref DollPose p, float t, float len) => FiddlePose(ref p, t, len);
 
         public static float DareCreepSeconds => 4f * 0.9f + 1.5f;

@@ -409,7 +409,7 @@ namespace AquariumCiv.View
         /// crouches to gather an armful: a low straw mound, a few loose tufts, thin twigs poking out.</summary>
         /// <summary>Where the grass heap lies from the fire's middle (the fire piece is never turned, so this is box-local too): the
         /// feeder kneels between the two (PeopleView, <see cref="PeopleView.FeedReach"/>), the heap behind them.</summary>
-        public static readonly Vector3 GrassHeapAt = new Vector3(0.24f, 0f, 0.07f);
+        public static readonly Vector3 GrassHeapAt = new Vector3(-0.13f, 0f, 0.21f); // #1101: behind the fire, between two of the soup's poles (it lay where the cook's block stands)
 
         public static void GrassHeap(MeshBuilder mb, Vector3 p)
         {

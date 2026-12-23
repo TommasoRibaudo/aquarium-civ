@@ -16,7 +16,7 @@ namespace AquariumCiv.View
             FreeMeat();
             Free(ref crumbMesh); Free(ref glowMesh); Free(ref penTracksMesh); Free(ref goatRopeMesh); Free(ref goatStakeMesh);
             Free(ref logMesh); Free(ref halfMesh); Free(ref ladderMesh); Free(ref flourMesh); Free(ref carryLog); Free(ref staffMesh);
-            Free(ref fishMesh); Free(ref charmMesh); Free(ref oneSack); Free(ref blockMesh); Free(ref ladleMesh);
+            Free(ref fishMesh); Free(ref charmMesh); Free(ref oneSack);
             Free(oneBaskets); oneBaskets = null;
             Free(ref plankMesh); Free(ref smallBasketMesh); Free(ref heapLog); Free(ref emptyBasket); Free(ref bowlMesh);
             Free(ref supperTableMesh); Free(ref supperStandHot); Free(ref supperStandCold); Free(ref supperEmbersMesh); Free(ref supperAshMesh); Free(ref supperSnowMesh);

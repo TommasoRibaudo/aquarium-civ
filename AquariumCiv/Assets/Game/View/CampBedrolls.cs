@@ -8,14 +8,16 @@ namespace AquariumCiv.View
     /// people resting on it. It should last until the end of current session"): every bedroll mended by the fire is laid out on the
     /// ground round it, kept for this session only (never saved: a new session, or another box, starts with none), and the people
     /// sitting, napping, eating or listening at the fire take them (<see cref="PeopleView"/> seats them on one, a nap lies down on it).
-    /// Box-local spots on a ring round the fire, away from the grass heap or log stack (<see cref="Pieces.GrassHeapAt"/>).
+    /// Box-local spots on a ring round the fire, away from the side the cook's block stands on (#1101; the firewood lay there before).
     /// #854 (the owner, 2026-12-01): they lie as pelts on the ground, and only in the camp: the first homes put them away.
     /// </summary>
     public static class CampBedrolls
     {
-        /// <summary>The most laid out at once, how far from the fire's middle, and the angles tried (degrees from the heap's side).</summary>
+        /// <summary>The most laid out at once, how far from the fire's middle, and the angles tried (degrees from the cook's side).</summary>
         public const int Max = 6;
         public const float Ring = 0.46f;
+        /// <summary>Degrees round from the fire's x axis to the cook's block (SoupGeo.Block at the home camera).</summary>
+        const float CookSide = 16f;
         static readonly float[] Angles = { 150f, 205f, 100f, 255f, 55f, 300f };
 
         static readonly List<Vector2> laid = new();
@@ -40,8 +42,7 @@ namespace AquariumCiv.View
         public static bool Lay(Vector2 fire)
         {
             if (laid.Count >= Max) return false;
-            float heap = Mathf.Atan2(Pieces.GrassHeapAt.z, Pieces.GrassHeapAt.x) * Mathf.Rad2Deg;
-            float a = (heap + Angles[laid.Count]) * Mathf.Deg2Rad;
+            float a = (CookSide + Angles[laid.Count]) * Mathf.Deg2Rad;
             laid.Add(fire + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Ring);
             return true;
         }

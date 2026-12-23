@@ -352,14 +352,14 @@ namespace AquariumCiv.View
         // ================================================================== B98 (B54.h, B9.d) the cook stirs from the block
         /// <summary>Up onto the block of wood, the long ladle in both hands, <paramref name="stirFor"/> s round and round, then a taste: the ladle up to the
         /// mouth, a think, a nod. On the kept-warm pot (<paramref name="slow"/>) one slow stir and the taste.</summary>
-        public static Plan Stir(int cook, Vector2 at, Vector2 fire, Vector2 toCam, float level, float stirFor, float t0)
+        public static Plan Stir(int cook, Vector2 at, Vector2 fire, Vector2 toCam, float level, float stirFor, float t0, bool onBlock = false)
         {
             toCam = Unit(toCam, Vector2.down);
             var s = new CampScene(CampUse.BigPot, t0, fire) { holdFocus = true };
             int m = s.Add(cook);
             var block = SoupGeo.Block(fire, toCam); var foot = block + (block - fire).normalized * 0.09f; s.p0 = block;
-            float t = Go(s, m, 0f, at, foot, fire, fire, Walk);
-            s.Part(m, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f;
+            float t = 0f;
+            if (!onBlock) { t = Go(s, m, 0f, at, foot, fire, fire, Walk); s.Part(m, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f; }
             float s0 = t; s.a = t + 0.3f; s.c = t;
             s.Part(m, t, t + stirFor, block, fire, DollStyle.Stand, StirPose); 
             for (float q = 0.6f; q < stirFor; q += StirRound) s.Fx(t + q, CampFxKind.PotSteam, G(fire), 0.35f);
@@ -392,15 +392,15 @@ namespace AquariumCiv.View
         // ================================================================== B98 (B30.b) the bowls go out
         /// <summary>The giver up on the block fills a bowl for each taker in turn: the ladle down into the pot, up, across into the bowl, and hands it down to the
         /// one who steps up; fresh each time they carry it home (<paramref name="home"/>), else they sit back down by the fire with it.</summary>
-        public static Plan Serve(int giver, Vector2 giverAt, IList<int> takers, IList<Vector2> takersAt, IList<Vector2> goTo, bool home, Vector2 fire, Vector2 toCam, float from, float to, float t0)
+        public static Plan Serve(int giver, Vector2 giverAt, IList<int> takers, IList<Vector2> takersAt, IList<Vector2> goTo, bool home, Vector2 fire, Vector2 toCam, float from, float to, float t0, bool onBlock = false, float eatFor = 0f)
         {
             toCam = Unit(toCam, Vector2.down); var acr = SoupGeo.Across(toCam);
             var s = new CampScene(CampUse.Ladle, t0, fire) { holdFocus = true };
             int g = s.Add(giver);
             var block = SoupGeo.Block(fire, toCam); var out1 = (block - fire).normalized; var foot = block + out1 * 0.09f; s.p0 = block;
             var queue = SoupGeo.Across(out1); if (Vector2.Dot(queue, toCam) < 0f) queue = -queue; // the takers come up on the camera's side
-            float t = Go(s, g, 0f, giverAt, foot, fire, fire, Walk);
-            s.Part(g, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f;
+            float t = 0f;
+            if (!onBlock) { t = Go(s, g, 0f, giverAt, foot, fire, fire, Walk); s.Part(g, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f; }
             var dips = new List<float>(); float stir0 = t;
             var spot = block + queue * 0.15f + out1 * 0.02f;
             for (int i = 0; i < takers.Count; i++)
@@ -423,6 +423,7 @@ namespace AquariumCiv.View
                 s.Part(k, give + 0.8f, give + 1.15f, spot, block, DollStyle.Stand, (ref DollPose p, float u, float l) => { p.lean += 12f * Bump(u, 0f, l); HoldBowl(ref p); }, PropKind.Bowl);
                 float back = Go(s, k, give + 1.15f, spot, goTo[i], home ? goTo[i] + (goTo[i] - fire) : fire, fire, Walk * 0.85f, PropKind.Bowl, (ref DollPose p, float u, float l) => HoldBowl(ref p));
                 if (!home) s.Part(k, back, back + 2f, goTo[i], fire, DollStyle.Sit, (ref DollPose p, float u, float l) => { Seated(ref p); HoldBowl(ref p); float sip = Bump(u, 0.7f, 0.9f); p.armL.x += 45f * sip; p.armR.x += 45f * sip; p.lean -= 8f * sip; }, PropKind.Bowl);
+                if (eatFor > 0f) { float e0 = home ? back : back + 2f; s.Part(k, e0, e0 + eatFor, goTo[i], home ? goTo[i] + (goTo[i] - fire) : fire, DollStyle.EatMeal, null, PropKind.Bowl); } // the box: the meal itself (B9.a)
                 s.Part(g, dip, give, block, fire, DollStyle.Stand, (ref DollPose p, float u, float l) => { CampScenes1.DipPose(ref p, u, l); OnBlock(ref p); p.lean *= 0.6f; p.armR.x += 45f * (1f - In(u, 0.65f, 0.35f)); }, PropKind.Bowl);
                 s.Part(g, give, give + 0.8f, block, spot, DollStyle.Stand, (ref DollPose p, float u, float l) => { OnBlock(ref p); float r = Bump(u, 0f, l); p.lean += 22f * r; p.armL = new Vector3(70f - 8f * r, 0f, 6f); p.armR = new Vector3(70f - 8f * r, 0f, -6f); }, PropKind.Bowl);
                 s.Fx(dip + CampScenes1.PourAt, CampFxKind.Droplets, G(block - out1 * 0.05f, SoupGeo.BlockTop + 0.11f), 0.25f, 1);
@@ -489,6 +490,7 @@ namespace AquariumCiv.View
             float wr = Secs(spot, away, CampScenes1.KidRun);
             s.Part(k, t, t + wr, away, away + (away - spot), DollStyle.Laugh, null, PropKind.None, CampScenes1.KidRun).run = true; t += wr;
             s.Part(k, t, t + 0.4f, away, fire, DollStyle.Stand); s.Part(k, t + 0.4f, t + 1f, away, fire, DollStyle.Hop); s.Part(k, t + 1f, t + 1.4f, away, fire, DollStyle.Stand); t += 1.4f;
+            if (c >= 0) { var last = s.parts[c][s.parts[c].Count - 1]; last.to = Mathf.Max(last.to, t); } // up there to the scene's end: her next stir goes on from it
             var plan = new Plan { scene = s, done = t };
             plan.frame = q =>
             {
@@ -527,7 +529,7 @@ namespace AquariumCiv.View
 
         /// <summary>The empty pot scraped (the cook's arm deep in it, from the block), lifted off with the pole, carried to the stash and set down; the two roll it over
         /// (up on its rim, over, a thump and dust), the cook pats its foot; a kid (if any) brings the bowls and stacks them; the helper folds the poles away.</summary>
-        public static Plan Away(int cook, int helper, int kid, Vector2 cookAt, Vector2 helperAt, Vector2 kidAt, Vector2 stash, Vector2 fire, Vector2 toCam, float t0, bool aside = false, float left = 0f)
+        public static Plan Away(int cook, int helper, int kid, Vector2 cookAt, Vector2 helperAt, Vector2 kidAt, Vector2 stash, Vector2 fire, Vector2 toCam, float t0, bool aside = false, float left = 0f, bool onBlock = false)
         {
             toCam = Unit(toCam, Vector2.down); var acr = SoupGeo.Across(toCam);
             if (aside) kid = Nobody;
@@ -538,8 +540,8 @@ namespace AquariumCiv.View
             float t = 0f, sc0 = -1f, sc1 = -1f; var cAt = cookAt;
             if (!aside)
             {
-                t = Go(s, c, 0f, cookAt, foot, fire, fire, Walk); cAt = foot;
-                s.Part(c, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f;
+                cAt = foot;
+                if (!onBlock) { t = Go(s, c, 0f, cookAt, foot, fire, fire, Walk); s.Part(c, t, t + 0.5f, block, fire, DollStyle.Stand, StepUp, PropKind.None, 0.2f).poseWalking = true; t += 0.5f; }
                 sc0 = t; sc1 = t + 1.8f;
                 s.Part(c, t, t + 1.8f, block, fire, DollStyle.Stand, StirPose); t += 1.8f;
                 for (int i = 0; i < 3; i++) s.Fx(sc0 + 0.3f + i * 0.55f, CampFxKind.Jolt, G(fire));

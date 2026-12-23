@@ -99,53 +99,19 @@ namespace AquariumCiv.View.Tests
         }
 
         [Test]
-        public void B30_PotFillAndOff_CarryBetweenTheTwoSpots()
+        public void B30d_TheSniff()
         {
-            var potOffset = new Vector2(0.10f, -0.09f);
-            Vector2 hot = Fire + potOffset, cold = CampScenes1.ColdPot(Fire, potOffset);
-            Assert.AreEqual(0.15f, (cold - hot).magnitude, 1e-4f, "the cold spot is 0.15 u further out");
-            var f = CampScenes1.PotFill(1, 2, Fire + Vector2.left, Fire + Vector2.right, Fire + new Vector2(0.5f, 0.6f), cold, hot, false, 0f, out float c0, out float c1);
-            Sane(f); PoseRuns(f);
-            Assert.Less(f.a, f.b, "the water before the food");
-            Assert.Less(f.b, c0, "both in before the lift");
-            Assert.AreEqual(1, f.fx.Count(x => x.kind == CampFxKind.Jolt), "set down: one jolt");
-            Assert.IsTrue(f.parts[1].Any(p => p.prop == PropKind.Bucket), "the helper brings a full bucket");
-            var o = CampScenes1.PotOff(1, 2, 3, hot + Vector2.down * 0.2f, hot + Vector2.up * 0.2f, Fire + Vector2.left, hot, cold, 0f, out float d0, out float d1);
-            Sane(o); PoseRuns(o);
-            Assert.Greater(o.b, d1, "the bowls are stacked after the pot is down");
-            Assert.IsTrue(o.parts[2].Any(p => p.prop == PropKind.BowlEmpty), "a kid carries the empty bowls");
-        }
-
-        [Test]
-        public void B30cd_PeekAndSniff()
-        {
-            var pot = Fire + new Vector2(0.1f, -0.09f);
-            var peek = CampScenes1.PotPeek(4, 1, Fire + Vector2.left, pot + Vector2.down * 0.16f, pot, 0f);
-            Sane(peek); PoseRuns(peek);
-            Assert.AreEqual(1, peek.fx.Count(x => x.kind == CampFxKind.PotSteam), "the pot's steam swells up in the face (wisps, not a puff disc)");
-            Assert.AreEqual(0, peek.fx.Count(x => x.kind == CampFxKind.Steam), "no grey puff disc");
-            Assert.IsTrue(peek.parts[0].Any(p => p.run), "runs off laughing");
-            var peekAt = peek.parts[0].First(p => p.pose != null).pos;
-            Assert.LessOrEqual((peekAt - pot).magnitude, 0.09f, "the user's review: right at the rim");
-            var tip = DollPose.Rest; CampScenes1.TiptoePeekForTests(ref tip, 0.9f, 1.1f);
-            Assert.Greater(tip.offset.y, 0.02f, "on tiptoe"); Assert.GreaterOrEqual(tip.lean, 25f, "leaning over");
-            var sniff = CampScenes1.PotSniff(5, 1, pot + Vector2.left * 0.25f, pot, pot + Vector2.down * 0.16f, 0f);
-            Sane(sniff); PoseRuns(sniff);
-            var beat = sniff.parts[0].First(p => p.pose != null);
-            Assert.AreEqual(CampScenes1.SniffSeconds, beat.Len, 1e-4f);
-            Assert.LessOrEqual((beat.pos - pot).magnitude, 0.1f, "the user's review: at the rim");
-            float lo = 999f, hi = -999f; int toFace = 0; bool near = false;
+            float len = CampScenes1.SniffSeconds, lo = 999f, hi = -999f; int toFace = 0; bool near = false;
             for (float t = 0.35f; t < CampScenes1.WaftEnd; t += 0.02f)
             {
-                var q = DollPose.Rest; CampScenes1.SniffNodPose(ref q, t, beat.Len);
+                var q = DollPose.Rest; CampScenes1.SniffNodPose(ref q, t, len);
                 lo = Mathf.Min(lo, q.armR.x); hi = Mathf.Max(hi, q.armR.x);
                 bool n = q.armR.x > 115f; if (n && !near) toFace++; near = n;
             }
             Assert.Greater(hi - lo, 45f, "the hand wafts from over the pot to the face");
             Assert.That(toFace, Is.InRange(2, 3), "two or three wafts");
-            var back = DollPose.Rest; CampScenes1.SniffNodPose(ref back, CampScenes1.WaftEnd + 1.5f, beat.Len);
+            var back = DollPose.Rest; CampScenes1.SniffNodPose(ref back, CampScenes1.WaftEnd + 1.5f, len);
             Assert.Less(back.lean, -10f, "the head tilts back, content");
-            Assert.GreaterOrEqual(sniff.fx.Count(x => x.kind == CampFxKind.PotSteam), 1, "steam wisps rise from the pot");
         }
 
         [Test]

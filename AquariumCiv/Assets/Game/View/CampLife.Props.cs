@@ -35,17 +35,17 @@ namespace AquariumCiv.View
         readonly Dictionary<int, float> floured = new();
         readonly Dictionary<int, int> nameSeen = new(), nameCut = new();
         readonly HashSet<int> birdTipped = new();
-        long propDay = long.MinValue, offeredDay = long.MinValue, bigPotDay = long.MinValue, birdFixedDay = long.MinValue, retieYear = long.MinValue;
+        long propDay = long.MinValue, offeredDay = long.MinValue, birdFixedDay = long.MinValue, retieYear = long.MinValue;
         int nameExtra;
         readonly List<Transform> propPool = new();
-        Mesh[] oneBaskets; Mesh logMesh, halfMesh, ladderMesh, flourMesh, carryLog, staffMesh, fishMesh, charmMesh, oneSack, blockMesh, ladleMesh;
+        Mesh[] oneBaskets; Mesh logMesh, halfMesh, ladderMesh, flourMesh, carryLog, staffMesh, fishMesh, charmMesh, oneSack;
         /// <summary>The cheats alternate: a log stacked, then one fetched for the fire (B54.c); rain, then a dry day's sit (B54.d).</summary>
         public static bool ForceFetch, ForceDry;
 
         void ResetProps()
         {
             woodStacked.Clear(); postScratches.Clear(); postRecut.Clear(); sacksDown.Clear(); ladders.Clear(); splits.Clear(); floured.Clear(); nameSeen.Clear(); nameCut.Clear(); birdTipped.Clear();
-            propDay = offeredDay = bigPotDay = birdFixedDay = retieYear = long.MinValue; nameExtra = 0; propFrame = -1;
+            propDay = offeredDay = birdFixedDay = retieYear = long.MinValue; nameExtra = 0; propFrame = -1;
             ResetGoat();
         }
 
@@ -155,11 +155,8 @@ namespace AquariumCiv.View
             }
             StepGoat(acts, time); // the goat pen's look and uses
             StepKnock(time); // B54.u: the Keeper knocks while kids wait by the offering
-            // B54.h: the together supper at the big pot on a "one big pot" night
-            if (meals != null)
-                meals.BigPotAt = (bigPotDay == now.day || sim.SupperOn(now.day) == SupperPick.Pot) && sim.State.era == Era.Camp && PropOf(ConsequenceKind.StewPot, out var pot) ? pot.at : (Vector2?)null;
             if (OnlyCheats || meals == null) return;
-            if (meals.Eaters > 0) return; // never during a meal (the big pot's supper is the meal's own bowl round)
+            if (meals.Eaters > 0) return; // never during a meal
             float h = Hour;
             var season = LifeClock.SeasonOf(now.day);
             var weather = planner.WeatherOn(now.day);
@@ -181,7 +178,6 @@ namespace AquariumCiv.View
             if (h >= 8f && h < 10f && sim.FestivalOn && Go(CampUse.OfferingFill, 1f, ConsequenceKind.OfferingBasket, out q) && TryOffer(acts, time, false, q) == null) return;
             if (h >= 8.5f && h < 10.5f && Go(CampUse.StaffWalk, Often, ConsequenceKind.Staff, out q) && TryStaffWalk(acts, time, false, q) == null) return;
             if (h >= 17.4f && h < 18.6f && sim.FestivalOn && season == Season.Autumn && Go(CampUse.TableMeal, Often, ConsequenceKind.LongTable, out q) && TryTableMeal(acts, time, false, q) == null) return;
-            if (h >= 16.8f && h < 17.6f && meals.BigPotAt != null && Go(CampUse.BigPot, 1f, ConsequenceKind.StewPot, out q) && TryBigPot(acts, time, false, q) == null) return;
             if (!day) return;
             if (wet && Go(CampUse.WoodShelter, Often, ConsequenceKind.WoodpileRoof, out q) && TryShelter(acts, time, false, q, true) == null) return;
             if (Go(CampUse.WoodStack, Often, ConsequenceKind.WoodpileRoof, out q) && TryWoodStack(acts, time, false, q, wet) == null) return;
@@ -193,7 +189,6 @@ namespace AquariumCiv.View
             if (Go(CampUse.WoodShelter, Sometimes, ConsequenceKind.WoodpileRoof, out q) && TryShelter(acts, time, false, q, false) == null) return;
             if (Go(CampUse.NameTrace, Sometimes, ConsequenceKind.NameStone, out q) && TryNameTrace(acts, time, false, EitherStone(q)) == null) return; // #722: either stone
             if (Go(CampUse.CharmFlick, Sometimes, ConsequenceKind.CharmPole, out q) && TryCharmFlick(acts, time, false, q) == null) return;
-            if ((season == Season.Winter || weather == Weather.Snow) && Go(CampUse.PotDrum, Sometimes, ConsequenceKind.StewPot, out q) && TryPotDrum(acts, time, false, q) == null) return;
             if (Go(CampUse.StumpSit, Sometimes, ConsequenceKind.AxeStump, out q) && TryStumpSit(acts, time, false, q) == null) return;
             if (Go(CampUse.StaffPlay, Sometimes, ConsequenceKind.Staff, out q) && TryStaffPlay(acts, time, false, q) == null) return;
             if (Go(CampUse.FlourFight, VeryRare * 0.25f, ConsequenceKind.FlourSacks, out q) && TryFlourFight(acts, time, false, q) == null) return; // rare: about once a game year [est]
@@ -257,21 +252,6 @@ namespace AquariumCiv.View
             }
             else under = p.at + Local(p, 0.08f * ConsequenceMeshes.Scale, 0f) + toCam * 0.02f;
             return Start(CampScenes6.CharmFlick(kid, At(kid).Value, under, toCam, force ? 2 : 1, time), p, CampUse.CharmFlick);
-        }
-
-        string TryPotDrum(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p)
-        {
-            var kids = Kids(acts, p.at, 2, force);
-            if (kids.Count == 0) return "no kid free ('Two kids join the camp' first)";
-            int g = Grown1(acts, p.at, force, kids);
-            return Start(CampScenes6.PotDrum(kids, AtAll(kids), g, g != Nobody ? At(g).Value : default, p.at, ToCam(p.at), 3.5f, time), p, CampUse.PotDrum);
-        }
-
-        string TryBigPot(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p)
-        {
-            int cook = CookKey != Nobody && (force || FreeKey(acts, CookKey)) ? CookKey : Grown1(acts, p.at, force);
-            if (cook == Nobody) return "no cook free";
-            return Start(CampScenes6.BigPotStir(cook, At(cook).Value, p.at, ToCam(p.at), time), p, CampUse.BigPot);
         }
 
         string TryStumpSplit(IReadOnlyList<PersonActivity> acts, float time, bool force, in PropSpot p)
@@ -691,22 +671,6 @@ namespace AquariumCiv.View
                 var t = PropPiece(root, material, used++, fishMesh);
                 t.localPosition = Hand(wv); t.localRotation = Quaternion.Euler(0f, wv.transform.eulerAngles.y, 20f * Mathf.Sin(u * 18f)); t.localScale = Vector3.one * 1.8f;
             }
-            if (s.use == CampUse.BigPot)
-            {   // #693 notes: the block he stands on, and the ladle from his hands down into the pot, going round
-                blockMesh ??= PieceMesh(8); ladleMesh ??= PieceMesh(9);
-                var bt = PropPiece(root, material, used++, blockMesh);
-                bt.localPosition = new Vector3(s.p0.x, groundAt(s.p0.x, s.p0.y), s.p0.y); bt.localRotation = Quaternion.identity; bt.localScale = Vector3.one;
-                if (u >= s.c && u < s.d && V(0) is PegDollView lv)
-                {
-                    var hands = root.InverseTransformPoint(HandsMid(lv));
-                    float a = (u - s.c) * Mathf.PI * 2f * 0.9f;
-                    var pot = s.focus; float g = groundAt(pot.x, pot.y);
-                    var tip = new Vector3(pot.x + Mathf.Cos(a) * 0.035f, g + PropGeo.PotRim - 0.04f, pot.y + Mathf.Sin(a) * 0.035f);
-                    var lt = PropPiece(root, material, used++, ladleMesh);
-                    var d = hands - tip;
-                    lt.localPosition = tip; lt.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized); lt.localScale = new Vector3(1f, d.magnitude + 0.02f, 1f);
-                }
-            }
             if (s.use == CampUse.FlourCarry && u >= s.c && u < s.a && V(0) is PegDollView fv)
             {   // #693 notes: the heap's own sack, on the carrier's shoulder
                 oneSack ??= ConsequenceMeshes.OneSack();
@@ -766,8 +730,6 @@ namespace AquariumCiv.View
                     for (int k = 0; k < 4; k++) mb.Box(new Vector3(0f, 0.03f + k * 0.045f, 0f), new Vector3(0.05f, 0.006f, 0.006f), Palette.WoodLight);
                     break;
                 case 4: Pieces.Log(mb, Vector3.zero, 0.026f, 0.26f, 90f, Palette.Bark); break; // #693 notes: the woodpile's own log, crosswise (before its 1.5 scale)
-                case 8: mb.Prism(Vector3.zero, 0.055f, 0.06f, CampScenes6.StirBlock, 8, Palette.Bark, topCol: Palette.WoodLight); for (int k = 0; k < 3; k++) mb.Prism(new Vector3(0f, CampScenes6.StirBlock + 0.0005f, 0f), 0.015f + k * 0.014f, 0.015f + k * 0.014f, 0.001f, 8, k % 2 == 0 ? Palette.Bark : Palette.WoodLight); break; // a round of log, its rings on top // the block of wood the stirrer stands on
-                case 9: mb.Box(new Vector3(0f, 0.5f, 0f), new Vector3(0.009f, 1f, 0.009f), Palette.WoodLight); break; // the ladle's handle, a unit long (scaled to reach)
                 case 5: // the headman's staff: a pale pole, a red knob, a ribbon
                     mb.Prism(Vector3.zero, 0.007f, 0.006f, 0.22f, 6, Palette.WoodLight);
                     mb.Ico(new Vector3(0f, 0.225f, 0f), 0.016f, Vector3.one, Palette.Accents[1], 0.05f);
@@ -812,8 +774,6 @@ namespace AquariumCiv.View
                 case CampUse.NameCut: nameExtra++; if (nameCut.TryGetValue(p.id, out int cutNow) && cutNow >= 3) { nameCut[p.id] = 2; ConsequencePropsView.SetLook(p.id, 2); } return TryNameCut(acts, time, true, p) ?? "a new name cut in the stone";
                 case CampUse.NameTrace: return TryNameTrace(acts, time, true, p) ?? "kids trace the names";
                 case CampUse.CharmFlick: return TryCharmFlick(acts, time, true, p) ?? "a kid flicks the charms";
-                case CampUse.BigPot: bigPotDay = now.day; meals.BigPotAt = p.at; return TryBigPot(acts, time, true, p) ?? "the big pot tonight (then 'Bowl round: ladle' or 'Meal now')";
-                case CampUse.PotDrum: return TryPotDrum(acts, time, true, p) ?? "kids drum on the pot";
                 case CampUse.StumpSplit: return TryStumpSplit(acts, time, true, p) ?? "wood split at the stump";
                 case CampUse.StumpSit: return TryStumpSit(acts, time, true, p) ?? "kids sit on the stump";
                 case CampUse.StaffWalk: return TryStaffWalk(acts, time, true, p) ?? "the headman takes the staff";
@@ -839,7 +799,6 @@ namespace AquariumCiv.View
             CampUse.WoodStack or CampUse.WoodShelter => ConsequenceKind.WoodpileRoof,
             CampUse.NameCut or CampUse.NameTrace => ConsequenceKind.NameStone,
             CampUse.CharmFlick => ConsequenceKind.CharmPole,
-            CampUse.BigPot or CampUse.PotDrum => ConsequenceKind.StewPot,
             CampUse.StumpSplit or CampUse.StumpSit => ConsequenceKind.AxeStump,
             CampUse.StaffWalk or CampUse.StaffPlay => ConsequenceKind.Staff,
             CampUse.FlourCarry or CampUse.FlourFight => ConsequenceKind.FlourSacks,
@@ -857,7 +816,7 @@ namespace AquariumCiv.View
         {
             var sb = new System.Text.StringBuilder();
             foreach (var p in Props()) sb.Append($"{p.kind}#{p.id}:{ConsequencePropsView.LookOf(p.id)}{(ConsequencePropsView.TiltOf(p.id) != 0f ? $" tilt {ConsequencePropsView.TiltOf(p.id):0}" : "")}; ");
-            sb.Append($"floured {floured.Count}, offered {(offeredDay == now.day ? "today" : "no")}, big pot {(meals != null && meals.BigPotAt != null ? "on" : "off")}");
+            sb.Append($"floured {floured.Count}, offered {(offeredDay == now.day ? "today" : "no")}, soup {SoupIsAt} {SoupLevel:0.0}");
             return sb.ToString();
         }
         public int FlouredNow => floured.Count;
@@ -897,7 +856,7 @@ namespace AquariumCiv.View
         public static string NameCut() => Do(CampUse.NameCut);
         public static string NameTrace() => Do(CampUse.NameTrace);
         public static string CharmFlick() => Do(CampUse.CharmFlick);
-        /// <summary>"Big pot: the together supper": tonight is a big-pot night, the cook stirs the big pot, and the bowl round dips there.</summary>
+        /// <summary>"The cook stirs and tastes" (#1101; it was the big pot's, B54.h).</summary>
         public static string BigPot() => Do(CampUse.BigPot);
         public static string PotDrum() => Do(CampUse.PotDrum);
         public static string StumpSplit() => Do(CampUse.StumpSplit);

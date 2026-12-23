@@ -105,7 +105,7 @@ namespace AquariumCiv.View
         public void Reset()
         {
             scenes.Clear(); byKey.Clear(); nextWarm.Clear(); doneToday.Clear(); lastAt.Clear(); restUntil.Clear(); triesInARow.Clear(); duskGrownToday = 0; ResetTree(); ResetLand(); ResetAnimals(); ResetCamp(); ResetProps(); ResetDogs(); ResetVillage(); ResetStories(); ResetWolves(); ResetPenWolves(); ResetBerries(); ResetDucks();
-            PotSupperNow = false; fxDone = float.NaN; potState = PotState.Cold; potDay = long.MinValue; spitDay = long.MinValue;
+            PotSupperNow = false; fxDone = float.NaN; ResetSoup(); spitDay = long.MinValue;
         }
 
         // ================================================================== the cue PeopleView asks for
@@ -145,7 +145,7 @@ namespace AquariumCiv.View
             if (sim != null && planner != null && meals != null) StepWolves(acts, time); // #443: the kill's answers (every era; #442's thief cut 2026-12-03)
             if (sim != null && planner != null) StepPenWolves(acts, time); // #446: the wolves at the duck pen (wherever a pen stands)
             if (sim != null && planner != null) StepBerries(acts, time); // #430: the songbird, the drying mat (camp and village), the snare
-            if (sim == null || planner == null || sim.State.era != Era.Camp) { StepPot(acts, time, false); return; }
+            if (sim == null || planner == null || sim.State.era != Era.Camp) { StepSoup(acts, time, false, false); return; }
             StepTree(acts, time); // #692 part 2: the Keeper's tree visits (no fire needed)
             StepLand(acts, time); // #692 part 3: grass, saplings, rocks, fallen branches
             StepAnimals(acts, time); // #692 part 4: frogs, deer, a rabbit kit, the ducks
@@ -153,9 +153,8 @@ namespace AquariumCiv.View
             StepCamp(acts, time); // #692 part 5: the rest of the camp
             StepDogs(acts, time); // #694: the dogs and the wolves in the people's day
             bool fire = meals.HasFire && planner.FireNow != CampFireStage.None;
-            StepPot(acts, time, fire);
+            StepSoup(acts, time, true, fire); // #1101 (B98)
             if (fire && !OnlyCheats) Trigger(acts, time);
-            StepLadle(time);
             Index();
         }
 
@@ -187,7 +186,7 @@ namespace AquariumCiv.View
             foreach (var a in acts)
             {
                 bool sleep = a.kind is ActivityKind.Sleep or ActivityKind.Nap, eat = a.kind == ActivityKind.Eat && !OnlyCheats;
-                if (!sleep && !eat || !byKey.TryGetValue(a.who.Key, out var s) || s == forced || StoryHeld(s)) continue; // #722: a held moment's scene keeps its people
+                if (!sleep && !eat || !byKey.TryGetValue(a.who.Key, out var s) || s == forced || StoryHeld(s) || s.use is CampUse.PotFill or CampUse.PotOff /* #1101: nobody lets go of the pot */) continue; // #722: a held moment's scene keeps its people
                 if (sleep && WakesForWolves(s.use) || eat && MealUse(s.use)) continue;
                 int m = s.IndexOf(a.who.Key);
                 if (m >= 0 && s.parts[m].Count > 0) { s.parts[m].Clear(); MealBedCut++; cut = true; }
@@ -365,30 +364,10 @@ namespace AquariumCiv.View
             if (meal) return; // never during a meal (the bowl round has the ring)
 
             // B29.d: the spit, the evening after a catch
-            if (SpitTonight() && Hour >= 17.6f && Hour < 19.2f && !doneToday.Contains(CampUse.Spit) && !ThingBusy(ThingFire))
+            if (SpitTonight() && SoupIsAt != SoupPlace.OverFire && soupJob == SoupJob.None && Hour >= 17.6f && Hour < 19.2f && !doneToday.Contains(CampUse.Spit) && !ThingBusy(ThingFire))
                 TryStartSpit(acts, time, false);
 
-            // B30.d: a grown-up passing the simmering pot sniffs and nods (often, at most one per 20 s)
-            if (potState == PotState.Hot && Hour >= 16.5f && Hour < 20f && (!lastAt.TryGetValue(CampUse.PotSniff, out float ls) || time - ls > SniffGap))
-            {
-                var pot = meals.Pot;
-                for (int i = 0; i < acts.Count; i++)
-                {
-                    var a = acts[i];
-                    if (!a.moving || byKey.ContainsKey(a.who.Key) || !IsGrown(a) || a.hunt != HuntPhase.None || a.who.Key == CookKey) continue;
-                    if (!(At(a.who.Key) is Vector2 p) || (p - pot).sqrMagnitude > 0.3f * 0.3f) continue;
-                    if (Roll(CampUse.PotSniff) > Often) break;
-                    Add(CampScenes1.PotSniff(a.who.Key, CookKey, p, pot, At(CookKey) ?? pot, time, SideOn(pot, p)));
-                    break;
-                }
-            }
-
-            // B30.c: kids peek in the simmering pot at dusk (sometimes)
-            if (potState == PotState.Hot && evening && !doneToday.Contains(CampUse.PotPeek) && Roll(CampUse.PotPeek) < Sometimes && LifeOk(CampUse.PotPeek) && !ThingBusy(ThingPot))
-            {
-                int kid = Nearest(acts, meals.Pot, BorrowReach, a => IsKid(a));
-                if (kid != Nobody) { Add(Thing(CampScenes1.PotPeek(kid, CookKey, At(kid).Value, At(CookKey) ?? meals.Pot + Vector2.down * 0.16f, meals.Pot, time), ThingPot)); doneToday.Add(CampUse.PotPeek); }
-            }
+            SoupLife(acts, time, evening); // #1101 (B98): the sniff, the peek, the drum
 
             // B29.b: kids poke sticks in the fire (evenings, sometimes, a grown-up sitting by)
             if (evening && !doneToday.Contains(CampUse.KidPoke) && Roll(CampUse.KidPoke) < Sometimes && LifeOk(CampUse.KidPoke) && !ThingBusy(ThingFire))
@@ -606,197 +585,6 @@ namespace AquariumCiv.View
             return $"pole dare: {kids.Count} kids";
         }
 
-        // ================================================================== B30 the pot's day
-        public enum PotState { Cold, Hot }
-        PotState potState = PotState.Cold;
-        long potDay = long.MinValue;
-        bool potForcedCold;
-        float potQuietSince = -1f;
-        long supperDay = long.MinValue;
-        public PotState Pot => potState;
-
-        void StepPot(IReadOnlyList<PersonActivity> acts, float time, bool fire)
-        {
-            if (meals == null) return;
-            if (now.day != potDay) { potDay = now.day; if (potState == PotState.Hot && meals.Eaters == 0 && !Playing(CampUse.PotOff)) potState = PotState.Cold; meals.BowlStack = false; }
-            meals.PotAt = null; meals.PotLift = 0f;
-            if (!fire) { meals.PotHot = true; meals.PotContent = 2; return; }
-            if (meals.BigPotAt != null) { potState = PotState.Hot; meals.PotHot = true; meals.PotContent = 2; return; } // #693 (B54.h): the big pot cooks tonight
-            bool potDayToday = sim == null || (sim.SupperOn(now.day) != SupperPick.Baskets && !SpitTonight());
-            CampScene fill = null, off = null;
-            foreach (var s in scenes) { if (s.use == CampUse.PotFill) fill = s; else if (s.use == CampUse.PotOff) off = s; }
-            if (fill == null && off == null)
-            {
-                if (meals.Eaters > 0) { potQuietSince = -1f; if (Hour >= 16.5f) supperDay = now.day; } else if (potQuietSince < 0f) potQuietSince = time;
-                if (potForcedCold) potState = PotState.Cold;
-                else if (meals.Eaters > 0 && potState == PotState.Cold) potState = PotState.Hot; // a meal at the fire: the pot is on (a cheat's midday meal)
-                else if (potDayToday && potState == PotState.Cold && Hour >= 18.4f && Hour < 21.5f && !doneToday.Contains(CampUse.PotOff)) potState = PotState.Hot; // nobody filled it on view
-                else if (potState == PotState.Hot && meals.Eaters == 0 && (Hour < 16f || Hour >= 21.5f || !potDayToday)) potState = PotState.Cold;
-                // B30.a: the cook's block at the fire starts with the fill (a work use: inside the cook's own block)
-                if (!OnlyCheats && potDayToday && !potForcedCold && potState == PotState.Cold && CookKey != Nobody && Hour >= 15f && Hour < 18.4f && !doneToday.Contains(CampUse.PotFill) && meals.Eaters == 0)
-                    TryStartFill(acts, time, false);
-                // B30.e: after supper the pot is scraped and lifted off
-                else if (!OnlyCheats && supperDay == now.day && potState == PotState.Hot && meals.Eaters == 0 && potQuietSince >= 0f && time - potQuietSince > 5f && Hour >= 18.8f && !doneToday.Contains(CampUse.PotOff))
-                    TryStartOff(acts, time, false);
-            }
-            // draw it from the state and the scenes
-            var hot = meals.PotHotSpot; var cold = meals.PotColdSpot;
-            if (fill != null)
-            {
-                float s = time - fill.t0;
-                float cf = fill.a, ct = fill.b; // a: water in, b: food in; the carry's own times ride in the scene's parts
-                GetCarry(fill, out float c0, out float c1);
-                meals.PotContent = s < cf ? 0 : s < ct ? 1 : 2;
-                Carry(cold, hot, s, c0, c1);
-                meals.PotHot = s >= c1 + 0.2f;
-                if (s >= c1 + 0.2f) potState = PotState.Hot;
-                return;
-            }
-            if (off != null)
-            {
-                float s = time - off.t0;
-                GetCarry(off, out float c0, out float c1);
-                meals.PotContent = s < c0 - 0.6f ? 2 : 0;
-                Carry(hot, cold, s, c0, c1);
-                meals.PotHot = s < c0 - 0.6f;
-                meals.BowlStack = s >= off.b;
-                potState = s < c0 ? PotState.Hot : PotState.Cold;
-                return;
-            }
-            meals.PotHot = potState == PotState.Hot;
-            meals.PotContent = potState == PotState.Hot ? 2 : 0;
-            if (potState == PotState.Cold) meals.PotAt = cold;
-        }
-
-        void Carry(Vector2 from, Vector2 to, float s, float c0, float c1)
-        {
-            float u = Mathf.Clamp01((s - c0) / Mathf.Max(0.01f, c1 - c0));
-            meals.PotAt = Vector2.Lerp(from, to, CampPose.Smooth(u));
-            meals.PotLift = s > c0 - 0.5f && s < c1 + 0.3f ? 0.06f * Mathf.Clamp01(Mathf.Min((s - (c0 - 0.5f)) / 0.5f, (c1 + 0.3f - s) / 0.3f)) : 0f;
-        }
-
-        /// <summary>The carry's window is the one set in the builder; kept on the scene as its effect times (the jolt is 0.2 s after).</summary>
-        static void GetCarry(CampScene s, out float c0, out float c1)
-        {
-            float jolt = 0f;
-            foreach (var f in s.fx) if (f.kind == CampFxKind.Jolt) jolt = Mathf.Max(jolt, f.time);
-            c1 = jolt - 0.2f; c0 = c1 - 1.2f;
-        }
-
-        string TryStartFill(IReadOnlyList<PersonActivity> acts, float time, bool force)
-        {
-            int cook = CookKey;
-            if (cook == Nobody || byKey.ContainsKey(cook)) cook = Nearest(acts, meals.Fire, 6f, a => IsGrown(a), null, false);
-            if (cook == Nobody) return "no cook";
-            int helper = Nearest(acts, meals.Fire, force ? 6f : 4f, a => IsGrown(a), new[] { cook }, !force);
-            if (helper == Nobody) helper = Nearest(acts, meals.Fire, 9f, a => IsGrown(a), new[] { cook }, false);
-            if (helper == Nobody && force) helper = Nearest(acts, meals.Fire, 9f, a => IsKid(a), new[] { cook }, false); // the cheat: a big kid carries the water
-            if (helper == Nobody) return "no helper";
-            if (!(Stash is Vector2 stash)) return "no stash";
-            // the day's cook (CookKey) is taken without the drawn check Nearest makes: off view (in a tent, hidden) they can't fill it
-            if (!(At(cook) is Vector2 cookAt) || !(At(helper) is Vector2 helperAt)) return "the cook or the helper is not on view";
-            bool fish = sim != null && sim.StewOn(now.day) == StewKind.Fish;
-            potState = PotState.Cold; potForcedCold = false; meals.BowlStack = false;
-            var s = CampScenes1.PotFill(cook, helper, cookAt, helperAt, stash, meals.PotColdSpot, meals.PotHotSpot, fish, time, out _, out _);
-            Add(Thing(s, ThingPot));
-            doneToday.Add(CampUse.PotFill);
-            return $"pot filled: cook {cook}, helper {helper}";
-        }
-
-        string TryStartOff(IReadOnlyList<PersonActivity> acts, float time, bool force)
-        {
-            int cook = CookKey != Nobody && !byKey.ContainsKey(CookKey) ? CookKey : Nearest(acts, meals.Fire, force ? 6f : BorrowReach, a => IsGrown(a), null, !force);
-            if (cook == Nobody) cook = Nearest(acts, meals.Fire, 6f, a => IsGrown(a), null, false);
-            if (cook == Nobody) { potState = PotState.Cold; doneToday.Add(CampUse.PotOff); return "nobody to lift it: cold"; }
-            int helper = Nearest(acts, meals.Fire, 6f, a => IsGrown(a), new[] { cook }, !force);
-            int kid = Nearest(acts, meals.Fire, 6f, a => IsKid(a), new[] { cook, helper }, !force);
-            var s = CampScenes1.PotOff(cook, helper, kid, At(cook).Value, helper != Nobody ? At(helper).Value : meals.Fire, kid != Nobody ? At(kid).Value : meals.Fire, meals.PotHotSpot, meals.PotColdSpot, time, out _, out _);
-            Add(Thing(s, ThingPot));
-            doneToday.Add(CampUse.PotOff);
-            return $"pot off: cook {cook}, helper {helper}, kid {kid}";
-        }
-
-        // ---- B30.b the ladle: a dip at the pot before each hand-over of the bowl round
-        void StepLadle(float time)
-        {
-            if (meals.DipVersion == dipVersionSeen) return;
-            dipVersionSeen = meals.DipVersion;
-            if (meals.Dips.Count == 0 || meals.DipGiver == 0) return;
-            var s = new CampScene(CampUse.Ladle, 0f, meals.PotHotSpot, 0);
-            int m = s.Add(meals.DipGiver);
-            var stand = meals.DipStand; var pot = meals.PotHotSpot;
-            foreach (var w in meals.Dips) DipParts(s, m, w.x, w.y, stand, pot);
-            if (s.parts[m].Count > 0) Add(s);
-        }
-
-        /// <summary>B30.b (the user's review: "the bowls are not getting filled?"): one dip window [from, to] (scene s): walk back to the pot with
-        /// the empty bowl, then the dip (CampScenes1.DipPose): the ladle in, the scoop, the lift, the pour into the bowl, which is full (a bowl
-        /// of stew) from the pour on; a swell of steam at the scoop.</summary>
-        static void DipParts(CampScene s, int m, float from, float to, Vector2 stand, Vector2 pot)
-        {
-            if (to - from <= 0.05f) return;
-            float dip = CampScenes1.DipSeconds, d0 = to - dip;
-            if (d0 > from + 0.05f) s.Part(m, from, d0, stand, pot, DollStyle.Stand, null, PropKind.BowlEmpty, 0.5f);
-            float a0 = Mathf.Max(from, d0), pour = d0 + CampScenes1.PourAt;
-            if (pour > a0)
-            {
-                float off = a0 - d0;
-                s.Part(m, a0, pour, stand, pot, DollStyle.Stand, (ref DollPose p, float u, float l) => CampScenes1.DipPose(ref p, u + off, dip), PropKind.BowlEmpty, 0.5f).dipFrom = off;
-            }
-            float b0 = Mathf.Max(a0, pour), boff = b0 - d0;
-            s.Part(m, b0, to, stand, pot, DollStyle.Stand, (ref DollPose p, float u, float l) => CampScenes1.DipPose(ref p, u + boff, dip), PropKind.Bowl, 0.5f).dipFrom = boff;
-            s.Fx(d0 + 0.5f, CampFxKind.PotSteam, new Vector3(pot.x, MealDirector.PotTop, pot.y), 0.6f);
-        }
-
-        /// <summary>The user's review of B30.d: across the camera's view from <paramref name="pot"/> (side on, so the body never hides the pot), the side
-        /// nearer <paramref name="from"/>.</summary>
-        Vector2 SideOn(Vector2 pot, Vector2 from)
-        {
-            var toCam = (TowardCamera(pot) - pot).normalized;
-            var across = new Vector2(-toCam.y, toCam.x);
-            if (Vector2.Dot(across, from - pot) < 0f) across = -across;
-            return (across + toCam * 0.25f).normalized;
-        }
-
-        /// <summary>B30.b: where the bowl-giver stands to dip: <see cref="DipStandOff"/> from the pot, beside it as the camera sees it (side on, so
-        /// the body never hides the dip), on the side away from the fire, a little toward the camera.</summary>
-        Vector2 DipStandAt(Vector2 pot, Vector2 fire)
-        {
-            var toCam = (TowardCamera(pot) - pot).normalized;
-            var across = new Vector2(-toCam.y, toCam.x);
-            if (Vector2.Dot(across, pot - fire) < 0f) across = -across;
-            return pot + (across + toCam * 0.25f).normalized * DipStandOff;
-        }
-        /// <summary>The bowl-giver stands this far from the pot's middle to dip (the rim ~0.045, a grown-up ~0.035, an arm 0.075 and a lean).</summary>
-        public const float DipStandOff = 0.11f;
-        /// <summary>Tests and the probe: frames the ladle has been in a hand.</summary>
-        public int LadleFrames { get; private set; }
-
-        /// <summary>B30.b: the pot's ladle in the bowl-giver's right hand during a dip: hanging from the fist into the pot, tipped over the
-        /// bowl at the pour.</summary>
-        void DrawLadle(Transform root, float time)
-        {
-            if (meals == null) return;
-            foreach (var s in scenes)
-            {
-                if (s.use != CampUse.Ladle || s.Count == 0) continue;
-                int key = s.keys[0];
-                if (!s.TryPart(key, time, out var part, out float into) || part.dipFrom < 0f) continue;
-                float dt = into + part.dipFrom;
-                if (dt < CampScenes1.LadleFrom || dt > CampScenes1.LadleTo) continue;
-                var v = pv.ViewOf(key);
-                if (v == null || !v.gameObject.activeInHierarchy) continue;
-                var hand = v.armR.TransformPoint(new Vector3(0f, -PegDoll.ArmLen * v.scale, 0f));
-                var q = v.transform.rotation * Quaternion.Euler(0f, 0f, -CampScenes1.LadleTilt(dt));
-                meals.HoldLadle(hand - q * Vector3.up * (LadleGrip * root.lossyScale.y), q);
-                LadleFrames++;
-                return;
-            }
-        }
-
-        /// <summary>The fist holds the ladle this far up its handle from the scoop (box units; the ladle is 0.09 long).</summary>
-        public const float LadleGrip = 0.075f;
-
         // ================================================================== after the dolls: effects and the drawn things
         readonly List<Transform> tipPool = new();
         readonly Dictionary<int, Mesh> tipMeshes = new();
@@ -809,7 +597,7 @@ namespace AquariumCiv.View
             FireFx(root, time, groundAt);
             DrawTips(root, material, time);
             DrawSpit(root, material, time, groundAt);
-            DrawLadle(root, time);
+            DrawSoup(root, material, time, groundAt); // #1101 (B98): the one pot
             DrawTree(root, time); // #692 part 2: the newborn lifted, the glow, the charm held back until it is tied, the hush
             DrawLand(root, material, time, groundAt); // #692 part 3: the boulders and what the land's uses leave
             DrawAnimals(root, material, time, groundAt); // #692 part 4: the frog in the hands, the kit, the crumbs
@@ -1068,7 +856,7 @@ namespace AquariumCiv.View
             int before = scenes.Count;
             forcing = true;
             string r;
-            try { r = IsHouseUpgradeUse(use) ? ForceHouseUpgrade(use) : IsPenWolfUse(use) ? ForcePenWolf(use) : IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
+            try { r = IsSoupUse(use) ? ForceSoup(use) : IsHouseUpgradeUse(use) ? ForceHouseUpgrade(use) : IsPenWolfUse(use) ? ForcePenWolf(use) : IsBerryUse(use) ? ForceBerries(use) : IsStoryUse(use) ? ForceStory(use) : IsRitualUse(use) ? ForceRitual(use) : IsVillageUse(use) ? ForceVillage(use) : IsDogUse(use) ? ForceDog(use) : IsPropUse(use) ? ForceProp(use) : IsTreeUse(use) ? ForceTree(use) : IsLandUse(use) ? ForceLand(use) : IsAnimalUse(use) ? ForceAnimal(use) : IsDuckUse(use) ? ForceDuck(use) : IsCampUse(use) ? ForceCamp(use) : ForceUse(use); }
             finally { forcing = false; }
             if (scenes.Count > before) forced = scenes[^1];
             return r + ended;
@@ -1085,30 +873,6 @@ namespace AquariumCiv.View
                 case CampUse.KidPoke: return TryStartKidPoke(acts, time, true);
                 case CampUse.BerryStick: return TryStartBerry(acts, time, true);
                 case CampUse.Spit: return TryStartSpit(acts, time, true);
-                case CampUse.PotFill: if (Playing(CampUse.PotFill)) return "filling already"; doneToday.Remove(CampUse.PotFill); return TryStartFill(acts, time, true);
-                case CampUse.PotOff: potState = PotState.Hot; doneToday.Remove(CampUse.PotOff); return TryStartOff(acts, time, true);
-                case CampUse.PotPeek:
-                {
-                    potState = PotState.Hot; potForcedCold = false;
-                    var hotPot = meals.PotHotSpot; meals.PotAt = null; // the user's review: the cheat aimed at the cold spot, 0.15 u out
-                    int kid = Nearest(acts, hotPot, 8f, a => IsKid(a), null, false);
-                    if (kid == Nobody) return "no kid on view ('Two kids join the camp' first)";
-                    int cook = CookKey;
-                    if (cook == Nobody) cook = Nearest(acts, hotPot, 6f, a => IsGrown(a), new[] { kid }, false);
-                    var cookAt = cook != Nobody ? At(cook) ?? meals.CookSpot(hotPot + Vector2.down) : meals.CookSpot(hotPot + Vector2.down);
-                    if (cook != Nobody && CookKey != cook) { var c = Stand(cook, cookAt, meals.CookSpot(hotPot + Vector2.down), hotPot, time, 9f, DollStyle.Stir, PropKind.Stick); cookAt = c; }
-                    Add(Thing(CampScenes1.PotPeek(kid, cook, At(kid).Value, cookAt, hotPot, time + (cook != Nobody && CookKey != cook ? 1.5f : 0f)), ThingPot));
-                    return "kids peek in the pot";
-                }
-                case CampUse.PotSniff:
-                {
-                    potState = PotState.Hot; potForcedCold = false;
-                    var hotPot = meals.PotHotSpot; meals.PotAt = null; // the user's review: at the pot's cooking spot, right at its rim
-                    int g = Nearest(acts, hotPot, 8f, a => IsGrown(a) && a.who.Key != CookKey, null, false);
-                    if (g == Nobody) return "no grown-up on view";
-                    Add(Thing(CampScenes1.PotSniff(g, CookKey, At(g).Value, hotPot, At(CookKey) ?? hotPot, time, SideOn(hotPot, At(g).Value)), ThingPot));
-                    return "someone sniffs the pot";
-                }
                 case CampUse.FeatherTie:
                 {
                     int fi = sim.PendingPoleFeather();
@@ -1116,7 +880,6 @@ namespace AquariumCiv.View
                     return TryStartFeather(acts, time, fi, true);
                 }
                 case CampUse.PoleDare: return TryStartDare(acts, time, true, 8f);
-                case CampUse.Ladle: return ForceLadle(acts, time);
             }
             return "not a camp use: " + use;
         }
@@ -1171,66 +934,12 @@ namespace AquariumCiv.View
 
         static Vector2 Rotate(Vector2 v, float deg) { v = v.sqrMagnitude > 1e-6f ? v.normalized : Vector2.down; float r = deg * Mathf.Deg2Rad; return new Vector2(v.x * Mathf.Cos(r) - v.y * Mathf.Sin(r), v.x * Mathf.Sin(r) + v.y * Mathf.Cos(r)); }
 
-        /// <summary>B30.b's cheat: up to four sit down round the fire, the pot is on, and one goes round with the bowls, dipping the ladle
-        /// before each (MealStage.Pass with dips, the same as supper's round).</summary>
-        string ForceLadle(IReadOnlyList<PersonActivity> acts, float time)
-        {
-            var fire = meals.Fire;
-            potState = PotState.Hot; potForcedCold = false; meals.PotAt = null; // the user's review: the pot was still at its cold spot on the cheat's frame
-            var who = new List<int>();
-            int giver = Nearest(acts, meals.PotHotSpot, 9f, a => IsGrown(a), null, false); // the bowl-giver is a grown-up (a kid was picked)
-            if (giver == Nobody) return "no grown-up on view";
-            who.Add(giver);
-            while (who.Count < 5) { int k = Nearest(acts, fire, 9f, a => IsGrown(a) || IsKid(a), who, false); if (k == Nobody) break; who.Add(k); }
-            if (who.Count < 3) return $"only {who.Count} on view";
-            var seats = new List<Vector2>(); var takers = new List<int>();
-            var cam = TowardCamera(fire) - fire;
-            float lead = 0f;
-            for (int i = 1; i < who.Count; i++)
-            {
-                var seat = fire + Rotate(cam, -70f + 140f * (i - 1) / Mathf.Max(1, who.Count - 2)) * 0.33f;
-                seats.Add(seat); takers.Add(who[i]);
-                lead = Mathf.Max(lead, ((At(who[i]) ?? seat) - seat).magnitude / LeadPace + 0.5f);
-            }
-            var stand = DipStandAt(meals.PotHotSpot, fire); // the user's review: right at the pot, on the camera's side
-            lead = Mathf.Max(lead, ((At(giver) ?? stand) - stand).magnitude / LeadPace + 0.3f);
-            var served = new Dictionary<int, float>(); var dips = new List<Vector2>();
-            var events = MealStage.Pass(77, time + lead, giver, stand, fire, meals.PotHotSpot, takers, seats, served, dips, PropKind.Bowl, CampScenes1.DipSeconds);
-            var s = new CampScene(CampUse.Ladle, time, meals.PotHotSpot, ThingPot) { holdFocus = true };
-            int g = s.Add(giver);
-            s.Part(g, 0f, lead, stand, meals.PotHotSpot, DollStyle.Stand, null, PropKind.None, LeadPace);
-            float end = lead;
-            foreach (var w in dips)
-            {
-                DipParts(s, g, w.x - time, w.y - time, stand, meals.PotHotSpot);
-            }
-            foreach (var e in events) end = Mathf.Max(end, e.End - time);
-            for (int i = 0; i < takers.Count; i++)
-            {
-                int m = s.Add(takers[i]);
-                float got = served.TryGetValue(takers[i], out float x) ? x - time : lead;
-                s.Part(m, 0f, got - 1.2f, seats[i], fire, DollStyle.Sit, null, PropKind.None, LeadPace);
-                s.Part(m, got + 0.4f, end + 3f, seats[i], fire, DollStyle.EatMeal, null, PropKind.Bowl);
-            }
-            foreach (var e in events) PairStage.Add(e);
-            Add(s);
-            return $"bowl round: giver {giver}, {takers.Count} seated, {dips.Count} dips";
-        }
-
-        /// <summary>"Pot: cold / cooking" (toggle).</summary>
-        public string TogglePot()
-        {
-            if (meals == null) return "no camp yet";
-            potForcedCold = potState == PotState.Hot;
-            potState = potForcedCold ? PotState.Cold : PotState.Hot;
-            return "pot: " + (potForcedCold ? "cold, set out" : "cooking");
-        }
-
         /// <summary>"Roast on the spit (rabbit / deer)": tonight is a spit night.</summary>
         public string ForceSpit(bool deer)
         {
             spitForced = true; spitDay = today; spitKind = deer ? 1 : 0;
             doneToday.Remove(CampUse.Spit);
+            if (meals != null && meals.CampPot) ClearFireForSpit(); // #1101 (B98.5)
             return Force(CampUse.Spit);
         }
 
@@ -1266,7 +975,7 @@ namespace AquariumCiv.View
 
         public string Status()
         {
-            var sb = new System.Text.StringBuilder($"camp uses: pot {potState}");
+            var sb = new System.Text.StringBuilder($"camp uses: soup {SoupIsAt} {SoupLevel:0.00} (wants {SoupWanted.phase}, doing {soupJob})");
             foreach (var s in scenes) sb.Append(' ').Append(s.use).Append('×').Append(s.Count);
             return sb.ToString();
         }
@@ -1339,7 +1048,10 @@ namespace AquariumCiv.View
         public static string Spit(bool deer) => Camp == null ? "no PeopleView" : Camp.ForceSpit(deer);
         public static string PotFill() => Do(CampUse.PotFill);
         public static string PotOff() => Do(CampUse.PotOff);
-        public static string PotToggle() => Camp == null ? "no PeopleView" : Camp.TogglePot();
+        /// <summary>"Soup: ...": the pot in one of its five states, at that state's hour.</summary>
+        public static string SoupState(AquariumCiv.Life.SoupPhase phase) => Camp == null ? "no PeopleView" : Camp.DebugSoup(phase);
+        /// <summary>"Wedding among every choice's thing": the ring must clear them all (private feedback, #1101).</summary>
+        public static string WeddingAmongThings() => EveryThing() + "; " + StagedMoments.DebugPlayNow(AquariumCiv.Sim.MomentKind.Wedding);
         public static string PotPeek() => Do(CampUse.PotPeek);
         public static string Ladle() => Do(CampUse.Ladle);
         public static string PotSniff() => Do(CampUse.PotSniff);

@@ -4645,7 +4645,7 @@ Cheat: "Hunt: stab the rabbit" (with "catches" / "misses" and slow motion as the
 
 ---
 
-## B98. One soup: one pot over the fire, one set of rules (#1101, 2026-12-22) (**rules and look signed off by the owner 2026-12-22**; the adapted and new motion waits for its clips)
+## B98. One soup: one pot over the fire, one set of rules (#1101, 2026-12-22) (**rules, look and motion signed off by the owner 2026-12-22**)
 
 Feedback: people in a wedding jump about to dodge the soup; the big pot is there whatever the supper choice was, and it is never on the
 fire. Owner, 2026-12-22: "one pot over the fire", and "a unified behavior of what happens at any time to the soup". Replaces B30.e's cold spot,
@@ -4729,7 +4729,7 @@ Owner, 2026-12-22: there are animations, lines and a pot already. Keep and impro
 | The supper choice's words | **keep**, but "by the fire" becomes "over the fire", and the fresh hint says the bowls go home |
 | The travellers' line about their strange stew | **keep**; their thing becomes the herbs on the poles |
 
-### B98.7b The scenes as built (`View/Beats/SoupScenes.cs`; clips `1101-*` in AnimBench; **waiting for the owner's sign-off**)
+### B98.7b The scenes as built (`View/Beats/SoupScenes.cs`; clips `1101-*` in AnimBench; **signed off by the owner 2026-12-22**, "all good, build it")
 | Clip | What happens |
 |---|---|
 | `1101-fill` | the cook stands the three poles over the fire while the helper turns the pot upright; they carry it in on a pole, from the front, lift it over the flames on their toes and let it swing onto the cord; the helper slings a bucket of water in, the cook throws the food in a piece at a time |
@@ -4748,6 +4748,10 @@ The cook's block stands behind the pot and to one side, so the camera sees both.
 ### B98.8 Build notes
 - One pure function in `Life` (box, hour → state, level, kind, place). `MealDirector`, `CampLife`, the planner and the village stand read it;
   `BigPotAt`, `PotState` and the 18.4 h switch go.
+- Built: `Life/Soup.cs` (the rules), `View/CampLife.Soup.cs` (which scene brings the pot there, who does it, the cheats) and
+  `View/MealDirector.Soup.cs` (the drawing). The poles, the block and the bowls stand for the home camera's side and do not turn with it.
+- The five states set the pot straight only after a jump of the clock or in a new box; otherwise a scene does it.
+- Fresh evenings in the camp: a `ScrapBowl` on the doorstep instead of a basket; the village keeps its basket.
 - Cheats: "Soup: away / filling / cooking / serving / kept warm", "Supper: kept going / fresh", "Wedding now" with every choice's thing standing.
 - Tests: the same answer for the same hour however you got there; never two pots; no held ring touches a Keeper's thing.
 
