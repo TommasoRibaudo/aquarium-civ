@@ -23,12 +23,13 @@ namespace AquariumCiv.Sim
         public const string LegacyGoatFence = "goat_fence";
 
         /// <summary>#967 (owner 2026-12-11, feedback#134): the stack of berry baskets left the game. Nothing places it; an old save's stack
-        /// is dropped on load (EnsureDilemmaState). The name stays only to read and drop it. Not in <see cref="All"/>.</summary>
-        public static bool Retired(string kind) => kind == Baskets;
+        /// is dropped on load (EnsureDilemmaState). The name stays only to read and drop it. Not in <see cref="All"/>.
+        /// #1101 (owner 2026-12-22): the big stew pot too: the box has one pot, over the fire (Life/Soup).</summary>
+        public static bool Retired(string kind) => kind == Baskets || kind == StewPot;
 
         public static readonly string[] All =
         {
-            Feather, WoodpileRoof, NameStone, CharmPole, StewPot, AxeStump, Staff, FlourSacks, RoofBird, LongTable,
+            Feather, WoodpileRoof, NameStone, CharmPole, AxeStump, Staff, FlourSacks, RoofBird, LongTable,
             OfferingBasket, ShoreBoat, FishCrate, NamePeg, GoatPen,
         };
     }

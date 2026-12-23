@@ -1,0 +1,27 @@
+{
+  "name": "1101-fill-alone",
+  "notes": "B98 (#1101): the same with nobody free to help: the cook alone.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.22,
+      -0.08
+    ],
+    "span": 1.6,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Fill",
+    "alone": true
+  }
+}

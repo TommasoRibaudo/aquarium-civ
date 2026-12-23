@@ -743,6 +743,8 @@ namespace AquariumCiv.View
         public float from, seconds, h;
         /// <summary>Where it lands (box x, z; y above the ground or the water).</summary>
         public Vector3 to;
+        /// <summary>#1101: a drop of water slung from the bucket (blue), not a crumb.</summary>
+        public bool water;
     }
 
     public struct CampTip

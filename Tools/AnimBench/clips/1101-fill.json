@@ -1,0 +1,26 @@
+{
+  "name": "1101-fill",
+  "notes": "B98 (#1101): fresh soup: the poles stood over the fire, the pot turned over and carried on a pole by two, hung over the flames, the water slung in, the food thrown in.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      -0.22,
+      -0.08
+    ],
+    "span": 1.6,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Fill"
+  }
+}

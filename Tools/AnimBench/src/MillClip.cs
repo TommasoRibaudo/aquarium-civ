@@ -105,7 +105,7 @@ namespace AnimBench
         }
 
         /// <summary>The member's parts as 0.1 s segments (cut on every part's edge): PeopleView walks the doll toward each part's spot.</summary>
-        static void Fill(Clip c, CampScene s, int m, Vector2 start, DollSpec d)
+        public static void Fill(Clip c, CampScene s, int m, Vector2 start, DollSpec d)
         {
             var pos = start;
             float end = Math.Max(c.Duration, s.Length) + 1f;

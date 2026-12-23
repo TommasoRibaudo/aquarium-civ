@@ -105,6 +105,7 @@ namespace AnimBench
             if (root["moment"] is JsonObject mo) c.Moment = MomentClip.Expand(c, mo, root["duration"] == null); // #370: the dolls from the game's staged-moment plan
             if (root["duckScene"] is JsonObject dk) DuckClip.Expand(c, dk, root["duration"] == null); // #428: the dolls and the ducks from the game's B15 timelines
             if (root["roofScene"] is JsonObject rf) RoofClip.Expand(c, rf, root["duration"] == null); // #897: the house upgrade beats from the game's B85 builders
+            if (root["soupScene"] is JsonObject so) SoupClip.Expand(c, so, root["duration"] == null); // #1101: the pot over the fire from the game's B98 builders
             if (root["millScene"] is JsonObject mk) MillClip.Expand(c, mk, root["duration"] == null); // #930: the dolls and the mill from the game's B89 builders
             if (c.Dolls.Count == 0 && c.Objects.Count == 0) throw new ClipException("a clip needs at least one doll or object");
             var ids = new HashSet<string>();
@@ -506,6 +507,8 @@ namespace AnimBench
         public readonly Dictionary<string, string> Look = new Dictionary<string, string>();
         /// <summary>#930: a "mill" posed by the game's B89 plan (MillClip): its body's yaw, the sails' spin, the cloths.</summary>
         public Func<float, MillFrame> Mill;
+        /// <summary>#1101: a "soup" (the pot, its poles, the ladle) posed by the game's B98 plan (SoupClip); it asks for a doll's hands by id.</summary>
+        public Action<float, Func<string, Vector3>, Dictionary<string, float>> Soup;
 
         static float DefaultRadius(string kind) => kind switch
         {

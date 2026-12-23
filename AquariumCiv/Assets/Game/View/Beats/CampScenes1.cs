@@ -517,6 +517,7 @@ namespace AquariumCiv.View
             p.armL = Lerp(new Vector3(30f, 0f, -20f), new Vector3(55f, 0f, -24f), over); p.armR = Lerp(new Vector3(30f, 0f, 20f), new Vector3(55f, 0f, 24f), over); // hands on the rim
         }
 
+        public static void SteamFace(ref DollPose p, float t, float len) => SteamFacePose(ref p, t, len); // #1101 (SoupScenes)
         static void SteamFacePose(ref DollPose p, float t, float len)
         {
             // flinch back 0.04 u (0.2 s), wipe the face (arms x 140 in turn, 0.5 s), sniff (two bobs), a grin

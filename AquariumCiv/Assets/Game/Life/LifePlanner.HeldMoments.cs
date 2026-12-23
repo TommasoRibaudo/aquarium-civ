@@ -123,6 +123,7 @@ namespace AquariumCiv.Life
                 float yr = b.yaw * (float)Math.PI / 180f;
                 rects.Add((b.x, b.z, (float)Math.Cos(yr), (float)Math.Sin(yr), 0.5f * b.w + OpenGround.RingMargin, 0.5f * b.d + OpenGround.RingMargin));
             }
+            var things = StandingThings(sim); // #1101: and the things the Keeper's choices left (a wedding ring closed round the big stew pot)
             bool table = AquariumCiv.Sim.Settle.SupperTable.For(sim, out var supper); // #986: the long table and the cooking stand stand there every day
             return (x, z) =>
             {
@@ -130,6 +131,7 @@ namespace AquariumCiv.Life
                 if (c >= 0 && st.WalkCost(c) == 0) return true;
                 if (table && AquariumCiv.Sim.Settle.SupperTable.Covers(supper, x, z, OpenGround.RingMargin)) return true;
                 if (c >= 0 && st.Map.lot[c] == AquariumCiv.Sim.Settle.Settlement.PlazaLotId) return true; // #861 step 1: walked across, but the market's (no festival table or dance on it)
+                foreach (var p in things) if (ConsequenceFootprint.Covers(p.kind, p.x, p.z, p.yaw, x, z, OpenGround.RingMargin)) return true;
                 foreach (var r in rects)
                 {
                     float dx = x - r.x, dz = z - r.z;
@@ -138,6 +140,23 @@ namespace AquariumCiv.Life
                 }
                 return false;
             };
+        }
+
+        /// <summary>#1101: where the view drew a thing (it moves one off the racks and the paths by the fire). Null: where the sim put it.</summary>
+        public static Func<SimCore, ConsequenceProp, (float x, float z)?> DrawnThingAt;
+
+        /// <summary>#1101 (B98.5): the things the Keeper's choices left that stand on the ground, where they are drawn: no ring or aisle goes
+        /// over one. A charm on a tree hangs overhead.</summary>
+        public static List<(string kind, float x, float z, float yaw)> StandingThings(SimCore sim)
+        {
+            var list = new List<(string, float, float, float)>();
+            foreach (var p in sim.ConsequenceProps)
+            {
+                if (!p.placed || ConsequenceKind.Retired(p.kind) || p.anchor == PropAnchor.Tree && p.treeCell >= 0) continue;
+                var at = DrawnThingAt?.Invoke(sim, p) ?? (p.x, p.z);
+                list.Add((p.kind, at.x, at.z, p.yaw));
+            }
+            return list;
         }
 
         /// <summary>t4-fixes: the buildings standing on their lots (tents, huts...) as x, z, radius triples, for the wedding's vow point to
@@ -151,6 +170,7 @@ namespace AquariumCiv.Life
                 float r = 0.5f * Math.Max(b.w, b.d);
                 list.Add(b.x); list.Add(b.z); list.Add(r > 0.05f ? r : 0.25f);
             }
+            foreach (var p in StandingThings(sim)) { list.Add(p.x); list.Add(p.z); list.Add(ConsequenceFootprint.Radius(p.kind)); } // #1101
             return list.ToArray();
         }
 

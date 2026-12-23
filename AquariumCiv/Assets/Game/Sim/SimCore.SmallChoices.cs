@@ -69,19 +69,19 @@ namespace AquariumCiv.Sim
             },
         };
 
-        /// <summary>t4-fixes: supper tonight. One big pot stays by the fire, or each family eats at home (#967: no basket stack any more).</summary>
+        /// <summary>t4-fixes: supper. One stew kept going over the fire, or a fresh one each day that the families carry home. #1101: neither leaves a thing (the box
+        /// has one pot, Life/Soup), and the pick stays until the Keeper picks again.</summary>
         static readonly DilemmaDef SupperDef = new DilemmaDef
         {
             id = "small_supper", kind = DilemmaKind.Tradition, size = DilemmaSize.Small, smallKind = Supper, cast = DilemmaCast.None,
             minEra = Era.Camp, maxEra = Era.Village,
-            question = "Supper: one stew kept going by the fire, or a fresh one each time?",
+            question = "Supper: one stew kept going over the fire, or a fresh one each time?",
             shortAsk = "What supper is tonight.",
             letDone = "Supper was {n}.",
             options = new[]
             {
-                new DilemmaOptionDef { touch = "the stew", label = "the stew kept going", hint = "One pot by the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper.",
-                    prop = ConsequenceKind.StewPot, propAt = PropAnchor.Fire },
-                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "Each family has its own, new each evening, at home.", done = "The Keeper asked for a fresh supper each time." },
+                new DilemmaOptionDef { touch = "the stew", label = "the stew kept going", hint = "The pot stays over the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper." },
+                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "A clean pot each evening. Families carry their bowls home.", done = "The Keeper asked for a fresh supper each time." },
             },
         };
 
@@ -110,6 +110,13 @@ namespace AquariumCiv.Sim
             }
             return null;
         }
+
+        /// <summary>#1101 (B98): the stew is kept going on this day: the Keeper's last supper pick, until the next one (a new box: fresh each time).
+        /// <see cref="SupperOn"/> is only who eats where on the pick's first two evenings.</summary>
+        public bool SoupKept(long day) => State.supperPick == SupperPick.Pot && day >= State.supperMonth;
+
+        /// <summary>#1101 (B98.6): the travellers who stayed tied a bundle of their herbs to the pot's poles.</summary>
+        public bool TravellersHerbs => State.customs != null && State.customs.Contains("travellers:stayed");
 
         /// <summary>#589: how supper goes on a view day (<see cref="SupperPick"/>): the evening the choice ended and the one after.
         /// <see cref="SupperPick.None"/> on every other day.</summary>

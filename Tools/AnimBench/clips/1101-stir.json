@@ -1,0 +1,26 @@
+{
+  "name": "1101-stir",
+  "notes": "B98 (#1101): the cook stirs from the block of wood with the long ladle and tastes.",
+  "fps": 30,
+  "warmup": 0.5,
+  "camera": {
+    "view": "default",
+    "focus": [
+      0.0,
+      0.0
+    ],
+    "span": 0.95,
+    "yaw": 28,
+    "pitch": 34
+  },
+  "sheet": {
+    "frames": 24,
+    "columns": 6
+  },
+  "knownGaps": [],
+  "objects": [],
+  "dolls": [],
+  "soupScene": {
+    "use": "Stir"
+  }
+}
