@@ -34,6 +34,17 @@ namespace AquariumCiv.View
         static readonly Vector2 SoupToCam = new Vector2(-Mathf.Sin(28f * Mathf.Deg2Rad), -Mathf.Cos(28f * Mathf.Deg2Rad));
         const float StirRest = 5f, StirRestKept = 40f, StirRestAnybody = 20f, SoupRetry = 2.5f, SoupReach = 1.4f;
         const int MostServed = 5;
+        /// <summary>Supper calls people from this far (the fire's own ring is <see cref="SoupReach"/>); a bowl takes this much of the pot; with nobody
+        /// served yet they may still come until <see cref="SupperLast"/>. From <see cref="ManyEat"/> seated eaters on, the meal director serves them.</summary>
+        const float SupperReach = 3.5f, BowlOfPot = 0.2f, SupperLast = 19.8f;
+        const int ManyEat = 3;
+        /// <summary>Who has had their bowl this evening.</summary>
+        readonly HashSet<int> soupHad = new();
+        public int SoupBowlsToday => soupHad.Count;
+        /// <summary>Who ate at the fire with the many: they don't come up again.</summary>
+        readonly HashSet<int> soupAte = new();
+        /// <summary>The bowls are out and the pot is free, while the last ones still eat; and whether they do so by the fire (nobody carries a pot through them).</summary>
+        CampScene soupEating; bool soupEatAtFire;
 
         /// <summary>The pot is being carried, filled or scraped: a held moment waits for it (HeldMomentStage.BusyReason).</summary>
         public static bool SoupInHands { get; private set; }
@@ -42,7 +53,7 @@ namespace AquariumCiv.View
         /// <summary>This person is at the pot in a soup scene: closer to the fire than anybody else may stand.</summary>
         public bool AtSoup(int key) => byKey.TryGetValue(key, out var s) && IsSoupUse(s.use) && s.TryPart(key, clock, out _, out _);
 
-        void ResetSoup() { soupPlan = null; soupJob = SoupJob.None; soupReady = false; soupFilledDay = soupServedDay = long.MinValue; soupTryAt = soupStirAt = 0f; SoupInHands = false; }
+        void ResetSoup() { soupPlan = null; soupEating = null; soupJob = SoupJob.None; soupReady = false; soupFilledDay = soupServedDay = long.MinValue; soupHad.Clear(); soupAte.Clear(); soupTryAt = soupStirAt = 0f; SoupInHands = false; }
 
         Vector2 PotAwayAt => Stash is Vector2 st ? SoupScenes.PotAway(st, meals.Fire) : meals.Fire + new Vector2(-0.6f, 0f);
         Vector2 PotBesideAt => SoupScenes.PotAside(Stash ?? meals.Fire + Vector2.left, meals.Fire, SoupToCam);
@@ -67,7 +78,12 @@ namespace AquariumCiv.View
             soupClock = at;
             if (jumped) SoupJump();
             SoupWanted = Soup.For(sim, now.day, Hour, true, SpitHasFire);
+            if (soupEating != null && !scenes.Contains(soupEating)) soupEating = null;
+            if (soupPlan != null && soupJob == SoupJob.Serve && scenes.Contains(soupPlan.scene) && time >= soupPlan.scene.t0 + soupPlan.done && time < soupPlan.scene.End)
+            { soupEating = soupPlan.scene; EndSoupScene(time); Index(); }
             if (soupPlan != null && (!scenes.Contains(soupPlan.scene) || time >= soupPlan.scene.End)) EndSoupScene(time);
+            if (meals.Eaters >= ManyEat && SoupIsAt == SoupPlace.OverFire && Hour >= 17f)
+                foreach (var a in acts) if (a.kind == ActivityKind.Eat && a.place.kind == PlaceKind.Fire && !a.moving) soupAte.Add(a.who.Key);
             if (soupPlan == null && SoupIsAt == SoupPlace.OverFire && SoupWanted.phase == SoupPhase.KeptWarm && SoupLevel > 0f) SoupLevel = Mathf.Min(SoupLevel, SoupWanted.level); // a bowl now and then
             if (!OnlyCheats) SoupWork(acts, time);
             SoupInHands = soupJob is SoupJob.Fill or SoupJob.Back or SoupJob.Away or SoupJob.Aside;
@@ -84,7 +100,7 @@ namespace AquariumCiv.View
         void SoupJump()
         {
             if (soupPlan != null) scenes.Remove(soupPlan.scene);
-            soupPlan = null; soupJob = SoupJob.None; soupFilledDay = soupServedDay = long.MinValue;
+            soupPlan = null; soupJob = SoupJob.None; soupFilledDay = soupServedDay = long.MinValue; soupHad.Clear(); soupAte.Clear();
             var want = Soup.For(sim, now.day, Hour, true, SpitTonight());
             // just before or in the hour of the filling: it is filled on view
             bool filling = want.phase == SoupPhase.Filling;
@@ -102,15 +118,45 @@ namespace AquariumCiv.View
             var job = soupJob; soupPlan = null; soupJob = SoupJob.None;
             switch (job)
             {
-                case SoupJob.Fill: SoupIsAt = SoupPlace.OverFire; SoupLevel = 1f; soupFilledDay = now.day; soupStirAt = time + 1f; break;
+                case SoupJob.Fill: SoupIsAt = SoupPlace.OverFire; SoupLevel = 1f; soupFilledDay = now.day; soupHad.Clear(); soupAte.Clear(); soupStirAt = time + 1f; break;
                 case SoupJob.Back: SoupIsAt = SoupPlace.OverFire; break;
                 case SoupJob.Away: SoupIsAt = SoupPlace.Away; SoupLevel = 0f; break;
                 case SoupJob.Aside: SoupIsAt = SoupPlace.Beside; break;
-                case SoupJob.Serve: SoupLevel = soupTo; if (Hour >= 17f) soupServedDay = now.day; soupStirAt = time + StirRest; break;
+                case SoupJob.Serve: SoupLevel = soupTo; if (Hour >= 17f && (Hour >= Soup.ServeUntil || SoupLevel <= SupperFloor + 0.05f)) soupServedDay = now.day; // else there is more for whoever comes next
+                     soupStirAt = time + StirRest; break;
                 case SoupJob.Stir: soupStirAt = time + Mathf.Max(soupStirRest, SoupWanted.Boiling ? StirRest : StirRestKept); soupStirRest = 0f; break;
                 case SoupJob.Peek: if (soupCook != Nobody && !byKey.ContainsKey(soupCook) | Playing(CampUse.PotPeek)) StartStir(soupCook, time, 2.5f, true); break; // still up on the block: a last stir and down
             }
         }
+
+        /// <summary>What supper leaves in the pot: a scrape, or the stew kept going.</summary>
+        float SupperFloor => sim != null && sim.SoupKept(now.day) ? Soup.LeftAfterSupper : 0.05f;
+
+        /// <summary>Somebody who comes when supper is called: sitting, playing, chatting or looking about, and also one or two who sat down to eat at
+        /// the fire. Not mid-step, in a hand-over, a story, a hunt or a staged scene.</summary>
+        bool ComesToSupper(in PersonActivity a)
+        {
+            if (a.moving || a.enRoute || a.hunt != HuntPhase.None || a.tent != TentPhase.None) return false;
+            if (!(FreeKind(a.kind) || a.kind is ActivityKind.Chat or ActivityKind.SitTogether or ActivityKind.Watch || a.kind == ActivityKind.Eat && a.place.kind == PlaceKind.Fire)) return false;
+            if (byKey.ContainsKey(a.who.Key) || meals.PokingNow(a.who.Key) || PairStage.TryCue(a.who.Key, clock, out _, out _)) return false;
+            if (PeopleView.StagedSpot != null && PeopleView.StagedSpot(a, now, out _, out _, out _)) return false;
+            if (PeopleView.LifeSpot != null && PeopleView.LifeSpot(a, now, out _, out _, out _)) return false;
+            return PeopleView.StartHook == null || !PeopleView.StartHook(a, out _);
+        }
+
+        /// <summary>They are not in bed within the next seconds (real ones, at the clock's speed).</summary>
+        bool StaysUp(PersonRef who, float seconds)
+        {
+            if (planner == null) return true;
+            float scale = Mathf.Max(1f, pv.timeScale);
+            for (int i = 0; i <= 4; i++)
+                if (planner.Plan(who, LifeClock.Advance(now, seconds * scale * i / 4f)).kind is ActivityKind.Sleep or ActivityKind.Nap) return false;
+            return true;
+        }
+
+        /// <summary>The nearest grown-up who can leave what they do and stays up for the whole job.</summary>
+        int SupperHand(IReadOnlyList<PersonActivity> acts, float seconds, params int[] not) =>
+            Nearest(acts, meals.Fire, SupperReach, a => IsGrown(a) && ComesToSupper(a) && StaysUp(a.who, seconds), not, false);
 
         static bool Up(in PersonActivity a) => a.kind is not (ActivityKind.Sleep or ActivityKind.Nap or ActivityKind.Indoors);
 
@@ -120,21 +166,21 @@ namespace AquariumCiv.View
             if (soupJob is SoupJob.Fill or SoupJob.Back or SoupJob.Away or SoupJob.Aside or SoupJob.Serve or SoupJob.Peek) return;
             bool held = HeldMomentStage.Instance != null && HeldMomentStage.Instance.AnyPlayingStaging() != null;
             if (held) return; // B98.5: it stays as it is until the moment ends
-            bool tryNow = time >= soupTryAt || time < soupTryAt - 10f;
+            bool tryNow = time >= soupTryAt || time < soupTryAt - 10f, eating = soupEating != null && soupEatAtFire;
             bool wantsSoup = want.phase is SoupPhase.Filling or SoupPhase.Cooking or SoupPhase.Serving && !want.beside && Hour < 18.9f;
             if (tryNow)
             {
                 string why = null; bool tried = true;
                 if (SoupIsAt == SoupPlace.Beside && !want.beside) why = TryFill(acts, time, false, true);
-                else if (SoupIsAt == SoupPlace.OverFire && want.beside && meals.Eaters == 0) why = TryAway(acts, time, false, true);
-                else if (wantsSoup && soupFilledDay != now.day && meals.Eaters == 0) why = TryFill(acts, time, false, false);
-                else if (SoupIsAt == SoupPlace.OverFire && want.Away && meals.Eaters == 0 && (Hour >= 6f && Hour < 22f) && (soupServedDay == now.day || Hour >= 19.8f || Hour < Soup.FillFrom)) why = TryAway(acts, time, false, false);
-                else if (SoupIsAt == SoupPlace.OverFire && soupFilledDay == now.day && soupServedDay != now.day && Hour >= Soup.ServeFrom && Hour < Soup.ServeUntil && meals.Eaters == 0) why = TryServeNear(acts, time, false);
+                else if (SoupIsAt == SoupPlace.OverFire && want.beside && meals.Eaters < ManyEat) why = TryAway(acts, time, false, true);
+                else if (wantsSoup && soupFilledDay != now.day && meals.Eaters < ManyEat) why = TryFill(acts, time, false, false);
+                else if (SoupIsAt == SoupPlace.OverFire && want.Away && !eating && meals.Eaters < ManyEat && (Hour >= 6f && Hour < 22f) && (soupServedDay == now.day || soupHad.Count > 0 || Hour >= SupperLast || Hour < Soup.FillFrom)) why = TryAway(acts, time, false, false);
+                else if (SoupIsAt == SoupPlace.OverFire && !eating && soupFilledDay == now.day && soupServedDay != now.day && Hour >= Soup.ServeFrom && Hour < (soupHad.Count > 0 ? Soup.ServeUntil : SupperLast) && meals.Eaters < ManyEat) why = TryServeNear(acts, time, false);
                 else tried = false;
                 if (tried) { soupTryAt = time + SoupRetry; if (why == null) return; Why(CampUse.PotFill, why); }
             }
             // the cook at it: up on the block, a stir and a taste, down again
-            if (soupJob == SoupJob.None && SoupIsAt == SoupPlace.OverFire && SoupLevel > 0.1f && time >= soupStirAt && meals.Eaters == 0)
+            if (soupJob == SoupJob.None && SoupIsAt == SoupPlace.OverFire && SoupLevel > 0.1f && time >= soupStirAt && meals.Eaters < ManyEat)
             {
                 bool cook = CookKey != Nobody && !byKey.ContainsKey(CookKey);
                 int who = cook ? CookKey : want.Boiling ? PotHand(acts, false) : Nobody; // nobody cooking today (a young camp): whoever is free by the fire gives it a stir
@@ -198,17 +244,24 @@ namespace AquariumCiv.View
             return null;
         }
 
+        const float AwaySeconds = 22f, LastJobSeconds = 6f, ServeSeconds = 14f, BowlSeconds = 9f;
+
         string TryAway(IReadOnlyList<PersonActivity> acts, float time, bool force, bool aside)
         {
             if (!(Stash is Vector2 stash)) return "no stash";
             if (!TakeOverStir(time, out int on, out _)) return "the cook steps off the block first";
             DropStir();
-            int cook = on != Nobody ? on : CookKey != Nobody && !byKey.ContainsKey(CookKey) && At(CookKey).HasValue ? CookKey : PotHand(acts, true);
+            int cook = on != Nobody ? on : CookKey != Nobody && !byKey.ContainsKey(CookKey) && At(CookKey).HasValue ? CookKey : Nobody;
+            if (!force && cook != Nobody && !StaysUp(KeyRef(cook), AwaySeconds)) cook = Nobody; // whoever goes to bed first leaves it to somebody who stays up
+            if (cook == Nobody) { on = Nobody; cook = SupperHand(acts, AwaySeconds); }
+            if (cook == Nobody && !force) { on = Nobody; cook = SupperHand(acts, LastJobSeconds); } // the last thing before bed: nobody lets go of the pot half way
+            if (cook == Nobody && force) cook = PotHand(acts, true);
             if (cook == Nobody) return "nobody to put the pot away";
-            int helper = PotHand(acts, true, cook);
-            int kid = aside ? Nobody : Nearest(acts, meals.Fire, SoupReach, a => IsKid(a) && Up(a), new[] { cook, helper }, !force);
+            int helper = SupperHand(acts, AwaySeconds, cook);
+            if (helper == Nobody && force) helper = PotHand(acts, true, cook);
+            int kid = aside ? Nobody : Nearest(acts, meals.Fire, SoupReach, a => IsKid(a) && Up(a) && (force || StaysUp(a.who, AwaySeconds)), new[] { cook, helper }, !force);
             var plan = SoupScenes.Away(cook, helper, kid, At(cook).Value, helper != Nobody ? At(helper).Value : meals.Fire, kid != Nobody ? At(kid).Value : meals.Fire, stash, meals.Fire, SoupToCam, time, aside, SoupLevel, on != Nobody && !aside);
-            if (!force && EndsInBedOrMeal(plan.scene)) return "bed comes first: in the morning";
+            if (!force && aside && EndsInBedOrMeal(plan.scene)) return "bed or a meal comes first";
             PlaySoup(plan, aside ? SoupJob.Aside : SoupJob.Away, cook);
             return null;
         }
@@ -238,33 +291,38 @@ namespace AquariumCiv.View
         {
             DropStir();
             bool supper = Hour >= 17f, kept = sim != null && sim.SoupKept(now.day);
-            soupTo = !supper ? Mathf.Max(0.3f, SoupLevel - 0.15f) : kept ? Mathf.Min(SoupLevel, Soup.LeftAfterSupper) : 0.05f;
+            float after = SoupLevel - BowlOfPot * takers.Count;
+            soupTo = !supper ? Mathf.Max(0.3f, SoupLevel - 0.15f) : kept ? Mathf.Min(SoupLevel, Mathf.Max(Soup.LeftAfterSupper, after)) : Mathf.Max(0.05f, after);
+            if (supper) foreach (int k in takers) soupHad.Add(k);
             var plan = SoupScenes.Serve(giver, giverAt, takers, at, goTo, home, meals.Fire, SoupToCam, SoupLevel, soupTo, time, onBlock, eatFor);
             PlaySoup(plan, SoupJob.Serve, giver);
+            soupEatAtFire = false; foreach (var g in goTo) if ((g - meals.Fire).sqrMagnitude < 0.6f * 0.6f) soupEatAtFire = true;
             if (servedAt == null) return;
             foreach (int k in takers)
                 foreach (var p in plan.scene.parts[plan.scene.IndexOf(k)])
                     if (p.prop == PropKind.Bowl) { servedAt[k] = time + p.from; break; }
         }
 
-        /// <summary>An evening with nobody planned to eat at the fire: up to four who are near come up for a bowl. Fresh each time: they carry it home;
+        /// <summary>An evening with nobody planned to eat at the fire: up to four at a time come up for a bowl, until all who are up have had one. Fresh each time: they carry it home;
         /// kept going: they sit down with it.</summary>
         string TryServeNear(IReadOnlyList<PersonActivity> acts, float time, bool force)
         {
             if (!TakeOverStir(time, out int giver, out bool on)) return "the cook steps off the block first";
-            if (giver == Nobody) giver = CookKey != Nobody && !byKey.ContainsKey(CookKey) && At(CookKey).HasValue ? CookKey : PotHand(acts, force || Hour >= 18.7f);
+            if (giver == Nobody) giver = CookKey != Nobody && !byKey.ContainsKey(CookKey) && At(CookKey).HasValue ? CookKey : SupperHand(acts, ServeSeconds);
+            if (giver == Nobody) giver = PotHand(acts, force || Hour >= 18.7f);
             if (giver == Nobody || !(At(giver) is Vector2 giverAt)) return "nobody to give out the soup";
             var takers = new List<int> { giver }; var at = new List<Vector2>(); var goTo = new List<Vector2>();
             bool home = sim == null || !sim.SoupKept(now.day);
             while (takers.Count < 5)
             {
-                int k = Nearest(acts, meals.Fire, force ? 9f : SoupReach, a => (IsGrown(a) || IsKid(a)) && Up(a), takers, !force);
+                int k = Nearest(acts, meals.Fire, force ? 9f : SupperReach, a => (IsGrown(a) || IsKid(a)) && Up(a) && (force || !soupHad.Contains(a.who.Key) && !soupAte.Contains(a.who.Key) && ComesToSupper(a) && StaysUp(a.who, BowlSeconds)), takers, false);
                 if (k == Nobody) break;
                 takers.Add(k); at.Add(At(k).Value);
                 goTo.Add(home && Door(k) is Vector2 door ? door : meals.Fire + Rotate(SoupToCam, -65f + 40f * goTo.Count) * 0.36f);
             }
             takers.RemoveAt(0);
             if (takers.Count == 0) return "nobody near for a bowl";
+            if (!force && takers.Count < 2 && soupHad.Count == 0 && Hour < 18.8f) return "waiting for more to come";
             StartServe(giver, giverAt, on, takers, at, goTo, home, time, 6f, null);
             return null;
         }

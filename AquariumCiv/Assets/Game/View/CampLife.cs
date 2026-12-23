@@ -160,7 +160,7 @@ namespace AquariumCiv.View
         void Index()
         {
             byKey.Clear();
-            foreach (var s in scenes) foreach (int k in s.keys) byKey[k] = s;
+            foreach (var s in scenes) foreach (int k in s.keys) if (s != soupEating || k != s.keys[0]) byKey[k] = s; // #1101: the bowls are out: whoever filled them is free
         }
 
         /// <summary>A cheat is starting a use now (its scene is the cheat's: no bedtime or meal check).</summary>
