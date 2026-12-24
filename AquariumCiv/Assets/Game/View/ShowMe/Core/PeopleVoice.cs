@@ -106,8 +106,8 @@ namespace AquariumCiv.View.ShowMe
                     $"Ask {B} who's better at it. Then ask anyone else.") : null; break;
                 case "reconcile": text = B != null ? Pick(v,
                     $"{B} and I made up. Over soup, mostly.",
-                    $"{B} and I are talking again. Neither of us mentioned it. That's how you know.",
-                    $"I shared my bread with {B}. We never said sorry. We didn't need to.") : null; break;
+                    $"{B} and I are talking again. Neither of us has mentioned why we stopped.",
+                    $"I shared my bread with {B}. We didn't need to say sorry.") : null; break;
                 case "apprentice": text = B != null ? Pick(v,
                     $"{B} is teaching me everything. Slowly.",
                     $"{B} says I'm getting better. {B} says it through gritted teeth.",
@@ -117,15 +117,15 @@ namespace AquariumCiv.View.ShowMe
                             "The sky sent us a sign. I was the one who answered it.",
                             "Something came from the sky and we were ready. Nearly ready.")
                         : sim.BeliefStage == 2 ? Pick(v,
-                            "The Keeper gave, and I answered. Hats off.",
+                            "The Keeper gave us a gift, and I was the one who answered.",
                             "The Keeper gave us a gift and I said thank you first. Write that down.",
                             "A gift from the Keeper! I waved. I hope that was right.")
                         : Pick(v,
-                            "The Keeper sends, we build. I wrote it all down.",
+                            "The Keeper sent a gift and we built with it. I wrote it all down.",
                             "The Keeper sent something and we put it to use. I have notes.");
                     break;
                 case "elder": text = Pick(v,
-                    "I'm not old. I'm early.",
+                    "I'm not old. I just got here early.",
                     "I've seen it all before. Not this exact bit, but near it.",
                     "Sit down, I'll tell you how it used to be. It was worse. Or better. Sit down."); break;
                 case "newcomer": text = Pick(v,
@@ -148,7 +148,7 @@ namespace AquariumCiv.View.ShowMe
                     if (e.kind.StartsWith("role_") && e.kind != "role_stepdown" && e.kind != "role_offices")
                     { text = Pick(v,
                         "I'll do my best for all of us. Mostly my best.",
-                        "They asked me and I said yes before I could think. That's how it goes.",
+                        "They asked me and I said yes before I could think.",
                         "Now I have to be sensible. In public."); break; }
                     return null;
             }

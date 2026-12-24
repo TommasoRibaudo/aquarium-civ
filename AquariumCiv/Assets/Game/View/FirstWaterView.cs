@@ -34,22 +34,22 @@ namespace AquariumCiv.View
 
         public static readonly string[] TribeLines =
         {
-            "Water. It came up out of the ground, and it stays.",
-            "Look at it. The hollow is wet and the wet is standing still.",
+            "Water came up out of the ground, and it is staying.",
+            "Look, the hollow is full of water.",
         };
         public static readonly string[] CampLines =
         {
             "The hollow holds water now. We can drink from it.",
-            "Water in the low place. It stays, even in the sun.",
+            "There is water in the hollow now. It stays, even in the sun.",
         };
         public static readonly string[] VillageLines =
         {
-            "The pond is a pond. It was only mud once.",
+            "The pond is full of water. It used to be only mud.",
         };
         public static readonly string[] AwayLines =
         {
-            "While nobody watched, the hollow filled.",
-            "Come and see. The low place has water in it now.",
+            "The hollow filled with water while nobody was watching.",
+            "Come and see, the hollow has water in it now.",
         };
 
         BoxView box;

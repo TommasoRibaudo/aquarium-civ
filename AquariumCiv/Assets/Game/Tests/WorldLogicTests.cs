@@ -95,7 +95,7 @@ namespace AquariumCiv.Tests
                 Assert.AreEqual(0, b.builderId);
                 var c = loaded.BuildingCardOf(b.id);
                 Assert.IsTrue(c.Together);
-                Assert.AreEqual("Built by the people, together.", c.builderLine);
+                Assert.AreEqual("Built by everyone together.", c.builderLine);
             }
             loaded.Advance(5); // and it keeps playing
         }

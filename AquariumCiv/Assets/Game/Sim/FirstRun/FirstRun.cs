@@ -211,10 +211,10 @@ namespace AquariumCiv.Sim
         {
             FirstRunStep.Wipe => new FirstRunHint { visible = true, id = "wipe", text = "Wipe the glass", gesture = HintGesture.Wipe, anchor = HintAnchor.Glass },
             FirstRunStep.Patch => new FirstRunHint { visible = true, id = "patch", text = "Flick the weeds", gesture = HintGesture.Flick, anchor = HintAnchor.Patch },
-            FirstRunStep.Name => new FirstRunHint { visible = true, id = "name", text = "Name it", gesture = HintGesture.Tap, anchor = HintAnchor.Plate },
+            FirstRunStep.Name => new FirstRunHint { visible = true, id = "name", text = "Name the box", gesture = HintGesture.Tap, anchor = HintAnchor.Plate },
             FirstRunStep.Rain => tray
                 ? new FirstRunHint { visible = true, id = "rain-tap-spot", text = "Tap a spot", gesture = HintGesture.Tap, anchor = HintAnchor.RainSpot }
-                : new FirstRunHint { visible = true, id = "rain-tap", text = "Give them rain", gesture = HintGesture.Tap, anchor = HintAnchor.ShapingButton },
+                : new FirstRunHint { visible = true, id = "rain-tap", text = "Make it rain", gesture = HintGesture.Tap, anchor = HintAnchor.ShapingButton },
             _ => default,
         };
 

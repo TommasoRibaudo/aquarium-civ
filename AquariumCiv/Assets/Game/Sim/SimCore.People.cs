@@ -92,7 +92,7 @@ namespace AquariumCiv.Sim
         public int roleSinceYear = -1;
         public int termEndsYear = -1;   // elected roles: the year of the next vote (-1 = no term)
         public string roleLine = "";    // "gatherer, chief of the camp"; "child"; "elder, priest"
-        public string frailLine = "";   // #790: "Slowing down these days. ..." for an elder in their last days ("" = not)
+        public string frailLine = "";   // #790: "They are very old now, ..." for an elder in their last days ("" = not)
         public string keeperLine = "";  // #371: "Chosen by the Keeper." / "Named by the Keeper." ("" = the Keeper's hand set nothing here)
         public List<PersonTerm> terms = new();          // every term, oldest first (the book's "roles with years")
         public List<PersonTie> family = new();          // partner, parents, children, siblings (living first)

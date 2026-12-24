@@ -126,13 +126,13 @@ namespace AquariumCiv.Life.Tests
             Assert.AreEqual("", sim.FrailTagWord(e));
             e.lifespan = e.age + SimCore.FrailWindowOf(e.id) * 0.5f;
             var card = sim.PersonCardOf(e.id);
-            StringAssert.StartsWith("Slowing down", card.frailLine);
+            StringAssert.StartsWith("They are very old now", card.frailLine);
             Assert.IsFalse(card.frailLine.Any(char.IsDigit), "no number, no date: " + card.frailLine);
             StringAssert.Contains("family", card.frailLine, "has a child: the family comes by");
-            Assert.AreEqual("slowing", sim.FrailTagWord(e));
+            Assert.AreEqual("very old", sim.FrailTagWord(e));
             e.parentId = -1; c.parentId = -1; // alone
             var alone = sim.FrailLine(e);
-            StringAssert.StartsWith("Slowing down", alone);
+            StringAssert.StartsWith("They are very old now", alone);
             StringAssert.DoesNotContain("family", alone);
             Assert.AreEqual("", sim.PersonCardOf(c.id).frailLine, "the child is not frail");
         }
@@ -147,8 +147,8 @@ namespace AquariumCiv.Life.Tests
             var lines = sim.State.chronicle.Where(x => x.kind == SimCore.SlowingKind && x.notableId == e.id).ToList();
             Assert.AreEqual(before + 1, sim.State.chronicle.Count(x => x.kind == SimCore.SlowingKind), "said once");
             Assert.AreEqual(1, lines.Count);
-            StringAssert.Contains("slowing down", lines[0].text);
-            Assert.AreEqual($"{e.name} is slowing down", sim.Headline(lines[0]), "the glance line");
+            StringAssert.Contains("very old now", lines[0].text);
+            Assert.AreEqual($"{e.name} is very old now", sim.Headline(lines[0]), "the glance line");
             Assert.IsTrue(SimCore.ShownAsCard(lines[0]));
             Assert.AreEqual(CardTone.Neutral, SimCore.ToneOf(lines[0].kind));
             sim.DebugLastDays(e.id);
@@ -351,8 +351,8 @@ namespace AquariumCiv.Life.Tests
             foreach (var n in alive)
             {
                 Assert.IsTrue(sim.IsFrail(n));
-                StringAssert.StartsWith("Slowing down", sim.PersonCardOf(n.id).frailLine, "the card text stays");
-                Assert.AreEqual("slowing", sim.FrailTagWord(n), "so does the pin sign");
+                StringAssert.StartsWith("They are very old now", sim.PersonCardOf(n.id).frailLine, "the card text stays");
+                Assert.AreEqual("very old", sim.FrailTagWord(n), "so does the pin sign");
             }
             sim.State.month += SimConfig.MonthsPerYear + 1;
             var late = sim.State.notables.First(n => n.alive && !alive.Contains(n));

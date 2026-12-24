@@ -14,7 +14,7 @@ namespace AquariumCiv.Sim
         public int builderId = -1;       // the notable who built it, -1 = "together"
         public string builderName = "";
         public bool builderAlive;
-        public string builderLine;       // "Built by Mara Oak, the master builder." / "Built by the people, together."
+        public string builderLine;       // "Built by Mara Oak, the master builder." / "Built by everyone together."
         public bool Together => builderId < 0;
     }
 
@@ -52,11 +52,11 @@ namespace AquariumCiv.Sim
             {
                 // #848 (feedback: the fire's card showed before there was a fire): a new box's camp has no fire until the land gives grass
                 c.title = "The camp";
-                c.whatItIs = "Where everyone huddles together. There's no fire yet: the land has nothing to burn.";
+                c.whatItIs = "Everyone huddles together here. There is no fire yet because there is nothing to burn.";
                 c.yearLine = $"Here since year {c.year}.";
             }
             var by = b.builderId > 0 ? FindNotable(b.builderId) : null;
-            if (by == null) c.builderLine = "Built by the people, together.";
+            if (by == null) c.builderLine = "Built by everyone together.";
             else
             {
                 c.builderId = by.id; c.builderName = by.FullName; c.builderAlive = by.alive;
@@ -108,19 +108,19 @@ namespace AquariumCiv.Sim
 
         public static string BuildingBlurb(string type, Era era) => type switch
         {
-            BuildingType.Camp => "Where everyone gathers at night. It keeps the cold off and the stories going.",
+            BuildingType.Camp => "Everyone gathers here at night to keep warm and to tell stories.",
             BuildingType.Hut => era == Era.Camp ? "Somewhere to sleep out of the wind." : "A family's home.",
             BuildingType.Farm => era == Era.Camp ? "Where the berries are gathered." : "Fields that put food on the tables.",
             BuildingType.Lumbermill => era == Era.Camp ? "Where the wood is stacked for the fire." : "Turns trees into planks and beams.",
-            BuildingType.Well => "Fresh water for the whole place.",
+            BuildingType.Well => "Everyone gets their water here.",
             BuildingType.Windmill => "Grinds the grain into flour.",
             BuildingType.Market => "Where people trade and catch up on news.",
-            BuildingType.Tavern => "A warm room, a drink and the latest gossip.",
-            BuildingType.Church => "A quiet place for the bell and for thinking.",
+            BuildingType.Tavern => "People come here for a drink and the gossip.",
+            BuildingType.Church => "A quiet place to sit and think.",
             BuildingType.Workshop => "Where things are made and mended.",
             BuildingType.Guildhall => "Where the crafts meet and settle their business.",
             BuildingType.Shop => "A stall that grew up into a proper shop.",
-            BuildingType.Bakery => "The oven that makes the day's bread.",
+            BuildingType.Bakery => "The day's bread is baked here.",
             _ => "",
         };
 

@@ -9,7 +9,7 @@ namespace AquariumCiv.View.Moments
     /// say. Rules:
     /// <list type="bullet">
     /// <item>It never starts by itself: <see cref="Start"/> is the Watch button.</item>
-    /// <item>Hold to hurry plays at <see cref="HurrySpeed"/>; there is no skip (Choice 2).</item>
+    /// <item>Hold to speed up plays at <see cref="HurrySpeed"/>; there is no skip (Choice 2).</item>
     /// <item>The cheer beat calls the cheer callback (<c>SimCore.AdvanceEra</c>): the only place the era moves.</item>
     /// <item>Left before the cheer (<see cref="Leave"/>), nothing moved: the moment replays from the start next time.
     /// Left after it, the era has moved and the festival runs; the director just finishes.</item>
@@ -22,7 +22,7 @@ namespace AquariumCiv.View.Moments
         public const float HurrySpeed = 2f;
         /// <summary>Real seconds the "hold to hurry" hint shows at the start.</summary>
         public const float HurryHintSeconds = 3f;
-        public const string HurryHint = "Hold to hurry";
+        public const string HurryHint = "Hold to speed up";
 
         public enum Phase { Idle, Playing, Finished }
         public enum LeaveResult { NotPlaying, Replays, AlreadyCrossed }

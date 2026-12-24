@@ -57,11 +57,11 @@ namespace AquariumCiv.Sim
         {
             if (!IsFrail(n)) return "";
             bool family = ParentsOf(n).Count > 0 || n.partnerId >= 0 && Alive(n.partnerId) != null || AllChildrenOf(n.id).Any(c => c.alive);
-            return family ? "Slowing down these days. The family comes by to sit." : "Slowing down these days. Happiest on the stool by the door.";
+            return family ? "They are very old now, and the family comes by to sit with them." : "They are very old now, and are happiest on the stool by the door.";
         }
 
         /// <summary>The soft word on the pinned person's tag ("" unless they are in their last days).</summary>
-        public string FrailTagWord(Notable n) => IsFrail(n) ? "slowing" : "";
+        public string FrailTagWord(Notable n) => IsFrail(n) ? "very old" : "";
 
         /// <summary>Their living kin (partner, parents, children, brothers and sisters), ids, for whoever sits beside them.</summary>
         public List<int> KinOf(Notable n)
@@ -87,7 +87,7 @@ namespace AquariumCiv.Sim
             if (State.chronicle.Any(x => x.kind == SlowingKind && State.month - x.month < SimConfig.MonthsPerYear)) return;
             var s = State;
             if (s.slowLineNextId < SlowLineIdBase) s.slowLineNextId = SlowLineIdBase;
-            var e = new ChronicleEntry { id = s.slowLineNextId++, month = s.month, kind = SlowingKind, text = $"{n.FullName} is slowing down these days.", salience = 0.4f, notableId = n.id };
+            var e = new ChronicleEntry { id = s.slowLineNextId++, month = s.month, kind = SlowingKind, text = $"{n.FullName} is very old now.", salience = 0.4f, notableId = n.id };
             s.chronicle.Add(e);
             Chronicled?.Invoke(e);
         }

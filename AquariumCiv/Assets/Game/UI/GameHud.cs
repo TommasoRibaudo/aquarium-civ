@@ -286,7 +286,7 @@ namespace AquariumCiv.GameUI
         public string LastHandHint { get; private set; } = "";
         public const string TweezersHint = "Tap or drag over weeds to pull them. " + ViewTail;
         /// <summary>#518: the seed places like the life slot: a tap shows where it would go, a second tap on that plants it.</summary>
-        public const string SeedHint = "One seed: it grows into the box's tree, anywhere, even on bare sand. Tap where it should go. " + ViewTail; // #675
+        public const string SeedHint = "This seed grows into the box's tree. It grows anywhere, even on bare sand. Tap where it should go. " + ViewTail; // #675
         /// <summary>#727: once the Keeper's tree stands, the seed in hand is an earned one (#726): it grows into a young wild tree.</summary>
         public const string EarnedSeedHint = "This seed grows a young tree. Tap where it should go. " + ViewTail;
         string seedHintShown = SeedHint;
@@ -407,12 +407,12 @@ namespace AquariumCiv.GameUI
         /// <summary>#643 (playtest): the hint as a group is taken names it first, so the player knows what is in hand.</summary>
         public static string LifeHintFor(AquariumCiv.Sim.Eco.LifeSpecies s) => s switch
         {
-            AquariumCiv.Sim.Eco.LifeSpecies.Ducks => "The ducks: " + Lower(LifeWaterHint),
-            AquariumCiv.Sim.Eco.LifeSpecies.Fish => "The fish: " + Lower(LifeWaterHint),
+            AquariumCiv.Sim.Eco.LifeSpecies.Ducks => "Tap the water to pick a spot for the ducks. " + ViewTail,
+            AquariumCiv.Sim.Eco.LifeSpecies.Fish => "Tap the water to pick a spot for the fish. " + ViewTail,
             AquariumCiv.Sim.Eco.LifeSpecies.Thicket => "The bushes need open grass away from the fire: " + Lower(LifeHint), // #664
-            AquariumCiv.Sim.Eco.LifeSpecies.Rabbits => "The rabbits: " + Lower(LifeHint),
-            AquariumCiv.Sim.Eco.LifeSpecies.Deer => "The deer: " + Lower(LifeHint),
-            _ => "The wolves: tap a glowing den spot in the wood. " + ViewTail,
+            AquariumCiv.Sim.Eco.LifeSpecies.Rabbits => "Tap the glowing ground to pick a spot for the rabbits. " + ViewTail,
+            AquariumCiv.Sim.Eco.LifeSpecies.Deer => "Tap the glowing ground to pick a spot for the deer. " + ViewTail,
+            _ => "Tap a glowing den spot in the wood for the wolves. " + ViewTail,
         };
         static string Lower(string h) => char.ToLowerInvariant(h[0]) + h.Substring(1);
         /// <summary>The species in hand while <see cref="Hand"/> is <see cref="KitTool.Life"/>.</summary>
@@ -534,10 +534,10 @@ namespace AquariumCiv.GameUI
             if (lockedPick.HasValue) line = sim.JarNeed(lockedPick.Value) ?? PlainReady(lockedPick.Value);
             else if (readyJars.Count > 0) line = ReadyLine(readyJars[0]);
             else if (kitSeedShown && sim.CanPlantTree) line = "The seed grows the box's one tree. Tap it, then the land.";
-            else if (kitSeedShown) line = "A seed waits. Tap it, then the land.";
-            else if (kitBushShown) line = "A bush waits. Tap it, then the land.";
+            else if (kitSeedShown) line = "A seed is ready. Tap it, then the land.";
+            else if (kitBushShown) line = "A bush is ready. Tap it, then the land.";
             else if (sim.EcoTree.cell >= 0) line = "Mist the tree when the land looks dry.";
-            else line = "A seed comes when the land can hold a tree.";
+            else line = "A seed will come when the land is ready for a tree.";
             string waits = sim.VillageWaitsLine ?? "";
             return line.Length > 0 && waits.Length > 0 ? line + "\n" + waits : line + waits;
         }
@@ -687,12 +687,12 @@ namespace AquariumCiv.GameUI
             Wiggle(cleanButton);
         }
 
-        /// <summary>#726/#731 an earned seed or bush: "The camp grew. A seed waits in your kit." p9-ui-polish (tester p9, run2/A10: "The village
+        /// <summary>#726/#731 an earned seed or bush: "The camp grew. A seed is ready in your kit." p9-ui-polish (tester p9, run2/A10: "The village
         /// grew" over a five-person camp): the place is named as it is now (<paramref name="place"/>: tribe, camp, village, town).</summary>
         public static string GrewToast(string place, bool seed, bool bush)
         {
             string grew = "The " + (string.IsNullOrEmpty(place) ? "camp" : place) + " grew. ";
-            return grew + (seed && bush ? "A seed and a bush wait in your kit." : seed ? "A seed waits in your kit." : "A bush waits in your kit.");
+            return grew + (seed && bush ? "A seed and a bush are ready in your kit." : seed ? "A seed is ready in your kit." : "A bush is ready in your kit.");
         }
 
         /// <summary>#660: "The rabbits are ready in your kit."</summary>

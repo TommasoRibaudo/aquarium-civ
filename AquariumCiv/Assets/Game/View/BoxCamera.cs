@@ -611,7 +611,7 @@ namespace AquariumCiv.View
         {
             var clock = AquariumCiv.Game.GameClock.Instance;
             var n = who.IsNotable && clock != null && clock.Sim != null ? clock.Sim.FindNotable(who.notableId) : null;
-            return n != null ? n.name : "a villager";
+            return n != null ? n.name : "someone";
         }
 
         void HookHud()

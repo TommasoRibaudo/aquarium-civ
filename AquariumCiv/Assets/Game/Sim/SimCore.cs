@@ -42,7 +42,7 @@ namespace AquariumCiv.Sim
             int start = Math.Clamp(config.startNotables, config.campNotables.min, config.campNotables.max);
             for (int i = 0; i < start; i++) core.AddNotable(s.rng.Range(18f, 40f), -1, null);
             core.JobsStep(); // the founders arrive with their work (SimCore.Jobs.cs)
-            core.Chronicle("founding", "A few wanderers settled in the glass and made camp.", 0.9f);
+            core.Chronicle("founding", "A few wanderers settled behind the glass and made camp.", 0.9f);
             core.RolesStep(); // the founders choose a chief (SimCore.Roles.cs)
             core.RecordYear();
             if (config.settle) _ = core.Settlement; // the camp and the first hut get their lots (Sim/Settle, #32)
@@ -375,7 +375,7 @@ namespace AquariumCiv.Sim
                 else
                 {
                     TakeCrowdName(n); // the name they already had in the crowd (SimCore.Crowd.cs, #148)
-                    Chronicle("rise", $"{n.FullName}, {n.trait}, rose to prominence among the people.", 0.55f, n.id);
+                    Chronicle("rise", $"{n.FullName}, {n.trait}, became well known among the people.", 0.55f, n.id);
                 }
             }
         }

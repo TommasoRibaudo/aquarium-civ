@@ -97,8 +97,8 @@ namespace AquariumCiv.Sim
 
         string ReadyLine(Era era) => era switch
         {
-            Era.Village => $"{Place} is restless. The elders talk of staying put and sowing seed; something is about to change.",
-            Era.Town => $"{Place} hums with new trades. Everyone feels a bigger change coming.",
+            Era.Village => $"{Place} is restless. The elders talk about staying put and sowing seed. Something is about to change.",
+            Era.Town => $"{Place} is busy with new trades. Everyone feels a bigger change coming.",
             _ => $"{Place} feels a new age coming.",
         };
 

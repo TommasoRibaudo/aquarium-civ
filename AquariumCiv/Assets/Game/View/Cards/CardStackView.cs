@@ -1033,7 +1033,7 @@ namespace AquariumCiv.View
             v.debugFace = face.id;
             v.debugEdit = what switch
             {
-                "payoff" => f => f.teaserLine = "At the fire: The craftsfolk talk of guilds, and of a bigger market.",
+                "payoff" => f => f.teaserLine = "At the fire: The craftsfolk talk about guilds and a bigger market.",
                 "end" => f => { f.teaserLine = "At the fire: Edmund and Hal aren't speaking again."; f.endLine = "They never did make up."; },
                 "two" => f => { f.portraits.Clear(); f.portraits.Add(pair[0].id); f.portraits.Add(pair[1].id); },
                 _ => f =>

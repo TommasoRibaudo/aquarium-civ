@@ -35,7 +35,7 @@ namespace AquariumCiv.Sim
 
         static DilemmaOptionDef Name(int n) => new DilemmaOptionDef
         {
-            touch = "call it {n" + n + "}", label = "{n" + n + "}", hint = n == 1 ? "{a}'s name for the baby." : "{b}'s name for the baby.",
+            touch = "call the baby {n" + n + "}", label = "{n" + n + "}", hint = n == 1 ? "{a}'s name for the baby." : "{b}'s name for the baby.",
             done = "The Keeper named the baby {n" + n + "}.",
             prop = ConsequenceKind.NamePeg, propAt = PropAnchor.Home,
         };
@@ -75,13 +75,13 @@ namespace AquariumCiv.Sim
         {
             id = "small_supper", kind = DilemmaKind.Tradition, size = DilemmaSize.Small, smallKind = Supper, cast = DilemmaCast.None,
             minEra = Era.Camp, maxEra = Era.Village,
-            question = "Supper: one stew kept going over the fire, or a fresh one each time?",
-            shortAsk = "What supper is tonight.",
-            letDone = "Supper was {n}.",
+            question = "Supper: keep one stew going, or cook a new pot each evening?",
+            shortAsk = "How supper is cooked.",
+            letDone = "For supper, the people chose {n}.",
             options = new[]
             {
-                new DilemmaOptionDef { touch = "the stew", label = "the stew kept going", hint = "The pot stays over the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper." },
-                new DilemmaOptionDef { touch = "fresh each time", label = "a fresh one each time", hint = "A clean pot each evening. Families carry their bowls home.", done = "The Keeper asked for a fresh supper each time." },
+                new DilemmaOptionDef { touch = "keep the stew", label = "to keep the stew going", hint = "The pot stays over the fire, topped up. Everyone eats together.", done = "The Keeper kept the stew going for supper." },
+                new DilemmaOptionDef { touch = "a new pot", label = "a new pot each evening", hint = "A clean pot each evening. Families carry their bowls home.", done = "The Keeper asked for a new pot of stew each evening." },
             },
         };
 

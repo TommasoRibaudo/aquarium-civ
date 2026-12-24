@@ -380,7 +380,7 @@ namespace AquariumCiv.View
 
         /// <summary>#564: the first line the glass voice says: someone near the middle of the screen, on the first mist that greens the ground.
         /// Said once per box (<see cref="EcoState.firstMistWords"/>); false when it was said before or nobody can say it now. See docs/design/polish-night-1-words.md.</summary>
-        public const string FirstMistLine = "The sky wept. The dust drank it.";
+        public const string FirstMistLine = "The sky has wept.";
         public static bool SayFirstMist(SimCore sim, bool force = false)
         {
             var d = ShowMeDirector.Instance;

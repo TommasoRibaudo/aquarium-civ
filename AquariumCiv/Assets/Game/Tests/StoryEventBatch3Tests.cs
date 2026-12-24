@@ -54,7 +54,7 @@ namespace AquariumCiv.Tests
             Assert.IsNotNull(sim.DebugStory(StoryEvent.AntlersPassed, out string why), "the cheat: the antlers go up and pass: " + why);
             var line = Lines(sim, StoryEvent.AntlersPassed).Single();
             var nu = sim.FindNotable(line.notableId); var old = sim.FindNotable(line.otherNotableId);
-            Assert.AreEqual($"The antlers on the post went to {nu.name}, with the seat.", line.text);
+            Assert.AreEqual($"The antlers on the post went to {nu.name}, along with the leader's seat.", line.text);
             Assert.AreEqual(nu.id, sim.SeatOf(SimCore.LeaderOf(sim.State.era)).holderId, "the new one holds the seat");
             Assert.AreEqual(nu.id, sim.StoryMarks.antlersAtId, "the antlers at the new door");
             Assert.AreEqual(old.id, sim.StoryMarks.antlersFromId, "the old post stays empty");
@@ -392,7 +392,7 @@ namespace AquariumCiv.Tests
             Assert.IsNotNull(e, why);
             var child = sim.FindNotable(e.notableId);
             Assert.IsFalse(string.IsNullOrEmpty(child.job), "work");
-            StringAssert.Contains("came of age and took up work as", e.text);
+            StringAssert.Contains("grew up and started work as", e.text);
             Assert.AreEqual(MomentKind.Story, sim.MomentOfEntry(e.id)?.kind);
         }
 
