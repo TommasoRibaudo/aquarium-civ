@@ -214,7 +214,7 @@ jobs:
       - name: EditMode tests
         id: tests
         # Pinned at 4.3.2: 4.4.0 keeps the quotes in customParameters, so no assembly matched and 0 tests ran (PR #611). dependabot.yml ignores 4.4.x.
-        uses: game-ci/unity-test-runner@fa6ced25861c16ef56187828c43f76d00df43a23 # v4.3.2
+        uses: game-ci/unity-test-runner@09f6cff2f315d95f0820ba644ca998503f3935aa # v4.3.3
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
