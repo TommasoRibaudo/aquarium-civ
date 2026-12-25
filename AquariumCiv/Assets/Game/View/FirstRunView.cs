@@ -314,7 +314,7 @@ namespace AquariumCiv.View
             if (s == FirstRunStep.Name && Sim != null && Sim.EcologyOn)
             {
                 // P8 (keepers-hands §2.1): the first green gets its answer before the name is asked for.
-                rewardLine = "Green, where the mist fell. They come to stand in it.";
+                rewardLine = "Grass grew where the water fell.";
                 rewardUntil = Time.unscaledTime + RewardSeconds;
                 Sfx.Play(CueLibrary.Discovery);
             }
@@ -322,12 +322,8 @@ namespace AquariumCiv.View
 
         void OnCue(FirstRunCue c)
         {
-            // The child's smiley in the mist is a view staging beat that is not built yet (see the issue's open questions);
-            // for now the line says what the child does, in a bubble over the glass, and the hint rests under it.
-            if (c != FirstRunCue.ChildSmiley) return;
-            rewardLine = "A child draws a smiley in the mist.";
-            rewardUntil = Time.unscaledTime + RewardSeconds;
-            Sfx.Play(CueLibrary.Discovery);
+            // The child's smiley in the mist is a view staging beat that is not built yet. Its stand-in line ("A child draws a
+            // smiley in the mist.") was removed by the owner (text batch 1, 2026-12-24): the cue shows nothing until it is staged.
         }
 
         void EnterStep()
@@ -424,7 +420,7 @@ namespace AquariumCiv.View
             safe.Add(plate);
 
             // the rain: the step's one primary, in the prompt lane
-            rainBtn = new GlassBigPrompt("Give them rain", OnRainButton) { name = "firstrun-rain", Role = UiRole.Toggle };
+            rainBtn = new GlassBigPrompt("Make it rain", OnRainButton) { name = "firstrun-rain", Role = UiRole.Toggle };
             rainBtn.Ready = false;
             safe.Add(rainBtn);
 

@@ -91,7 +91,7 @@ namespace AquariumCiv.Sim
         {
             var n = names == null ? new List<string>() : names.Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
             if (n.Count == 0) return "";
-            return "It touched " + (n.Count == 1 ? n[0] : string.Join(", ", n.Take(n.Count - 1)) + " and " + n[n.Count - 1]) + ".";
+            return "It was about " + (n.Count == 1 ? n[0] : string.Join(", ", n.Take(n.Count - 1)) + " and " + n[n.Count - 1]) + ".";
         }
 
         public static string PropLine(string kind, bool placed)

@@ -281,7 +281,7 @@ namespace AquariumCiv.Tests
         {
             Assert.That(DilemmaSurvey.Q4, Is.EqualTo("What happened in the box felt like my doing"));
             Assert.That(DilemmaSurvey.Q6, Is.EqualTo("Did any question feel like it had a wrong answer, or like homework?"));
-            Assert.That(DilemmaSurvey.RecallQuestion, Is.EqualTo("Name one choice you made for the people, and what came of it."));
+            Assert.That(DilemmaSurvey.RecallQuestion, Is.EqualTo("Name one choice you made for the people, and what happened after."));
             Assert.That(DilemmaSurvey.VariantOf(false), Is.EqualTo("A")); Assert.That(DilemmaSurvey.VariantOf(true), Is.EqualTo("B"));
         }
 

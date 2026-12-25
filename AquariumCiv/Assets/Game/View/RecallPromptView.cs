@@ -252,7 +252,7 @@ namespace AquariumCiv.View
             GameClock.Tel.RecallAnswered(count);
             GameClock.Tel?.Flush();
             GameHud.Instance?.Toast(choiceAnswers != null && choiceAnswers.style.display == DisplayStyle.Flex && count > 0
-                ? "Thank you. Jot it down for us, and what came of it." : "Thank you. That helps a lot.", 3f);
+                ? "Thank you. Write it down for us, and what happened after." : "Thank you. That helps a lot.", 3f);
         }
 
         void Dismiss()
@@ -311,7 +311,7 @@ namespace AquariumCiv.View
         {
             if (card == null) return;
             card.Set("A quick question", choices
-                ? "Without looking: " + char.ToLowerInvariant(DilemmaSurvey.RecallQuestion[0]) + DilemmaSurvey.RecallQuestion.Substring(1) + " Can you?"
+                ? "Without looking: can you name one choice you made for the people, and what happened after?"
                 : "Without looking: how many stories from your box can you remember? Tap a number.");
             storyAnswers.style.display = choices ? DisplayStyle.None : DisplayStyle.Flex;
             choiceAnswers.style.display = choices ? DisplayStyle.Flex : DisplayStyle.None;

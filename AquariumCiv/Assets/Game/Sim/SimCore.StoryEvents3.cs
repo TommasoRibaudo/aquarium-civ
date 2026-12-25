@@ -69,7 +69,7 @@ namespace AquariumCiv.Sim
             if (from < 0 || from == nu.id) return;
             m.antlersFromId = from; m.antlersAtId = nu.id;
             if (StoryHappened(StoryEvent.AntlersPassed) || !force && StoryFirstThisYear()) return; // a later pass, or the year's slot is taken: silent
-            StoryLine(StoryEvent.AntlersPassed, $"The antlers on the post went to {nu.name}, with the seat.", 0.65f, nu.id, from);
+            StoryLine(StoryEvent.AntlersPassed, $"The antlers on the post went to {nu.name}, along with the leader's seat.", 0.65f, nu.id, from);
         }
 
         /// <summary>The role lines a seat change of the era's leader writes (SeatsALeader's and the era's own).</summary>

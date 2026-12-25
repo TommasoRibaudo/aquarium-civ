@@ -179,7 +179,7 @@ namespace AquariumCiv.Sim
                     : $"The people named their settlement {s.settlementName}.", 0.8f, namer?.id ?? -1);
             }
             if (season == 0 && year > 0 && year % 25 == 0)
-                Chronicle("anniversary", $"{Place} celebrated {year} years in the glass with a feast.", 0.65f);
+                Chronicle("anniversary", $"{Place} celebrated {year} years behind the glass with a feast.", 0.65f);
             // #722 (3.3): the first snow is a story event: the spec's line with a kid, a Story moment. It comes when the snow does (the dice as
             // before, so the sim is unchanged): it is never held back for the year's slot, but it takes the slot from the other new events
             if (winter && !s.storyFlags.Contains(FlagSnow) && year >= 2 && r.Chance(0.25f))
@@ -324,7 +324,7 @@ namespace AquariumCiv.Sim
             var keeperChild = KeeperChildWedding(a, b); // #722 (5.2): the Keeper's child's wedding has its own line, said on the moment's caption
             var e = Chronicle("wedding", keeperChild != null ? KeeperChildWeddingLine(keeperChild, keeperChild == a ? b : a)
                 : first
-                ? $"The first wedding in the glass: {a.FullName} married {b.FullName} {when}."
+                ? $"The first wedding behind the glass: {a.FullName} married {b.FullName} {when}."
                 : $"{a.FullName} married {b.FullName} {when}.", first ? 0.8f : 0.7f, a.id, b.id);
             if (keeperChild != null) StoryMarks.keeperWeddings.Add(e.id);
             MarksAfterWedding(a, b); // #722 (1.2): with the Keeper's tree grown, the couple's marks on it

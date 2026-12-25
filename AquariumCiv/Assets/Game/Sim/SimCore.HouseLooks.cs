@@ -40,7 +40,7 @@ namespace AquariumCiv.Sim
             if (era == Era.Camp)
             {
                 string fam = who != null ? $"{who}'s family" : family != null ? $"The {family} family" : "A family";
-                return $"{fam} painted a band round their tent, and everyone came to look. It was the first in the camp.";
+                return $"{fam} painted a band round their tent, and everyone came to look. It was the first painted tent in the camp.";
             }
             string whose = who != null ? $"{who}'s" : family != null ? $"the {family} family's" : "a family's";
             string stuff = era == Era.Town ? "slates" : set == HouseSet.C ? "shingles" : "straw";

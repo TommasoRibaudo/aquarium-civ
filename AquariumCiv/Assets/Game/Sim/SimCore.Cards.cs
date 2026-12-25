@@ -354,7 +354,7 @@ namespace AquariumCiv.Sim
                 "wedding" when e.otherNotableId >= 0 => $"{A} married {B}",
                 "birth" => BirthHeadline(e),
                 "death" or "role_death" => $"{A} died",
-                "slowing" => $"{A} is slowing down", // #790
+                "slowing" => $"{A} is very old now", // #790
                 "lastevening" => $"{A}'s evening at the fire", // #789
                 "friendship" when e.otherNotableId >= 0 => $"{A} and {B} became friends",
                 "rivalry" when e.otherNotableId >= 0 => $"{A} and {B} fell out",
@@ -526,7 +526,7 @@ namespace AquariumCiv.Sim
                 {
                     ThreadSource.Couple => $"{Who(other)} never did ask {Who(e.notableId)}.",
                     ThreadSource.Rivalry => "They never did make up.",
-                    ThreadSource.Seat => $"{Who(e.notableId)} never did get to stand.",
+                    ThreadSource.Seat => $"{Who(e.notableId)} never did get the chance.",
                     _ => null,
                 };
                 return t.source != ThreadSource.Era && t.source != ThreadSource.Gift && t.source != ThreadSource.Slice;
@@ -682,7 +682,7 @@ namespace AquariumCiv.Sim
             if (th != null && Math.Min(Math.Min(s.population / (float)th.population, s.buildings.Count / (float)th.buildings), YearsInEra / (float)th.years) >= 0.8f)
                 yield return (ThreadSource.Era, NextEra == Era.Village
                     ? "The elders talk about planting seeds and staying put."
-                    : "The craftsfolk talk of guilds, and of a bigger market.", -1, -1, -1, "");
+                    : "The craftsfolk talk about guilds and a bigger market.", -1, -1, -1, "");
 
             // A seat coming up: the chief's rival, or an aspirant when an elected term is nearly over (≤ 3 years).
             var chief = HolderOf(RoleType.Chief);

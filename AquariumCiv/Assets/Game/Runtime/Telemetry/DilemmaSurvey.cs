@@ -15,7 +15,7 @@ namespace AquariumCiv.Game
         /// <summary>Free text (the survey's "extra" question).</summary>
         public const string Q6 = "Did any question feel like it had a wrong answer, or like homework?";
         /// <summary>The day-2 recall prompt. The answer is free text, so it goes to the tester's survey, never to the telemetry log.</summary>
-        public const string RecallQuestion = "Name one choice you made for the people, and what came of it.";
+        public const string RecallQuestion = "Name one choice you made for the people, and what happened after.";
 
         public static string VariantOf(bool dilemmasOn) => dilemmasOn ? VariantOn : VariantOff;
     }
