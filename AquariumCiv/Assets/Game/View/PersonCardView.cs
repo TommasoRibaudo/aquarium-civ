@@ -408,7 +408,7 @@ namespace AquariumCiv.View
             bool on = sim.TogglePin(OpenId);
             if (on) GameClock.Tel.PinTapped(OpenId);
             UiSound.Play(UiRole.Toggle); // #96
-            if (on && GameHud.Instance != null) GameHud.Instance.Toast($"Following {sim.FindNotable(OpenId)?.name}. Their stories come first.", 3f);
+            if (on && GameHud.Instance != null) GameHud.Instance.Toast($"Now following {sim.FindNotable(OpenId)?.name}.", 3f);
             Refresh(true);
             UpdateChip(sim, true);
         }
@@ -487,7 +487,7 @@ namespace AquariumCiv.View
             var hud = GameHud.Instance;
             if (hud == null) return;
             var p = sim.Pinned;
-            string text = p == null ? null : p.alive ? p.name + PinSoftSign(sim, p) : p.name + " (remembered)"; // #790: " · slowing" in their last days
+            string text = p == null ? null : p.alive ? p.name + PinSoftSign(sim, p) : p.name + " (remembered)"; // #790: " · very old" in their last days
             int id = p?.id ?? -1;
             if (!force && text == chipText && id == chipId) return;
             chipText = text; chipId = id;
@@ -1141,7 +1141,7 @@ namespace AquariumCiv.View
             return words.Length <= 3 ? phrase : string.Join(" ", words, 0, 3);
         }
 
-        /// <summary>#790: the pinned elder in their last days: " · slowing" after the name (soft, no number). Nothing otherwise.</summary>
+        /// <summary>#790: the pinned elder in their last days: " · very old" after the name (soft, no number). Nothing otherwise.</summary>
         public static string PinSoftSign(SimCore sim, Notable pinned) => sim.FrailTagWord(pinned) is { Length: > 0 } w ? " · " + w : "";
 
         string TagWord(string name) => string.IsNullOrEmpty(DoingNow) ? name : name + " · " + DoingNow;
@@ -1206,7 +1206,7 @@ namespace AquariumCiv.View
             {
                 var m = c.memorial;
                 var box = Section("person-card-memorial");
-                box.Add(Body($"Died in year {m.diedYear}, aged {m.ageAtDeath}{(m.diedInOffice ? ", still in office" : "")}."));
+                box.Add(Body($"Died in year {m.diedYear}, aged {m.ageAtDeath}{(m.diedInOffice ? ", while still in office" : "")}."));
                 var note = new List<string>();
                 if (m.legendReasons.Count > 0) note.Add("A legend of the box: " + string.Join(", ", m.legendReasons) + ".");
                 if (m.rememberedBy.Count > 0) // a line, not faces: the groups below hold the faces
@@ -1296,14 +1296,14 @@ namespace AquariumCiv.View
             var head = new VisualElement { name = "person-card-story-head", pickingMode = PickingMode.Ignore };
             head.AddToClassList("pc-group-head-row");
             head.AddToClassList(GlassScroll.RowClass);
-            var title = new Label("THEIR STORY") { pickingMode = PickingMode.Ignore };
+            var title = new Label("MY STORY") { pickingMode = PickingMode.Ignore };
             title.AddToClassList("type-small-head");
             title.AddToClassList("pc-group-head");
             head.Add(title);
             if (c.timeline.Any(x => x.toldMost))
             {
                 head.Add(new GlassIcon("star", "kg-icon--small", "pc-star"));
-                var told = new Label("told most") { pickingMode = PickingMode.Ignore };
+                var told = new Label("told the most") { pickingMode = PickingMode.Ignore };
                 told.AddToClassList("type-note");
                 told.AddToClassList("pc-told");
                 head.Add(told);
@@ -1461,7 +1461,7 @@ namespace AquariumCiv.View
             return root >= 0 && book.OpenAtTree(root, notableId, null, notableId); // #804: the book's X comes back to this card
         }
 
-        const string NoStories = "Nothing told about them yet.";
+        const string NoStories = "Nothing to say about them yet.";
 
         /// <summary>One story with Show me (the Family tab's story when there is no family to show).</summary>
         void StoryRow(VisualElement parent, string name, PersonStory st)

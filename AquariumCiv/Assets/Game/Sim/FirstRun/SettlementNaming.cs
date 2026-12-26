@@ -62,7 +62,7 @@ namespace AquariumCiv.Sim
             NameProblem.BadCharacters => "Letters and numbers, please.",
             NameProblem.NotEnoughLetters => "It needs a few letters.",
             NameProblem.Repeated => "That's a lot of the same letter.",
-            NameProblem.Blocked => "Not that one. Try another?",
+            NameProblem.Blocked => "Ahem, maybe try another?",
             _ => "",
         };
 

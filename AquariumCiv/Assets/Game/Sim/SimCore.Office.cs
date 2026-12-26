@@ -115,7 +115,7 @@ namespace AquariumCiv.Sim
                     new TermStory("term_song", 2f, "With {0} as {1} there was singing at the {2} every night. The owls moved out.",
                         "{0}, the {5}'s {1}, taught everyone a new song. It has eleven verses and no ending."),
                     new TermStory("term_feast", 1.2f, "{0}, the {5}'s {1}, called a feast at the {2} for no reason but a fine evening. Nobody minded.",
-                        "{0} the {1} sang {3} and {4} through supper at the {2}, and then everyone else too."),
+                        "{0} the {1} sang to {3} and {4} all through supper at the {2}, and then to everyone else too."),
                 },
                 teaser = "{0} has been humming a new song at the {2} all week.",
             },
@@ -164,7 +164,7 @@ namespace AquariumCiv.Sim
                     new TermStory("term_meal", 2f, "{0}, the {5}'s {1}, set long tables at the {2}, and everyone ate together.",
                         "{0} the {1} visited every old and sick person in the {5} before the winter."),
                     new TermStory("term_mend", 1.2f, "{0} the {1} sat {3} and {4} down with a pot of stew until they stopped arguing about {6}.",
-                        "{0}, the {5}'s {1}, walked {3} and {4} round the pond until they forgot what the row was about."),
+                        "{0}, the {5}'s {1}, walked {3} and {4} round the pond until they forgot what the argument was about."),
                 },
                 teaser = "{0} has been cooking enough stew for the whole {5}.",
             },
@@ -187,7 +187,7 @@ namespace AquariumCiv.Sim
                 stories = new[]
                 {
                     new TermStory("term_device", 2f, "A strange device appeared by the {2}. {0} the {1} says it counts the days. Nobody has checked.",
-                        "{0}, the {5}'s {1}, worked out a faster way to carry water. Now everyone does it their way."),
+                        "{0}, the {5}'s {1}, worked out a faster way to carry water. Now everyone carries it that way."),
                 },
                 teaser = "{0} keeps measuring the shadows by the {2}.",
             },
@@ -279,7 +279,7 @@ namespace AquariumCiv.Sim
             [("festival", "the grump")] = " {0} the {1} went to bed early.",
             [("rivalry", "the kind")] = " {0} the {1} has promised to sort it out.",
             [("rivalry", "the gossip")] = " {0} the {1} told everyone by supper.",
-            [("wedding", "the singer")] = " {0} the {1} sang them down the path.",
+            [("wedding", "the singer")] = " {0} the {1} sang as they walked down the path.",
         };
 
         // ---------- queries for views and the planner ----------

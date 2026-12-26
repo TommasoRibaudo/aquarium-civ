@@ -167,9 +167,9 @@ namespace AquariumCiv.Tests
         {
             var sim = Camp(14);
             var v = sim.ViewOfDilemma(sim.DebugRaiseSmall(SmallChoices.Supper));
-            Assert.AreEqual("Supper: one stew kept going over the fire, or a fresh one each time?", v.question);
-            Assert.AreEqual("the stew kept going", v.options[0].label);
-            Assert.AreEqual("a fresh one each time", v.options[1].label);
+            Assert.AreEqual("Supper: keep one stew going, or cook a new pot each evening?", v.question);
+            Assert.AreEqual("to keep the stew going", v.options[0].label);
+            Assert.AreEqual("a new pot each evening", v.options[1].label);
         }
 
         [Test]
@@ -253,7 +253,7 @@ namespace AquariumCiv.Tests
             var e = lines[0];
             Assert.AreEqual(kids[0].id, e.notableId);
             string job = kids[0].job, a = "aeiou".IndexOf(job[0]) >= 0 ? "an " : "a ";
-            Assert.AreEqual($"{kids[0].name}, named by the Keeper, came of age and took up work as {a}{job}.", e.text);
+            Assert.AreEqual($"{kids[0].name}, named by the Keeper, grew up and started work as {a}{job}.", e.text);
             var m = sim.MomentOfEntry(e.id);
             Assert.IsNotNull(m); Assert.AreEqual(MomentKind.Story, m.kind); Assert.AreEqual(kids[0].id, m.personA);
             Assert.AreEqual(StoryEvent.KeeperChildGrown, sim.StoryOfEntry(e.id));

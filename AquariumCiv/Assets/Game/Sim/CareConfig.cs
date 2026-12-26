@@ -20,13 +20,6 @@ namespace AquariumCiv.Sim
         /// <summary>0..100: work follows the light.</summary>
         public static int WorkPacePercent(SimCore sim) => (int)Math.Round((1f - sim.OutputPenalty) * 100f);
 
-        /// <summary>"Sunlight 57 % · work pace 89 %", or the full-sun line when clean.</summary>
-        public static string LedgerLine(SimCore sim)
-        {
-            int sun = SunlightPercent(sim);
-            return sun >= 99 ? "Full sunlight  ·  work pace 100%" : $"Sunlight {sun}%  ·  work pace {WorkPacePercent(sim)}%";
-        }
-
         /// <summary>0..1: slower walks, longer idles.</summary>
         public float Grumpiness(SimCore sim) => Math.Clamp(sim.MessLevel * grumpinessPerMess, 0f, 1f);
 

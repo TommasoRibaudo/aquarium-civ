@@ -617,7 +617,7 @@ namespace AquariumCiv.View
         }
 
         // ---------------- #311: the tweezers ----------------
-        public const string ClothIsForGlass = "The cloth is for the glass. Take the tweezers from your Kit for weeds.";
+        public const string ClothIsForGlass = "The cloth cleans the glass. Use the tweezers from your Kit for weeds.";
         public const string TweezersHintOnMess = "Take the tweezers from your Kit to pull weeds."; // #668 kit-words §5
         float clothHintAt = -99f;
 
@@ -892,7 +892,8 @@ namespace AquariumCiv.View
             if (v.magnitude >= flickSpeed && travel >= flickMinTravel) { Toss(sim, piece, v); return; }
             props.Wobble(piece);
             Sfx.Play(CueLibrary.MessDrop);
-            hud?.Toast(travel < flickMinTravel ? "Flick it out." : "Flick it faster to throw it out.", 2.5f);
+            string what = piece.weed ? "weed" : "junk";
+            hud?.Toast(travel < flickMinTravel ? $"Flick the {what} out." : $"Flick the {what} faster to throw it out.", 2.5f);
         }
 
         /// <summary>Throws a piece out (the flick, or a test): the sim loses it, the people react, the piece flies off.</summary>
@@ -989,7 +990,7 @@ namespace AquariumCiv.View
             }
             people?.Planner?.React(KeeperGesture.FullClean, people.Now);
             if (Sim == null || !Sim.State.firstRun.active) // in the first run the next step's hint comes in here (question 27)
-                hud?.Toast(everything ? "All tidy. Look at that sky!" : "The glass is sparkling.", 3.5f);
+                hud?.Toast(everything ? "The box is all tidy." : "The glass is sparkling.", 3.5f);
         }
 
         // ---------------- sparkles ----------------

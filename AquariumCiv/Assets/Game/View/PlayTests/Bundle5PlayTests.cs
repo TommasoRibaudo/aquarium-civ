@@ -452,7 +452,7 @@ namespace AquariumCiv.View.PlayTests
             yield return Frames(6);
             var skip = fr.Root.Q("firstrun-skip-row");
             ShowMeDirector.BubblesOn = true;
-            string said = ShowMeDirector.DebugSayOver(PersonRef.Notable(Sim.State.notables.First(n => n.alive).id), "They asked me and I said yes before I could think. That's how it goes.");
+            string said = ShowMeDirector.DebugSayOver(PersonRef.Notable(Sim.State.notables.First(n => n.alive).id), "They asked me and I said yes before I could think.");
             yield return Frames(4);
             Debug.Log($"[bundle5] caption: {said}, up {Director.CaptionUp}, caption {Director.CaptionBound}, skip {skip.worldBound} shown {skip.resolvedStyle.display}");
             if (Director.CaptionUp && skip.resolvedStyle.display == DisplayStyle.Flex) Assert.IsFalse(Director.CaptionBound.Overlaps(skip.worldBound), "the caption isn't over Skip");

@@ -136,10 +136,10 @@ namespace AquariumCiv.Sim
             {
                 buildingId = TowerCardId, type = "tower", title = "Lookout tower",
                 whatItIs = stage >= TowerDone
-                    ? $"A gift for the Keeper from the {g.family} family, {from}. Its lamp is lit at dusk."
+                    ? $"The {g.family} family, {from}, built it as a gift for the Keeper. They light its lamp at dusk."
                     : $"The {g.family} family, {from}, are building it. It will be a gift for the Keeper.",
                 year = year,
-                yearLine = stage >= TowerDone ? $"Built in year {year}." : "Still going up.",
+                yearLine = stage >= TowerDone ? $"Built in year {year}." : "Still being built.",
                 builderLine = $"Built by the {g.family} family.",
             };
         }

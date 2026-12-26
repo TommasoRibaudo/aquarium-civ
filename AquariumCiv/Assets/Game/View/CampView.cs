@@ -23,8 +23,8 @@ namespace AquariumCiv.View
         /// <summary>The line the builder says when the first tent stands (era words: the hides and poles of the camp).</summary>
         public static readonly string[] FirstLines =
         {
-            "Poles and hides. A roof, our own.",
-            "Look. A tent, from the rabbits' hides.",
+            "We finally have a roof of our own.",
+            "Look, we made a tent from the rabbit hides.",
         };
 
         /// <summary>A raising that cannot start (nobody free, no lot) is given up on after this many real seconds: the tent just stands.</summary>

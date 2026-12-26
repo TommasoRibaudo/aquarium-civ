@@ -34,7 +34,7 @@ namespace AquariumCiv.Sim
             if (who == null) return null;
             if (force ? who.alive : !StatueRules.Ready(who, State.month, State.era, State.population, CalendarMonth, false)) return null;
             State.statueFor = who.id; State.statueMonth = State.month; statueSiteKnown = false;
-            return StoryLine(StoryEvent.FounderStatue, $"{who.name} is made of stone now, on the green.", 0.8f, who.id, -1, StatueLineId);
+            return StoryLine(StoryEvent.FounderStatue, $"A stone statue of {who.name} stands on the green now.", 0.8f, who.id, -1, StatueLineId);
         }
 
         /// <summary>Where it stands on the green (box x, z) and the way it faces (yaw degrees); false with no settlement or no open ground.

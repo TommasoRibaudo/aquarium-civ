@@ -444,7 +444,7 @@ namespace AquariumCiv.GameUI
             var s = Section("Ask and option");
             s.Add(Text("A question and two answers in the toast lane; both buttons can be secondary", "type-note", "gal-state"));
             State(s, "ask", "wipe", new GlassAsk("Wipe for a clear view?", new GlassButton("Wipe"), new GlassButton("Watch anyway", null, ButtonKind.Primary)) { Inline = true });
-            State(s, "ask", "notify", new GlassAsk("Want a note when your people are ready to grow again?", new GlassButton("Not now"), new GlassButton("Yes")) { Inline = true });
+            State(s, "ask", "notify", new GlassAsk("Want a reminder when your people are ready to grow again?", new GlassButton("Not now"), new GlassButton("Yes")) { Inline = true });
             s.Add(Text("A choice on a sheet", "type-note", "gal-state"));
             State(s, "option", "on", new GlassOption("Desert oasis", "The founders unpack by a fire") { On = true });
             State(s, "option", "off", new GlassOption("Mountain village", "The founders climb to a high meadow"));
@@ -478,7 +478,7 @@ namespace AquariumCiv.GameUI
         {
             var s = Section("Toast caption hint banner prompt");
             s.Add(Text("Toast: one at a time, queued", "type-note", "gal-state"));
-            State(s, "toast", "short", new GlassToast("All tidy. Look at that sky!") { Inline = true });
+            State(s, "toast", "short", new GlassToast("The box is all tidy.") { Inline = true });
             var t2 = State(s, "toast", "long", new GlassToast("Thanks! Saved, it will send when you're online.") { Inline = true });
             t2.style.marginTop = 22f;
             s.Add(Text("Caption: line, line and who, in the time-lapse panel", "type-note", "gal-state"));
@@ -488,7 +488,7 @@ namespace AquariumCiv.GameUI
             var c3 = State(s, "caption", "panel", new GlassCaption("The fire that took the granary, year 41.", "Greta") { InPanel = true });
             c3.style.marginTop = 22f;
             s.Add(Text("Hint: a word, with a finger, and the ghost finger that sits on the thing", "type-note", "gal-state"));
-            State(s, "hint", "word", new GlassHint("Hold to hurry"));
+            State(s, "hint", "word", new GlassHint("Hold to speed up"));
             var h = State(s, "hint", "finger", new GlassHint("Wipe the glass", "hand"));
             h.style.marginTop = 22f;
             var g = State(s, "hint", "ghost", GlassHint.Ghost());

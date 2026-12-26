@@ -106,7 +106,7 @@ namespace AquariumCiv.GameUI
                 if (v) Sfx.Haptic(HapticKind.Light); // the toggle's own tick came while they were off
             });
             notifications = Switch("settings-notifications", "bell", "Notifications", GameSettings.Notifications, OnNotifications);
-            deathNotice = Switch("settings-death-notice", "bell", "A word if your pin is gone", GameSettings.DeathNotice, v => GameSettings.DeathNotice = v); // #790: off by default
+            deathNotice = Switch("settings-death-notice", "bell", "A notification if your pinned person dies", GameSettings.DeathNotice, v => GameSettings.DeathNotice = v); // #790: off by default
 
             Scroll.Add(Heading("Your box"));
             renameRow = Link("settings-rename", "pencil", "Rename your box", () => hud.Open(Rename));

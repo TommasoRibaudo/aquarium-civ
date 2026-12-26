@@ -12,7 +12,7 @@ namespace AquariumCiv.View.Moments
     public static class MomentLibrary
     {
         /// <summary>The first-moment question (#122): the player read "the next one" as nothing in particular. Says what it is about.</summary>
-        public const string NotifyQuestion = "Want a note when your people are ready to grow again?";
+        public const string NotifyQuestion = "Want a reminder when your people are ready to grow again?";
 
         public const string CampToVillageId = "camp_to_village", VillageToTownId = "village_to_town", LastMomentId = "last_moment";
 
@@ -78,12 +78,12 @@ namespace AquariumCiv.View.Moments
             b.Add(dawn);
 
             var chief = Beat("chief", 6f, BeatAction.LeaderSpeaks);
-            chief.when = BeatCondition.LeaderPresent; chief.line = "We stay. This is home."; chief.audio = "drum";
+            chief.when = BeatCondition.LeaderPresent; chief.line = "We're staying. This is home."; chief.audio = "drum";
             chief.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f)); // a push in on the same shot
             b.Add(chief);
 
             var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks); // no chief: the eldest speaks
-            elder.when = BeatCondition.LeaderMissing; elder.line = "We stay. This is home."; elder.audio = "drum";
+            elder.when = BeatCondition.LeaderMissing; elder.line = "We're staying. This is home."; elder.audio = "drum";
             elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 
@@ -141,12 +141,12 @@ namespace AquariumCiv.View.Moments
             b.Add(bell);
 
             var speech = Beat("headman", 6f, BeatAction.LeaderSpeaks);
-            speech.when = BeatCondition.LeaderPresent; speech.line = "We've outgrown ourselves."; speech.audio = "cheer_small";
+            speech.when = BeatCondition.LeaderPresent; speech.line = "We've grown too big for a village."; speech.audio = "cheer_small";
             speech.camera.Add(Key(2f, MomentAnchor.Leader, 20f, 20f, 0.32f));
             b.Add(speech);
 
             var elder = Beat("elder", 6f, BeatAction.LeaderSpeaks);
-            elder.when = BeatCondition.LeaderMissing; elder.line = "We've outgrown ourselves."; elder.audio = "cheer_small";
+            elder.when = BeatCondition.LeaderMissing; elder.line = "We've grown too big for a village."; elder.audio = "cheer_small";
             elder.camera.Add(Key(2f, MomentAnchor.Elder, 20f, 20f, 0.32f));
             b.Add(elder);
 

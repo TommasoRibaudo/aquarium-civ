@@ -345,7 +345,7 @@ namespace AquariumCiv.Tests
             int c = sim.LifePlaceCellNearCamp(LifeSpecies.Rabbits);
             Assert.IsTrue(sim.PlaceLife(LifeSpecies.Rabbits, c));
             Assert.IsTrue(placed[0].restock);
-            Assert.AreEqual(1, sim.State.chronicle.Count(x => x.kind == "life_rabbits" && x.text.Contains("grown few")));
+            Assert.AreEqual(1, sim.State.chronicle.Count(x => x.kind == "life_rabbits" && x.text.Contains("only a few rabbits left")));
         }
 
         // ---------------------------------------------------------------- save (spec §9)

@@ -68,7 +68,7 @@ namespace AquariumCiv.View.ShowMe
                             break;
                         case RitualKind.Feast:
                             l.Add(("Budge up, there's room.", -1));
-                            l.Add(("One more seat this year.", -1));
+                            l.Add(("We need one more seat this year.", -1));
                             l.Add(("Who made this? It's good.", -1), Eating);
                             break;
                         case RitualKind.Offering:
@@ -103,7 +103,7 @@ namespace AquariumCiv.View.ShowMe
                 case MomentKind.NewLeader:
                     if (a >= 0) l.Add(("I'll do my best for all of us.", a));
                     l.Add(($"Long live the new {LeaderWord(era)}!", -1)); // #719 [est]: the era's own leader
-                    l.Add(("A good seat. Wear it well.", -1));
+                    l.Add(($"You'll make a good {LeaderWord(era)}.", -1));
                     break;
             }
             return l.items;

@@ -50,7 +50,7 @@ namespace AquariumCiv.GameUI
     /// </summary>
     public class GlassNameSheet
     {
-        const string Note = "It goes on the brass plate.";
+        const string Note = "A name for the ages.";
         readonly VisualElement note, alert;
         readonly Label problem;
         float ridden;
@@ -105,7 +105,7 @@ namespace AquariumCiv.GameUI
             var acts = new VisualElement();
             acts.AddToClassList("kg-card-acts");
             acts.AddToClassList("kg-name-acts");
-            acts.Add(new GlassButton("Another", another) { name = id + "-reroll" });
+            acts.Add(new GlassButton("Random name", another) { name = id + "-reroll" });
             acts.Add(Keep = new GlassButton("Keep", keep, ButtonKind.Primary, UiRole.None) { name = id + "-keep" });
             Sheet.Add(acts);
         }

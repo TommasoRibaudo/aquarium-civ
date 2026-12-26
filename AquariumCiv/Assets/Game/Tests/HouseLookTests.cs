@@ -389,7 +389,7 @@ namespace AquariumCiv.Tests
             Assert.AreEqual("The neighbours passed shingles up to Ada's roof, hand to hand. It was the first new roof in the village.", SimCore.HouseLookText("Ada", Era.Village, null, HouseSet.C));
             Assert.AreEqual("The neighbours passed slates up to the Miller family's roof, hand to hand. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, "Miller"));
             Assert.AreEqual("The neighbours passed slates up to a family's roof, hand to hand. It was the first new roof in the town.", SimCore.HouseLookText(null, Era.Town, null, HouseSet.C));
-            Assert.AreEqual("Ada's family painted a band round their tent, and everyone came to look. It was the first in the camp.", SimCore.HouseLookText("Ada", Era.Camp));
+            Assert.AreEqual("Ada's family painted a band round their tent, and everyone came to look. It was the first painted tent in the camp.", SimCore.HouseLookText("Ada", Era.Camp));
         }
 
         [Test]

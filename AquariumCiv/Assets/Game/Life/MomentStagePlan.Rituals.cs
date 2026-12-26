@@ -675,7 +675,7 @@ namespace AquariumCiv.Life
                     Put(m, Hold(Move(m, StageBeat.CarryBoard, ActivityKind.Carry, tCarry, footX + ax * 0.08f + nx * 0.06f * o, footZ + az * 0.08f + nz * 0.06f * o), StageHold.Board));
                     Put(m, Hold(Facing(Stay(m, StageBeat.CarryBoard, ActivityKind.Watch, tLay), footX, footZ), StageHold.Board));
                     var tap = Arg(Facing(Stay(m, StageBeat.TapBoard, ActivityKind.Watch, tTap), footX, footZ), m == ca ? 1 : 0);
-                    if (m == ca) tap = Said(tap, "One more seat this year.");
+                    if (m == ca) tap = Said(tap, "We need one more seat this year.");
                     Put(m, tap);
                 }
                 BoardLaidAt = tLay;

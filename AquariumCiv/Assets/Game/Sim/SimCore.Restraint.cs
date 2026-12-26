@@ -129,7 +129,7 @@ namespace AquariumCiv.Sim
         static string RulingLine(LifeSpecies s, string name) => s switch
         {
             LifeSpecies.Deer => $"There were only a few deer left at the edge of the trees. {name} stood up at the fire and said: leave the does in spring. Nobody hunted deer in spring after that.",
-            LifeSpecies.Rabbits => $"The rabbits had grown few. {name} said at the fire: leave the young ones in spring. The hunters stayed home in spring after that.",
+            LifeSpecies.Rabbits => $"There were only a few rabbits left. {name} said at the fire: leave the young ones in spring. The hunters stayed home in spring after that.",
             LifeSpecies.Ducks => $"The nests by the water had been emptied, and no ducklings came. {name} said: leave the nests till summer. Nobody took an egg in spring after that.",
             LifeSpecies.Fish => $"The fishers came back with little. {name} said: let the small ones go. Nobody fished in spring after that.",
             _ => $"{name} said the people should take less, and they did.",

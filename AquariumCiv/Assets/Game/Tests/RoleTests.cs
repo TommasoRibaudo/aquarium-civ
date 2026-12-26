@@ -245,7 +245,7 @@ namespace AquariumCiv.Tests
             // No one of the blood: the seat waits for spring, then the notables choose.
             while (sim.State.month % 12 != 3) sim.Step();
             Assert.IsNotNull(sim.HolderOf(RoleType.Lord));
-            Assert.IsTrue(sim.State.chronicle.Any(e => e.kind == "role_won" && e.text.StartsWith($"With no one of {lord.FullName}'s blood left")));
+            Assert.IsTrue(sim.State.chronicle.Any(e => e.kind == "role_won" && e.text.StartsWith($"With none of {lord.FullName}'s family left")));
         }
 
         [Test]

@@ -282,7 +282,7 @@ namespace AquariumCiv.Tests
             var line = Lines(sim).Single();
             Assert.GreaterOrEqual(line.month - founder.diedMonth, 12, "a year after");
             Assert.IsTrue(StatueRules.SpringOrSummer(SeasonCalendar.OfMonth(line.month, sim.State.seasonShift)), "in spring or summer");
-            Assert.AreEqual($"{founder.name} is made of stone now, on the green.", line.text);
+            Assert.AreEqual($"A stone statue of {founder.name} stands on the green now.", line.text);
             Assert.AreEqual(founder.id, line.notableId);
             Assert.AreEqual(founder.id, sim.State.statueFor);
             Assert.AreEqual(line.month, sim.State.statueMonth);

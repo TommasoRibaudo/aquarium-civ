@@ -138,7 +138,7 @@ namespace AquariumCiv.Sim
             else
             {
                 e.whiteStag = (int)WhiteStag.LetBe;
-                Chronicle("white_stag", "The hunters lowered their bows and let the white stag go. The people told of it at the fire for a long time after.", 0.85f);
+                Chronicle("white_stag", "The hunters lowered their bows and let the white stag go. The people talked about it at the fire for a long time after.", 0.85f);
             }
             return true;
         }

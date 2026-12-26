@@ -39,17 +39,17 @@ namespace AquariumCiv.Sim
         };
 
         public static readonly DilemmaDef OfferingDef = Who(Offering,
-            "Who carries the offering to the Keeper's tree this year, {a} or {b}?", "Who carries the offering.",
+            "Who carries the offering each year: {a} or {b}?", "Who carries the offering.",
             "{p} carries it", "{p} carries it to the tree every year after this.",
             "{p} carried the offering to the Keeper's tree.");
 
         public static readonly DilemmaDef FirstLogDef = Who(FirstLog,
-            "Who sets the first log on the woodpile this autumn, {a} or {b}?", "Who sets the first log.",
+            "Who sets the first log each autumn: {a} or {b}?", "Who sets the first log.",
             "{p} sets it", "{p} starts the line and sets the first log every autumn.",
             "{p} set the first log on the woodpile.");
 
         public static readonly DilemmaDef PupDef = Who(PupHolder,
-            "A new pup came. Which child holds it first: {a} or {b}?", "Who holds the new pup.",
+            "A pup was born. Which child holds it first: {a} or {b}?", "Who holds the new pup.",
             "{p} holds it", "The pup follows {p} until it is grown.",
             "{p} held the new pup first. It followed them everywhere after that.");
 
@@ -328,7 +328,7 @@ namespace AquariumCiv.Sim
             string flag = PersonFlag(StoryEvent.KeeperChildGrown, n.id);
             if (State.storyFlags.Contains(flag)) return null;
             State.storyFlags.Add(flag);
-            return Record(StoryEvent.Kind(StoryEvent.KeeperChildGrown), $"{n.name}, named by the Keeper, came of age and took up work as {A(JobLabel(n.job))}.", 0.6f, n.id, -1);
+            return Record(StoryEvent.Kind(StoryEvent.KeeperChildGrown), $"{n.name}, named by the Keeper, grew up and started work as {A(JobLabel(n.job))}.", 0.6f, n.id, -1);
         }
 
         /// <summary>5.2: the one of a couple the Keeper named who hasn't had their wedding told so yet (a first), else null; the flag is set.</summary>

@@ -816,7 +816,7 @@ namespace AquariumCiv.View.PlayTests
 
                 // the real case: the toast in its lane over the tall card; no tag shows under it on any frame
                 var hud = GameHud.Instance;
-                hud.Toast("All tidy. Look at that sky!", 4f);
+                hud.Toast("The box is all tidy.", 4f);
                 int toastFrames = 0;
                 bool shot = false;
                 for (int f = 0; f < 90; f++)

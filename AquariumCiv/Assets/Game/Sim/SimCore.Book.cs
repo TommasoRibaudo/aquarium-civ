@@ -180,7 +180,7 @@ namespace AquariumCiv.Sim
             var p = new BookPage
             {
                 kind = BookPageKind.Founding, key = "founding", title = "The founding",
-                line = first != null ? first.text : "A few wanderers settled in the glass and made camp.",
+                line = first != null ? first.text : "A few wanderers settled behind the glass and made camp.",
             };
             int chief = s.leaders.Count > 0 ? s.leaders[0].notableId : HolderOf(RoleType.Chief)?.id ?? -1;
             foreach (var n in s.notables.Where(n => n.parentId < 0 && n.bornMonth <= 0).OrderBy(n => n.id == chief ? 0 : 1).ThenBy(n => n.id))
@@ -238,10 +238,10 @@ namespace AquariumCiv.Sim
             };
             var reasons = n.alive ? LegendReasons(n.id) : c.memorial.legendReasons;
             string why = reasons.Count > 0 ? $"A legend of the box: {string.Join(", ", reasons)}." : "A legend of the box.";
-            if (n.alive) p.line = $"Aged {c.age}, still among them.";
+            if (n.alive) p.line = $"Aged {c.age}, still alive.";
             else
             {
-                p.line = $"Died in year {c.diedYear}, aged {c.age}{(c.memorial.diedInOffice ? ", still in office" : "")}.";
+                p.line = $"Died in year {c.diedYear}, aged {c.age}{(c.memorial.diedInOffice ? ", while still in office" : "")}.";
                 var by = c.memorial.rememberedBy.Select(t => FirstName(t.otherName)).Take(3).ToList();
                 if (by.Count > 0) why += $" Remembered by {Listed(by)}.";
             }
@@ -256,7 +256,7 @@ namespace AquariumCiv.Sim
             foreach (var t in c.family.Where(t => t.kind == TieKind.Partner).Concat(c.family.Where(t => t.kind == TieKind.Child))
                          .Concat(c.friends.Where(t => t.kind == TieKind.Friend)).Concat(c.rivals).GroupBy(t => t.otherId).Select(g => g.First()))
                 if (BookPersonOf(t.otherId, t.label.Replace("late ", ""), legends) is BookPerson who) p.people.Add(who); // the portrait's colour says who's gone
-            if (c.relics.Count > 0) p.note = "Keeper of the " + Listed(c.relics.Select(r => r.name).ToList()) + ".";
+            if (c.relics.Count > 0) p.note = "Looks after the " + Listed(c.relics.Select(r => r.name).ToList()) + ".";
             return p;
         }
 
@@ -299,7 +299,7 @@ namespace AquariumCiv.Sim
                 line2 = carried.Count > 0 ? $"In the time capsule: the {Listed(carried)}." : "It was a good glass to live in.",
             };
             foreach (var id in s.founderIds ?? new List<int>())
-                if (BookPersonOf(id, "carried on", null) is BookPerson who) p.people.Add(who);
+                if (BookPersonOf(id, "left for a new land", null) is BookPerson who) p.people.Add(who);
             return p;
         }
 
@@ -324,7 +324,7 @@ namespace AquariumCiv.Sim
             {
                 case ThreadSource.Era:
                 {
-                    var t = NewThread(ThreadSource.Era, s.era == Era.Camp ? "The elders talk about planting seeds and staying put." : "The craftsfolk talk of guilds, and of a bigger market.", -1, -1);
+                    var t = NewThread(ThreadSource.Era, s.era == Era.Camp ? "The elders talk about planting seeds and staying put." : "The craftsfolk talk about guilds and a bigger market.", -1, -1);
                     s.teaserThreadId = t.id;
                     return t.teaser;
                 }

@@ -152,7 +152,7 @@ namespace AquariumCiv.Sim
                     Chronicle("eco_water", "Water rose in the hollow and stayed. The people came to look at it.", 0.8f);
                 // The signs between the gates (keepers-hands §2.1): small, in the people's words.
                 else if (key == EcoMilestones.FirstGreen)
-                    Chronicle("eco_green", "Water fell from above onto the dry ground, and green came up where it fell. The people stood in it.", 0.8f);
+                    Chronicle("eco_green", "Water fell from above onto the dry ground, and grass grew where it fell. The people came to stand in it.", 0.8f);
                 else if (key == EcoMilestones.RabbitTracks)
                 {
                     PickRabbitTracks();
@@ -315,7 +315,7 @@ namespace AquariumCiv.Sim
             if (State.eco.clearedLineMonth != State.month)
             {
                 State.eco.clearedLineMonth = State.month;
-                Chronicle("eco_cleared", "A corner of the grass was cleared. Something lifted the plants out of the ground, and the people made room.", 0.4f);
+                Chronicle("eco_cleared", "A corner of the grass was cleared. Something lifted the plants out of the ground, and the people moved into the space.", 0.4f);
             }
             return c;
         }

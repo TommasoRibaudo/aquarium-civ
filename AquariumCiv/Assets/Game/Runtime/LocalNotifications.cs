@@ -55,7 +55,7 @@ namespace AquariumCiv.Game
 #if UNITY_ANDROID
             AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel
             {
-                Id = Channel, Name = "When your people are ready", Description = "One note when an era is ready to arrive.", Importance = Importance.Default,
+                Id = Channel, Name = "When your people are ready", Description = "One notification when your people are ready to grow.", Importance = Importance.Default,
             });
 #endif
         }

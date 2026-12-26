@@ -48,10 +48,10 @@ namespace AquariumCiv.Tests
         {
             var l = KeeperChoices.LineOf(In(1, Era.Camp, 20, DilemmaEnd.Answered, "Ada as chief", "Who leads next: Ada or Bo?", "Ada Stone", "Bo Reed"));
             l.propLine = KeeperChoices.PropLine(ConsequenceKind.Feather, true);
-            Assert.AreEqual("It touched Ada Stone and Bo Reed.", l.touchedLine);
+            Assert.AreEqual("It was about Ada Stone and Bo Reed.", l.touchedLine);
             Assert.AreEqual("It left a feather on a post in the box.", l.propLine);
-            Assert.AreEqual("It touched Ada Stone.", KeeperChoices.TouchedLine(new[] { "Ada Stone", "Ada Stone", "" }));
-            Assert.AreEqual("It touched A, B and C.", KeeperChoices.TouchedLine(new[] { "A", "B", "C" }));
+            Assert.AreEqual("It was about Ada Stone.", KeeperChoices.TouchedLine(new[] { "Ada Stone", "Ada Stone", "" }));
+            Assert.AreEqual("It was about A, B and C.", KeeperChoices.TouchedLine(new[] { "A", "B", "C" }));
             Assert.AreEqual("", KeeperChoices.TouchedLine(new string[0]));
             Assert.AreEqual("", KeeperChoices.PropLine("", true), "a choice that left nothing says nothing");
             Assert.AreEqual("It will leave a stew pot on stones in the box.", KeeperChoices.PropLine(ConsequenceKind.StewPot, false));

@@ -54,7 +54,7 @@ namespace AquariumCiv.Sim
         /// ready (it opens at the season's end).</summary>
         public string JarNeed(LifeSpecies s) => EcologyOn ? EcoM.JarNeed(s, State.month) : null;
 
-        /// <summary>#570 the line the kit shows: what the village still waits for ("The village waits for: more trees (3/8)
+        /// <summary>#570 the line the kit shows: what the village still waits for ("The village needs: more trees (3/8)
         /// · fish in the pond"). Empty before the camp stands (2026-11-14: the first upgrade gets no list, only later ones), when the village
         /// stands, or every piece is there.</summary>
         public string VillageWaitsLine
@@ -64,7 +64,7 @@ namespace AquariumCiv.Sim
                 if (!EcologyOn) return "";
                 var pieces = new List<string>();
                 EcoM.WaitsFor(pieces, out bool village);
-                return pieces.Count == 0 || !village ? "" : "The village waits for: " + string.Join(" · ", pieces);
+                return pieces.Count == 0 || !village ? "" : "The village needs: " + string.Join(" · ", pieces);
             }
         }
 
@@ -134,17 +134,17 @@ namespace AquariumCiv.Sim
             if (restock)
                 return s switch
                 {
-                    LifeSpecies.Rabbits => "The rabbits had grown few. Then two more came down onto the grass, and the people let them be.",
+                    LifeSpecies.Rabbits => "There were only a few rabbits left. Then two more came down onto the grass, and the people let them be.",
                     _ => "There had been few of them for a long time. Then more came down from the sky, and the people were glad.",
                 };
             return s switch
             {
                 LifeSpecies.Thicket => "Low bushes came down from the sky onto the grass. The people walked round them and tasted the leaves.",
-                LifeSpecies.Rabbits => "Two rabbits came down onto the grass and dug a hole. The people said the sky had sent game.",
+                LifeSpecies.Rabbits => "Two rabbits came down onto the grass and dug a hole. The people said the sky had sent them.",
                 LifeSpecies.Deer => "Deer came down at the edge of the trees: a stag and two does. The people watched them without a sound.",
                 LifeSpecies.Ducks => "Two ducks came down onto the water and swam about as if they had always lived there.",
                 LifeSpecies.Fish => "Small dark shapes moved under the water. A child shouted that there were fish.",
-                LifeSpecies.Wolves => "At dusk two grey shapes stood at the far edge of the wood. The people drew nearer the fire.",
+                LifeSpecies.Wolves => "At dusk two grey shapes stood at the far edge of the wood. The people moved closer to the fire.",
                 _ => "Something new came down from the sky.",
             };
         }

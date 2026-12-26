@@ -169,7 +169,7 @@ namespace AquariumCiv.Sim
             switch (id)
             {
                 case RelicId.FestivalMask: return "The Sky's Face. Worn at the first village dance. Smiles on one side; the other side was still drying.";
-                case RelicId.KeeperDoll: return "The Keeper. Hands: very large. Eye: always open.";
+                case RelicId.KeeperDoll: return "The Keeper. It has very large hands and an eye that is always open.";
                 case RelicId.LeftSandal:
                     return $"The Left Sandal of {Named(FindRelic(id)?.ownerId ?? -1)}. Lost in the mud, found by the Keeper. The right one was never seen again.";
                 // #718: an old save that holds one keeps its label in the book; no new box makes these
@@ -185,7 +185,7 @@ namespace AquariumCiv.Sim
             switch (id)
             {
                 case RelicId.FestivalMask: return "When the camp becomes a village, there will be dancing.";
-                case RelicId.KeeperDoll: return "Someone should make a likeness of the one who watches.";
+                case RelicId.KeeperDoll: return "Someone should carve a figure of the Keeper.";
                 case RelicId.LeftSandal:
                     var s = FindRelic(id);
                     return s == null ? "Every family has a story about something lost." : $"{Named(s.ownerId)} still talks about that sandal.";
@@ -353,7 +353,7 @@ namespace AquariumCiv.Sim
             r.prop = DollProp;
             SpotAt(r, FirstOf(BuildingType.Church) ?? FirstOf(BuildingType.Camp)); // by the shrine, or on the green
             var e = RelicLine("relic",
-                $"{Named(r.ownerId)} carved the Keeper and stood them by the {(FirstOf(BuildingType.Church) != null ? "shrine" : "green")}. Hands: enormous. Eye: open. Everyone agrees it's a good likeness.",
+                $"{Named(r.ownerId)} carved the Keeper and stood them by the {(FirstOf(BuildingType.Church) != null ? "shrine" : "green")}. It has enormous hands and one open eye. Everyone agrees it's a good likeness.",
                 0.85f, r.ownerId, r.buildingId);
             SetQuote(e, Line(23, -1));
             return Found(r, e);
@@ -473,8 +473,8 @@ namespace AquariumCiv.Sim
             C(26, 2, 'L', "the dreamer", PeopleMoment.Evening, "{0} sat at the window all evening, practising a wink for the Keeper."),
             Q(27, 2, 'L', "kid", PeopleMoment.Away, "We played Keeper all week. {kid} was the hand."), // #719 [est]: a living child, else not said
             Q(28, 0, '-', "owner", PeopleMoment.Found, "Lost something? Ask the window."),
-            Q(29, 3, 'E', "scholar", PeopleMoment.Glass, "The wall is not sky. It is a thing. Things can be measured."),
-            Q(30, 3, 'E', "crowd", PeopleMoment.Evening, "The scholars want to measure the Keeper. The priest wants them to ask first."), // #1014 (B8): about the priest, so someone else says it
+            Q(29, 3, 'E', "scholar", PeopleMoment.Glass, "The wall is not sky. It is a thing, and things can be measured."),
+            Q(30, 3, 'E', "crowd", PeopleMoment.Evening, "The scholars want to measure the Keeper. I want them to ask first."), // #1014 (B8): about the priest, so someone else says it
             Q(31, 3, 'E', "merchant", PeopleMoment.Any, "If the Keeper ever comes down, the first stall is mine."),
             C(35, 3, 'L', "the clever", PeopleMoment.Any, "{0} invented a mirror for signalling the Keeper."),
             C(36, 3, 'L', "the clever", PeopleMoment.Any, "{0} worked out how to tell the time from the glass's shadow."),
@@ -482,7 +482,7 @@ namespace AquariumCiv.Sim
             Q(40, 3, 'L', "priest", PeopleMoment.Any, "The scholars say the Keeper is just very large. I've been saying that for years."),
             Q(41, 3, 'L', "scholar", PeopleMoment.Away, "The room's been dark. We lit a candle in our window, in case the Keeper's looking for the way back."),
             Q(42, 3, 'L', "the dreamer", PeopleMoment.Evening, "The Keeper's room has a window too. So who keeps the Keeper?"),
-            Q(43, 3, 'L', "lord", PeopleMoment.Heir, "The Keeper, not a king. We bow to nobody. We do wave."),
+            Q(43, 3, 'L', "lord", PeopleMoment.Heir, "We have the Keeper, not a king. We bow to nobody, but we do wave."),
             Q(44, 3, 'L', "kid", PeopleMoment.Glass, "When I grow up I'll be a scholar and look at the Keeper all day."),
         };
 

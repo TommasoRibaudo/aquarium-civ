@@ -272,7 +272,7 @@ namespace AquariumCiv.View.PlayTests
             var ask = root.Q("moment-notify");
             Assert.IsNotNull(ask);
             Assert.IsTrue(ask.Query<Label>().ToList().Any(l => l.text == MomentLibrary.NotifyQuestion), "the question as written");
-            StringAssert.Contains("note", MomentLibrary.NotifyQuestion);
+            StringAssert.Contains("reminder", MomentLibrary.NotifyQuestion);
             yield return Shot("people-notify");
             yield return TapAt(GameUiPanel.ScreenCenter(root, "moment-notify-no"));
             AssertNoErrors("notify ask");

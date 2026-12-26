@@ -36,13 +36,13 @@ namespace AquariumCiv.View
         /// <summary>Proposed lines, in the people's words (the user signs them off). Closed world: the box is all there is.</summary>
         public static readonly string[] ArrivalLines =
         {
-            "Here. Set the basket down, and the sticks with it.",
-            "This is the spot. Put our things down.",
+            "This is a good spot. Put the baskets down here.",
+            "This is the spot. Let's put our things down.",
         };
         public static readonly string[] FirstWoodLines =
         {
-            "Real wood, from the wild tree. Tonight the fire gets logs.",
-            "Logs! Now the fire can be a big one.",
+            "We got real wood from the wild tree. Tonight we can have a proper fire.",
+            "Logs! Now we can make a big fire.",
         };
 
         /// <summary>Real seconds: the set-down crouch, the line's wait, the first-wood pick-up and the longest either scene may run.</summary>
@@ -498,13 +498,13 @@ namespace AquariumCiv.View
         /// Kit's dot and the life slot's stay on, GameHud.FollowLife); with no jar ready yet, the line looks to the land greening first.</summary>
         public static readonly string[] HungryJarLines =
         {
-            "Nothing here grows anything we can eat. Not yet.",
+            "Nothing we can eat grows here yet.",
             "If only something with berries would come up out of this grass.",
         };
         public static readonly string[] HungryLandLines =
         {
             "The ground is bare. When it greens, maybe something we can eat will grow.",
-            "Nothing grows here yet. We wait for the green.",
+            "Nothing grows here yet. We have to wait for the grass.",
         };
         /// <summary>#722 shots: the land lines say the ground is bare, so they are said only while most of it is (<see cref="BareLandShare"/>); on
         /// a land that has greened with nothing to eat in it yet, the line that is true there.</summary>

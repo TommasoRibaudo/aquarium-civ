@@ -140,9 +140,9 @@ namespace AquariumCiv.View
             hud?.Toast(left > 0 ? NoRoomWords(left, done, one, many) : done + lastTail, 4f);
         }
 
-        /// <summary>#1076 the toast when the land has no place for another: "... No room for another yet: 2 bushes wait in your kit."</summary>
+        /// <summary>#1076 the toast when the land has no place for another: "... No room for another yet: 2 bushes are ready in your kit."</summary>
         public static string NoRoomWords(int left, string done, string one, string many) =>
-            $"{done} No room for another yet: {left} {(left == 1 ? one + " waits" : many + " wait")} in your kit.";
+            $"{done} No room for another yet: {left} {(left == 1 ? one + " is" : many + " are")} ready in your kit.";
 
         /// <summary>#1076 the toast with more waiting: "... 2 more bushes in hand: tap where the next one goes."</summary>
         public static string NextWords(int left, string done, string one, string many) =>

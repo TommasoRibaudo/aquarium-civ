@@ -309,7 +309,7 @@ namespace AquariumCiv.Sim
             if (rule == RoleRule.WorkContest && runnerUp != null)
                 RoleLine("role_masterwork", $"{ranked[0].FullName} and {runnerUp.FullName} each built a house to prove who should be master builder. {ranked[0].FullName}'s roof still keeps the rain out.", 0.65f + RivalBonus(ranked[0], runnerUp), ranked[0], runnerUp, seat); // #716 [est]
             else if (rule == RoleRule.Inheritance && prev != null)
-                RoleLine("role_won", $"With no one of {prev.FullName}'s blood left to take the title, the notables chose {ranked[0].FullName} as {RoleIn(RoleType.Lord)}.", 0.75f, ranked[0], prev, seat);
+                RoleLine("role_won", $"With none of {prev.FullName}'s family left to take the title, the people chose {ranked[0].FullName} as {RoleIn(RoleType.Lord)}.", 0.75f, ranked[0], prev, seat);
             else
                 Won(seat, ranked[0], runnerUp != null && Aspires(runnerUp, seat.role) ? runnerUp : null, -1, -1, 0);
         }
@@ -321,7 +321,7 @@ namespace AquariumCiv.Sim
             if (w.trait == "the lazy")
                 RoleLine("role_reluctant", $"{w.FullName} was made {seat.role} while asleep at the meeting. They have not yet been told.", 0.6f, w, loser, seat);
             else if (loser != null && w.rivalId == loser.id)
-                RoleLine("role_contest", $"Old rivals {w.FullName} and {loser.FullName} both stood for {seat.role}. The {place} chose {w.FullName}{Votes(votesW, votesL)}; {loser.FullName} has not spoken to them since.", 0.88f, w, loser, seat);
+                RoleLine("role_contest", $"Old rivals {w.FullName} and {loser.FullName} both wanted to be {seat.role}. The {place} chose {w.FullName}{Votes(votesW, votesL)}; {loser.FullName} has not spoken to them since.", 0.88f, w, loser, seat);
             else if (loser != null)
                 RoleLine("role_contest", $"{w.FullName} and {loser.FullName} both wanted to be {seat.role}. The {place} chose {w.FullName}{Votes(votesW, votesL)}; {loser.FullName} {SoreLoser(loser)}.", 0.78f, w, loser, seat);
             else
@@ -489,7 +489,7 @@ namespace AquariumCiv.Sim
             Vacate(seat);
             Assign(seat, w);
             if (holder != null)
-                RoleLine("role_contest", $"{w.FullName} stood against {seat.role} {holder.FullName} and won{Votes(vw, VotesFor(holder, cands, voters, seat.role))}. {holder.FullName} {SoreLoser(holder)}.", 0.78f + RivalBonus(w, holder), w, holder, seat);
+                RoleLine("role_contest", $"{w.FullName} ran against {seat.role} {holder.FullName} and won{Votes(vw, VotesFor(holder, cands, voters, seat.role))}. {holder.FullName} {SoreLoser(holder)}.", 0.78f + RivalBonus(w, holder), w, holder, seat);
             else Won(seat, w, r, vw, vr, voters.Count);
         }
 

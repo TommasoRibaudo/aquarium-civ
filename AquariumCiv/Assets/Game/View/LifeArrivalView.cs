@@ -42,11 +42,11 @@ namespace AquariumCiv.View
         public static readonly string[] Lines =
         {
             "Seeds fell out of the sky, and bushes stood up out of the grass.",   // thicket
-            "The sky sent game.",                                                  // rabbits
-            "Deer, out of the trees. Walk softly.",                                // deer
-            "Two birds came down onto our water, and they stay.",                  // ducks
+            "The sky sent us rabbits.",                                                  // rabbits
+            "Deer came out of the trees. Walk softly.",                                // deer
+            "Two birds landed on our water, and they are calling it home.",                  // ducks
             "Something moves under the water. Fish!",                              // fish
-            "Grey ones, at the far trees. Keep the little ones close.",            // wolves
+            "There are wolves by the far trees. Keep the little ones close.",            // wolves
         };
 
         /// <summary>How long each arrival plays to its end beat (real seconds): then the line.</summary>

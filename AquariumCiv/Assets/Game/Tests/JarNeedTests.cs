@@ -144,17 +144,17 @@ namespace AquariumCiv.Tests
             Assert.AreEqual("", sim.VillageWaitsLine, "every piece of the camp is there: the gate opens at the next step");
             // the camp stands: the village's pieces, in the gate's order
             st.campGateMonth = 0;
-            Assert.AreEqual($"The village waits for: more trees (0/{V}) · a pond · ducks on the pond · fish in the pond", sim.VillageWaitsLine);
+            Assert.AreEqual($"The village needs: more trees (0/{V}) · a pond · ducks on the pond · fish in the pond", sim.VillageWaitsLine);
             st.cTrees = 3; st.cPond = 4;
-            Assert.AreEqual($"The village waits for: more trees (3/{V}) · a bigger pond · ducks on the pond · fish in the pond", sim.VillageWaitsLine);
+            Assert.AreEqual($"The village needs: more trees (3/{V}) · a bigger pond · ducks on the pond · fish in the pond", sim.VillageWaitsLine);
             st.cTrees = V; st.cPond = sim.Config.eco.pondGateCells;
-            Assert.AreEqual("The village waits for: ducks on the pond · fish in the pond", sim.VillageWaitsLine);
+            Assert.AreEqual("The village needs: ducks on the pond · fish in the pond", sim.VillageWaitsLine);
             SetPlaced(m, LifeSpecies.Ducks);
-            Assert.AreEqual("The village waits for: fish in the pond", sim.VillageWaitsLine);
+            Assert.AreEqual("The village needs: fish in the pond", sim.VillageWaitsLine);
             SetPlaced(m, LifeSpecies.Fish);
             Assert.AreEqual("", sim.VillageWaitsLine, "every piece is there");
             st.cTrees = V - 1;
-            Assert.AreEqual($"The village waits for: more trees ({V - 1}/{V})", sim.VillageWaitsLine);
+            Assert.AreEqual($"The village needs: more trees ({V - 1}/{V})", sim.VillageWaitsLine);
             st.villageGateMonth = 12;
             Assert.AreEqual("", sim.VillageWaitsLine, "the village stands: the line is gone");
         }

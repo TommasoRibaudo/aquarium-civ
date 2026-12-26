@@ -46,19 +46,19 @@ namespace AquariumCiv.Sim
 
         public static readonly DilemmaDef KillDef = Def(Kill,
             "{who} found the wolves' kill in the wood. Take the meat, or leave it?", "The wolves' kill.", // #723 [est]
-            "to take their meat", "The hunters shout them off it. Meat for the camp, and the wolves keep away a while.",
+            "to take their meat", "The hunters shout them off it. There is meat for everyone, and the wolves keep away a while.",
             "to leave it to them", "The hunters walk home. The wolves eat, and grow a little bolder.");
 
         public static readonly DilemmaDef PenDef = Def(Pen,
             "Wolves circled the duck pen last night. A thorn fence, or the dogs on watch?", "Wolves at the duck pen.", // #723 [est]
-            "a thorn fence", "A ring of thorny branches round the pen, and a torch at night.",
-            "the dogs keeping watch", "A dog sleeps by the pen gate, and barks when the wolves come.");
+            "to build a thorn fence", "A ring of thorny branches round the pen, and a torch at night.",
+            "to let the dogs keep watch", "A dog sleeps by the pen gate, and barks when the wolves come.");
 
         /// <summary>#427: the words are [est] until the user signs them off (the issue's own question).</summary>
         public static readonly DilemmaDef WhiteStagDef = Def(WhiteStag,
             "The hunters saw the white stag. Hunt it, or let it be?", "The white stag.",
             "to hunt it", "A feast that night, and its great white antlers over the chief's door.",
-            "to let it be", "The hunters lower their bows. It may come back at dawn, and the people will tell of it.");
+            "to let it be", "The hunters lower their bows. It may come back at dawn, and the people will talk about it.");
 
         public static readonly DilemmaDef[] All = { PupDef, KillDef, PenDef, WhiteStagDef };
 

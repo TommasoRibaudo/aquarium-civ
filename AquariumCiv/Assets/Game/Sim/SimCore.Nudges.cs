@@ -133,10 +133,6 @@ namespace AquariumCiv.Sim
                 NudgeKind.Grove => $"After the Keeper planted a grove, {name} {(camp ? "gathered nuts and berries among the new trees" : "cut and gathered from the new trees")}.",
                 NudgeKind.Herd => $"After the Keeper sent a herd, {own} flock grazed the new herd.",
                 NudgeKind.Channel => $"After the Keeper dug a channel from the pond, {name} drew water along it to the fields.",
-                NudgeKind.Lamp => $"After the Keeper hung a lamp, {name} sat late in its light and the work went on.",
-                NudgeKind.Spring => $"After a spring broke out at the Keeper's touch, {name} drew the first water from it.",
-                NudgeKind.Outcrop => $"After the Keeper raised an outcrop, {name} split stone from it.",
-                NudgeKind.DyeMeadow => $"After the Keeper sowed a meadow of dye flowers, {name} picked the first flowers.",
                 _ => $"After the Keeper's sign, {name} put the gift to use.",
             };
         }
@@ -198,7 +194,6 @@ namespace AquariumCiv.Sim
                 BuildingType.Workshop => kind switch
                 {
                     NudgeKind.Channel => "built a watermill", NudgeKind.Grove => "opened a timber yard",
-                    NudgeKind.Outcrop => "opened a workshop for the new stone", NudgeKind.DyeMeadow => "set up a dyer's yard",
                     _ => "set up a workshop",
                 },
                 _ => $"built a new {type.ToLowerInvariant()}",
@@ -207,9 +202,7 @@ namespace AquariumCiv.Sim
             {
                 NudgeKind.Rain => "the Keeper's rain",
                 NudgeKind.Grove => "the Keeper planted a grove", NudgeKind.Channel => "the Keeper dug a channel from the pond",
-                NudgeKind.Herd => "the Keeper sent a herd", NudgeKind.Lamp => "the Keeper hung a lamp",
-                NudgeKind.Spring => "a spring broke out at the Keeper's touch", NudgeKind.Outcrop => "the Keeper raised an outcrop",
-                NudgeKind.DyeMeadow => "the Keeper sowed a meadow of dye flowers",
+                NudgeKind.Herd => "the Keeper sent a herd",
                 _ => "the Keeper's sign",
             };
             return kind == NudgeKind.Rain ? $"After {cause}, {name} {built}." : $"After {cause}, {name} {built} beside it.";

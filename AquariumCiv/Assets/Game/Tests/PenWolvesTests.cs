@@ -173,7 +173,7 @@ namespace AquariumCiv.Tests
             Assert.IsFalse(nodog.DebugWolvesAtPenNow(), "once");
             for (int i = 0; i < 6; i++) nodog.Step();
             Assert.AreEqual(first, nodog.PenCircledMonth, "never again");
-            Assert.AreEqual(PenGuard.Fence, nodog.DuckPenGuard, "a thorn fence");
+            Assert.AreEqual(PenGuard.Fence, nodog.DuckPenGuard, "to build a thorn fence");
             Assert.IsNull(nodog.DebugRaiseLifeChoice(LifeChoices.Pen), "no dog: no 'the dogs keep watch'");
             Assert.IsFalse(nodog.PenOpenToWolves, "safe");
             // a dog: the card, the dogs keep watch, safe

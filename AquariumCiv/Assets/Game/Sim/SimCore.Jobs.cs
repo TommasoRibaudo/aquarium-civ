@@ -274,7 +274,7 @@ namespace AquariumCiv.Sim
             JobType.Stallholder => "When the market opened",
             JobType.Woodcutter => "When the lumber mill opened",
             JobType.Weaver => "When the workshop opened",
-            JobType.Toolmaker => "When the camp was set",
+            JobType.Toolmaker => "When the camp was set up",
             _ => "When work as " + A(job) + " opened",
         };
 
@@ -388,8 +388,8 @@ namespace AquariumCiv.Sim
         {
             n.job = ChooseJob(n, null);
             if (cheatWork && string.IsNullOrEmpty(n.job)) n.job = JobType.Toolmaker; // #722 cheat (5.1): the land gives no work yet; they help make the tools
-            if (string.IsNullOrEmpty(n.job)) return $"{n.FullName} came of age, and waited with the others for the land to give them work."; // #656
-            return $"{n.FullName} came of age and took up work as {A(n.job)}.";
+            if (string.IsNullOrEmpty(n.job)) return $"{n.FullName} grew up, and waited with the others for the land to give them work."; // #656
+            return $"{n.FullName} grew up and started work as {A(n.job)}.";
         }
 
         // ---------- debug ----------

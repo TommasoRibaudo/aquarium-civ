@@ -236,7 +236,7 @@ namespace AquariumCiv.Life.Tests
             Assert.IsTrue(lead.steps.Any(s => s.beat == StageBeat.Ladle) && lead.steps.Any(s => s.beat == StageBeat.Give));
             Assert.AreEqual(StageBeat.BenchNap, eldest.steps[eldest.steps.Count - 1].beat, "the oldest stays and lies down on the bench");
             Assert.Greater(plan.BoardLaidAt, 0f, "a board is added this year");
-            Assert.IsTrue(plan.members.Any(m => m.steps.Any(s => s.beat == StageBeat.TapBoard && s.line == "One more seat this year.")));
+            Assert.IsTrue(plan.members.Any(m => m.steps.Any(s => s.beat == StageBeat.TapBoard && s.line == "We need one more seat this year.")));
             Assert.AreNotEqual(0, plan.LateKey);
             Assert.IsTrue(plan.members.Any(m => m.steps.Any(s => s.beat == StageBeat.Budge)), "the sitters budge up");
             Assert.AreEqual(2, plan.members.Count(m => m.steps.Any(s => s.beat == StageBeat.UnderTable)), "two kids crawl under the table");

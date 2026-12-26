@@ -37,7 +37,7 @@ namespace AquariumCiv.View.PlayTests
             {
                 if (f == 20 && !said)
                 {
-                    ShowMeDirector.DebugSayOver(PersonRef.Notable(Sim().State.notables.First(n => n.alive).id), "The sky wept. The dust drank it.");
+                    ShowMeDirector.DebugSayOver(PersonRef.Notable(Sim().State.notables.First(n => n.alive).id), "The sky has wept.");
                     said = true;
                 }
                 yield return null;
