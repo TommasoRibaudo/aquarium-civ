@@ -64,7 +64,7 @@ zizmor's audits.
   - **PR into dev:** Workflow lint, Secret scan and Sim tests run; the Unity jobs are skipped and the required "Unity tests" check
     passes as "not needed". The local batched Editor pass (docs/workflow.md §7: 10 EditMode assemblies + PlayMode + smoke) is the
     Unity check for dev.
-  - **PR dev -> main:** the full EditMode suite, in four parallel jobs (`Unity EditMode (sim|life|view|rest)`, each by
+  - **PR dev -> main:** the full EditMode suite, in five parallel jobs (`Unity EditMode (sim-1|sim-2|life|view|rest)`, each by
     `-assemblyNames`), gated by the "Unity tests" job (the required check on both rulesets). A clean machine catches what a
     local Library hides.
   - **Push to main:** no Unity run (the PR into main tested the same content). **Docs-only PRs** (only `docs/` or `*.md`) skip Unity.

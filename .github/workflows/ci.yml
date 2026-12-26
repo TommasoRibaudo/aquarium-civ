@@ -3,7 +3,7 @@
 # - Secret scan: gitleaks over the commits being checked (GitHub secret scanning also runs on every push).
 # - Sim tests: dotnet test Tools/SimTests (pure-C# sim, no Unity, no secrets; runs on fork PRs too).
 # - Unity tests (2026-11-11, the user's call): EditMode via GameCI, only on PRs into main (the gate) and on a manual run,
-#   never for a docs-only diff; four assembly groups run in parallel and the "Unity tests" job (the required check) gates them.
+#   never for a docs-only diff; five groups run in parallel and the "Unity tests" job (the required check) gates them.
 #   PRs into dev rely on the local batched Editor pass (docs/workflow.md section 7) plus the fast checks; pushes to main skip it
 #   (the PR into main already tested that content). Needs the Unity license secrets, so it is skipped for PRs from forks
 #   (GitHub never gives secrets to fork PRs; don't change this to pull_request_target).
@@ -172,8 +172,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: sim
+          # Sim.Tests alone hit the 75 min limit on a slow runner (PR #1114), so it runs as two halves by class name.
+          # The second filter must stay the exact negation of the first: then no test can fall between them.
+          - group: sim-1
             assemblies: AquariumCiv.Sim.Tests
+            filter: "^AquariumCiv.Tests.[A-P]"
+          - group: sim-2
+            assemblies: AquariumCiv.Sim.Tests
+            filter: "!^AquariumCiv.Tests.[A-P]"
           - group: life
             assemblies: AquariumCiv.Life.Tests
           - group: view
@@ -224,7 +230,7 @@ jobs:
           testMode: editmode
           # -assemblyNames counts as an explicit selection, so Unity would also run every [Explicit] test in those assemblies
           # (the 200-seed sweeps timed out on PR #586): on-demand tests carry Category("OnDemand") and are left out here.
-          customParameters: -assemblyNames "${{ matrix.assemblies }}" -testCategory "!OnDemand"
+          customParameters: -assemblyNames "${{ matrix.assemblies }}" -testCategory "!OnDemand" ${{ matrix.filter && format('-testFilter "{0}"', matrix.filter) || '' }}
           artifactsPath: test-results
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
