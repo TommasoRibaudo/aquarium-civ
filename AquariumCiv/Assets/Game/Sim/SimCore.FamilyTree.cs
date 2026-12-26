@@ -240,7 +240,7 @@ namespace AquariumCiv.Sim
                     var mate = AddNotable(Math.Max(AdultAge, p.age), -1, null);
                     Live(mate);
                     p.partnerId = mate.id; mate.partnerId = p.id;
-                    Chronicle("wedding", $"{p.FullName} and {mate.FullName} were wed.", 0.5f, p.id, mate.id);
+                    Chronicle("wedding", $"{p.FullName} and {mate.FullName} were married.", 0.5f, p.id, mate.id);
                 }
                 Notable eldest = null;
                 for (int k = 0; k < 3; k++)

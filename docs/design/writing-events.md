@@ -92,6 +92,38 @@ The voice sample is the game's best two lines, the first dog and the hunting rul
    list, or gate the line on it.
 10. **Run the humanizer skill** (embedded mode) before sign-off, and read the line aloud once.
 
+### The owner's rules (text rework, 2026-12-24)
+
+From the owner's own edits to the full text and his marks on 14 batches of rewrites. They win over rules 1 to 10 where
+they differ.
+
+11. **The test: would a person say it?** If yes, leave it, even when it is not a full sentence ("Somewhere to sleep
+    out of the wind.", "A family's home."). Change a line only for a problem you can name.
+12. **No clipped drama.** No dropped verbs or articles ("Bushes heavy, nights cold."), no two or three short beats in a
+    row ("The sky wept. The dust drank it." became "The sky has wept."), no label lists inside a sentence ("Hands:
+    enormous. Eye: open."). A joke may keep its beat ("Well. I don't.").
+13. **No closing line that adds nothing.** "That's how you know.", "That's how it goes.", "That's the charm." Cut it or
+    replace it with something that happens.
+14. **A little poetry is fine**, when it is a picture ("to keep warm and to tell stories", "The axes rang till the
+    first snow."). Bookish words are not: talk of, told of, had grown few, drew nearer, came of age, were wed, a
+    likeness, rose to prominence.
+15. **A question says what is chosen.** Name the two real things the Keeper picks between, in the people's terms:
+    "pick berries or stack wood", not "baskets or woodpile"; "the miller or the roofers", not "the mill, or the roofs";
+    "with us, or on the far shore", not "here, or there". If the pick lasts for years, the question must not say "this
+    year".
+16. **Labels and hints say what they do or what to act on.** "Name the box", "Random name", "Flick the weed out.",
+    "Hold to speed up". "It" needs a clear owner.
+17. **Everyday words, and only words the player knows.** Chatting, not "speaking to everyone". The player knows "Kit",
+    not "life jar"; never "notables", "era" or "arrive" in player text. "Keeper" only ever means the player. A frail
+    elder is "very old", not "slowing down".
+18. **No extra qualifiers** ("only", "just") unless the line is wrong without them.
+19. **The box is "the box"** in hints and UI.
+20. **Check the length before showing a question.** Asks are 60 characters with names filled in
+    (`DilemmaContentTests.TextFitsAPhone`); 13 approved questions had to be shortened after sign-off.
+
+When briefing a writer or a sub-agent, show these before-and-after pairs. Examples work; adjectives like "natural" do
+not.
+
 ## 5. The cast of things (with "appears in")
 
 Stories hang on these. New text points at a row; a thing that isn't here needs a gate and a row. Row names follow

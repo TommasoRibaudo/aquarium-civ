@@ -237,7 +237,7 @@ namespace AquariumCiv.View
             panel.Add(bar);
 
             emptyNote = new VisualElement { name = "tl-empty", pickingMode = PickingMode.Ignore };
-            var empty = new Label("The first year is still going. Come back when the town has a past.") { pickingMode = PickingMode.Ignore };
+            var empty = new Label("The first year is still going. Come back when there is some history to see.") { pickingMode = PickingMode.Ignore };
             empty.AddToClassList("type-body");
             emptyNote.Add(empty);
             emptyNote.AddToClassList("tl-empty");
@@ -455,7 +455,7 @@ namespace AquariumCiv.View
             StartCoroutine(TimeLapseSnapshot.Take(data, path =>
             {
                 capturing = false;
-                if (path == null) { GameHud.Instance?.Toast("Could not take the picture", 3f); return; }
+                if (path == null) { GameHud.Instance?.Toast("Could not take the picture.", 3f); return; }
                 if (ShareHandler != null) ShareHandler(path); else GameHud.Instance?.Toast("Saved: " + data.fileName, 3f);
             }));
         }

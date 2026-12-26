@@ -19,7 +19,7 @@ namespace AquariumCiv.View
     /// open), and the piles in the box (<see cref="WaitingProps"/>). Very grimy glass first offers a wipe; never blocks.</item>
     /// <item>Watch: sheets and clean mode close, the HUD hides, the sim clock holds (<see cref="GameClock.Held"/>), the
     /// camera follows the rail (BoxCamera is switched off and posed from here; two fingers still turn on top of the rail
-    /// and eases back on release). A press that stays put hurries the moment (2×); the "Hold to hurry" hint shows for 3 s.</item>
+    /// and eases back on release). A press that stays put hurries the moment (2×); the "Hold to speed up" hint shows for 3 s.</item>
     /// <item>The cheer beat calls <c>SimCore.AdvanceEra</c>, then SimLayoutSource's rebuild wave refreshes the box.</item>
     /// <item>Leaving (app paused) before the cheer drops the moment: it replays next time.</item>
     /// </list>

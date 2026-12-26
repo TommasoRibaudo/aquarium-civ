@@ -123,7 +123,7 @@ namespace AquariumCiv.View
             GameClock.Instance?.Save();
             // #855, #1076: an earned seed with more in the pouch keeps the next in hand (the rule the bushes share); the Keeper's tree is one of a kind
             if (!keepers) Ghost.Placed(hud, sim.SeedsInPouch, RoomForSeed(sim), "The seed is in the ground.", "seed", "seeds", " It will grow into a tree.");
-            else Ghost.Placed(hud, 0, false, shifted ? "The seed went in a little way from the glass, where a tree has room. Mist it, and keep its weeds back." : "The seed is in the ground. Mist it, and keep its weeds back.", "seed", "seeds");
+            else Ghost.Placed(hud, 0, false, shifted ? "The seed went in a little way from the glass, where a tree has room. Mist it, and pull the weeds around it." : "The seed is in the ground. Mist it, and pull the weeds around it.", "seed", "seeds");
             var pv = PeopleView.Find();
             if (pv != null && pv.Planner != null) pv.Planner.ReactAt(AquariumCiv.Life.KeeperGesture.Rain, pv.Now, x, z, 1.4f);
         }

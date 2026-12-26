@@ -8,10 +8,10 @@ namespace AquariumCiv.GameUI.Tests
         [Test]
         public void TheGrewToast_NamesThePlaceAsItIsNow()
         {
-            Assert.AreEqual("The camp grew. A seed and a bush wait in your kit.", GameHud.GrewToast("camp", true, true));
-            Assert.AreEqual("The camp grew. A seed waits in your kit.", GameHud.GrewToast("camp", true, false));
-            Assert.AreEqual("The village grew. A bush waits in your kit.", GameHud.GrewToast("village", false, true));
-            Assert.AreEqual("The town grew. A seed waits in your kit.", GameHud.GrewToast("town", true, false));
+            Assert.AreEqual("The camp grew. A seed and a bush are ready in your kit.", GameHud.GrewToast("camp", true, true));
+            Assert.AreEqual("The camp grew. A seed is ready in your kit.", GameHud.GrewToast("camp", true, false));
+            Assert.AreEqual("The village grew. A bush is ready in your kit.", GameHud.GrewToast("village", false, true));
+            Assert.AreEqual("The town grew. A seed is ready in your kit.", GameHud.GrewToast("town", true, false));
             StringAssert.StartsWith("The camp grew.", GameHud.GrewToast(null, true, false), "no name: the camp, never a village it isn't");
         }
     }

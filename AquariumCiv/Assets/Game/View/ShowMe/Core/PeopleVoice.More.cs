@@ -96,7 +96,7 @@ namespace AquariumCiv.View.ShowMe
             T(2, "the singer", "singer2", "I wrote a hymn for the window. It has a part where everyone takes their hats off."),
             T(2, "the tinkerer", "tinkerer2", "I hung a little bell by the window. It rings when the Keeper's near. Or when it's windy."),
             T(2, "the worrier", "worrier2", "What if the Keeper's busy? Right. Busy is fine. Busy is good."),
-            T(2, "the joker", "joker2", "I told the Keeper a joke through the window. No laugh. Tough crowd, very large."),
+            T(2, "the joker", "joker2", "I told the Keeper a joke through the window. There was no laugh. It's a tough crowd, and a very big one."),
 
             T(3, "the stubborn", "stubborn3", "The wall isn't going anywhere. Neither am I. We understand each other."),
             T(3, "the dreamer", "dreamer3", "I think the Keeper's room has a lamp in it. I think I've been there."),
@@ -106,9 +106,9 @@ namespace AquariumCiv.View.ShowMe
             T(3, "the lazy", "lazy3", "Somebody will invent a chair that stands up for you. Not me. Somebody.", who: Who.Doing(Who.Resting)),
             T(3, "the brave", "brave3", "I took the night watch. The lanterns make it easy. Mostly.", who: Who.Doing(ActivityKind.NightRound, ActivityKind.LightLanterns)), // #719 [est]
             T(3, "the gossip", "gossip3", "Word at the market is the Keeper reads. I'm only repeating it.", who: new Who { at = Who.Market, grown = true, together = true }),
-            T(3, "the gardener", "gardener3", "A pot of flowers on every sill. The Keeper might like flowers. Everyone does."),
+            T(3, "the gardener", "gardener3", "I put a pot of flowers on every sill. The Keeper might like flowers. Everyone does."),
             T(3, "the grump", "grump3", "Too many scholars and not enough room by the fire.", who: AtFire),
-            T(3, "the singer", "singer3", "The new song's about the glass. It rhymes with nothing. That's the charm."), // #719 [est]
+            T(3, "the singer", "singer3", "The new song's about the glass. And it does NOT rhyme with THAT!!"), // #719 [est]
             T(3, "the tinkerer", "tinkerer3", "I'm building a better ladder. For nothing in particular. Just taller.", who: AtWork),
             T(3, "the worrier", "worrier3", "I check the wall every night. Still a wall. Good."),
             T(3, "the joker", "joker3", "Why did the scholar cross the market? To measure it. That's the whole joke. They really did.", who: Who.At(Who.Market)),
@@ -176,7 +176,7 @@ namespace AquariumCiv.View.ShowMe
                     }
                     return new[]
                     {
-                        "{Thing} is all drawn out. It only wants some wood we haven't got yet.",
+                        "{Thing} is all planned. We just don't have the wood for it yet.",
                         "If only we had more wood to start on {thing}.",
                         "I keep pacing out where {thing} will go. The planks keep not turning up.",
                         "Give the woodcutters a good week and we'll have {thing}.",
@@ -196,10 +196,10 @@ namespace AquariumCiv.View.ShowMe
                     }.Select(t => town ? t.Replace("hut", "house") : tent ? t.Replace("hut", "tent") : t).ToArray();
                 case WantCase.FoodLow:
                     return town
-                        ? new[] { "I've started counting the loaves. There aren't many.", "Lean week. We've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." }
+                        ? new[] { "I've started counting the loaves. There aren't many.", "It's a lean week, but we've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." }
                         : sim.State.era == Era.Village // #719 [est]: the village counts its grain; the camp still names its berries
-                            ? new[] { "I've started counting the grain. There isn't much.", "Lean week. We've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." }
-                            : new[] { "I've started naming the berries. There aren't many.", "Lean week. We've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." };
+                            ? new[] { "I've started counting the grain. There isn't much.", "It's a lean week, but we've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." }
+                            : new[] { "I've started naming the berries. There aren't many.", "It's a lean week, but we've had worse. Probably.", "The soup's very clear today. You can see the bottom of the pot." };
                 default:
                     return new[]
                     {

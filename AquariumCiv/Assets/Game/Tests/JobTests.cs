@@ -114,7 +114,7 @@ namespace AquariumCiv.Tests
             var lines = sim.State.chronicle.Where(e => e.kind == "coming_of_age").ToList();
             Assert.IsNotEmpty(lines);
             foreach (var e in lines)
-                StringAssert.Contains("came of age and took up work as a", e.text);
+                StringAssert.Contains("grew up and started work as a", e.text);
         }
 
         [Test]

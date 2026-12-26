@@ -127,10 +127,10 @@ namespace AquariumCiv.Sim
             question = "The chief is getting old. Who leads next: {a} or {b}?",
             askedBy = new Dictionary<string, string>
             {
-                ["the gossip"] = "Chief's slowing down. Everyone says {a} or {b}. Which?",
+                ["the gossip"] = "The chief is tired. Everyone says {a} or {b}. Which one?",
                 ["the worrier"] = "The chief is old. Who will lead us next: {a} or {b}?",
                 ["the kind"] = "Let the chief rest at last. Who leads next: {a} or {b}?",
-                ["the grump"] = "Chief's past it. Don't tell them I said so. {a} or {b}?",
+                ["the grump"] = "The chief is too old. Don't say I said so. {a} or {b}?",
                 ["the joker"] = "The chief fell asleep mid-speech again. {a} or {b}?",
                 ["the stubborn"] = "The chief won't say it, so I will. Next: {a} or {b}?",
             },
@@ -188,21 +188,21 @@ namespace AquariumCiv.Sim
         static readonly DilemmaDef CampWinter = new DilemmaDef
         {
             id = "camp_winter", kind = DilemmaKind.WhichWay, minEra = Era.Camp, maxEra = Era.Camp, needs = BuildingType.Lumbermill, needsWildWood = true,
-            question = "Before the snow: fill the baskets, or the woodpile?",
+            question = "Before the snow, should we all pick berries or stack wood?",
             askedBy = new Dictionary<string, string>
             {
-                ["the worrier"] = "Winter's coming. It always is. Baskets or woodpile?",
-                ["the lazy"] = "We can only do one before winter. Baskets or wood?",
-                ["the gardener"] = "Bushes heavy, nights cold. Baskets or woodpile?",
-                ["the grump"] = "Cold soon. Hungry soon. Pick one: baskets or wood?",
-                ["the tinkerer"] = "I have a basket idea and a log idea. Which first?",
+                ["the worrier"] = "Winter's coming. It always is. Pick berries or stack wood?",
+                ["the lazy"] = "We can only do one job before winter. Berries or wood?",
+                ["the gardener"] = "The bushes are full of berries. Pick them, or stack wood?",
+                ["the grump"] = "It will be cold, and we'll be hungry. Berries or wood?",
+                ["the tinkerer"] = "Do I work on the berry baskets or the woodpile first?",
             },
             options = new[]
             {
                 new DilemmaOptionDef
                 {
-                    icon = "gift", touch = "baskets first", label = "the baskets", hint = "Every autumn, everyone goes berrying together.", // #721 [est]
-                    done = "The Keeper chose the baskets, and everyone went berrying.",
+                    icon = "gift", touch = "berries first", label = "the berries", hint = "Every autumn, everyone goes berrying together.", // #721 [est]
+                    done = "The Keeper chose the berries, and everyone went to pick them.",
                     custom = "winter:baskets", // #967: the basket stack it left is gone
                     favouredBy = new[] { "the kind", "the gardener", "the lazy", "the dreamer", "the singer" },
                     callbacks = new[]
@@ -213,8 +213,8 @@ namespace AquariumCiv.Sim
                 },
                 new DilemmaOptionDef
                 {
-                    icon = "tree", touch = "wood first", label = "the woodpile", hint = "Every autumn, everyone stacks the woodpile before the snow.", // #721 [est]
-                    done = "The Keeper chose the woodpile. The axes rang till the first snow.",
+                    icon = "tree", touch = "wood first", label = "the wood", hint = "Every autumn, everyone stacks the woodpile before the snow.", // #721 [est]
+                    done = "The Keeper chose the wood. The axes rang till the first snow.",
                     custom = "winter:wood", buildingType = BuildingType.Lumbermill,
                     prop = ConsequenceKind.WoodpileRoof, propAt = PropAnchor.Building,
                     favouredBy = new[] { "the tinkerer", "the brave", "the stubborn", "the clever", "the worrier" },
@@ -283,10 +283,10 @@ namespace AquariumCiv.Sim
             askedBy = new Dictionary<string, string>
             {
                 ["the kind"] = "{t1} and {t2} are cold and hungry. Can they stay?",
-                ["the worrier"] = "Strangers! {t1} and {t2}. Probably fine? Can they stay?",
-                ["the gossip"] = "{t1} and {t2}? From across {land}, they say. Stay?", // round 2: from inside the box (closed world)
+                ["the worrier"] = "Strangers! {t1} and {t2} are probably fine. Can they stay?",
+                ["the gossip"] = "They say {t1} and {t2} crossed {land}. Can they stay?", // round 2: from inside the box (closed world)
                 ["the brave"] = "I found {t1} and {t2} by {land}. Can they stay?",
-                ["the grump"] = "{t1} and {t2}. Two more mouths. Can they stay?",
+                ["the grump"] = "{t1} and {t2} are two more mouths to feed. Can they stay?",
             },
             options = new[]
             {
@@ -327,24 +327,24 @@ namespace AquariumCiv.Sim
         {
             id = "village_headman", kind = DilemmaKind.Who, minEra = Era.Village, maxEra = Era.Village,
             cast = DilemmaCast.TwoCandidates, role = DilemmaDef.Leader, replacesHolder = true, termEndingMonths = 24, askerNotLeader = true,
-            question = "A vote soon, and {place} is split. Headman: {a} or {b}?",
+            question = "A vote is coming and {place} is split. {a} or {b}?",
             askedBy = new Dictionary<string, string>
             {
                 ["the gossip"] = "Everyone's whispering about the vote. {a} or {b}?",
-                ["the grump"] = "Another vote, another row. Headman: {a} or {b}?",
+                ["the grump"] = "Another vote, another argument. Headman: {a} or {b}?",
                 ["the kind"] = "Let's not fall out over the vote. {a} or {b}?",
                 ["the lazy"] = "Counting votes is hard. Just pick: {a} or {b}?",
                 ["the worrier"] = "What if the vote comes out even? {a} or {b}?",
             },
             traitHints = new Dictionary<string, string>
             {
-                ["the stubborn"] = "{p} will run {place} one way only. A straight way.",
+                ["the stubborn"] = "{p} will run {place} one way only, and never change it.",
                 ["the dreamer"] = "{p} will have big plans for {place}, and some will happen.",
                 ["the kind"] = "{p} will see that nobody goes without, and talk to everyone.",
                 ["the loud"] = "{p} will hold meetings you can hear from the pond.",
                 ["the clever"] = "{p} will settle every quarrel with a clever new rule.",
                 ["the lazy"] = "{p} will keep the meetings short and the fire warm.",
-                ["the brave"] = "{p} will stand up for {place} first and ask after.",
+                ["the brave"] = "{p} will stand up for {place} first and ask questions later.",
                 ["the gossip"] = "{p} will know what everyone wants before they say it.",
                 ["the gardener"] = "{p} will put flowers by every door and tidy the fields.",
                 ["the grump"] = "{p} will grumble at everyone fairly, and get things done.",
@@ -389,12 +389,12 @@ namespace AquariumCiv.Sim
         static readonly DilemmaDef VillageSpring = new DilemmaDef
         {
             id = "village_spring", kind = DilemmaKind.WhichWay, minEra = Era.Village, maxEra = Era.Village, needs = BuildingType.Windmill, namesYoung = true,
-            question = "{y1} and {y2} can work now. The mill, or the roofs?",
+            question = "{y1} and {y2} can work now. The miller or the roofers?",
             askedBy = new Dictionary<string, string>
             {
-                ["the gardener"] = "The miller and the roofers both want {y1} and {y2}. Who?",
-                ["the tinkerer"] = "Miller or roofers? I made a ladder for either. Who?",
-                ["the worrier"] = "Roofs leaking, grain ripe. Where do {y1} and {y2} go?",
+                ["the gardener"] = "Miller and roofers both want {y1} and {y2}. Who gets them?",
+                ["the tinkerer"] = "I made ladders for both. The miller or the roofers?",
+                ["the worrier"] = "Leaky roofs and ripe grain. Where do {y1} and {y2} go?",
                 ["the loud"] = "MILLER OR ROOFERS? Sorry. Who gets the young ones?",
                 ["the lazy"] = "Everyone wants the young ones but me. Miller or roofers?",
                 ["the grump"] = "The miller wants {y1} and {y2}. So do the roofers. Well?",
@@ -417,7 +417,7 @@ namespace AquariumCiv.Sim
                 },
                 new DilemmaOptionDef
                 {
-                    icon = "hill", touch = "to the roofers", label = "the roofers", hint = "{y1} and {y2} go up the ladders. The bread runs a little thin.",
+                    icon = "hill", touch = "to the roofers", label = "the roofers", hint = "{y1} and {y2} go up the ladders. There is less bread for a while.",
                     done = "The Keeper sent {y1} and {y2} up the ladders. Sawdust got into the soup.",
                     custom = "spring:roofers", buildingType = BuildingType.Hut,
                     prop = ConsequenceKind.RoofBird, propAt = PropAnchor.Building,
@@ -482,15 +482,15 @@ namespace AquariumCiv.Sim
         static readonly DilemmaDef VillageHillFamily = new DilemmaDef
         {
             id = "village_hill_family", kind = DilemmaKind.Strangers, minEra = Era.Village, maxEra = Era.Village,
-            question = "A new family asks for a home. Here, or one of their own?", // 2026-12-01 (the owner): they come from another tank, not "across the pond"
+            question = "A new family asks for a home. With us, or on the far shore?", // 2026-12-01 (the owner): they come from another tank, not "across the pond"
             askedBy = new Dictionary<string, string>
             {
-                ["the kind"] = "The new family wants a home. Where?",
+                ["the kind"] = "The new family wants a home. With us, or on the far shore?",
                 ["the stubborn"] = "A family wants a home. Here, or on their own shore?",
-                ["the joker"] = "A new family. Here, or near enough to wave?",
+                ["the joker"] = "A new family! Do they live here, or near enough to wave?",
                 ["the loud"] = "A NEW FAMILY! Where do they live?",
-                ["the gossip"] = "I've met the new family already. Here, or there?",
-                ["the dreamer"] = "The new family! I dreamt of them. Here, or there?", // round 2: nobody comes from outside the box
+                ["the gossip"] = "I've met the new family already. Here, or the far shore?",
+                ["the dreamer"] = "The new family! I dreamt of them. Here, or on the far shore?", // round 2: nobody comes from outside the box
             },
             options = new[]
             {
