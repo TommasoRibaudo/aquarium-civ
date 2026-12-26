@@ -74,3 +74,6 @@ zizmor's audits.
     200-seed walk sweep timed out at 180 s). An on-demand test in an EditMode assembly carries `Category("OnDemand")` too;
     the groups pass `-testCategory "!OnDemand"`.
   - The earlier note: PR #579 was cancelled at 60 min in a single EditMode job (batch 4's took 51 min).
+  - **2026-12-26, sim split in two (PR #1115):** the single sim job hit its 75 min limit on a slow runner (PR #1114; the rerun took 61 min).
+    `sim-1` (classes A to P) and `sim-2` (the exact negation) took 20 and 38 min and passed the same 1426 tests. A job cancelled at the
+    limit uploads no results file: check the job's annotations before looking for a failing test.
