@@ -1,7 +1,7 @@
 # Things on the shelf: making the Keeper's room feel lived in
 
-Status: **2026-12-29. The owner picked C (version B without the books) and approved the final shapes. Built in the game on
-branch `vs/shelf-things` (#1118); the motion waits for the owner's OK on a clip.** ★ = recommended.
+Status: **2026-12-29. The owner picked C (version B without the books) and approved the final shapes. Built in the game
+(#1118, PR #1119); the owner approved the motion from a clip.** ★ = recommended.
 
 **In the game** (`View/Shelf/`): `ShelfThings.cs` (when and where), `ShelfThingsMesh.cs` (the shapes), `Resources/ShelfSoft.shader`
 (window light, steam, soft shade). What differs from the Blender design, and why:
