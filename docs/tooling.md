@@ -1854,3 +1854,7 @@ fall back to the plan and say so.
 - The view picks its own spot for a thing by the fire (`ConsequencePropsView`, `CampSpots.Spot`), so a rule added only to the sim's `PropSpot`
   passes every sim test and changes nothing on screen (the woodpile by the supper table: sim z 1.15, drawn z 0.98). A "keep off this ground"
   rule goes in both: `SimCore.PropSpot` and the view's `UnderLot`. `B3VillageThings` checks the drawn spots and logs both when it fails.
+
+### 2026-12-29: frame recordings came out washed out, and the camera drifted (#1118)
+- Shrinking `ScreenCapture.CaptureScreenshotAsTexture()` through a default `RenderTexture` applies the sRGB curve twice. Use `RenderTextureReadWrite.Linear` for the target and a linear `Texture2D` to read back (`ShelfThingsShots.Save`).
+- A pose outside the player's pan limits eases back during a recording: set `BoxCamera.enabled = false` while the frames are taken.

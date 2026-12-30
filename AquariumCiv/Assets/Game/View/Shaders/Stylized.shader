@@ -26,7 +26,7 @@ Shader "AquariumCiv/View/Stylized"
         _Wind ("Wind strength", Float) = 0.018
         _WindSpeed ("Wind speed", Float) = 1.4
         _LampBoost ("Lamp brightness at night", Float) = 2.2
-        _SeasonSnow ("Snow settles on this material (the land: 1)", Float) = 0
+        _SeasonSnow ("Snow settles on this material (the land: 1, indoors, no seasons: -1)", Float) = 0
         [HideInInspector] _SrcBlend ("Src blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst blend", Float) = 0
     }
@@ -92,7 +92,7 @@ Shader "AquariumCiv/View/Stylized"
         half3 SeasonColour(half3 c, float3 p, float3 nWS, float sway, float2 lamp)
         {
             half tot = (half)(_AC_Season.x + _AC_Season.y + _AC_Season.z + _AC_Season.w);
-            if (tot < 0.01 || (lamp.x > 0.5 && lamp.x < 500.0)) return c; // no season set, or a lamp / flame / frame part (paving: 1000 up)
+            if (tot < 0.01 || _SeasonSnow < -0.5 || (lamp.x > 0.5 && lamp.x < 500.0)) return c; // no season set, an indoor thing (#1118: the Keeper's plant), or a lamp / flame / frame part (paving: 1000 up)
             half land = _SeasonSnow;
             half l = dot(c, half3(0.30, 0.59, 0.11));
             half foliage = (sway > 0.01 || land > 0.5) ? saturate((c.g / max(c.r, 0.02) - 0.9) * 3.0) * step(c.b * 1.15, c.g) : 0;

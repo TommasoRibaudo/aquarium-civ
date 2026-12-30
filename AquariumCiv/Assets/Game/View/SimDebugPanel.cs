@@ -830,6 +830,20 @@ namespace AquariumCiv.View
                 GUILayout.EndHorizontal();
             }
 
+            if (Section("Keeper's shelf (#1118)"))
+            {
+                GUILayout.Label(ShelfThings.DebugStatus());
+                GUILayout.BeginHorizontal();
+                ShelfThings.DebugHide = GUILayout.Toggle(ShelfThings.DebugHide, "Hide", GUI.skin.button);
+                foreach (var (n, l) in new[] { ("By era", 0), ("Camp", 1), ("Village", 2), ("Town", 3) })
+                    if (GUILayout.Toggle(ShelfThings.DebugLevel == l, n, GUI.skin.button)) ShelfThings.DebugLevel = l;
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Fresh tea")) last = ShelfThings.DebugTea(true);
+                if (GUILayout.Button("Cold tea")) last = ShelfThings.DebugTea(false);
+                GUILayout.EndHorizontal();
+            }
+
             if (Section("Stash (#150)"))
             {
                 var stash = PeopleView.Find()?.Planner;
