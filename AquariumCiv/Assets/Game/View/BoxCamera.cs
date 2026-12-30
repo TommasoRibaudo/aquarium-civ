@@ -425,6 +425,7 @@ namespace AquariumCiv.View
             if (cam == null) return;
             var t = transform;
             cam.nearClipPlane = BoxCameraMath.FitNear(t.position, t.forward, t.up, Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), ShelfRowTop());
+            cam.nearClipPlane = Mathf.Max(BoxCameraMath.NearestPlane, Mathf.Min(cam.nearClipPlane, ShelfThings.NearDepth(t.position, t.forward) - BoxCameraMath.NearMargin)); // #1118
             float d = Mathf.Max(Vector3.Distance(t.position, new Vector3(0f, 1f, Land.CZ)), Vector3.Distance(t.position, target));
             cam.farClipPlane = Mathf.Max(cam.farClipPlane, d + BoxCameraMath.FarPastFocus);
             var urp = UniversalRenderPipeline.asset;
